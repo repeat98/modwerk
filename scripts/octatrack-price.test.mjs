@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -19,8 +19,14 @@ function runtimeEffect(slots) {
 it.each([[1, 'fx1'], [2, 'fx2'], [3, 'both'], [0, undefined]])('prices a private file using the package slots %i', (mask, slots) => {
   const data = runtimeEffect(mask)
   expect(priceFileTarget('wide-echo.mwrm', data, [])).toEqual({
-    id: 'wide-echo', name: 'ECHO WIDE', slots, version: 'file', file: 'wide-echo.mwrm',
+    id: 'wide-echo', name: 'ECHO WIDE', slots, module: 'a01e9876', version: 'file', file: 'wide-echo.mwrm',
   })
+})
+
+it('uses the installed inventory FX handle, not a package id or descriptor name', () => {
+  const inventory = [{ module: 'a01e9876', handle: 31, layout: 1 }, { module: 'deadbeef', handle: 0xff, layout: 0 }]
+  expect(effectHandleIn(inventory, 'a01e9876')).toBe(31)
+  expect(effectHandleIn(inventory, 'deadbeef')).toBeUndefined()
 })
 
 it('finds a published package by runtime id even when its file is named after the version', () => {
