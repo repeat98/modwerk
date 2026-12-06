@@ -1,6 +1,6 @@
 # Grainbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 192662ab, steps 1-11); the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII on the released package 808a2cdb (steps 1-10, the cheaper engine); on the earlier package 192662ab, with the same sound bit for bit, the author kept it, played it and power-cycled: "Everything power cycled fine, sounds great".
 
 ## Overview
 
