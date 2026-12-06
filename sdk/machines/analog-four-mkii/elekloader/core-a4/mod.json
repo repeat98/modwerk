@@ -5,7 +5,7 @@
   "title": "core",
   "category": "Framework",
   "author": "irpina, Iced-Cream",
-  "description": "The boot copier, the hook bus and mod storage for the Analog Four MKII: every other mod needs it. The Digitakt mk1's core.s, settings.s and render.s with the A4's addresses, as core-ar2 builds them for the Analog Rytm MKII, store.c: fields mods declare, placed by elekloader from the build's lockfile and kept in bytes stock never uses or always holds at 0; from 0.2, pages.s: the four routines every parameter page goes through, asked through core_pages and core_params (and from 0.3 core_page_fns, a page whose knobs follow the sound), and views behind the page keys through core_view_pages, and core-ar2's load.s: the audio interrupt's load. On its own it changes nothing the unit does. And core-ar2's finish.s: an OS upgrade's restart sends the panel link's and the UART's queued bytes before it masks interrupts, where stock can hang on SUCCESS! REBOOTING. From 0.5 the lock service's first part: lockable parameters with codes per track kind (lock.c) and their p-locks as lock rows in each pattern, kept in a ledger that follows stock's step records, with the playing trig's locks and Param Slide's deltas per voice (rows.c, rows.s); and its second part, destinations: mod parameters at the end of every route, Dest, macro and CONTROL IN list of their track kind, their codes kept in those bytes, their names on the knobs, lists and setup screens, and per voice the sources pointing at them, noted at each of stock's pushes (dests.c, dests.s). And its third part, the value read: core_param_values, the value stock would play for a lockable parameter, in stock's stages and order with its clamps, from the inputs of the block taken at ev_render_out, per voice, with the track read on the last-played voice (value.c). And its fourth part, MIDI: each mod parameter is NRPN MSB 0, LSB its code, on its track's channel, and a field declared \"cc\": true also gets a CC stock leaves unused there; both set it as its knob does, and a mod knob's turn sends it as stock's parameter out sends its own (midi.c, midi.s).",
+  "description": "The boot copier, the hook bus and mod storage for the Analog Four MKII: every other mod needs it. Modwerk's hook bus (core.s, settings.s, render.s), the one the Analog Rytm MKII builds, with the A4's addresses; store.c: fields mods declare, placed by elekloader from the build's lockfile and kept in bytes stock never uses or always holds at 0; from 0.2, pages.s: the four routines every parameter page goes through, asked through core_pages and core_params (and from 0.3 core_page_fns, a page whose knobs follow the sound), and views behind the page keys through core_view_pages, and core-ar2's load.s: the audio interrupt's load. On its own it changes nothing the unit does. And core-ar2's finish.s: an OS upgrade's restart sends the panel link's and the UART's queued bytes before it masks interrupts, where stock can hang on SUCCESS! REBOOTING. From 0.5 the lock service's first part: lockable parameters with codes per track kind (lock.c) and their p-locks as lock rows in each pattern, kept in a ledger that follows stock's step records, with the playing trig's locks and Param Slide's deltas per voice (rows.c, rows.s); and its second part, destinations: mod parameters at the end of every route, Dest, macro and CONTROL IN list of their track kind, their codes kept in those bytes, their names on the knobs, lists and setup screens, and per voice the sources pointing at them, noted at each of stock's pushes (dests.c, dests.s). And its third part, the value read: core_param_values, the value stock would play for a lockable parameter, in stock's stages and order with its clamps, from the inputs of the block taken at ev_render_out, per voice, with the track read on the last-played voice (value.c). And its fourth part, MIDI: each mod parameter is NRPN MSB 0, LSB its code, on its track's channel, and a field declared \"cc\": true also gets a CC stock leaves unused there; both set it as its knob does, and a mod knob's turn sends it as stock's parameter out sends its own (midi.c, midi.s).",
   "device": "analog-four-mk2",
   "os": "1.56",
   "sources": [
@@ -74,7 +74,23 @@
     "VEC_PUSH": "0x40171558",
     "VIEWS_RET": "0x400c2378",
     "SET_VIEW": "0x400bea38",
-    "CYCLE_RET": "0x400c420a"
+    "CYCLE_RET": "0x400c420a",
+    "ST_SOUND_SAVE_RET": "0x400091c4",
+    "ST_SOUND_LOAD_RET": "0x40008810",
+    "ST_PAT_SAVE_RET": "0x4000a168",
+    "ST_PAT_LOAD_RET": "0x40009f68",
+    "ST_KIT_SAVE_RET": "0x40009632",
+    "ST_KIT_LOAD_RET": "0x40008f32",
+    "ST_GLOB_SAVE_RET": "0x40008384",
+    "ST_GLOB_LOAD_RET": "0x40007bce",
+    "ST_PAT_INIT_RET": "0x40015d78",
+    "ST_TRACK_INIT_RET": "0x40015b7c",
+    "ST_SOUND_INIT_RET": "0x40016898",
+    "ST_KIT_INIT_RET": "0x40015a60",
+    "ST_PROJ_INIT_RET": "0x4001624a",
+    "ST_PROJ_LOAD_RET": "0x4001105c",
+    "NRPN_RET": "0x4009ff5e",
+    "CC_RET": "0x400a0b6a"
   },
   "collections": {
     "ev_tick": 4,

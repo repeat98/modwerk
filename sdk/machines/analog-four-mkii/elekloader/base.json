@@ -23,8 +23,7 @@
       "contribute",
       "collections",
       "requires",
-      "conflicts",
-      "build"
+      "conflicts"
     ]
   },
   "add": {
