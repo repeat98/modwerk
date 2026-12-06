@@ -26,8 +26,8 @@ npm run digi:link-all -- --machine digitakt --pairs --core sdk/imports/packages/
 
 `machine-pages` 2.0 has no code: it requires `core` 5.0 (this base) and keeps Machine Pages 1.2's conflict with digichain, so digistring, ram-machines and live-looper, which require `machine-pages`, build on this base without a re-release. It is authored by Modwerk.
 
-## Results (28 November 2026)
+## Results
 
-`digi:link-all` with this base and the code-free `machine-pages`, with the stock OS and stockless, matches the catalogue's core: OS 1.53 11 singles and 54 pairs, OS 1.54 18 singles and 151 pairs, all linked, no clashes.
+`digi:link-all` with this base and the code-free `machine-pages`, with the stock OS, links every library module alone and in every pair the metadata allows: on 6 December 2026, OS 1.53 12 singles and 65 pairs, OS 1.54 19 singles and 169 pairs, no clashes ([record](../../../../docs/verification/2026-12-06-digitakt-base-5-0.md)). In the pinned digiemu, OS 1.54 with STRING booted, listed STRING in the machine menu and drew its SRC page as on the catalogue's core (emulator, not hardware evidence).
 
-Not shown yet: the base has not run on a unit or in an emulator. The CPU harness (`sdk/elemod/core/tests`) needs a patched Unicorn this checkout lacks, so the site entries were checked by reading their disassembly against the stock code around each site, not by running them. Until a tester has run it on both OSes, site builds keep the catalogue's core, and the base is not in the catalogue.
+Not shown yet: the base has not run on a unit. The CPU harness (`sdk/elemod/core/tests`) needs a patched Unicorn this checkout lacks, so the site entries were checked by reading their disassembly against the stock code around each site, not by running them. Until a tester has run it on both OSes, site builds keep the catalogue's core, and the base is not in the catalogue.
