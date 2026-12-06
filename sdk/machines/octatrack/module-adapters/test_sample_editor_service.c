@@ -37,13 +37,14 @@ static unsigned publish(void *context,const struct mw_sample_capture *before,con
     }
     return publish_reply;
 }
-static int32_t pcm_l[8],pcm_r[8];
+#define PCM 200u
+static int32_t pcm_l[PCM],pcm_r[PCM];
 static unsigned pair_calls,pair_fail,pair_flip;
 static int read_pair(void *context,const struct mw_sample_capture *before,uint32_t position,int32_t *left,int32_t *right)
 {
     (void)before;
     if(context!=&editor || !held){bad=1;return 0;}
-    if(pair_fail || position+1u>=8u)return 0;
+    if(pair_fail || position+1u>=PCM)return 0;
     ++pair_calls;left[0]=pcm_l[position];left[1]=pcm_l[position+1u];
     right[0]=pcm_r[position];right[1]=pcm_r[position+1u];
     if(pair_flip && pair_calls==1u)source.controls[0]^=1u;
@@ -215,31 +216,59 @@ uint32_t mw_sample_editor_service_test(void)
     CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
     static int32_t peaks[4];
     static uint32_t got;
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && !pair_calls);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && !pair_calls);
     CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_OK && pair_calls==2);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_OK && got==4);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_OK && got==4);
     CHECK(peaks[0]==0 && peaks[1]==100 && peaks[2]==80 && peaks[3]==0 && !publishes);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,1,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,1,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
     CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_OK);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,1,peaks,4,&got)==MODWERK_SAMPLE_OK && peaks[1]==100 && peaks[2]==40);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,2,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,1,peaks,4,&got)==MODWERK_SAMPLE_OK && peaks[1]==100 && peaks[2]==40);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,2,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
     CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_OK);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,2,peaks,4,&got)==MODWERK_SAMPLE_OK && peaks[1]==20 && peaks[2]==80);
-    CHECK(mw_sample_editor_read(&editor,token,0,33,0,peaks,33,&got)==MODWERK_SAMPLE_INVALID && !editor.peak.armed);
-    ready=0;CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && !editor.peak.armed);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,2,peaks,4,&got)==MODWERK_SAMPLE_OK && peaks[1]==20 && peaks[2]==80);
+    CHECK(mw_sample_editor_read(&editor,token,0,33,1,0,peaks,33,&got)==MODWERK_SAMPLE_INVALID && !editor.peak.armed);
+    ready=0;CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && !editor.peak.armed);
     ready=1;pair_fail=1;
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
     CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_READ_FAILED);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_READ_FAILED && !got);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_READ_FAILED && !got);
     pair_fail=0;pair_flip=1;pair_calls=0;
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
     CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_STALE && !editor.peak.ready && !publishes);
-    CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_STALE);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_STALE);
+    /* Windows: 3 peaks of 50 frames, the last cut at the trim end (130).
+     * The step reads 32 pairs, then reports ANALYZING until the end. */
+    reset(1,0,0);source.view.trim_end=130;
+    for(uint32_t i=0;i<PCM;++i)pcm_l[i]=pcm_r[i]=0;
+    pcm_l[7]=-300;pcm_r[49]=200;pcm_l[50]=90;pcm_r[99]=-120;pcm_l[129]=60;pcm_l[130]=9999;
+    pair_calls=pair_fail=pair_flip=0;
+    CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,50,0,peaks,4,&got)==MODWERK_SAMPLE_INVALID);
+    CHECK(mw_sample_editor_read(&editor,token,0,3,50,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && !pair_calls);
+    CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_ANALYZING && pair_calls==32);
+    CHECK(mw_sample_editor_read(&editor,token,0,3,50,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_ANALYZING && pair_calls==64);
+    CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_OK && pair_calls==65);
+    CHECK(mw_sample_editor_read(&editor,token,0,3,50,0,peaks,4,&got)==MODWERK_SAMPLE_OK && got==3);
+    CHECK(peaks[0]==300 && peaks[1]==120 && peaks[2]==60 && !publishes);
+    /* A read that fails before it finishes a window copies nothing. */
+    pair_calls=0;
+    CHECK(mw_sample_editor_read(&editor,token,0,4,10,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    pair_fail=1;
+    CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_READ_FAILED);
+    CHECK(mw_sample_editor_read(&editor,token,0,4,10,0,peaks,4,&got)==MODWERK_SAMPLE_READ_FAILED && !got);
+    pair_fail=0;
+    /* A new request while one is half read starts again from its own frame. */
+    CHECK(mw_sample_editor_read(&editor,token,0,3,50,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY);
+    CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_ANALYZING);
+    CHECK(mw_sample_editor_read(&editor,token,0,3,50,1,peaks,4,&got)==MODWERK_SAMPLE_BUSY && editor.peak.next==0);
+    mw_sample_editor_cancel(&editor,token);
+    CHECK(!editor.peak.armed && mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_STALE);
     {
         struct mw_sample_backend quiet=backend;quiet.read_pair=0;
         reset(1,0,0);CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
         editor.backend=&quiet;
-        CHECK(mw_sample_editor_read(&editor,token,0,4,0,peaks,4,&got)==MODWERK_SAMPLE_UNSUPPORTED);
+        CHECK(mw_sample_editor_read(&editor,token,0,4,1,0,peaks,4,&got)==MODWERK_SAMPLE_UNSUPPORTED);
         editor.backend=&backend;
     }
     CHECK(!held && !bad);

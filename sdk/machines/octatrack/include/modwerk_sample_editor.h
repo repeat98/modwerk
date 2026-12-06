@@ -67,16 +67,20 @@ struct modwerk_sample_editor_options_api {
 } __attribute__((aligned(4)));
 /* Optional tail after replace_options. bytes covers read only when the base
  * copies peaks. An options-sized client still sees replace_options, and an
- * ABI-1 client still sees only the prefix. read copies absolute peaks for
- * frames inside the captured trim: channel 0 is the louder of the pair, 1 is
- * left, 2 is right. count is at most MODWERK_SAMPLE_READ_FRAMES. The first
- * call arms engine work and returns BUSY; the same request later copies the
- * result. Static and recorder reads use the engine task, as SNAP does.
+ * ABI-1 client still sees only the prefix. read copies count absolute peaks,
+ * each the loudest of span frames: peaks[i] covers frame+i*span up to the
+ * next window or the trim end. Every window starts inside the captured trim.
+ * channel 0 is the louder of the pair, 1 is left, 2 is right. count is at
+ * most MODWERK_SAMPLE_READ_FRAMES and span at most MODWERK_SAMPLE_READ_SPAN;
+ * span 1 reads single frames. The first call arms engine work and returns
+ * BUSY; the engine reads it in bounded steps; the same request later copies
+ * the result. Static and recorder reads use the engine task, as SNAP does.
  * No sample pointer is returned. */
 #define MODWERK_SAMPLE_READ_FRAMES 32u
+#define MODWERK_SAMPLE_READ_SPAN 4096u
 struct modwerk_sample_editor_read_api {
     struct modwerk_sample_editor_options_api options;
-    unsigned (*read)(uint32_t token,uint32_t frame,uint32_t count,uint32_t channel,
+    unsigned (*read)(uint32_t token,uint32_t frame,uint32_t count,uint32_t span,uint32_t channel,
                      int32_t *peaks,uint32_t cap,uint32_t *got);
 } __attribute__((aligned(4)));
 typedef char modwerk_sample_read_follows_options[

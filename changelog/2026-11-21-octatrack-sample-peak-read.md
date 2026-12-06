@@ -1,1 +1,1 @@
-The Octatrack sample editor can hand a module a short run of absolute peaks. The copy runs on the engine task, and the module still only proposes slice starts. If the sample is not ready, that job stops and the next UI call tries again.
+The Octatrack sample editor can hand a module the peaks of a sample, each the loudest point of a short window, so a module can scan a whole loop in seconds. The copy runs on the engine task, and the module still only proposes slice starts. If the sample is not ready, that job stops and the next UI call tries again.

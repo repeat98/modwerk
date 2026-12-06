@@ -42,9 +42,13 @@ struct mw_sample_backend {
     int (*read_pair)(void *,const struct mw_sample_capture *,uint32_t,int32_t *,int32_t *);
 };
 enum mw_sample_state { MW_SAMPLE_CLOSED, MW_SAMPLE_OPEN, MW_SAMPLE_PROMPT, MW_SAMPLE_ANALYZE };
-/* One engine request. The UI never calls read_pair; it only arms this record. */
+/* One engine request. The UI never calls read_pair; it only arms this record.
+ * next is the next frame to read, end the request's last frame plus one, and
+ * window the peak that frame falls in, which ends at window_end. */
+#define MW_SAMPLE_PEAK_STEP_PAIRS MW_SNAP_STEP_PAIRS
 struct mw_sample_peak {
-    uint32_t armed,ready,token,frame,count,channel,got,status;
+    uint32_t armed,ready,token,frame,count,span,channel,got,status;
+    uint32_t next,end,window,window_end;
     int32_t values[MODWERK_SAMPLE_READ_FRAMES];
 };
 struct mw_sample_editor {
@@ -67,8 +71,9 @@ unsigned mw_sample_editor_replace(struct mw_sample_editor *, uint32_t token, con
 unsigned mw_sample_editor_replace_options(struct mw_sample_editor *,uint32_t,const struct modwerk_sample_grid *,uint32_t);
 /* UI task. Arms one request and returns BUSY, or copies a finished engine
  * result. It does not call read_pair. A short *got still returns OK. */
-unsigned mw_sample_editor_read(struct mw_sample_editor *,uint32_t,uint32_t,uint32_t,uint32_t,int32_t *,uint32_t,uint32_t *);
-/* Engine task only. One request, at most MODWERK_SAMPLE_READ_FRAMES. The pair
+unsigned mw_sample_editor_read(struct mw_sample_editor *,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,int32_t *,uint32_t,uint32_t *);
+/* Engine task only. At most MW_SAMPLE_PEAK_STEP_PAIRS pair reads of the armed
+ * request, then ANALYZING while frames remain, as SNAP's steps do. The pair
  * reader runs with the metadata lock held and the frame interrupt enabled.
  * A stale or failed request publishes nothing. */
 unsigned mw_sample_editor_peak_step(struct mw_sample_editor *);

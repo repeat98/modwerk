@@ -192,12 +192,17 @@ the old marker table intact. No module PCM pointer or callback crosses the API.
 `read` is the optional member after `replace_options`. `bytes` covers it only
 when this base provides it. An options-sized client still sees `replace_options`,
 and an ABI-1 client still sees only the prefix. The UI call arms one request of
-at most 32 frames inside the captured trim and returns BUSY. The engine task,
-on the same queue as SNAP, copies absolute peaks into the base. If the source
-is not ready, that job stops and the next UI call posts it again, as a SNAP
-analysis does. The same request later copies them into the module. Channel 0 is
-the louder of the pair, 1 is left and 2 is right. A stale source or a failed read
-publishes nothing. Not tested on a unit.
+at most 32 peaks and returns BUSY. Each peak is the loudest of `span` frames (1
+to 4096; 1 reads single frames), and every window starts inside the captured
+trim; the last one stops at the trim end. The engine task, on the same queue as
+SNAP, reads it at most 32 pairs a job and posts the next job itself until the
+request is done, so a whole loop is a few hundred requests, not thousands of UI
+round trips. If the source is not ready, that job stops and the next UI call
+posts it again, as a SNAP analysis does. The same request later copies the peaks
+into the module. Channel 0 is the louder of the pair, 1 is left and 2 is right.
+A stale source publishes nothing; a failed read keeps only the windows it
+finished. On a MKII, one pair read per UI round trip scanned a drum loop at
+about 1% every 3 s (6 December 2026), which is why reads take windows.
 
 From stock SLICE GRID, FUNC+AED selects the first registered action. Further
 FUNC+AED presses advance through actions in registration order; from the last
