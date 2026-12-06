@@ -1,11 +1,17 @@
 | SPDX-License-Identifier: MIT
 | SPDX-FileCopyrightText: 2026 jonathanwardle1992-beep
 |
-| TEMPO LFO -- project/global tempo as LFO PMTR destination TEMPO (index 39).
+| TEMPO LFO -- two LFO PMTR destinations (OS 1.40C):
+|   TSND (index 39): the running tempo word only (PROJECT_BPM24); the tempo
+|                    shown on the TEMPO page stays put.
+|   TMPO (index 40): the project tempo setting itself, the words stock's TEMPO
+|                    setter at 0x4009c708 writes, so the shown tempo moves and is
+|                    saved where the LFO leaves it. Nothing while PTN tempo is on.
 |
 | Live state in DRAM (.bss):
 |   tm_bpm_w[8]   halfwords LFO writes (amount in bits 8-15, 0..127)
 |   tm_dirty[8]   non-zero after an LFO store to that track's TEMPO word
+|   tm_set_w[8]   halfwords the LFO writes for TMPO
 |
 | Symbols:
 |   tm_on_store   contribute after_store: map/publish into PROJECT_BPM24
@@ -29,8 +35,14 @@
         .text
         .global tm_on_store, tm_lfo_store, tm_init
         .global tm_publish, tm_sync, tm_bpm_w, tm_dirty, tm_lfo_pmtr
+        .global tm_on_set_store, tm_set_w, tm_lfo_pmtr_set
 
-        .equ    TEMPO_PMTR,     39
+        .equ    TEMPO_PMTR,     39      | TSND
+        .equ    SET_PMTR,       40      | TMPO
+        .equ    PROJECT_TEMPO,  0x80000020  | the setting the TEMPO page shows (BPM x 24)
+        .equ    PROJECT_SAVED,  0x100b1480  | stock's copy of it beside the project
+        .equ    TEMPO_TARGET,   0x80001814  | stock's setter writes this and +4
+        .equ    PTN_TEMPO,      0x80000024  | non-zero: the TEMPO page is on PTN
         .equ    PROJECT_BPM24,  0x8000181c
         .equ    BPM24_MIN,      720
         .equ    BPM24_MAX,      7200
@@ -170,6 +182,39 @@ tm_on_store:
         lea     16(%sp),%sp
         rts
 
+| ---- TMPO after_store: the project tempo setting, as stock's setter
+| (0x4009c708) writes it, without its UI message: that queue has no room check
+| and an LFO can store every frame. The TEMPO page redraws from the words.
+tm_on_set_store:
+        lea     -16(%sp),%sp
+        movem.l %d0-%d1/%a0-%a1,(%sp)
+        move.l  20(%sp),%a0             | word (4 frame + 16 saved)
+        lea     tm_set_w,%a1
+        cmpa.l  %a1,%a0
+        blo.s   .ts_done
+        lea     16(%a1),%a1
+        cmpa.l  %a1,%a0
+        bhs.s   .ts_done
+        tst.b   (PTN_TEMPO).l           | PTN tempo: the project's setting is not the one playing
+        bne.s   .ts_done
+        move.w  (%a0),%d1
+        lsr.l   #8,%d1
+        andi.l  #0xff,%d1
+        bsr.w   tm_map_bpm24            | 720..7200
+        cmp.l   (PROJECT_TEMPO).l,%d1
+        beq.s   .ts_done                | unchanged: write nothing
+        move.w  %sr,%d0
+        move.w  #0x2700,%sr             | as stock's setter: all four words together
+        move.l  %d1,(PROJECT_TEMPO).l
+        move.l  %d1,(PROJECT_SAVED).l
+        move.l  %d1,(TEMPO_TARGET).l
+        move.l  %d1,(TEMPO_TARGET+4).l
+        move.w  %d0,%sr
+.ts_done:
+        movem.l (%sp),%d0-%d1/%a0-%a1
+        lea     16(%sp),%sp
+        rts
+
 | ---- legacy site-shaped helper (unused; store site is base-owned)
 tm_lfo_store:
         move.w  %d0,(%a1)
@@ -181,15 +226,26 @@ tm_lfo_store:
         .data
         .align 2
 tm_lbl_tempo:
-        .asciz  "TEMPO"
+        .asciz  "TSND"
         .align 2
-| struct modwerk_lfo_pmtr_dest { index, flags, label, words, after_store }
+tm_lbl_set:
+        .asciz  "TMPO"
+        .align 2
+| struct modwerk_lfo_pmtr_dest { index, flags, label, words, after_store }, two in a
+| row: MODWERK_LFO_PMTR_MORE (0x8000) on the first says the second follows (a
+| package contributes once to the table).
 tm_lfo_pmtr:
         .word   TEMPO_PMTR
-        .word   1                       | MODWERK_LFO_PMTR_AUDIO
+        .word   0x8001                  | MODWERK_LFO_PMTR_AUDIO | MODWERK_LFO_PMTR_MORE
         .long   tm_lbl_tempo
         .long   tm_bpm_w
         .long   tm_on_store
+tm_lfo_pmtr_set:
+        .word   SET_PMTR
+        .word   1                       | MODWERK_LFO_PMTR_AUDIO
+        .long   tm_lbl_set
+        .long   tm_set_w
+        .long   tm_on_set_store
 
         .bss
         .align 2
@@ -197,3 +253,6 @@ tm_bpm_w:
         .space  16
 tm_dirty:
         .space  8
+        .align 2
+tm_set_w:
+        .space  16
