@@ -264,6 +264,30 @@ uint32_t mw_sample_editor_service_test(void)
     CHECK(mw_sample_editor_read(&editor,token,0,3,50,1,peaks,4,&got)==MODWERK_SAMPLE_BUSY && editor.peak.next==0);
     mw_sample_editor_cancel(&editor,token);
     CHECK(!editor.peak.armed && mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_STALE);
+    /* Every closing path drops an armed request, half read or not: closing
+     * the editor, removing the module, a new action, a changed source and
+     * opening the stock question. The engine then reads nothing for it. */
+    for(uint32_t path=0;path<5u;++path) {
+        reset(1,0,0);source.view.trim_end=130;
+        CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
+        CHECK(mw_sample_editor_read(&editor,token,0,3,50,0,peaks,4,&got)==MODWERK_SAMPLE_BUSY && editor.peak.armed);
+        if(path&1u)CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_ANALYZING && editor.peak.next);
+        uint32_t old=token;
+        if(path==0u)mw_sample_editor_cancel(&editor,token);
+        else if(path==1u)mw_sample_editor_retire_locked(&editor,&owner);
+        else if(path==2u)CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK && token!=old);
+        else if(path==3u)mw_sample_editor_changed_locked(&editor);
+        else {
+            static struct modwerk_sample_grid grid;
+            grid.count=2;grid.starts[0]=0;grid.starts[1]=64;
+            CHECK(mw_sample_editor_replace(&editor,token,&grid)==MODWERK_SAMPLE_CONFIRMING);
+        }
+        CHECK(!editor.peak.armed && !editor.peak.ready);
+        pair_calls=0;
+        CHECK(mw_sample_editor_peak_step(&editor)!=MODWERK_SAMPLE_OK && !pair_calls && !editor.peak.armed);
+        CHECK(mw_sample_editor_read(&editor,old,0,3,50,0,peaks,4,&got)!=MODWERK_SAMPLE_OK);
+        CHECK(!held && !bad);
+    }
     {
         struct mw_sample_backend quiet=backend;quiet.read_pair=0;
         reset(1,0,0);CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
