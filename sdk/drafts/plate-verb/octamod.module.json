@@ -123,7 +123,7 @@
     "report": "TESTING.md",
     "summary": "Render gates in dsp_host only (exact dry at MIX 0, no write past the ring, two-seed state, instance isolation, decaying tails per mode, the gate). Not run on a unit.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "evidenceRevision": "b64f1bb9210d8a6608b02062190c805f463d544f",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
