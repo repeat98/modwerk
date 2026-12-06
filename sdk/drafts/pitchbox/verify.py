@@ -16,7 +16,9 @@ Gates:
      PTCH and INTV through every semitone, MODE changed while playing (with and without trig splits), FDBK high
      with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, a saved MODE 3 (the drafts' ARP)
      playing exactly SMTH, garbage state
-     before init, two seeds, and an FX1-sized slot (dry). Not two instances: dsp_host gives every instance one buffer.
+     before init, two seeds, two instances started in the same frame on their own garbage-filled buffers (the
+     first calls clear each ring a chunk a call, the frames passing dry), and an FX1-sized slot (dry). Not a
+     re-init in the middle of play: dsp_host calls init once (the unit's step 7 switches Parts).
   3. Silence in is exact silence out; a burst's tail ends in exact silence, FDBK at full included.
   4. The cycle meter, printed for TESTING.md.
 """
@@ -146,6 +148,14 @@ def main():
         mword = (1 << 16) | 0x5a00
         same("2 a MODE word with companion bits set", G.Instance(nl, nr, knobs=R.DEFAULTS), pwords=[(0, 0xc, mword)], raw={0xc: mword})
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a)
+        # Two instances starting in the same frame, as a Part switch starts them, each on its own FX2 buffer (Y:$4000
+        # and Y:$8000) full of garbage: the first calls clear each ring a chunk a call, then each plays its own model.
+        own = asm.image(x={G.ALLOC_AT: 0x4000, G.ALLOC_AT + 2: 0x8000}, name="two")
+        pair = [G.Instance(nl, nr, knobs=with_mode(R.DEAREST, 2)), G.Instance(t, nl, knobs=with_mode(R.DEFAULTS, 1))]
+        r2 = G.run(asm, pair, image=own, dirty=0x3c3c3c, tag="pair")
+        for k, inst in enumerate(pair):
+            gate.same(f"2 two instances started in the same frame, own garbage-filled buffers: instance {k + 1}",
+                      r2.outputs[k], R.render(inst.left, inst.right, {0: inst.knobs})[:2])
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows_mode_changes()), G.Instance(t, nl, knobs=with_mode(R.DEAREST, 2))])
         # Two instances are not compared: dsp_host hands every instance the same allocator, so two would share one

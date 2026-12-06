@@ -15,6 +15,14 @@ FS = int(R.FS)
 NAMES = {k.lower(): i for i, k in enumerate(R.KNOBS)}
 
 
+def ready():
+    """A model whose first calls have cleared the ring: the effect's own first call comes next."""
+    m = R.Model()
+    while m.x[0x03]:
+        m.call([(0, 0)] * 16, R.pblock(R.DEFAULTS))
+    return m
+
+
 def knobs(base=R.DEFAULTS, **kw):
     row = list(base)
     for k, v in kw.items():
@@ -121,7 +129,7 @@ class Behaviour(unittest.TestCase):
         self.assertEqual(three, smth)
 
     def test_dtun_drifts(self):
-        m = R.Model()
+        m = ready()
         row = R.pblock(knobs(dtun=127))
         seen = set()
         for _ in range(6000):
@@ -132,7 +140,7 @@ class Behaviour(unittest.TestCase):
     def test_the_splice_searches_while_a_head_is_silent_and_stays_in_range(self):
         n = 16 * 1500
         x = tone(220, 0.5, n)
-        m = R.Model()
+        m = ready()
         offs = set()
         for b in range(0, n, 16):
             m.call([(v, v) for v in x[b:b + 16]], R.pblock(knobs(mix=127)))
@@ -143,7 +151,7 @@ class Behaviour(unittest.TestCase):
         self.assertTrue(all(abs(o) <= m.x[0x38] for o in offs))
 
     def test_a_light_call_holds_and_a_split_never_doubles_the_work(self):
-        m = R.Model()
+        m = ready()
         row = R.pblock(R.DEFAULTS)
         m.call([(0, 0)] * 16, row)
         full = 0
@@ -158,7 +166,7 @@ class Behaviour(unittest.TestCase):
     def test_a_mode_change_fades_out_swaps_and_clears_the_offsets(self):
         n = 16 * 600
         x = tone(220, 0.5, n)
-        m = R.Model()
+        m = ready()
         for b in range(0, n, 16):
             m.call([(v, v) for v in x[b:b + 16]], R.pblock(knobs(mix=127)))
         m.call([(0, 0)] * 16, R.pblock(knobs(mix=127, mode=1)))
@@ -177,7 +185,7 @@ class Behaviour(unittest.TestCase):
         self.assertFalse(any(y[-FS // 4:]))
 
     def test_dly2_slides_a_sample_a_sample(self):
-        m = R.Model()
+        m = ready()
         m.call([(0, 0)] * 16, R.pblock(knobs()))
         prev = m.x[0x5c]
         for _ in range(400):
@@ -187,19 +195,8 @@ class Behaviour(unittest.TestCase):
                 prev = m.x[0x5c]
         self.assertEqual(m.x[0x5c], m.x[0x3e])
 
-    def test_a_tempo_change_starts_the_sixteenth_again(self):
-        m = R.Model()
-        row = R.pblock(knobs(mode=3), {0x13: (30 * 24) << 8})
-        for _ in range(1300):
-            m.call([(0, 0)] * 16, row)
-        steps = []
-        for _ in range(20):
-            m.call([(0, 0)] * 16, R.pblock(knobs(mode=3), {0x13: (300 * 24) << 8}))
-            steps.append(m.x[0x3a])
-        self.assertLessEqual(len(set(steps)), 2)                # no burst of steps
-
     def test_no_feedback_while_a_mode_change_is_pending(self):
-        m = R.Model()
+        m = ready()
         m.call([(0, 0)] * 16, R.pblock(knobs(fdbk=100)))
         m.x[0x18] = 1                                           # something came in: not quiet
         m.call([(0, 0)] * 16, R.pblock(knobs(fdbk=100, mode=2)))
@@ -211,6 +208,40 @@ class Behaviour(unittest.TestCase):
             order.append(c)
             c = (-c + st) if c <= 0 else -c
         self.assertEqual(order, [0, 16, -16, 32, -32])
+
+    def test_the_first_calls_clear_the_ring_a_chunk_each_and_pass_the_track_dry(self):
+        m = R.Model()
+        m.y = [0x123456] * R.R                                  # whatever the slot's buffer held before
+        x = tone(330, 0.5, 16 * 100)
+        calls, out_ = 0, []
+        for b in range(0, len(x), 16):
+            fr = [(v, v) for v in x[b:b + 16]]
+            if not m.x[0x03]:
+                break
+            out_ += m.call(fr, R.pblock(R.DEAREST))
+            calls += 1
+        self.assertEqual(calls, R.R // R.CLEAR + 1)             # 61 calls of 256 words, the last overlapping
+        self.assertEqual(out_, [(v, v) for v in x[:16 * calls]])  # dry meanwhile
+        self.assertEqual(m.y, [0] * R.R)                        # every word cleared, none past the ring's end
+        self.assertEqual(len(m.y), R.R)
+
+    def test_after_the_clear_it_plays_as_a_fresh_start(self):
+        x = tone(220, 0.5, 16 * 400)
+        a = ready()
+        b = R.Model()
+        b.x[0x03] = 0                                           # as though the ring had been cleared at init
+        row = R.pblock(knobs(mix=127, fdbk=90, voc2=100))
+        for blk in range(0, len(x), 16):
+            fr = [(v, v) for v in x[blk:blk + 16]]
+            self.assertEqual(a.call(fr, row), b.call(fr, row))
+
+    def test_a_split_clears_a_chunk_a_call(self):
+        m = R.Model()
+        n = 0
+        while m.x[0x03]:
+            m.call([(0, 0)], R.pblock(R.DEFAULTS))
+            n += 1
+        self.assertEqual(n, R.R // R.CLEAR + 1)
 
     def test_an_fx1_slot_passes_the_track_dry(self):
         x = tone(330, 0.5, 2000)

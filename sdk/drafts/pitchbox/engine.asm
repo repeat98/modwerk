@@ -20,6 +20,7 @@
 ; pass, is fed back into the ring at FDBK (at most 0.85) and blended by MIX.
 ; A MODE change fades the wet out and swaps once nearly silent. A call after
 ; a silent one whose wet stayed faint clears the feedback and TONE's states.
+; The first 61 calls clear the ring, 256 words each, the frames passing dry.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -63,19 +64,47 @@ pbi0:
         move    a1,x:(r7+$37)
         tst     b
         beq     pbi2
-        move    x:(r7+$00),r4
-        clr     a
         move    #>15426,x0
-        do      x0,>pbi1
-        move    a,y:(r4)+
-pbi1:
-        nop
+        move    x0,x:(r7+$03)
+        move    x:(r7+$00),a
+        move    a1,x:(r7+$04)
+        move    #>15170,x0
+        add     x0,a
+        move    a1,x:(r7+$05)
 pbi2:
         rts
 proc:
         move    x:(r7+$01),a
         tst     a
         beq     pbzz
+; the ring: CLEAR words a call until it is clear, the frames passing dry meanwhile
+        move    x:(r7+$03),a
+        tst     a
+        beq     pbc9
+        move    #>256,x0
+        sub     x0,a
+        tst     a
+        ble     pbc1
+        move    a1,x:(r7+$03)
+        move    x:(r7+$04),r4
+        move    x:(r7+$04),a
+        add     x0,a
+        move    a1,x:(r7+$04)
+        bra     pbc2
+pbc1:
+        clr     a
+        move    a,x:(r7+$03)
+        move    x:(r7+$05),r4
+        nop
+pbc2:
+        move    #>$ffffff,m4
+        clr     a
+        do      #256,>pbc3
+        move    a,y:(r4)+
+pbc3:
+        nop
+        rts
+pbc9:
         move    #>$ffffff,m1
         move    #>$ffffff,m3
         move    #>$ffffff,m4

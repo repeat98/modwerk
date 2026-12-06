@@ -65,6 +65,7 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; pass, is fed back into the ring at FDBK (at most 0.85) and blended by MIX.
 ; A MODE change fades the wet out and swaps once nearly silent. A call after
 ; a silent one whose wet stayed faint clears the feedback and TONE's states.
+; The first {R.R // R.CLEAR + 1} calls clear the ring, {R.CLEAR} words each, the frames passing dry.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -88,8 +89,11 @@ def init():
                       "move    #>$1,x0", "tst     a", "tpl     x0,b", f"move    b,{X(0x01)}", f"move    {X(0x00)},a",
                       f"move    #>{R.GUARD},x0", "add     x0,a", f"move    a1,{X(0x36)}", f"move    #>{R.DUMMY - R.GUARD},x0",
                       "add     x0,a", f"move    a1,{X(0x37)}", "tst     b", "beq     pbi2",
-                      f"move    {X(0x00)},r4", "clr     a", f"move    #>{R.R},x0", "do      x0,>pbi1", "move    a,y:(r4)+")
-    s += "pbi1:\n" + L("nop")
+                      # the ring is cleared by the first calls, CLEAR words each (pbcl), never all at once here: a Part
+                      # switch starts several instances in one frame. $03 the words left, $04 the next chunk's first
+                      # word, $05 the last chunk's (it overlaps the one before, so no chunk passes the ring's end).
+                      f"move    #>{R.R},x0", f"move    x0,{X(0x03)}", f"move    {X(0x00)},a", f"move    a1,{X(0x04)}",
+                      f"move    #>{R.R - R.CLEAR},x0", "add     x0,a", f"move    a1,{X(0x05)}")
     s += "pbi2:\n" + L("rts")
     return s
 
@@ -362,9 +366,23 @@ def phase_steps():
     return s + L("rts")
 
 
+def clear_chunk():
+    """While the ring is not yet clear ($03 words left), a call clears the next CLEAR words of it and passes the frames
+    dry; the effect starts on the call after the last chunk, from the state init left."""
+    s = "; the ring: CLEAR words a call until it is clear, the frames passing dry meanwhile\n"
+    s += L(f"move    {X(0x03)},a", "tst     a", "beq     pbc9", f"move    #>{R.CLEAR},x0", "sub     x0,a", "tst     a",
+           "ble     pbc1", f"move    a1,{X(0x03)}", f"move    {X(0x04)},r4", f"move    {X(0x04)},a", "add     x0,a",
+           f"move    a1,{X(0x04)}", "bra     pbc2")
+    s += "pbc1:\n" + L("clr     a", f"move    a,{X(0x03)}", f"move    {X(0x05)},r4", "nop")
+    s += "pbc2:\n" + L("move    #>$ffffff,m4", "clr     a", f"do      #{R.CLEAR},>pbc3", "move    a,y:(r4)+")
+    s += "pbc3:\n" + L("nop", "rts")
+    return s + "pbc9:\n"
+
+
 def proc():
-    s = "proc:\n" + L(f"move    {X(0x01)},a", "tst     a", "beq     pbzz", "move    #>$ffffff,m1", "move    #>$ffffff,m3",
-                      "move    #>$ffffff,m4", "move    #>$ffffff,m5")
+    s = "proc:\n" + L(f"move    {X(0x01)},a", "tst     a", "beq     pbzz")
+    s += clear_chunk()
+    s += L("move    #>$ffffff,m1", "move    #>$ffffff,m3", "move    #>$ffffff,m4", "move    #>$ffffff,m5")
     s += mode_logic() + full_call() + drift() + pitch() + quiet_and_targets() + sample_loop()
     return s
 

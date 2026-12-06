@@ -28,6 +28,7 @@ GUARDN = 32
 DUMMY = GUARD + 2 * GUARDN  # the frame every other write's second copy goes to
 R = DUMMY + 2       # the buffer words the effect claims
 DMIN = 4            # the shortest delay a head reads at, in samples
+CLEAR = 256         # ring words a call clears until it is clear (init clears none: a Part switch starts several at once)
 QUIET = 0x40        # a call whose input was silent and whose wet stayed under this: the feedback and TONE clear
 
 
@@ -131,7 +132,8 @@ def crossfade(phi, m, c):
 # 2's left gain, $18 the call's input OR'd (nonzero: something came in), $19 its loudest wet; $1a-$1f scratch. Once a
 # call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
 # asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step;
-# $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
+# $03 ring words still to clear (the first calls clear CLEAR each and pass the frames dry), $04 the next chunk's first
+# word, $05 the last chunk's (it overlaps the one before); $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
 # Voice 1 at $40, voice 2 at $50: +0 phase (+1 unused), +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
 # +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
 # write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's delay.
@@ -145,6 +147,7 @@ class Model:
         self.x[0x36], self.x[0x37] = GUARD, DUMMY
         self.y = [0] * R
         self.x[0x01] = 1
+        self.x[0x03], self.x[0x04], self.x[0x05] = R, 0, R - CLEAR
 
     def mode(self, m):
         x = self.x
@@ -156,6 +159,14 @@ class Model:
     def call(self, frames, p):
         x = self.x
         if not x[0x01]:
+            return list(frames)
+        if x[0x03]:                     # the ring is cleared a chunk a call, the frames passing dry
+            left = x[0x03] - CLEAR
+            if left > 0:
+                start, x[0x03], x[0x04] = x[0x04], left, x[0x04] + CLEAR
+            else:
+                start, x[0x03] = x[0x05], 0
+            self.y[start:start + CLEAR] = [0] * CLEAR
             return list(frames)
         n = len(frames)
         k = [p.get(i, 0) & 0x7fffff for i in range(6)]
