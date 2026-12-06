@@ -188,7 +188,17 @@
     "file": "LICENSE",
     "declaration": "Original code by repeat98 under the MIT licence in LICENSE: an original design inspired by scatter and beat-repeat effects in general; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
   },
-  "media": [],
+  "media": [
+    {
+      "path": "media/audio-preview.mp3",
+      "captureType": "audio",
+      "caption": "Three rhythm loops at 124 BPM, four bars each, five passes: EVEN at DENS 40; then RAND with pitched and reversed repeats (DENS 64, PTCH 24, REV 48, VARY 64) on three loops; then FILL at DENS 88 with 1/8 slices, a low-pass closing repeat by repeat and swapped-in older slices. One common gain. Rendered offline through the module's own DSP code on a computer, not recorded on an Octatrack.",
+      "alt": "Drum loops heard with Scatman Johnson: evenly placed repeats, then pitched and reversed repeats, then dense filtered repeats building towards the end of each cycle.",
+      "credit": "repeat98 (offline render). Loops: Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam).",
+      "license": "Render MIT; loops royalty free per the pack (media/LICENSE.md)",
+      "source": "original"
+    }
+  ],
   "access": {
     "location": "FX2 SETUP page of any audio track (the effect list).",
     "steps": [
