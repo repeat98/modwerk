@@ -42,7 +42,8 @@
   "MW_NO_RENDER_VOICES=1"
  ],
  "cflags": [
-  "-DMODWERK_DIGITONE"
+  "-DMODWERK_DIGITONE",
+  "-DMW_BASE"
  ],
  "collections": {
   "ev_tick": 4,
