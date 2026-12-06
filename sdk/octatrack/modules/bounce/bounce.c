@@ -484,7 +484,16 @@ static unsigned sticky;                  /* the message stays until a key */
 static void show(const char *text) { message2 = 0; sticky = 0; message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
 /* The take is in the recorder buffer and the track plays it, but no WAV was written (a full
  * card, most likely): it stays until a key, so the player saves it in the Audio Editor. */
-static void not_saved(void) { show("NOT SAVED: TAKE IN BUFFER"); message2 = "SAVE IT IN AUDIO EDITOR"; sticky = 1; }
+/* why: 1 no take in the buffer, 2 no folder, 3 99 names taken, 4 stock's WAV write, 5 stock's save,
+ * 6 no answer in 30 s; code: stock's result, negated. Shown so a report can say which. */
+static char note2[32];
+static void not_saved(unsigned why, int code)
+{
+    show("NOT SAVED: TAKE IN BUFFER");
+    note2[0] = 0; append(note2, "SAVE IT IN AED  E"); number(note2 + 17, why);
+    if (code < 0) { append(note2, "/"); unsigned n = 0; while (note2[n]) ++n; number(note2 + n, (unsigned)-code); }
+    message2 = note2; sticky = 1;
+}
 static void close_view(void) { phase = CLOSED; message = 0; redraw(); }
 
 /* ---- arm, cancel, finish, undo ---- */
@@ -636,7 +645,7 @@ static void assign(unsigned kind, unsigned id, const char *name, unsigned in_pro
 static void save_take(void)
 {
     unsigned t = arm.track, bank = (arm.bank - BANK0) / BANK_STRIDE, pattern = arm.pattern + 1u;
-    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { not_saved(); return; }
+    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { not_saved(1, 0); return; }
     printf_fn pf = (printf_fn)(uintptr_t)SPRINTF;
     wav_base[0] = 0; append(wav_base, "B-T");
     wav_base[3] = (char)('1' + t); wav_base[4] = '-'; wav_base[5] = (char)('A' + bank);
@@ -649,12 +658,12 @@ static void save_take(void)
     wav_in_project = in_project;
     if (in_project) pf(wav_dir, "%s/BOUNCES", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0));
     else pf(wav_dir, "%s/AUDIO/BOUNCES", (const char *)(uintptr_t)SET_DIR);
-    if (!exists || !mkdir || (!exists(wav_dir) && mkdir(wav_dir) < 0)) { not_saved(); return; }
+    if (!exists || !mkdir || (!exists(wav_dir) && mkdir(wav_dir) < 0)) { not_saved(2, 0); return; }
     for (int k = 1; k <= 99; ++k) {
         pf(wav_name, "%s-%d", wav_base, k);
         pf(wav_path, "%s/%s.wav", wav_dir, wav_name);
         if (!exists(wav_path)) break;
-        if (k == 99) { not_saved(); return; }
+        if (k == 99) { not_saved(3, 0); return; }
     }
     pf((char *)(uintptr_t)SAVE_NAME, "BOUNCES/%s", wav_name);
     U32(SAVE_KIND) = 1; U32(SAVE_OBJ) = 128u + t;
@@ -724,13 +733,13 @@ static void saving_tick(void)
         show("BOUNCED, SAVED AS"); message2 = wav_name;
     } else if (saved_in) {
         save_done_restore();
-        if (saved_result < 0) not_saved();
+        if (saved_result < 0) not_saved(5, saved_result);
         else if (fallback) { show(fallback); message2 = "TAKE PLAYS FROM BUFFER"; sticky = 1; }
         else { show("BOUNCED, SAVED AS"); message2 = wav_name; }
     } else if (wav_in && !assigning) {      /* the WAV is written: load it into a slot */
-        if (wav_result < 0) { save_done_restore(); not_saved(); }
+        if (wav_result < 0) { save_done_restore(); not_saved(4, wav_result); }
         else load_take();
-    } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(); }   /* 30 s: a full card, stock's own error shown */
+    } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(6, 0); }   /* 30 s: a full card, stock's own error shown */
 }
 
 static void finish(void)
