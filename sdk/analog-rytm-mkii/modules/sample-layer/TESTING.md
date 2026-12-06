@@ -187,3 +187,50 @@ Test images: Modwerk's plain development base `73a7737e` (from `main` 7e55ba8ac)
 | Beside other Rytm modules | — | not tested |
 
 Host: not tested (no host model of STRETCH's render).
+
+## ELASTIC, builds SY01 to SY09 (0.2.0-experimental, 6 December 2026)
+
+ELASTIC was called STR.SYNC until SY08. Test images: Modwerk's plain development base `73a7737e` (from `main` 7e55ba8ac) plus Sample Layer on stock OS 1.74, linked by `scripts/link-image.mjs`, each keeping the storage layout of the one before (`--lock-in`, from SX05). Each RAM-booted over the USB link on @chevyone's MKII (the flash kept DV01). SY09 is this release's source.
+
+| Build | Image sha256 | Change |
+| --- | --- | --- |
+| SY01 | `6a9949df28389fb0ae0c6b68be2bf6b9a0884c306fca6f4effd85bf9658e4b4d` | first version: BAR, LOOP, PIT, a one-knob filter, GRN, POS |
+| SY02 | `266b0fe604eb56d5463e21c28694e46f6dfcaf1479d0f241214c9abab4d4d80c` | no filter; SPD 1/2, 1x, 2x; the loop's tempo found from its name or length |
+| SY3T | `03ccf4a755d4437f31151c6e5fafd7c194f3763cc7dc4be46fa8bb221265a2d7` | test only (`-DLIST_ENGINES=6`): the scrolling engine list with six engines |
+| SY03 | `9720aa74214db27d875148800b3544b30a1397ec848cf936ba6125373e0a84ba` | the scrolling engine list |
+| SY06 | `cee1631a150fcbe4455b3f64131b51efdff8eab4a9cf9e037d6f7eb9a9fb3f2d` | GATE, and the TRG/GAT switch drawn on G (on WID's id) |
+| SY08 | `7efb86f7cca916f5448a0ce081c4eb6175da418876b777fa286f4deebc399108` | G on SIZ's id; the words TRIG and GATE, centred in their cells |
+| SY09 | `ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026` | the engine renamed ELASTIC |
+
+Observed by the agent over the link:
+
+- The sample names: slot 6 is `chs_ibe_125_001`, 184,320 frames at 48 kHz (3.84 s), read from the unit's memory: 2 bars at 125 BPM by its name and by its length.
+- The sequencer's step and pulse while a 16-step pattern played (28 reads over 8 s): the step counts 1 to 16 and starts again with the pattern, the pulse 0 to 5 within it.
+- SY02: the engine list ran off the screen's bottom with four engines (STR.SYNC's row cut).
+- SY3T: four rows, a scroll bar, the window following the cursor down to GRANULAR (the author moved it); the frame closes at row 61.
+- SY08, SY09: TRIG and GATE each 5 rows high in a 7-row cell, one row clear above and below; SY09's pages and list as in `media/` (ELASTIC's page at its defaults: SPD 1x, TRIG).
+- The link's remote encoder turns reach knobs C and F but not G on this page (SY06 to SY09); the author turned G by hand.
+
+Reported by @chevyone from playing the unit (the tester's reports, not measurements):
+
+| Case | Build | Result |
+| --- | --- | --- |
+| A loop at the project's tempo, at its own pitch | SY01 | reported working ("suena muy bien"), straining a little with a full pattern playing |
+| The one-knob filter | SY01 | reported unusable: it could not be brought back to its centre; removed in SY02 |
+| SPD 1/2 and 2x, and the tempo found without setting it | SY02 to SY06 | not reported separately: the loop played in time in the author's GATE report on SY06 |
+| The scrolling list | SY3T, SY03 | reported working ("look nice") |
+| G turned by hand to GAT; GATE playing the part where the pattern is | SY06 | reported working ("this is so incredibly good") |
+| G turned by hand on SIZ's id | SY07 to SY09 | see below |
+| ELASTIC's audio load | — | not measured |
+| Kit save and power cycle keep ELASTIC's settings | — | not tested |
+| A name without a tempo: the length read as bars | — | not tested on the unit |
+| Beside other Rytm modules | — | not tested |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Sounds saved by 0.1.0 and SX builds | ELASTIC's fields share the sound's storage | the layout kept with `--lock-in` from SX05 on every build | links; not reloaded from an old kit |
+| GATE with the sequencer stopped | no pattern place to follow | reasoned: it plays from POS as TRIG | not run |
+| A pattern at another speed (2x, 1/2x) | GATE counts steps at the pattern's speed | not run | not run |
+| Silence at a loop's start or end | the length test reads the tempo | not run | not run: the README says to name such loops with their tempo |

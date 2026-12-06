@@ -18,36 +18,38 @@
   "presentation": {
     "label": "SAMPLE LAYER",
     "family": "Sound",
-    "summary": "Sample engines for the SMPL key: the ENGINE page after SMPL's own picks SAMPLER (stock), TRANSIENT, which shapes the sample alone apart from the analog voice, or STRETCH, which plays it up to 128 times longer at its own pitch.",
-    "overview": "Sample Layer gives a track's sample an engine, chosen per sound from a list like SRC's machine list, on SMPL's ENGINE page. SAMPLER is stock's playback. TRANSIENT shapes the sample before its DAC: a punch or a soft attack, a decay of its own, a band the sample passes through, and a shift of up to 30 ms after the analog voice. The analog machine, filter and AMP envelope are left as they are, and the engine and its settings are saved with the sound. STRETCH plays a one-shot up to 128 times longer in grains, with the grainy sound of old hardware sampler time stretch: its pitch moves apart from its length, chromatic notes included, with a high-pass, a low-pass and stock's start point. At its defaults it plays the sample exactly as SAMPLER does.",
+    "summary": "Sample engines on SMPL's ENGINE page: SAMPLER (stock), TRANSIENT shapes the sample apart from the analog voice, STRETCH plays it longer at its own pitch, ELASTIC plays a loop at the project's tempo.",
+    "overview": "Sample Layer gives a track's sample an engine, chosen per sound from a list like SRC's machine list, on SMPL's ENGINE page. SAMPLER is stock's playback. TRANSIENT shapes the sample before its DAC: a punch or a soft attack, a decay of its own, a band the sample passes through, and a shift of up to 30 ms after the analog voice. The analog machine, filter and AMP envelope are left as they are, and the engine and its settings are saved with the sound. STRETCH plays a one-shot up to 128 times longer in grains, with the grainy sound of old hardware sampler time stretch: its pitch moves apart from its length, chromatic notes included, with a high-pass, a low-pass and stock's start point. At its defaults it plays the sample exactly as SAMPLER does. ELASTIC plays a loop at the project's tempo and the pattern's speed, at its own pitch: it finds the loop's tempo in its name or from its length, picks a part of it in bars with LOOP and POS, and in GATE follows the pattern so each hit plays the part of the loop that falls there.",
     "highlights": [
       "SMPL's ENGINE page: an engine list in the style of SRC's machine list.",
       "PCH: a snap with a pitch blip, or a soft attack rising in pitch.",
       "DEC: a decay for the sample alone, 4 ms to 3 s.",
       "BAS and WID: a band, drawn as one curve over E and F.",
       "SHF: the sample lands up to 30 ms after the analog hit.",
-      "STRETCH: LEN makes a one-shot up to 128 times longer at the same pitch; GRN sets the grains, PIT and chromatic notes the pitch."
+      "STRETCH: LEN makes a one-shot up to 128 times longer at the same pitch; GRN sets the grains, PIT and chromatic notes the pitch.",
+      "ELASTIC: a loop at the project's tempo at its own pitch, its tempo found by itself; LOOP and POS pick bars, TRIG or GATE on G."
     ],
     "usage": [
       "Put a sample on a BD track with an analog machine. Press SMPL until the ENGINE page (the third), pick TRANSIENT and press YES: TRANSIENT's page opens.",
       "Turn PCH to the right while a pattern plays: the sample gets a sharper click on top of the analog body. Turn it to the left: the sample swells in softly.",
-      "Turn DEC down: the sample is only the attack of the hit while the analog part rings on.",
-      "Raise BAS and lower WID: the sample thins to a narrow band. Turn SHF up: the sample lands a little after the analog hit.",
-      "On the ENGINE page pick SAMPLER and press YES: the sound plays as stock's again.",
+      "Turn DEC down: the sample is only the attack of the hit. Raise BAS and lower WID for a narrow band, and turn SHF up: the sample lands a little after the analog hit.",
       "Load a short one-shot, a voice for example, on any sound track and set AMP's DEC to INF. Press SMPL until ENGINE, pick STRETCH and press YES: the pad plays the sample exactly as before.",
-      "Turn LEN up: each hit plays the sample longer, at the same pitch, breaking into grains. Turn GRN down for a metallic buzz, up for a smoother smear.",
-      "Press CHRO for chromatic mode and play the pads: the stretched sound follows the notes at the same length. Turn STA to stretch another part of a long sample."
+      "Turn LEN up: each hit plays the sample longer, at the same pitch, in grains; GRN down for a metallic buzz. Press CHRO and play the pads: the notes keep the same length.",
+      "Load a drum loop whose name holds its tempo (for example loop_125.wav), set AMP's DEC to INF, pick ELASTIC on ENGINE and press YES: the loop plays at the project's tempo, at its own pitch.",
+      "Turn LOOP down to play half, a quarter of the loop; turn POS to move that part along it, a step at a time (with FUNC a quarter bar).",
+      "Turn G to GATE and play the pattern: each hit plays the part of the loop that falls on that step. On ENGINE, SAMPLER and YES give back stock's playback."
     ]
   },
   "access": {
-    "location": "SMPL's third page (ENGINE) on any sound track: the engine list. TRANSIENT's or STRETCH's page on SMPL, then ENGINE.",
+    "location": "SMPL's third page (ENGINE) on any sound track: the engine list. TRANSIENT's, STRETCH's or ELASTIC's page on SMPL, then ENGINE.",
     "steps": [
       "Select a track with a sample and press SMPL until the ENGINE page.",
-      "Choose TRANSIENT or STRETCH and press YES: the engine's page opens.",
+      "Choose TRANSIENT, STRETCH or ELASTIC and press YES: the engine's page opens.",
       "Press SMPL again for the ENGINE page to change it."
     ],
     "screenshots": [
       "media/engine-list.png",
+      "media/elastic-page.png",
       "media/stretch-page.png",
       "media/transient-page.png"
     ]
@@ -112,6 +114,37 @@
       "default": 127,
       "doc": "STRETCH: a low-pass, 20 Hz to 18 kHz; 127 is off.",
       "labels": null
+    },
+    {
+      "name": "SPD",
+      "default": 1,
+      "doc": "ELASTIC: the loop at half speed (1/2), the project's tempo (1x) or double (2x).",
+      "labels": [
+        "1/2",
+        "1x",
+        "2x"
+      ]
+    },
+    {
+      "name": "LOOP",
+      "default": 0,
+      "doc": "ELASTIC: the part of the loop that plays, the whole loop or a half, quarter .. 1/64 of it, shown in bars.",
+      "labels": null
+    },
+    {
+      "name": "POS",
+      "default": 0,
+      "doc": "ELASTIC: where that part starts, shown as bar.beat; a step is the part's own length, with FUNC a quarter bar.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "doc": "ELASTIC, knob G: TRIG plays the part from its start at each trig; GATE plays the part of it where the pattern is.",
+      "labels": [
+        "TRIG",
+        "GATE"
+      ]
     }
   ],
   "compatibility": {
@@ -127,7 +160,8 @@
       "The settings cannot be p-locked or reached over MIDI: they live outside the sound's parameters.",
       "41 of the sound's 56 storage bits: a set whose sound fields need more will not link (Voice DAC takes 39, LFO RND 16).",
       "A change reaches a playing voice within about 50 ms.",
-      "STRETCH's grains replace stock's playback: FIN, BR and stock's loop apply only at LEN x1.0 and PIT 0, and its pitch is rounded to semitones."
+      "STRETCH's grains replace stock's playback: FIN, BR and stock's loop apply only at LEN x1.0 and PIT 0, and its pitch is rounded to semitones.",
+      "ELASTIC reads the loop's tempo from a 2- or 3-digit number from 60 to 200 in the sample's name, else takes its length as 1/4 to 32 bars at the tempo from 60 to 200 BPM nearest the project's; a sample with silence at its ends can be read wrong. GATE follows the pattern's place, not the song's."
     ]
   },
   "platform": {
@@ -144,9 +178,11 @@
     "claims": [
       "ui:SMPL page key third press (ENGINE page, core_view_pages)",
       "ui:UP, DOWN, YES, NO and knobs A-H on the ENGINE page",
-      "ui:SAMPLE page for TRANSIENT and STRETCH (one page each)",
+      "ui:SAMPLE page for TRANSIENT, STRETCH and ELASTIC (one page each)",
+      "ui:ELASTIC's TRIG/GATE switch drawn over knob G",
       "param:hidden ids 448-456, 458 and 459",
-      "audio:sample stream before the voice mixer"
+      "audio:sample stream before the voice mixer",
+      "read:tempo, pattern speed, sequencer step and pulse, sample names"
     ]
   },
   "resources": {
@@ -171,33 +207,34 @@
       "testedOn": "2026-12-06",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.2.0-experimental's STRETCH on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (SX01 to SX04, on the plain development base 73a7737e; SX04 is this source built with -DLIST_ENGINES=3, now the default, and the test-only -DSL_LOAD_READOUT). The author played STRETCH by ear and reported it working: the sample unchanged at its defaults, the stretch while the sequencer plays, the one page with STA and PIT. TRANSIENT and SAMPLER are unchanged from 0.1.0 (SL03 to SL29).",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the plain development base 73a7737e. STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY09) played by the author by ear and reported working; ELASTIC's GATE reported on SY06. SY09 is this source: its pages and the scrolling engine list captured by the agent. TRANSIENT and SAMPLER are unchanged from 0.1.0 (SL03 to SL29).",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
-        "Not run: STRETCH's audio load, a kit save and power cycle with STRETCH, STRETCH beside other Rytm modules, rytm-emu. The agent's remote keys did not reach the panel on SX01 to SX04: no captures of STRETCH's page yet."
+        "Not run: STRETCH's and ELASTIC's audio load (ELASTIC was reported to strain a little under a full pattern), a kit save and power cycle with them, beside other Rytm modules, rytm-emu."
       ]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: TRANSIENT's render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch. Unit, author's MKII, RAM boot: 0.1.0's list and TRANSIENT (SL03 to SL29), reported working, kit save and power cycle included, pages captured. 0.2.0's STRETCH (SX01 to SX04) reported working by the author: as SAMPLER at its defaults, and while the sequencer plays. Not yet: STRETCH's load, persistence, captures.",
+    "summary": "Host: TRANSIENT's render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch. Unit, author's MKII, RAM boot: 0.1.0's list and TRANSIENT (SL03 to SL29), reported working, kit save and power cycle included. 0.2.0's STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY09) reported working by the author; SY09's pages captured. Not yet: their load and persistence.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
         "steps": [
           "Put a sample on a BD track with an analog machine. Press SMPL until the ENGINE page (the third), pick TRANSIENT and press YES: TRANSIENT's page opens.",
           "Turn PCH to the right while a pattern plays: the sample gets a sharper click on top of the analog body. Turn it to the left: the sample swells in softly.",
-          "Turn DEC down: the sample is only the attack of the hit while the analog part rings on.",
-          "Raise BAS and lower WID: the sample thins to a narrow band. Turn SHF up: the sample lands a little after the analog hit.",
-          "On the ENGINE page pick SAMPLER and press YES: the sound plays as stock's again.",
+          "Turn DEC down: the sample is only the attack of the hit. Raise BAS and lower WID for a narrow band, and turn SHF up: the sample lands a little after the analog hit.",
           "Load a short one-shot, a voice for example, on any sound track and set AMP's DEC to INF. Press SMPL until ENGINE, pick STRETCH and press YES: the pad plays the sample exactly as before.",
-          "Turn LEN up: each hit plays the sample longer, at the same pitch, breaking into grains. Turn GRN down for a metallic buzz, up for a smoother smear.",
-          "Press CHRO for chromatic mode and play the pads: the stretched sound follows the notes at the same length. Turn STA to stretch another part of a long sample."
+          "Turn LEN up: each hit plays the sample longer, at the same pitch, in grains; GRN down for a metallic buzz. Press CHRO and play the pads: the notes keep the same length.",
+          "Load a drum loop whose name holds its tempo (for example loop_125.wav), set AMP's DEC to INF, pick ELASTIC on ENGINE and press YES: the loop plays at the project's tempo, at its own pitch.",
+          "Turn LOOP down to play half, a quarter of the loop; turn POS to move that part along it, a step at a time (with FUNC a quarter bar).",
+          "Turn G to GATE and play the pattern: each hit plays the part of the loop that falls on that step. On ENGINE, SAMPLER and YES give back stock's playback."
         ]
       },
       "screenshots": [
         "media/engine-list.png",
+        "media/elastic-page.png",
         "media/stretch-page.png",
         "media/transient-page.png"
       ],
@@ -222,8 +259,8 @@
     {
       "path": "media/engine-list.png",
       "kind": "screenshot",
-      "caption": "The engine list on SMPL's ENGINE page: a centred SAMPLE ENGINE window with SAMPLER, TRANSIENT and STRETCH, STRETCH under the cursor.",
-      "alt": "A window titled SAMPLE ENGINE in the middle of the screen: a waveform icon beside SAMPLER, a decay icon beside TRANSIENT, and a double arrow beside STRETCH, which is highlighted.",
+      "caption": "The engine list on SMPL's ENGINE page: a SAMPLE ENGINE window with SAMPLER, TRANSIENT, STRETCH and ELASTIC, ELASTIC under the cursor.",
+      "alt": "A window titled SAMPLE ENGINE in the middle of the screen: SAMPLER, TRANSIENT, STRETCH and ELASTIC, each with an icon; ELASTIC is highlighted.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
       "source": "original",
@@ -231,8 +268,24 @@
         "type": "hardware",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "827f8ccb0224768a5d19a00c9ad9e854a6b272c8119947a6f19bef45d5397d8a",
-        "setup": "The author's Analog Rytm MKII running SX05 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+        "imageSha256": "ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026",
+        "setup": "The author's Analog Rytm MKII running SY09 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/elastic-page.png",
+      "kind": "screenshot",
+      "caption": "ELASTIC's page: SPD, GRN, PIT, SMP above LOOP, POS, the TRIG/GATE switch and LEV.",
+      "alt": "Dials SPD, GRN and PIT and SMP 27 on the top row; dials LOOP and POS, a framed box with TRIG over GATE, GATE lit, and the LEV bar below.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026",
+        "setup": "The author's Analog Rytm MKII running SY09 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
       }
     },
     {
@@ -247,8 +300,8 @@
         "type": "hardware",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "827f8ccb0224768a5d19a00c9ad9e854a6b272c8119947a6f19bef45d5397d8a",
-        "setup": "The author's Analog Rytm MKII running SX05 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+        "imageSha256": "ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026",
+        "setup": "The author's Analog Rytm MKII running SY09 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
       }
     },
     {
@@ -263,8 +316,8 @@
         "type": "hardware",
         "release": "1.74",
         "moduleVersion": "0.2.0-experimental",
-        "imageSha256": "827f8ccb0224768a5d19a00c9ad9e854a6b272c8119947a6f19bef45d5397d8a",
-        "setup": "The author's Analog Rytm MKII running SX05 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+        "imageSha256": "ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026",
+        "setup": "The author's Analog Rytm MKII running SY09 from RAM: the Modwerk plain development base (73a7737e) and this folder's Sample Layer 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
       }
     }
   ]

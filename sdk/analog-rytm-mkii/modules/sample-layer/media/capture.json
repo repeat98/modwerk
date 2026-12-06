@@ -4,33 +4,39 @@
   "moduleId": "sample-layer",
   "moduleVersion": "0.2.0-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-12-06T00:58:59Z",
-  "imageSha256": "827f8ccb0224768a5d19a00c9ad9e854a6b272c8119947a6f19bef45d5397d8a",
-  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk plain development base 73a7737e + this folder's Sample Layer 0.2.0-experimental, materialised against stock OS 1.74, --version SX05",
+  "capturedAt": "2026-12-06T22:50:00Z",
+  "imageSha256": "ab7a1c5085caacc496940bb2cd56d74f6a8f9e59d60c16c96e46996a82e7c026",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk plain development base 73a7737e + this folder's Sample Layer 0.2.0-experimental, materialised against stock OS 1.74, --version SY09",
   "unit": {
     "model": "Analog Rytm MKII",
     "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held an earlier test build",
     "owner": "chevyone"
   },
-  "conditions": "The author's unit, the project already open. The author moved through the pages by hand (the link's remote keys did not reach the panel), and the agent read each frame with rytm_link.py screen at 3x, unmodified.",
+  "conditions": "The author's unit, the project already open, the LT track selected. The agent drove the panel over the link's remote keys (rytm_link.py steps) and read each frame at 3x, unmodified.",
   "captures": [
     {
       "path": "media/engine-list.png",
       "frame": "engine-list.png",
-      "plan": "rytm_link.py ramboot sample-layer-SX05.syx --label SX05; the author pressed SMPL until ENGINE and moved the cursor to STRETCH; rytm_link.py screen --png engine-list.png",
-      "sha256": "da29a09de09ddfbf02d4b5cdca7547faa3aa3b2176db1fbf02900172513f3337"
+      "plan": "rytm_link.py ramboot sample-layer-SY09.syx --label SY09; on the open ENGINE page, steps 'DOWN*3 png:engine-list.png'",
+      "sha256": "f00b7f4770fb77b3691d88c4182b1520a3782f96d00e51d8065e9f6a5a9c4a78"
+    },
+    {
+      "path": "media/elastic-page.png",
+      "frame": "elastic-page.png",
+      "plan": "steps 'YES png:elastic-page.png' (ELASTIC's page opens)",
+      "sha256": "f1e345588e2f9793b922402c552cffaa6b23e69fb5cb86db39dcedaea2d5a052"
     },
     {
       "path": "media/stretch-page.png",
       "frame": "stretch-page.png",
-      "plan": "the author pressed YES on STRETCH, which opens its page; rytm_link.py screen --png stretch-page.png",
-      "sha256": "d31937b4c9a453f80d76931139ec79d975abca6aeb8eedb8617ec446803286a4"
+      "plan": "steps 'SMPL UP YES png:stretch-page.png'",
+      "sha256": "30875845671115e205074d512703019c1ba8cbd0d816557235f63e9173796204"
     },
     {
       "path": "media/transient-page.png",
       "frame": "transient-page.png",
-      "plan": "the author picked TRANSIENT on ENGINE with YES; rytm_link.py screen --png transient-page.png",
-      "sha256": "c3bfdb3a4eb4628f6f7242bb9f94567d7eee9284d966b64ac2aba38dda447d6c"
+      "plan": "steps 'SMPL UP YES png:transient-page.png'",
+      "sha256": "68638c9d2b2391f74705ab8090c564ffba78c8e66ca578df06a5452970863ebd"
     }
   ]
 }
