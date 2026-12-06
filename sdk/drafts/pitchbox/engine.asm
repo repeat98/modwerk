@@ -27,8 +27,12 @@
 ; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
 ; 16-23), DLY2 slot 11 (bits 8-15); the tempo word r6+$13, the trig word r6+$12.
 ;
-; State (X, offsets from r7; init clears $00..$5f): see reference.py. Every
-; product is the signed mpy/mac x0,y1 form; labels are pb and two characters.
+; State (X, offsets from r7; init clears $00..$5f): see reference.py, except
+; what the engine keeps in its own form: $0a L (not L/4096: mpy by it leaves the
+; whole frames in a1), $3f 1/2 - C, $23 L/2, $14 VOC2 x WIDE's gain (a call),
+; $v+d/$v+e each voice's step x Lr (48 bits), $4a/$4f voice 1's base + head A's
+; and B's offsets, $5a voice 2's base + the write frame. Every product is the
+; signed mpy/mac x0,y1 form; labels are pb and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
@@ -96,8 +100,7 @@ pbm1:
         tst     a
         beq     pbm2
         move    x:(r7+$11),a
-        move    #>$001000,x0
-        cmp     x0,a
+        cmp     #>$001000,a
         bge     pbm9
         bsr     pbmd
         clr     a
@@ -116,8 +119,7 @@ pbm9:
         asr     #8,b,b
         move    b1,x0
         move    x0,b
-        move    #>$2d0,x0
-        cmp     x0,b
+        cmp     #>$2d0,b
         move    #>$b40,x0
         tlt     x0,b
         move    #>$1c20,x0
@@ -159,8 +161,7 @@ pba1:
         sub     x0,a
         move    a1,x:(r7+$3b)
         move    x:(r7+$3a),a
-        move    #>$1,x0
-        add     x0,a
+        add     #1,a
         and     #>$3,a
         move    a1,x:(r7+$3a)
         bra     pba2
@@ -173,8 +174,7 @@ pba2:
         move    x:(r7+$35),a
         move    n7,x0
         add     x0,a
-        move    #>$10,x0
-        cmp     x0,a
+        cmp     #16,a
         tge     y0,b
         move    a1,x:(r7+$35)
         move    x:(r7+$22),a
@@ -208,8 +208,7 @@ pbfu:
         move    a1,x0
         move    x0,x:(r7+$1d)
         move    x:(r7+$20),a
-        move    #>$030000,x0
-        cmp     x0,a
+        cmp     #>$030000,a
         bne     pbp9
         move    x:(r7+$3a),a
         tst     a
@@ -218,11 +217,9 @@ pbfu:
         move    x0,x:(r7+$1d)
         bra     pbp9
 pbp1:
-        move    #>$1,x0
-        cmp     x0,a
+        cmp     #1,a
         beq     pbp9
-        move    #>$2,x0
-        cmp     x0,a
+        cmp     #2,a
         bne     pbp3
         move    x:(r6+$2),a
         and     #>$7fffff,a
@@ -252,15 +249,13 @@ pbp9:
         move    a,x0
         move    #>$333333,y1
         mpy     x0,y1,a
-        move    #>$4ccccd,x0
-        add     x0,a
+        add     #>$4ccccd,a
         move    a,y1
         move    x:(r7+$1b),x0
         mpy     x0,y1,a
         move    a,x:(r7+$2c)
         move    x:(r7+$3d),a
-        move    #>$400000,x0
-        add     x0,a
+        add     #>$400000,a
         move    a1,x0
         move    x0,a
         move    a1,x1
@@ -274,8 +269,7 @@ pbp9:
         move    a,x0
         move    #>$333333,y1
         mpy     x0,y1,a
-        move    #>$4ccccd,x0
-        add     x0,a
+        add     #>$4ccccd,a
         move    a,y1
         move    x:(r7+$1b),x0
         mpy     x0,y1,a
@@ -284,9 +278,8 @@ pbp9:
         move    x:(r6+$1),a
         and     #>$7fffff,a
         move    a1,x0
-        move    #>$400000,a
         move    x0,b
-        sub     a,b
+        sub     #>$400000,b
         move    b,x0
         move    #>$055555,y1
         mpy     x0,y1,a
@@ -295,8 +288,7 @@ pbp9:
         move    #>$555555,y1
         mpy     x0,y1,a
         asl     #3,a,a
-        move    #>$400000,x0
-        sub     x0,a
+        sub     #>$400000,a
         move    x:(r7+$1a),x0
         add     x0,a
         move    x:(r7+$2c),x0
@@ -310,8 +302,7 @@ pbp9:
         move    #>$555555,y1
         mpy     x0,y1,a
         asl     #3,a,a
-        move    #>$400000,x0
-        sub     x0,a
+        sub     #>$400000,a
         move    x:(r7+$1a),x0
         add     x0,a
         move    x:(r7+$2d),x0
@@ -341,8 +332,7 @@ pbp9:
         tst     a
         bne     pbq1
         move    x:(r7+$19),a
-        move    #>$000040,x0
-        cmp     x0,a
+        cmp     #>$000040,a
         bge     pbq1
         move    #>$1,b
 pbq1:
@@ -387,8 +377,7 @@ pbq2:
         move    a,x0
         move    #>$65271b,y1
         mpy     x0,y1,a
-        move    #>$10ff50,x0
-        add     x0,a
+        add     #>$10ff50,a
         move    a,x:(r7+$0c)
         move    x:(r6+$d),a
         and     #>$7f0000,a
@@ -402,8 +391,7 @@ pbq2:
         and     #>$7fffff,a
         move    a1,x0
         move    x0,a
-        move    #>$7f0000,x0
-        cmp     x0,a
+        cmp     #>$7f0000,a
         move    #>$7fffff,y1
         tge     y1,a
         move    a1,x:(r7+$1d)
@@ -413,10 +401,11 @@ pbq2:
         move    #>0,y0
         tne     y0,a
         move    a1,x:(r7+$1e)
-        move    x:(r6+$3),a
-        and     #>$7fffff,a
-        move    a1,x0
+        move    x1,x0
         move    x0,x:(r7+$13)
+        move    x:(r7+$17),y1
+        mpy     x0,y1,a
+        move    a,x:(r7+$14)
         move    x:(r6+$e),a
         and     #>$00ff00,a
         asl     #8,a,a
@@ -427,8 +416,7 @@ pbq2:
         move    a1,b
         asr     #8,b,b
         move    x:(r7+$38),a
-        move    #>4,x0
-        add     x0,a
+        add     #4,a
         move    b1,x0
         add     x0,a
         move    a1,x:(r7+$3e)
@@ -477,8 +465,7 @@ pbs2:
         move    a,x:(r7+$12)
 ; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)
         move    x:(r7+$38),a
-        move    #>4,x0
-        add     x0,a
+        add     #4,a
         move    a1,x:(r7+$4c)
 ; the splice: each voice's silent head tries one more offset
         move    r7,r1
@@ -491,9 +478,11 @@ pbs2:
         move    (r1)+n1
         bsr     pbss
         move    (r1)-n1
+        bsr     pbpp
 ; The sample loop
 pblp:
         move    #>$1,n0
+        move    #>$2,n5
         do      n7,>pbsl
         move    x:(r7+$0f),a
         move    x:(r7+$10),x0
@@ -515,114 +504,93 @@ pblp:
 ; the two voices (each returns b = L, a = R)
         move    x:(r7+$40),a
         move    x:(r7+$41),a0
-        move    x:(r7+$42),x0
-        move    x:(r7+$09),y1
-        mpy     x0,y1,b
+        move    x:(r7+$4d),b
+        move    x:(r7+$4e),b0
         add     b,a
         and     #>$7fffff,a
         move    a1,x:(r7+$40)
         move    a0,x:(r7+$41)
-        move    x:(r7+$02),b
-        move    x:(r7+$4c),x0
-        add     x0,b
-        move    b1,x:(r7+$4a)
         move    a1,b
-        move    #>$400000,x0
-        sub     x0,b
+        sub     #>$400000,b
         abs     b
-        move    #>$400000,a
+        move    x:(r7+$3f),a
         sub     b,a
-        move    x:(r7+$3f),x0
-        sub     x0,a
         move    a,x0
+        clr     b
         move    x:(r7+$0b),y1
         mpy     x0,y1,a
         asl     #7,a,a
-        clr     b
-        tst     a
         tlt     b,a
         move    a,x:(r7+$2e)
-        move    #>$7fffff,a
-        move    x:(r7+$2e),x0
-        sub     x0,a
-        move    a,x:(r7+$2f)
         move    x:(r7+$40),x0
+; head A: mpy by L puts the whole frames in a1 and twice the fraction in a0
         move    x:(r7+$0a),y1
         mpy     x0,y1,a
-        asr     #11,a,a
         move    a0,b
         lsr     b
         move    b1,y1
-        move    x:(r7+$4a),b
-        move    a1,x0
-        add     x0,b
-        move    x:(r7+$43),x0
+        move    a1,x1
+        move    x:(r7+$02),b
+        add     x1,b
+        move    x:(r7+$4a),x0
         add     x0,b
         tfr     b,a
-        move    #>7680,x0
-        sub     x0,a
+        sub     #>7680,a
         tge     a,b
         asl     b
         move    x:(r7+$00),x0
         add     x0,b
         move    b1,r5
-        move    y:(r5)+,a
-        move    y:(r5)+,x1
-        move    y:(r5)+,b
+        move    y:(r5)+n5,a
+        move    y:(r5)-,b
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,y0
+        move    y:(r5)+n5,a
         move    y:(r5),b
-        move    x1,a
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,x0
+        move    y1,b
         move    x:(r7+$2e),y1
         mpy     x0,y1,a
         move    a,x:(r7+$31)
         move    y0,x0
         mpy     x0,y1,a
         move    a,x:(r7+$30)
-        move    x:(r7+$40),a
-        move    #>$400000,x0
+; head B
+        move    b,y1
+        move    x:(r7+$23),a
+        eor     x1,a
+        move    x:(r7+$02),x0
         add     x0,a
-        and     #>$7fffff,a
-        move    a1,x0
-        move    x:(r7+$0a),y1
-        mpy     x0,y1,a
-        asr     #11,a,a
-        move    a0,b
-        lsr     b
-        move    b1,y1
-        move    x:(r7+$4a),b
-        move    a1,x0
-        add     x0,b
-        move    x:(r7+$44),x0
-        add     x0,b
-        tfr     b,a
-        move    #>7680,x0
-        sub     x0,a
-        tge     a,b
-        asl     b
+        move    x:(r7+$4f),x0
+        add     x0,a
+        tfr     a,b
+        sub     #>7680,b
+        tge     b,a
+        asl     a
         move    x:(r7+$00),x0
-        add     x0,b
-        move    b1,r5
-        move    y:(r5)+,a
-        move    y:(r5)+,x1
-        move    y:(r5)+,b
+        add     x0,a
+        move    a1,r5
+        move    y:(r5)+n5,a
+        move    y:(r5)-,b
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,y0
+        move    y:(r5)+n5,a
         move    y:(r5),b
-        move    x1,a
         sub     a,b
         move    b,x0
         mac     x0,y1,a
+        move    #>$7fffff,b
+        move    x:(r7+$2e),x0
+        sub     x0,b
+        move    b,y1
         move    a,x0
-        move    x:(r7+$2f),y1
         move    x:(r7+$31),a
         mac     x0,y1,a
         move    y0,x0
@@ -630,7 +598,7 @@ pblp:
         mac     x0,y1,b
         move    b,x:(r7+$2a)
         move    a,x:(r7+$2b)
-; voice 2's delay slides a sample a sample toward its target
+; voice 2's delay slides a sample a sample toward its target; + the write frame, its heads' base
         move    x:(r7+$5c),b
         move    x:(r7+$3e),x0
         clr     a
@@ -641,136 +609,114 @@ pblp:
         tgt     y1,a
         add     a,b
         move    b1,x:(r7+$5c)
+        move    x:(r7+$02),x0
+        add     x0,b
+        move    b1,x:(r7+$5a)
         move    x:(r7+$50),a
         move    x:(r7+$51),a0
-        move    x:(r7+$52),x0
-        move    x:(r7+$09),y1
-        mpy     x0,y1,b
+        move    x:(r7+$5d),b
+        move    x:(r7+$5e),b0
         add     b,a
         and     #>$7fffff,a
         move    a1,x:(r7+$50)
         move    a0,x:(r7+$51)
-        move    x:(r7+$02),b
-        move    x:(r7+$5c),x0
-        add     x0,b
-        move    b1,x:(r7+$5a)
         move    a1,b
-        move    #>$400000,x0
-        sub     x0,b
+        sub     #>$400000,b
         abs     b
-        move    #>$400000,a
+        move    x:(r7+$3f),a
         sub     b,a
-        move    x:(r7+$3f),x0
-        sub     x0,a
         move    a,x0
+        clr     b
         move    x:(r7+$0b),y1
         mpy     x0,y1,a
         asl     #7,a,a
-        clr     b
-        tst     a
         tlt     b,a
         move    a,x:(r7+$2e)
-        move    #>$7fffff,a
-        move    x:(r7+$2e),x0
-        sub     x0,a
-        move    a,x:(r7+$2f)
         move    x:(r7+$50),x0
+; head A: mpy by L puts the whole frames in a1 and twice the fraction in a0
         move    x:(r7+$0a),y1
         mpy     x0,y1,a
-        asr     #11,a,a
         move    a0,b
         lsr     b
         move    b1,y1
+        move    a1,x1
         move    x:(r7+$5a),b
-        move    a1,x0
-        add     x0,b
+        add     x1,b
         move    x:(r7+$53),x0
         add     x0,b
         tfr     b,a
-        move    #>7680,x0
-        sub     x0,a
+        sub     #>7680,a
         tge     a,b
         asl     b
         move    x:(r7+$00),x0
         add     x0,b
         move    b1,r5
-        move    y:(r5)+,a
-        move    y:(r5)+,x1
-        move    y:(r5)+,b
+        move    y:(r5)+n5,a
+        move    y:(r5)-,b
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,y0
+        move    y:(r5)+n5,a
         move    y:(r5),b
-        move    x1,a
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,x0
+        move    y1,b
         move    x:(r7+$2e),y1
         mpy     x0,y1,a
         move    a,x:(r7+$31)
         move    y0,x0
         mpy     x0,y1,a
         move    a,x:(r7+$30)
-        move    x:(r7+$50),a
-        move    #>$400000,x0
+; head B
+        move    b,y1
+        move    x:(r7+$23),a
+        eor     x1,a
+        move    x:(r7+$5a),x0
         add     x0,a
-        and     #>$7fffff,a
-        move    a1,x0
-        move    x:(r7+$0a),y1
-        mpy     x0,y1,a
-        asr     #11,a,a
-        move    a0,b
-        lsr     b
-        move    b1,y1
-        move    x:(r7+$5a),b
-        move    a1,x0
-        add     x0,b
         move    x:(r7+$54),x0
-        add     x0,b
-        tfr     b,a
-        move    #>7680,x0
-        sub     x0,a
-        tge     a,b
-        asl     b
+        add     x0,a
+        tfr     a,b
+        sub     #>7680,b
+        tge     b,a
+        asl     a
         move    x:(r7+$00),x0
-        add     x0,b
-        move    b1,r5
-        move    y:(r5)+,a
-        move    y:(r5)+,x1
-        move    y:(r5)+,b
+        add     x0,a
+        move    a1,r5
+        move    y:(r5)+n5,a
+        move    y:(r5)-,b
         sub     a,b
         move    b,x0
         mac     x0,y1,a
         move    a,y0
+        move    y:(r5)+n5,a
         move    y:(r5),b
-        move    x1,a
         sub     a,b
         move    b,x0
         mac     x0,y1,a
+        move    #>$7fffff,b
+        move    x:(r7+$2e),x0
+        sub     x0,b
+        move    b,y1
         move    a,x0
-        move    x:(r7+$2f),y1
         move    x:(r7+$31),a
         mac     x0,y1,a
         move    y0,x0
         move    x:(r7+$30),b
         mac     x0,y1,b
-        move    b,x:(r7+$2c)
-        move    a,x:(r7+$2d)
-; the wet: voice 1 + voice 2 x VOC2, WIDE's gains
-        move    x:(r7+$13),x0
-        move    x:(r7+$17),y1
-        mpy     x0,y1,a
-        move    a,y1
-        move    x:(r7+$2a),a
-        move    x:(r7+$2c),x0
-        mac     x0,y1,a
-        move    a,x:(r7+$2a)
+; the wet: voice 1 + voice 2 x VOC2 x WIDE ($14, a call), WIDE's gains; voice 2 straight from b and a
+        move    a,x1
+        move    b,x0
+        move    x:(r7+$14),y1
+        move    x:(r7+$2a),b
+        mac     x0,y1,b
+        move    b,x:(r7+$2a)
         move    x:(r7+$2b),x0
         move    x:(r7+$16),y1
         mpy     x0,y1,a
-        move    x:(r7+$2d),x0
+        move    x1,x0
         move    x:(r7+$13),y1
         mac     x0,y1,a
         move    a,x:(r7+$2b)
@@ -786,7 +732,6 @@ pblp:
         move    x:(r7+$2b),b
         sub     a,b
         move    b,x0
-        move    x:(r7+$0c),y1
         mac     x0,y1,a
         move    a,x:(r7+$0e)
         move    x:(r7+$0d),a
@@ -802,64 +747,55 @@ pblp:
 ; the ring: half the input + the wet x the feedback at the write frame; frames 0-31 also into the guard
         move    x:(r7+$02),a
         asl     a
-        move    x:(r7+$36),x0
-        add     x0,a
-        move    x:(r7+$02),b
-        move    #>32,x0
-        cmp     x0,b
-        move    x:(r7+$37),b
-        tlt     a,b
-        move    b1,r4
-        move    x:(r7+$02),a
-        asl     a
         move    x:(r7+$00),x0
         add     x0,a
         move    a1,r5
+        add     #>15360,a
+        move    x:(r7+$37),b
+        cmp     a,b
+        tgt     a,b
+        move    b1,r4
         move    x:(r7+$28),a
         asr     a
         move    x:(r7+$0d),x0
         move    x:(r7+$15),y1
         mac     x0,y1,a
-        move    a,x1
-        move    x1,y:(r5)+
-        move    x1,y:(r4)+
+        move    a,y:(r5)+
+        move    a,y:(r4)+
         move    x:(r7+$29),a
         asr     a
         move    x:(r7+$0e),x0
         mac     x0,y1,a
-        move    a,x1
-        move    x1,y:(r5)
-        move    x1,y:(r4)
+        move    a,y:(r5)
+        move    a,y:(r4)
         move    x:(r7+$02),a
-        move    #>$1,x0
-        sub     x0,a
+        sub     #1,a
         move    #>7679,x0
         tlt     x0,a
         move    a1,x:(r7+$02)
-; MIX: the wet (x2) x MIX x the wet's level + the dry x (1 - MIX)
+; MIX: the wet (x2) x MIX x the wet's level + the dry x (1 - MIX); the right sums its products the other way round
         move    x:(r7+$0f),x0
         move    x:(r7+$11),y1
         mpy     x0,y1,a
-        move    a,x:(r7+$1f)
+        move    a,y1
+        move    a,x1
         move    #>$7fffff,a
         sub     x0,a
         move    a,y0
-        move    x:(r7+$0d),a
-        asl     a
-        move    a,x0
-        move    x:(r7+$1f),y1
+        move    x:(r7+$0d),b
+        asl     b
+        move    b,x0
         mpy     x0,y1,a
         move    x:(r7+$28),x0
         move    y0,y1
         mac     x0,y1,a
         move    a,x:(r0)+
-        move    x:(r7+$0e),a
-        asl     a
-        move    a,x0
-        move    x:(r7+$1f),y1
-        mpy     x0,y1,a
         move    x:(r7+$29),x0
-        move    y0,y1
+        mpy     x0,y1,a
+        move    x:(r7+$0e),b
+        asl     b
+        move    b,x0
+        move    x1,y1
         mac     x0,y1,a
         move    a,x:(r0)+
 pbsl:
@@ -870,30 +806,26 @@ pbsl:
 pbss:
         move    x:(r1),a
         move    a1,x:(r7+$28)
-        move    #>$400000,x0
-        add     x0,a
+        add     #>$400000,a
         and     #>$7fffff,a
         move    a1,x:(r7+$29)
         move    x:(r1+5),x0
         move    x:(r7+$28),a
         sub     x0,a
         abs     a
-        move    #>$400000,x0
-        cmp     x0,a
+        cmp     #>$400000,a
         ble     pbsa
         move    #>$1,b
         bra     pbsb
 pbsa:
         move    x:(r1+5),a
-        move    #>$400000,x0
-        add     x0,a
+        add     #>$400000,a
         and     #>$7fffff,a
         move    a1,x0
         move    x:(r7+$29),a
         sub     x0,a
         abs     a
-        move    #>$400000,x0
-        cmp     x0,a
+        cmp     #>$400000,a
         ble     pbsc
         move    #>$2,b
 pbsb:
@@ -910,26 +842,21 @@ pbsc:
         beq     pbsz
         move    x:(r7+$28),x1
         move    x1,b
-        move    #>$400000,x0
-        sub     x0,b
+        sub     #>$400000,b
         abs     b
-        move    #>$400000,a
+        move    x:(r7+$3f),a
         sub     b,a
-        move    x:(r7+$3f),x0
-        sub     x0,a
         move    a,x0
+        clr     b
         move    x:(r7+$0b),y1
         mpy     x0,y1,a
         asl     #7,a,a
-        clr     b
-        tst     a
         tlt     b,a
         move    a,x0
         move    #>$7fffff,a
         sub     x0,a
         move    x:(r1+6),b
-        move    #>$1,y0
-        cmp     y0,b
+        cmp     #1,b
         teq     x0,a
         tst     a
         beq     pbsd
@@ -943,14 +870,12 @@ pbsd:
         move    x:(r1+3),y0
         move    x:(r1+4),y1
         move    x:(r1+6),b
-        move    #>$1,a
-        cmp     a,b
+        cmp     #1,b
         move    x1,a
         teq     x0,a
         move    a1,x:(r7+$2d)
         move    x0,b
         teq     x1,b
-        move    b1,x:(r7+$2e)
         move    y0,a
         teq     y1,a
         move    a1,x:(r7+$2f)
@@ -958,27 +883,23 @@ pbsd:
         move    x:(r1+12),x0
         add     x0,a
         move    a1,x:(r7+$30)
-        move    x:(r7+$2e),x0
+        move    b1,x0
         move    x:(r7+$0a),y1
         mpy     x0,y1,a
-        asr     #11,a,a
         move    a1,x0
         move    x:(r7+$30),a
         add     x0,a
         move    x:(r7+$2f),x0
         add     x0,a
         tfr     a,b
-        move    #>7680,x0
-        sub     x0,b
+        sub     #>7680,b
         tge     b,a
         asl     a
         move    x:(r7+$00),x0
         add     x0,a
         move    a1,x:(r7+$31)
         move    x:(r7+$2d),x0
-        move    x:(r7+$0a),y1
         mpy     x0,y1,a
-        asr     #11,a,a
         move    a1,x0
         move    x:(r7+$30),a
         add     x0,a
@@ -995,8 +916,7 @@ pbsg:
         move    x:(r1+7),x0
         add     x0,b
         tfr     b,a
-        move    #>7680,x0
-        sub     x0,a
+        sub     #>7680,a
         tge     a,b
         asl     b
         move    x:(r7+$00),x0
@@ -1032,8 +952,7 @@ pbsg:
         move    x:(r1+7),x0
         move    x0,x:(r1+8)
         move    x:(r1+6),a
-        move    #>$1,y0
-        cmp     y0,a
+        cmp     #1,a
         bne     pbsi
         move    x0,x:(r1+3)
         bra     pbsh
@@ -1109,7 +1028,7 @@ pbmd:
         beq     pbd2
         move    #>$002000,x0
         move    x0,x:(r7+$09)
-        move    #>$400000,x0
+        move    #>$000800,x0
         move    x0,x:(r7+$0a)
         move    #>$100000,x0
         move    x0,x:(r7+$0b)
@@ -1117,13 +1036,15 @@ pbmd:
         move    x0,x:(r7+$38)
         move    #>$000010,x0
         move    x0,x:(r7+$39)
-        move    #>$1c0000,x0
+        move    #>$240000,x0
         move    x0,x:(r7+$3f)
+        move    #>$000400,x0
+        move    x0,x:(r7+$23)
         bra     pbd9
 pbd1:
         move    #>$004000,x0
         move    x0,x:(r7+$09)
-        move    #>$200000,x0
+        move    #>$000400,x0
         move    x0,x:(r7+$0a)
         move    #>$100000,x0
         move    x0,x:(r7+$0b)
@@ -1131,13 +1052,15 @@ pbd1:
         move    x0,x:(r7+$38)
         move    #>$000010,x0
         move    x0,x:(r7+$39)
-        move    #>$1c0000,x0
+        move    #>$240000,x0
         move    x0,x:(r7+$3f)
+        move    #>$000200,x0
+        move    x0,x:(r7+$23)
         bra     pbd9
 pbd2:
         move    #>$008000,x0
         move    x0,x:(r7+$09)
-        move    #>$100000,x0
+        move    #>$000200,x0
         move    x0,x:(r7+$0a)
         move    #>$7fffff,x0
         move    x0,x:(r7+$0b)
@@ -1145,9 +1068,30 @@ pbd2:
         move    x0,x:(r7+$38)
         move    #>$000008,x0
         move    x0,x:(r7+$39)
-        move    #>$1f8000,x0
+        move    #>$208000,x0
         move    x0,x:(r7+$3f)
+        move    #>$000100,x0
+        move    x0,x:(r7+$23)
 pbd9:
+; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)
+pbpp:
+        move    x:(r7+$09),y1
+        move    x:(r7+$42),x0
+        mpy     x0,y1,a
+        move    a1,x:(r7+$4d)
+        move    a0,x:(r7+$4e)
+        move    x:(r7+$52),x0
+        mpy     x0,y1,a
+        move    a1,x:(r7+$5d)
+        move    a0,x:(r7+$5e)
+        move    x:(r7+$4c),a
+        move    x:(r7+$4c),b
+        move    x:(r7+$43),x0
+        add     x0,a
+        move    x:(r7+$44),x0
+        add     x0,b
+        move    a1,x:(r7+$4a)
+        move    b1,x:(r7+$4f)
         rts
 pbzz:
         rts
