@@ -40,7 +40,7 @@ REVERSE = 0xe00000      # -1 (Q21)
 REVERSE_SLOW = 0xf00000 # -1/2: CHOP C, reversed an octave down
 SILENT, SILENT_STOP, SILENT_MAX = 44100, 176400, 0x100000   # the silence watch: no new glitch, then nothing
 SEED = 0x123456
-MAKEUP = 0x7fffff       # the glitch at half the mono sum: x 0.99999 then x 2, level with a mono sample
+MAKEUP = 0x7fffff       # full scale (the glitch's x 2, to half the mono sum, rides on DIRT's drive)
 LFSR_TAPS = 0xe10000
 
 
@@ -130,21 +130,21 @@ class Model:
         x = self.x
         if x[0x01] == 0:
             return list(frames)
-        x[0x22] = stepped(p[0x0], 5)
-        x[0x1f] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
+        time = stepped(p[0x0], 5)
+        x[0x54] = lim(mpy(p[0x1] & 0x7fffff, ACT_SCALE))
         x[0x20] = div((0x1ffff << 24) | 0xfffffe, 0x20000 + hi(mpy(p[0x2] & 0x7fffff, 0x3e0000)))
         x[0x21] = stepped(p[0x3], 7) + 1
         t5 = p[0x5] & 0x7fffff
         s = lim(ld(0x7fffff) - ld(t5))
         c = lim(mpy(lim(mpy(s, lim(mpy(s, s)))), TAIL_RANGE) + ld(TAIL_MIN))
-        x[0x32] = 0 if t5 < 0x10000 else c
+        x[0x4b] = 0 if t5 < 0x10000 else lim(-ld(c))   # minus the decay
         m = p[0x4] & 0x7fffff
         x[0x1a] = 0x7fffff if m >= 0x7f0000 else m
         x[0x1d] = stepped(p[0xc], 2)
         x[0x1e] = stepped(p[0xd], 3)
         x[0x51] = (p[0xc] & 0x00ff00) << 8              # DIRT, slot 7
         x[0x4e] = (p[0xd] & 0x00ff00) << 8              # WIDE, slot 9
-        x[0x4f] = p[0xe] & 0x7f0000                     # RAND, slot 10
+        x[0x3f] = p[0xe] & 0x7f0000                     # RAND, slot 10
         x[0x50] = (p[0xe] & 0x00ff00) << 8              # DGRD, slot 11
         t = s24(p.get(0x13, 0)) >> 8
         t = s24(t)
@@ -152,8 +152,7 @@ class Model:
             t = 0xb40
         if t > 0x1c20:
             t = 0x1c20
-        x[0x23] = t
-        h, l = TIME_DIVIDENDS[x[0x22]]
+        h, l = TIME_DIVIDENDS[time]
         length = div((h << 24) | l, t)
         chunks = 1
         for _ in range(5):                  # up to 32 chunks: a 1/2 at 30 BPM still fits
@@ -162,11 +161,10 @@ class Model:
                 chunks <<= 1
         x[0x08] = length                    # a chunk
         x[0x40] = chunks                    # chunks in a slice of TIME
-        if x[0x2c] == 0:
+        if x[0x4c] == 0:
             x[0x1b] = x[0x1a]
-            x[0x1c] = 0x7fffff
             x[0x19] = x[0x08]
-            x[0x2c] = 1
+            x[0x4c] = x[0x08]                 # nonzero
         if abs(ld(x[0x1a]) - ld(x[0x1b])) < ld(64):
             x[0x1b] = x[0x1a]
         if x[0x18]:
@@ -188,23 +186,23 @@ class Model:
             x[0x03] = 1
         if x[0x07] >= x[0x19]:
             self.event()
-        # P: 1 while a glitch plays, else 0 (a tail echoes over the whole track)
-        x[0x3f] = 0x7fffff if x[0x06] else 0
+        # the dry ducks only while a glitch plays (a tail echoes over the whole track): D, else $43 (always 0)
+        self.duck = 0x2e if x[0x06] else 0x43
         # DIRT, and in a tail DGRD x how far it has faded: the crush, the hold, the drive
         d = x[0x51]
         if x[0x18]:
             d = lim(ld(d) + mpy(lim(ld(0x7fffff) - ld(x[0x15])), x[0x50]))
-        x[0x46] = s24((x[0x14] & 0xffffff) & (x[0x58 + (d >> 20)] & 0xffffff))
-        x[0x47] = (d >> 19) + 1
-        x[0x4a] = lim(mpy(d, DRIVE) + ld(0x200000))
-        x[0x4b] = lim(ld(0x7fffff) - ld(d >> 1))
+        x[0x30] = s24((x[0x14] & 0xffffff) & (x[0x58 + (d >> 20)] & 0xffffff))
+        x[0x31] = (d >> 19) + 1
+        x[0x23] = lim(mpy(d, DRIVE) + ld(0x200000))
+        x[0x32] = lim(ld(0x7fffff) - ld(d >> 1))
         out = [self.sample(left, right) for left, right in frames]
         n = len(frames)
         x[0x07] += n
         x[0x53] = min(x[0x53] + n, SILENT_MAX)
-        if x[0x54] >= 64:
+        if x[0x1f] >= 64:
             x[0x53] = 0
-        x[0x54] = 0
+        x[0x1f] = 0
         if x[0x03]:
             x[0x04] = min(x[0x04] + n, FRESH_MAX)
         return out
@@ -226,12 +224,11 @@ class Model:
                 self.start()
                 return
             x[0x06] = 0                     # the glitch is over
-            if x[0x32] == 0:
+            if x[0x4b] == 0:
                 x[0x12] = 0
             else:                           # its tail: the last repeat loops on, decaying
-                x[0x17] = x[0x32]
-                x[0x18] = 1
-                x[0x2d] = 0x400000
+                x[0x17] = x[0x4b]
+                x[0x18] = x[0x2d] = 0x400000
         else:
             self.chunk()
         x[0x19] = x[0x08]
@@ -242,7 +239,7 @@ class Model:
         if x[0x04] < x[0x08]:
             return
         r = self.rand()
-        if x[0x1f] - r <= 0:
+        if x[0x54] - r <= 0:
             return
         if x[0x03] == 0:                    # a tail froze the ring: end it, record again, wait for a fresh chunk
             x[0x18] = x[0x12] = x[0x17] = x[0x04] = 0
@@ -264,10 +261,10 @@ class Model:
         x[0x0a] = x[0x18] = x[0x17] = 0
         x[0x15] = x[0x2d] = 0x7fffff
         x[0x45] = x[0x21]                   # RAND: a random number of repeats
-        if x[0x4f] and x[0x4f] - self.rand() > 0:
+        if x[0x3f] and x[0x3f] - self.rand() > 0:
             x[0x45] = hi(mpy(self.rand(), 8)) + 1
         x[0x09] = x[0x45]
-        x[0x35] = x[0x02]
+        x[0x4d] = x[0x02]
         x[0x34] = x[0x3e] = x[0x08]
         x[0x16] = div(2 * x[0x08], x[0x45])
         x[0x0f] = 0x200000
@@ -299,7 +296,7 @@ class Model:
                 else:
                     break
             off = (hi(mpy(self.rand(), jmax)) + 1) * lev
-        s = x[0x35] - off
+        s = x[0x4d] - off
         if s < 0:
             s += R
         x[0x0b] = x[0x00] + s
@@ -326,10 +323,10 @@ class Model:
                 x[0x0f] = T3[k & 3]
             else:
                 x[0x0f] = T1[hi(mpy(self.rand(), 4))]
-        if x[0x4f]:                         # RAND: a random pitch, and half as often reversed
-            if x[0x4f] - self.rand() > 0:
+        if x[0x3f]:                         # RAND: a random pitch, and half as often reversed
+            if x[0x3f] - self.rand() > 0:
                 x[0x0f] = T0[hi(mpy(self.rand(), 4))]
-            if (x[0x4f] >> 1) - self.rand() > 0:
+            if (x[0x3f] >> 1) - self.rand() > 0:
                 x[0x0f] = lim(-ld(x[0x0f]))
         x[0x0e] = x[0x10] = 0
         x[0x0d] = x[0x0c] - 1 if s24(x[0x0f]) < 0 else 0
@@ -342,28 +339,26 @@ class Model:
         x[0x13] = 0x100000 if gate else 0x400000
         x[0x14] = s24(CRUSH) if var == 3 else s24(0xffffff)
         p = x[0x4e] if k & 1 == 0 else lim(-ld(x[0x4e]))   # WIDE: left, right, left; with RAND anywhere in it
-        if x[0x4f] and x[0x4f] - self.rand() > 0:
+        if x[0x3f] and x[0x3f] - self.rand() > 0:
             r = self.rand()
             p = lim(mpy(lim(w56((ld(r) - ld(0x400000)) << 1)), x[0x4e]))
-        x[0x52] = p
         a = ld(0x7fffff) - ld(p)
         if a - ld(0x7fffff) >= 0:
             a = ld(0x7fffff)
         b = ld(0x7fffff) + ld(p)
         if b - ld(0x7fffff) >= 0:
             b = ld(0x7fffff)
-        x[0x4d], x[0x4c] = lim(a), lim(b)
+        x[0x35], x[0x2c] = lim(a), lim(b)
         x[0x19] = lev
 
     def sample(self, left, right):
         x, ring = self.x, self.ring
         x[0x1b] = hi(((ld(x[0x1a]) - ld(x[0x1b])) >> 6) + ld(x[0x1b]))
         m = x[0x1b]
-        x[0x43] = lim(mpy(m, THIRD) + ld(m))                  # D: the glitch's gain, whole at MIX 96
-        x[0x44] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
-        x[0x2e], x[0x2f] = left, right
+        x[0x2e] = lim(mpy(m, THIRD) + ld(m))                  # D: the glitch's gain, whole at MIX 96
+        x[0x2f] = lim(w56((ld(0x7fffff) - ld(m)) << 2))       # K: the dry's ceiling, none at MIX 127
         ring[x[0x02]] = v = lim((ld(left) + ld(right)) >> 2)
-        x[0x54] = max(x[0x54], abs(v))      # the mono ring word: what a glitch can replay
+        x[0x1f] = max(x[0x1f], abs(v))      # the mono ring word: what a glitch can replay
         x[0x02] = (x[0x02] + x[0x03]) % R
         a = ld(x[0x0d]) + (x[0x0e] & 0xffffff)
         a = w56(a + (ld(x[0x0f]) >> 21))
@@ -377,14 +372,13 @@ class Model:
         i = (x[0x0b] - x[0x00] + hi(a)) % R
         s0, s1 = ring[i], ring[(i + 1) % R]
         a = mac(ld(s0), lim(ld(s1) - ld(s0)), fh)
-        rep = s24((hi(a) & 0xffffff) & (x[0x46] & 0xffffff))
-        x[0x30] = rep
-        c = x[0x48] - 1                     # DIRT's hold: a new sample every N
+        rep = s24((hi(a) & 0xffffff) & (x[0x30] & 0xffffff))
+        c = x[0x33] - 1                     # DIRT's hold: a new sample every N
         if c <= 0:
-            x[0x49] = rep
-            c = x[0x47]
-        x[0x48] = c
-        rep = x[0x49]
+            x[0x22] = rep
+            c = x[0x31]
+        x[0x33] = c
+        rep = x[0x22]
         u = ld(x[0x10]) + ld(x[0x11])
         if u - ld(x[0x2d]) >= 0:
             u -= ld(x[0x2d])
@@ -396,23 +390,21 @@ class Model:
         if env < 0:
             env = 0
         # the dry ducks under the repeat as it swells and comes back in its fades
-        a = ld(0x7fffff) - ld(lim(mpy(lim(mpy(x[0x3f], env)), x[0x43])))
-        if a - ld(x[0x44]) > 0:
-            a = ld(x[0x44])
+        a = ld(0x7fffff) - ld(lim(mpy(env, x[self.duck])))
+        if a - ld(x[0x2f]) > 0:
+            a = ld(x[0x2f])
         x[0x1c] = lim(a)
         eg = lim(w56(mpy(lim(ld(x[0x13]) - ld(u)), x[0x12]) << 7))
         if env > eg:                        # the glitch's own: STUT B's gate cuts the glitch, not the duck
             env = eg
         if env < 0:
             env = 0
-        w = lim(w56(mpy(lim(mpy(rep, env)), MAKEUP) << 1))
-        w = lim(w56(mpy(w, x[0x4a]) << 2))  # DIRT's drive, clipped at full scale
-        w = lim(mpy(w, x[0x4b]))
+        w = lim(w56(mpy(lim(mpy(rep, env)), x[0x23]) << 3))  # x 2 and DIRT's drive x 4, clipped at full scale
+        w = lim(mpy(w, x[0x32]))
         wet = lim(mpy(w, x[0x15]))
-        x[0x31] = wet
-        x[0x15] = hi(ld(x[0x15]) - mpy(x[0x15], x[0x17]))
-        x[0x52] = wd = lim(mpy(wet, x[0x43]))
-        return (lim(mac(mpy(wd, x[0x4c]), left, x[0x1c])), lim(mac(mpy(wd, x[0x4d]), right, x[0x1c])))
+        x[0x15] = hi(ld(x[0x15]) + mpy(x[0x15], x[0x17]))   # $17 holds minus the decay
+        wd = lim(mpy(wet, x[0x2e]))
+        return (lim(mac(mpy(left, x[0x1c]), wd, x[0x2c])), lim(mac(mpy(right, x[0x1c]), wd, x[0x35])))
 
 
 def pblock(values, raw=None):
