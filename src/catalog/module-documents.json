@@ -18447,7 +18447,6 @@
           "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
           "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
           "A project comes back to the book and arrangement it was saved or left on; a power cycle keeps the book in use. Without the module a project opens on book 1.",
-          "Stock's project copy functions copy book 1 only; copying the project folder copies every book.",
           "Setlists borrow the open book's arrangements 7 and 8 while they play; end a setlist (open ARR > BOOKS) before removing the module, or stock's next save writes the setlist's copies into those two arrangements.",
           "Edits made while a setlist plays are written when it ends; a RELOAD or power cycle before that drops them, as stock drops unsaved changes."
         ]
@@ -18531,7 +18530,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "566a974d316710adf7ad598b8051b8bf4b5e829b302f113b951b9a3f74d9f942",
+          "sourceSha256": "ee853456494664754feb5229f901a643c8a6baf9237c730253ee9fe83e79b121",
           "imageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
           "cycles": [
             {
