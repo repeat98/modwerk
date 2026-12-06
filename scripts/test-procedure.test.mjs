@@ -274,8 +274,10 @@ describe('the preflight', () => {
 
   it('checks what the unit steps will need: the pick pattern for a module, the MIDI bridge when the soak runs', () => {
     expect(preflightCommand(moduleCtx())).toEqual(['python3', '-B', 'scripts/octatrack-preflight.py', '--pick-pattern', '2'])
-    expect(preflightCommand(moduleCtx({ pickPattern: '5', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 5 --midi 127.0.0.1:50124')
-    expect(preflightCommand(moduleCtx({ kind: 'base', id: undefined, tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --midi 127.0.0.1:50124')
+    expect(preflightCommand(moduleCtx({ pickPattern: '5', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 5 --midi 127.0.0.1:50124 --soak-bank')
+    // Soak programs given: the soak leaves the unit's own bank alone, so any bank will do (Songbook on bank J, 6 December 2026).
+    expect(preflightCommand(moduleCtx({ tools: { soak: true }, soak: { programs: '16-19' } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124')
+    expect(preflightCommand(moduleCtx({ kind: 'base', id: undefined, tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --midi 127.0.0.1:50124 --soak-bank')
     expect(preflightCommand(moduleCtx({ target: 'emulator', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py')
     expect(preflightCommand(moduleCtx({ unit: { available: false, reason: 'none' } }))).toBeNull()
     expect(preflightCommand(moduleCtx({ machine: 'analog-rytm-mkii' }))).toBeNull()
@@ -284,7 +286,7 @@ describe('the preflight', () => {
   it('fails step 6 before step 1 with each problem, and builds, boots and installs nothing', async () => {
     const deps = fakeDeps({ fail: ['octatrack-preflight'], said: { 'octatrack-preflight': '> state\n' + NOT_READY } })
     const ctx = moduleCtx({ tools: { soak: true } }), steps = await runProcedure(ctx, deps)
-    expect(deps.ran).toEqual(['python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124'])
+    expect(deps.ran).toEqual(['python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124 --soak-bank'])
     expect(deps.started).toEqual([])
     expect(steps.find(step => step.id === 'unit-read')).toMatchObject({ status: 'failed', log: 'logs/00-preflight.log',
       reason: 'the unit is not ready: Part 1 of bank C differs from its saved copy, …; no MIDI bridge on 127.0.0.1:50124 (…): start …' })

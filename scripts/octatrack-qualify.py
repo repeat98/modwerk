@@ -180,7 +180,14 @@ FX_IDS = {1: 0x40052798, 2: 0x4005252a}  # lea operands naming FX1_IDS and FX2_I
 def fx_name(slot, fx): return mem(u32(u32(FX_IDS[slot]) + 4 * fx) + 9, 16).split(b'\0')[0].decode('latin1').upper().replace(' ', '_')
 def chooser_names(slot):  # every effect's name in a chooser table (128 ids at most; a 0 ends a shorter table)
     table = mem(u32(FX_IDS[slot]), 4 * 128)
-    return [fx_name(slot, fx) for fx in range(128) if int.from_bytes(table[4 * fx:4 * fx + 4], 'big')]
+    names = []
+    for fx in range(128):
+        descriptor = int.from_bytes(table[4 * fx:4 * fx + 4], 'big')
+        if not descriptor: break
+        if descriptor + 25 > 0x40d00000: names.append(None); continue  # the development MEM window ends at 0x40cfffff
+        try: names.append(fx_name(slot, fx))
+        except RuntimeError: names.append(None)  # chooser labels are optional; inventory handles identify installed effects
+    return names
 def chooser_name(names, name):
     """The chooser's name for an installed package: its page may say more than the package (Spectrum79 for Spectrum),
     or the same words in another order (RINGMOD SC for SC Ringmod)."""
@@ -270,7 +277,7 @@ def restore_part(part, saved, machines=None):
         send('NO w200')  # the SAVE PART FIRST! message
         work = part_copy(part)
         for i in range(16):
-            if work[i] != saved[i]: send('pick:T%d:FX%d:%s' % (i % 8 + 1, i // 8 + 1, fx_name(i // 8 + 1, saved[i])))
+            if work[i] != saved[i]: send('pickid:T%d:FX%d:%d' % (i % 8 + 1, i // 8 + 1, saved[i]))
         for t in range(8 if machines else 0):
             if machines.row_of(work, t) != machines.row_of(saved, t): machines.pick(t, machines.row_of(saved, t))
     return part_copy(part) == saved and part_copy(part, saved=True) == saved
@@ -416,12 +423,19 @@ def run(args, pkgs, install, uninstall, selftest=False, inventory=False):
     inventory_start = send('inventory').strip() if inventory else None
     start_part, (start_bank, start_pattern) = mem(PART, 1)[0], mem(0x800065bd, 2)
     live = mem(0x80000ec4, 16)  # what each track runs now: FX1 T1-8, then FX2
-    names = [line[4:16].strip() for line in send('ui').splitlines()[:8]], [line[17:].strip() for line in send('ui').splitlines()[:8]]
     machines = None
     try:
         install(pkgs)
+        try:
+            installed = json.loads(send('inventory').strip().splitlines()[-1])
+            if not isinstance(installed, list): installed = []
+        except (ValueError, IndexError): installed = []  # older bases have no inventory request
+        handles = {int(m['module'], 16): m['handle'] for m in installed if m.get('handle') != 0xff}
         listed = {1: chooser_names(1), 2: chooser_names(2)}
-        for p in pkgs: p['name'] = p['machine']['label'] if p['machine'] else chooser_name(listed[2 if p['slots'] & 2 else 1], p['name'])
+        for p in pkgs:
+            slot = 2 if p['slots'] & 2 else 1
+            p['effect_id'] = handles.get(p['module'])
+            p['name'] = p['machine']['label'] if p['machine'] else chooser_name([n for n in listed[slot] if n], p['name'])
         if any(p['machine'] for p in pkgs): machines = Machines(pkgs)
         if selftest: result['selftest'] = selftest_reading(failures)
         for p in pkgs:
@@ -431,12 +445,14 @@ def run(args, pkgs, install, uninstall, selftest=False, inventory=False):
             entry = dict(name=p['name'], slot='FX%d' % slot)
             for track in (1, 5):
                 try:
-                    took = re.search(r'running (\d+) ms', send('pick:T%d:FX%d:%s' % (track, slot, p['name'].replace(' ', '_'))))
+                    pick = 'pickid:T%d:FX%d:%d' % (track, slot, p['effect_id']) if p['effect_id'] is not None else 'pick:T%d:FX%d:%s' % (track, slot, p['name'].replace(' ', '_'))
+                    took = re.search(r'running (\d+) ms', send(pick))
                     entry['T%d' % track] = dict(meters(1), admit_ms=int(took.group(1)))
                     log('  %s on T%d:' % (p['name'], track), entry['T%d' % track])
                 except RuntimeError as e:
                     failures.append(str(e)); entry['T%d' % track] = 'refused'
-                send('pick:T%d:FX%d:%s' % (track, slot, names[slot - 1][track - 1].replace(' ', '_')))
+                original = live[8 * (slot - 1) + track - 1]
+                send('pickid:T%d:FX%d:%d' % (track, slot, original))
             result['modules'].append(entry)
         # All at once: one module a track, T1-T8, FX2 where it fits, while the pattern plays.
         placed = []
@@ -444,7 +460,8 @@ def run(args, pkgs, install, uninstall, selftest=False, inventory=False):
             if len(placed) == 8: break
             slot = 2 if p['slots'] & 2 else 1
             try:
-                send('pick:T%d:FX%d:%s' % (len(placed) + 1, slot, p['name'].replace(' ', '_'))); placed.append((len(placed) + 1, slot, p['name']))
+                pick = 'pickid:T%d:FX%d:%d' % (len(placed) + 1, slot, p['effect_id']) if p['effect_id'] is not None else 'pick:T%d:FX%d:%s' % (len(placed) + 1, slot, p['name'].replace(' ', '_'))
+                send(pick); placed.append((len(placed) + 1, slot, p['name']))
             except RuntimeError:
                 placed.append((len(placed) + 1, slot, None))  # refused by the ledger: expected once a core is full
         # Machines on T1-T8 round the set, beside those effects: refused once the CPU budget or a core is full.

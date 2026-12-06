@@ -120,8 +120,10 @@ export function priceFileTarget(file, data, catalogue) {
   const name = data.toString('latin1', 50, 66).split('\0', 1)[0] || row?.name || id
   const slots = data.readUInt32BE(32) ? { 1: 'fx1', 2: 'fx2', 3: 'both' }[data[39]] : undefined
   const version = row && digest === row.sha256 ? row.version : 'file'
-  return { id, name, slots, version, file }
+  return { id, name, slots, module: data.toString('hex', 28, 32), version, file }
 }
+/** The live FX id is the installed module's inventory handle, not its package ID or descriptor name. */
+export const effectHandleIn = (inventory, moduleId) => inventory.find(module => module.module === moduleId && module.handle !== 0xff)?.handle
 /** Whether --curve can read this package's instances, as curve() below tells them: an effect by its header's slots, a machine by its descriptors. */
 export const hasInstances = ({ root, id, data }) => !!priceFileTarget(id, data, []).slots || machineDescriptors({ root, id }).length > 0
 
@@ -258,6 +260,14 @@ if (import.meta.filename === process.argv[1]) {
     socket.setTimeout(30000, () => socket.destroy(new Error('The session did not answer "' + line + '" in 30 s.')))
     socket.on('data', chunk => { reply += chunk }).on('end', () => done(reply)).on('error', fail)
   })
+  const effectHandle = async row => {
+    const inventory = JSON.parse((await send('inventory')).trim().split('\n').at(-1))
+    if (!Array.isArray(inventory)) throw new Error('The base did not return an installed-module inventory.')
+    const handle = effectHandleIn(inventory, row.module)
+    if (handle === undefined) throw new Error('No installed FX id in inventory for ' + row.id)
+    return handle
+  }
+  const runningEffect = async (track, fx) => parseInt((await send(`mem:0x${(0x80000ec4 + 8 * (Number(fx) - 1) + Number(track.slice(1)) - 1).toString(16)}:1`)).trim(), 16)
   // `count` readings of one state (--readings for the before, at-rest and in-use states; the curve, the admission runs and
   // --stock take one a point). Each is STOP, PLAY, a new guard window, a meter reading about every second, the window, STOP.
   // STOP first: PLAY on a unit that is already playing pauses it, and that reading would be the stopped frame (frame 24 %,
@@ -286,7 +296,6 @@ if (import.meta.filename === process.argv[1]) {
       return { ...load, allocation: { unavailable: 'The development base did not answer the allocation read.' } }
     }
   }
-  const slotNames = async (track = args.slot) => /^(.+?)\s{2,}(.+)$/.exec((await send('ui')).split('\n').map(line => line.replace(/^[> ]+/, '')).find(line => line.startsWith(track + ' '))?.slice(track.length + 1).trim() ?? '') ?? [] // [, FX1, FX2]
   // The guard's refusal count, from the symbols of the build `boot DIR` last started (device.mjs keeps its path): a refused
   // machine pick shows nothing else over USB. Undefined when that build is not the one running.
   const refusals = async () => {
@@ -311,8 +320,8 @@ if (import.meta.filename === process.argv[1]) {
     const tracks = args.curve.split(',').map(track => track.trim().toUpperCase()), fx = { fx1: '1', fx2: '2', both: '2' }[row.slots]
     const machine = !fx && machineDescriptors({ root, id: row.id }).length > 0
     if (!fx && !machine) return { error: 'not an effect or a machine: no curve' }
-    const name = (fxNames.get(row.id) ?? row.name).replaceAll(' ', '_'), was = {}, points = [result.atRest.frameMax], placed = [], notes = []
-    if (fx) for (const track of tracks) { was[track] = (await slotNames(track))[Number(fx)]; if (!was[track]) return { error: 'could not read what ' + track + ' FX' + fx + ' runs' } }
+    const was = {}, points = [result.atRest.frameMax], placed = [], notes = [], handle = fx ? await effectHandle(row) : undefined
+    if (fx) for (const track of tracks) was[track] = await runningEffect(track, fx)
     let skipped = result.atRest.skipped // the guard's count runs since boot: a reading skipped only when it grew
     let notPlayed
     // A machine's further instances are judged by the Part's CPU allowance too, by the price its descriptor carries (Grain 0.1.3:
@@ -325,7 +334,7 @@ if (import.meta.filename === process.argv[1]) {
       // Stopped, admission judges a pick by what the unit last played: play the empty pattern first, so it has room.
       await send(`PATTERN+TRIG${args['pick-pattern']} w600 PLAY w5000 STOP w600`)
       const before = await refusals()
-      if (fx) { const failed = pickFailure(await send(`pick:${track}:FX${fx}:${name}`)); if (failed) { notes.push(track + ': ' + failed); break } }
+      if (fx) { const failed = pickFailure(await send(`pickid:${track}:FX${fx}:${handle}`)); if (failed) { notes.push(track + ': ' + failed); break } }
       else {
         await send(machinePick(track))
         const after = await refusals()
@@ -343,7 +352,7 @@ if (import.meta.filename === process.argv[1]) {
     }
     for (const track of placed) {
       if (!fx) { await send(machineToStatic(track)); continue }
-      const back = await send(`pick:${track}:FX${fx}:${was[track].replaceAll(' ', '_')}`)
+      const back = await send(`pickid:${track}:FX${fx}:${was[track]}`)
       if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back))
     }
     if (allowed !== undefined) await send('cpu:' + allowed)
@@ -356,7 +365,7 @@ if (import.meta.filename === process.argv[1]) {
       const track = tracks[0], run = { pattern, number: Number(number), track, seconds }
       await send(`PATTERN+TRIG${number} w600 PLAY w5000 STOP w600`)
       const before = await refusals()
-      if (fx) { const failed = pickFailure(await send(`pick:${track}:FX${fx}:${name}`)); run.admitted = !failed; if (failed) run.why = failed }
+      if (fx) { const failed = pickFailure(await send(`pickid:${track}:FX${fx}:${handle}`)); run.admitted = !failed; if (failed) run.why = failed }
       else {
         await send(machinePick(track))
         const after = await refusals()
@@ -372,7 +381,7 @@ if (import.meta.filename === process.argv[1]) {
         if (load) Object.assign(run, { frameMax: load.frameMax, frame: load.frame, dropped: load.skipped - skipped, stalls: was0 === undefined || now === undefined ? null : now - was0 })
         if (load) skipped = load.skipped
         if (!fx) await send(machineToStatic(track))
-        else { const back = await send(`pick:${track}:FX${fx}:${was[track].replaceAll(' ', '_')}`); if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back)) }
+        else { const back = await send(`pickid:${track}:FX${fx}:${was[track]}`); if (pickFailure(back)) notes.push('restore ' + track + ': ' + pickFailure(back)) }
       }
       admission.push(run)
     }
@@ -431,14 +440,13 @@ if (import.meta.filename === process.argv[1]) {
       result.atRest = await measure(readings); result.atRestAdds = added(before, result.atRest)
       const fx = { fx1: '1', fx2: '2', both: '2' }[row.slots]
       if (fx) try { // an effect: on the slot, measured, and the slot's own effect picked back
-        const was = (await slotNames())[Number(fx)]
-        if (!was) throw new Error('could not read what ' + args.slot + ' FX' + fx + ' runs, so nothing was picked')
+        const was = await runningEffect(args.slot, fx), handle = await effectHandle(row)
         // The chooser shows the effect descriptor's name, which can differ from the package's (Ring SC: "RINGMOD SC", its
         // package "SC Ringmod"): --fx-name ID=NAME names it. A pick that fails must not be measured as the effect in use.
-        const name = fxNames.get(row.id) ?? row.name, failed = pickFailure(await send(`pick:${args.slot}:FX${fx}:${name.replaceAll(' ', '_')}`))
+        const name = fxNames.get(row.id) ?? row.name, failed = pickFailure(await send(`pickid:${args.slot}:FX${fx}:${handle}`))
         if (failed) throw new Error('picking ' + name + ': ' + failed)
         result.inUse = await measure(readings); result.inUseAdds = added(before, result.inUse); result.inUseOn = args.slot + ' FX' + fx
-        const back = await send(`pick:${args.slot}:FX${fx}:${was.replaceAll(' ', '_')}`)
+        const back = await send(`pickid:${args.slot}:FX${fx}:${was}`)
         if (/error|refus|timed out/i.test(back)) result.restore = 'picking ' + was + ' back: ' + back.trim().slice(0, 120)
       } catch (error) { result.inUseError = error.message.slice(0, 200) }
       if (args.curve) {
