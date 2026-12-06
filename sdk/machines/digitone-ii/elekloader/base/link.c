@@ -21,6 +21,9 @@
 //   freeze  0x23 N -> armed: the next UI tick stands still N frames (at most 15 s), audio goes on: a FREEZE test
 //   log     0x24 OFF -> up to 128 bytes of the diagnostics log from OFF (0, 128 ...), with the log's seq
 //   bootdiag 0x25 -> the RAM boot gate's diagnostics (15 words) and the way to the reset's two marks
+//   reboot  0x15 -> armed, stopped, no UPGRADE OS NOW?: answers with the bank stock writes, then from the UI tick
+//                   stock's own write of the working state to the eMMC (as before an OS flash) and the RAM boot's
+//                   reset into the flashed OS: a power cycle's save without the power cycle (LINK.md, Reboot)
 //   upload  0x30 FRAME -> armed: one request frame of the runtime loader's upload controller (sdk/runtime/upload,
 //                   wire v1), 7-bit packed; the reply holds its response frame, packed. One at a time: a frame sent
 //                   while one waits is dropped. Modules load to RAM for a trial; ten seconds without a frame during a
@@ -77,6 +80,7 @@
 #define ST_HUMAN 5
 #define ST_NO_PROMPT 7                  // ramboot: no UPGRADE OS NOW? waits for this staged upload; the panel is left alone
 #define ST_FLASH 6                      // an OS upload waits at UPGRADE OS NOW?: only a person confirms it
+#define ST_PLAYING 8                    // reboot: the sequencer plays; nothing written, no restart
 #define CMD_IDENT 0x01
 #define CMD_DISARM 0x02
 #define CMD_KEY 0x10
@@ -84,6 +88,7 @@
 #define CMD_RELEASE_ALL 0x12
 #define CMD_RAMBOOT 0x14                // armed: YES at UPGRADE OS NOW?, and the staged image is booted from RAM, never flashed
 #define CARRY_TICKS 1800                // a minute: a RAM boot asked for and not reached is cancelled
+#define CMD_REBOOT 0x15                 // armed: stock's working-state write, then a reset into the flashed OS
 #define CMD_SCREEN 0x20
 #define CMD_DIAG 0x22                   // the diagnostics log (diag.c): its size, frames and ticks
 #define CMD_FREEZE_TEST 0x23            // armed: the next UI tick stands still N frames (diag.c), to see a FREEZE logged
@@ -305,6 +310,7 @@ static int release_all(void)            // -> 1 when any key was held; one the q
 #define MB_SPENT 0x4d574255             // 'MWBU': the unpack began
 #define MB_BOOTED 0x4d574253            // 'MWBS': the unpacked image checked out and was entered
 #define MB_CHECK 0x52794c6b             // the check word's seed
+#define MB_REBOOT 0x4d574252            // 'MWBR': the link's reboot reset the unit (mb[1]: the bank stock wrote)
 #define OS_BASE 0x40000400              // MAIN OS: its first long is the entry
 #define IMAGE_MAX (UPLOAD_AT - OS_BASE)  // the unpacked OS must end below the mailbox
 // CONTAINER_MAX, the recipe's: COPY + it stays below the mod area
@@ -318,7 +324,10 @@ static int release_all(void)            // -> 1 when any key was held; one the q
 #define DIAG_MARK 0x4d570000            // + person presses << 8 + due (bits 0-1), 4 armed, 8 stock's struct is STAGED, 16 its length matches
 #define DIAG_STAGE 0x4d575400           // + 1 the command was taken, 2 stock's job reached the site, 3 its wait returned,
                                         //   4 the drain returned, 5 written with the data cache off, 6 copied
-#define RSR (*(volatile uint8_t *)0xEC090001)      // reset status: bit 5 software reset
+#ifndef RSR_AT                          // the host test gives its own
+#define RSR_AT 0xEC090001u
+#endif
+#define RSR (*(volatile uint8_t *)RSR_AT)          // reset status: bit 5 software reset
 #define RSR_SOFT 0x20
 #define BOOT_ARG (*(const uint32_t *)BOOT_ARG_AT)   // what the bootstrap passed the OS entry
 #define STOCK_DELAY ((void (*)(int))STOCK_DELAY_AT)  // stock's wait before its reset
@@ -332,6 +341,7 @@ static int release_all(void)            // -> 1 when any key was held; one the q
 #define BOOT_BAD_CRC 5                  // the copy did not survive the reset
 #define BOOT_NO_OS 6
 #define BOOT_FAILED 8                   // the unpacked image was wrong: reset, and this is the flashed OS
+#define BOOT_REBOOT 9                   // the link's reboot: the flashed OS, after stock's working-state write
 
 // ---- RAM boot state ----------------------------------------------------------------
 int mw_link_ramboot_due;                // link.s reads it where stock's job would flash: 0 flash, 1 RAM boot, 2 cancelled
@@ -408,6 +418,41 @@ static int human(void)                  // a person pressed or turned something;
     human_ticks = 0;
     any = release_all();
     return flash_waits() ? 0 : any;     // at UPGRADE OS NOW? a person's press always reaches stock: their YES or NO
+}
+
+// ---- reboot (LINK.md, Reboot): a power cycle's save, then the RAM boot's reset into the flashed OS --------------
+// Stock keeps its working state (the project as it stands, unsaved edits included) as one block in DDR from STATE_AT,
+// headed 'COKi' (OS 1.12: 0x405ce85c, 0xc4b114 bytes). Its power-fail interrupt writes the block to the eMMC before the
+// power goes, and its OS upgrade job calls STATE_WRITE (0x400f1f8a) before it erases the flash. STATE_WRITE writes the
+// block to the bank STATE_BANK names (0 or 1: sector 0x40000 or 0x48000), clears the other bank's header, sets the bank
+// to -1 and returns; with any other bank it writes nothing, as the power-fail interrupt does. It goes through stock's
+// eMMC driver, which takes the driver's mutexes and waits for the transfer's interrupts: task context with interrupts
+// on, as the UI tick is. The power-fail handler drives the controller itself and may not return, so it is never called.
+#define STATE_MAGIC (*(const volatile uint32_t *)STATE_AT)
+#define STATE_VALID 0x434f4b69          // 'COKi': stock clears it while it copies into the block, then sets it again
+#define STATE_BANK (*(const volatile int32_t *)STATE_BANK_AT)
+#define STATE_WRITE ((void (*)(void))STATE_WRITE_AT)
+#define DIAG_REBOOT 0x4d575200          // MARK[1] + 1 answered, 2 the write called, 3 it returned, 4 the reset next;
+                                        //   8 cancelled (the arm, a person, the prompt or play changed), 9 cancelled
+                                        //   (the block stayed mid-change)
+#define REBOOT_WAIT 4                   // ticks from the answer to the write: the reply leaves first
+#define REBOOT_TRIES 30                 // about a second for a block mid-change to settle
+static int reboot_due, reboot_tries;    // reboot_due: ticks to the write, 0 when none was asked for
+static int loader_open(void);
+
+static int reboot_refused(void)         // why a reboot cannot go now (a status), or ST_OK; asked again before the write
+{
+    if (!armed)
+        return ST_NOT_ARMED;
+    if (flash_waits())
+        return ST_FLASH;
+    if (person_at_panel())
+        return ST_HUMAN;
+    if (!modwerk_machine_stopped())
+        return ST_PLAYING;              // as the loader's "unsafe": never while the sequencer plays
+    if (mw_link_ramboot_due || loader_open())
+        return ST_BUSY;                 // a RAM boot asked for, or an upload or trial open: finish it first
+    return ST_OK;
 }
 
 // ev_key, ev_enc: (brain, event); the key or encoder at event + 12, a key's flags at + 16. A release alone is not a
@@ -597,6 +642,22 @@ static void COLD act(const uint8_t *m, int len)
             refused_count++;
         send(begin(seq, cmd, status));
         return;
+    case CMD_REBOOT:
+        status = reboot_refused();
+        if (status == ST_OK && (reboot_due || STATE_MAGIC != STATE_VALID))
+            status = ST_BUSY;           // asked for already, or stock is copying into the block: ask again
+        if (status != ST_OK) {
+            refused_count++;
+            send(begin(seq, cmd, status));
+            return;
+        }
+        reboot_due = REBOOT_WAIT;
+        reboot_tries = 0;
+        MARK[1] = DIAG_REBOOT | 1;
+        p = begin(seq, cmd, ST_OK);
+        p = put32(p, (uint32_t)STATE_BANK);  // 0 or 1; any other value: stock writes nothing, as at a power cycle
+        send(p);
+        return;
     case CMD_KEY:
     case CMD_ENC:
     case CMD_RELEASE_ALL:
@@ -713,6 +774,11 @@ static void COLD upload(const uint8_t *m, int len)
     send(n ? pack(begin(seq, CMD_UPLOAD, ST_OK), upload_out, n) : begin(seq, CMD_UPLOAD, status));
 }
 
+static int loader_open(void)            // an upload or a trial the host has not finished
+{
+    return controller_started && controller.phase != MU_NORMAL;
+}
+
 // A host silent for HOST_TICKS while an upload or a trial is open is handled as unplugged: the controller discards
 // what it staged, and rolls a trial back once the unit is stopped, retried each tick until it is.
 static void upload_tick(void)
@@ -724,6 +790,8 @@ static void upload_tick(void)
     else
         (void)mu_disconnect(&controller);
 }
+
+static void reboot_tick(void);
 
 void mw_link_tick(void)
 {
@@ -762,6 +830,7 @@ void mw_link_tick(void)
         upload_len = 0;                 // the slot is free once the reply is out
     }
     upload_tick();
+    reboot_tick();
 }
 
 // ---- SETTINGS > REMOTE CTRL ----------------------------------------------------
@@ -838,6 +907,45 @@ void COLD mw_link_ramboot_go(const uint32_t *st)
         mb[0] = MB_ASKED;
     }
     mw_link_reset();
+}
+
+// The reboot, from the UI tick: stock's working-state write, then as a RAM boot's way ends (the drain with interrupts
+// masked, every dirty line out, the data cache off) the reset, with a mailbox that tells the gate it was the link's.
+// No upload is staged and no RAM boot was asked for, so the gate boots the flashed OS.
+static void COLD reboot_go(void)
+{
+    volatile uint32_t *mb = MAILBOX;
+    uint32_t bank = (uint32_t)STATE_BANK;
+    MARK[1] = DIAG_REBOOT | 2;
+    STATE_WRITE();
+    MARK[1] = DIAG_REBOOT | 3;
+    MASK_INTERRUPTS();
+    STOCK_DRAIN();
+    mb[1] = bank;
+    mb[0] = MB_REBOOT;
+    MARK[1] = DIAG_REBOOT | 4;
+    mw_cache_off();
+    mw_link_reset();
+}
+
+// REBOOT_WAIT ticks after the answer: only in the state the request was taken in, and with the block's header whole
+// (a write while stock copies into it would leave both banks without one), else nothing is written and nothing reset.
+static void reboot_tick(void)
+{
+    if (!reboot_due || --reboot_due)
+        return;
+    if (reboot_refused() != ST_OK) {
+        MARK[1] = DIAG_REBOOT | 8;
+        return;
+    }
+    if (STATE_MAGIC != STATE_VALID) {
+        if (++reboot_tries < REBOOT_TRIES)
+            reboot_due = 1;             // the next tick
+        else
+            MARK[1] = DIAG_REBOOT | 9;
+        return;
+    }
+    reboot_go();
 }
 
 static uint32_t __attribute__((noinline)) crc32(const uint8_t *p, uint32_t n)  // zlib's
@@ -952,6 +1060,11 @@ void COLD mw_boot_gate(void)
         d[13] = MARK[1];
         MARK[0] = MARK[1] = 0;
         d[14] = RSR;
+    }
+    if (magic == MB_REBOOT) {           // the link's reboot: nothing to unpack, the flashed OS boots
+        mb[0] = 0;
+        boot_status = RSR & RSR_SOFT ? BOOT_REBOOT : BOOT_NOT_SOFT;
+        return;
     }
     if (magic != MB_ASKED && magic != MB_SPENT && magic != MB_BOOTED)
         return;
