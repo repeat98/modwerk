@@ -13,8 +13,11 @@
 //   enc     0x11 N DELTA -> an encoder turn (1-8 A-H, 9 LEVEL), armed only, refused as key
 //   release 0x12 -> lets go of every key the link holds, armed only
 //   screen  0x20 OFF -> 128 bytes of the frame on the screen from OFF (0, 128 ... 896), with the frame's number
+//   diag    0x22 -> the diagnostics log's size, frame interrupts and UI ticks so far (and where it is, for reference)
+//   freeze  0x23 N -> armed: the next UI tick stands still N frames (at most 15 s), audio goes on: a FREEZE test
+//   log     0x24 OFF -> up to 128 bytes of the diagnostics log from OFF (0, 128 ...), with the log's seq
 // The device chooses what each request returns: there is no request for an address the host names, so a client
-// reads the link's counters and the screen, and posts keys and turns, and reaches nothing else of the unit.
+// reads the link's counters, the screen and the diagnostics log, and posts keys and turns, and reaches nothing else.
 // Keys and turns go on the UI task's queue (0x4013747a, queue_put 0x40001896) as the panel's messages do, so the UI
 // loop plays them through the core's ev_key/ev_enc sites and stock: modules see them too. A key the link holds reads
 // as held to stock's is_key_held (0x4011fac4, which base.json points at mw_link_held). Arm: SETTINGS > REMOTE CTRL, ON
@@ -61,6 +64,10 @@
 #define CMD_ENC 0x11
 #define CMD_RELEASE_ALL 0x12
 #define CMD_SCREEN 0x20
+#define CMD_DIAG 0x22                   // the diagnostics log (diag.c): its size, frames and ticks
+#define CMD_FREEZE_TEST 0x23            // armed: the next UI tick stands still N frames (diag.c), to see a FREEZE logged
+#define CMD_LOG 0x24                    // a part of the diagnostics log, as the screen's: the unit chooses the bytes
+#define LOG_PART 128
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
 #define PENDING 32                      // posted events not yet seen at ev_key/ev_enc
 #define HUMAN_TICKS 60                  // about 3 s
@@ -160,6 +167,10 @@ static void send(uint8_t *end)
     *end++ = 0xF7;
     SYSEX_SEND(reply, end - reply, 0, USB);
 }
+
+extern const volatile void *mw_diag_log_at(void);
+extern uint32_t mw_diag_log_bytes(void), mw_diag_frames(void);
+extern volatile uint32_t mw_diag_test_freeze;
 
 // ---- arm, the person at the unit, the posted events ---------------------------
 static int armed = 1, human_ticks = -1, release_due;
@@ -282,6 +293,11 @@ static int was_lost(int kind, int id, int value)    // an event the link gave up
     return 0;
 }
 
+static int person_at_panel(void)        // a person pressed or turned something in the last HUMAN_TICKS ticks
+{
+    return human_ticks >= 0 && human_ticks < HUMAN_TICKS;
+}
+
 static int human(void)                  // a person pressed or turned something; -> 1 takes that first press
 {
     int any;
@@ -368,11 +384,50 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, ring_drops);
         p = put32(p, ticks);
         p = put32(p, (uint32_t)armed);
-        p = put32(p, human_ticks >= 0 && human_ticks < HUMAN_TICKS);
+        p = put32(p, (uint32_t)person_at_panel());
         p = put32(p, human_count);
         p = put32(p, posted_count);
         p = put32(p, refused_count);
         send(p);
+        return;
+    case CMD_DIAG:
+        p = begin(seq, cmd, ST_OK);
+        p = put32(p, (uint32_t)mw_diag_log_at());
+        p = put32(p, mw_diag_log_bytes());
+        p = put32(p, mw_diag_frames());
+        p = put32(p, ticks);
+        send(p);
+        return;
+    case CMD_LOG:                       // the log's own bytes only, from where diag.c keeps it
+        if (n < 5) {
+            send(begin(seq, cmd, ST_BAD));
+            return;
+        } else {
+            uint32_t off = get32(m + HEADER), size = mw_diag_log_bytes();
+            const volatile uint8_t *log = (const volatile uint8_t *)mw_diag_log_at();
+            if (off >= size || off % LOG_PART) {
+                send(begin(seq, cmd, ST_RANGE));
+                return;
+            }
+            p = begin(seq, cmd, ST_OK);
+            p = put32(p, off);
+            p = put32(p, ((const volatile uint32_t *)log)[4]);   // struct diag_log's seq: raised by every record
+            p = pack(p, log + off, size - off < LOG_PART ? (int)(size - off) : LOG_PART);
+            send(p);
+        }
+        return;
+    case CMD_FREEZE_TEST:
+        if (!armed)
+            status = ST_NOT_ARMED;
+        else if (person_at_panel())
+            status = ST_HUMAN;          // as for keys: the musician comes first
+        else if (n < 5 || get32(m + HEADER) > 15u * 1500u)
+            status = ST_BAD;
+        else
+            mw_diag_test_freeze = get32(m + HEADER);
+        if (status != ST_OK)
+            refused_count++;
+        send(begin(seq, cmd, status));
         return;
     case CMD_DISARM:
         disarm();
@@ -383,7 +438,7 @@ static void COLD act(const uint8_t *m, int len)
     case CMD_RELEASE_ALL:
         if (!armed)
             status = ST_NOT_ARMED;
-        else if (human_ticks >= 0 && human_ticks < HUMAN_TICKS)
+        else if (person_at_panel())
             status = ST_HUMAN;
         else if (cmd == CMD_RELEASE_ALL)
             release_all();

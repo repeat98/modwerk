@@ -52,6 +52,12 @@ static uint8_t *frame_pointers[2];
 void mw_link_row_label(void) {}
 void core_additem(void *menu, const void *r) { (void)menu; (void)r; }
 void fw_invalidate(void *view) { (void)view; }
+static uint32_t diag_log_words[75];                   // 300 bytes: two whole parts and a short one
+#define diag_log ((uint8_t *)diag_log_words)
+const volatile void *mw_diag_log_at(void) { return diag_log; }
+uint32_t mw_diag_log_bytes(void) { return sizeof diag_log_words; }
+uint32_t mw_diag_frames(void) { return 0; }
+volatile uint32_t mw_diag_test_freeze;
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)
@@ -115,6 +121,31 @@ static int part_fits(uint32_t off, uint32_t *number, uint8_t *out)   // OFF, the
     *number = get32(last_reply + 14);
     unpack_reply(last_reply + 19, out, SCREEN_PART);
     return 1;
+}
+
+// The diagnostics log in parts the unit chooses: the bytes of diag.c's log and nothing past it, with its seq.
+static void log_checks(void)
+{
+    uint8_t part[LOG_PART];
+    uint32_t off, n, size = mw_diag_log_bytes();
+    int i;
+    for (i = 0; i < (int)size; i++)
+        diag_log[i] = (uint8_t)(i * 3 + 7);
+    ((uint32_t *)diag_log)[4] = 0x1234;               // struct diag_log's seq
+    for (off = 0; off < size; off += LOG_PART) {
+        n = size - off < LOG_PART ? size - off : LOG_PART;
+        CHECK(ask1(CMD_LOG, 1, off) == ST_OK);
+        CHECK(last_len == (int)(HEADER + 1 + 5 + 5 + n + (n + 6) / 7 + 1) && get32(last_reply + 9) == off);
+        CHECK(get32(last_reply + 14) == 0x1234);
+        unpack_reply(last_reply + 19, part, (int)n);
+        CHECK(memcmp(part, diag_log + off, n) == 0);
+    }
+    {
+        uint32_t bad[] = { size, size + LOG_PART, 1, 64, LOG_PART + 1, 0x7FFFFFFF, 0xFFFFFF80 };
+        for (i = 0; i < (int)(sizeof bad / sizeof bad[0]); i++)
+            CHECK(ask1(CMD_LOG, 1, bad[i]) == ST_RANGE && last_len == HEADER + 2);
+    }
+    CHECK(ask1(CMD_LOG, 0, 0) == ST_BAD && last_len == HEADER + 2);
 }
 
 // ---- a host that keeps asking and never reads: what the link sends stays bounded ----
@@ -211,7 +242,8 @@ static void screen_checks(void)
         for (i = 0; i < (int)(sizeof addrs / sizeof addrs[0]); i++)
             CHECK(request(0x21, addrs[i], 16) == ST_BAD && last_len == HEADER + 2);
         for (i = 0; i < 0x40; i++)
-            if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL)
+            if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
+                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG)
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
     }
     {
@@ -243,6 +275,7 @@ int main(void)
         key_index[i] = i < 100 ? i : -1;
 
     screen_checks();
+    log_checks();
 
     // Disarm with a held key and a full queue: the release waits, then arrives once when there is room.
     CHECK(request(CMD_KEY, 5, KEY_DOWN) == ST_OK);
@@ -364,6 +397,16 @@ int main(void)
     CHECK(ui_sees_key(PANEL_YES, KEY_DOWN) == 0);
     CHECK(!mw_link_held(9));
     upload[0] = 0;
+
+    // The FREEZE test waits for the musician as keys do: refused while a person was just at the panel, then taken.
+    ui_sees_key(20, KEY_DOWN);                          // a press the link did not post: a person
+    CHECK(request(CMD_FREEZE_TEST, 1500, 0) == ST_HUMAN && mw_diag_test_freeze == 0);
+    for (i = 0; i < HUMAN_TICKS - 1; i++)
+        mw_link_tick();
+    CHECK(request(CMD_FREEZE_TEST, 1500, 0) == ST_HUMAN && mw_diag_test_freeze == 0);
+    mw_link_tick();
+    CHECK(request(CMD_FREEZE_TEST, 1500, 0) == ST_OK && mw_diag_test_freeze == 1500);
+    CHECK(request(CMD_FREEZE_TEST, 15u * 1500u + 1, 0) == ST_BAD);
 
     backpressure_checks();
 

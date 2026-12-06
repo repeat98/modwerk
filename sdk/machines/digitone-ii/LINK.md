@@ -19,9 +19,13 @@ python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-
 | `enc N DELTA` | 0x11 | armed: an encoder turn, 1-8 A-H, 9 LEVEL |
 | `release` | 0x12 | armed: lets go of every key the link holds |
 | `screen OFF` | 0x20 | OFF, the copy's number, then 128 bytes of the frame on the screen from OFF (0, 128 … 896) |
+| `diag` | 0x22 | the diagnostics log's size, frame interrupts and UI ticks so far (and where the log is, for reference) |
+| `freeze N` | 0x23 | armed: the next UI tick stands still N frames (at most 15 s), to test FREEZE logging |
+| `log OFF` | 0x24 | OFF, the log's seq, then up to 128 bytes of the diagnostics log from OFF (0, 128 …; the last part shorter) |
 
 **The unit chooses what each request returns.** No request names an address, so a USB client reads the link's counters
-and the screen, posts keys and turns while armed, and reaches nothing else of the instrument's state. Every other
+the screen and the diagnostics log, posts keys and turns while armed, and reaches nothing else of the instrument's
+state. Every other
 command, the earlier `mem` (0x21) included, is refused with status 2 and nothing but the status.
 
 `screen 0` copies the frame on the screen and sends its first part; `screen 128` to `screen 896` send the rest of that
@@ -55,9 +59,17 @@ keys and turns, and the prompt cases with a person at the unit
 - **Arm.** SETTINGS > REMOTE CTRL, ON at every boot of a development base. Keys and turns need it; reads do not. A
   press or turn from a person at the panel refuses the host for about two seconds (60 UI ticks) and lets go of what
   it held; the YES that turns the row on does not count. OFF stops the host until the next boot.
+- **Diagnostics.** The Octatrack's log ([`diag.c`](elekloader/base/diag.c), its layout `diag.h` byte for byte), so
+  the site reads it with `device-log.ts`: a START at each start, a FREEZE when the UI tick stands still five seconds
+  while the frame interrupt goes on (1,500 a second, measured), each with the last 16 keys, and a load window every
+  five minutes with the longest run of frames without a tick. No meters, machines or tempo yet, and the log lives in
+  .bss, so it starts empty at every start ([record](../../../docs/verification/2026-11-19-digitone-ii-diagnostics-on-a-unit.md)).
+  `log OFF` sends it in parts the unit reads itself; every part carries the log's `seq`. `dn2_link.py diag --save F`
+  and the site's `readLog` read part 0, the rest, then part 0 again, and keep the capture only when the header and
+  the `seq` stayed the same (no record was written in between), reading again up to three times.
 - **A host that floods.** Stock's MIDI task takes every SysEx before the UI task runs again, so SysEx arriving at full
   USB speed stands the UI still for as long as it comes in, whoever it is for. On a unit (5 December 2026), 250,000
   nine-byte messages, about 29,000 a second, stood it still 6.7 s when the link ignored them and 6.8 s when they were
   link requests. The link drops what its ring cannot hold and answers four a tick; `dn2_link.py` waits for every
   answer, so it never floods.
-- **Not yet.** The Rytm link's remote YES and RAM boot.
+- **Not yet.** The Rytm link's remote YES and RAM boot; the diagnostics' upload from the page.

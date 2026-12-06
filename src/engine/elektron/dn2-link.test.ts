@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
 import { UploadSession } from '../elekloader/upload-session'
 import { UploadCommand, UploadPhase, UploadResult } from '../elekloader/upload-wire'
-import { ask, frameRows, get32, ident, LINK_COMMANDS, LINK_HEADER, linkRequest, LinkError, pack7 as linkPack7, parseLinkReply, screen, u32, unpack7, uploadTransport, UPLOAD_BASE, UPLOAD_BASE_TEXT, type LinkLine } from './dn2-link'
+import { frameRows, get32, ident, LINK_HEADER, linkRequest, LinkError, pack7 as linkPack7, parseLinkReply, readLog, screen, u32, unpack7, uploadTransport, UPLOAD_BASE, UPLOAD_BASE_TEXT, type LinkLine, LINK_COMMANDS } from './dn2-link'
 
 // What link.c packs: groups of seven, each led by a byte holding their top bits.
 function pack7(data: Uint8Array): number[] {
@@ -14,9 +14,11 @@ function pack7(data: Uint8Array): number[] {
   return out
 }
 
-/** A unit running the development link: it answers ident and screen as link.c does, from `frame` (screen copies it at
- * part 0; `recopy` makes every later part claim another copy), and refuses anything else, the old mem (0x21) included. */
-function unit(frame = new Uint8Array(1024), recopy = false): LinkLine & { requests: number } {
+/** A unit running the development link: it answers ident, screen, diag and log as link.c does, from `memory` and
+ * `frame` (screen copies it at part 0; `recopy` makes every later part claim another copy); the log is `log.size` bytes
+ * of `memory` from `log.at`, read by the unit, and `log.before(n)` runs before the n-th request (a record written).
+ * Anything else, mem included, is refused with status 2. */
+function unit(memory: Map<number, number>, log?: { at: number; size: number; before?: (n: number) => void }, frame = new Uint8Array(1024), recopy = false): LinkLine & { requests: number } {
   let copy = 0, copied = new Uint8Array(1024)
   const queue: Uint8Array[] = []
   const reply = (seq: number, cmd: number, status: number, payload: number[] = []) =>
@@ -25,43 +27,51 @@ function unit(frame = new Uint8Array(1024), recopy = false): LinkLine & { reques
     requests: 0,
     send(data: Uint8Array) {
       line.requests++
+      log?.before?.(line.requests)
       const seq = data[6], cmd = data[7]
       if (cmd === 0x01) reply(seq, cmd, 0, [1, 7, 0, 300, 1, 0, 3, 40, 0, 1, 0x1bf3c432, 0x47feffbc].flatMap(u32))
+      else if (cmd === 0x22) reply(seq, cmd, 0, [log!.at, log!.size, 1500, 30].flatMap(u32))
       else if (cmd === 0x20) {
         const off = get32(data, 8)
         if (off >= 1024 || off % 128 || (off && !copy)) return reply(seq, cmd, 4)
         if (off === 0) { copy++; copied = frame.slice() }
         reply(seq, cmd, 0, [...u32(off), ...u32(recopy && off ? copy + 1 : copy), ...pack7(copied.subarray(off, off + 128))])
       }
-      else reply(seq, cmd, 2)
+      else if (cmd === 0x24 && log) {
+        const off = get32(data, 8), n = Math.min(128, log.size - off), byte = (i: number) => memory.get(log.at + i) ?? 0
+        if (off >= log.size || off % 128) return reply(seq, cmd, 4)
+        const logSeq = byte(16) * 2 ** 24 + (byte(17) << 16 | byte(18) << 8 | byte(19))
+        reply(seq, cmd, 0, [...u32(off), ...u32(logSeq), ...pack7(Uint8Array.from({ length: n }, (_, i) => byte(off + i)))])
+      } else reply(seq, cmd, 2)
     },
     async next() { return queue.shift() ?? null },
   }
   return line
 }
+const put = (memory: Map<number, number>, address: number, bytes: number[]) => bytes.forEach((b, i) => memory.set(address + i, b))
+const be = (value: number) => [value >>> 24, value >>> 16 & 0xff, value >>> 8 & 0xff, value & 0xff]
+const get32be = (bytes: Uint8Array, at: number) => new DataView(bytes.buffer, bytes.byteOffset).getUint32(at)
 
 describe('the Digitone II link from the site', () => {
   it('builds requests and reads replies in the Rytm link\'s format', () => {
     expect(Array.from(linkRequest(5, 'ident'))).toEqual([0xf0, 0x7d, 0x4d, 0x57, 0x4c, 1, 5, 0x01, 0xf7])
-    const request = linkRequest(9, 'screen', 384)
-    expect([request.length, request[7], get32(request, 8)]).toEqual([14, 0x20, 384])
+    const request = linkRequest(9, 'log', 256)
+    expect([request.length, request[7], get32(request, 8)]).toEqual([14, 0x24, 256])
     expect(Array.from(request.subarray(1, -1)).every(b => b < 0x80)).toBe(true)
     expect(parseLinkReply(Uint8Array.of(0xf0, 1, 2, 0xf7))).toBeNull()
-    expect(Object.values(LINK_COMMANDS)).not.toContain(0x21)   // no request names an address
   })
 
-  it('reads the identity and names a refusal', async () => {
-    const line = unit()
+  it('reads the identity, and has no request for an address', async () => {
+    const line = unit(new Map())
     expect(await ident(line)).toMatchObject({ version: 1, received: 7, ticks: 300, armed: true, person: false, bootStatus: 1 })
-    await expect(ask(line, 'screen', [100])).rejects.toThrow('out of range')
-    await expect(ask(line, 'screen', [100])).rejects.toBeInstanceOf(LinkError)
+    expect(Object.keys(LINK_COMMANDS)).not.toContain('mem')
   })
 
   it('reads the frame on the screen in eight parts of one copy, asking for no address', async () => {
     const frame = new Uint8Array(1024)
     frame[7] = 0x01                              // x 0, y 0
     frame[8 * 127] = 0x80                        // x 127, y 63
-    const line = unit(frame), sent: number[][] = [], send = line.send
+    const line = unit(new Map(), undefined, frame), sent: number[][] = [], send = line.send
     line.send = data => { sent.push([data[7], get32(data, 8)]); send(data) }
     const rows = await screen(line)
     expect(rows.flatMap((row, y) => row.flatMap((px, x) => px ? [[x, y]] : []))).toEqual([[0, 0], [127, 63]])
@@ -70,7 +80,50 @@ describe('the Digitone II link from the site', () => {
   })
 
   it('refuses a screen whose parts come from two copies', async () => {
-    await expect(screen(unit(new Uint8Array(1024), true))).rejects.toThrow('copied the screen again')
+    await expect(screen(unit(new Map(), undefined, new Uint8Array(1024), true))).rejects.toThrow('copied the screen again')
+  })
+
+  it('reads the diagnostics log the unit keeps, in the Octatrack\'s layout, with the site\'s parser', async () => {
+    // As diag.c left it on a unit (19 November 2026): a START, then a FREEZE of 9,050 frames after FLTR (0x03).
+    const memory = new Map<number, number>(), at = 0x47f0315c, size = 6148
+    const incident = (n: number, seq: number, second: number, a: number, kind: number, keys: number[]) => {
+      const base = at + 40 + 92 + 32 * 96 + 92 * n
+      put(memory, base, [...be(seq), ...be(1), ...be(second), ...be(a), 0, kind])
+      put(memory, base + 64, [...keys, ...Array(16 - keys.length).fill(0xff)])
+    }
+    put(memory, at, [...be(0x4d574447), ...be(2), ...be(0x1234), ...be(1), ...be(2), ...be(0), ...be(2)])
+    incident(0, 1, 0, 0, 1, [])
+    incident(1, 2, 14, 9050, 3, [3])
+    const line = unit(memory, { at, size }), { bytes, log } = await readLog(line)
+    expect(bytes).toHaveLength(size)
+    expect(line.requests).toBe(1 + Math.ceil(size / 128) + 1)   // diag, the parts, part 0 again
+    expect(log).toMatchObject({ version: 2, boot: 1, seq: 2, loads: [] })
+    expect(log!.incidents.map(i => [i.kind, i.second, i.a, i.keys.filter(k => k !== 0xff)])).toEqual([['start', 0, 0, []], ['freeze', 14, 9050, [3]]])
+  })
+
+  it('reads the log again when a record is written during the read, and never mixes before and after', async () => {
+    const memory = new Map<number, number>(), at = 0x47f0315c, size = 6148
+    put(memory, at, [...be(0x4d574447), ...be(2), ...be(0x1234), ...be(1), ...be(2), ...be(0), ...be(1)])
+    const write = () => { put(memory, at + 16, be(3)); put(memory, at + 24, be(2)); put(memory, at + 40 + 92 + 32 * 96 + 92, [...be(3), ...be(1)]) }
+    const requests = 1 + Math.ceil(size / 128) + 1
+    const line = unit(memory, { at, size, before: n => { if (n === 20) write() } }), { bytes, log } = await readLog(line)
+    expect(line.requests).toBe(requests + requests - 1)          // read again, without a second diag
+    expect(log).toMatchObject({ seq: 3 })
+    expect(get32be(bytes, 16)).toBe(3)
+    const keeps = unit(memory, { at, size, before: n => { if (n % 30 === 0) put(memory, at + 16, be(n)) } })
+    await expect(readLog(keeps)).rejects.toThrow('changed during each of 3 reads')
+  })
+
+  it('reads the log a part at a time, each in its own turn, naming only offsets into it', async () => {
+    const memory = new Map<number, number>(), at = 0x47f0315c
+    put(memory, at, [...be(0x4d574447), ...be(2), ...be(0x1234), ...be(1), ...be(2)])
+    let turns = 0
+    const whole = unit(memory, { at, size: 6148 }), offsets: number[] = [], wholeSend = whole.send
+    whole.send = data => { if (data[7] === 0x24) offsets.push(get32(data, 8)); wholeSend(data) }
+    turns = 0
+    await readLog(whole, async work => { turns++; return work() })
+    expect(offsets).toEqual([...Array.from({ length: 49 }, (_, i) => i * 128), 0])
+    expect(turns).toBe(51)
   })
 })
 

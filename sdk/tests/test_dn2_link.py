@@ -28,7 +28,8 @@ class Dn2Link(unittest.TestCase):
         self.assertTrue(all(b < 0x80 for b in shot[1:-1]))
 
     def test_there_is_no_request_for_an_address(self):
-        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release"})
+        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log"})
+        self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
         data = bytes(range(0x70, 0x70 + 126)) + b"\xff\x80"
@@ -72,6 +73,13 @@ class Dn2Keys(unittest.TestCase):
         self.assertTrue(all(b < 0x80 for b in enc[1:-1]))
 
 
+class Dn2Diagnostics(unittest.TestCase):
+    def test_the_log_layout_is_the_octatracks_byte_for_byte(self):
+        mine = (APP / "sdk/machines/digitone-ii/elekloader/base/diag.h").read_bytes()
+        self.assertEqual(mine, (APP / "sdk/machines/octatrack/elekloader/diag.h").read_bytes(),
+                         "diag.h is the Octatrack's: copy it again (the site reads both logs with device-log.ts)")
+
+
 def screen_reply(seq, off, number, data, status=0):
     if status:
         return link.HEADER + bytes([seq & 0x7f, 0x20 | 0x40, status, 0xF7])
@@ -80,6 +88,14 @@ def screen_reply(seq, off, number, data, status=0):
 
 def frame_part(off):
     return bytes((off + i) * 7 + 1 & 0xff for i in range(128))
+
+
+def log_reply(seq, off, log, n, status=0):
+    """link.c's log reply: OFF, the log's seq (struct diag_log word 4), then the part's bytes."""
+    if status:
+        return link.HEADER + bytes([seq & 0x7f, 0x24 | 0x40, status, 0xF7])
+    return (link.HEADER + bytes([seq & 0x7f, 0x24 | 0x40, 0]) + link.u32(off) + link.u32(int.from_bytes(log[16:20], "big"))
+            + pack7(bytes(log[off:off + n])) + b"\xF7")
 
 
 class FakeLine:
@@ -172,6 +188,82 @@ class Dn2LinkOnTheHost(unittest.TestCase):
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(binary)], capture_output=True, text=True)
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
+
+class Dn2DiagSave(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = pathlib.Path(self.dir.name) / "log.bin"
+        self.path.write_bytes(b"earlier capture")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def unit(self, log, writes=(), short=None):
+        """A unit answering log OFF from log; before each request numbered in writes a record is written (seq and
+        incidents raised, a record filled in the second part), so a read that spans it mixes before and after. short:
+        the part at that offset comes back a byte short."""
+        state = {"log": bytearray(log), "requests": 0, "offsets": []}
+
+        def answer(f):
+            state["requests"] += 1
+            if state["requests"] in writes:
+                state["log"][19] += 1                   # seq (big-endian word 4)
+                state["log"][24] += 1                   # incidents
+                state["log"][200:204] = bytes([0xEE] * 4)
+            off = link.get32(f, 8)
+            state["offsets"].append(off)
+            n = min(128, len(log) - off) - (1 if off == short else 0)
+            return [log_reply(f[6], off, state["log"], n)]
+        return FakeLine(answer), state
+
+    def test_a_complete_log_replaces_the_file_and_names_no_address(self):
+        log = bytes(range(256)) + bytes(44)
+        line, state = self.unit(log)
+        link.save_log(len(log), str(self.path), "x", line)
+        self.assertEqual(self.path.read_bytes(), log)
+        self.assertEqual(state["offsets"], [0, 128, 256, 0])   # offsets into the log only
+        self.assertTrue(all(f[7] == 0x24 for f in line.sent))
+
+    def test_a_short_part_saves_nothing_and_keeps_the_earlier_capture(self):
+        line, _ = self.unit(bytes(300), short=128)
+        with self.assertRaises(SystemExit):
+            link.save_log(300, str(self.path), "x", line)
+        self.assertEqual(self.path.read_bytes(), b"earlier capture")
+        self.assertEqual(sorted(p.name for p in pathlib.Path(self.dir.name).iterdir()), ["log.bin"])
+
+    def test_a_refused_part_saves_nothing(self):
+        line = FakeLine(lambda f: [log_reply(f[6], 0, b"", 0, status=4)])
+        with self.assertRaises(SystemExit) as e:
+            link.save_log(300, str(self.path), "x", line)
+        self.assertIn("out of range", str(e.exception.code))
+        self.assertEqual(self.path.read_bytes(), b"earlier capture")
+
+    def test_a_record_written_mid_read_is_read_again(self):
+        log = bytes(range(256)) + bytes(44)            # 300 bytes: part 0, two more parts, part 0 again
+        line, state = self.unit(log, {3})              # the write lands between the second and third part
+        data = link.save_log(len(log), str(self.path), "x", line)
+        self.assertEqual(state["requests"], 8)         # read twice
+        self.assertEqual(self.path.read_bytes(), bytes(state["log"]))
+        self.assertEqual(data[19], log[19] + 1)        # the header after the write, with the record it counts
+        self.assertEqual(data[200:204], bytes([0xEE] * 4))
+
+    def test_a_log_that_keeps_changing_saves_nothing(self):
+        log = bytes(range(256)) + bytes(44)
+        line, _ = self.unit(log, {3, 7, 11})           # a record during each of the three reads
+        with self.assertRaises(SystemExit) as e:
+            link.save_log(len(log), str(self.path), "x", line)
+        self.assertIn("changed during each", str(e.exception.code))
+        self.assertEqual(self.path.read_bytes(), b"earlier capture")
+        self.assertEqual(sorted(p.name for p in pathlib.Path(self.dir.name).iterdir()), ["log.bin"])
+
+    def test_a_write_after_the_last_part_is_caught_by_part_0_read_again(self):
+        log = bytes(range(256)) + bytes(44)
+        line, state = self.unit(log, {4})              # after the third part, before part 0 is read again
+        link.save_log(len(log), str(self.path), "x", line)
+        self.assertEqual(state["requests"], 8)
+        self.assertEqual(self.path.read_bytes(), bytes(state["log"]))
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@
     dn2_link.py hold KEY / let KEY   # press, or let go of, one key (FUNC + TRIG: hold FUNC, press TRIG1, let FUNC)
     dn2_link.py turn ENC DELTA       # an encoder (A-H, LEVEL) by DELTA detents, up to 8 a message
     dn2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
+    dn2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
+    dn2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
 Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitone-ii --dev) and mido with a MIDI backend.
@@ -20,7 +22,8 @@ import time
 import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
-CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'screen': 0x20}
+CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'screen': 0x20, 'diag': 0x22,
+       'freeze': 0x23, 'log': 0x24}
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit'}
 # Panel key ids and encoders as stock's messages carry them (OS 1.12, seen on a unit).
@@ -205,6 +208,74 @@ def key_id(name):
     return KEYS[name.upper()] if name.upper() in KEYS else int(name, 0)
 
 
+# The log's header (struct diag_log up to freeze_state): diag.c raises its seq, and loads or incidents, with every
+# record it finishes, and changes freeze_state as a freeze starts and ends, so an unchanged header means no record
+# was written in between. Every log part also carries the seq.
+LOG_HEADER = 40
+LOG_PART = 128
+LOG_TRIES = 3
+
+
+def log_reply_fits(off, n):
+    """A log reply is this request's only if it echoes off and carries exactly the n bytes of that part (or is a
+    refusal)."""
+    def fits(got):
+        _, _, status, p = got
+        if status:
+            return True
+        return len(p) == 10 + packed_len(n) and get32(p, 0) == off
+    return fits
+
+
+def log_part(off, size, port, line):
+    """(the log's seq, the part's bytes): the unit reads its own log; the host names only the offset."""
+    n = min(LOG_PART, size - off)
+    _, _, status, p = ask('log', off, port=port, accept=log_reply_fits(off, n), line=line)
+    if status:
+        sys.exit('log: ' + STATUS.get(status, str(status)) + ': nothing saved')
+    return get32(p, 5), unpack7(p[10:])[:n]
+
+
+def read_stable_log(size, port, line):
+    """The log's size bytes, read while it stood still: part 0 (the header) before the rest and again after it, the
+    same header and the same seq in every part, or the read is repeated (LOG_TRIES in all). A log that keeps changing
+    exits nonzero; a capture is never a header from before a write with records from after it."""
+    for _ in range(LOG_TRIES):
+        seq, first = log_part(0, size, port, line)
+        parts = [log_part(o, size, port, line) for o in range(LOG_PART, size, LOG_PART)]
+        seq_after, again = log_part(0, size, port, line)
+        if all(s == seq for s, _ in parts) and seq_after == seq and again[:LOG_HEADER] == first[:LOG_HEADER]:
+            data = first + b''.join(b for _, b in parts)
+            if len(data) != size:
+                sys.exit('the log came back %d bytes of %d: nothing saved' % (len(data), size))
+            return data
+    sys.exit('the log changed during each of %d reads (a record was written): nothing saved; try again' % LOG_TRIES)
+
+
+def save_log(size, path, port, line=None):
+    """The log's size bytes into path, only when every part came back whole (each reply is checked) and no record was
+    written during the read (read_stable_log): the file is written beside path and renamed over it, so a failed read
+    leaves an earlier capture as it was."""
+    import os
+    import tempfile
+    own = line is None
+    line = MidiLine(port) if own else line
+    try:
+        data = read_stable_log(size, port, line)
+    finally:
+        if own:
+            line.close()
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix='.dn2-diag-')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--port', default='Digitone II')
@@ -218,6 +289,9 @@ def main():
     sub.add_parser('release')
     sub.add_parser('disarm')
     sub.add_parser('keys')
+    sub.add_parser('freeze').add_argument('seconds', type=float)
+    diag = sub.add_parser('diag')
+    diag.add_argument('--save', help='write the log, read in parts with log, to this file')
     shot = sub.add_parser('screen')
     shot.add_argument('--png', help='also write the frame as a PNG here')
     a = parser.parse_args()
@@ -226,6 +300,17 @@ def main():
         print(ascii_art(rows))
         if a.png:
             open(a.png, 'wb').write(png(rows))
+        return
+    if a.cmd == 'freeze':
+        ok('freeze', int(a.seconds * 1500), port=a.port)
+        return
+    if a.cmd == 'diag':
+        p = ok('diag', port=a.port)
+        at, size, frames, ticks = (get32(p, 5 * i) for i in range(4))
+        print('log at 0x%08x, %d bytes; %d frames, %d ticks' % (at, size, frames, ticks))
+        if a.save:
+            save_log(size, a.save, a.port)
+            print('saved %d bytes to %s' % (size, a.save))
         return
     if a.cmd == 'keys':
         print(' '.join(sorted(KEYS, key=KEYS.get)) + '; encoders ' + ' '.join(ENCODERS))
