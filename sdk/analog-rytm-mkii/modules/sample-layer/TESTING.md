@@ -210,7 +210,7 @@ Observed by the agent over the link:
 - SY3T: four rows, a scroll bar, the window following the cursor down to GRANULAR (the author moved it); the frame closes at row 61.
 - SY08, SY09: TRIG and GATE each 5 rows high in a 7-row cell, one row clear above and below; SY09's pages and list as in `media/` (ELASTIC's page at its defaults: SPD 1x, TRIG).
 - The link's remote encoder turns reach knobs C and F but not G on this page (SY06 to SY09); the author turned G by hand.
-- SY09, kit save and power cycle: the agent left LT on ELASTIC at its defaults (TRIG). The author turned G by hand, saved the project and power-cycled the unit, which came up on DV01 from the flash; the agent RAM-booted SY09 again. SMPL opened ENGINE with the cursor on ELASTIC, and ELASTIC's page showed GATE lit with SPD 1x: the engine and the mode the author set came back.
+- SY09, kit save and power cycle: the agent left LT on ELASTIC at its defaults (TRIG). The author turned G by hand, saved the project and power-cycled the unit, which came up on DV01 from the flash; the agent RAM-booted SY09 again. SMPL opened ENGINE with the cursor on ELASTIC, and ELASTIC's page showed GATE lit with SPD 1x: the engine and the mode the author set came back. The author then played the project and reported it sounding as before the power cycle ("sigue sonando igual").
 
 Reported by @chevyone from playing the unit (the tester's reports, not measurements):
 
