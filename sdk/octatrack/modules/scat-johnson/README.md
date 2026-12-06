@@ -1,0 +1,70 @@
+# Scat Johnson
+
+## Overview
+
+Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, held in about a third of a second of it. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.
+
+- Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter
+- Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting
+- Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices
+- The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched
+- Light: about 150 DSP instructions a sample at worst, well under SPRING REV
+
+## Controls
+
+Main page (FX2): SEED (the pattern), DENS (how many steps start a repeat), SIZE (1/64 to 1/4 note; the ring holds about 0.36 s, so a 1/4 slice is cut short below about 167 BPM, a 1/8 below about 84 BPM), LEN (1 to 16 steps, at least two slices), GATE (how much of a repeat sounds), MIX.
+
+Setup page (FUNC + FX2): MODE (EVEN, RAND, FILL), VARY (how far the cards stray), PTCH (bipolar: a fourth or an octave down, a fifth or an octave up, more the further out), REV, FILT (bipolar: low-pass or high-pass closing repeat by repeat), SWAP (older slices; none at SIZE 1/4).
+
+## Usage
+
+Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.
+
+Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.
+
+## Quick tutorial
+
+1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.
+2. Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.
+3. Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.
+4. Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched.
+
+## Beside Glitchbox
+
+Glitchbox stutters the last moment of a track. Scat Johnson places its repeats on a seeded 16-step cycle snapped to the track's trigs, with longer slices (up to 1/4) and per-repeat cards for pitch, reverse, a filter that moves repeat by repeat and swapped-in older slices. The two can run on different tracks.
+
+## Compatibility and limitations
+
+Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
+
+- FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.
+- Mono capture: the repeats are the track's mono sum on both sides.
+- The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.
+- Not run on a unit yet (the owner waived it for this version): results are from dsp_host and the octemu emulator.
+- Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
+- A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
+- The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats.
+
+## Tests and measurements
+
+verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit. Frame cost, measured in the octemu emulator, not on a unit: 3.1 % of a frame on T1 FX2 and 0.8 installed and used nowhere on a medium pattern (the emulator's scatter: the module has no ColdFire hooks), an instance curve booked at 3.4 points for each instance; readings in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
+
+## Authorship and licences
+
+Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-repeat and scatter effects are a general idea; no product's code, tables, samples or names. Media rights are in [media/LICENSE.md](media/LICENSE.md).
+
+## How it works
+
+`reference.py` is the bit-exact model, `engine.asm` the DSP56300 engine, `verify.py` the gate that holds them together in dsp_host. The ring is the FX2 slot's own 16K Y instance buffer (15,870 words, stopping short of Sidechain Compressor's key window); on FX1 the effect passes dry. The grid comes from the tempo word; a trig word in the first half of a step snaps the grid to it, later it counts as the next step. Swing and the pattern's own position wait for the base step clock (issue #2491).
+
+## Screens and audio
+
+![FX2 SETUP page of Scat Johnson with MODE, VARY, PTCH, REV, FILT and SWAP.](media/ot-setup.png)
+
+![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
+
+**Audio preview.** [Listen](media/audio-preview.mp3). Three rhythm loops at 124 BPM, four bars each, five passes: EVEN at DENS 40, then RAND with pitched and reversed repeats on three loops, then FILL with 1/8 slices, a closing low-pass and swapped-in older slices. One common gain. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), captured from the LCD in the octemu emulator (not a unit), provenance in [capture.json](media/capture.json).
+
+## Files
+
+`manifest.py` the module, `octamod.module.json` the listing, `src/community/module-changelogs/scat-johnson.json` the release notes, `TESTING.md` what ran where.

@@ -1,0 +1,113 @@
+{
+  "file": "media/audio-preview.mp3",
+  "sha256": "b62799b0bcbd6694b8a92ca297b7b5fbe70791fd26aaa12f0846423edb7b0007",
+  "seconds": 38.7,
+  "moduleVersion": "0.1.0-experimental",
+  "method": "Offline render on a computer: engine.asm assembled with Octabam's dsp_asm and run in dsp_host (sdk/octatrack/tools/dsp_gate.py) at 124 BPM (tempo word 124*24<<8, no trig words, so the step grid runs free from the first sample), each loop repeated on its bar grid; four bars of each pass, a 20 ms fade at each cut, one common gain to a -1 dBFS peak, a 5 ms fade in, LAME 192 kbit/s; decoded peak -1.25 dBFS, 0 clipped samples. Not recorded on an Octatrack; no firmware or image is included. The owner chose these five of 24 rendered clips. Re-rendered on 6 December 2026 after the SWAP fix (the FILL pass changed; the other four are bit for bit the same as before).",
+  "sample": {
+    "files": [
+      "MGFW-01_LPR-001.wav",
+      "MGFW-01_LPR-003.wav",
+      "MGFW-01_LPR-004.wav"
+    ],
+    "pack": "Sample Pack: Malin Genie & Frits Wentink #01 (swapshop / empam, 2026), LOOPS/LOOP RHYTHM",
+    "tempo": "124 BPM (one or two bars, 85,344 or 170,688 samples on the module's own step grid)"
+  },
+  "passes": [
+    {
+      "start": 0.0,
+      "label": "LPR-001, EVEN",
+      "loop": "MGFW-01_LPR-001.wav",
+      "sets": {
+        "SEED": 3,
+        "DENS": 40,
+        "SIZE": 3,
+        "LEN": 3,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 0,
+        "VARY": 32,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 7.741,
+      "label": "LPR-001, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-001.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 15.482,
+      "label": "LPR-003, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-003.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 23.223,
+      "label": "LPR-004, RAND with pitch and reversals",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 21,
+        "DENS": 64,
+        "SIZE": 3,
+        "LEN": 4,
+        "GATE": 127,
+        "MIX": 127,
+        "MODE": 1,
+        "VARY": 64,
+        "PTCH": 24,
+        "REV": 48,
+        "FILT": 64,
+        "SWAP": 0
+      }
+    },
+    {
+      "start": 30.964,
+      "label": "LPR-004, FILL with a closing low-pass and swaps",
+      "loop": "MGFW-01_LPR-004.wav",
+      "sets": {
+        "SEED": 77,
+        "DENS": 88,
+        "SIZE": 4,
+        "LEN": 5,
+        "GATE": 96,
+        "MIX": 127,
+        "MODE": 2,
+        "VARY": 32,
+        "PTCH": 64,
+        "REV": 0,
+        "FILT": 28,
+        "SWAP": 64
+      }
+    }
+  ]
+}

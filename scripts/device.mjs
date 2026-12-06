@@ -344,7 +344,7 @@ async function pick(track, slot, wanted) {
     }
     id = chooserIndex(names, wanted)
   }
-  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
+  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && id !== 0 && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
   // NO first: right after a pick on another track the next FUNC+FX can be lost, and the LEVEL turn below then changes that
   // track's level in the Part instead of scrolling (owner's MKII, 20 October 2026)
   await run(`NO w300 T${track + 1} FX${slot} FUNC+FX${slot} w150`)
