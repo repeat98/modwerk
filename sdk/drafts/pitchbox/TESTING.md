@@ -211,7 +211,7 @@ Build: revision `c513d3884b55`, package `pitchbox.mwrm` SHA-256 `5c193596aab96dc
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 5c193596 (6 December 2026, one 120 s trial on the development twin), Pitchbox on T1, T2, T3, T5, T6 and T7 FX2 at once (both cores), T1's MODE on GRIT, the pattern playing: four rounds of rapid Part switches (Parts 2, 3, 4 and back to 1, 60 to 300 ms apart, about 50 switches; each return to Part 1 starts all six again); then on T1 TONE, WIDE, GLID, DTUN and DLY2 at 127 and MODE GRIT, TIGHT, SMTH; PTCH -12 and +12, FINE, VOC2, FDBK and MIX at 127, INTV -12, then FDBK back to 0. Health after each: 0 stalls, 0 errors, no crash, CPU 649-733; no new stall record (the only one is 8890d91c's). MAIN recorded over USB (UR44 inputs 1-2) for 30 s while the controls moved: no gap under -60 dBFS in 50 ms windows; CUE not judged (nothing in this Part is sent to it). The setup page shows SMTH, TIGHT, GRIT. The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back, inventory empty | `device try --seconds 120`, `pick:`, `part1`-`part4`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
-| 12 | Submitter's own stage | unit | in part, as run for jrs1717 with their OK (6 December 2026): on the flashed base ddb56b72, `device try 5c193596 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Pitchbox replaced in place. Part save, reload and power cycle not yet; listening waived by the author for the cost pass | `device try --accept` |  |
+| 12 | Submitter's own stage | unit | passed (6 December 2026): kept on the flashed base ddb56b72 with the author's OK (`device try 5c193596 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Pitchbox replaced in place); then, as reported by jrs1717: Pitchbox picked on an FX2 with knobs set, played, the Part saved and reloaded, a power cycle: "everything survived". Listening waived by the author for the cost pass | `device try --accept` |  |
 
 ##### Edge cases for this change
 
@@ -230,7 +230,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | Many first calls at once | the spread-out ring clear | step 7, step 11 | passed |
 | Every knob at its end, all three modes | the most feedback and modulation on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
 | The frame-cost curve | the clear's calls and the per-call work | step 9 `device:price --curve T1,T3,T6,T7` | passed: empty admitted (longest frame 37.3 %), medium admitted (86.8 %), 0 dropped, 0 stalls |
-| Persistence | knob bytes saved in a Part | step 12 | not yet run: kept, the Part save, reload and power cycle to come |
+| Persistence | knob bytes saved in a Part | step 12 | passed, as reported by the author: Part saved, reloaded and a power cycle: "everything survived" |
 
 ##### Left for the submitter at their unit
 
@@ -242,6 +242,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 ##### For the pull request
 
-Tested on a unit: package 5c193596aab9, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage in part (kept on the flashed base; Part save, reload and power cycle to come; listening waived).
+Tested on a unit: package 5c193596aab9, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage done (kept on the flashed base, Part saved and reloaded, power cycle: "everything survived"; listening waived).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
