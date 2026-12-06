@@ -16,7 +16,7 @@ A fresh-session code review (5 December) found these, each fixed and covered by 
 - After a tempo jump ARP raced through several steps. A tempo change starts the sixteenth again.
 - The splice searched from -K upward and often ran out of silent time before the middle. It searches outward from 0.
 - ARP restarted at the start of a call holding a trig; it now starts at the trig's sample.
-- Not changed, documented: MIX and the MODE fade hold during a trig split's short calls; ARP keeps its own sixteenths from the tempo word (no track speed or swing; the base's planned step clock for DSP effects would give it those).
+- Not changed, documented: MIX and the MODE fade hold during a trig split's short calls. (Gone with ARP: ARP kept its own sixteenths from the tempo word; ARP was removed on 6 December 2026.)
 
 Before that review, two bugs found while building: the crossfade's gain was limited only at full scale, so a silent head played inverted at full level (heard in the first prototype); and the first call seeded the pitch step into the wrong word.
 

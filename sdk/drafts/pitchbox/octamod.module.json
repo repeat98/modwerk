@@ -207,7 +207,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py holds engine.asm to reference.py bit for bit in dsp_host; test_reference.py 23/23; perf:audit worst 341.3 (1.09x SPRING REV), after ARP was removed and the ring is cleared a chunk a call instead of all at init (the other modes bit for bit unchanged once started; 8890d91c stopped the DSP in step 7's Part switches; the new package 5c193596 not yet run on a unit). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
+    "summary": "verify.py holds engine.asm to reference.py bit for bit in dsp_host; test_reference.py 23/23; perf:audit worst 341.3 (1.09x SPRING REV), after ARP was removed and the ring is cleared a chunk a call instead of all at init (the other modes bit for bit unchanged once started; 8890d91c stopped the DSP in step 7's Part switches; the new package 5c193596 passed test:procedure steps 1-11 on the author's MKII, step 7's six-instance Part switches and about 50 more on GRIT included, and is kept on the flashed base; the author's Part save, reload and power cycle to come). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". This build drops ARP and has not yet run on a unit (TESTING.md).
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". This build (package 5c193596: ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card (TESTING.md).
 
 ## Overview
 
