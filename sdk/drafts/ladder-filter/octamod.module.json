@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 2,
+  "id": "ladder-filter",
+  "key": "LADDER FILTER",
+  "name": "Ladder Filter",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98: design, DSP code and gates (written with Claude)",
+      "Idea: octabam's spectrum filter effect"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "FILTER",
+    "family": "Filter",
+    "summary": "One resonant filter for FX1 or FX2: a 24 dB ladder low-pass or a 12 dB state-variable low-, band- or high-pass, with drive, an envelope follower and a tempo-synced LFO on the cutoff.",
+    "overview": "Ladder Filter is one resonant filter on the DSP. MODE picks how it filters: LADR is a four-pole transistor-ladder low-pass, 24 dB an octave, whose resonance runs through a soft clipper and sings close to self-oscillation; LP12, BP12 and HP12 are a two-pole state-variable low-, band- and high-pass, 12 dB an octave. FREQ sweeps the cutoff from 20 Hz to 16 kHz, RES adds resonance and DRIV pushes the track into the filter's soft clipper. ENV lets the track's own level open the cutoff (right of centre) or close it (left), for auto-wah and ducking sweeps, and LFO sweeps it with a triangle at the project's tempo, RATE a 1/16 note to 8 bars. MIX blends the dry track back in. At its defaults it passes the track through untouched.",
+    "highlights": [
+      "24 dB ladder low-pass, or 12 dB low-, band- or high-pass",
+      "Resonance up to the edge of self-oscillation",
+      "Drive into a soft clipper",
+      "Envelope follower on the cutoff, either direction",
+      "Triangle LFO at the project tempo, 1/16 to 8 bars",
+      "Exact passthrough at the defaults; MIX 0 is the dry track"
+    ],
+    "usage": [
+      "Put it on FX1 of a drum loop, turn FREQ down to about 60 and RES up to 90 for a squelchy ladder sweep; turn ENV right of centre and the hits open the filter.",
+      "For a tempo sweep, set LFO to 80 and RATE (FUNC + FX1, knob B) to 1BAR."
+    ]
+  },
+  "controls": [
+    {
+      "name": "FREQ",
+      "default": 127,
+      "count": 128,
+      "doc": "Cutoff, 20 Hz at 0 to 16 kHz at 127, an equal step per detent (about 1/12 octave): 64 is about 800 Hz. At 127 with RES, DRIV, ENV and LFO at their defaults the effect is an exact passthrough.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 0,
+      "count": 128,
+      "doc": "Resonance. LADR rings close to self-oscillation at 127; LP12, BP12 and HP12 reach a Q of about 20.",
+      "labels": null
+    },
+    {
+      "name": "DRIV",
+      "default": 0,
+      "count": 128,
+      "doc": "Drive into the filter's soft clipper, 0 to +24 dB. The output is turned down a little as it rises (by up to 3 dB from DRIV 39), so heavy drive stays under full scale.",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "Envelope follower on the cutoff: right of centre the track's level opens the filter, left closes it, up to 8 octaves at full scale. Instant attack, about 100 ms release. 64 is off.",
+      "labels": null
+    },
+    {
+      "name": "LFO",
+      "default": 0,
+      "count": 128,
+      "doc": "Triangle LFO depth on the cutoff, up to 4 octaves either way, at RATE of the project tempo. Free-running: PLAY does not restart it.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/filtered blend: 0 is the dry track exactly, 127 fully filtered.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 4,
+      "doc": "LADR: a 24 dB ladder low-pass. LP12, BP12, HP12: a 12 dB state-variable low-, band- or high-pass. A change restarts the filter and fades it in from the dry track.",
+      "labels": [
+        "LADR",
+        "LP12",
+        "BP12",
+        "HP12"
+      ]
+    },
+    {
+      "name": "RATE",
+      "default": 4,
+      "count": 8,
+      "doc": "The LFO's cycle at the project tempo: 1/16 note, 1/8, 1/4, 1/2, or 1, 2, 4 or 8 bars.",
+      "labels": [
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2",
+        "1BAR",
+        "2BAR",
+        "4BAR",
+        "8BAR"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "Analog BD currently requires stock DSP effects; Ladder Filter is declared incompatible with it like other custom DSP effects.",
+      "Costs at most 241.5 executed DSP instructions a sample in dsp_host, 0.77x stock SPRING REV's worst; not yet measured on a unit.",
+      "The LFO runs free at the project tempo: PLAY does not restart its phase, and it does not follow track speed or swing yet (that needs the base's step clock).",
+      "DRIV aliases: there is no oversampling, so a loud high note driven hard folds back (TESTING.md, Sound quality).",
+      "Half a second of digital silence in clears the filter, so a self-oscillating ladder stops when the track goes silent."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not tested on a unit yet. verify.py holds engine.asm to reference.py bit for bit in dsp_host (every MODE, automation, trig splits, the LFO at two tempos and every RATE, garbage state, two instances); test_reference.py checks the passthrough, slopes, resonance, envelope, LFO, MIX and silence; fx:audit figures in TESTING.md.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Assfalg (repeat98), written with Claude, under the MIT licence in LICENSE. The filters are textbook designs (the transistor-ladder layout after Stilson and Smith, ICMC 1996; the trapezoidal state-variable filter after Zavalishin 2012 and Simper 2013); the idea of such a module comes from octabam's spectrum, whose code, tables and data were not used. No third-party code, tables or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to LADDER FILT and press YES.",
+      "Press FX1 or FX2 for FREQ, RES, DRIV, ENV, LFO and MIX on knobs A-F; hold FUNC and press it again for MODE (A) and RATE (B)."
+    ],
+    "screenshots": []
+  }
+}

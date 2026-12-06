@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Ladder Filter, one resonant filter for FX1 or FX2 of any track.",
+      "MODE picks a 24 dB ladder low-pass (LADR) or a 12 dB low-, band- or high-pass.",
+      "FREQ, RES and DRIV; ENV lets the track's level open or close the cutoff.",
+      "A triangle LFO sweeps the cutoff at the project tempo, 1/16 to 8 bars.",
+      "At its defaults it passes the track through untouched; MIX blends the dry track back in."
+    ]
+  }
+]
