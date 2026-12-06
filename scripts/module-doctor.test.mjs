@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -119,7 +120,7 @@ describe('module doctor', () => {
       expect(manifest.source).toEqual({ repository: 'https://github.com/airwindows/airwindows', revision, path: 'plugins/LinuxVST/src/Fakeity' })
       for (const file of ['reference.py', 'test_reference.py', 'verify.py', 'perf.py', 'engine.asm']) expect(existsSync(join(draft, file)), file).toBe(true)
       expect(readFileSync(join(draft, 'verify.py'), 'utf8')).toContain('import dsp_gate as G')
-      const host = spawnSync('python3', ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
+      const host = spawnSync(pythonCommand(), ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
       expect(host.status).not.toBe(0)
       expect(host.stderr).toContain('set PORTED = True')
       const result = doctor('--draft', id)

@@ -6,6 +6,7 @@
 // in place of the price. It is recomputed from the paired readings in its source (CPU_METER_RECORD), never taken on trust.
 // npm run modules:check (CI, pr:ready, the doctor's "module rules") refuses what cpuPriceProblems() names; module:doctor shows a line.
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
@@ -76,7 +77,7 @@ const readJson = path => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8'
 /** Each port's generated glue unit (machine_ports.py's glue()), by module id: the descriptor a ported machine's package links. */
 export function portGlue(root) {
   const script = 'import json, sys\nsys.path.insert(0, sys.argv[1])\nimport machine_ports as m\nprint(json.dumps({n: m.glue(n, e) for n, e in m.ports().items() if e.get("machine")}))'
-  const run = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
+  const run = spawnSync(pythonCommand(), ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
   if (run.status !== 0) throw new Error('CPU price: machine_ports.py\'s glue could not be read: ' + (run.stderr || run.error?.message || '').trim().split('\n').pop())
   return JSON.parse(run.stdout)
 }
