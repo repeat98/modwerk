@@ -117,7 +117,7 @@
     "uiClaims": [],
     "limitations": [
       "Current package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
-      "SHATTER and Analog BD use separate effect IDs for USB installs. Card placement has not been tested. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
+      "The current development base refused a USB module set containing SHATTER and Analog BD with RUNTIME_CONFLICT; combined playback is untested. Card placement has not been tested. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
     ],
     "effectId": 10
   },
@@ -174,13 +174,13 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Current package 7d11bcdbb66a passed the scripted MKII unit phase: device:test, 120-second soak, load admission and inventory/Part restore. The FX2 control and setup screens were captured on the same package. MAIN/CUE recording was unavailable, and the submitter has not reported listening, MIDI/scenes/recording or persistence results.",
+    "summary": "Package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on an MKII running OS 1.40C, development twin 5365a52b: device:test, 120-second soak, empty/medium admission and rollback. USB screenshots matched the controls; two Shatter instances and Shatter beside Delay ran for 8 seconds with zero DSP stalls/errors. Analog BD pairing was refused with RUNTIME_CONFLICT. Listening, MIDI/scenes, recording and persistence remain untested.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "ed91a5df52435befc34b912942397a32e838b273",
+    "evidenceRevision": "18ff93e74d929018e4c26a1e4cc9f9b1ddec477e",
     "gates": [
       "Submitter: listen to the current package on the MKII, then report timing, MIDI, scenes and recording.",
       "Submitter: decide whether to Keep and power-cycle; report saved-project and kept-set persistence.",
-      "Test SHATTER beside Analog BD over USB."
+      "Combined Shatter/Analog BD playback remains untested; the current base refused their module set with RUNTIME_CONFLICT."
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
@@ -261,13 +261,13 @@
         "model": "MKII",
         "testedOn": "2026-12-06",
         "tester": "ilia-murzinov",
-        "sourceRevision": "ed91a5df52435befc34b912942397a32e838b273",
+        "sourceRevision": "18ff93e74d929018e4c26a1e4cc9f9b1ddec477e",
         "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
-        "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed the scripted procedure on development twin 117eb07f2ebc8040: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; load pricing and admission on empty and medium patterns; and an unchanged inventory and clean A02 Part 2 after rollback. FX2 and FX2 SETUP LCD captures matched the controls.",
+        "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on development twin 5365a52bd14af34b: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; and cost admission on empty and medium patterns. Inventory and A02 Part 2 were restored. USB LCD captures matched the controls. Two Shatter instances and Shatter beside Delay ran for 8 seconds with zero health stalls/errors.",
         "limitations": [
           "MAIN/CUE USB recording was not run: the recorder reported Octatrack not found.",
           "No listening or timing judgement by the submitter, MIDI/scenes/recording check, Keep or power-cycle persistence is claimed.",
-          "Manual checks, including MAIN/CUE recording and Analog BD coexistence, were not run.",
+          "MAIN/CUE recording, audible judgement, MIDI/scenes, persistence and Analog BD coexistence remain unverified. The current base refused the combined Shatter/Analog BD module set with RUNTIME_CONFLICT.",
           "The submitter has not reported listening, MIDI/scenes, Keep or power-cycle persistence."
         ],
         "report": "TESTING.md"
