@@ -34,15 +34,13 @@
     "location": "Audio tracks",
     "conflicts": [],
     "uiClaims": [
-      "key:A@LFO SETUP",
-      "key:B@LFO SETUP",
-      "key:C@LFO SETUP"
+      "key:A@LFO SETUP"
     ],
     "limitations": [
       "Prototype: waits on two new base hooks the owner has not yet reviewed; not built or tested.",
       "Audio tracks only; MIDI tracks keep stock behaviour.",
       "The remembered parameter is kept in RAM only and is forgotten at a power cycle.",
-      "Changes what the first PMTR turn (knobs A, B and C on LFO SETUP) does for an LFO at DEPTH 0, so it claims those turns."
+      "Changes what the first PMTR turn (knob A on LFO SETUP) does for an LFO at DEP 0, so it claims that turn."
     ],
     "effectId": null
   },
@@ -89,7 +87,7 @@
     "steps": [
       "Select an audio track and turn a knob on its SRC, AMP, FX1 or FX2 page.",
       "Press [FUNC]+[LFO] to open LFO SETUP.",
-      "Turn the PMTR knob of an LFO whose DEPTH is 0: the first turn lands on the parameter you turned."
+      "Pick the LFO in the list (UP or DOWN), and if its DEP is 0 turn PMTR (knob A): the first turn lands on the parameter you turned."
     ],
     "screenshots": []
   }

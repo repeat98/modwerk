@@ -14,13 +14,13 @@ None. LFO Learn adds no knob, page or setting: it changes where the first PMTR t
 
 1. On an audio track, turn a knob on the SRC, AMP, FX1 or FX2 page, for example the filter cutoff on FX1.
 2. Press [FUNC]+[LFO] to open LFO SETUP.
-3. Turn the PMTR knob of an LFO whose DEPTH is 0. The first turn lands on the parameter from step 1; further turns step through the list as on stock.
+3. Pick an LFO in the list with UP or DOWN. If its DEP (knob F) is 0, turn PMTR (knob A). The first turn lands on the parameter from step 1; further turns step through the list as on stock.
 
 ## Quick tutorial
 
 1. Put a filter on FX1 of track 1 and turn its cutoff a little.
-2. [FUNC]+[LFO], turn LFO 1's PMTR one detent: it shows the cutoff.
-3. On the LFO page, raise DEPTH 1 to hear the cutoff move.
+2. [FUNC]+[LFO], with LFO 1 picked turn PMTR (knob A) one detent: it shows the cutoff.
+3. Raise DEP (knob F) to hear the cutoff move.
 
 ## Compatibility and limitations
 
@@ -29,7 +29,7 @@ None. LFO Learn adds no knob, page or setting: it changes where the first PMTR t
 - The remembered parameter lives in RAM, one per track, and is forgotten at a power cycle. Nothing new is written to the Part or the project: the PMTR value you pick is stock's own byte, so projects load the same without the module.
 - MIDI tracks keep stock behaviour.
 - Waits on the base: it needs a notify-only knob-turn hook and a take hook on the LFO SETUP editor's PMTR edit, which the owner has been asked about (agent board). The existing `ev_knob_store` take hook is not used, because taking it would take knob turns away from Scale Quantizer and Midiverb.
-- Claims the PMTR turns on LFO SETUP (`key:A@LFO SETUP`, `key:B@LFO SETUP`, `key:C@LFO SETUP`), so the configurator can tell if another module takes the same edit.
+- Claims the PMTR turn on LFO SETUP (`key:A@LFO SETUP`), so the configurator can tell if another module takes the same edit.
 
 ## Tests and measurements
 

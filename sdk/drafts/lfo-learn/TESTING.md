@@ -12,7 +12,7 @@ Not tested.
 
 ## Stock flows
 
-Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
+Stock only, in the emulator (`ot_emu`, MKII panel, stock OS 1.40C, empty project, 6 December 2026), to plan the module: LFO SETUP ([FUNC]+[LFO]) lists LFO 1, LFO 2, LFO 3 and DESIGN on the left; knob A is PMTR, B WAVE, C MULT, D TRIG, E SPD, F DEP, for the LFO picked in the list. A fresh Part's LFO 1 shows PMTR SRC PTCH with DEP 0. One detent on A left PMTR at PTCH; thirteen moved it to RATE. Not hardware evidence.
 
 ## Performance
 
