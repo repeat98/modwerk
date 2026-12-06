@@ -1,6 +1,6 @@
 # Cassettebox
 
-Version 0.1.0-experimental · by @jrs1717 · package 716461fc (the 6 December cost pass): the test procedure's steps 1-10 passed on the author's MKII and the author kept it; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
+Version 0.1.0-experimental · by @jrs1717 · package 716461fc (the 6 December cost pass): the test procedure's steps 1-11 passed on the author's MKII and the author kept it; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
 
 ## Overview
 

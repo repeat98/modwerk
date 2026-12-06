@@ -114,7 +114,7 @@ Build: revision `6b2029909062`, package `cassettebox.mwrm` SHA-256 `716461fc6b7d
 | 8 | Soak | unit | passed: Part 1 on A01: transport stopped, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-cassettebox/cassettebox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-cassettebox/cassettebox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
-| 11 | Agent by hand | unit | to do |  |  |
+| 11 | Agent by hand | unit | passed: on 716461fc (6 December 2026, one 120 s trial on the development twin), Cassettebox on T1, T2 and T5 FX2 and T3 FX1 at once (both cores, both slots) while the pattern played: DECK HOME, POCKT, VHS; on VHS WIDE, DUST, GLCH, TONE and AGE at 127; then DRFT, FLUT, DRIV, HISS, GAPS and MIX at 127 (every knob at its end); rapid Part switches (Parts 2, 3 and back to 1, 100 to 300 ms apart); DECK back down to HIFI with AGE and TONE 0; DRIV swept end to end. Health after each: 0 stalls, 0 errors, no crash, CPU 653-704; no new stall record. MAIN recorded over USB (UR44 inputs 1-2) for 45 s while the controls moved: no gap under -60 dBFS in 50 ms windows; CUE not judged (nothing in this Part is sent to it). The main and setup pages match the README; every value fits (VHS, 127). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back, inventory empty | `device try --seconds 120`, `pick:`, `part1`-`part3`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
 | 12 | Submitter's own stage | unit | partly: the Keep only. 6 December 2026, the author's MKII on the flashed base ddb56b72: `device try 716461fc --seconds 60 --accept`: no crash, stall, freeze or skipped track logged; the kept set stayed at 24 modules, Cassettebox replaced in place. Listening, Part reload and power cycle: not yet | `device try --accept` |  |
 
 #### Edge cases for this change
@@ -135,7 +135,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | Part switches with six instances | every switch re-picks the effect | step 7: part2/part1 switches | passed: no crash, stall, freeze or skipped track logged |
 | A 120 s soak across patterns 1-4 | the new code under program changes and playing | step 8 | passed: no fault logged; a note that the CPU sat at 90 % or more for 8 s |
 | Admission and the frame cost | cheaper code, the same slot | step 9: `device:price --curve T1,T3,T6,T7` | passed: rest 0, first 0, each 0; empty and medium patterns admitted (longest frame 88.4 %), 0 dropped, 0 stalls |
-| Every knob at its end, played, by hand | the cost pass's new code paths | step 11 | not yet run |
+| Every knob at its end, played, by hand | the cost pass's new code paths | step 11 (four instances, FX1 and FX2, both cores, Part switches) | passed: no stall, error or crash; MAIN without gaps |
 | Persistence | knob bytes saved in a Part, the kept set | step 12 | partly: kept (6 December); Part reload and power cycle not yet |
 
 #### Left for the submitter at their unit
@@ -148,6 +148,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 716461fc6b7d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1-10; step 11 not yet; the developer's stage: kept on the flashed base (6 December), listening, Part reload and power cycle not yet.
+Tested on a unit: package 716461fc6b7d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1-11; the developer's stage: kept on the flashed base (6 December), listening, Part reload and power cycle not yet.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
