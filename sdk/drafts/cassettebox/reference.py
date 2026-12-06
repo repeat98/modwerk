@@ -140,6 +140,7 @@ class Model:
         x[0x02] = 0                     # the write index (r5 - base)
         x[0x03] = s24(0x5a3c1f ^ base)  # the hiss generator and the LFSR, each instance its own (by its buffer's base)
         x[0x05] = s24(SEED ^ base)
+        x[0x2f] = x[0x03]               # right's last noise word starts as the generator's seed (it is the seed after)
         x[0x06] = x[0x07] = D0 << 12
         x[0x12] = 0
         x[0x14] = x[0x1e] = x[0x20] = 0x7fffff
@@ -192,8 +193,8 @@ class Model:
         # with wear (2 wear), reaching its knob at half wear and twice it worn out
         x[0x01] = 0x400000 if x[0x2c] == 0 else wear
         more = lambda v: lim(w56(mpy(v, x[0x01]) << 1))          # v g
-        # the level: the call's loudest left input (halved, $60) into a follower ($61), quick up and slow down
-        p2 = lim(w56(ld(x[0x60]) << 1))
+        # the level: the call's loudest input, either channel ($60), into a follower ($61), quick up and slow down
+        p2 = x[0x60]
         x[0x61] = hi(((ld(p2) - ld(x[0x61])) >> (2 if p2 > x[0x61] else 6)) + ld(x[0x61]))
         x[0x60] = 0
         env = x[0x61]
@@ -307,7 +308,7 @@ class Model:
         x[0x18] = lim(mpy(x[0x18], CDECAY))
         p = x[0x02]
         out = []
-        x[0x60] = max(x[0x60], abs(left) >> 1, abs(right) >> 1)   # the level follower's peak (halved: abs(-1) fits)
+        x[0x60] = max(x[0x60], min(abs(left), 0x7fffff), min(abs(right), 0x7fffff))   # the level follower's peak
         for ch, inp in enumerate((left, right)):
             o = OFFS[ch]
             ring[(p + o) % RING] = inp
