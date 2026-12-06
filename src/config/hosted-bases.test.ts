@@ -13,9 +13,9 @@ describe('hosted Octatrack base', () => {
   })
   it('refuses an unpublished identity and keeps step and main images apart', () => {
     expect(hostedOctatrackEntry([image('f'.repeat(64), layout)])).toBeUndefined()
-    const step = image(STEP_IDENTITIES.main, 'main', true)
-    expect(hostedOctatrackEntry([step], 'main')).toBeUndefined()
-    expect(hostedOctatrackEntry([step], 'main', true)).toBe(step)
-    expect(hostedOctatrackEntry([image(STEP_IDENTITIES.off, 'main', true)], 'main', true)).toBeUndefined()
+    const step = image(STEP_IDENTITIES.off!, 'off', true)
+    expect(hostedOctatrackEntry([step], 'off')).toBeUndefined()
+    expect(hostedOctatrackEntry([step], 'off', true)).toBe(step)
+    expect(hostedOctatrackEntry([image(STEP_IDENTITIES.off!, 'main', true)], 'main', true)).toBeUndefined()
   })
 })
