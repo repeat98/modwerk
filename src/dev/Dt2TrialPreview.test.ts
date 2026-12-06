@@ -2,6 +2,8 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { encodeUploadRequest, ZERO_DIGEST } from '../engine/elekloader/upload-wire'
+import { LINK_COMMANDS, unpack7 } from '../engine/elektron/dn2-link'
 import type { TrialCapabilities } from '../engine/elektron/elektron-trial-client'
 import Dt2TrialPreview from './Dt2TrialPreview'
 import { createMockDt2Client, createMockDt2Device } from './dt2-trial-mock'
@@ -42,6 +44,15 @@ async function open(actions?: TrialCapabilities) {
   const hello = vi.spyOn(device, 'hello')
   const inventory = vi.spyOn(device, 'inventory')
   const undo = vi.spyOn(device, 'undo')
+  const tryInRam = vi.spyOn(device, 'tryInRam')
+  const sent: Uint8Array[] = []
+  const openLine = device.reconnect
+  vi.spyOn(device, 'reconnect').mockImplementation(() => {
+    const line = openLine()
+    const send = line.send
+    line.send = frame => { sent.push(frame); send(frame) }
+    return line
+  })
   const mock = createMockDt2Client(device)
   const reconnect = vi.spyOn(mock.client, 'reconnect')
   await act(() => root.render(createElement(Dt2TrialPreview, { makeMock: () => mock })))
@@ -50,7 +61,15 @@ async function open(actions?: TrialCapabilities) {
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
-  return { device, ident, hello, inventory, undo, reconnect, readPart }
+  return { device, ident, hello, inventory, undo, tryInRam, reconnect, readPart, sent }
+}
+
+function expectOnlyHello(sent: Uint8Array[], count: number) {
+  expect(sent).toHaveLength(count)
+  for (const frame of sent) {
+    expect(frame[7]).toBe(LINK_COMMANDS.upload)
+    expect(unpack7(frame.subarray(8, -1))).toEqual(encodeUploadRequest({ command: 'hello' }))
+  }
 }
 
 async function setScenario(value: string) {
@@ -96,7 +115,7 @@ describe('Digitakt II beta Status page', () => {
     ['drop-before-restore', ['Track Names', 'Chord Arp'], 'Box checked.', false],
     ['drop-after-restore', ['Track Names'], 'Previous set restored', true],
   ] as const)('reads actual mock state after %s without replaying Undo', async (scenario, expected, message, undoDisabled) => {
-    const { ident, hello, inventory, undo, reconnect } = await open()
+    const { ident, hello, inventory, undo, tryInRam, reconnect, sent } = await open()
     await click('Try')
     await settle()
     await setScenario(scenario)
@@ -125,7 +144,9 @@ describe('Digitakt II beta Status page', () => {
     expect(hello.mock.invocationCallOrder[0]).toBeLessThan(inventory.mock.invocationCallOrder[0])
     expect(inventory.mock.invocationCallOrder.at(-1)).toBeLessThan(hello.mock.invocationCallOrder[1])
     expect(inventory.mock.calls.flat()).toEqual(undoDisabled ? [0, 16] : [0, 16, 32, 48])
-    expect(undo).toHaveBeenCalledTimes(1)
+    expect(tryInRam).toHaveBeenCalledOnce()
+    expect(undo).toHaveBeenCalledOnce()
+    expectOnlyHello(sent, 2)
     expect(reconnect).toHaveBeenCalledOnce()
     await expect(reconnect.mock.results[0].value).resolves.toMatchObject({
       build: { machine: 'digitakt-ii', os: '1.17', digest: '7f31c2a0'.repeat(8) },
@@ -135,6 +156,7 @@ describe('Digitakt II beta Status page', () => {
       activeSet: { phase: undoDisabled ? 'normal' : 'trial', modules: expected.map(name => expect.objectContaining({ name })) },
     })
     expect(text()).toContain('On the box')
+    expect(text()).toContain('Reconnected to the same session.')
     expect(text()).toContain(message)
     expect(text()).not.toContain('Undo result unknown')
     expect(modules()).toEqual(expected)
@@ -152,11 +174,13 @@ describe('Digitakt II beta Status page', () => {
     await settle()
 
     const lastHello = await hello.mock.results.at(-1)!.value
-    hello.mockResolvedValueOnce({ ...lastHello, activeKnown: false, active: null })
+    hello.mockResolvedValueOnce({ ...lastHello, phase: 'recovery', activeKnown: false, active: null })
     inventory.mockClear()
     await click('Reconnect')
     await settle()
     expect(inventory).not.toHaveBeenCalled()
+    expect(text()).toContain('Reconnected to the same session.')
+    expect(text()).toContain('Last confirmed set')
     expect(text()).toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
 
@@ -174,6 +198,17 @@ describe('Digitakt II beta Status page', () => {
     await expect(reconnect.mock.results.at(-1)!.value).resolves.toMatchObject({
       status: 'unconfirmed', reason: 'set-changed-during-read',
     })
+    expect(text()).toContain('Reconnected to the same session.')
+    expect(text()).toContain('Undo result unknown')
+    expect(modules()).toEqual(['Track Names', 'Chord Arp'])
+
+    hello.mockResolvedValueOnce(normal).mockResolvedValueOnce({ ...normal, session: '99'.repeat(32) })
+    await click('Reconnect')
+    await settle()
+    await expect(reconnect.mock.results.at(-1)!.value).resolves.toMatchObject({
+      status: 'unconfirmed', reason: 'session-changed-during-read',
+    })
+    expect(text()).toContain('Reconnect reply unconfirmed.')
     expect(text()).toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
 
@@ -196,9 +231,9 @@ describe('Digitakt II beta Status page', () => {
   })
 
   it.each([
-    [{ session: '99'.repeat(32) }, 'Box restarted'],
-    [{ active: '99'.repeat(32) }, 'Box checked'],
-  ] as const)('uses HELLO to qualify the Undo result with %j', async (field, result) => {
+    [{ session: '99'.repeat(32) }, 'new-session', 'New session detected.'],
+    [{ active: '99'.repeat(32) }, 'same-session', 'Reconnected to the same session.'],
+  ] as const)('uses HELLO to qualify the Undo result with %j', async (field, continuity, message) => {
     const { hello, reconnect } = await open()
     const normal = await hello.mock.results.at(-1)!.value
     await click('Try')
@@ -211,10 +246,51 @@ describe('Digitakt II beta Status page', () => {
     await click('Reconnect')
     await settle()
     await expect(reconnect.mock.results[0].value).resolves.toMatchObject({
-      status: 'confirmed', session: { continuity: 'session' in field ? 'new-session' : 'same-session' },
+      status: 'confirmed', session: { continuity },
     })
-    expect(text()).toContain(result)
+    expect(text()).toContain('Box checked')
+    expect(text()).toContain(message)
     expect(text()).not.toContain('Previous set restored')
+    expect(modules()).toEqual(['Track Names'])
+  })
+
+  it.each([
+    ['drop-new-session', 'New session detected.', 'Box checked', 1],
+    ['drop-no-reply', 'Reconnect reply unconfirmed.', 'Previous set restored', 0],
+    ['drop-after-restore', 'Reconnect reply unconfirmed.', 'Previous set restored', 0],
+  ] as const)('keeps Undo pending when reconnect cannot confirm inventory after %s', async (scenario, message, final, inventoryReads) => {
+    const { hello, inventory, undo, tryInRam, sent } = await open()
+    await click('Try')
+    await settle()
+    await setScenario(scenario)
+    await click('Undo')
+    await settle()
+
+    if (scenario === 'drop-new-session') inventory.mockRejectedValueOnce(new Error('Inventory temporarily unavailable'))
+    if (scenario === 'drop-after-restore') {
+      const lastHello = await hello.mock.results.at(-1)!.value
+      hello.mockResolvedValueOnce({ ...lastHello, session: ZERO_DIGEST })
+    }
+    inventory.mockClear()
+    await click('Reconnect')
+    await settle()
+    expectOnlyHello(sent, 1)
+    expect(inventory).toHaveBeenCalledTimes(inventoryReads)
+    expect(text()).toContain(message)
+    expect(text()).toContain('Undo result unknown')
+    expect(text()).toContain('Last confirmed set')
+    expect(text()).not.toContain('Previous set restored')
+    expect(modules()).toEqual(['Track Names', 'Chord Arp'])
+    expect(button('Keep').disabled).toBe(true)
+
+    await click('Reconnect')
+    await settle()
+    expectOnlyHello(sent, 3)
+    expect(tryInRam).toHaveBeenCalledOnce()
+    expect(undo).toHaveBeenCalledOnce()
+    expect(text()).toContain(final)
+    expect(text()).toContain('On the box')
+    expect(text()).not.toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names'])
   })
 

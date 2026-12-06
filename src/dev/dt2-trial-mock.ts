@@ -1,12 +1,16 @@
 import type { MissingModule } from '../engine/elekloader/upload-usb'
+import { readLoaderStatus, type LinkLine } from '../engine/elektron/dn2-link'
 import { readTrialInventory, type ElektronTrialClient, type TrialCapabilities, type TrialHello, type TrialReading } from '../engine/elektron/elektron-trial-client'
+import { mockDn2LoaderLine } from './dn2-loader-mock'
 
-export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore'
+export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore' | 'drop-new-session' | 'drop-no-reply'
 
 export const UNDO_SCENARIOS: ReadonlyArray<{ value: UndoScenario; label: string }> = [
   { value: 'standard', label: 'Standard trial' },
   { value: 'drop-before-restore', label: 'USB drops before restore' },
   { value: 'drop-after-restore', label: 'USB drops after restore' },
+  { value: 'drop-new-session', label: 'USB drops and a new session starts' },
+  { value: 'drop-no-reply', label: 'USB drops and the first reconnect gets no reply' },
 ]
 
 const BASE = '7f31c2a0'.repeat(8)
@@ -39,10 +43,10 @@ function encodeInventory(modules: MissingModule[]) {
   return bytes
 }
 
-async function readTrialState(device: MockDevice, previousSession?: string): Promise<TrialReading> {
+async function readTrialState(device: MockDevice, previousSession?: string, readHello = device.hello): Promise<TrialReading> {
   const ident = await device.ident()
   if (ident.model !== 'digitakt-ii' || !ident.link) throw new Error('Digitakt II link unavailable')
-  const reading = await readTrialInventory(device)
+  const reading = await readTrialInventory({ hello: readHello, inventory: device.inventory })
   const { hello } = reading
   const knownBuild = hello.base === BASE
   const metadata: Pick<TrialReading, 'build' | 'session' | 'capabilities'> = {
@@ -78,9 +82,10 @@ export function createMockDt2Client(device = createMockDt2Device()) {
   let scenario: UndoScenario = 'standard'
   const client: ElektronTrialClient = {
     read: previousSession => readTrialState(device, previousSession),
-    async reconnect(previousSession) {
-      device.reconnect()
-      return readTrialState(device, previousSession)
+    reconnect(previousSession) {
+      const line = device.reconnect()
+      const signal = new AbortController().signal
+      return readTrialState(device, previousSession, () => readLoaderStatus(line, signal))
     },
     async tryInRam() {
       await device.tryInRam()
@@ -97,20 +102,23 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
   actions: TrialCapabilities = PANEL_ACTIONS) {
   let connected = true
   let trial = false
+  let session = SESSION
+  let sessionNumber = 0
+  let missReconnectReply = false
 
   async function request() {
     await wait()
     if (!connected) throw new Error('Mock USB disconnected')
   }
 
-  return {
+  const device = {
     async ident() {
       await request()
       return { model: 'digitakt-ii', os: '1.17', link: true, actions }
     },
     async hello(): Promise<TrialHello> {
       await request()
-      return { base: BASE, session: SESSION, generation: trial ? 1 : 0,
+      return { base: BASE, session, generation: trial ? 1 : 0,
         phase: trial ? 'trial' : 'normal', activeKnown: true, active: trial ? TRIAL_DIGEST : SAVED_DIGEST }
     },
     async inventory(offset: number) {
@@ -128,10 +136,16 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
       if (scenario !== 'drop-before-restore') trial = false
       // The box may restore the set before the link loses the reply.
       connected = scenario === 'standard'
+      if (scenario === 'drop-new-session') session = (++sessionNumber).toString(16).padStart(64, '0')
+      missReconnectReply = scenario === 'drop-no-reply'
       return connected
     },
-    reconnect() {
+    reconnect(): LinkLine {
       connected = true
+      const missReply = missReconnectReply
+      missReconnectReply = false
+      return mockDn2LoaderLine(() => missReply ? wait().then(() => null) : device.hello())
     },
   }
+  return device
 }

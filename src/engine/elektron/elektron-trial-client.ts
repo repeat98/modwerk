@@ -35,7 +35,7 @@ type BuildAndSession = Readonly<{
 
 export type TrialReading = BuildAndSession & (
   Readonly<{ status: 'confirmed'; activeSet: ActiveSet }> |
-  Readonly<{ status: 'unconfirmed'; reason: 'unknown-active-set' | 'inventory-unavailable' | 'set-changed-during-read' }>
+  Readonly<{ status: 'unconfirmed'; reason: 'unknown-active-set' | 'inventory-unavailable' | 'set-changed-during-read' | 'session-changed-during-read' }>
 )
 
 export type ConfirmedTrialReading = Extract<TrialReading, { status: 'confirmed' }>
@@ -97,7 +97,9 @@ export async function readTrialInventory(link: TrialInventoryLink): Promise<Tria
   } catch {
     return { hello, status: 'unconfirmed', reason: 'inventory-unavailable' }
   }
-  if (end.session !== hello.session || end.base !== hello.base || end.generation !== hello.generation ||
+  if (end.session !== hello.session)
+    return { hello, status: 'unconfirmed', reason: 'session-changed-during-read' }
+  if (end.base !== hello.base || end.generation !== hello.generation ||
       end.phase !== hello.phase || !end.activeKnown || end.active !== active)
     return { hello, status: 'unconfirmed', reason: 'set-changed-during-read' }
 

@@ -7,19 +7,28 @@ import '../devices/devices.css'
 import './dt2-trial-preview.css'
 
 type Phase = 'reading' | 'ready' | 'trying' | 'undoing' | 'undo-unknown' | 'reconnecting' | 'read-failed'
-type Review = 'restored' | 'reread' | 'restarted'
+type Review = 'restored' | 'reread' | 'new-session'
+type ReconnectSession = TrialReading['session']['continuity'] | 'unconfirmed'
+
+const RECONNECT_MESSAGES: Record<ReconnectSession, string> = {
+  'same-session': 'Reconnected to the same session.',
+  'new-session': 'New session detected.',
+  'first-read': 'Device session read.',
+  unconfirmed: 'Reconnect reply unconfirmed.',
+}
 type Control = {
   phase: Phase
   confirmed: ConfirmedTrialReading | null
   observed?: TrialReading
   review?: Review
   undoPending?: boolean
+  reconnectSession?: ReconnectSession
 }
 
 function showReading(reading: TrialReading, confirmed: Control['confirmed'], undoPending = false): Control {
   if (reading.status === 'unconfirmed') return { phase: 'read-failed', confirmed, observed: reading, undoPending }
   let review: Review | undefined
-  if (reading.session.continuity === 'new-session') review = 'restarted'
+  if (reading.session.continuity === 'new-session') review = 'new-session'
   else if (undoPending && confirmed?.activeSet.phase === 'trial') {
     review = reading.activeSet.phase === 'normal' && reading.activeSet.digest === confirmed.activeSet.rollback?.digest
       ? 'restored' : 'reread'
@@ -45,7 +54,7 @@ function trialMessage({ phase, confirmed, review, undoPending }: Control): [titl
         return ['Trial active', `${review ? 'Box checked. ' : ''}${running} ${undo}`]
       }
       if (review === 'restored') return ['Previous set restored', 'The box confirmed that the previous set is running.']
-      if (review === 'restarted') return ['Box restarted', 'The active modules were read from the new session.']
+      if (review === 'new-session') return ['Box checked', 'The active modules were read from the new session.']
       if (review === 'reread') return ['Box checked', 'The module list shows what the box reported after Undo.']
       if (!confirmed?.capabilities.try) return ['Try unavailable', 'This connection does not support starting a RAM trial.']
       return [`Try ${TRIAL_MODULE}`, `Load ${TRIAL_MODULE} into RAM. You can undo the trial to restore the current set.`]
@@ -61,7 +70,7 @@ function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, onReconn
   onUndo: () => void
   onReconnect: () => void
 }) {
-  const { phase, confirmed, observed } = control
+  const { phase, confirmed, observed, reconnectSession } = control
   const stale = phase === 'undo-unknown' || phase === 'reconnecting' || phase === 'read-failed'
   const pending = phase === 'trying' || phase === 'undoing'
   const build = observed?.build ?? confirmed?.build
@@ -81,7 +90,7 @@ function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, onReconn
     <div><dt>{stale ? 'Last read base' : 'Base'}</dt><dd><code title={build.digest}>{build.digest.slice(0, 8)}</code></dd></div>
   </dl>
   return <ElektronUnit device={DEVICES_BY_ID['digitakt-ii']} kind={DT2_UNIT} connection={{ line: linkLabel, led, details }}
-    header={<header className="hub-page-heading"><div><h1>Your Digitakt II</h1><p>Mock preview</p></div></header>}>
+    header={<header className="hub-page-heading"><div><h1>Your Digitakt II</h1><p>Mock preview with Digitone II loader replies on Reconnect</p></div></header>}>
     <div className="dt2-trial-panel">
       <section className="hub-cell" aria-labelledby="dt2-inventory-title" aria-busy={phase === 'reading' || phase === 'reconnecting'}>
         <div className="hub-cell-head"><h3 id="dt2-inventory-title">{stale || pending ? 'Last confirmed set' : 'On the box'}</h3></div>
@@ -94,12 +103,14 @@ function Dt2TrialPanel({ control, scenario, setScenario, onTry, onUndo, onReconn
               <small className={inTrial ? 'dt2-trial-ram' : undefined}>{inTrial ? 'Trial in RAM' : module.source === 'saved' ? 'Saved' : 'Active'}</small>
             </li>
           })}
-        </ul> : <p className="dt2-trial-detail">{confirmed ? 'No modules running.' : stale ? 'No confirmed inventory.' : 'Reading active modules…'}</p>}
+        </ul> : <p className="dt2-trial-detail">{confirmed ? (stale || pending ? 'No modules in the last confirmed set.' : 'No modules running.') : stale ? 'No confirmed inventory.' : 'Reading active modules…'}</p>}
       </section>
       <section className="hub-cell dt2-trial-review" aria-labelledby="dt2-trial-title">
         <div className="dt2-trial-message" role="status">
           <h3 id="dt2-trial-title" className={stale ? 'dt2-trial-warning' : undefined}>{title}</h3>
           <p className="dt2-trial-detail">{detail}</p>
+          {reconnectSession && phase !== 'reconnecting' &&
+            <p className="dt2-trial-detail">{RECONNECT_MESSAGES[reconnectSession]}</p>}
         </div>
         <div className="dt2-trial-actions">
           {!stale && !trial && <button type="button" className="button button-primary" disabled={phase !== 'ready' || !confirmed?.capabilities.try} onClick={onTry}>Try</button>}
@@ -140,9 +151,14 @@ export default function Dt2TrialPreview({ makeMock = createMockDt2Client }: {
   async function refresh(mode: 'read' | 'reconnect', undoPending = false) {
     try {
       const reading = await client[mode](confirmed?.session.id)
-      setControl(showReading(reading, confirmed, undoPending))
+      const next = showReading(reading, confirmed, undoPending)
+      if (mode === 'reconnect') {
+        next.reconnectSession = reading.status === 'unconfirmed' && reading.reason === 'session-changed-during-read'
+          ? 'unconfirmed' : reading.session.continuity
+      }
+      setControl(next)
     } catch {
-      setControl({ phase: 'read-failed', confirmed, observed: control.observed, undoPending })
+      setControl({ phase: 'read-failed', confirmed, undoPending, reconnectSession: mode === 'reconnect' ? 'unconfirmed' : undefined })
     }
   }
 

@@ -44,9 +44,11 @@ afterEach(async () => {
 })
 
 it.each([
-  ['drop-before-restore', ['Track Names', 'Chord Arp'], 'Trial active'],
-  ['drop-after-restore', ['Track Names'], 'Previous set restored'],
-] as const)('reads the active modules after %s on the routed beta unit page', async (scenario, expected, result) => {
+  ['drop-before-restore', ['Track Names', 'Chord Arp'], 'Trial active', 'Reconnected to the same session.'],
+  ['drop-after-restore', ['Track Names'], 'Previous set restored', 'Reconnected to the same session.'],
+  ['drop-new-session', ['Track Names'], 'Box checked', 'New session detected.'],
+  ['drop-no-reply', ['Track Names', 'Chord Arp'], 'Undo result unknown', 'Reconnect reply unconfirmed.'],
+] as const)('shows the reconnect result after %s on the routed beta unit page', async (scenario, expected, result, session) => {
   beta.allowed = true
   await act(() => root.render(createElement(App)))
   const status = () => container.querySelector('main .octatrack-hub .hub-view-status')
@@ -65,7 +67,9 @@ it.each([
   await vi.waitFor(() => expect(status()?.textContent).toContain('Undo result unknown'))
   expect(status()?.textContent).toContain('Last confirmed set')
   await act(() => button('Reconnect')!.click())
-  await vi.waitFor(() => expect(status()?.textContent).toContain(result))
+  await vi.waitFor(() => expect(status()?.textContent).toContain(session))
+  expect(status()?.textContent).toContain(result)
+  expect(status()?.textContent).toContain(scenario === 'drop-no-reply' ? 'Last confirmed set' : 'On the box')
   expect([...status()!.querySelectorAll('.hub-unit-modules strong')].map(item => item.textContent)).toEqual(expected)
   expect(button('Keep')?.disabled).toBe(true)
   expect(beta.createUsbKit).not.toHaveBeenCalled()
