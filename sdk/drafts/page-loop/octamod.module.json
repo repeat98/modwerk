@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "id": "page-loop",
+  "key": "PAGE LOOP",
+  "name": "Page Loop",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "Hteah",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth"
+      }
+    ],
+    "credits": [
+      "Hteah: PAGE LOOP's design and ColdFire code, in Hteah/ot-mods (MIT, Copyright (c) 2026 Hteah).",
+      "8thmyth: the octabam pull request preparation and its emulator gate verify_page_loop.py.",
+      "Sam Banks: octabam, which carries the module at ad1523f2; octabam's MIT licence (c) 2026 Sam Banks.",
+      "Modwerk: the port (the key on the base's module_key event, guarded module sites, the host gate), README, TESTING.md and octamod.module.json."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PAGE LOOP",
+    "family": "Workflow",
+    "summary": "Loop one 16-step page of one track while you edit it: in GRID RECORDING hold PAGE and press trig 1-4. The other tracks play on, and the track comes back in time.",
+    "overview": "Loop one page of one track while you work on it, the way newer Elektron machines can. In GRID RECORDING hold PAGE and press trig 1 to 4: the current track, audio or MIDI, loops that 16-step page while every other track plays the full pattern. The same combo again ends it, and so does a pattern or bank change. When it ends, the track is exactly where it would have been, in time with the rest.",
+    "highlights": [
+      "PAGE + trig 1-4 in GRID RECORDING loops that page of the current track",
+      "Every other track keeps playing the whole pattern",
+      "Ends in time: the track rejoins where it would have been",
+      "Audio and MIDI tracks; a short last page loops the steps it has"
+    ],
+    "usage": [
+      "Make a pattern longer than 16 steps, press PLAY and press REC for GRID RECORDING.",
+      "Hold PAGE and press trig 2: LOOP PAGE 2. The current track loops steps 17-32 while you edit them.",
+      "Hold PAGE and press trig 2 again: LOOP OFF. The track plays the full pattern again, in time."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [
+      "playmodes"
+    ],
+    "uiClaims": [
+      "key:PAGE+TRIG"
+    ],
+    "limitations": [
+      "A port in progress: not yet tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint.",
+      "With a loop on, the first step after PLAY plays step 1 of the pattern, not the page's first step; from the second step on the page loops.",
+      "One loop at a time. It stays on its track when you change tracks and keeps looping outside GRID RECORDING until you end it.",
+      "On stock, PAGE + trig in GRID RECORDING places a trig and flips the page on release; with Page Loop that combo is the loop switch. PAGE + REC, PLAY and STOP stay stock's.",
+      "Does not combine with Play Modes: both change which step a track plays, so a looped track's page would follow its play mode instead."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "PAGE LOOP is Hteah's work from Hteah/ot-mods under the MIT licence (Copyright (c) 2026 Hteah), as carried by octabam at ad1523f2 (octabam's MIT licence, Copyright (c) 2026 Sam Banks, in upstream/LICENSE). Stock code is referenced by address, length and SHA-256 only. No Elektron firmware, extracted routine or table is included."
+  },
+  "media": [],
+  "access": {
+    "location": "The pattern screen in GRID RECORDING, any audio or MIDI track, with PAGE held.",
+    "steps": [
+      "Select the track to loop and press REC for GRID RECORDING.",
+      "Hold PAGE and press trig 1, 2, 3 or 4 to loop that page; LOOP PAGE n shows.",
+      "Hold PAGE and press the same trig again to end it (LOOP OFF), or change pattern or bank."
+    ],
+    "screenshots": [],
+    "noUiReason": "No page of its own: a stock message line shows LOOP PAGE n, LOOP OFF or NO SUCH PAGE."
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/page-loop"
+  }
+}
