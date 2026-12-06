@@ -112,11 +112,11 @@ export function ConfigurationReportDialog({ machine, configurationId, workspaceC
             <label>Steps, one per line<textarea name="steps" maxLength={3000} rows={3} placeholder={'1. Load a project with …\n2. Play both effects …\n3. Turn …'} /></label>
             <label>Expected result<textarea name="expected" maxLength={1000} rows={2} /></label>
           </details>
-          {!digi && <details className="issue-report-more issue-report-log"><summary>{file.log ? file.name + ' attached' : 'Attach ' + OT_LOG_NAME}<span>{file.log ? 'Ready, with the exact configuration' : 'Records the exact configuration. Helps most after a crash or freeze'}</span></summary>
+          {!digi && <details className="issue-report-more issue-report-log"><summary>{file.log ? file.name + ' attached' : 'Attach ' + OT_LOG_NAME}<span>{file.log ? 'Ready, with the exact configuration' : 'Optional, best after a crash or freeze'}</span></summary>
             <ol className="issue-report-steps" id={logHelp}>
-              <li>Stop playback, wait 30 seconds, save the project, then open <kbd>PROJECT</kbd> › SYSTEM › USB DISK MODE. A card reader works too.</li>
-              <li>Choose <strong>OCTAMOD.LOG</strong> and <strong>OCTAMOD1.LOG</strong> from the top folder of the card. They are checked on this device and only sent when you post.</li>
-              <li>Eject the card before leaving USB disk mode. After a crash, copy the logs soon: the last events may be missing.</li>
+              <li>Stop, wait 30 s and save, then open <kbd>PROJECT</kbd> › SYSTEM › USB DISK MODE (or use a card reader).</li>
+              <li>Pick <strong>OCTAMOD.LOG</strong> and <strong>OCTAMOD1.LOG</strong> from the card’s top folder. Nothing is sent until you post.</li>
+              <li>Eject the card before leaving USB disk mode.</li>
             </ol>
             <input ref={logInput} type="file" multiple accept=".log,.LOG,text/plain" aria-label="Choose log files" disabled={busy} aria-describedby={logHelp} onChange={event => void readLog(Array.from(event.target.files ?? []))} />
             {file.reading && <p className="service-note" role="status">Checking your log on this device…</p>}
@@ -130,7 +130,7 @@ export function ConfigurationReportDialog({ machine, configurationId, workspaceC
         </div>
       </div>
       <footer className="configuration-report-footer">
-        <p className="configuration-report-notice">Posts publicly on GitHub under your username: title, description, device, the module list with versions, build fingerprint, any log and any USB events attached. Leave out firmware and personal information.</p>
+        <p className="configuration-report-notice">Posts a public GitHub issue under your username, with the module list, log and USB events. No firmware or personal details.</p>
         {error && <p className="file-error" role="alert">{error}</p>}
         <div className="configuration-report-submit">
           <label className="risk-accept"><input type="checkbox" name="notifyUpdates" defaultChecked />Follow new releases of {catalogued.length === 1 ? 'this module' : 'these ' + count}</label>

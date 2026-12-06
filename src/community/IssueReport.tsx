@@ -106,14 +106,14 @@ export function IssueReport({id,author,openRequest=0,embedded=false,workspaceCon
    <ReportMoreDetails embedded={embedded}>
    <details className="issue-report-more"><summary>Steps to reproduce <span>Optional</span></summary>
     {embedded&&<label>It is running<select value={flash} onChange={event=>setFlash(event.target.value as FlashState)}>{OT_FLASH_CHOICES.map(key=><option key={key} value={key}>{FLASH_STATES[key]}</option>)}</select></label>}
-    <label>Steps to reproduce<textarea name="steps" maxLength={3000} rows={3} placeholder={'1. Load a project with …\n2. Set FX1 to …\n3. Turn …'}/></label>
+    <label><span className="sr-only">Steps to reproduce</span><textarea name="steps" maxLength={3000} rows={3} placeholder={'1. Load a project with …\n2. Set FX1 to …\n3. Turn …'}/></label>
     <label>Expected result<textarea name="expected" maxLength={1000} rows={2}/></label>
    </details>
-   <details className="issue-report-more issue-report-log"><summary>{log?logName+' attached':'Attach '+OT_LOG_NAME}<span>{log?'Ready, with the exact configuration':'Optional. Records the exact configuration; helps most after a crash or freeze'}</span></summary>
+   <details className="issue-report-more issue-report-log"><summary>{log?logName+' attached':'Attach '+OT_LOG_NAME}<span>{log?'Ready, with the exact configuration':'Optional, best after a crash or freeze'}</span></summary>
     <ol className="issue-report-steps" id={helpId}>
-     <li>Stop playback, wait 30 seconds, save the project, then open <kbd>PROJECT</kbd> › SYSTEM › USB DISK MODE. A card reader works too.</li>
-     <li>Choose <strong>OCTAMOD.LOG</strong> and <strong>OCTAMOD1.LOG</strong> from the top folder of the card. They are checked on this device and only sent when you post.</li>
-     <li>Eject the card before leaving USB disk mode. After a crash, copy the logs soon: the last events may be missing.</li>
+     <li>Stop, wait 30 s and save, then open <kbd>PROJECT</kbd> › SYSTEM › USB DISK MODE (or use a card reader).</li>
+     <li>Pick <strong>OCTAMOD.LOG</strong> and <strong>OCTAMOD1.LOG</strong> from the card’s top folder. Nothing is sent until you post.</li>
+     <li>Eject the card before leaving USB disk mode.</li>
     </ol>
     <input ref={fileInput} type="file" multiple accept=".log,.LOG,text/plain" aria-label="Choose log files" disabled={busy} aria-describedby={helpId} onChange={event=>void readLogs(Array.from(event.target.files??[]))}/>
     {reading&&<p className="service-note" role="status">Checking your log on this device…</p>}
