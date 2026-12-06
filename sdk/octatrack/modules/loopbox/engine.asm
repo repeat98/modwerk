@@ -489,23 +489,22 @@ gbd1:
 ; MIX glides; D = 4/3 MIX (whole at 96), K = 4 (1 - MIX) (the dry's ceiling: whole up to 96, none at 127)
         move    x:(r7+$1c),a
         move    x:(r7+$1d),x0
-        sub     x0,a
+; (the frame's samples load in parallel with this arithmetic)
+        sub     x0,a    x:(r0+n0),y0
         asr     #6,a,a
-        add     x0,a
+        add     x0,a    #>$2aaaab,y1
         move    a1,x:(r7+$1d)
         move    x:(r7+$1d),x0
-        move    #>$2aaaab,y1
-; The frame, and the ring at a quarter of the mono sum.
         mpy     x0,y1,a
-        add     x0,a    x:(r0+n0),y0
+        add     x0,a    x:(r0),x1
         move    a,x:(r7+$28)
-        move    #>$7fffff,a
-        sub     x0,a    x:(r0),x1
-        asl     #2,a,a
-        move    a,x:(r7+$29)
+        move    #>$7fffff,b
+        sub     x0,b    x1,a
+        asl     #2,b,b
+        move    b,x:(r7+$29)
+; The frame, and the ring at a quarter of the mono sum.
         move    x1,x:(r7+$20)
         move    y0,x:(r7+$21)
-        move    x1,a
         add     y0,a
         asr     #2,a,a
 ; The input's loudest sample this call, for the silence watch (the mono ring word: what a glitch can replay).
@@ -543,9 +542,8 @@ gbd1:
         move    b1,r5
         move    a1,x:(r7+$02)
         move    a0,x:(r7+$03)
-        move    a1,n5
         move    a0,b
-        lsr     b
+        lsr     b       a1,n5
         tfr     x0,b    b1,y0
         sub     a,b
         cmp     b,a
@@ -596,9 +594,8 @@ gbd1:
         move    b1,r5
         move    a1,x:(r7+$09)
         move    a0,x:(r7+$0a)
-        move    a1,n5
         move    a0,b
-        lsr     b
+        lsr     b       a1,n5
         tfr     x0,b    b1,y0
         sub     a,b
         cmp     b,a
@@ -616,7 +613,7 @@ gbd1:
         mpy     x0,y1,a
         move    a,x:(r7+$0e)
 ; Head 2: position += rate, wrapped into [0, W) (W the newest window's); at a wrap it takes the newest
-; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, to $15.
+; window, where its fade is nothing; faded by min(p, W - p) x K; an interpolated read, faded, kept in a register.
         move    x:(r7+$10),a
         move    x:(r7+$11),a0
         move    x:(r7+$12),b
@@ -641,9 +638,8 @@ gbd1:
         move    b1,r5
         move    a1,x:(r7+$10)
         move    a0,x:(r7+$11)
-        move    a1,n5
         move    a0,b
-        lsr     b
+        lsr     b       a1,n5
         tfr     x0,b    b1,y0
         sub     a,b
         cmp     b,a
@@ -659,43 +655,40 @@ gbd1:
         mac     x0,y1,a x1,x0
         move    a1,y1
         mpy     x0,y1,a
-        move    a,x:(r7+$15)
-; The heads at their gains, then the crush mask (DIRT's); and the side: heads 1 and 2 apart, at WIDE.
+; The heads at their gains (head 2's read kept in x0, then x1), then the crush mask (DIRT's), to y0 for the hold;
+; and the side: heads 1 and 2 apart, at WIDE.
+        move    a,x0
+        move    x:(r7+$14),y1
+        mpy     x0,y1,a x0,x1
         move    x:(r7+$07),x0
         move    x:(r7+$06),y1
-        mpy     x0,y1,a
+        mac     x0,y1,a
         move    x:(r7+$0e),x0
         move    x:(r7+$0d),y1
         mac     x0,y1,a
-        move    x:(r7+$15),x0
-        move    x:(r7+$14),y1
-        mac     x0,y1,a
         move    x:(r7+$2a),x0
         and     x0,a
-        move    a1,x:(r7+$22)
+        move    a1,y0
         move    x:(r7+$0e),x0
         move    x:(r7+$24),y1
-        mpy     x0,y1,a
-        move    x:(r7+$15),x0
+        mpy     x0,y1,a x1,x0
         move    x:(r7+$25),y1
         mac     x0,y1,a
         move    a,x:(r7+$33)
-; DIRT's hold: a new sample every N.
+; DIRT's hold: a new sample every N (the held sample stays in b).
         move    x:(r7+$2c),a
-        sub     #>$1,a
+        sub     #1,a
         move    x:(r7+$2d),b
-        move    x:(r7+$22),x1
         move    x:(r7+$2b),x0
-        tle     x1,b
+        tle     y0,b
         tle     x0,a
         move    a1,x:(r7+$2c)
         move    b,x:(r7+$2d)
 ; The dry ducks under the loop as its level G rises: 1 - D x G x P, at most K, so from MIX 96 to 127 the dry
-; fades out everywhere. G stays in y0 to the end of the sample.
-        move    x:(r7+$1a),y0
-        move    y0,y1
+; fades out everywhere. G stays in y0 to the side.
+        move    x:(r7+$1a),y1
         move    x:(r7+$27),x0
-        mpy     x0,y1,a
+        mpy     x0,y1,a y1,y0
         move    a,x0
         move    x:(r7+$28),y1
         mpy     x0,y1,a
@@ -708,8 +701,7 @@ gbd1:
         move    a,x:(r7+$1e)
 ; The loop: the held sum x 2, half the mono sum, as loud as the dry track for a mono sample; DIRT's drive,
 ; clipped at full scale, and its level; at G.
-        move    x:(r7+$2d),a
-        asl     #1,a,a
+        asl     #1,b,a
         move    a,x0
         move    x:(r7+$2e),y1
         mpy     x0,y1,a
@@ -720,41 +712,38 @@ gbd1:
         move    a,x0
         mpy     x0,y1,a
         move    a,x0
-; The side at G and D, x 2.
         move    x:(r7+$28),y1
-        mpy     x0,y1,a y0,y1
+        mpy     x0,y1,a
         move    a,x1
-        move    x:(r7+$33),x0
-        mpy     x0,y1,a
-        move    a,x0
-        move    x:(r7+$28),y1
-        mpy     x0,y1,a
-        asl     #1,a,a
-        move    a,x:(r7+$33)
-; G toward its target at its rate: the 5 ms rise of a loop, or the tail's decay.
+; G toward its target at its rate: the 5 ms rise of a loop, or the tail's decay (the old G stays in y0, and to y1).
         move    x:(r7+$1f),a
         sub     y0,a
         move    a,x0
         move    x:(r7+$1b),y1
         mpy     x0,y1,a
-        add     y0,a
+        add     y0,a    y0,y1
         move    a1,x:(r7+$1a)
+; The side at G and D, x 2, to y0.
+        move    x:(r7+$33),x0
+        mpy     x0,y1,a
+        move    a,x0
+        move    x:(r7+$28),y1
+        mpy     x0,y1,a
+        asl     a       x1,x0
+        move    a,y0
 ; Left and right: the loop at D (x1) x WIDE's ping-pong + dry x its gain, plus and minus the side.
-        move    x1,x0
         move    x:(r7+$30),y1
         mpy     x0,y1,a
         move    x:(r7+$20),x0
         move    x:(r7+$1e),y1
         mac     x0,y1,a
-        move    x:(r7+$33),x0
-        add     x0,a    x1,x0
+        add     y0,a    x1,x0
         move    x:(r7+$31),y1
         mpy     x0,y1,a a,x:(r0)+
         move    x:(r7+$21),x0
         move    x:(r7+$1e),y1
         mac     x0,y1,a
-        move    x:(r7+$33),x0
-        sub     x0,a
+        sub     y0,a
         move    a,x:(r0)+
 gbsl:
         nop
