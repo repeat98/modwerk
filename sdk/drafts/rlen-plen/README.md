@@ -35,7 +35,7 @@ No new control. RLEN gains one value after MAX: PLEN. RLEN 1..64 and MAX are unc
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md).
+Not tested on a Modwerk unit yet. Upstream, as reported by the author and not observed here: cursory testing on his MKII (octabam, 16 Oct 2026). verify.py pins his cave's bytes and checks its length arithmetic. See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

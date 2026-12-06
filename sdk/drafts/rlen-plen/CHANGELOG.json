@@ -5,7 +5,7 @@
     "changes": [
       "New: Sam Banks's RLEN PLEN, imported from octabam. RLEN gains PLEN after MAX: a recording lasts exactly one loop of the track's pattern, at its own scale.",
       "With TRIG ONE and QREC PLEN, one press records the next pass and stops.",
-      "Modwerk's port keeps his code byte for byte; only the packaging changed, so it installs over USB beside other modules.",
+      "Modwerk keeps his code byte for byte; only the packaging for the Modwerk base is new.",
       "Known: a Part saved with PLEN reads as MAX once the module is removed.",
       "Not yet tried on a unit as a Modwerk build."
     ]
