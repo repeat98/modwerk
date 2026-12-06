@@ -1,15 +1,23 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Taking turns on the connected unit. Every agent session and terminal of one user on one computer shares the one
-// instrument on its USB, so whatever drives it (a trial, a RAM boot, a scripted pass, the owner playing it by hand) takes
-// the turn here first. Everyone else waits in line in the order they came and starts by themselves when their turn comes
-// (docs/UNIT_QUEUE.md).
+// Taking turns on the connected units. Every agent session and terminal of one user on one computer shares each
+// instrument on its USB, so whatever drives one (a trial, a RAM boot, a scripted pass, the owner playing it by hand) takes
+// that instrument's turn here first. Everyone else who wants the same instrument waits in line in the order they came and
+// starts by themselves when their turn comes; a command for another instrument goes beside it (docs/UNIT_QUEUE.md).
 //
-//   npm run unit -- status [--json]                    # who has the unit, since when, for how long, and who waits
-//   npm run unit -- hold [--for 30m] [--note "why"] [--priority "why"]   # keep it across several commands, or to play it by hand
-//   npm run unit -- release [--force]                  # give this checkout's hold back (--force: end anyone's turn)
-//   npm run unit -- run [--note "why"] [--expect 15m] [--keep 10m] [--priority "why"] -- COMMAND…
+//   npm run unit -- status [--unit M] [--json]         # who has each unit, since when, for how long, and who waits
+//   npm run unit -- hold [--unit M] [--for 30m] [--note "why"] [--priority "why"]   # keep it across commands, or to play it
+//   npm run unit -- release [--unit M] [--force]       # give this checkout's hold back (--force: end anyone's turn)
+//   npm run unit -- run [--unit M] [--note "why"] [--expect 15m] [--keep 10m] [--priority "why"] -- COMMAND…
 //                                                      # wait, run COMMAND, give the turn back however it ends
+//
+// One line per instrument (a lane): M is a machine id from sdk/machines (octatrack, analog-rytm-mkii, …). Without --unit,
+// the machine a `run` command's own words name (sdk/machines/<id>/…; sdk/octatrack/ or sdk/octabam/ is the Octatrack) picks
+// it, else MODWERK_UNIT_LANE, else the Octatrack. A checkout on a main from before lanes queues every `run` in the
+// Octatrack's line, so merge main into each checkout before using another machine's line from it.
+// The Octatrack's line is the queue folder itself, as before lanes, so checkouts on an older main share it; every other
+// instrument's is lanes/<id> inside it, and its turn ids start with "<id>:" so an Octatrack command inside its turn still
+// waits for the Octatrack. The Octatrack's device commands always take the Octatrack's line.
 //
 // --keep (or MODWERK_UNIT_KEEP for every command that takes the turn) keeps the turn this checkout's for that long after the
 // command ends, so the session's next command (a rerun, the screenshots, the put-back) goes ahead and nobody else's starts
@@ -39,6 +47,9 @@ const SECOND = 1000, MINUTE = 60 * SECOND
 export const RUN_EXPECT = 15 * MINUTE, RUN_GRACE = 5 * MINUTE
 export const HOLD_FOR = 30 * MINUTE, HOLD_GRACE = 10 * MINUTE, HOLD_MOST = 12 * 60 * MINUTE
 const TURN = 'turn', HOLDER = 'holder.json', TICKET = /^wait-(\d{13})-(\d+)-([\da-f-]+)\.json$/
+export const DEFAULT_LANE = 'octatrack'
+const MACHINES = fileURLToPath(new URL('../sdk/machines/', import.meta.url))
+const LANE = /^[a-z0-9][a-z0-9-]{0,47}$/
 
 /** Where the queue lives: MODWERK_UNIT_DIR, else a per-user state folder outside every checkout. */
 export function unitDirectory(env = process.env, platform = process.platform, home = homedir()) {
@@ -46,6 +57,40 @@ export function unitDirectory(env = process.env, platform = process.platform, ho
   if (platform === 'win32') return join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'modwerk', 'unit-queue')
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'modwerk', 'unit-queue')
   return join(env.XDG_STATE_HOME || join(home, '.local', 'state'), 'modwerk', 'unit-queue')
+}
+
+/** A lane's folder: the queue folder itself for the Octatrack (the line before lanes), lanes/<id> for another machine. */
+export function laneDirectory(base, lane = DEFAULT_LANE) {
+  return lane === DEFAULT_LANE ? base : join(base, 'lanes', lane)
+}
+/** Whether a machine id names a machine of this repository (sdk/machines/<id>). */
+export function knownLane(lane, machines = MACHINES) {
+  return LANE.test(String(lane ?? '')) && (lane === DEFAULT_LANE || existsSync(join(machines, lane)))
+}
+/** The lane a command uses: --unit, else the machine its own words name (sdk/machines/<id>/…, also inside an `sh -c`
+ * string; sdk/octatrack/ and sdk/octabam/ are the Octatrack's), else MODWERK_UNIT_LANE, else the Octatrack. The command's
+ * own path goes before the variable, so a leaked MODWERK_UNIT_LANE never takes an Octatrack tool off the Octatrack's line.
+ * An unknown machine id given by name is an error; one only inferred is left out. */
+export function laneOf({ unit, env = process.env, command = [], machines = MACHINES } = {}) {
+  const check = named => {
+    if (!knownLane(named, machines)) throw new Error(`Not a machine of this repository: ${named} (use an id from sdk/machines, such as octatrack or analog-rytm-mkii).`)
+    return named
+  }
+  if (unit !== undefined && unit !== '') return check(unit)
+  for (const word of command) {
+    for (const m of String(word).matchAll(/(?:^|[\s"'=\\/])sdk[\\/](?:machines[\\/]([a-z0-9-]+)|(octatrack|octabam))[\\/]/g)) {
+      if (m[2]) return DEFAULT_LANE
+      if (knownLane(m[1], machines)) return m[1]
+    }
+  }
+  if (env.MODWERK_UNIT_LANE) return check(env.MODWERK_UNIT_LANE)
+  return DEFAULT_LANE
+}
+/** Every lane that has a folder: the Octatrack's first, then the others by name. */
+export function lanes(base) {
+  let names = []
+  try { names = readdirSync(join(base, 'lanes')).filter(name => LANE.test(name)).sort() } catch { /* none yet */ }
+  return [DEFAULT_LANE, ...names.filter(name => name !== DEFAULT_LANE)]
 }
 
 /** 90s, 20m, 1h30m; a bare number is minutes. */
@@ -245,11 +290,13 @@ export class UnitBusyError extends Error {}
  *   priority waiter is first in line ({ kept: false, asked }).
  * - priority: why this waiter goes first in line (the owner's call); everyone it overtakes is told.
  * - waitMs: give up after that long in line with UnitBusyError, whose message is the queue's status.
+ * - lane: the instrument (a machine id; the Octatrack by default); directory, when given, is that lane's folder.
  */
-export async function acquire({ directory = unitDirectory(), env = process.env, cwd = process.cwd(), kind = 'run', note = '', command = '', priority = '',
+export async function acquire({ lane = DEFAULT_LANE, directory, env = process.env, cwd = process.cwd(), kind = 'run', note = '', command = '', priority = '',
   expectMs = RUN_EXPECT, forMs = HOLD_FOR, waitMs = Infinity, poll = 500, log = line => console.error(line), now = Date.now } = {}) {
+  directory ??= laneDirectory(unitDirectory(env), lane)
   mkdirSync(directory, { recursive: true })
-  const place = checkoutOf(cwd), me = { ...place, who: whoIs(place, env), note, command }
+  const place = checkoutOf(cwd), me = { ...place, who: whoIs(place, env), note, command, lane }
   const turnFolder = join(directory, TURN)
   const queued = waiting(directory), current = readTurn(directory), verdict = judge(current, now(), queued)
   // A kept turn past its time, or giving way to a priority waiter, is no longer this checkout's to go ahead in while
@@ -310,7 +357,7 @@ export async function acquire({ directory = unitDirectory(), env = process.env, 
         let made = false
         try { mkdirSync(turnFolder); made = true } catch (error) { if (error.code !== 'EEXIST') throw error }
         if (made) {
-          const id = randomUUID(), taken = now()
+          const id = (lane === DEFAULT_LANE ? '' : lane + ':') + randomUUID(), taken = now()
           const holder = { id, ...mine, since: taken, ...(kind === 'hold' ? { until: taken + forMs } : { expectMs }) }
           writeJson(join(turnFolder, HOLDER), holder)
           if (Date.now() - since > 2 * SECOND) log(`Your turn on the unit, after ${formatDuration(Date.now() - since)} in line.`)
@@ -362,12 +409,12 @@ export async function acquire({ directory = unitDirectory(), env = process.env, 
  * runs this), pass it to the processes this one starts, and give it back when this process exits (MODWERK_UNIT_KEEP:
  * keep it this checkout's that long, as run --keep does). Says so when a priority waiter asks for the unit meanwhile. */
 export async function takeUnitTurn(options = {}) {
-  const env = options.env ?? process.env
+  const env = options.env ?? process.env, lane = options.lane ?? DEFAULT_LANE // the device scripts drive the Octatrack, whatever MODWERK_UNIT_LANE says
   if (['emulator', 'served'].includes(env.MODWERK_UNIT)) return null
   const keepMs = env.MODWERK_UNIT_KEEP ? parseDuration(env.MODWERK_UNIT_KEEP) : 0
-  const turn = await acquire({ ...options, env })
+  const turn = await acquire({ ...options, lane, env })
   env.MODWERK_UNIT_TURN = turn.id
-  const stopWatching = watchPriority(options.directory ?? unitDirectory(env), options.log ?? (line => console.error(line)))
+  const stopWatching = watchPriority(options.directory ?? laneDirectory(unitDirectory(env), lane), options.log ?? (line => console.error(line)))
   process.once('exit', () => { stopWatching(); if (keepMs && turn.keep) turn.keep(keepMs); else turn.release() })
   return turn
 }
@@ -375,7 +422,7 @@ export async function takeUnitTurn(options = {}) {
 // Device steps (device.mjs do, a line to `serve`) that only read: beside someone else's turn they change nothing it relies
 // on. Everything else drives the unit: keys, encoders and the fader, a pick, a Part, a trial, a boot, the self-test, and
 // the readings that restart a measurement window (guard, cpu, gap) or occupy the session for seconds (profile, a watch).
-const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inventory|crash|stall|diaglog|saved|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
+const READ_STEPS = [/^(ui|screen|state|stats|report|loader|missing|inuse|inventory|crash|stall|diaglog|saved|memory|dspmap)$/, /^png:\S+$/, /^mem:0x[0-9a-f]+:\d+$/i, /^w\d+$/]
 /** Whether a device step sequence drives the unit (needs the turn) or only reads it. */
 export function sequenceDrives(line) {
   const steps = String(line ?? '').trim().split(/\s+/).filter(Boolean)
@@ -410,21 +457,25 @@ export function windowsLaunch(argv, env = process.env, exists = existsSync) {
   return { file: env.ComSpec || 'cmd.exe', args: ['/d', '/s', '/c', `"${[found.replace(CMD_META, '^$1'), ...args.map(arg => cmdArgument(arg, true))].join(' ')}"`], verbatim: true }
 }
 
-const USAGE = 'Usage: npm run unit -- status [--json] | hold [--for 30m] [--note TEXT] [--priority WHY] [--wait D] | release [--force] | ' +
-  'run [--note TEXT] [--expect 15m] [--keep 10m] [--priority WHY] [--wait D] [--steps LINE] -- COMMAND…'
+const USAGE = 'Usage: npm run unit -- status [--unit M] [--json] | hold [--unit M] [--for 30m] [--note TEXT] [--priority WHY] [--wait D] | ' +
+  'release [--unit M] [--force] | run [--unit M] [--note TEXT] [--expect 15m] [--keep 10m] [--priority WHY] [--wait D] [--steps LINE] -- COMMAND… ' +
+  '(M: a machine id from sdk/machines; default the Octatrack, or MODWERK_UNIT_LANE, or the machine a run command\'s path names)'
 
 /** The command line; returns the exit status. */
 export async function main(argv, { env = process.env, out = line => console.log(line), err = line => console.error(line), cwd = process.cwd() } = {}) {
   const split = argv.indexOf('--'), words = split < 0 ? argv : argv.slice(0, split), commandLine = split < 0 ? [] : argv.slice(split + 1)
   const [verb, ...rest] = words, options = {}
   for (let i = 0; i < rest.length; i++) {
-    const m = /^--(json|force|for|note|expect|wait|steps|keep|priority)$/.exec(rest[i])
+    const m = /^--(json|force|for|note|expect|wait|steps|keep|priority|unit)$/.exec(rest[i])
     if (!m) { err(USAGE); return 2 }
     if (['json', 'force'].includes(m[1])) options[m[1]] = true
     else if (i + 1 < rest.length) options[m[1]] = rest[++i]
     else { err(USAGE); return 2 }
   }
-  const directory = unitDirectory(env)
+  const base = unitDirectory(env)
+  let lane
+  try { lane = laneOf({ unit: options.unit, env, command: verb === 'run' ? commandLine : [] }) } catch (error) { err(error.message); return 2 }
+  const directory = laneDirectory(base, lane), named = options.unit !== undefined || Boolean(env.MODWERK_UNIT_LANE)
   let waitMs = Infinity, expectMs = RUN_EXPECT, forMs = HOLD_FOR, keepMs = 0
   try {
     if (options.wait) waitMs = parseDuration(options.wait)
@@ -438,25 +489,40 @@ export async function main(argv, { env = process.env, out = line => console.log(
   const priority = options.priority?.trim().slice(0, 200) ?? ''
 
   if (verb === 'status' && !commandLine.length) {
-    const queue = describe(directory)
-    out(options.json ? JSON.stringify({ state: queue.state, holder: queue.holder, late: queue.verdict.late ?? false, nested: queue.nested, waiting: queue.waiting,
-      priority: queue.priority, directory }, null, 1) : queue.text)
+    // One lane when it is named; otherwise the Octatrack's line as before, then each other lane that has someone in it.
+    const shown = named ? [lane] : lanes(base), queues = shown.map(name => ({ lane: name, ...describe(laneDirectory(base, name)) }))
+    const busy = queues.filter(queue => queue.lane !== shown[0] && (queue.state === 'held' || queue.waiting.length || queue.verdict.state === 'dead'))
+    const json = queue => ({ state: queue.state, holder: queue.holder, late: queue.verdict.late ?? false, nested: queue.nested, waiting: queue.waiting,
+      priority: queue.priority, directory: queue.directory })
+    if (options.json) out(JSON.stringify({ lane: queues[0].lane, ...json(queues[0]), lanes: Object.fromEntries(queues.map(queue => [queue.lane, json(queue)])) }, null, 1))
+    else out(busy.length ? [queues[0], ...busy].map(queue => `[${queue.lane}] ${queue.text}`).join('\n') : queues[0].text)
     return 0
   }
 
   if (verb === 'hold' && !commandLine.length) {
     let turn
-    try { turn = await acquire({ directory, env, cwd, kind: 'hold', note: options.note ?? 'held', command: 'npm run unit -- hold', priority, forMs, waitMs, log: err }) }
+    try { turn = await acquire({ lane, directory, env, cwd, kind: 'hold', note: options.note ?? 'held', command: 'npm run unit -- hold', priority, forMs, waitMs, log: err }) }
     catch (error) { if (error instanceof UnitBusyError) { err('Gave up waiting.\n' + error.message); return 3 } throw error }
     if (turn.nested) { turn.release(); err(`This runs inside a turn already (${turn.id.slice(0, 8)}); a hold would wait for itself. Nothing changed.`); return 1 }
     const until = Date.now() + forMs
-    out(`${turn.extended ? 'Hold extended' : 'You hold the unit'} until ${clock(until)} (${formatDuration(forMs)}). Commands from this checkout use it without waiting; everyone else waits in line. ` +
+    out(`${turn.extended ? 'Hold extended' : `You hold the unit${lane === DEFAULT_LANE ? '' : ` (${lane})`}`} until ${clock(until)} (${formatDuration(forMs)}). Commands from this checkout use it without waiting; everyone else waits in line. ` +
       `Give it back with npm run unit -- release; hold again to extend it. Past its time, and ${formatDuration(HOLD_GRACE)} more, the next one in line takes over.`)
     return 0
   }
 
   if (verb === 'release' && !commandLine.length) {
-    const turn = readTurn(directory), verdict = judge(turn), { checkout } = checkoutOf(cwd)
+    const { checkout } = checkoutOf(cwd)
+    if (!named && !options.force) { // this checkout's hold, in whichever lane it is
+      const mine = lanes(base).map(name => ({ name, holder: readTurn(laneDirectory(base, name))?.holder }))
+        .filter(({ holder }) => holder?.kind === 'hold' && holder.checkout === checkout)
+      // End only the hold read here: one that ran out and was taken meanwhile is someone else's turn (endTurn checks the id).
+      const ended = mine.filter(({ name, holder }) => endTurn(laneDirectory(base, name), holder.id)).map(({ name }) => name)
+      if (ended.length) {
+        out(`Released${ended.length > 1 || ended[0] !== DEFAULT_LANE ? ` (${ended.join(', ')})` : ''}. ${describe(laneDirectory(base, ended[0])).text}`)
+        return 0
+      }
+    }
+    const turn = readTurn(directory), verdict = judge(turn)
     if (!turn || verdict.state === 'free') { out('Nothing to release: the unit is free.'); return 0 }
     const h = turn.holder
     if (options.force) {
@@ -475,7 +541,7 @@ export async function main(argv, { env = process.env, out = line => console.log(
     const reads = options.steps !== undefined && !sequenceDrives(options.steps)
     let turn = null
     if (!reads && !['emulator', 'served'].includes(env.MODWERK_UNIT)) {
-      try { turn = await acquire({ directory, env, cwd, kind: 'run', note: options.note ?? basename(commandLine[0]), command: commandLine.join(' ').slice(0, 300), priority, expectMs, waitMs, log: err }) }
+      try { turn = await acquire({ lane, directory, env, cwd, kind: 'run', note: options.note ?? basename(commandLine[0]), command: commandLine.join(' ').slice(0, 300), priority, expectMs, waitMs, log: err }) }
       catch (error) { if (error instanceof UnitBusyError) { err('Gave up waiting.\n' + error.message); return 3 } throw error }
     }
     const stopWatching = turn ? watchPriority(directory, err) : () => {}

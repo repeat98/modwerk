@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { explicitSite } from '../src/catalog/elemod-site-recipe.ts'
 import { LINK_DEVICES, parseElemod } from '../src/engine/elektron/elemod.ts'
 import { elfToElemod, readElemodElf } from './elemod-elf.mjs'
+import { pythonCommand } from './python.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -75,7 +76,7 @@ export function buildBase(machine, scratch) {
       return object
     })
     const compiled = objects.filter((_, i) => config.sources[i].endsWith('.c'))
-    execFileSync('python3', ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' })
+    execFileSync(pythonCommand(), ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' })
     const script = resolve(work, 'base.ld'), object = resolve(work, 'base.o')
     writeFileSync(script, LD_SCRIPT)
     // C code reaches firmware through defsym names too: give ld the ones the objects leave undefined, and only those.

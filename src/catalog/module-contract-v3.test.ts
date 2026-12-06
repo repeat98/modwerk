@@ -54,7 +54,7 @@ describe('module contract v3', () => {
     const document = parse(template())
     expect(document).toMatchObject({ machine: 'digitakt', exclusive: false, maintainers: ['example-author'], evidence: { tier: 'none' } })
     expect(() => requireModwerkPublication(document)).toThrow('measure the module’s memory')
-    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: 'mod_draw', order: 50 }])
+    expect(parseElemodBuild(JSON.parse(readFileSync(resolve('sdk/templates/elemod/build.json'), 'utf8').replace('__RELEASE__', '1.54')), document).subscribe).toEqual([{ event: 'ev_draw', fn: '__SYMBOL___draw', order: 50 }])
   })
 
   it('can display every manifest category in the library, including standalone firmware', () => {

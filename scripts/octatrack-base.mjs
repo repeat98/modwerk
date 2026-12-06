@@ -16,7 +16,8 @@
 // (sdk/machines/octatrack/SAMPLE_EDITOR.md) that ot_sample_editor_actions contributors such as Beat Slicer run on. --resident-stock-hooks --controllers adds the resident Sidechain, Output Matrix and Analog BD engines and admits their packages
 // through committed trust rows (module-adapters/controller-policies.json). --resident-on-demand (with --resident-stock-hooks)
 // keeps those engines out of the DSP cores until a package that needs one is installed, so the cores' effect arena is
-// larger (docs/OCTATRACK_RESIDENT_ENGINES_ON_DEMAND.md). Every build also writes
+// larger (docs/OCTATRACK_RESIDENT_ENGINES_ON_DEMAND.md). --stream-channel (with --resident-on-demand) gives an FX effect
+// that asks for it blocks to and from its DSP code every frame (module-adapters/stream_channel.c). Every build also writes
 // sdk/machines/octatrack/base-binding.json, which the base-bound packages link against (module_packages.py). The committed
 // base is the beta base, and --write takes only --beta, which names every one of its flags (BETA below):
 //   npm run octatrack:base -- --stock OS.bin --beta --write
@@ -24,7 +25,8 @@
 // (module-adapters/machine-recipes.json) against the new base's symbols first (docs/OCTATRACK_BETA_TEST_PLAN.md, finding 17).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { pythonCommand } from './python.mjs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -34,12 +36,13 @@ import { buildBase } from '../src/engine/elekloader/octatrack-base.ts'
 import { applyVariantPatch } from '../src/engine/elekloader/base-variants.ts'
 import { USB_AUDIO_LAYOUTS } from '../src/config/usb-audio.ts'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
+import { datedReleases } from './base-releases.mjs'
 import { keepSymbols } from '../src/dev/address-names.ts'
 
 const { values: args } = parseArgs({ options: {
   stock: { type: 'string' }, upstream: { type: 'string', default: join(homedir(), '.cache/modwerk-upstream/elekloader') },
   write: { type: 'boolean', default: false }, out: { type: 'string' },
-  'usb-input': { type: 'boolean', default: false }, 'packaged-usb-audio': { type: 'boolean', default: false }, 'usb-midi': { type: 'boolean', default: false }, 'usb-audio': { type: 'string' }, 'site-events': { type: 'boolean', default: false },
+  'usb-input': { type: 'boolean', default: false }, 'stream-channel': { type: 'boolean', default: false }, 'packaged-usb-audio': { type: 'boolean', default: false }, 'usb-midi': { type: 'boolean', default: false }, 'usb-audio': { type: 'string' }, 'site-events': { type: 'boolean', default: false },
   'table-owners': { type: 'boolean', default: false },
   'resident-stock-hooks': { type: 'boolean', default: false }, 'resident-on-demand': { type: 'boolean', default: false },
   'saved-set-export': { type: 'boolean', default: false },
@@ -63,7 +66,7 @@ if (args.step) {
 // and every base after it ran module code uncached: so --write takes only these, through --beta.
 const BETA = { 'usb-input': true, 'usb-midi': true, 'packaged-usb-audio': true, 'site-events': true, 'table-owners': true,
   'resident-stock-hooks': true, 'resident-on-demand': true, controllers: true, 'module-sets': true,
-  'cached-modules': true, 'sample-editor': true, 'module-ui-roots': true, 'part-menu': true }
+  'cached-modules': true, 'sample-editor': true, 'module-ui-roots': true, 'part-menu': true, 'stream-channel': true }
 if (args.beta) {
   const own = Object.keys(args).filter(flag => !['stock', 'upstream', 'write', 'out', 'beta'].includes(flag) && process.argv.some(arg => arg === '--' + flag || arg.startsWith('--' + flag + '=')))
   if (own.length) throw new Error('--beta is every flag of the beta base; leave out ' + own.map(flag => '--' + flag).join(', ') + '.')
@@ -76,9 +79,10 @@ const adapters = join(root, 'sdk/machines/octatrack/module-adapters')
 const committed = { package: join(root, 'src/engine/assets/octatrack-base.elemod'), fills: join(root, 'src/engine/assets/octatrack-base-fills.json'),
   sources: join(root, 'src/engine/assets/octatrack-base-sources.json'), binding: join(root, 'sdk/machines/octatrack/base-binding.json'),
   variants: join(root, 'src/engine/assets/octatrack-base-variants.json'), versions: join(root, 'sdk/machines/octatrack/base-versions.json'),
+  releases: join(root, 'sdk/machines/octatrack/base-releases.json'),
   policies: join(adapters, 'controller-policies.json') }
 const asm = process.env.ELEKLOADER_DSP_ASM ?? join(homedir(), '.cache/modwerk-upstream/octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm')
-const python = (script, ...rest) => execFileSync('python3', ['-B', script.includes('/') ? script : join(here, script), ...rest], { stdio: 'inherit', env: { ...process.env, ELEKLOADER_DSP_ASM: asm } })
+const python = (script, ...rest) => execFileSync(pythonCommand(), ['-B', script.includes('/') ? script : join(here, script), ...rest], { stdio: 'inherit', env: { ...process.env, ELEKLOADER_DSP_ASM: asm } })
 const same = (fresh, path) => {
   if (args.write) writeFileSync(path, fresh)
   else assert(existsSync(path) && fresh.equals(readFileSync(path)), path + ' is not what this source builds: run with --write and commit it.')
@@ -87,11 +91,13 @@ const same = (fresh, path) => {
 if (args['resident-on-demand'] && !args['resident-stock-hooks']) throw new Error('--resident-on-demand needs --resident-stock-hooks.')
 if (args['resident-stock-hooks'] && !args['resident-on-demand']) throw new Error('--resident-stock-hooks needs --resident-on-demand: Analog BD’s engine is its package’s.')
 const work = mkdtempSync(join(tmpdir(), 'modwerk-base-')), core = join(work, 'core')
+process.on('exit', () => rmSync(work, { recursive: true, force: true })) // ~60 MB of firmware build per run; --out keeps what a person needs
 const buildLayout = (layout, output, ...rest) => python('build_core.py', '--stock', args.stock, '--upstream', args.upstream, '--output', output, '--dsp-loader',
   ...(args['usb-input'] ? ['--usb-input'] : []), ...(args['usb-midi'] ? ['--usb-midi'] : []), ...(args['packaged-usb-audio'] ? ['--packaged-usb-audio'] : []), ...(layout ? ['--usb-audio', layout] : []),
   ...(args['site-events'] ? ['--site-events'] : []), ...(args['cached-modules'] ? ['--cached-modules'] : []),
   ...(args['table-owners'] ? ['--table-owners', join(adapters, 'table-owners.json')] : []),
   ...(args['resident-stock-hooks'] ? ['--resident-stock-hooks'] : []), ...(args['resident-on-demand'] ? ['--resident-on-demand'] : []),
+  ...(args['stream-channel'] ? ['--stream-channel'] : []),
   ...(args['saved-set-export'] ? ['--saved-set-export'] : []), ...(args['module-sets'] ? ['--module-sets'] : []),
   ...(args['sample-editor'] ? ['--sample-editor'] : []), ...(args['part-menu'] ? ['--part-menu'] : []), ...(args['module-ui-roots'] ? ['--module-ui-roots'] : []), ...rest)
 const build = (output, ...rest) => buildLayout(args['usb-audio'], output, ...rest)
@@ -143,7 +149,7 @@ if (args['usb-audio-variants']) {
     assert.deepEqual({ ...own, identity: '' }, { ...binding, identity: '' }, layout + ': the base-bound packages would link differently on this layout.')
     const text = readFileSync(join(dir, 'base.elemod'), 'utf8'), extra = JSON.parse(text).sites.filter(site => !defaultSites.has(site.addr + '+' + site.len))
     assert.equal(extra.length, 0, layout + ': patches stock sites the default layout leaves alone: ' + extra.map(site => site.addr).join(', '))
-    const patch = JSON.parse(execFileSync('python3', ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString())
+    const patch = JSON.parse(execFileSync(pythonCommand(), ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString())
     const fills = JSON.parse(readFileSync(join(dir, 'base-fills.json'), 'utf8'))
     const built = await buildBase(stock, applyVariantPatch(defaultText, patch, sha(Buffer.from(text))), fills)
     assert.equal(built.sha256, sha(readFileSync(join(dir, 'NOT_FLASH_CANDIDATE.bin'))), layout + ': the browser-built .bin differs from build_core.py\'s.')
@@ -175,6 +181,9 @@ if (taken && JSON.stringify(taken.identities) !== JSON.stringify(identities))
   throw new Error(`Base ${version} is already published with other contents. Raise sdk/machines/octatrack/elekloader/base-version.json, then build again.`)
 const earlier = existsSync(committed.versions) ? read(readFileSync(committed.versions, 'utf8')).filter(base => base.version !== version) : []
 same(Buffer.from(JSON.stringify({ schema: 1, bases: [...earlier, { version, identities }] }, null, 1) + '\n'), committed.versions)
+// A version main lacks gets the build's UTC day in base-releases.json (the admin Stability charts' release markers); the
+// owner corrects it to the merge day if the base ships later (scripts/base-releases.mjs).
+same(Buffer.from(datedReleases(readFileSync(committed.releases, 'utf8'), version, Boolean(taken), new Date().toISOString().slice(0, 10))), committed.releases)
 console.log('base ' + version + ': ' + binding.identity)
 console.log('package ' + sha(readFileSync(committed.package)) + ', fills ' + sha(readFileSync(committed.fills)))
 console.log('browser .bin = build_core.py .bin: ' + browser.sha256 + ' (' + browser.bin.length + ' bytes)')

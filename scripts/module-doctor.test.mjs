@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -8,8 +9,10 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
 const catalogCheckTimeout = 120_000
+// A draft's doctor runs its own test_*.py, which scripts/module-tests.mjs gives 120 s (runModuleTests' default): give the run that much more.
+const hostTestTimeout = 120_000
 const doctor = (...args) => spawnSync(process.execPath, ['scripts/module-doctor.mjs', ...args], {
-  cwd: root, encoding: 'utf8', timeout: args.includes('--all') ? catalogCheckTimeout : moduleCheckTimeout,
+  cwd: root, encoding: 'utf8', timeout: args.includes('--all') ? catalogCheckTimeout : args.includes('--draft') ? moduleCheckTimeout + hostTestTimeout : moduleCheckTimeout,
 })
 
 // Owner requirement, 6 October 2026: every module always integrates with the existing workflows. This is that requirement, enforced.
@@ -43,7 +46,7 @@ describe('module doctor', () => {
     expect(result.stdout).not.toContain('once it is listed')
     expect(existsSync(join(root, 'sdk/octatrack/modules', draft))).toBe(false)
     expect(doctor('--draft', 'no-such-draft').status).toBe(2)
-  }, moduleCheckTimeout + 5000)
+  }, moduleCheckTimeout + hostTestTimeout + 5000)
   // What npm run module:new writes is where every new author starts: it must pass the draft's experimental lines as it is, and
   // build where the toolchain is (the same tools module-dev.test.mjs looks for). Named so npm run check runs it alone, with the test above.
   it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a fresh module:new draft of each kind', () => {
@@ -58,6 +61,8 @@ describe('module doctor', () => {
       try {
         const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', kind, '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
         expect(made.status, made.stderr).toBe(0)
+        // the version it will be listed under, so a test procedure run on the draft binds to it
+        expect(JSON.parse(readFileSync(join(root, 'sdk/drafts', id, 'octamod.module.json'), 'utf8')).version).toBe('0.1.0-experimental')
         const result = doctor('--draft', id)
         expect(result.stdout).toContain('The experimental lines are green')
         expect(result.status, result.stdout).toBe(0)
@@ -70,6 +75,22 @@ describe('module doctor', () => {
     }
     rmSync(out, { recursive: true, force: true })
   }, 2 * moduleCheckTimeout + 2 * 120_000)
+  // A draft may share its name with another machine's module (temp-save is on the Octatrack and the Rytm): only the draft is judged.
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft named like another machine\'s module as the draft alone', () => {
+    const listed = new Set(readdirSync(join(root, 'sdk/octatrack/modules')))
+    const id = readdirSync(join(root, 'sdk/analog-rytm-mkii/modules')).find(name => /^[a-z0-9-]+$/.test(name) && existsSync(join(root, 'sdk/analog-rytm-mkii/modules', name, 'modwerk.module.json')) && !listed.has(name) && !existsSync(join(root, 'sdk/drafts', name)))
+    expect(id, 'a Rytm module with no Octatrack module or draft of its name').toBeTruthy()
+    try {
+      const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', 'coldfire', '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
+      expect(made.status, made.stderr).toBe(0)
+      const result = doctor('--draft', id)
+      // The Octatrack draft alone, and its unlisted record is still to do (○), never a failure of the Rytm module
+      expect(result.stdout).toContain(id + ' (Octatrack)')
+      expect(result.stdout).not.toContain(id + ' (analog-rytm-mkii)')
+      expect(result.stdout).not.toMatch(/✗ module rules/)
+    } finally { rmSync(join(root, 'sdk/drafts', id), { recursive: true, force: true }) }
+    expect(existsSync(join(root, 'sdk/octatrack/modules', id))).toBe(false)
+  }, moduleCheckTimeout + 60_000)
   // A port starts from upstream's files at the commit checked out, a reference model, its host test and gates on the shared harness
   // (sdk/octatrack/tools/dsp_gate.py). As written it must pass the experimental lines; its own host test fails until it is ported.
   it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a module:new port of an Airwindows plugin', () => {
@@ -99,7 +120,7 @@ describe('module doctor', () => {
       expect(manifest.source).toEqual({ repository: 'https://github.com/airwindows/airwindows', revision, path: 'plugins/LinuxVST/src/Fakeity' })
       for (const file of ['reference.py', 'test_reference.py', 'verify.py', 'perf.py', 'engine.asm']) expect(existsSync(join(draft, file)), file).toBe(true)
       expect(readFileSync(join(draft, 'verify.py'), 'utf8')).toContain('import dsp_gate as G')
-      const host = spawnSync('python3', ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
+      const host = spawnSync(pythonCommand(), ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
       expect(host.status).not.toBe(0)
       expect(host.stderr).toContain('set PORTED = True')
       const result = doctor('--draft', id)

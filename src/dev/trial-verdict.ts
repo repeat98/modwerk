@@ -26,7 +26,7 @@ const SAID: Record<string, (a: number) => string> = {
   shed: a => `the frame guard skipped tracks ${tracks(a >>> 24)}, ${a & 0xffffff} skips since the start`,
   hot: a => `the CPU at 90 % or more for ${a / 2} s`,
   cpu: () => 'the CPU meter over its limit',
-  brake: a => a >>> 23 & 1 ? `a pattern predicted past the frame ceiling began with the module machines silenced (${a & 0x7fffff} since boot)`
+  brake: a => a >>> 23 & 1 ? `a pattern predicted past the frame ceiling began with the module machines silenced (${a & 0xffff} since boot)`
     : `the frame fell behind and the brake silenced the module machines (${a & 0xffffff} since boot)`,
   // Low 24 bits: entries held since boot; top byte: entries later than the wait can hold (255 at most; 0 on older bases).
   late: a => (a & 0xffffff ? `a late frame entry was held, so the DSP skipped a frame, heard as a click (${a & 0xffffff} since boot)` : 'no late frame entry held')

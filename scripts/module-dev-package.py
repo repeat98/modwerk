@@ -14,7 +14,7 @@ No firmware, no Docker, no catalogue entry. It runs the same package builder the
 - ColdFire code (units, detours, pokes, runtime.json): build.py --octabam, the runtime package of a catalogue module.
 The DSP figures are what the base budgets the effect by. The defaults are generous (the most state words, a high cycle
 figure); give measured ones as soon as you have them. A development package is for your own unit: never publish it."""
-import argparse, importlib.util, json, os, shutil, subprocess, sys, tempfile
+import argparse, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -90,15 +90,24 @@ def draft_formatters(m):
     return out
 
 
+def donor_hashes(recipes_text, build_text):
+    """Every verified donor descriptor hash by address: the committed recipes', then the guards added by hand to
+    scripts/build-module-packages.py (a new donor's, hashed on the developer's own OS 1.40C), as module-list.mjs reads them."""
+    known = {row['donorAddress']: row['donorSha256'] for row in json.loads(recipes_text)['recipes']}
+    for address, sha in re.findall(r"donorAddress=(0x[0-9a-fA-F]+),\s*donorSha256='([0-9a-f]{64})'", build_text):
+        known.setdefault(int(address, 16), sha)
+    return known
+
+
 def draft_page(m, Formatter):
     """The FX page recipe of a module the committed assets do not know yet, as scripts/build-module-packages.py derives a
     listed one's (integers and strings over its donor descriptor, and its label formatters). (page, notes)."""
     if m.menu.stock_dsp:
         raise ValueError(m.name + ' replaces a stock effect in place; its page needs the base, not a development package.')
     donor = m.menu.donor_desc + 0x38
-    known = json.loads((APP / 'src/engine/assets/descriptor-recipes.json').read_text())['recipes']
-    guard = next((row for row in known if row['donorAddress'] == donor), None)
-    if not guard:
+    donor_sha = donor_hashes((APP / 'src/engine/assets/descriptor-recipes.json').read_text(),
+                             (APP / 'scripts/build-module-packages.py').read_text()).get(donor)
+    if not donor_sha:
         raise ValueError('%s clones the stock descriptor at %#x, which no listed effect clones: its guard needs a local check '
                          'against your OS first (scripts/build-module-packages.py, descriptor_guards).' % (m.name, m.menu.donor_desc))
     integers, strings, notes = [], [], []
@@ -131,7 +140,7 @@ def draft_page(m, Formatter):
     unlabelled = sorted(set(m.stepped_slots) - {f['slot'] for f in formatters})
     if unlabelled:
         notes.append('stepped knobs %s have no labels, so they show numbers' % ', '.join(map(str, unlabelled)))
-    return dict(id=m.name, donor=donor, donorSha256=guard['donorSha256'], inheritedEnable=list(m.inherited_enable),
+    return dict(id=m.name, donor=donor, donorSha256=donor_sha, inheritedEnable=list(m.inherited_enable),
                 integers=integers, strings=strings, formatters=formatters), notes
 
 
@@ -232,8 +241,6 @@ def main():
         if missing:
             sys.exit('ColdFire code needs m68k-elf binutils on PATH; missing: ' + ', '.join('m68k-elf-' + t for t in missing) +
                      ' (docs/ADD_A_MODULE.md, The fast loop).')
-        if not (a.upstream / 'elekloader').is_dir():
-            sys.exit('No Elekloader checkout at %s: run npm run upstream:tools, or give --upstream.' % a.upstream)
         args += ['--octabam', a.id, '--upstream', str(a.upstream)] + (['--pinned'] if published.get('pinned') else [])
     with tempfile.TemporaryDirectory(prefix='modwerk-dev.') as work:
         if m.dsp:

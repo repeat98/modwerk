@@ -38,13 +38,15 @@ describe('Digitakt mk1 base', () => {
   })
 
   it('links every shipped Digitakt module alone and in pairs, with the code-free machine-pages', () => {
-    const want = { '1.53': [11, 54], '1.54': [18, 151] }
-    for (const [os, [singles, pairs]] of Object.entries(want)) {
+    // The library grows: every module it ships for the OS, at least the ones it had when the base was made.
+    const least = { '1.53': 11, '1.54': 18 }
+    for (const [os, minimum] of Object.entries(least)) {
       const core = Object.keys(binding.packages).find(n => binding.packages[n] === binding.identities[os])
-      const result = linkAll({ machine: 'digitakt', pairs: true, core: at(`sdk/imports/packages/modwerk-base-digitakt/${core}`),
+      const result = linkAll({ machine: 'digitakt', os, pairs: true, core: at(`sdk/imports/packages/modwerk-base-digitakt/${core}`),
         packages: [at(`sdk/imports/packages/modwerk-base-digitakt/machine-pages-2.0-os${os}.elemod`)] })
-      const o = result.oses[0]
-      expect([o.os, o.singles.ok, o.singles.failed, o.pairs.ok, o.pairs.failed, o.pairs.clashes]).toEqual([os, singles, [], pairs, [], []])
+      const o = result.oses[0], n = o.modules.length
+      expect(n).toBeGreaterThanOrEqual(minimum)
+      expect([o.os, o.singles.ok, o.singles.failed, o.pairs.ok + o.pairs.conflicts.length, o.pairs.failed, o.pairs.clashes]).toEqual([os, n, [], n * (n - 1) / 2, [], []])
     }
   }, 60_000)
 

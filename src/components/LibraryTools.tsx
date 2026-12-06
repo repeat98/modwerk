@@ -14,6 +14,8 @@ export type LibraryToolsProps = {
   family: string
   families: string[]
   onFamilyChange: (value: string) => void
+  liveOnly?: boolean
+  onLiveOnlyChange?: (value: boolean) => void
   sort: string
   onSortChange: (value: string) => void
   comparisonCount: number
@@ -37,10 +39,10 @@ const TYPE_CATEGORY = new Map<string, ModuleCategory>([
   ...AVAILABLE_MODULES.map(module => [module.type, module.category] as const),
 ])
 
-export function LibraryTools({ family, families, onFamilyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#configuration', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
+export function LibraryTools({ family, families, onFamilyChange, liveOnly = false, onLiveOnlyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#octatrack/set', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
   // On the Octatrack base path, loading happens from the Octatrack hub's guided load, not a .bin;
-  // #configuration opens it on the set you edit.
-  const usb = useOctatrackBase() && buildHref === '#configuration', mobile = useMobileWorkspace()
+  // #octatrack/set opens it on the set you edit.
+  const usb = useOctatrackBase() && buildHref === '#octatrack/set', mobile = useMobileWorkspace()
   const days = downloadPeriod(sort)
   const { open, setOpen, buttonRef, panelRef, panelId, moveFocus } = useActionsMenu()
   const sorted = [...families].sort((a, b) => a.localeCompare(b))
@@ -62,6 +64,7 @@ export function LibraryTools({ family, families, onFamilyChange, sort, onSortCha
         </div>
       </div>}
       <div className="catalog-sort-group">
+        {onLiveOnlyChange && <button type="button" className="live-filter" aria-pressed={liveOnly} disabled={disabled} title="Show only modules marked Live" onClick={() => onLiveOnlyChange(!liveOnly)}>Live use</button>}
         <label><span className="sr-only">Type</span><select value={family} disabled={disabled} onChange={event => onFamilyChange(event.target.value)}>
           <option value="all">All types</option>
           {typeGroups ? typeGroups.map(([label, values]) => <optgroup key={label} label={label}>{values.map(value => <option key={value}>{value}</option>)}</optgroup>) : sorted.map(value => <option key={value}>{value}</option>)}

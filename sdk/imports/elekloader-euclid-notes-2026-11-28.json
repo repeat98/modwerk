@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "scale-loom-a4-0.2.4",
+  "cores": [],
+  "mods": [
+    {
+      "file": "euclid-notes-0.2.4-experimental-os1.56.elemod",
+      "sha256": "36ecb6bd5fb25daa63a1dbffd059be0815d8b1d1f128c0288a5c7bcdc54c173d",
+      "id": "euclid-notes",
+      "version": "0.2.4-experimental",
+      "device": "analog-four-mk2",
+      "os": "1.56",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "d1d28ae1595d6d86618929955bfdfe2d12f94d15",
+        "path": "sdk/imports/packages/euclid-notes/euclid-notes-0.2.4-experimental-os1.56.elemod"
+      },
+      "title": "Scale Loom",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [],
+      "needs_core": "0.2",
+      "author": "dylthom",
+      "category": "Performance",
+      "summary": "Manual scale-constrained Euclidean patterns for the four synth tracks.",
+      "description": "Generate editable Euclidean notes, reroll their pitches, and save per-track generator settings."
+    }
+  ]
+}

@@ -14,8 +14,8 @@
 // a line "not put back: …" with the fix; then it exits 1. OS 1.40C's addresses (docs/OCTATRACK_DRIVING.md#where-the-state-is-os-140c).
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parsePrograms } from './octatrack-soak.mjs'
@@ -61,8 +61,11 @@ export async function readStart(send, { banks = [] } = {}) {
   else if (!at.stopped) state.summary = `${name}: working = saved; not saved once, as the transport was playing, so after a RAM boot its RELOAD at the end can be refused`
   else {
     await send('NO w200 savepart')
-    const [now] = await copies(send, at.bank, [at.part])
+    const after = await copies(send, at.bank), now = after[at.part]
     if (now.working !== start.saved || now.saved !== start.saved) throw new Error(`Saving ${name}, so that RELOAD works at the end, changed it: check the unit before going on`)
+    // SAVE ALL is the row below SAVE: the other Parts' saved copies must be as they were too
+    const other = after.find((part, i) => i !== at.part && part.saved !== state.banks[at.bank][i].saved)
+    if (other) throw new Error(`Saving ${name} changed the saved copy of Part ${other.part} too (SAVE ALL instead of SAVE?): check the unit before going on`)
     state.saved = true
     state.summary = `${name}: working = saved, saved once so that RELOAD works at the end`
   }
@@ -143,6 +146,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     if (verb === 'read') {
       const state = await readStart(send, { banks: values.programs ? banksOf(values.programs) : [] })
+      mkdirSync(dirname(values.out), { recursive: true }) // the procedure's emulator rehearsal writes into <out>/emulator/, made by nobody else
       writeFileSync(values.out, JSON.stringify(state, null, 1) + '\n')
       console.log(JSON.stringify({ part: state }))
     } else {

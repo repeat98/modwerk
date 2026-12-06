@@ -7,7 +7,8 @@
 Read-only requests to the session (`npm run device -- serve`, MODWERK_DEV_SOCKET), and with --midi one tune request (F6,
 a message the Octatrack has nothing to do with) through scripts/octatrack-midi-bridge.py. It checks that:
 - the base answers development requests (a flashed release base does not, and every unit step needs them);
-- the transport is stopped, and the current Part's working copy equals its saved copy (device:test refuses otherwise);
+- the transport is stopped, the unit is in pattern mode (not arranger mode), and the current Part's working copy equals its
+  saved copy (device:test refuses otherwise);
 - with --pick-pattern, the unit is on that pattern or on one with room: device:test picks the module on the pattern the
   unit is on, and on a pattern with trigs on all eight tracks admission refused it (CPU FULL, 25 November 2026);
 - with --midi, the MIDI bridge the soak sends through answers and can send.
@@ -21,6 +22,7 @@ qualify = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(qualify)
 
 CURRENT = 0x800065bd  # the bank and pattern the unit is on, 0-based (octatrack-qualify.py, the soak's health)
+ARR_MODE = 0x460d1aec  # non-zero in arranger mode, which FUNC + PATTERN switches (smart_reload.c, songbook.c)
 PATTERN, TRACK = 0x8ed8, 0x91a  # a pattern of the current bank and a track's 8-byte trig mask in it (octatrack-price.mjs)
 ROOM = 6  # the medium pattern a release must be admitted on has trigs on six tracks (docs/TEST_PROCEDURE.md, step 9)
 TUNE_REQUEST = 'f6'
@@ -43,7 +45,7 @@ def pattern_problem(bank, pattern, tracks, pick):
 
 
 def unit_problems(pick=None):
-    """The session's state, Part and pattern -> problems. Only reads (state, mem)."""
+    """The session's state, arranger mode, Part and pattern -> problems. Only reads (state, mem)."""
     try:
         state = qualify.send('state')
     except OSError as e:
@@ -55,6 +57,9 @@ def unit_problems(pick=None):
                 'twin (`npm run device -- boot DIR`, a build_core.py --dev build), then run again']
     problems = []
     if 'stopped' not in state: problems.append('the transport plays: stop it (`npm run device -- do STOP`)')
+    if any(qualify.mem(ARR_MODE, 4)):
+        problems.append('the unit is in arranger mode, and the unit steps need pattern mode: leave it with FUNC + PATTERN '
+                        '(`npm run device -- do FUNC+PATTERN`)')
     bank, pattern = qualify.mem(CURRENT, 2)
     if not qualify.part_saved_equal():
         problems.append('Part %d of bank %s differs from its saved copy, and device:test refuses such a Part: go to a bank and Part '

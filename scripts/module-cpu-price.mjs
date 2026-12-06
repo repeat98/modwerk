@@ -6,8 +6,10 @@
 // in place of the price. It is recomputed from the paired readings in its source (CPU_METER_RECORD), never taken on trust.
 // npm run modules:check (CI, pr:ready, the doctor's "module rules") refuses what cpuPriceProblems() names; module:doctor shows a line.
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 
 export const CPU_PRICE_PENDING_PATH = 'sdk/module-cpu-prices-pending.json'
 // Only a module first listed before this day can wait on the list; one listed from it names its price before it is listed.
@@ -75,7 +77,7 @@ const readJson = path => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8'
 /** Each port's generated glue unit (machine_ports.py's glue()), by module id: the descriptor a ported machine's package links. */
 export function portGlue(root) {
   const script = 'import json, sys\nsys.path.insert(0, sys.argv[1])\nimport machine_ports as m\nprint(json.dumps({n: m.glue(n, e) for n, e in m.ports().items() if e.get("machine")}))'
-  const run = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
+  const run = spawnSync(pythonCommand(), ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
   if (run.status !== 0) throw new Error('CPU price: machine_ports.py\'s glue could not be read: ' + (run.stderr || run.error?.message || '').trim().split('\n').pop())
   return JSON.parse(run.stdout)
 }
@@ -168,7 +170,7 @@ export function cpuPriceStatus({ root, document, pending, glue = null }) {
     // Tape Echo 0.1.9 carried the price read on 0.1.6: a release from RELEASE_COST_FROM measures its own.
     const date = releaseDate({ root, document }), logged = existsSync(resolve(root, 'src/community/module-changelogs', id + '.json'))
     if (record.version !== document.version && logged && (!date || date >= RELEASE_COST_FROM))
-      return { state: 'fail', detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
+      return { state: 'fail', stale: true, detail: 'its price was measured on ' + record.version + ', not ' + document.version + ': a release measures its own cost', fix: howTo }
     if (measuredPrice(record.result) !== declared.value) return { state: 'fail', detail: 'it names ' + declared.value + ' % of a frame, but the reading in ' + declared.source + ' gives ' + measuredPrice(record.result), fix: 'write the price with npm run device:price -- --write, never by hand' }
   }
   const disagree = descriptors.find(item => item.price !== declared.value)
@@ -348,6 +350,8 @@ export function atRestStatus({ root, document, glue = null }) {
   if (!figure) return { state: 'info', detail: 'no cost at rest measured yet (test procedure step 9, npm run device:price)' }
   if (figure.value <= AT_REST_LIMIT + AT_REST_TOLERANCE) return { state: 'ok', detail: figure.value + ' points of the frame interrupt installed and used nowhere (' + figure.from + '), within ' + AT_REST_LIMIT }
   const date = releaseDate({ root, document }), refused = !date || date >= AT_REST_FROM
+  if (refused && releaseCostWaived({ root, document, ownerOnly: true })) return { state: 'ok', detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
+    ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
   return {
     state: refused ? 'fail' : 'warn',
     detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
@@ -395,12 +399,15 @@ export function curveProblem(record) {
   return null
 }
 /** The owner's approval of this exact version lists "release-cost" in `waived`: a module too heavy for the medium pattern
- *  (Grain, POLY8) can still ship an update. It excuses only curveProblem, never a curve read on another version. Only for a
+ *  (Grain, POLY8) can still ship an update. It excuses only curveProblem and the frame-interrupt figure at rest (an emulator
+ *  reading's scatter, Scat Johnson 0.1.0; the owner's own signature only, `ownerOnly`: every player pays it), never a curve read on
+ *  another version, the CPU meter at rest or unmarked rests. Only for a
  *  module without its own qualification record: that is when modules:check validates the approval in full, source hash included. */
-export function releaseCostWaived({ root, document }) {
-  if (document.tests?.qualification || document.tests?.releaseWaiver) return false
+export function releaseCostWaived({ root, document, ownerOnly = false }) {
+  if (document.tests?.qualification || document.tests?.releaseWaiver || document.tests?.retainedEvidence) return false
   const approval = readJson(resolve(root, 'sdk/approvals', document.id + '-build-approval.json'))
-  return approval?.kind === 'owner-approved-update' && approval.approvedBy === 'repeat98' && approval.id === document.id &&
+  if (ownerOnly && approval?.approvedBy !== 'repeat98') return false
+  return approval?.kind === 'owner-approved-update' && mayApprove(approval.approvedBy, document, readTrustedAuthors(root)) && approval.id === document.id &&
     approval.version === document.version && Array.isArray(approval.waived) && approval.waived.includes('release-cost')
 }
 export const frameCostHowTo = id => 'measure it on a unit with npm run device:price -- --write --curve T1,T3,T6,T7 --base ID --scene TEXT ' + id +
@@ -424,19 +431,20 @@ export function frameCostStatus({ root, document, glue = null }) {
     const problem = curveProblem(record)
     if (!problem) return { state: 'ok', detail: detail + '; admitted alone on the empty and the medium pattern, nothing dropped' }
     const strict = logged && (!date || date >= RELEASE_COST_FROM)
-    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived by the owner for this version: sdk/approvals/' + id + '-build-approval.json)' }
+    if (strict && releaseCostWaived({ root, document })) return { state: 'ok', detail: detail + '; ' + problem + ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
     return strict ? { state: 'fail', detail: problem, fix: frameCostHowTo(id) }
       : { state: 'ok', detail: detail + '; ' + problem + ' (reported, not refused, for a release dated before ' + RELEASE_COST_FROM + ')' }
   }
-  return { state: refused ? 'fail' : 'warn', detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
+  return { state: refused ? 'fail' : 'warn', stale: valid, detail: (valid ? 'its curve is for ' + record.version + ', not ' + document.version : 'no instance curve measured') +
     (refused ? '' : '; reported, not refused, for a release dated before ' + FRAME_COST_FROM), fix: frameCostHowTo(id) }
 }
 
-/** frame-costs.json's text: `about`, then `costs` one module a line, sorted, as a diff reads best. */
+/** frame-costs.json's text, every field kept in its order (a rewrite that dropped `prices` and `paused` lost the base's
+ *  measured figures): each on one line, but the module tables one module a line, `costs` sorted, as a diff reads best. */
 export function frameCostsJson(document) {
-  const lines = Object.keys(document.costs).sort().map(key => '    ' + JSON.stringify(key) + ': ' + JSON.stringify(document.costs[key]))
-  const stock = document.stock ? '  "stock": ' + JSON.stringify(document.stock) + ',\n' : ''
-  return '{\n  "about": ' + JSON.stringify(document.about) + ',\n' + stock + '  "costs": {\n' + lines.join(',\n') + '\n  }\n}\n'
+  const table = (rows, keys) => keys.length ? '{\n' + keys.map(key => '    ' + JSON.stringify(key) + ': ' + JSON.stringify(rows[key])).join(',\n') + '\n  }' : '{}'
+  return '{\n' + Object.entries(document).map(([field, value]) => '  ' + JSON.stringify(field) + ': ' + (field === 'costs' ? table(value, Object.keys(value).sort())
+    : ['prices', 'paused'].includes(field) ? table(value, Object.keys(value)) : JSON.stringify(value))).join(',\n') + '\n}\n'
 }
 /** The table admission charges (the site sends it with every module set): the base's own list, and every module's measured curve
  *  for its current version on top (its FRAME_COST_RECORD). Generated by npm run modules:generate, so module releases never
@@ -451,6 +459,16 @@ export function generateFrameCosts(root) {
     if (!version || record?.module !== id || record.version !== version || typeof record.first !== 'number' || typeof record.each !== 'number') continue
     costs[id] = { first: record.first, each: record.each, ...(typeof record.rest === 'number' ? { rest: record.rest } : {}), points: record.adds,
       measured: id + ' ' + version + ' on ' + (record.tracks ?? []).join(' ') + ': ' + record.scene + '; base ' + record.base + '; ' + record.seconds + ' s a reading; ' + String(record.measuredAt).slice(0, 10) + ' (' + FRAME_COST_RECORD + ')' }
+  }
+  // A machine's measured whole-track price (the base's `prices`) travels with its entry: the Part budget charges it.
+  for (const [id, { price }] of Object.entries(base.prices ?? {})) {
+    if (!costs[id] || typeof price !== 'number' || !(price > 0 && price <= 100)) throw new Error(FRAME_COSTS_BASE_PATH + ': the price of ' + id + ' needs its cost entry and a price above 0 and up to 100')
+    costs[id] = { ...costs[id], price }
+  }
+  // What a machine's track still costs playing silent (hushed or past the Part budget): the base nets that, not its whole cost.
+  for (const [id, { paused }] of Object.entries(base.paused ?? {})) {
+    if (!costs[id] || typeof paused !== 'number' || !(paused > 0 && paused <= costs[id].first)) throw new Error(FRAME_COSTS_BASE_PATH + ': the paused cost of ' + id + ' needs its cost entry and a figure above 0 and up to its first')
+    costs[id] = { ...costs[id], paused }
   }
   return frameCostsJson({ about: 'GENERATED by npm run modules:generate from ' + FRAME_COSTS_BASE_PATH + ' and each module\'s ' + FRAME_COST_RECORD + ': never edit by hand. ' + base.about, ...(base.stock ? { stock: base.stock } : {}), costs })
 }

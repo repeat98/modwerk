@@ -1,6 +1,6 @@
 # SEQ
 
-Version 0.1.0-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.2-experimental · by @ilia-murzinov · MKII and emulator results recorded.
 
 ## Overview
 
@@ -13,6 +13,9 @@ locks. What it writes plays, saves and copies like anything programmed by hand.
 
 SEQ takes its name from the SEQ submenu on Digitakt II and Digitone II. Its
 rhythm names, ranges and the **PULS** default match the EUCLID filter.
+
+For the full guide (mental model, phrase types, examples and diagrams), see
+the [octabam SEQ manual](https://ilia-murzinov.github.io/octabam/reference/modules/seq.html).
 
 ## Controls
 
@@ -28,7 +31,10 @@ Rhythm page (**`1>`** at top right when Harmony is available):
 | F | | empty |
 
 Harmony page (**`<2`**), reached with **`[RIGHT]`** when D is **PTCH** on an
-audio track or **NOTE** on a MIDI track:
+audio track or **NOTE** on a MIDI track. PTCH locks follow each machine's own
+semitones: Flex and Static units, FM Synth, UNGEMACH. Analog BD and THRU have
+no Harmony page; their slot-0 locks move around the Part's value like any
+other parameter.
 
 | cell | label | does |
 |---|---|---|
@@ -68,6 +74,22 @@ Bare **`[PAGE]`** keeps its stock function while SEQ is open.
 Settings are kept per track and per project in `seq.work`, beside the bank
 files, and saved with the project.
 
+## Mental model
+
+Each track has one **TRIG** rhythm and a separate **PLCK** rhythm for each
+destination. **TRIG** fills sample trigs (audio) or note trigs (MIDI). **PLCK**
+fills one parameter's locks on its own steps. The grid previews SEQ's settings;
+press **`[YES]`** to write the preview to the pattern.
+
+| **LANE** | What you edit | What **`[YES]`** does |
+|---|---|---|
+| **TRIG** | Sample-trig or note-trig rhythm | Rewrites track trigs and writes locks for the current destination on those steps. |
+| **PLCK** | That destination's lock rhythm | Leaves track trigs alone. Clears that destination on every miss, then writes on PLCK hits. |
+
+On audio tracks, a PLCK hit without a sample trig creates a **trigless trig**.
+**`[CUE]`** released alone keeps **PULS** as the hit count and randomizes which
+steps are on for the focused lane.
+
 ## Quick tutorial
 
 1. Hold a [TRACK] key and press [PAGE]: the SEQ window opens on that track.
@@ -103,8 +125,10 @@ byte for byte under `upstream/`. `seq.s` here differs in five ways:
    (`ef_audio_dest_valid`), CLEAR ALL DEST stops at 29, and the trigless scan
    no longer reads PLOCKS P2's table. The `seq.work` layout is unchanged;
    `test_seq_port.py` compares it with the upstream source.
-3. **Stock's FX2 descriptor table** (`0x400d5fdc`, ids 0-31): the base's
-   effect ids fit it.
+3. **FX1/FX2 destinations through the base's tables.** Knob D reads the
+   FX editor lea operands the base patches to `modwerk_fx*_ids`, so a
+   Modwerk effect on FX1 or FX2 offers its page-1 parameters. Ids stay
+   0-31.
 4. **Stock sites by SHA-256**: the PAGE prologue (`0x4004ffc4`), MKII TRACK
    TRIG EDIT (`0x4007c0d0`) and the MKI FUNC+BANK key-table entry
    (`0x400bf4a4`). The MKI entry falls back to its stock handler, which
@@ -132,4 +156,18 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ## Screens and audio
 
-![SEQ rhythm page on track 1, stopped, with PULS and ROT knobs and the step grid.](media/seq-rhythm-open.png)
+![SEQ rhythm page on track 1 (MKII hardware capture).](media/seq-rhythm-open.png)
+
+![SEQ Harmony after RIGHT from SRC/PTCH on a STATIC track (MKII).](media/seq-harmony-ptch.png)
+
+![SEQ on a THRU track with DEST IN A B (MKII).](media/seq-thru-inab.png)
+
+![SEQ on THRU after RIGHT: Harmony stays closed (MKII).](media/seq-thru-harmony-closed.png)
+
+![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
+
+![SEQ rhythm page with DEST EVRB / MIX after scrolling D past AMP BAL (MKII, E-Verb on FX2).](media/seq-dest-everb-mix.png)
+
+![SEQ rhythm page with DEST DEL TIME on stock Delay FX2 (MKII).](media/seq-dest-delay-time.png)
+
+![SEQ rhythm page with DEST RESO / PTCH after Resonator on FX1 (MKII).](media/seq-dest-reso-fx1.png)
