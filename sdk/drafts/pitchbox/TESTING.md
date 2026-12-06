@@ -1,0 +1,247 @@
+# Pitchbox testing
+
+Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+
+## In dsp_host (no firmware, no unit)
+
+5 December 2026, macOS, Octabam's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
+
+- `python3 -B verify.py`: every gate passes (43). The engine matches `reference.py` bit for bit in all four modes at the defaults and the dearest setting, every knob swept in each mode, PTCH and INTV through every semitone with VOC2 full, MODE changed through all four while playing (with and without a trig split every block), FDBK full with GLID sweeping, ARP at 30, 120 and 300 BPM, with the trig bit held and with trig splits, DLY2 full then back to 0, a knob word with an LFO's fraction bits, a MODE word with companion bits, garbage state before init, two seeds, and an FX1-sized slot (dry). Not two instances: dsp_host hands every instance the same buffer. Exact silence in every mode at the defaults, the dearest setting and every knob at 0, and a burst's tail ends in exact silence with FDBK and DLY2 full (10 s rendered).
+- `python3 -B test_reference.py`: 21/21 (the polynomial within 0.1 cent of 2^x for every semitone; the ring holds the longest delay; the crossfade complementary and never negative; silence; tails; MIX 0 within 1 LSB of dry; the pitch on its target (SMTH +12, -12, +7; TIGHT +12) within 2.5 dB of all the energy; VOC2 adds the second interval; DLY2 delays voice 2; ARP steps a sixteenth at 120 BPM and a trig restarts it; DTUN drifts; the splice searches within range; one full call a block under a split; a MODE change fades, swaps and clears the offsets; full feedback with both voices dies away; DLY2 slides a sample a sample; a tempo change starts the sixteenth again; no feedback while a change is pending; the splice searches outward from 0; an FX1 slot passes dry).
+
+A fresh-session code review (5 December) found these, each fixed and covered by a test above:
+- With FDBK and VOC2 both high the loop gain reached about 1.7, so the feedback never died away. The feedback is now FDBK x 0.75 x (1 - VOC2 / 2): at most about 0.84 round the loop.
+- Turning DLY2 jumped voice 2's read position by hundreds of samples a call (clicks). Voice 2's delay now slides a sample a sample.
+- A MODE change with FDBK up wrote the window's jump into the ring, replayed after the fade. The feedback is off while a change is pending.
+- After a tempo jump ARP raced through several steps. A tempo change starts the sixteenth again.
+- The splice searched from -K upward and often ran out of silent time before the middle. It searches outward from 0.
+- ARP restarted at the start of a call holding a trig; it now starts at the trig's sample.
+- Not changed, documented: MIX and the MODE fade hold during a trig split's short calls; ARP keeps its own sixteenths from the tempo word (no track speed or swing; the base's planned step clock for DSP effects would give it those).
+
+Before that review, two bugs found while building: the crossfade's gain was limited only at full scale, so a silent head played inverted at full level (heard in the first prototype); and the first call seeded the pitch step into the wrong word.
+
+## Sound quality
+
+`npm run fx:audit` on renders from `dsp_host` of this engine (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: FDBK, VOC2, DLY2, DTUN, GLID, TONE and WIDE at 127), 5 December 2026:
+
+- Idle is digital silence and DC passes in every mode, alone and under a tone (-54 to -57 dBFS from -60 dBFS in, limit -45). Before the feedback fix the loop raised DC to -43.5 dBFS and the tail never settled.
+- The audit's harmonic and aliasing figures do not apply: it measures against the input's frequency, and a pitch shifter moves the energy away from it. At -1 dBFS with full feedback and both voices, the spiral reaches full scale and is limited there (1,000-4,400 samples a tone), by design at those settings.
+
+## Performance
+
+`python3 -B perf.py`, then `npm run perf:audit -- check evidence/performance.json --stamp`, 5 December 2026: the sample loop is 410 words; measured unsplit 402.9 to 403.6, worst 409.7 (the moving pattern with a split of 10 frames); stress clean (eight instances, per-core peaks 1,622.9 and 1,614.3, 0 clobbers, 0 stray writes). 1.30x SPRING REV (314.19), 1.24x DJ EQ (330.94), justified in the record. The base admits up to about 414 executed instructions a slot (7/4 against 726 chip cycles); a 420 declaration was refused on the unit (loader refusal 6), which is why light calls exist.
+
+## On the unit
+
+### Test procedure: pitchbox 0.1.0-experimental, 2026-12-05
+
+Build: revision `1a40a863ec8b`, package `pitchbox.mwrm` SHA-256 `00d3425ac6c4b475961f3f97ee57835bc2a6f3d91ca7dc14b4309e2670098a94`. `npm run test:procedure -- pitchbox --package <run>/../pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 554 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft pitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../pitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A02, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../pitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../pitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 00d3425a, Pitchbox on T1, T2 and T5 FX2 at once (both cores) while the pattern played: the defaults; MODE stepped TIGHT, GRIT, ARP; TONE, WIDE, GLID, DTUN and DLY2 at 127; VOC2, FDBK and MIX at 127 with PTCH swept down and up; MODE back to SMTH with the feedback up. Health after each: 0 stalls, 0 errors, no crash, CPU 636-683. After STOP: stall none recorded, latest entry 42.6 us late (0 in the guard's window). The main and setup pages match the README; every label fits (SMTH, TIGHT, GRIT, ARP, DLY2). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | media/ot-controls.png, media/ot-location.png, hand-arp.png, hand-setup127.png, hand-main.png |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (5 December 2026): on the flashed base ddb56b72, `device try 00d3425a --seconds 60 --accept` (no crash, stall, freeze or skipped track; kept set 22 to 23, only Pitchbox added); Pitchbox picked on FX2 with MODE and knobs set, played, the Part saved, a power cycle: "everything survived" | `device try --accept` |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX2 on both cores | the ring needs the slot's buffer | step 7; step 11 (T1, T2, T5 at once) | passed: five placed at once, CPU 677, core 1 peak 847, core 0 peak 770 per mille; no crash, stall or dropped frame |
+| The frame-cost curve, playing | the per-call work runs once per 16 frames | step 9: `device:price --curve T1,T3,T6,T7` | passed: rest 0, first 0.2, each 0; empty and medium patterns admitted (longest frame 90.6 %) |
+| MODE through all four while playing, FDBK up | the window jumps under the heads | step 11; verify.py with and without splits | passed: no stall or crash; clicks are the author's to hear |
+| Every knob at 127 | the most feedback, delay and modulation at once | step 11 | passed: no stall or crash |
+| Full feedback with both voices | the loop gain | test_reference.py: the tail dies away; verify.py: exact silence after 10 s | passed in the model and dsp_host |
+| Persistence | knob bytes saved in the Part | step 12 | passed (the author, after a Part save and a power cycle) |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 00d3425ac6c4, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage passed (Keep, Part save, power cycle).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+## Stock flows
+
+Not tested.
+
+## Trials on the author's unit
+
+5 December 2026, the author's MKII on development twin 117eb07f of base ddb56b72 (OS 1.40C), 2-minute RAM trials on T1 FX2 of the test bank's A01, each rolled back and the Part reloaded after:
+
+- The first prototype (47f058d6, two trials): "Sounds really good". That build had the crossfade bug fixed since (a silent head played inverted).
+- The upgraded build (a1a2947f, two trials: the waveform-matched splice, DLY2, the drifting detune, ARP, light calls): "sounds really cool!"
+
+## The cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: bit-exact savings (head B from head A's phase, per-call constants, immediates, a leaner crossfade) and one trade: a 24-bit phase, the pitch within 0.21 cents of target (inaudible). DSP code 1306 to 1224 words; perf.py worst 409.7 to 346.3 executed instructions a sample. verify.py bit for bit against reference.py, test_reference.py and perf.py's stress run (clobbers 0, stray 0) pass; evidence/performance.json re-measured and stamped. Instruction forms new to this engine (parallel moves and the like) pass dsp_host's decode gate; not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+
+### The cost pass's build on the unit (package e0626e93)
+
+**Replaced.** This package is superseded by the ARP removal and the spread-out ring clear below, so its steps 11 and 12 and its edge-case table will not be filled in here. Steps 1-10 passed as recorded. The author kept it on the flashed base on 6 December 2026 in place of 00d3425a (the cost-pass Keeps: `device try --seconds 60 --accept`, no crash, stall, freeze or skipped track logged; listening waived by the author).
+
+### Test procedure: pitchbox 0.1.0-experimental, 2026-12-06
+
+Build: revision `be19db67fe07`, package `pitchbox.mwrm` SHA-256 `e0626e93e49bc18eb95064a828589cffef1eb61a3d5e3c59199227d99941c71f`. `npm run test:procedure -- pitchbox --package <run>/../pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 552 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft pitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../pitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../pitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../pitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| | | | |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Replaced: see the sections below.
+
+
+### ARP removed (6 December 2026)
+
+The maintenance review found that ARP kept its own clock: it stepped sixteenths from the tempo, ignored track speed and swing, and kept stepping while the transport was stopped. The author chose to take ARP out of this first release and bring it back once the base gives DSP effects a step clock.
+
+What changed: MODE has three settings (SMTH, TIGHT, GRIT). In the engine only ARP's code was deleted: the tempo word's division (and the divide routine only it used), the trig word's read, the figure's step count and the figure's choice of voice 1's semitone. Nothing was added: no new register, role or instruction form. A MODE word of 3 (the drafts' ARP) still clamps to 3 and selects SMTH's window, so the DSP plays SMTH for it. A Part or lock saved with MODE on ARP is past the knob's new count of 3, which docs/module-guides/effects.md warns the panel can trip over: set MODE elsewhere before installing this build over a draft with ARP.
+
+Host evidence (not hardware evidence):
+- The other modes are bit for bit the same as before. SMTH, TIGHT and GRIT rendered in 27 scenarios each way (defaults, dearest, every knob swept, swept with trig splits, the tempo and trig words set four ways, MODE changes among the three, with and without splits), both reference.py and engine.asm in dsp_host: every render's hash identical before and after the removal.
+- verify.py: 38 gates pass, bit for bit against reference.py. Removed with ARP: its three tempo gates (30, 120 and 300 BPM), the held trig bit, ARP with a trig split, and ARP's runs of the per-mode gates (defaults, dearest, every knob swept, silence and tail). Added: a MODE word of 3 with a trig and a tempo word matches the model and plays exactly SMTH. The MODE-change sequence still steps through a word of 3.
+- test_reference.py 21/21: the ARP figure test was replaced by "a saved mode 3 plays SMTH".
+- perf.py and perf:audit: worst 343.3 executed instructions a sample (moving, split 11), 1.09x SPRING REV (was 346.3); static 329; stress run: clobbers 0, stray 0, 4 per core. DSP code 1224 to 1124 words.
+
+Package: `pitchbox.mwrm` SHA-256 `8890d91cee95ce4c345590330b0734835628caa1976feeae6160f35cfb0ca7d5`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 344 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1124 DSP words, 3 relocations). Rebuilt after committing these records: the same hash.
+
+The screens show no ARP (the setup page shows MODE's current value, SMTH), so they need no recapture.
+
+#### On the unit: the test procedure FAILED at step 7 (package 8890d91c, 6 December 2026)
+
+On the development twin 117eb07f of base ddb56b72 (MKII, OS 1.40C), `npm run test:procedure -- pitchbox --package 8890d91c…`: steps 1-4 and 6 passed; step 7 (device:test) failed; steps 8, 9, 11 and 12 not run; step 10 put Part 1 back (working = saved).
+
+- What ran: six Pitchbox instances placed at once (T1-T3 and T5-T7, the same six as e0626e93's passing run; CPU 730, core 1 mean/peak 625/645, core 0 776/791 per mille), the knob sweep, then the rapid Part switches (Part 2, 3, 4, 1, … about every 50 ms).
+- What happened: the DSP frames stopped during the Part switches (stall record 2, tick 2499297; one 728 us frame gap two frames before the last; job1 -2; neither core waiting on the host). The queued bank change then did not land, Part 1 was not back as saved after the reload and the tracks' FX were not as before. The device:test verdict: "frames stopped (after the Part switches)". The frames had not resumed when the run ended (two health reads, frames unchanged).
+- Not to be kept: this package is not on the Keep list.
+
+Diagnosis without the unit (no cause established):
+- The engine diff against e0626e93 deletes ARP's code only (the tempo division and its divide routine, the trig-word read, the figure step and choice); no remaining code reads the state words ARP used ($33, $3a-$3c), no label falls through differently, the register roles are unchanged and nothing was added. Init, the full-call path, the sample loop and pbmd are the same instructions as in e0626e93 and 00d3425a, both of which passed this step 7, Part switches included.
+- Load is the same: e0626e93 placed the same six instances at nearly the same load (CPU 723, core 0 peak 777); perf.py per mode is within 1 instruction a sample (SMTH, TIGHT, GRIT 340.6-340.9 with a split).
+- Hypotheses, ranked: (1) init clears the whole 15,426-word ring in one call with a register-count `do` (unchanged since 00d3425a; Glitchbox clears no ring and Grainbox 871 words), so a Part switch that re-picks several instances on one core in the same frame may overrun the frame (the 728 us gap) and, by timing, sometimes stop the chain: intermittent, which would explain earlier passes. (2) The test's state differed: the knob sweep ends each select at its last value, so this run switched Parts with MODE on GRIT (512-word window, the search every call) where e0626e93's ended on ARP (SMTH's window). (3) A base-side fault in the Part-switch re-pick path, independent of the module.
+- Next unit runs must tell these apart: test:procedure again on 8890d91c (a pass points to an intermittent fault, not the removal), and on e0626e93 with MODE left on GRIT before the Part switches. If the init clear is the cause, the fix is to clear the ring over several calls (or not at all, letting the heads read silence until the ring has been written), which changes the first calls' output and needs the model and gates to follow.
+
+### The ring cleared a chunk a call (6 December 2026)
+
+After 8890d91c's step-7 stall the maintainer chose the fix for the leading hypothesis: init no longer clears the 15,426-word ring in one call. Init now only clears the state and notes three words ($03 the ring words left, $04 the next chunk's first word, $05 the last chunk's); each of the first calls clears 256 words of the ring with `do #256` (a fixed count, the form init's state clear and other shipped modules use) and passes the frames dry; the 61st call clears the last 256 words (overlapping the chunk before, so no write passes the ring's end), and the effect starts on the next call from the state init left. A Part switch that starts several instances in one frame now costs each about 280 instructions a call instead of about 15,500. The register-count `do x0` init used is gone. The cost: the first 61 calls (about 22 ms at one call a 16-frame block, half that with trig splits) pass the track dry before the shift is heard.
+
+Host evidence (not hardware evidence):
+- verify.py: 40 gates pass, bit for bit against reference.py, which models the clear. New: two instances started in the same frame on their own FX2 buffers (Y:$4000 and Y:$8000), both filled with garbage, each matching its own model. The two-seed gate (state and Y filled with two different seeds) shows nothing is read before it is written. Not covered: a re-init in the middle of play (dsp_host calls init once); that is what the unit's step 7 does.
+- test_reference.py 23/23. New: the first 61 calls pass the track dry and leave every ring word cleared, none past the ring's end; a trig split clears a chunk a call; after the clear the effect plays exactly as a fresh start with a cleared ring (so SMTH, TIGHT and GRIT sound as before once it has started). Dropped: "a tempo change starts the sixteenth again", which ran MODE 3 and checked ARP's step word that nothing writes any more.
+- perf.py and perf:audit: worst 341.3 executed instructions a sample (dearest TIGHT, split 5), 1.09x SPRING REV; static 329; a clear call is at most about 280 instructions; stress run clobbers 0, stray 0. DSP code 1155 words (1124 before: the clear's 31 words).
+
+Package: `pitchbox.mwrm` SHA-256 `5c193596aab96dc17beedd66bc3faeb40cd7db1c18e677186bcf096401f70d21`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 342 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1155 DSP words, 3 relocations).
+
+On the unit: test:procedure steps 1-11 passed on 5c193596 (below); the author's Keep is still to come. A saved Part or lock with MODE on ARP should still be moved off it before installing (README).
+
+#### Test procedure: pitchbox 0.1.0-experimental, 2026-12-06
+
+Build: revision `c513d3884b55`, package `pitchbox.mwrm` SHA-256 `5c193596aab96dc17beedd66bc3faeb40cd7db1c18e677186bcf096401f70d21`. `npm run test:procedure -- pitchbox --package /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run`, 550 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft pitchbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/device-test.md /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A03, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/rm2-pitchbox/pitchbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-pitchbox/run/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 5c193596 (6 December 2026, one 120 s trial on the development twin), Pitchbox on T1, T2, T3, T5, T6 and T7 FX2 at once (both cores), T1's MODE on GRIT, the pattern playing: four rounds of rapid Part switches (Parts 2, 3, 4 and back to 1, 60 to 300 ms apart, about 50 switches; each return to Part 1 starts all six again); then on T1 TONE, WIDE, GLID, DTUN and DLY2 at 127 and MODE GRIT, TIGHT, SMTH; PTCH -12 and +12, FINE, VOC2, FDBK and MIX at 127, INTV -12, then FDBK back to 0. Health after each: 0 stalls, 0 errors, no crash, CPU 649-733; no new stall record (the only one is 8890d91c's). MAIN recorded over USB (UR44 inputs 1-2) for 30 s while the controls moved: no gap under -60 dBFS in 50 ms windows; CUE not judged (nothing in this Part is sent to it). The setup page shows SMTH, TIGHT, GRIT. The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back, inventory empty | `device try --seconds 120`, `pick:`, `part1`-`part4`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
+| 12 | Submitter's own stage | unit | in part, as run for jrs1717 with their OK (6 December 2026): on the flashed base ddb56b72, `device try 5c193596 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Pitchbox replaced in place. Part save, reload and power cycle not yet; listening waived by the author for the cost pass | `device try --accept` |  |
+
+##### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Six instances, rapid Part switches | each return to a Part starts every instance again in the same frame: 8890d91c's stall | step 7; step 11 (about 50 more switches, T1 on GRIT) | passed: no stall, error or dropped frame |
+| Many first calls at once | the spread-out ring clear | step 7, step 11 | passed |
+| Every knob at its end, all three modes | the most feedback and modulation on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
+| The frame-cost curve | the clear's calls and the per-call work | step 9 `device:price --curve T1,T3,T6,T7` | passed: empty admitted (longest frame 37.3 %), medium admitted (86.8 %), 0 dropped, 0 stalls |
+| Persistence | knob bytes saved in a Part | step 12 | not yet run: kept, the Part save, reload and power cycle to come |
+
+##### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+##### For the pull request
+
+Tested on a unit: package 5c193596aab9, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage in part (kept on the flashed base; Part save, reload and power cycle to come; listening waived).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
