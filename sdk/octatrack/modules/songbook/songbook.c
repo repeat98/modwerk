@@ -213,6 +213,7 @@ struct as_state {
     uint8_t go_tries;        /* frames stock refused a setlist's first song */
     uint32_t page_keys[2];   /* keys whose press the SETLSTS page took: their releases are its too */
     uint8_t reloading;       /* RELOAD read the (same) project's files already: a later ev_banks_load keeps that */
+    uint8_t peek_go;         /* stopped, a song chosen there (+1): the setlist starts again from it once CUE is up */
     uint8_t peek;            /* CUE + YES on the main screen: the playing setlist shown while CUE is held */
     uint8_t peek_cur;        /* there, the cursor (UP/DOWN) */
     uint8_t peek_next;       /* and the song marked to come next ('>'; a further YES moves it to the cursor); 0xff none */
@@ -1363,7 +1364,7 @@ __asm__(
 static void sl_drop(struct as_state *s)
 {
     s->sl_active = 0; s->sl_req = -1; s->sl_go = 0; s->sl_end = 0; s->sl_restart = -1;
-    s->peek = 0; s->page = 0; s->reread = 0;
+    s->peek = 0; s->peek_go = 0; s->page = 0; s->reread = 0;
     wr32(CHAIN, 0xffffffffu);                             /* its chain too: only setlists set one (SETLSTS replaces CHAIN) */
 }
 
@@ -1848,10 +1849,9 @@ static void peek_choose(struct as_state *s)
     if (next_song(s, k) < s->sl_n) k = next_song(s, k);   /* an empty song chosen: the first after it with rows */
     if (stopped()) {
         if (!s->sl_active || s->sl_end || k >= s->sl_n) return;
-        uint8_t open = s->lists.open;
-        s->lists.open = s->sl_list;                       /* the restart reads the open setlist: the one playing */
-        s->sl_end = 1; s->sl_restart = (int8_t)k;
-        if (our_post(s) < 0) { s->sl_end = 0; s->sl_restart = -1; s->lists.open = open; message("CARD BUSY"); return; }
+        /* Posted once CUE is up: the card job's message box took CUE's release, and stock stayed in its CUE layer
+         * (YES routed away, the setlist's mark gone, the main screen as in a book: the developer's MKI, 6 December). */
+        s->peek_go = (uint8_t)(k + 1u);
         s->peek = 0;
         s->cue_yes = 1;                                   /* this YES's release is ours too */
         return;
@@ -2050,6 +2050,16 @@ void as_tick(void *api)
     /* A setlist: its first song chosen and the next chained, once loaded; then each time stock has taken the chain
      * (it moved to the other slot past the last row, and CHAIN went back to -1), the finished song's edits kept and
      * the song after next put into the freed slot and chained. Opening ARR > CHANGE, stopped, ends it. */
+    if (s->peek_go && !s->cue_down) {                     /* CUE + YES stopped: the restart, CUE now up */
+        unsigned k = s->peek_go - 1u;
+        s->peek_go = 0;
+        if (s->sl_active && !s->sl_end && k < s->sl_n && stopped()) {
+            uint8_t open = s->lists.open;
+            s->lists.open = s->sl_list;                   /* the restart reads the open setlist: the one playing */
+            s->sl_end = 1; s->sl_restart = (int8_t)k;
+            if (our_post(s) < 0) { s->sl_end = 0; s->sl_restart = -1; s->lists.open = open; message("CARD BUSY"); }
+        }
+    }
     /* Stock refuses the choice while the arranger's run state is set: after a LOAD it can stay set with nothing
      * playing, as can a STOP's hold. A setlist starts its first song from its first row, so after half a second of
      * refusals, stopped, the arranger is reset as stock resets it for a new project (the chain is set just below). */

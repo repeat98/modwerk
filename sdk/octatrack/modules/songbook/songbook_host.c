@@ -1125,9 +1125,10 @@ int main(void)
     /* stopped: CUE + YES picks the song to start from, the one it is on included (the developer, 6 December 2026) */
     as_key(CUE, 1); tap(YES); page_draw();
     check("stopped, the window marks no next song", text_at(12)[0] == ' ' && text_at(19)[0] == ' ' && text_at(26)[0] == ' ');
-    { int pp = posted; tap(UP); tap(YES);
-      check("YES on song 1 starts the setlist again from it: a card job, the window closed", posted == pp + 1 && (page_draw(), text_at(4)[0] == 0)); }
-    as_key(CUE, 0);
+    { int pp = posted; tap(UP); tap(YES); as_tick(0);
+      check("YES on song 1 closes the window, and no card job while CUE is held (its box took CUE's release)", posted == pp && (page_draw(), text_at(4)[0] == 0));
+      as_key(CUE, 0); as_tick(0);
+      check("CUE up: the setlist starts again from song 1, one card job", posted == pp + 1); }
     job(); as_tick(0);
     check("song 1 in slot 7, chosen, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1);
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
