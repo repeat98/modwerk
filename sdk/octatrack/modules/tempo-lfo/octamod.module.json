@@ -8,32 +8,32 @@
   "author": {
     "github": "jonathanwardle1992-beep",
     "credits": [
-      "jonathanwardle1992-beep: project/global tempo as LFO PMTR TEMPO destination, ColdFire unit, documentation and thumbnail."
+      "jonathanwardle1992-beep: design, ColdFire code, documentation and thumbnail."
     ]
   },
   "nativeManifest": "manifest.py",
   "presentation": {
     "label": "TEMPO",
     "family": "Sequencer",
-    "summary": "Maps project/global tempo to a new LFO PMTR destination, TEMPO, so LFOs can address BPM.",
-    "overview": "Tempo LFO exposes the stock project tempo (BPM \u00d7 24 at 0x8000181c, 30\u2013300 BPM) as LFO SETUP PMTR = TEMPO (index 39). Any audio-track LFO can then modulate global tempo with stock depth, waves, locks and scenes. The TEMPO key / LEVEL tempo edit remains the base editor; when an LFO writes TEMPO, the module publishes the mapped BPM into the same project word REPITCH and the frame builder already follow. Index 39 follows the coordinated map 30 PROB \u2026 38 TSTR / 39 TEMPO. This tip does not own track speed (TSPD exists) and does not claim SPOS or Play Modes remapper sites.",
+    "summary": "Adds TEMPO as an LFO destination, so an LFO can move the project's tempo.",
+    "overview": "Tempo LFO adds TEMPO to the PMTR list of LFO SETUP on audio tracks. An LFO set to TEMPO writes the project tempo as it moves, with the stock LFO's wave, speed, depth, locks and scenes, across 30 to 300 BPM. The TEMPO key still sets the tempo by hand.",
     "highlights": [
-      "LFO SETUP: PMTR = TEMPO (index 39)",
-      "Publishes into stock PROJECT_BPM24 (30\u2013300 BPM)",
-      "Base edit stays the TEMPO key / LEVEL tempo",
-      "Does not own TSPD or SPOS / Play Modes remappers"
+      "TEMPO as an LFO SETUP destination on audio tracks",
+      "The LFO's range spans 30 to 300 BPM",
+      "The TEMPO key still sets the tempo by hand",
+      "No effect slot, page or key gesture"
     ],
     "usage": [
-      "Set a clear project tempo so BPM changes are audible.",
-      "In LFO SETUP set PMTR to TEMPO and raise DEP to modulate global tempo."
+      "Set a tempo you know so the changes are easy to hear.",
+      "In LFO SETUP set PMTR to TEMPO, then raise DEP on the LFO page."
     ]
   },
   "access": {
-    "location": "TEMPO key for the base; LFO SETUP \u2192 PMTR = TEMPO for modulation",
+    "location": "LFO SETUP (FUNC+LFO) on an audio track: PMTR = TEMPO",
     "steps": [
-      "Select an audio track with a clear rhythm.",
-      "Hold the TEMPO key and set a known BPM (for example 120).",
-      "Hold FUNC and press LFO; set PMTR to TEMPO and adjust DEP / WAVE / TRIG."
+      "Play a pattern with a steady beat at a tempo you know, for example 120 BPM.",
+      "On an audio track press FUNC+LFO and turn knob A (PMTR) to TEMPO.",
+      "Press LFO and raise DEP a little: the tempo starts to move."
     ],
     "screenshots": [
       "media/ot-setup-pmtr-tempo.png",
@@ -46,7 +46,7 @@
       "name": "TEMPO",
       "default": 42,
       "count": 128,
-      "doc": "Project/global tempo published for LFO PMTR TEMPO. High byte 0\u2013127 maps onto 30\u2013300 BPM (stock PROJECT_BPM24). Base edited with the TEMPO key; LFO writes the live shadow word.",
+      "doc": "The project tempo as an LFO destination. The LFO's full range spans 30 to 300 BPM. The TEMPO key still sets the tempo by hand; while an LFO writes TEMPO, the LFO wins.",
       "labels": null
     }
   ],
@@ -57,14 +57,11 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "USB packages contribute ot_lfo_pmtr_dest (TEMPO index 39) and drop base-owned count/formatter/beq/lea alone-sink sites. Peer LFO drafts stay listed in conflicts until modules:compat proves coexistence. See docs/OCTATRACK_LFO_PMTR_EXTENSION.md.",
-      "First Modwerk catalog release (MOP-257): tests.qualification placed under Jon owner review (G); sdk/catalog.json pin authorized. Cite Keep mop253/254 package 643b46c3\u2026; measured 624 mop255; qual tip mop256.",
-      "Audio tracks only; MIDI tracks and MIDI LFOs unwired in 0.1.0.",
-      "Publishes global PROJECT_BPM24; last writing track wins. Does not own per-track scale/speed (use TSPD).",
-      "Does not claim ev_audio_step / Play Modes / SPOS remapper sites.",
-      "Flash/code package totals unmeasured on tip (authored .bss 24 B tip-wired). Emulator instruction counts \u2260 chip wall-clock.",
-      "Upstream first-release staging (MOP-273): Base PR #2261 (index 63; lea deferred). USB .mwrm 654530b1\u2026/852 B. resources.cpuPrice = 0 via Undo-only npm run device:price 2026-11-26 (evidence/cpu-price.json); honest at-rest +0 \u2014 do not invent a different price.",
-      "Peer LFO / sequencer modules (including seq-pos) stay conflict-listed until they are listed on upstream and modules:compat proves coexistence; conflicts array left empty while those ids are absent from sdk/octatrack/modules (modules:generate refuses unknown conflict ids)."
+      "On its own, TEMPO does not show on the PMTR dial yet: the dial ends one entry after stock's last, which reads \u2039A\u203a and does nothing. A fix is being agreed in pull request #2268.",
+      "An LFO left on TEMPO stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination first.",
+      "When LFOs on several tracks write TEMPO, the track that wrote last sets the tempo.",
+      "Audio-track LFOs only: MIDI-track LFOs do not offer TEMPO.",
+      "Does not change track speed, swing or step order."
     ]
   },
   "resources": {
@@ -190,9 +187,10 @@
         "tutorial": {
           "title": "Quick tutorial",
           "steps": [
-            "Include Tempo LFO in a build; set a known project tempo (for example 120 BPM) on an audio track with a clear rhythm.",
-            "Hold FUNC+LFO; set PMTR=TEMPO, raise DEP, pick WAVE/TRIG; press PLAY and watch project BPM move.",
-            "Set DEP to 0 or change PMTR away from TEMPO; re-edit with the TEMPO key."
+            "Set a tempo you know (for example 120 BPM) and play a pattern with a steady beat.",
+            "On an audio track press FUNC+LFO for LFO SETUP. Turn knob A (PMTR) to TEMPO and choose a slow wave.",
+            "Press LFO and raise DEP a little: the tempo starts to move. Raise SPD for faster swings.",
+            "To stop, set DEP to 0 or turn PMTR away from TEMPO, then set the tempo again with the TEMPO key."
           ]
         },
         "screenshots": [
@@ -213,7 +211,7 @@
     {
       "path": "media/ot-setup-pmtr-tempo.png",
       "captureType": "hardware",
-      "caption": "LFO SETUP PMTR = TEMPO on tip-matched Keep-safe Undo twin mid-trial (mop205 smoke lineage). Hardware USB LCD.",
+      "caption": "LFO SETUP with PMTR on TEMPO (shown as TEMP), on an MKII with an earlier build.",
       "alt": "Octatrack LFO SETUP page with PMTR set to TEMPO.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -230,7 +228,7 @@
     {
       "path": "media/ot-pmtr-tempo.png",
       "captureType": "hardware",
-      "caption": "LFO PMTR = TEMPO before audible WAV B on Keep-safe Undo twin (mop252).",
+      "caption": "PMTR on TEMPO, on an MKII with an earlier build.",
       "alt": "Octatrack LFO page with PMTR TEMPO selected.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -247,7 +245,7 @@
     {
       "path": "media/ot-lfo-page-tempo.png",
       "captureType": "hardware",
-      "caption": "LFO page with TEMPO destination at high DEP during mop252 audible dig.",
+      "caption": "The LFO page while an LFO writes TEMPO at high depth, on an MKII with an earlier build.",
       "alt": "Octatrack LFO page showing TEMPO destination settings.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

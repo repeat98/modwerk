@@ -3,11 +3,11 @@
     "version": "0.1.0-experimental",
     "date": "2026-11-25",
     "changes": [
-      "First release: LFO SETUP gains TEMPO, so a stock LFO can modulate the project's tempo (30–300 BPM).",
-      "The TEMPO key still edits tempo by hand; this module only adds the LFO destination.",
-      "ColdFire only — no DSP slot and no own page beyond LFO SETUP / PMTR.",
-      "Known issue: when more than one LFO targets TEMPO, the last writing track wins.",
-      "Known issue: SETUP TEMPO on-screen recognition is not Proven yet."
+      "First release: LFO SETUP gains TEMPO, so an LFO can move the project's tempo (30–300 BPM).",
+      "The TEMPO key still sets the tempo by hand.",
+      "Uses no effect slot and adds no page or key gesture.",
+      "Known issue: when LFOs on several tracks target TEMPO, the last one to write wins.",
+      "Known issue: the TEMPO destination may not show its name on every screen yet."
     ]
   }
 ]

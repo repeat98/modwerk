@@ -7,6 +7,23 @@ index 63). Undo-only `device:price` = 0 on that digest (2026-11-26).
 Keep/reboot/audible cites remain fork tip `643b46c3…` unless re-Accept on
 the shipped image.
 
+## 6 December 2026: TEMPO alone on the PMTR dial
+
+MKII, OS 1.40C, development twin `dce64a781f8581b4` (RAM-booted; base
+reader of `ot_lfo_pmtr_dest` from #2261), package `654530b1…` as a trial
+beside the kept Micro Timing (no other LFO destination module), A01, Part 1
+saved. Rolled back.
+
+| Check | Result |
+| --- | --- |
+| Count word `0x400d38a8` | 30 before, **31** in the trial, 30 after the rollback |
+| PMTR turned by hand to its end on LFO SETUP (screen recorded over USB) | … DEL TIME, DEL SEND, then **`‹A›`** and stops. **TEMPO never shows** |
+| Why | the base publishes 30 + contributors; TEMPO is index 39 |
+| LFO 1 left on `‹A›` when the trial rolled back | Part kept index 30 past stock's list; no new crash or stall record; turned back to SRC PTCH by hand, Part equal to its saved copy again |
+| Remote `enc A±n` on LFO SETUP | PMTR did not move (knob B and a hand turn of A did) |
+
+Asked the owner on #2268 which fix to take before the full procedure runs.
+
 ## Test procedure record (0.1.0-experimental)
 
 `npm run test:procedure -- tempo-lfo` for package
