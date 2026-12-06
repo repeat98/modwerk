@@ -201,6 +201,11 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | 2346cdbf (FIN and FOUT 0.063; up to 0.5 s for the take's length after the recorder stops) | Bounce, then rebounce, the pattern playing | No click, but the fade-in softened the kick on step 1. No TAKE INCOMPLETE in three bounces |
 | ae8f81c5 (SETTINGS > BOUNCE: FADE IN OFF, FADE OUT 0.063 by default, always used) | 16, 8 and 7 steps merged | PASS 16 (LONGEST), as designed: they meet only at 112 steps, past RLEN's 64 |
 | ae8f81c5 | SETTINGS > BOUNCE's three rows, then a bounce with the default fades | Worked as described, the author reported ("test was successful") |
+| ae8f81c5 | T3 bounced twice | Names -1 then -2, the same Flex slot both times. The rebounce clicked loudly at the loop point: the first take, recorded while playing with no fade-in, starts mid-sound and its click is recorded into the second. AMP ATK 1 on the clip removed it |
+| 77efad84 (FIN 0, the clip's AMP ATK 1, FOUT 0.063) | Rebounce while playing | No click |
+| 809d4cb6 (CLIP ATTACK ON/OFF, ON by default) | Bounce T1 in bank A, then in bank B, back to A | A's T1 still plays A's take. During and after B's bounce, bank A's T2 sound was heard again on T2 (B's T2 has no trigs; it was silent after the bank switch), not in the take; a double STOP ended it. Cause open |
+| 809d4cb6 | BOUNCE TO STATIC in SETTINGS > BOUNCE | BOUNCE opens on STATIC; the take plays from a Static slot |
+| 809d4cb6 | CHROMATIC, BOUNCE open, TRIG 2 tapped | Fail for the lamps: keys keep the keyboard layout, only key 1 (the bounced track) turns red, no green. T2 merges: the window highlights it |
 
 The TAKE INCOMPLETE cause is not proven: the recorder stopping a moment before stock writes the take's length fits what the readout shows, and the wait removed it in three bounces. Emulator, same day: a merged two-track take (B-T1-A01-1, 2 s) had no sample jumps away from its sounds' own attacks.
 

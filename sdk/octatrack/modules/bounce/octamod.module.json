@@ -305,7 +305,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE sets whether BOUNCE opens on FLEX or STATIC (screenshot from before the FADE IN and FADE OUT rows); the base keeps the choice through a power cycle.",
+      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE sets whether BOUNCE opens on FLEX or STATIC (screenshot from before the CLIP ATTACK and FADE OUT rows); the base keeps the choice through a power cycle.",
       "alt": "The BOUNCE TO settings page with FLEX checked and STATIC unchecked, YES SELECT and NO at the bottom.",
       "otUi": {
         "page": "SETTINGS",

@@ -87,10 +87,11 @@
 #define REC_FIN 6
 #define REC_FOUT 7
 #define REC_QREC 9
-/* FIN and FOUT raw values (octabam PARAM_PAGES: 0, 0.063, 0.125 ... steps). Every take uses the settings' BOUNCE FADE IN
- * and BOUNCE FADE OUT, whatever the track's REC SETUP says (put back after the take): by default no fade-in, so the first
- * kick keeps its attack, and the shortest fade-out, so the loop point does not click (#2714, author's unit 6 December 2026). */
-static uint8_t fade_in = 0, fade_out = 1;
+/* The take's loop point (#2714; the author's unit, 6 December 2026). FIN stays 0, so step 1 keeps its attack; FOUT
+ * (raw 1 = 0.063 step, octabam PARAM_PAGES) fades the take's end out; the clip's AMP ATK (raw 1) ramps its first sample in,
+ * so a take that starts mid-sound does not click when it starts again, and a rebounce does not record that click.
+ * Every take uses SETTINGS > BOUNCE's FADE OUT and CLIP ATTACK, whatever the track's REC SETUP and AMP say. */
+static uint8_t fade_out = 1, clip_attack = 1;
 #define SRC3_CUE 10u
 #define QREC_PLEN 0u
 #define STATIC 0u
@@ -521,7 +522,7 @@ static void start(void)
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
-    r[REC_FIN] = fade_in; r[REC_FOUT] = fade_out;
+    r[REC_FIN] = 0; r[REC_FOUT] = fade_out;
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     if (merge) set_mutes((arm.mutes & ~0x00ff0000u) | (uint32_t)arm.merged << 16);
     U32(LIMIT + 4u * t) = 0;
@@ -585,6 +586,7 @@ static void apply_clip(void)
     uint8_t *pages = part_buf + P_PAGES + 24u * t;
     for (unsigned k = 0; k < 3u; ++k) pages[DEP_AT + k] = 0;  /* no LFO moves the clip */
     for (unsigned k = 0; k < 6u; ++k) pages[AMP_AT + k] = AMP_CLIP[k];
+    pages[AMP_AT] = clip_attack;                             /* ATK */
     paste(&arm, t, old);
 
     for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = record_copy[i];
@@ -1289,17 +1291,17 @@ static void bounce_choose(unsigned action)
 struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 5u, bounce_actions, bounce_choose, 0};
 
 /* ---- PROJ > MODWERK > SETTINGS > BOUNCE (ot_settings, a grouped record): where a take goes by
- * default and its fades. The saved word: bits 0-1 BOUNCE TO, 2-3 FADE IN, 4-5 FADE OUT, each a
- * choice index; 0 is every row's first choice, so a new unit (word 0) has FLEX, no fade-in and
+ * default and its fades. The saved word: bits 0-1 BOUNCE TO, 2-3 CLIP ATTACK, 4-5 FADE OUT, each a
+ * choice index; 0 is every row's first choice, so a new unit (word 0) has FLEX, ATK 1 and
  * the shortest fade-out. ---- */
-enum { SET_TO, SET_FIN, SET_FOUT, SET_ROWS };
-static const char *const row_names[SET_ROWS] = {"BOUNCE TO", "FADE IN", "FADE OUT"};
+enum { SET_TO, SET_ATK, SET_FOUT, SET_ROWS };
+static const char *const row_names[SET_ROWS] = {"BOUNCE TO", "CLIP ATTACK", "FADE OUT"};
 static const char *const to_names[2] = {"FLEX", "STATIC"};
-static const char *const fin_names[3] = {"OFF", "0.063", "0.125"};
+static const char *const atk_names[2] = {"ON", "OFF"};
 static const char *const fout_names[3] = {"0.063", "0.125", "OFF"};
-static const char *const *const row_choices[SET_ROWS] = {to_names, fin_names, fout_names};
-static const unsigned row_counts[SET_ROWS] = {2u, 3u, 3u};
-static const uint8_t FIN_RAW[3] = {0, 1, 2}, FOUT_RAW[3] = {1, 2, 0};   /* recorder FIN/FOUT: 0, 0.063, 0.125 steps */
+static const char *const *const row_choices[SET_ROWS] = {to_names, atk_names, fout_names};
+static const unsigned row_counts[SET_ROWS] = {2u, 2u, 3u};
+static const uint8_t ATK_RAW[2] = {1, 0}, FOUT_RAW[3] = {1, 2, 0};   /* AMP ATK 1 or 0; recorder FOUT: 0.063, 0.125, 0 steps */
 
 static unsigned row_choice(uint32_t saved, unsigned row)
 {
@@ -1327,7 +1329,7 @@ static uint32_t bounce_settings_choose(uint32_t saved, unsigned field, unsigned 
 static void bounce_settings_apply(unsigned saved)
 {
     default_kind = row_choice(saved, SET_TO) == 1u ? STATIC : FLEX;
-    fade_in = FIN_RAW[row_choice(saved, SET_FIN)];
+    clip_attack = ATK_RAW[row_choice(saved, SET_ATK)];
     fade_out = FOUT_RAW[row_choice(saved, SET_FOUT)];
 }
 static const struct modwerk_setting_pages bounce_settings_pages = {bounce_settings_page, bounce_settings_choose};
