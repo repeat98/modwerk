@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/sample-layer",
+  "version": "0.2.0-experimental",
+  "date": "2026-12-06",
+  "changes": [
+    "Two new engines on SMPL's ENGINE page. STRETCH plays a one-shot up to 128 times longer at its own pitch, in grains. ELASTIC plays a loop at the project's tempo and its own pitch, finds the loop's tempo in its name or length, picks a part in bars with LOOP and POS, and in GATE plays the part of the loop where the pattern is. The engine list scrolls."
+  ],
+  "runtimeSourceSha256": "55b2f652c0d2ca545880cf7d1731dfa3f95f6875c9249e2fc780394f0f61ae92",
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/sample-layer/sample-layer-0.2.0-experimental-os1.74.elemod",
+      "sha256": "a052e4f6143418f98564ac9be9e5b9391626ffd8876fa68c008af83e2332ea5a"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/sample-layer/TESTING.md",
+  "requires": []
+}
