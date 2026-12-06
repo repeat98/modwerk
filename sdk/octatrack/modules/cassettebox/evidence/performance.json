@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "cassettebox",
   "version": "0.1.0-experimental",
-  "sourceSha256": "625c2f80a750e8c8ac69b67bbdf978accdd9fc5466831a3081e32bb11ac2c79c",
+  "sourceSha256": "c5e67b70214e2089e9a1e8ed98a81862c2c48dfb10103f9ab778f2aade23f49f",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
