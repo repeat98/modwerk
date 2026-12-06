@@ -88,6 +88,13 @@ describe('consent-bound fixed site diagnostics', () => {
   it('files the open set under configuration at its new address, and the unit pages under octatrack', () => {
     expect(diagnosticArea('#octatrack/set')).toBe('configuration')
     expect(diagnosticArea('#configuration')).toBe('configuration')
+    expect(diagnosticArea('#stability-view/' + 'A'.repeat(43))).toBe('other') // a share link's secret never leaves as an area
     expect(diagnosticArea('#octatrack/setup')).toBe('octatrack')
+  })
+  it('reads the area from a public path when there is no hash', () => {
+    expect(diagnosticArea('/forum/')).toBe('forum')
+    expect(diagnosticArea('/library/')).toBe('library')
+    expect(diagnosticArea('/module/chorus/')).toBe('module')
+    expect(diagnosticArea('/')).toBe('library')
   })
 })

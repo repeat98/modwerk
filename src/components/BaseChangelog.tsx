@@ -12,6 +12,15 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.5', title: 'The same CPU answer right after a pattern change', note: '2026-11-29-octatrack-pick-after-pattern-switch',
+      changes: [
+        { area: 'CPU', detail: 'Right after you change patterns, a module pick is judged by the new pattern, not by the last few seconds of the one before. A pick no longer says CPU FULL and then goes through a minute later.' },
+        { area: 'CPU', detail: 'While PATTERN IS BUSY has a module machine paused, the base no longer misreads how busy the pattern is, so the pause no longer lifts and comes back every few seconds. It pauses the machine whose pause frees the most first.' },
+        { area: 'Reports', detail: 'Diagnostics say what a refused pick was judged by (the load, the room and the line), and which tracks a PATTERN IS BUSY pause silenced and why.' },
+        { area: 'Effects', detail: 'A Part or Kit change while playing gives every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, played with the new Part’s knobs and scenes, so a reverb setting could come out as bitcrush.', note: '2026-11-29-octatrack-part-switch-effects' },
+      ],
+    },
+    {
       version: '0.8.4', title: 'Twice the room for modules, and clearer answers from MODULES', note: '2026-11-27-octatrack-module-pool-2-mib',
       changes: [
         { area: 'Modules', detail: 'Modules share 2 MiB instead of 768 KiB, so a large set installs whole, and one module may hold up to 256 KiB of code and data. The room comes from sample memory: Flex machines and recorders have 1.5 MB less, about 9 seconds of stereo audio.' },

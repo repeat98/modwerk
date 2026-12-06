@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -106,6 +106,8 @@ it('writes a clean reading as the module\'s price, its readings beside it, and t
     expect(JSON.parse(readFileSync(join(root, 'sdk/octatrack/modules/echo/evidence/cpu-price.json'), 'utf8'))).toMatchObject({ readings: 3, inputs: { transport: 'playing', keyBus: 'live' }, seconds: 8 })
     writeFileSync(manifest, JSON.stringify({ id: 'echo', version: '0.2.0', compatibility: { location: 'Track machine' }, resources: {} }))
     expect(write({})).toMatch(/machine-render/)
+    // A package named for its version, not in the catalogue, takes its file name as its id: nothing to write into, and it says why.
+    expect(write({ id: '0.2.0-test' })).toMatch(/^not written: no sdk\/octatrack\/modules\/0\.2\.0-test .*name the file <module id>\.mwrm/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -156,6 +158,7 @@ it('refuses a reading the transport did not play, from the session\'s state repl
   expect(notPlaying('playing \n')).toBe(false)
   expect(notPlaying('playing recording\n')).toBe(false)
   expect(notPlaying('error: no answer\n')).toBe(false) // an unknown reply is not counted as stopped
+  expect(READING_TRIES).toBe(2) // one more reading after a stop, never a loop that hides a module stopping the transport
 })
 
 it('reads a curve with the module\'s each booked at 0 and every other figure as booked', () => {
@@ -231,4 +234,13 @@ it('requires the same clean curve as the record, preserving single-track and ove
     const failed = { ...result, curve: { ...result.curve, admission: [run('empty'), { ...run('medium'), ...change }] } }
     expect(curveRunProblems([failed])).toHaveLength(1)
   }
+})
+
+it('writes a curve into the module\'s folder on --write, and into the shared base table only on --write-costs', () => {
+  // A test procedure's --write on a package with no folder wrote the base table and dropped other modules' figures.
+  expect(curveWriteTo({ write: true, folder: '/m/echo' })).toBe('folder')
+  expect(curveWriteTo({ write: true, folder: null })).toBeNull()
+  expect(curveWriteTo({ writeCosts: true, folder: null })).toBe('base')
+  expect(curveWriteTo({ writeCosts: true, folder: '/m/echo' })).toBe('base')
+  expect(curveWriteTo({ write: true, writeCosts: true, folder: null })).toBe('base')
 })

@@ -45,7 +45,7 @@ describe('module library discovery', () => {
     const types = Array.from(container.querySelectorAll('.catalog-sort-group select:first-of-type option'), option => option.textContent)
     expect(types).toEqual(expect.arrayContaining(['Scenes', 'Crossfader', 'Macros', 'Mutes & solos']))
     expect(types).not.toContain('Kits & parts')
-    expect(container.querySelectorAll('.module-card')).toHaveLength(2)
+    expect(container.querySelectorAll('.module-card')).toHaveLength(performance.filter(module => module.type === 'Scenes').length)
     expect(container.querySelector('.module-grid')?.textContent).toContain('MIDI Scenes')
     await render('Macros')
     expect(container.querySelector('#machine-digitakt')).not.toBeNull()

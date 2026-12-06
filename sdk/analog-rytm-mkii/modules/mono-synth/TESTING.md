@@ -41,7 +41,7 @@ SM03 (a probe, not kept) followed `ev_amp_record` and kept each voice's state an
 - BD at DEC 127 (INF), a note: 1,500 five seconds later (one voice keeps playing, as it should); BD back at DEC 50 and a note: 0 five seconds later.
 - Before (SM02), every voice that had played rendered for ever: 9,000 a second for six.
 
-By ear: not checked whether a long decay is ever cut before it ends.
+By ear: see the author's checks below.
 
 ## Screenshots (27 Nov 2026)
 
@@ -64,12 +64,19 @@ By ear: not checked whether a long decay is ever cut before it ends.
 | Hi-hat and cymbal tracks | the voice mask covers six voices | CC 15 = 40 and a note on all 12 channels, meter blocks a second | pass: six voices; CH, OH, CY, CB refused |
 | A track left on SY MONO at rest | a free-running oscillator never falls silent before LEV | meter 5 s after notes at AMP DEC 50 | pass: 0 blocks a second (SM02: 9,000) |
 | AMP DEC INF | the gate must not stop a held voice | BD at DEC 127, a note, meter 5 s later | pass: still rendering |
-| A long decay | the gate's estimate could end a tail early | host test against the record format's fall | pass on the host; by ear not run |
+| A long decay | the gate's estimate could end a tail early | host test against the record format's fall; long decays by ear on the author's unit | pass on the host; pass by ear (reported by the author) |
 | Six voices at once | 4.3 % a voice at worst | meter with six rendering | 26 % of the block together; dropouts not recorded |
 | The range tap | the type field and the label | PUSH_A over the link, screenshots | pass: T16 to T8 and back after three more |
-| Project save and power cycle | the type is saved with the sound | not run: the author's own stage | not run |
+| Project save and power cycle | the type is saved with the sound | the author saved a project with a range set and power-cycled | pass (reported by the author) |
+
+## The author's checks (reported, December 2026)
+
+Reported by the author (@chevyone) after the release, on their MKII with 0.1.0-experimental (SM04 or the published package, which unpack to the same main OS byte for byte); not observed by the agent:
+
+- Long decays by ear: no tail cut short by the AMP gate.
+- A project saved with a range set, then a power cycle: the range came back as saved.
 
 ## Not tested
 
-- On a unit: whether a long decay is ever cut short by ear, locks, the analog filter after it, several voices recorded together, a project save and a power cycle.
+- On a unit: locks, the analog filter after it, several voices recorded together.
 - In rytm-emu: not run. Whether slot 40 shows any knob as bipolar is unseen.

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-33" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="33"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-33" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="43" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-33)">
+    <rect class="s" x="170" y="24" width="82" height="82" rx="9"/>
+    <rect class="p" x="177.5" y="31.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="213.5" y="31.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="195.5" y="49.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="231.5" y="49.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="177.5" y="67.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="213.5" y="85.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="231.5" y="85.5" width="13" height="13" rx="3"/>
+    <rect class="k" x="56" y="24" width="82" height="82" rx="9"/>
+    <rect class="p" x="63.5" y="31.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="99.5" y="31.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="81.5" y="49.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="117.5" y="49.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="63.5" y="67.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="99.5" y="85.5" width="13" height="13" rx="3"/>
+    <rect class="p" x="117.5" y="85.5" width="13" height="13" rx="3"/>
+    <path class="k" d="M216,122A62,32 0 0 1 92,122L102,122A52,22 0 0 0 206,122Z"/>
+    <rect class="k" x="206" y="104" width="10" height="20" rx="3"/>
+    <path class="k" d="M83,124L111,124L97,107Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-33)"/>
+</svg>

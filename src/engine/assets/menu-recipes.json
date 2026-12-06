@@ -1106,6 +1106,229 @@
           "sha256": "eaee12001a3e60851b12fedf36e3e9c8eddce57e78aab82c9c694c56f7defe58"
         }
       ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        }
+      ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 9,
+      "name": "SRC",
+      "labels": [
+        "LFO",
+        "TRCK"
+      ],
+      "renames": {
+        "0": {
+          "1": "RATE",
+          "6": "MODE"
+        },
+        "1": {
+          "1": "REL",
+          "6": "MODE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "ca0bb4125e9ba779565c5c6500fd8ef43a35ee0c4566bca1d76db0b6b9930c8e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
+        }
+      ]
+    },
+    {
+      "id": "fuzzbox",
+      "key": "FUZZBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "SUST",
+        "VINT",
+        "CLIP",
+        "OCTV"
+      ],
+      "renames": {
+        "0": {
+          "6": "SUST"
+        },
+        "1": {
+          "6": "VINT"
+        },
+        "2": {
+          "6": "CLIP"
+        },
+        "3": {
+          "6": "OCTV"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "ff851ded2f3fd655f3433102c15ebf24cf3a62593f5c49aa2cbc6a41fe5f9017"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "623b90eeaf4d97e490cc81e292dc763089d980aa1e9daea9301c361743f4eeaa"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "CHOP",
+        "STUT",
+        "ARPG"
+      ],
+      "renames": {
+        "0": {
+          "6": "CHOP"
+        },
+        "1": {
+          "6": "STUT"
+        },
+        "2": {
+          "6": "ARPG"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "a02a96dfb847a8d2c35c2d0c7f4ccd06115497ef49d80bf3a27ba9426ad906e3"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "5744a9416a3940dc09563242af7b3a9a98eb8db2b280065b329b1891b8c80220"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
     }
   ],
   "repitchPatches": [
