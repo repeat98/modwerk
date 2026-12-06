@@ -69,6 +69,7 @@
 #define ARR_RESET 0x4009ae48u        /* stock's arranger reset, run at start-up and for each new project (0x40025af2) */
 #define CUR_NAME 0x100f8378u         /* the project in use, as projdir() builds on it */
 #define JOB_NAME 0x460bdec1u         /* the project a LOAD job loads (from the LOAD request, 0x40023b68) */
+#define SET_CURSOR 0x400336bcu       /* set_cursor(row): the main screen's row cursor (0x460d16e4), scrolled as stock does */
 #define SELECT_ARR 0x400a03a0u       /* select_arr(n): stock's choice of arrangement n (index, pointer, playback reset) */
 #define INDEX 0x100b14d1u            /* the arrangement chosen, 0-7 */
 #define ARR_MODE 0x460d1aecu         /* arranger mode on (FUNC + PATTERN) */
@@ -311,6 +312,8 @@ static void arr_apply(int on) { host_arr_apply(on); }
 static int select_arr(unsigned n) { return host_select_arr(n); }
 void host_arr_reset(void);
 static void arr_reset(void) { host_arr_reset(); }
+void host_set_cursor(int row);
+static void set_cursor(int row) { host_set_cursor(row); }
 void host_count_reset(void);
 static void count_reset(void) { host_count_reset(); }
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return host_stock_writer(a1, a2, a3, a4); }
@@ -333,6 +336,7 @@ static void arr_mode_on(void) { ((void (*)(void))ARR_MODE_ON)(); }
 static void close_message(void) { ((void (*)(void))MESSAGE_CLOSE)(); }
 static int select_arr(unsigned n) { return ((int (*)(int))SELECT_ARR)((int)n); }
 static void arr_reset(void) { ((void (*)(void))ARR_RESET)(); }
+static void set_cursor(int row) { ((void (*)(int))SET_CURSOR)(row); }
 void as_count_reset(void);                                 /* below: stock's reset, all tracks, interrupts masked as stock calls it */
 static void count_reset(void) { as_count_reset(); }
 static void arr_apply(int on) { ((void (*)(int))ARR_MODE_APPLY)(on); }
@@ -2106,6 +2110,9 @@ void as_tick(void *api)
              * moves about 0.7 s before the boundary: the reset waits for the step counter's return, the new row's start. */
             s->cnt_arm = 1;
             s->cnt_step = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
+            /* Stopped, YES on the next song's row took it: the cursor stayed on that row, and the new song showed from
+             * its end (the developer's MKI, 6 December 2026). Its first row, as stock shows a chosen arrangement. */
+            if (stopped()) { set_cursor(0); post_event(); }
         }
         /* The chain to the next slot, every frame: song 2 played with its chain gone on the developer's MKI (23
          * November 2026), and a chain cleared while a song plays would loop it instead of going on. */

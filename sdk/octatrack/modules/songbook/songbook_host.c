@@ -185,6 +185,8 @@ static int applies;
 void host_arr_apply(int on) { ++applies; arr_mode = (uint8_t)!!on; }
 int host_select_arr(unsigned n) { if (select_busy) { --select_busy; return -1; } if (arr_state) return -1; chosen = (uint8_t)n; return 0; }
 void host_arr_reset(void) { arr_state = 0; ++resets; }
+static int cursor_row = -1;
+void host_set_cursor(int row) { cursor_row = row; }
 static int count_resets;                        /* stock's trig-condition counters reset (0x400a539c, -1) */
 void host_count_reset(void) { ++count_resets; }
 static void step_at(unsigned v) { misc[0x800065b2u - 0x80004f00u] = (uint8_t)(v >> 8); misc[0x800065b3u - 0x80004f00u] = (uint8_t)v; }
@@ -1131,6 +1133,9 @@ int main(void)
       check("CUE up: the setlist starts again from song 1, one card job", posted == pp + 1); }
     job(); as_tick(0);
     check("song 1 in slot 7, chosen, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1);
+    cursor_row = -1; stock_chain(); as_tick(0);         /* stopped, YES on the >SONG row: stock takes the chain */
+    check("stopped, YES on the next song's row: that song from its first row, the cursor on row 0", chosen == 7 && cursor_row == 0);
+    cursor_row = -1;
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song again */
     playing = 1;
@@ -1138,6 +1143,7 @@ int main(void)
     stock_chain(); as_tick(0); page_draw();           /* but song 2 starts before CUE is released */
     check("song 3 was chosen at once, so song 3 starts: the mark on it (white on the cursor's row), nothing after it", lit(100, 28) && !lit(27, 28) && chain() == 0xffffffffu);
     as_key(CUE, 0);
+    check("playing, a hand-over leaves stock's cursor alone", cursor_row == -1);
     playing = 0;
     page_draw();
     check("while a setlist plays: its name in the Part box", !strcmp(text_at(34), "LIST 1") && lit(40, 33) && lit(15, 42));
