@@ -10,6 +10,10 @@ import catalog from './module-documents.json'
 
 import { qualificationFixture, qualificationMedia, qualificationReadme, qualificationPng } from './test-fixtures/qualification'
 
+// Every owner-approved update in sdk/approvals/, so a new approval needs no edit here.
+const ownerApproved = new Set(Object.values(import.meta.glob<{ kind: string, id: string }>('../../sdk/approvals/*-build-approval.json', { eager: true, import: 'default' }))
+  .filter(approval => approval.kind === 'owner-approved-update').map(approval => approval.id))
+
 function measured(q:ModuleQualification=qualificationFixture()) { return parseModuleDocument({...example,media:[qualificationMedia],access:{...example.access,screenshots:[qualificationMedia.path]},tests:{...example.tests,hardwareStatus:'verified',qualification:q}}) }
 
 describe('module qualification hard gates',()=>{
@@ -89,7 +93,7 @@ describe('module qualification hard gates',()=>{
       // Generated web documents include display-only baseline resource estimates.
       // Qualify the source manifest, as publication validation does.
       const source = parseModuleDocument(JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')))
-      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ['miniverb', 'synth', 'usb-audio-out-tracks-main-cue', 'euclid', 'recorder-loop-fix', 'analog-bassdrum', 'airwindows-chorus', 'poly8', 'quantizer', 'everb', 'repitch', 'playmodes', 'tapeecho', 'amiga', 'temp-save', 'midi-scenes', 'kits', 'grain', 'syntiz', 'ungemach', 'mute-modes', 'scat-johnson'].includes(module.id) ? 'owner-approved-update' : 'qualified')
+      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ownerApproved.has(module.id) && !source.tests.qualification && !source.tests.releaseWaiver ? 'owner-approved-update' : 'qualified')
     })
   }
   it('binds an owner-approved update to its exact version and native source, never to verified hardware',async()=>{
