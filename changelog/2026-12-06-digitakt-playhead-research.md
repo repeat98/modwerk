@@ -1,0 +1,1 @@
+Digitakt SDK: [playhead.md](../sdk/digitakt/research/playhead.md) maps, for OS 1.54, where the sequencer keeps the step each track plays now, the next step, the transport and the playing pattern, checked in digiemu, so a mod can react to the playhead or write a step after it has played.
