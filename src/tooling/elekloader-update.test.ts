@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DEVICE } from '../engine/elekloader/digi-build'
 import { DEVICES, catalogChanges, describeChange, followUps, libraryCatalog, mergeCatalogOverlay, syncCatalog, verifyCatalogFolder } from '../../scripts/elekloader-update.ts'
-import { kitNotice } from '../../scripts/elekloader-vendor.ts'
+import { catalogWithKitData, kitNotice } from '../../scripts/elekloader-vendor.ts'
+import { checkModuleKitData } from '../../scripts/module-doctor-kit-data.ts'
+import { parseCatalog } from '../engine/elektron/builder-catalog'
 
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
 const text = (value: string) => new TextEncoder().encode(value)
@@ -32,6 +34,24 @@ describe('the elekloader update', () => {
       await expect(syncCatalog(catalog, folder, ['digitakt-mk1'], async () => other)).rejects.toThrow('is not the file the catalog pins')
       writeFileSync(join(folder, 'stray.elemod'), data)
       expect(() => verifyCatalogFolder(folder)).toThrow('not in the catalog: stray.elemod')
+    } finally { rmSync(folder, { recursive: true, force: true }) }
+  })
+  it('keeps verified zero distinct from an unknown package Kit size', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'modwerk-kit-sizes-'))
+    try {
+      const target = { device: 'digitakt-mk2', os: '1.17', syx_sha256: '26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5' }
+      const version = '1.0', sections = { '.run': { parts: [['hex', '4e75']] } }
+      const mods = [[], [{ to: 'core_kitdata', data: '00000000', relocs: [[0, 'abs32', 'sym:external_kit', 0]] }]].map((contribute, index) => {
+        const id = index === 0 ? 'zero' : 'unknown', file = id + '.elemod'
+        const data = text(JSON.stringify({ elemod: 2, id, version, target, sections, contribute }))
+        writeFileSync(join(folder, file), data)
+        return { id, file, sha256: sha(data), version, device: target.device, os: target.os, kitDataBytes: 999 }
+      })
+      const { catalog } = catalogWithKitData({ revision: 'pins', cores: [], mods }, folder)
+      expect(catalog.revision).toBe('pins')
+      expect(catalog.mods.map(pin => pin.kitDataBytes)).toEqual([0, null])
+      writeFileSync(join(folder, mods[0].file), 'changed')
+      expect(() => catalogWithKitData({ revision: 'pins', cores: [], mods }, folder)).toThrow('not the pinned file')
     } finally { rmSync(folder, { recursive: true, force: true }) }
   })
   it('lists what changed between two catalogs and what is left to do by hand', () => {
@@ -168,6 +188,29 @@ function identities(root: string) {
 
 // Each case runs the real CLI, up to 20 s per call: vitest's 5 s default timed out on loaded CI runners.
 describe('elekloader update CLI', { timeout: 60_000 }, () => {
+  it('reports Euclidean Scale Kit bytes and the Module Doctor mismatch', () => {
+    const root = fixture()
+    try {
+      const recordPath = 'sdk/imports/elekloader-euclidean-scale-2026-11-17.json'
+      const record = parseCatalog(JSON.parse(readFileSync(join(root, recordPath), 'utf8')))
+      const source = record.mods.find(pin => pin.version === '0.2.0-experimental')!
+      const result = update(root, ['--overlay', recordPath])
+      expect(result.status, result.stderr).toBe(0)
+      const folder = join(root, 'vendor/elekloader/catalog')
+      const catalog = parseCatalog(JSON.parse(readFileSync(join(folder, 'catalog.json'), 'utf8')))
+      const pin = catalog.mods.find(pin => pin.file === source.file)!
+      expect(pin).toMatchObject({ sha256: source.sha256, version: '0.2.0-experimental', kitDataBytes: 64 })
+      const manifest = JSON.parse(readFileSync(join(ROOT, 'sdk/digitakt-ii/modules/euclidean-scale/modwerk.module.json'), 'utf8'))
+      const mismatch = { ...manifest, version: pin.version, resources: { ...manifest.resources, kitDataBytes: 60 } }
+      const verdict = checkModuleKitData(folder, pin, mismatch.resources.kitDataBytes)
+      expect(verdict).toEqual({
+        state: 'fail', name: 'kit data',
+        detail: 'Euclidean Scale 0.2.0-experimental (OS 1.17): manifest declares 60 bytes, package uses 64 bytes',
+      })
+      console.log('Euclidean Scale 0.2.0-experimental: 64 Kit bytes in the catalog')
+      console.log('Module Doctor: ' + verdict.detail)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
   it('keeps an identical catalog update unchanged', () => {
     const root = fixture()
     try {

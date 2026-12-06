@@ -90,6 +90,14 @@ describe('module contract v3', () => {
     expect(() => parseElemodDependency({ ...document, document: { ...document.document, platform: { ...platform, core: 'new' } } }, digitakt)).toThrow('core release')
   })
 
+  it('preserves zero, unknown and absent Kit data declarations', () => {
+    const value = template()
+    expect(parse(value).resources.kitDataBytes).toBeUndefined()
+    expect(parse({ ...value, resources: { ...value.resources, kitDataBytes: 0 } }).resources.kitDataBytes).toBe(0)
+    expect(parse({ ...value, resources: { ...value.resources, kitDataBytes: null } }).resources.kitDataBytes).toBeNull()
+    expect(() => parse({ ...value, resources: { ...value.resources, kitDataBytes: -1 } })).toThrow('module.resources.kitDataBytes')
+  })
+
   it('checks the module against its machine profile', () => {
     expect(() => parse({ ...template(), machine: 'syntakt' })).toThrow('no SDK yet')
     expect(() => parse({ ...template(), machine: 'octatrack' })).toThrow('octabam')

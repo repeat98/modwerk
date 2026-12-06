@@ -15,6 +15,8 @@ export type Pin = { file: string; sha256: string; id: string; version: string; d
 export type CatalogMod = Pin & {
   title: string; requires: string[]; conflicts: string[]; summary?: string; description?: string; category?: string
   author?: string; needs_core?: string; on_unit?: string
+  /** Digitakt II bytes per kit derived from the pinned module. Null means unknown. */
+  kitDataBytes?: number | null
 }
 export type Catalog = { schema: 1; kind: typeof KIND; revision: string; about?: string; cores: Pin[]; mods: CatalogMod[] }
 
@@ -63,6 +65,9 @@ export function parseCatalog(value: unknown): Catalog {
   })
   c.mods.forEach((v, i) => {
     const p = unique(pin(v, `mods[${i}]`)) as CatalogMod
+    if (p.kitDataBytes !== undefined && p.kitDataBytes !== null &&
+        (typeof p.kitDataBytes !== 'number' || !Number.isSafeInteger(p.kitDataBytes) || p.kitDataBytes < 0))
+      throw new CatalogError('mods[' + i + '] (' + p.file + '): "kitDataBytes" is a non-negative integer or null')
     if (!nonEmpty(p.title)) throw new CatalogError(`mods[${i}] (${p.file}): no "title"`)
     for (const k of ['requires', 'conflicts'] as const) if (!Array.isArray(p[k]) || !p[k].every(nonEmpty)) throw new CatalogError(`mods[${i}] (${p.file}): "${k}" is a list of mod ids`)
   })
