@@ -52,7 +52,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | DECK changed while playing | each deck's tables at once; the head step clamp | step 11: VHS, HIFI, POCKT; test_a_sudden_knob_never_lurches_the_head in the model | passed: no stall, error or crash; whether it zips is the author's to hear |
 | MIX 0 | the dry must line up with the tape | step 11; verify.py: MIX 0 is the track exactly, 256 samples late | passed |
 | Silence and the tail | one-poles and the click can stick a few LSB off zero | verify.py: exact silence in and after a burst, HISS, DUST and AGE at 0, every DECK | passed in dsp_host; not measured on the unit |
-| A trig split every block | the per-call work twice a block | verify.py: a split of 5 frames, bit for bit; perf.py: worst 339.2 at a split of 1 | passed in dsp_host |
+| A trig split every block | the per-call work twice a block | verify.py: a split of 5 frames, bit for bit; perf.py: worst 264.1 at a split of 1 (339.2 before the 6 December cost pass) | passed in dsp_host |
 | Persistence (Part reload, power cycle) | knob bytes saved in the Part | step 12, the author on the flashed base | passed (reported by the author): "everything survived"; a project reload not reported |
 
 #### Left for the submitter at their unit
@@ -88,4 +88,10 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 
 ## Performance
 
-`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 4 December 2026: static loop 260 words; measured unsplit 288.2 to 288.9, worst 339.2 (the dearest HIFI setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1359.0 and 1256.9, 0 clobbers, 0 stray writes). 1.08x SPRING REV (314.19), 1.02x DJ EQ (330.94).
+`python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 6 December 2026, after the cost pass: static loop 192 words; measured unsplit 219.6 to 220.2, worst 264.1 (the dearest HIFI setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1056.0 and 968.8, 0 clobbers, 0 stray writes). 0.84x SPRING REV (314.19), 0.80x DJ EQ (330.94); 4 instances a core.
+
+Before the cost pass, 4 December 2026: static loop 260 words; measured unsplit 288.2 to 288.9, worst 339.2; stress per-core peaks 1359.0 and 1256.9. 1.08x SPRING REV, 1.02x DJ EQ.
+
+## The cost pass (6 December 2026)
+
+At the developer's request, the engine was made cheaper, conservatively: it keeps the original engine's address and modifier registers and their roles (r0 the audio, r5 with m5 = $3ff and n5 the tape, r1 = r7 with n1 for DECK's tables, r6 read only for the knobs), and every instruction form it uses appears in a shipped module or in the original engine. Bit-exact changes: fewer moves and moves folded into the arithmetic as parallel moves of kinds the shipped effects use; limits dropped where the value cannot clip; each channel's hiss and crackle worked out once a sample and added in the tape's cubic; the drive, the dropout gains and MIX step where they are first used; the dry read where it is mixed; the peak once for both channels; a branch-free triangle and one clamp routine for both heads; one-word short immediates; fewer per-call moves. Two changes too small to hear, made in reference.py and the engine together: right's last noise word starts as the generator's seed (only the first right-channel hiss sample after the effect is picked differs), and the level follower's peak is kept whole and limited at +1 instead of halved (a difference of one LSB). DSP code 1,408 to 1,229 words; perf.py worst 339.2 to 264.1 executed instructions a sample (unsplit 288.9 to 220.2). verify.py bit for bit against reference.py, test_reference.py (32 tests) and perf.py's stress run (clobbers 0, stray 0) pass; evidence/performance.json re-measured and stamped. Not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").

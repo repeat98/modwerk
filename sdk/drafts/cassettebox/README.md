@@ -70,5 +70,5 @@ No audio yet.
 
 ## Develop
 
-- Hear it: `npm run module:dev -- cassettebox --cycles 340 --cycles-kind executed --state 112 --buffer 1024 --slots both`.
+- Hear it: `npm run module:dev -- cassettebox --cycles 265 --cycles-kind executed --state 112 --buffer 1024 --slots both`.
 - Check it: `npm run module:doctor -- --draft cassettebox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
