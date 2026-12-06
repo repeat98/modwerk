@@ -84,7 +84,7 @@
     "load": {
       "display": "About 5 % of the audio block while tracks are picked (measured); nothing while none is",
       "method": "hardware",
-      "conditions": "On the author's MKII running SCDN from RAM, the base's audio load (rytm_link.py load, half-second windows): a pattern playing with no track picked, 39.6 % mean and 46.4 % peak window; with SD and CH picked and KEY at OFF, 44.9 % and 50.7 %. With nothing picked the handler returns at its first test. Memory: ramSpare of the base alone less the base with this package (link-image.mjs)."
+      "conditions": "On the author's MKII running SCDN from RAM (the same audio code as the release package 563defe2, SCPL), the base's audio load (rytm_link.py load, half-second windows): a pattern playing with no track picked, 39.6 % mean and 46.4 % peak window; with SD and CH picked and KEY at OFF, 44.9 % and 50.7 %. With nothing picked the handler returns at its first test. Memory: ramSpare of the base alone less the base with this package (link-image.mjs)."
     }
   },
   "license": {
@@ -102,12 +102,12 @@
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-12-05",
+      "testedOn": "2026-12-06",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.1.0 ran on chevyone's Analog Rytm MKII, OS 1.74, from RAM builds on the Modwerk development base (SCD6 to SCDN), played by hand. Reported by the developer: picked tracks pump by tempo (1/32 to 4/1) and on a key track's or AUDIO IN's hits; SHP, SYM, SMO, PHS, MIX and INV shape it as drawn; KEY and INV lists take a row only on YES or the knob's press; trig LEDs show the picked tracks; a muted or silent key leaves the tracks at their level; the key track never pumps; AUDIO IN clean behind its gate; the page never draws over menus and stays in sight under MUTE, CHRO and a held PLAY; settings com On SCPK (the project-storage package 235ef68c): the scripted case, the DAC level against the analog bus (within 0.31 dB), STOP, tempo, pattern speed, kit change, save, reload and power cycle, all correct.",
+      "summary": "0.1.0 ran on chevyone's Analog Rytm MKII, OS 1.74, from RAM builds on Modwerk development bases. The release package 563defe2 (SCPL): the scripted case twice. With Compressor Preview, Main RMS, Improved Comp, DICE LOCK and HH ALLOY (SCNB): AMP steps COMP, the preview, SC SHAPER and back; the neighbours work beside it (developer's report). Its predecessor 235ef68c (SCPK, PHASE default only differs): the DAC route matches the analog bus within 0.31 dB; STOP, tempo, pattern speed, kit change, save, reload and power cycle correct (developer's report). Earlier builds SCD6 to SCDN: the shape knobs, lists, trig LEDs, AUDIO IN, a muted key, menus and pad modes, played by hand.",
       "limitations": [
-        "This source differs from SCPK's package only in PHASE's default (127, kept as 127 - PHS; the same shape as 0), run on rytm-emu and the host tests. Neighbour modules (Compressor Preview, Main RMS, Improved Comp, DICE LOCK, HH ALLOY) not run together on the unit.",
+        "The audio load (about 5 % of the block with tracks picked) was measured on SCDN; the audio code is unchanged since (only where settings are kept and PHASE's default).",
         "The source hash covers build.json and src/ (each file's SHA-256, by path, in one JSON object, sorted, compact)."
       ]
     },

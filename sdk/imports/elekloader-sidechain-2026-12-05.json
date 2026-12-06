@@ -30,7 +30,7 @@
       "category": "Dynamics",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "The same source ran on the author's Analog Rytm MKII on OS 1.74 from RAM builds on a development base with a USB test link (SCD6 to SCDN, 4 and 5 December 2026), played by hand: pumping by tempo and by key, the shape knobs, lists, trig LEDs, AUDIO IN, the page beside menus and pad modes, a project reload and a power cycle, reported working by the author."
+      "on_unit": "This package ran on the author's Analog Rytm MKII on OS 1.74, RAM-booted on Modwerk development bases with the USB test link (6 December 2026): alone as SCPL, the scripted case passing twice; beside Compressor Preview, Main RMS, Improved Comp, DICE LOCK and HH ALLOY as SCNB, AMP stepping COMP, the preview and SC SHAPER, the neighbours working, reported by the author. Its predecessor 235ef68c (SCPK, only PHASE's default differs): the DAC route within 0.31 dB of the analog bus; STOP, tempo, kit change, save, reload and power cycle correct."
     }
   ]
 }

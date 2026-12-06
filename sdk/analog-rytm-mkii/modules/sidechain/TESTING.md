@@ -22,7 +22,7 @@ All results below are as reported by the developer, chevyone, on their own Analo
 
 ### Project storage (SCDQ, 5 Dec 2026)
 
-The settings moved from the kit to the project scope (review on #2649: 57 of the kit's 64 bits left no room beside the send-bus base's 62 or Improved FX Routing's 31). Linked with Modwerk's linker on stock OS 1.74: beside CHORUS on the send-bus base (9e3a63be) and beside Improved FX Routing on the plain base (1ff3ad57), both link, the module's 57 bits in project storage. CHORUS and Improved FX Routing together do not link with or without this module (93 kit bits on a 64-bit kit). The scripted case passes on rytm-emu with SCDQ. On the unit: not run yet.
+The settings moved from the kit to the project scope (review on #2649: 57 of the kit's 64 bits left no room beside the send-bus base's 62 or Improved FX Routing's 31). Linked with Modwerk's linker on stock OS 1.74: beside CHORUS on the send-bus base (9e3a63be) and beside Improved FX Routing on the plain base (1ff3ad57), both link, the module's 57 bits in project storage. CHORUS and Improved FX Routing together do not link with or without this module (93 kit bits on a 64-bit kit). The scripted case passes on rytm-emu with SCDQ; on the unit the project-storage packages ran as SCPK and SCPL (below).
 
 ### The shipped package on the unit (SCPK, 5 Dec 2026)
 
@@ -33,13 +33,18 @@ SCPK: the Modwerk development base 3b04c124 with the committed package 235ef68c�
 - By hand, reported by the developer: STOP while tracks are ducked brings them back to their level; a tempo change and a pattern at another speed keep the pump in time; a kit change keeps the pump; the project's settings survive a save, reload and power cycle. All correct.
 - After these runs PHASE's default became 127 (kept as 127 - PHS; the same shape as 0): the package after it is 0.1.0's release package, built from the same source with that one change, run on the emulator and the host tests.
 
+### The release package on the unit (SCPL and SCNB, 6 Dec 2026)
+
+- SCPL: the Modwerk development base 3b04c124 with the release package 563defe2… (PHASE at 127), image SHA-256 a0448122…, RAM boot. The scripted case `sidechain-page` (step 7) passes twice in a row on it, after its references were recorded on it and checked by eye.
+- SCNB: the voices development base d90eb8a9 with Compressor Preview 1.1.0, Main RMS 1.0.0, Improved Comp 0.1.0, DICE LOCK 0.1.0, HH ALLOY 0.1.0 and this release package, image SHA-256 db436500…, RAM boot. Read over the link: on the FX track AMP steps COMP, Compressor Preview, SC SHAPER and back to COMP, each page alone on the screen. By hand, reported by the developer: Compressor Preview's FUNC keys work on its page and do nothing on SC SHAPER; the compressor page with Main RMS and Improved Comp as before; DICE LOCK's knob + LEVEL opens nothing on SC SHAPER and the knobs behave; HH ALLOY ducks when picked and plays at its level when not. "Everything runs like magic."
+
 ### On a computer
 
 `tests/host_test.c` checks the shape (default, SHAPE, SYMMETRY, SMOOTH, OFFSET, INV), the rates, MIX, the tempo arithmetic, the sequencer phase and the hit detector. Green again on 5 Dec 2026 with the 1/32 rate (built with Xcode's clang, `xcrun --sdk macosx clang`; the Command Line Tools' linker refused the SDK).
 
 ### Test procedure
 
-A first run of `npm run test:procedure -- sidechain` (revision 6ed70511, 5 Dec 2026) stopped at step 1: `module:doctor` asked for this very record. The run below is the second. The scripted unit pass (step 7) was left out: an earlier try of the case on the unit, before it waited between keys, reached the compressor page and turned its knobs; it passes on the emulator with the waits.
+A first run of `npm run test:procedure -- sidechain` (revision 6ed70511, 5 Dec 2026) stopped at step 1: `module:doctor` asked for this very record. The run below is the second. Its unit steps (6, 7 and 10) did not run under the runner; step 7, the scripted case, was run by hand on the unit with `rytm_test.py unit` on SCPK and on the release package SCPL (above), twice each, and steps 9 and 11-12 by hand (load, DAC level, the author's own play).
 
 #### Test procedure: sidechain 0.1.0-experimental, 2026-12-05
 
@@ -64,13 +69,15 @@ Build: revision `6ed70511af58` with uncommitted changes, package `sidechain.syx`
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| A menu (GLOBAL, SETTINGS, PROJECT) over the page, AMP pressed under it | the page draws from ev_draw after stock's compose | the case `sidechain-page` (emulator); by hand on SCDM | passed (emulator); reported working by the developer (SCDM) |
+| A menu (GLOBAL, SETTINGS, PROJECT) over the page, AMP pressed under it | the page draws from ev_draw after stock's compose | the case `sidechain-page` on SCPL (unit) and rytm-emu; by hand on SCDM | passed |
 | MUTE, CHRO, held PLAY over the page | mode views sit above the page; the trig keys are theirs there | by hand on SCDM | reported working by the developer |
-| KEY's and INV's lists: NO leaves them unchanged | a list that took a row on a turn changed the sound by surprise | the case `sidechain-page` | passed (emulator) |
-| Project save and reload, a power cycle | settings lived in the kit's mod storage until SCDN; from SCDQ in the project's | by hand on SCDM (kit storage) | reported working by the developer on SCDM; not run yet on project storage |
+| STOP while ducked, a tempo change, a pattern at another speed, a kit change | the curve follows the sequencer; settings are per project | by hand on SCPK | reported working by the developer |
+| MAIN through the DAC against the analog bus | every voice leaves the analog bus while a track is picked | case `sidechain-dac-level` on SCPK | pass: within 0.31 dB |
+| KEY's and INV's lists: NO leaves them unchanged | a list that took a row on a turn changed the sound by surprise | the case `sidechain-page` on SCPL (unit) | passed |
+| Project save and reload, a power cycle | the settings live in project storage | by hand on SCPK | reported working by the developer |
 | A muted or silent key | the shape's end could leave the tracks ducked | by hand on SCDF | reported working by the developer |
 | AUDIO IN picked with nothing plugged in | the input's floor went into the mix | by hand on SCDI | clean, reported by the developer |
-| Beside other Rytm modules in one set | voice routing and the COMP page key are shared | not run | not tested |
+| Beside Compressor Preview, Main RMS, Improved Comp, DICE LOCK and HH ALLOY | the COMP page key, its view's slots and voice routing are shared | SCNB on the unit, by hand and over the link | reported working by the developer; AMP order read over the link |
 
 #### Left for the submitter at their unit
 
@@ -88,6 +95,5 @@ Edge cases: the table above, one row a case (or "Edge cases: none, because …")
 
 ### Not tested
 
-- The test procedure (`npm run test:procedure`) — not run yet.
-- The level of the drums through the DAC against stock's analog bus — heard, not measured.
-- Beside other Rytm modules in one set.
+- Two sets of different modules than SCNB's, and the send-bus base on the unit (CHORUS beside it was linked, not played).
+- MIDI, scenes and recording with it, beyond the author's own play.
