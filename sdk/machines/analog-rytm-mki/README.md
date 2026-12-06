@@ -6,7 +6,7 @@ The Analog Rytm MKI runs the MKII's code base on the same ColdFire family: its O
 
 ## Modwerk stack
 
-The MKI follows the [machine recipe](../../../docs/MACHINE_RECIPE.md) on its own Modwerk base: the MKII base's plain variant built for the MKI, which passed on a unit (8 November 2026), with a send-bus variant in progress. Mods reach the unit as a full OS file sent with Transfer. Modwerk's builders carry the MKI and read and write its ELE2 files, so `npm run machine:base -- analog-rytm-mki` builds the base from your own OS file; site builds, the USB link, loading without a reflash and the machine page follow once that build has run on a unit.
+The MKI follows the [machine recipe](../../../docs/MACHINE_RECIPE.md) on its own Modwerk base: the MKII base's plain variant built for the MKI, which passed on a unit (8 November 2026), with a send-bus variant in progress. Mods reach the unit as a full OS file sent with Transfer. Modwerk's builders carry the MKI and read and write its ELE2 files, so `npm run machine:base -- analog-rytm-mki` is prepared to build the base from your own OS file. It has not built it yet (its ELE2 code has run only on synthetic files): the base waits for its first build from a real OS 1.74 file and a run on a unit. Site builds, the USB link, loading without a reflash and the machine page follow once that build has run on a unit.
 
 ## What differs from the MKII
 
@@ -68,7 +68,7 @@ Send the .syx with Elektron Transfer over USB and press YES on the unit; it rest
 
 ## Status
 
-Research. The base passed on a unit (MW06), and ten MKII modules built for it ran there together (MW32, 9 November 2026). Each module comes in its own pull request, Ctrl All first. The machine moves to preview once Modwerk's own MKI base, which its builder now builds, has run on a unit and the first module validates.
+Research. The base passed on a unit (MW06), and ten MKII modules built for it ran there together (MW32, 9 November 2026). Each module comes in its own pull request, Ctrl All first. The machine moves to preview once Modwerk's own MKI base has been built from a real OS 1.74 file, has run on a unit and the first module validates.
 
 ## Credits
 

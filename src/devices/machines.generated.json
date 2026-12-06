@@ -713,7 +713,7 @@
     "name": "Analog Rytm",
     "family": "elektron",
     "status": "research",
-    "summary": "OS 1.74 rebuilt in the browser builder (ELE2); the Modwerk base passed on a unit and ten MKII modules ran on it; Modwerk's builder now builds the base, which waits for a run on a unit.",
+    "summary": "OS 1.74 rebuilt in the browser builder (ELE2); the Modwerk base passed on a unit and ten MKII modules ran on it; its first build with Modwerk's builder waits for a real 1.74 file and a unit run.",
     "steps": {
       "format": "done",
       "rebuild": "done",
