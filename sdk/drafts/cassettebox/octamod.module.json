@@ -132,19 +132,19 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-04",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "DSP program / state",
       "display": "1229 words / 112-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
-      "conditions": "After the 6 December 2026 cost pass: 1,229 program words on each DSP core it runs on (1,408 in the USB package 534be9f6, ABI 6); 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+      "conditions": "After the 6 December 2026 cost pass: 1,229 program words on each DSP core it runs on in the USB package 716461fc, ABI 6 (1,408 before, in 534be9f6); 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
       "source": "TESTING.md"
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "265 instructions/sample per instance",
+      "display": "264 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -156,21 +156,161 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-05",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 50.1 % before, 50 % installed and used nowhere, 50.1 % on T1 FX2; CPU meter 61.7 % before, 61.5 % at rest, 61.7 % in use.",
+      "date": "2026-12-06",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 55.1 % before, 55 % installed and used nowhere, 54.6 % on T1 FX2; CPU meter 72.3 % before, 71.9 % at rest, 71.5 % in use.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance at the dearest setting in dsp_host; on the author's MKII (twin 117eb07f of base ddb56b72) the frame-interrupt price on the test bank (Part 1, pattern A01, transport stopped), and six instances admitted at once while playing (device:test).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No ColdFire work besides the effect's descriptor: on the author's MKII the frame interrupt read 0.1 points lower installed and unused and 0.5 lower in use (within the meter's noise), and the instance curve on T1, T3, T6 and T7 read first 0, each 0; admitted alone on the empty and the medium pattern (longest frame 88.4 %).",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "264.1 executed instructions a sample worst case (0.84 of SPRING REV's 314.19, 0.80 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. Four a core is 1,060 of 3,120; six were admitted at once on the unit.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "1,229 program words once a core, 112 state words and 1,024 words of the slot's own delay buffer per instance, 908 bytes of ColdFire code and data.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 716461fc (the 6 December 2026 cost pass, built from 6b202990) passed steps 1-10 (six instances admitted at once on both cores, Part switches, a 120 s soak, the price and the curve played, 0 dropped, 0 stalls); the author kept 716461fc on the flashed base (60 s trial, no crash, stall, freeze or skipped track); step 11, listening, Part reload and power cycle on it not yet. The earlier package 534be9f6 passed steps 1-11 and the author kept it, played, reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every DECK and knob; perf:audit worst 264.1 instructions a sample, 0.84x SPRING REV (evidence/performance.json).",
+    "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package 716461fc (the conservative cost pass) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. The author kept 716461fc on the flashed base (no crash, stall, freeze or skipped track). Step 11 by hand and the author's listen, Part reload and power cycle on 716461fc are still to do. On the earlier package 534be9f6 (before the cost pass), steps 1-11 passed and the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "37a9987f300a6b4df1dcfbe00f8aacd124e9287d",
+    "evidenceRevision": "6b2029909062d7a2d1767fdfaecfbdf67c6e1f05",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.",
+          "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
+          "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
+          "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
+          "Set the wear where you'd like the tape to end up, turn AGE up and let the pattern play: the tape degrades toward those settings over a minute or two; turn AGE down to between 1 and 10 to hold it there."
+        ]
+      },
+      "screenshots": [
+        "media/ot-location.png",
+        "media/ot-controls.png"
+      ],
+      "screenshotStyle": "black-and-white"
+    },
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "0772a4682ed29716c04eeb651e01b007854228250008ad8b6372b4269d60bbef",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 265,
+          "maxConfiguration": 1060,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "265 cycles a sample covers the measured worst case in dsp_host, 264.1 executed instructions at the dearest HIFI setting (every knob at 127) with a trig split of 1 frame (the per-call setup runs twice a block), over the defaults, the dearest setting for each DECK and a moving pattern, unsplit and with a split at every position 1-15 (perf.py). The static floor of the sample loop alone is 192; unsplit 219.6 to 220.2. Executed instructions, not chip cycles.",
+            "parameterModulation": "perf.py's stress run gives all twelve parameter words a new value every block (3 LFOs a track, 12 locked slots) with trig splits of 1, 3, 7, 8, 12 and 15 frames: 0 clobbers, 0 hangs, 0 stray writes. Knob words are read once a call and MIX and the drive step to their targets, so modulation adds no work beyond the measured per-call setup; verify.py renders every knob swept and an LFO's fraction bits bit for bit.",
+            "modeSwitching": "DECK is read once a call (its tables through r1/n1), inside the measured per-call setup; perf.py's moving case steps it and verify.py sweeps it bit for bit. On the unit device:test ran 12 Part switches, each running its own effects within 3 s, and the soak changed programs while it ran. There is no bypass: MIX 0 is the dry track.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 265 = 1,060 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: four a core on eight stems, per-core peaks 1056.0 and 968.8 (0 clobbers). On the unit six were admitted at once while playing (CPU 731, core peaks 575 and 750 per mille); the base refused two.",
+            "inputConditions": "perf.py measures on stereo noise at 0.7 of full scale; the stress stems are decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a three-note chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence in and after a burst with HISS, DUST and AGE at 0."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 1229,
+            "wordBits": 24,
+            "bytes": 3687,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 112,
+            "wordBits": 24,
+            "bytes": 336,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 908,
+            "wordBits": 8,
+            "bytes": 908,
+            "scope": "shared"
+          },
+          {
+            "name": "The slot's own delay buffer, the tape: left and right lines of 512 words (modulus $3ff), in an FX1 slot's 3,072 words or an FX2 slot's 16K",
+            "space": "dsp-y",
+            "words": 1024,
+            "wordBits": 24,
+            "bytes": 3072,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 3408,
+        "sharedBytes": 4595,
+        "maxInstances": 8,
+        "totalBytes": 31859,
+        "conditions": "From the header of the USB package 716461fc (ABI 6), checked against the source: the effect uses its own r7 block for its 112 state words and 1,024 words of its slot's stock delay buffer for the tape (r5 with m5 = $3ff), on FX1 or FX2; verify.py runs it at FX1 bases $1c00 and $3400. No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "716461fc6b7d825222588e06f31256694e557a46a000141f8b62dddd2cccc128",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-06",
+        "tester": "jrs1717",
+        "sourceRevision": "6b2029909062d7a2d1767fdfaecfbdf67c6e1f05",
+        "imageSha256": "716461fc6b7d825222588e06f31256694e557a46a000141f8b62dddd2cccc128",
+        "summary": "On the author's Octatrack MKII, OS 1.40C, 6 December 2026: npm run test:procedure on package 716461fc built from 6b202990 (the conservative cost pass), on development twin 117eb07f of base ddb56b72 with the test bank, passed the software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once while playing with two refused for budget, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played on T1, T3, T6, T7: first 0, each 0; empty and medium patterns admitted, longest frame 88.4 %, 0 dropped) and the put-back. The author then kept 716461fc on the flashed base ddb56b72 (no crash, stall, freeze or skipped track; Cassettebox replaced in place).",
+        "limitations": [
+          "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
+          "Not run: an emulator rehearsal.",
+          "Still to do on 716461fc (step 11): every control and screen by the README's steps, and MAIN and CUE recorded over USB; done on 534be9f6 before the cost pass.",
+          "Still to do on 716461fc (step 12): the author's short listen, Part reload and power cycle; on 534be9f6 the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". The cost pass changes the output only in the first right-channel hiss sample after a pick and by one LSB in the level follower (reference.py and the engine together).",
+          "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes.",
+          "Not tested on the unit: two instances with different settings on both FX slots on 716461fc (done on 534be9f6: T1 FX1, T2 FX2, T5 FX1 at once)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.",
+            "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
+            "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
+            "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
+            "Set the wear where you'd like the tape to end up, turn AGE up and let the pattern play: the tape degrades toward those settings over a minute or two; turn AGE down to between 1 and 10 to hold it there."
+          ]
+        },
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
