@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Phaser, sweeping notches for FX1 or FX2 of any track.",
+      "STGS on the setup page picks 4, 6, 8 or 12 stages, from a gentle swirl to a thick, liquid one.",
+      "SYNC BEAT locks the sweep to the project's tempo, one sweep in 8 bars down to 1/16.",
+      "FB rings the sweep: right and left of centre ring different peaks; CENT and DEP set where and how far it sweeps.",
+      "Not yet tried on a unit."
+    ]
+  }
+]
