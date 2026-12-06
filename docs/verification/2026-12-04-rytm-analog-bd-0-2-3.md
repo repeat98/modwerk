@@ -1,0 +1,10 @@
+# Analog Rytm MKII: BD ANALOG 0.2.3-experimental package — 4 December 2026
+
+BD ANALOG (`analog-bd`) 0.2.3, by Nathaniel Pavel (@npp1993), makes every hit start from a voice at rest. `ab_trig` clears the voice: the 808's TONE filter, the desk, and the 909's thump, click, noise and slews. So a hit on a voice that still sounds, and a hit after silence, both play exactly like the first hit after the machine is chosen. Its source-only OS 1.74 package is pinned in `sdk/imports/elekloader-analog-bd-2026-12-04.json` (commit `2e5ab0e57`) and recorded in `sdk/imports/analog-bd-0.2.3-2026-12-04.json`, replacing 0.2.2's pin.
+
+- **Build:** `scripts/build-elemod-isolated.sh` in `modwerk-source-tools` (image `c1872977…`), from a clean checkout of `af49165d8`, which carries the same source as the package commit. Exported with `package-elemod-recipe.mjs`.
+- **Package:** `analog-bd-0.2.3-experimental-os1.74.elemod` `1251b3ca…866a`. The same bytes are in `sdk/imports/packages/analog-bd/` and in the vendored catalogue.
+- **Image:** the published voices base 187b5126 with this source links to BA24 `3dd93bd0…e529`. The three media plans in `media/capture.json` replay on BA24 to the committed captures byte for byte.
+- **Host:** an independent review's harness ran 3000 random knob, model and retrig-time cases. A hit on a sounding voice and a hit after the base ended the last one were both bit-identical to a fresh voice; with 0.2.2, 2987 of them differed. `tools/compare.py`'s retrig scenarios now match the fresh-hit residuals.
+- **Checks:** `module:doctor` is green. `test:procedure --no-unit` with BA24 passed steps 1 and 3; its record is in the module's TESTING.md.
+- **On a unit:** the author's automated rig on the author's MKII ran ER01 (`178392fc…`), from RAM. ER01 is this source in a 25-module development combo with a USB test link. It played nine sequenced trigs on a sounding voice, with ENV RESET OFF and AMP. Every hit's pitch sweep ran as the first hit's: zero crossings within 0.2 ms through 115 ms. This package has not run alone on a unit.

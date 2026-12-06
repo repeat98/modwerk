@@ -1,6 +1,7 @@
 // Will this pull request merge without the owner's help? Run it before every push:
 //
-//   npm run pr:ready                        # any change: up to date, regenerated, every check green
+//   npm run pr:ready                        # any change: up to date, regenerated, the contract checks green (CI runs the long suites)
+//   npm run pr:ready -- --full              # also full Vitest and the SDK suite on this computer, as npm run check runs them
 //   npm run pr:ready -- --commit "Message"  # check a fully staged change once, commit it, then finish the PR checks
 //   npm run pr:ready -- --author <login>    # a registered author's update: also the bot's merge scope
 //   npm run pr:ready -- --remote upstream   # the remote that holds Modwerk's main (default: upstream, else origin)
@@ -16,6 +17,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { tidy } from './lane.mjs'
+import { findPython, pythonRefusal } from './python.mjs'
 import { changedFiles as branchFiles, descriptionProblems, instrumentFiles, readDescription } from './pr-body.mjs'
 
 const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:generate']]
@@ -77,21 +79,12 @@ export function forkVisibilityNote(pushUrl) {
   return `Push remote ${short} is your fork: repeat98/modwerk updates only when this branch is pushed there (often git remote add fork … && git push -u fork HEAD). A local commit alone does not move the open upstream PR.`
 }
 
-/** Why the checks cannot run on this Python, or null. npm run check needs Python 3.12+: macOS's own 3.9 crashes inside
- * scripts/module-compat.py while it loads the Octatrack manifests, and 3.10 or 3.11 inside sdk:check, which parses Octatrack
+/** Why the checks cannot run, or null: npm run check needs Python 3.12+ (scripts/python.mjs finds one). macOS's own 3.9 crashes
+ * inside scripts/module-compat.py while it loads the Octatrack manifests, and 3.10 or 3.11 inside sdk:check, which parses Octatrack
  * build tools written with 3.12's f-strings, both with no word on why. */
-export function pythonProblem({ command = 'python3', version = null, error = null } = {}) {
-  const [major, minor] = (version ?? '').split('.').map(Number)
-  if (!error && (major > 3 || (major === 3 && minor >= 12))) return null
-  const found = error ? `${command} did not run (${error})` : `${command} is ${version || 'an unknown version'}`
-  return `npm run check needs Python 3.12 or newer, and ${found}. Install Python 3.12+ and put it first on PATH, then run this again.`
-}
-
-/** pythonProblem for the interpreter the gates call (scripts/modules.mjs): python3, or python on Windows. */
-export function localPythonProblem(root) {
-  const command = process.platform === 'win32' ? 'python' : 'python3'
-  const probe = spawnSync(command, ['-c', 'import sys; print("%d.%d.%d" % sys.version_info[:3])'], { cwd: root, encoding: 'utf8' })
-  return pythonProblem({ command, version: probe.stdout?.trim() || null, error: probe.error?.message ?? (probe.status ? (probe.stderr || '').trim().split('\n').pop() || 'exit ' + probe.status : null) })
+export function localPythonProblem() {
+  const { command, tried } = findPython()
+  return command ? null : pythonRefusal(tried)
 }
 
 /** The branch the pull request targets: main, or the one --base-branch names (a machine's base/<machine>-next). The fetch, the
@@ -172,6 +165,11 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   return { ok: problems.length === 0, problems, notes, instrument: instrument.length > 0, baseDraft }
 }
 
+/** What an unreachable board leaves undone: CI's board step refuses the pull request until each item is claimed. */
+const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', and CI\'s board step fails until '
+  + (items.length > 1 ? 'they are' : 'it is') + ' claimed: run this again once the board answers, or claim from a computer that reaches it ('
+  + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + ') before you push.'
+
 /** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so two developers never
  * take the same one. Someone else's claim stops Ready; an unreachable board is a note, never a stop. */
 export async function boardClaims(root, base, board) {
@@ -179,12 +177,15 @@ export async function boardClaims(root, base, board) {
   if (!needed.length) return null
   const problems = [], notes = []
   let login, compared
-  try { login = await board.whoami(); compared = await board.compareClaims(needed, login) } catch (error) {
-    if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' Run this again before you push once it answers.'] }
+  try { login = await board.whoami(); compared = await board.compareClaims(needed, login, { pullRequest: board.branchPullRequest(root) }) } catch (error) {
+    if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' ' + unclaimed(needed)] }
     throw error
   }
   for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
-  const open = [...compared.free, ...compared.unknown, ...compared.mine]
+  // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
+  const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
+  for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
+  const open = [...compared.free, ...compared.unknown, ...compared.mine.filter(item => !forPull.includes(item))]
   if (!login && open.length) problems.push('This branch adds ' + open.map(item => item.kind + ' ' + item.key).join(', ') + ', which need your claim on the agent board. Sign in once with npm run board -- login, then run this again.')
   else for (const item of open) {
     try {
@@ -194,7 +195,7 @@ export async function boardClaims(root, base, board) {
       const result = note ? await board.claim({ ...request, note }).catch(error => { if (error instanceof board.BoardError && error.status === 400) return board.claim(request); throw error }) : await board.claim(request)
       notes.push((result.renewed ? 'Board: renewed your claim on ' : 'Board: claimed ') + item.kind + ' ' + request.key + ' for @' + login + '.')
     } catch (error) {
-      if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message); continue }
+      if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message + ' ' + unclaimed([item])); continue }
       problems.push('Board: ' + item.kind + ' ' + item.key + ': ' + error.message)
     }
   }
@@ -287,7 +288,11 @@ async function main(argv) {
   }
   // Each step runs only when the ones before it passed, so the first problem is the one to fix.
   let regenerated = [], checkPassed = true
-  const check = () => npm('check', '--', '--base', base)
+  // The contract part only: generators, catalogue, release notes, lint, types, the bundle and a narrow change's own tests. Full
+  // Vitest and the SDK suite run in the pull request's CI, in parallel on its machines: here they took 5 to 30 minutes and
+  // every session on the computer queued behind them (4 December 2026). --full runs them here too, as npm run check does.
+  const full = argv.includes('--full')
+  const check = () => npm('check', '--', '--base', base, ...(full ? [] : ['--part', 'contract']))
   if (commit && !python && !behind) {
     if (!checkAndCommit(root, git, commit, check)) {
       console.error('The full check failed. Fix the failure before committing.')
@@ -335,6 +340,7 @@ async function main(argv) {
   for (const line of verdict.problems) console.log('✗ ' + line)
   // Once the work is ready, the agent reviews its session and asks whether to share it with the owner (docs/AGENT_SESSIONS.md), unless the developer said never.
   if (verdict.ok) { const sharing = await import('./agent-session.mjs'), preference = await sharing.readPreference(); verdict.notes.push(sharing.reviewLine); if (preference !== 'never') verdict.notes.push(sharing.sharingLine(preference)) }
+  if (verdict.ok && !full) verdict.notes.unshift('Full Vitest and the SDK suite did not run here: CI runs them on the push, so watch it until green. npm run pr:ready -- --full (or npm run check) runs them on this computer first.')
   for (const line of verdict.notes) console.log('· ' + line)
   console.log(!verdict.ok ? 'Not ready yet.' : draftOnly ? 'Ready as a draft: missing release evidence is listed above as a warning. Run pr:ready without --draft before you mark it ready for review.' : verdict.baseDraft ? 'Ready to update the cumulative base draft.' : verdict.instrument
     ? 'Ready: local checks passed. Once unit results for the exact build are recorded, mark the draft ready on GitHub and verify its status.'

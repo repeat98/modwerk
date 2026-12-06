@@ -1,7 +1,7 @@
 /* The support page (#support). Colours reuse the app tokens; the tiles take the overview's machine panel (a faint
    top-lit surface, a hairline edge, a soft halo behind the instrument) so a maintainer's device looks the way it does
-   everywhere else on the site. The support pink is .support-heart's. */
-.support-page { --support-pink: #c58a9c; width: 100%; max-width: 1240px; margin: 0 auto; }
+   everywhere else on the site. The support colour is the brand red, as on .support-heart. */
+.support-page { --support-pink: var(--brand); width: 100%; max-width: 1240px; margin: 0 auto; }
 
 .support-heading { margin-bottom: 36px; }
 .support-heading > div { max-width: 720px; }
@@ -64,17 +64,17 @@
 .support-tile-pending { display: block; width: 100%; height: 42px; border-radius: var(--radius-sm); background: #ffffff08; }
 
 /* Looking for maintainers: smaller panels, the photo dimmed like the overview's locked machines; on hover or focus the
-   photo takes its colour and the halo turns warm. The whole panel is the mail link, its call to action always shown. */
+   photo takes its colour and the halo brightens. The whole panel is the mail link, its call to action always shown. */
 .support-open-section { margin-top: 52px; }
 .support-open-section .support-section-heading a { color: var(--accent); }
 .support-open-section .support-section-heading a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .support-open-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); gap: 14px; }
 .support-open-tile { display: flex; flex-direction: column; min-width: 0; border: 1px solid #ffffff0a; border-radius: 12px; background: linear-gradient(180deg, #ffffff05, #ffffff01 60%); box-shadow: inset 0 1px 0 #ffffff0a; color: inherit; transition: border-color .2s, background .2s; }
-.support-open-tile:hover { border-color: #c7a16c33; background: linear-gradient(180deg, #c7a16c0c, #c7a16c03 60%); }
+.support-open-tile:hover { border-color: #ffffff1a; }
 .support-open-tile:focus-visible { outline: 2px solid #c7a16c; outline-offset: 3px; }
 .support-open-art { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 11px 11px 0 0; }
 .support-open-art::before { content: ''; position: absolute; inset: 4% 3%; pointer-events: none; background: radial-gradient(closest-side, #ffffff14, #ffffff06 45%, transparent 72%); opacity: .5; transition: opacity .3s, background .3s; }
-.support-open-tile:is(:hover, :focus-visible) .support-open-art::before { background: radial-gradient(closest-side, #e2b77a33, #e2b77a12 45%, #e2b77a05 72%, transparent); opacity: 1; }
+.support-open-tile:is(:hover, :focus-visible) .support-open-art::before { opacity: 1; }
 .support-open-art > :is(.device-photo, .device-art) { position: absolute; z-index: 1; filter: grayscale(1) brightness(.62) contrast(.85); transition: filter .3s; }
 .support-open-tile:is(:hover, :focus-visible) .support-open-art > :is(.device-photo, .device-art) { filter: none; }
 .support-open-art .device-photo { inset: 0; width: 100%; height: 100%; object-fit: contain; }

@@ -58,6 +58,17 @@ export async function readToken(file = tokenFile()) {
   } catch (error) { if (error.code === 'ENOENT') return null; throw error }
 }
 
+/** Why a request never reached the board, naming the host, so an agent behind a proxy or a cloud session's network
+ * policy knows what to change instead of reading a bare ENOTFOUND. */
+export function unreachable(error, api = API(), env = process.env) {
+  // A refused proxy CONNECT reaches fetch as a numeric code 0 with a message; a DNS or socket failure as a string code.
+  const code = [error.cause?.code, error.code].find(value => typeof value === 'string' && value) ?? error.cause?.message ?? error.message, host = new URL(api).host
+  const proxied = (env.HTTPS_PROXY || env.https_proxy) && !['1', 'true'].includes(env.NODE_USE_ENV_PROXY ?? '')
+  const hint = proxied ? 'HTTPS_PROXY is set, but Node reaches the network through it only with NODE_USE_ENV_PROXY=1; run with that.'
+    : 'Check that this network reaches ' + host + ' (a cloud session\'s environment must allow the host).'
+  return new BoardUnavailable('The board did not answer (' + code + ') at ' + host + '. ' + hint)
+}
+
 export async function boardRequest(path, { method = 'GET', body, token, api = API(), fetch: send = fetch } = {}) {
   // Test runs and MODWERK_BOARD=off never reach the live board; a test passes its own fetch.
   if (send === fetch && (process.env.VITEST || process.env.MODWERK_BOARD === 'off')) throw new BoardUnavailable('The board is turned off for this run (MODWERK_BOARD=off or a test run).')
@@ -68,7 +79,7 @@ export async function boardRequest(path, { method = 'GET', body, token, api = AP
     try {
       result = await send(api + path, { method, redirect: 'error', signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json', ...(method === 'GET' ? {} : { Origin: SITE() }), ...(token ? { 'X-Modwerk-Developer': token } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
     } catch (error) {
-      if (attempt >= 2 || error.name === 'TimeoutError') throw new BoardUnavailable('The board did not answer (' + (error.cause?.code ?? error.message) + ').')
+      if (attempt >= 2 || error.name === 'TimeoutError') throw unreachable(error, api)
       await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)))
     }
   }
@@ -221,7 +232,8 @@ function hookRuns(items) {
 }
 
 /** Compare what a branch needs with the board. Without a login it can name holders but not tell whether they are you.
- * A claim tied to `pullRequest` belongs to that pull request: a maintainer finishing a contributor's PR holds it for them. */
+ * A claim tied to `pullRequest` ({number, branch, author}, from branchPullRequest) belongs to that pull request: a maintainer
+ * finishing a contributor's PR holds it for them. So does its author's claim on its branch that names no pull request. */
 export async function compareClaims(needed, login, { pullRequest, ...options } = {}) {
   if (!needed.length) return { mine: [], others: [], free: [], unknown: [] }
   const claims = await listClaims({}, options), byKey = new Map(claims.map(item => [item.kind + ' ' + item.key, item]))
@@ -230,7 +242,7 @@ export async function compareClaims(needed, login, { pullRequest, ...options } =
     // Hook claims overlap by index; the holder's own inside a run give way to it when the run is claimed. A run claimed
     // ahead of the work (tables/4-6 while the branch adds 4-5 so far) covers the part a branch adds.
     const near = item.kind === 'hook' ? claims.filter(claim => claim.kind === 'hook' && overlaps(claim.key, item.key)) : [byKey.get(item.kind + ' ' + item.key)].filter(Boolean)
-    const theirs = login && near.find(claim => claim.holder !== login.toLowerCase() && !(pullRequest && claim.pullRequest === pullRequest)), held = near.find(claim => claim.key === item.key) ?? (item.kind === 'hook' ? near.find(claim => covers(claim.key, item.key)) : undefined)
+    const theirs = login && near.find(claim => claim.holder !== login.toLowerCase() && !forPull(claim, pullRequest)), held = near.find(claim => claim.key === item.key) ?? (item.kind === 'hook' ? near.find(claim => covers(claim.key, item.key)) : undefined)
     if (!near.length) result.free.push(item)
     else if (!login) result.unknown.push({ ...item, claim: near[0] })
     else if (theirs) result.others.push({ ...item, claim: theirs })
@@ -239,6 +251,9 @@ export async function compareClaims(needed, login, { pullRequest, ...options } =
   }
   return result
 }
+// A claim tied to another pull request never counts, whatever its branch.
+const forPull = (claim, pull) => Boolean(pull) && (claim.pullRequest ? claim.pullRequest === pull.number
+  : Boolean(claim.branch) && claim.branch === pull.branch && claim.holder === pull.author?.toLowerCase())
 export const describeClaim = claim => '@' + claim.holder + (claim.branch ? ' on ' + claim.branch : '') + (claim.pullRequest ? ' (#' + claim.pullRequest + ')' : '') + (claim.expiresAt ? ' until ' + claim.expiresAt.slice(0, 10) : '')
 export const currentBranch = root => { try { const name = git(root, 'rev-parse', '--abbrev-ref', 'HEAD'); return name === 'HEAD' ? null : name } catch { return null } }
 
@@ -361,7 +376,7 @@ export async function login({ open = openBrowser, file = tokenFile(), timeoutMs 
     open(url)
     const code = await received
     let result
-    try { result = await fetch(API() + '/developer/auth/complete', { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Origin: SITE() }, body: JSON.stringify({ code, verifier }) }) } catch (error) { throw new BoardUnavailable('The board did not answer (' + error.message + ').') }
+    try { result = await fetch(API() + '/developer/auth/complete', { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Origin: SITE() }, body: JSON.stringify({ code, verifier }) }) } catch (error) { throw unreachable(error) }
     const token = result.headers.get('X-Modwerk-Developer')
     if (!result.ok || !token || !/^[a-f0-9]{64}$/.test(token)) throw new BoardError((await result.json().catch(() => ({}))).error ?? 'Sign-in was not accepted.', result.status)
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
@@ -381,14 +396,24 @@ function pullRequestEvent() {
   try { return JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request ?? null } catch { return null }
 }
 const pullRequestAuthor = () => pullRequestEvent()?.user?.login ?? null
+/** The pull request a check runs for: CI's event, else the one gh finds for the checked-out branch (a maintainer finishing a
+ * contributor's PR has their branch checked out). null when there is none or gh cannot tell. */
+export function branchPullRequest(root) {
+  const event = pullRequestEvent()
+  if (event) return { number: event.number, branch: event.head?.ref, author: event.user?.login }
+  try {
+    const pull = JSON.parse(execFileSync('gh', ['pr', 'view', '--json', 'number,headRefName,author'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }))
+    return { number: pull.number, branch: pull.headRefName, author: pull.author?.login }
+  } catch { return null }
+}
 
 /** npm run board -- check: refuse what someone else holds; name what is unclaimed. Never fails on an outage.
  * A pull request's CI run (requireClaims) also refuses what nobody claimed: reviewers asked for the claim on one module PR in seven. */
-export async function checkBranch({ root, base, login, requireClaims = false, pullRequest = null }) {
+export async function checkBranch({ root, base, login, requireClaims = false }) {
   const needed = neededClaims({ root, base })
   if (!needed.length) return { ok: true, lines: ['Board: this branch adds nothing that needs a claim.'] }
   let compared
-  try { compared = await compareClaims(needed, login, { pullRequest }) } catch (error) {
+  try { compared = await compareClaims(needed, login, { pullRequest: branchPullRequest(root) }) } catch (error) {
     if (error instanceof BoardUnavailable) return { ok: true, lines: ['Board: not checked. ' + error.message] }
     throw error
   }
@@ -536,7 +561,7 @@ async function main(argv) {
     let name = pullRequestAuthor()
     if (!name) try { name = await whoami() } catch (error) { if (!(error instanceof BoardUnavailable)) throw error }
     // In a pull request's CI run the author is known from the event, and an unclaimed module, hook or migration fails.
-    const result = await checkBranch({ root, base, login: name, requireClaims: Boolean(pullRequestAuthor()), pullRequest: pullRequestEvent()?.number ?? null })
+    const result = await checkBranch({ root, base, login: name, requireClaims: Boolean(pullRequestAuthor()) })
     result.lines.forEach(line => console.log(line))
     return result.ok ? 0 : 1
   }

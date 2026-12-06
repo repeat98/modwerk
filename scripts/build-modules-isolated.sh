@@ -7,10 +7,30 @@ set -euo pipefail
 source_dir=$(cd "$1" && pwd -P)
 output_dir=$2
 image_id=$3
-[[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo 'Use the immutable Docker image ID, not a mutable tag.' >&2; exit 2; }
-[ ! -e "$output_dir" ] || { echo 'Output already exists.' >&2; exit 2; }
+# Collect every precondition problem and stop once with all of them, not one per run.
+problems=
+problem() { problems+="- $1"$'\n'; }
+[[ "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]] || problem "Use the immutable Docker image ID, not a mutable tag: docker image inspect $image_id --format '{{.Id}}'."
+[ ! -e "$output_dir" ] || problem "Output already exists: name a new folder instead of $output_dir."
 source_commit=$(git -C "$source_dir" rev-parse HEAD)
-[ -z "$(git -C "$source_dir" status --porcelain --untracked-files=all)" ] || { echo 'The release checkout must be clean.' >&2; exit 2; }
+[ -z "$(git -C "$source_dir" status --porcelain --untracked-files=all)" ] || problem "The release checkout must be clean: commit or remove what git -C $source_dir status lists."
+# The build's own stale-version check (build-module-packages.py) runs only inside Docker; ask the host first.
+stale=$(node -e '
+const { readFileSync } = require("node:fs"), [root] = process.argv.slice(1), json = path => JSON.parse(readFileSync(root + "/" + path, "utf8"))
+try {
+  for (const { id, version } of json("sdk/catalog.json").modules) {
+    let manifest = "nothing readable"
+    try { manifest = json("sdk/octatrack/modules/" + id + "/octamod.module.json").version } catch {}
+    if (manifest !== version) console.log("Stale catalog module version: sdk/catalog.json pins " + id + " " + version + " but its manifest says " + manifest + "; set the same version in both, then npm run modules:generate.")
+  }
+} catch (error) { console.log("sdk/catalog.json could not be read: " + error.message) }' "$source_dir") || stale='The catalog versions need Node 24 (.nvmrc) on PATH to be checked before the build.'
+while IFS= read -r line; do [ -z "$line" ] || problem "$line"; done <<< "$stale"
+if ! command -v docker > /dev/null; then
+  problem 'Docker is not installed. On a Mac, run brew install --cask docker-desktop in your own Terminal (it asks for your password), then open Docker once.'
+elif ! docker info > /dev/null 2>&1; then
+  problem 'Docker is installed but not running: open Docker (or colima start) and run this again.'
+fi
+[ -z "$problems" ] || { printf 'The isolated build cannot start:\n%s' "$problems" >&2; exit 2; }
 mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd -P)
 # Stage beside the output: Docker can mount that folder, while macOS mktemp -d picks /var/folders, which Colima does not share.

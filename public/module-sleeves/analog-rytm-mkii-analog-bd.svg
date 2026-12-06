@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-56" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="56"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-56" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="106" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-56)">
+    <path class="k" d="M50,92L52.3,72.3L54.7,54L57,38.3L59.3,26.2L61.7,18.6L64,16L66.3,18.6L68.7,26.2L71,38.3L73.3,54L75.7,72.3L78,92Z"/><path class="s" d="M78,92L81,107.5L84,122L87,134.4L90,144L93,150L96,152L99,150L102,144L105,134.4L108,122L111,107.5L114,92Z"/><path class="s" d="M114,92L117.8,80.6L121.7,70L125.5,60.9L129.3,53.9L133.2,49.5L137,48L140.8,49.5L144.7,53.9L148.5,60.9L152.3,70L156.2,80.6L160,92Z"/><path class="s" d="M160,92L164.7,99.2L169.3,106L174,111.8L178.7,116.2L183.3,119L188,120L192.7,119L197.3,116.2L202,111.8L206.7,106L211.3,99.2L216,92Z"/><path class="s" d="M216,92L221.8,88.4L227.7,85L233.5,82.1L239.3,79.9L245.2,78.5L251,78L256.8,78.5L262.7,79.9L268.5,82.1L274.3,85L280.2,88.4L286,92Z"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-56)"/>
+</svg>

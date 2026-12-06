@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-95" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="95"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-95" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="195" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-95)">
+    <path class="s" d="M72,86L72,86L74,61.7L76,41.9L78,29.3L80,25.1L82,29.4L84,41.1L86,58.2L88,78.1L90,98.3L92,116.3L94,130.1L96,138.4L98,140.6L100,137L102,128.1L104,115.3L106,100.1L108,84.2L110,69L112,55.8L114,45.9L116,39.7L118,37.7L120,39.6L122,45.1L124,53.5L126,64L128,75.8L130,87.8L132,99.3L134,109.4L136,117.6L138,123.6L140,127L142,127.8L144,126.2L146,122.4L148,116.7L150,109.6L152,101.5L154,93L156,84.4L158,76.2L160,68.8L162,62.4L164,57.3L166,53.7L168,51.5L170,50.8L172,51.5L174,53.5L176,56.6L178,60.7L180,65.5L182,70.9L184,76.5L186,82.3L188,87.9L190,93.3L192,98.2L194,102.7L196,106.4L198,109.5L200,111.9L202,113.4L204,114.3L206,114.4L208,113.8L210,112.6L212,110.8L214,108.6L216,105.9L218,103L220,99.8L222,96.4L224,93L226,89.6L228,86.2L230,83L232,79.9L234,77.1L236,74.5L238,72.2L240,70.2L242,68.5L244,67.1L246,66L248,65.3L250,64.8L252,64.7L254,64.8L256,65.2L258,65.8L260,66.7L262,67.7L264,68.9L266,70.2L268,71.6L270,73.2L272,74.8L274,76.4L276,78.1L278,79.8L280,81.5L282,83.2L284,84.8L286,86.4L286,86Z"/>
+    <rect class="k" x="54" y="26" width="11" height="120" rx="5.5"/>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-95)"/>
+</svg>
