@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 2,
+  "id": "wavebox",
+  "key": "WAVEBOX",
+  "name": "Wavebox",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "jrs1717",
+    "credits": [
+      "jrs1717"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "WAVEBOX",
+    "family": "Synthesis",
+    "summary": "A wavetable synth machine: stepped 8-bit tables of 64 waves, a scan that evolves by itself, and tables grabbed from the track's sample.",
+    "overview": "Wavebox plays tables of 64 single-cycle waves through the track's filter, AMP and effects. The scan moves through a window of waves a step every cycle, so long notes evolve; GRAB cuts the track's sample into 64 waves. Its voice runs on the DSP and waits on the base's source-stage hook.",
+    "highlights": [
+      "Eight original tables of 64 waves plus a USER table grabbed from the sample",
+      "GRIT, SMTH and LOFI playback",
+      "A scan that evolves forward, back and forth or at random"
+    ],
+    "usage": [
+      "Planned: choose WAVEBOX in SRC SETUP's machine list, hold a note, turn SPAN and EVOL."
+    ]
+  },
+  "controls": [
+    {
+      "name": "PTCH",
+      "default": 64,
+      "count": 128,
+      "doc": "The note, on FLEX's scale.",
+      "labels": null
+    },
+    {
+      "name": "TABL",
+      "default": 0,
+      "count": 9,
+      "doc": "The table: HARM, PULS, SYNC, FORM, FOLD, ORGN, DIGI, VOX or USER.",
+      "labels": [
+        "HARM",
+        "PULS",
+        "SYNC",
+        "FORM",
+        "FOLD",
+        "ORGN",
+        "DIGI",
+        "VOX",
+        "USER"
+      ]
+    },
+    {
+      "name": "WAVE",
+      "default": 0,
+      "count": 128,
+      "doc": "The wave, or where the scan's window starts.",
+      "labels": null
+    },
+    {
+      "name": "EVOL",
+      "default": 0,
+      "count": 128,
+      "doc": "How fast the scan moves by itself, a step each cycle; 0 holds WAVE.",
+      "labels": null
+    },
+    {
+      "name": "SPAN",
+      "default": 32,
+      "count": 128,
+      "doc": "The scan window's width.",
+      "labels": null
+    },
+    {
+      "name": "SUB",
+      "default": 0,
+      "count": 128,
+      "doc": "A square an octave down.",
+      "labels": null
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine tune, +-64 cents.",
+      "labels": null
+    },
+    {
+      "name": "OCT",
+      "default": 3,
+      "count": 7,
+      "doc": "Octave, -3 to +3.",
+      "labels": [
+        "-3",
+        "-2",
+        "-1",
+        "0",
+        "+1",
+        "+2",
+        "+3"
+      ]
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "GRIT stepped 8-bit, SMTH smoothed, LOFI half rate 6-bit.",
+      "labels": [
+        "GRIT",
+        "SMTH",
+        "LOFI"
+      ]
+    },
+    {
+      "name": "GRAB",
+      "default": 0,
+      "count": 2,
+      "doc": "Turn to make the USER table from the track's sample.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "name": "EDIR",
+      "default": 0,
+      "count": 3,
+      "doc": "FWD, PING or RAND scan.",
+      "labels": [
+        "FWD",
+        "PING",
+        "RAND"
+      ]
+    },
+    {
+      "name": "RTRG",
+      "default": 1,
+      "count": 2,
+      "doc": "ON restarts phase and scan on each trig.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Draft: the voice exists as a reference model; it waits on the base's DSP source-stage hook and has not run on a unit."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "steps": [
+      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+    ],
+    "screenshots": []
+  }
+}
