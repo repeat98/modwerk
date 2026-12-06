@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -64,17 +64,10 @@ describe('pr:ready verdict', () => {
     expect(readiness({}).ok).toBe(true)
     for (const state of [{ dirty: ['a.ts'] }, { behind: true }, { regenerated: ['src/catalog/module-documents.json'] }, { checkPassed: false }]) expect(readiness(state).ok).toBe(false)
   })
-  it('says the checks need Python 3.12+ instead of letting an older one crash inside them', () => {
-    for (const version of ['3.12.0', '3.12.4', '3.14.0', '4.0.0']) expect(pythonProblem({ version })).toBeNull()
-    expect(pythonProblem({ version: '3.11.0' })).toContain('python3 is 3.11.0')   // sdk:check parses 3.12 f-strings
-    const old = pythonProblem({ command: 'python3', version: '3.9.6' })
-    expect(old).toContain('needs Python 3.12 or newer')
-    expect(old).toContain('python3 is 3.9.6')
-    expect(pythonProblem({ command: 'python', error: 'spawn python ENOENT' })).toContain('python did not run (spawn python ENOENT)')
-    expect(pythonProblem({ version: null })).toContain('an unknown version')
-    const verdict = readiness({ python: old })
+  it('stops on the Python refusal before anything else', () => {
+    const verdict = readiness({ python: 'needs Python 3.12 or newer' })
     expect(verdict.ok).toBe(false)
-    expect(verdict.problems[0]).toBe(old)
+    expect(verdict.problems[0]).toBe('needs Python 3.12 or newer')
   })
   it('makes npm run check name an old Python before the module gates crash in it', () => {
     const check = readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
@@ -278,7 +271,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       // What runs on an instrument is defined once, beside the description check that also asks about it.
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
-      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
+      for (const file of ['lane.mjs', 'machine-slots.mjs', 'python.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first and finds Python
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // --body checks the description against the template, as CI's describe check does.
@@ -338,7 +331,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./pr-ready.mjs', import.meta.url), script)
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
-      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
+      for (const file of ['lane.mjs', 'machine-slots.mjs', 'python.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first and finds Python
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // The fixture files leave the checkout uncommitted, so the run stops before any generator or check.

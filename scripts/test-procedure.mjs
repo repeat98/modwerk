@@ -33,6 +33,7 @@
 // (scripts/octatrack-preflight.py) reads the unit before step 1 and again as the turn starts: a release base, a changed Part,
 // a busy pick pattern or a dead MIDI bridge then fails step 6 in seconds, with the fix, before anything is installed.
 import { spawn, execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -597,7 +598,7 @@ export function record(ctx, steps, { started, finished, command }) {
 }
 
 function realDeps(root) {
-  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv
+  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv[0] === 'python3' ? [pythonCommand(), ...argv.slice(1)] : argv
   const launch = (argv, log, env = {}) => {
     mkdirSync(dirname(log), { recursive: true })
     appendFileSync(log, '$ ' + shown(argv) + '\n')

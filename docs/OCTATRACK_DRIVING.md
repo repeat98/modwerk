@@ -86,9 +86,12 @@ Every session on one computer shares its one unit, and the device commands wait 
 (`npm run unit -- status`): what waits, what goes beside a turn, holding and keeping the turn across commands, the
 owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 
-A kept `try FILE --accept` or `set` replaces the whole set on the card, the modules another session kept included: keep
-every module the developer is testing in one `set A,B,C --accept`, and when a fix seems to change nothing on the unit, check
-`npm run device -- status` first (generation 0 and the base's own hash as active: no module is running).
+A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
+every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
+fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
+base's own hash after every start, restored set or not ([habits](#fast-and-safe-habits)): it says only that nothing was
+installed over USB since the unit started, for example after another session's RAM boot of a base, which loads no set
+another base wrote.
 
 ## Start the link
 
@@ -169,6 +172,7 @@ error and moves on. macOS `nc -U` hangs up before the reply, so use the script.
 | `encA+3`, `encLEVEL-2`, `fader128` | encoders A-F, LEVEL, the crossfader. Some setup values take several detents a step: MIDI NOTE SETUP's CHAN, BANK and PROG did not move on `encA+3`, and `encA+20` moved CHAN by 6 (21 October 2026); LFO SETUP's WAVE takes about four detents a step; SRC SETUP's TSTR (encoder E) moved only on a large turn (`encE+40` went OFF to BEAT after seven `encE+2` did nothing, 27 October 2026). A step is one signed byte: keep it within ±127, as `encB+200` turned WAVE backwards (24 October 2026) |
 | `w300` | wait 300 ms (rarely needed: the steps below wait for their own result) |
 | `pick:T1:FX2:SPRING_REV` | pick an effect by name (spaces as `_`), FX1 or FX2: the chooser opens, LEVEL scrolls the exact rows, YES; done once the track runs it (about 120 ms after YES); fails at once if the loader refuses. A notice on screen eats its first keys and it times out after 5 s: after removing a module the bank names (MISSING MODULES) send `YES` first |
+| `pickid:T1:FX2:31` | pick by FX id from `inventory`'s `handle`; uses the chooser's id-to-row table and does not read effect names from MEM |
 | `part1`-`part4` | switch Parts (PART + an arrow; an MKI: Parts below), done once the Part changed |
 | `ui` | each track's FX1/FX2 as they run, the current track, Part, transport |
 | `stats` | CPU, each core's mean/peak per mille, idle passes. One reading is not a measurement: on 27 October 2026 (MKII, a dev twin, stopped, nothing changing) it swung between 41 % and 60 % within ten seconds. Take ten readings in each state, or time the hook itself with `modwerk_cost` (`profile`) |

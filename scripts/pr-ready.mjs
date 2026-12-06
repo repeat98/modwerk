@@ -17,6 +17,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { tidy } from './lane.mjs'
+import { findPython, pythonRefusal } from './python.mjs'
 import { changedFiles as branchFiles, descriptionProblems, instrumentFiles, readDescription } from './pr-body.mjs'
 
 const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:generate']]
@@ -78,21 +79,12 @@ export function forkVisibilityNote(pushUrl) {
   return `Push remote ${short} is your fork: repeat98/modwerk updates only when this branch is pushed there (often git remote add fork … && git push -u fork HEAD). A local commit alone does not move the open upstream PR.`
 }
 
-/** Why the checks cannot run on this Python, or null. npm run check needs Python 3.12+: macOS's own 3.9 crashes inside
- * scripts/module-compat.py while it loads the Octatrack manifests, and 3.10 or 3.11 inside sdk:check, which parses Octatrack
+/** Why the checks cannot run, or null: npm run check needs Python 3.12+ (scripts/python.mjs finds one). macOS's own 3.9 crashes
+ * inside scripts/module-compat.py while it loads the Octatrack manifests, and 3.10 or 3.11 inside sdk:check, which parses Octatrack
  * build tools written with 3.12's f-strings, both with no word on why. */
-export function pythonProblem({ command = 'python3', version = null, error = null } = {}) {
-  const [major, minor] = (version ?? '').split('.').map(Number)
-  if (!error && (major > 3 || (major === 3 && minor >= 12))) return null
-  const found = error ? `${command} did not run (${error})` : `${command} is ${version || 'an unknown version'}`
-  return `npm run check needs Python 3.12 or newer, and ${found}. Install Python 3.12+ and put it first on PATH, then run this again.`
-}
-
-/** pythonProblem for the interpreter the gates call (scripts/modules.mjs): python3, or python on Windows. */
-export function localPythonProblem(root) {
-  const command = process.platform === 'win32' ? 'python' : 'python3'
-  const probe = spawnSync(command, ['-c', 'import sys; print("%d.%d.%d" % sys.version_info[:3])'], { cwd: root, encoding: 'utf8' })
-  return pythonProblem({ command, version: probe.stdout?.trim() || null, error: probe.error?.message ?? (probe.status ? (probe.stderr || '').trim().split('\n').pop() || 'exit ' + probe.status : null) })
+export function localPythonProblem() {
+  const { command, tried } = findPython()
+  return command ? null : pythonRefusal(tried)
 }
 
 /** The branch the pull request targets: main, or the one --base-branch names (a machine's base/<machine>-next). The fetch, the
@@ -173,6 +165,11 @@ export function readiness({ python = null, dirty = [], behind = false, remote = 
   return { ok: problems.length === 0, problems, notes, instrument: instrument.length > 0, baseDraft }
 }
 
+/** What an unreachable board leaves undone: CI's board step refuses the pull request until each item is claimed. */
+const unclaimed = items => 'This branch adds ' + items.map(item => item.kind + ' ' + item.key).join(', ') + ', and CI\'s board step fails until '
+  + (items.length > 1 ? 'they are' : 'it is') + ' claimed: run this again once the board answers, or claim from a computer that reaches it ('
+  + items.map(item => 'npm run board -- claim ' + item.kind + ' ' + item.key).join('; ') + ') before you push.'
+
 /** Claim on the agent board what this branch adds (a module, a hook or table index, a migration), so two developers never
  * take the same one. Someone else's claim stops Ready; an unreachable board is a note, never a stop. */
 export async function boardClaims(root, base, board) {
@@ -181,7 +178,7 @@ export async function boardClaims(root, base, board) {
   const problems = [], notes = []
   let login, compared
   try { login = await board.whoami(); compared = await board.compareClaims(needed, login, { pullRequest: board.branchPullRequest(root) }) } catch (error) {
-    if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' Run this again before you push once it answers.'] }
+    if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' ' + unclaimed(needed)] }
     throw error
   }
   for (const item of compared.others) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. Never work around a claim: ask them yourself (npm run board -- ask ${item.kind} ${item.key} "…"), or renumber or rename yours (docs/AGENT_BOARD.md).`)
@@ -198,7 +195,7 @@ export async function boardClaims(root, base, board) {
       const result = note ? await board.claim({ ...request, note }).catch(error => { if (error instanceof board.BoardError && error.status === 400) return board.claim(request); throw error }) : await board.claim(request)
       notes.push((result.renewed ? 'Board: renewed your claim on ' : 'Board: claimed ') + item.kind + ' ' + request.key + ' for @' + login + '.')
     } catch (error) {
-      if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message); continue }
+      if (error instanceof board.BoardUnavailable) { notes.push('Board: could not claim ' + item.kind + ' ' + item.key + '. ' + error.message + ' ' + unclaimed([item])); continue }
       problems.push('Board: ' + item.kind + ' ' + item.key + ': ' + error.message)
     }
   }

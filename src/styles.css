@@ -32,6 +32,8 @@
   --accent-ink: #1e1c1a;
   /* The sleeves' paper (docs/MODULE_SLEEVES.md), a shade under white so the covers sit quietly on the dark shelf. */
   --sleeve-paper: #cfc6b5;
+  /* The sleeves' paper grain (their feTurbulence at card scale), for paper the drawing does not cover. */
+  --sleeve-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='43' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.118 0 0 0 0 0.11 0 0 0 0 0.102 0.2 0 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
   /* A selection tint that stays distinct from --surface-hover. */
   --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--sidebar));
   --accent-line: #737373;
@@ -77,6 +79,9 @@
 @media (pointer: coarse) { :root { --control-h: 44px; --control-h-sm: 44px; } }
 * { box-sizing: border-box; }
 body { margin: 0; }
+/* Selected text takes the brand pairing: cream highlight, ink text; on sleeve paper it flips to ink, since cream would vanish there. */
+::selection { background: var(--accent); color: var(--accent-ink); }
+:is(.is-sleeve, .module-cover:has(.is-sleeve) .hover-info, .module-audio-cover .audio-preview-dock, .module-audio-detail .audio-preview-dock)::selection, :is(.is-sleeve, .module-cover:has(.is-sleeve) .hover-info, .module-audio-cover .audio-preview-dock, .module-audio-detail .audio-preview-dock) ::selection { background: var(--accent-ink); color: var(--sleeve-paper); }
 button, input, textarea { font: inherit; }
 input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
@@ -300,6 +305,11 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-preview.is-sleeve { overflow: hidden; background: var(--sleeve-paper); }
 .module-card .module-preview.is-sleeve { box-shadow: inset 0 -1px 0 #1e1c1a29; }
 .module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A desktop card is narrow, so the drawing would fill its width: it sits on a band of paper (with the sleeve's grain) above and below. Phones' wide cards already have room. */
+@media (min-width: 601px) {
+  .module-card .module-preview.is-sleeve { justify-content: center; background: var(--sleeve-grain), var(--sleeve-paper); }
+  .module-card .module-sleeve { height: 80%; }
+}
 .module-cover:has(.is-sleeve) .hover-info { justify-content: space-between; padding: 14px 16px 12px; background: color-mix(in srgb, var(--sleeve-paper) 93%, transparent); color: #1e1c1a; }
 .module-cover:has(.is-sleeve) .hover-info strong { align-self: flex-end; padding-bottom: 2px; border-bottom: 2px solid var(--spot); color: #1e1c1a; font-weight: 600; }
 .module-audio-cover:has(.is-sleeve) .audio-preview-hint { border-color: transparent; background: #1e1c1a; color: var(--sleeve-paper); backdrop-filter: none; }
@@ -1414,7 +1424,6 @@ h1 { font-size: var(--text-xl); }
 .faq-page { width: 100%; max-width: 1040px; margin: 0 auto; }
 .faq-page-guide { max-width: 860px; }
 .faq-tools { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
-.faq-page ::selection { background: var(--accent-soft); color: var(--text); }
 
 /* The machine switch: one group of answers at a time. */
 .faq-heading { align-items: flex-end; flex-wrap: wrap; row-gap: 18px; margin-bottom: 24px; }
