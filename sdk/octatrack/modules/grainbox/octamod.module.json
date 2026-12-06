@@ -300,7 +300,7 @@
           "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it at 30 BPM in dsp_host.",
           "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
           "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-          "Not yet done on 808a2cdb: the Keep, a Part reload and a power cycle (done by the author on 192662ab)."
+          "Done on 808a2cdb, as reported by the author (6 December 2026): the Keep on the flashed base, a Part save and reload and a power cycle: \"everything survived\"."
         ],
         "report": "TESTING.md"
       },

@@ -171,7 +171,7 @@ Build: revision `aaae9e611696`, package `grainbox.mwrm` SHA-256 `808a2cdb76fede5
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-grainbox/grainbox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | passed: on 808a2cdb (6 December 2026, two 120 s trials on the development twin), Grainbox on T1, T2 and T5 FX2 at once (both cores) while the pattern played: TYPE CLOUD, ORBIT and SPARK; on SPARK TONE 0, VAR D, WIDE, BLUR and FDBK 127; then TIME 1/2, ACT, SHAP, MIX and TAIL 127 and RPT 8 (every knob at its end); back to CLOUD with FDBK and BLUR 0 and TONE 127; SHAP swept end to end four times. Health after each: 0 stalls, 0 errors, no crash, CPU 622-729; the only stall record is the earlier one from the faulty cost-pass build (tick 351235), none new. MAIN recorded over USB (UR44 inputs 1-2) for 12 s and 40 s while the controls moved: no gap under -60 dBFS in 50 ms windows, level -13 to -19 dB RMS. CUE (inputs 3-4) stayed at the noise floor, -79 dB: nothing in this Part is sent to CUE, so CUE was not judged. The main and setup pages match the README; every value fits (CLOUD, ORBIT, SPARK, 1/2, 127). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), both trials rolled back, inventory empty again | `device try --seconds 120`, `pick:T1:FX2:GRAINBOX`, `pick:T2:FX2:GRAINBOX`, `pick:T5:FX2:GRAINBOX`, `enc`, `png:`, `health`, `stall`, `reload`, `ur44rec.py` |  |
-| 12 | Submitter's own stage | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (6 December 2026): on the flashed base ddb56b72, `device try 808a2cdb --seconds 60 --accept` (no crash, stall, freeze or skipped track; kept set stayed 24, Grainbox replaced in place); then by hand: Grainbox picked on an FX2 with knobs set, played, the Part saved and reloaded, a power cycle: "everything survived". Listening waived by the author for the cost pass | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -191,7 +191,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | Every knob at its end, all three types | the most feedback, blur, width and grain length at once on the new code | step 11 | passed: no stall or crash; MAIN without gaps |
 | SHAP swept end to end while playing | the knob sweep that stopped the faulty cost-pass build | step 11, four sweeps | passed: no stall, frames kept running |
 | The test procedure on the new code | the dispatcher, which dsp_host does not model | steps 7-9 | passed |
-| Persistence | knob bytes saved in a Part, the kept set | step 12 | not yet run: the author's Keep, Part reload and power cycle |
+| Persistence | knob bytes saved in a Part, the kept set | step 12 | passed, as reported by the author: Part saved, reloaded and a power cycle: "everything survived" |
 
 #### Left for the submitter at their unit
 
@@ -203,6 +203,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 808a2cdb76fe, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage not yet (their Keep, Part reload and power cycle; they waived listening for the cost pass).
+Tested on a unit: package 808a2cdb76fe, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-11; the developer's stage done (Keep on the flashed base, Part save and reload, power cycle: "everything survived"; listening waived).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
