@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "a7ab9b6214a4363f7397bf869e936a53dc36c382",
+  "sourceCommit": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "01c4ab32761d5d896f6a3d7c693e13781705338b3a66e986f09810ad33227fce",
-  "compilerSha256": "6bf8c4d91becc006c056f6c9719b12286dcdc80240cae865ee6b493a9a11d8fd",
+  "sourceTreeSha256": "d31c2def74cb0d4666cd8fe8f90f85979b40d59db5eced320f8f6f43afa5cc08",
+  "compilerSha256": "daa7893cb08d0ee1b80680de0629cd95f59a6cdfecaf40cd954822ec3378304c",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -26,6 +26,7 @@
     "glitchbox": "0.1.0-experimental",
     "loopbox": "0.1.1-experimental",
     "shatter": "0.1.0-experimental",
+    "scat-johnson": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -58,8 +59,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 141916,
-      "sha256": "f0a18e0c841bcd26ae900651912ff9936148589de37c502972fcc7cf72ede56f"
+      "bytes": 150981,
+      "sha256": "0b3838f708a6e08b98307d92420cc6e41e2b03e5f8cf03751f7001eb83502452"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -78,12 +79,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 40968,
-      "sha256": "a438eccd31dd68ea5a3299be6aa85ba1ae565f5d8bdb17c208a75665da88b16a"
+      "bytes": 43083,
+      "sha256": "03fc924cdb8456f684b31b88bdaa929bba8efe30b4a929444d15f2f1aedffec9"
     },
     "descriptor-recipes.json": {
-      "bytes": 131951,
-      "sha256": "2e26ea3287c4efb311795ad4e204b7eed2b6917ac781685c2081927e01459430"
+      "bytes": 140801,
+      "sha256": "9dd2e0242414614a5b4f3585e385053ce5d48ad3ce1c59b01220034d30d5eca6"
     },
     "platform-writes.json": {
       "bytes": 15585,
