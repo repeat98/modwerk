@@ -154,6 +154,22 @@ def main():
                             pwords=[(0, 0x13, tempo(60))], tag="stop").outputs
             gate(f"3 {mname}: falls silent within 6 s after the input stops, LEN 16 at 60 BPM", not any(l[G.FS * 7:] + r[G.FS * 7:]))
 
+        # 3b. long slices: a capture that reached the ring's limit is still the repeats' source (a review found
+        # every repeat at SIZE 1/4 under ~167 BPM gated to 32 samples, the model alike, so only this can see it)
+        for size, bpm in ((5, 120), (4, 60)):
+            model, gates = R.Model(), []
+            start = model.start_unit
+            def spy(model=model, start=start, gates=gates):
+                start()
+                if model.x[0x10] >= 1:
+                    gates.append((model.x[0x15], model.x[0x19]))
+            model.start_unit = spy
+            p = R.pblock(knobs(dense, mode=1, size=size), {0x13: tempo(bpm)})
+            for b in range(0, len(nl) - 16, 16):
+                model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), p)
+            gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM: every repeat plays its captured slice, not a 32-sample blip",
+                 bool(gates) and all(src > 0 and g > 32 for src, g in gates))
+
         # 4. cost
         for m, mname in enumerate(R.MODE_NAMES):
             meters["dear " + mname] = G.run(asm, [G.Instance(tl, nl, knobs=knobs(R.DEAREST, mode=m))],

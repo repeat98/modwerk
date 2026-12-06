@@ -12,6 +12,15 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 - Cycle meter, executed instructions a sample: EVEN 135.7, RAND 133.6, FILL 134.4 at a dense setting at 120 BPM; 127.6 to 134.4 at the dearest setting of each MODE at 300 BPM; 35.2 while listening. SPRING REV is 314.19 on the same stock image.
 - Not run: two instances with their own buffers (dsp_gate hands every instance the same allocator entry).
 
+## In octemu (an emulator, not a unit)
+
+6 December 2026, `~/coding/octemu` (QEMU ColdFire + dsp56300, octemu a31e912 plus the DTIM audio-clock fix), MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3), the package `module:dev -- scat-johnson --cycles 150 --state 96` built (SHA-256 d0c2aff7…).
+
+- Trials: before the emulator fix octemu's host-time timers read about 30,000 frame entries a minute as late and the base rolled every trial back. After it, two `module:dev --pick T1:FX2` trials still logged 46 and 2 late entries (the emulator falling behind real time) and were rolled back; a `device try` through `serve` then passed ("no crash, stall, freeze or skipped track logged") and was kept. The kept module survived a restart and was restored on T1 FX2.
+- Pick by keys (T1, FUNC + FX2, LEVEL to SCAT JOHNSON, YES): the base's price box read DSP +7 %, MEM +27 %, then the SETUP page showed EVEN, VARY, PTCH, REV, FILT and SWAP and the FX2 page SEED, DENS, SIZE, LEN, GATE and MIX (`media/ot-setup.png`, `media/ot-controls.png`, `media/capture.json`).
+- Played by the owner in octemu's window, who then asked for the release. The emulator's audio falls behind real time on this Mac, so this is no judgement of timing on a unit.
+- `pick:` by name could not read the chooser's names (the module's descriptor sits above this twin's 0x40d00000 MEM window); the key pick works.
+
 ## On the unit
 
-Not tested. Aliasing: not tested (pitched repeats read the ring linearly interpolated at 2, 1.5, 0.75 or 0.5 times speed with no anti-alias filter).
+Not tested: the owner waived the hardware run for 0.1.0-experimental on 6 December 2026 (sdk/approvals/scat-johnson-build-approval.json). Aliasing: not tested (pitched repeats read the ring linearly interpolated at 2, 1.5, 0.75 or 0.5 times speed with no anti-alias filter).

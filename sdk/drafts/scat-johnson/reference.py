@@ -197,6 +197,7 @@ class Model:
                 got += R
             if got >= LMAX:
                 x[0x03] = 0
+                x[0x15] = x[0x12]               # the whole limit: a repeat finds the writer frozen and keeps it
         # after four seconds of silence in: no event, the cycle starts again at the next hit
         if x[0x0c] >= SILENT_STOP:
             if x[0x0f]:
@@ -306,7 +307,7 @@ class Model:
                 back = x[0x02] - mark
                 if back < 0:
                     back += R
-                if back + x[0x12] <= LMAX:
+                if x[0x12] <= back and back + x[0x12] <= LMAX:   # ends before the writer, and fits the ring
                     swap = 1
                     x[0x3b] = mark
         if j == 0 and not swap:                         # the live unit: the dry plays while the ring captures it

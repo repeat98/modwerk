@@ -13,7 +13,7 @@
 ; EVEN spreads DENS of 16 steps, RAND draws each, FILL grows toward the cycle's
 ; end) starts an event: the step that starts it plays dry while the ring
 ; captures it (a unit of SIZE), then that capture repeats LEN steps long, a
-; unit at a time. Every unit draws its cards from the seed: pitched a fifth or
+; unit at a time. Every unit draws its cards from the seed: pitched (a fifth or a fourth) or
 ; an octave (PTCH, left down, right up), reversed (REV), low- or high-passed
 ; a few rungs more each repeat (FILT), gated short (GATE), or swapped for an
 ; earlier unit of the ring (SWAP). The writer freezes while repeats play, so
@@ -292,6 +292,9 @@ sjrn:
         blt     sjfz
         clr     a
         move    a,x:(r7+$03)
+; the capture is the whole limit: the repeats' source length (a repeat finds the writer frozen and keeps it)
+        move    x:(r7+$12),x0
+        move    x0,x:(r7+$15)
 sjfz:
 ; four seconds of silence in: no event, and the cycle starts again at the next hit
         move    x:(r7+$0c),a
@@ -832,6 +835,8 @@ sjsu:
         tst     a
         tmi     b,a
         move    x:(r7+$12),x0
+        cmp     x0,a
+        blt     sjsn
         add     x0,a
         move    #>15822,x0
         cmp     x0,a
@@ -893,7 +898,7 @@ sjsa:
         move    x:(r7+$00),a
         add     x0,a
         move    a1,x:(r7+$3b)
-; PTCH: a fifth or an octave, up on the right, down on the left, as often as it says
+; PTCH: a fifth or an octave up on the right, a fourth or an octave down on the left, as often as it says
         move    x:(r7+$10),a
         asl     #16,a,a
         move    #>$200,x0
