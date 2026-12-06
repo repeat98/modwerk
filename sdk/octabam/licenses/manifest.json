@@ -339,6 +339,22 @@
       "usedIn": [
         "modules/transient: Transient"
       ]
+    },
+    {
+      "id": "fet76",
+      "name": "FET76 (MaMarko, braikomarko-hub, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "fet76.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/fet76: FET76"
+      ]
     }
   ],
   "moduleComponents": {
