@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; FET76 -- the UREI / Universal Audio 1176LN FET limiting amplifier (1967),
+; FET76 -- a feedback FET limiting amplifier modelled on a 1967 studio unit,
 ; a per-track insert.
 ;
 ; octabam's generate_asm.py wrote this from fet76.tmpl.asm and manifest.py's
@@ -10,9 +10,9 @@
 ; Insert contract: frames in place at x:(r0)/x:(r0+n0), knobs from r6,
 ; state in this instance's r7 block. No buffer, nothing outside r7.
 ;
-; ---- the 1176LN (manual; upstream/modules/fet76/README.md) ---------------------------
+; ---- the circuit (its manual; upstream/modules/fet76/README.md) ---------------------
 ;   a    = x GIN / 32              INPUT into the fixed threshold (/32: headroom)
-;   A    = max(|aL|, |aR|)         CR2/CR3, the 1176 SA's link
+;   A    = max(|aL|, |aR|)         CR2/CR3, the stereo link
 ;   uA  -= (uA - uB) KXA           C27 shares its charge with C22 through Rx,
 ;   uB  += (uA - uB) KXB - uB kr   C22 lets go through R56 + R57 (RELEASE)
 ;   charge when  A G0 - YT > uA/(4S)        (the diode: S |y| - T > u, y = A G)

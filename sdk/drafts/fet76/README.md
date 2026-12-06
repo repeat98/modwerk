@@ -33,7 +33,7 @@ On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to FET76 and press
 - Stereo-linked: the louder of the two channels drives one gain, so the image does not shift.
 - No buffer and nothing outside its own state block: it runs beside any other module. The effect id is assigned by the Modwerk base at install.
 - The ratios come out near 4, 8, 12 and 20:1 a few dB over the threshold. The buttons' thresholds at INPT 64, ALL's numbers, the size of the FET's harmonic and the coupling between the two release capacitors are the author's choices, not published values.
-- Not yet run on a unit as a Modwerk package (see TESTING.md).
+- Not tested on a Modwerk unit yet (see TESTING.md). Reported upstream, not seen here: octabam's record says the author's octabam images have carried FET76 on an MKI since 2 Nov 2026, mostly on the master track, with no defect noticed by ear.
 
 ## Tests and measurements
 

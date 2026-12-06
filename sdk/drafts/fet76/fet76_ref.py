@@ -1,6 +1,6 @@
 """FET76 references.
 
-1. `FET76` -- the 1176LN in floating point (the circuit's equations, the loop linearised as the DSP does it;
+1. `FET76` -- the circuit in floating point (the circuit's equations, the loop linearised as the DSP does it;
    method="exact" solves it exactly). What the module is MEASURED against, and what the examples were made with.
 2. `fixed()` -- fet76.asm, instruction for instruction, in integers (the DSP56300 primitives below come
    from the same author's octabam modules/distorx/distorx_ref.py at ad1523f2, copied unchanged). The gate
@@ -39,7 +39,7 @@ def knob_db(v):
 
 
 def attack_tau(atk):
-    """ATK 1..127 -> 800 us .. 20 us, log (the 1176's dial 1 .. 7). 0 = off."""
+    """ATK 1..127 -> 800 us .. 20 us, log (the original's dial 1 .. 7). 0 = off."""
     k = (atk - 1) / 126.0
     return ATK_SLOW * (ATK_FAST / ATK_SLOW) ** k
 

@@ -5,8 +5,7 @@
     "changes": [
       "Imported from octabam: MaMarko's FET76, a feedback FET peak limiter with INPT into a fixed threshold, ratio buttons 4:1 to 20:1 and ALL, and a release that follows the music.",
       "Runs on FX1 or FX2 of any track; REV switches between the clean LN sound and BLUE's extra 2nd harmonic.",
-      "Modwerk changes: the base assigns its effect id when it installs, and the DSP code and sound are unchanged.",
-      "Not yet tested on a unit as a Modwerk package."
+      "Modwerk changes: the base assigns its effect id when it installs, and the DSP code and sound are unchanged."
     ]
   }
 ]

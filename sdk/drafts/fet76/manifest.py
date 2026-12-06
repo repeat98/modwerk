@@ -1,6 +1,6 @@
 """FET76 -- a feedback FET peak limiter, a per-track insert on FX1 or FX2.
 
-By MaMarko (Marko Brajkovic, GitHub braikomarko-hub), written with Claude in
+By MaMarko (Marko Brajković, GitHub braikomarko-hub), written with Claude in
 octabam; ported from sambanks/octabam modules/fet76 at ad1523f2 (MIT, see
 LICENSE). Everything above MODULE is upstream's model unchanged: the gain cell,
 the ratio buttons, the two-capacitor release and the P table fet76.asm reads.
@@ -24,7 +24,7 @@ def _q(v):
     return i & 0xFFFFFF
 
 
-# ---- the 1176LN (manual) -------------------------------------------------------------------------------------
+# ---- the circuit (manual) ------------------------------------------------------------------------------------
 CA, CB = 0.022e-6, 0.22e-6                   # C27, C22
 RX = 220e3                                   # ASSUMED: the coupling of the two capacitors
 ATK_FAST, ATK_SLOW = 20e-6, 800e-6           # attack 20 .. 800 us
