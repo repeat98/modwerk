@@ -164,4 +164,18 @@ Host evidence (not hardware evidence):
 
 Package: `pitchbox.mwrm` SHA-256 `8890d91cee95ce4c345590330b0734835628caa1976feeae6160f35cfb0ca7d5`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 344 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1124 DSP words, 3 relocations). Rebuilt after committing these records: the same hash.
 
-Unit: not yet run. Next: the test procedure on the new package. The screens show no ARP (the setup page shows MODE's current value, SMTH), so they need no recapture.
+The screens show no ARP (the setup page shows MODE's current value, SMTH), so they need no recapture.
+
+#### On the unit: the test procedure FAILED at step 7 (package 8890d91c, 6 December 2026)
+
+On the development twin 117eb07f of base ddb56b72 (MKII, OS 1.40C), `npm run test:procedure -- pitchbox --package 8890d91c…`: steps 1-4 and 6 passed; step 7 (device:test) failed; steps 8, 9, 11 and 12 not run; step 10 put Part 1 back (working = saved).
+
+- What ran: six Pitchbox instances placed at once (T1-T3 and T5-T7, the same six as e0626e93's passing run; CPU 730, core 1 mean/peak 625/645, core 0 776/791 per mille), the knob sweep, then the rapid Part switches (Part 2, 3, 4, 1, … about every 50 ms).
+- What happened: the DSP frames stopped during the Part switches (stall record 2, tick 2499297; one 728 us frame gap two frames before the last; job1 -2; neither core waiting on the host). The queued bank change then did not land, Part 1 was not back as saved after the reload and the tracks' FX were not as before. The device:test verdict: "frames stopped (after the Part switches)". The unit needed a power cycle to recover.
+- Not to be kept: this package is not on the Keep list.
+
+Diagnosis without the unit (no cause established):
+- The engine diff against e0626e93 deletes ARP's code only (the tempo division and its divide routine, the trig-word read, the figure step and choice); no remaining code reads the state words ARP used ($33, $3a-$3c), no label falls through differently, the register roles are unchanged and nothing was added. Init, the full-call path, the sample loop and pbmd are the same instructions as in e0626e93 and 00d3425a, both of which passed this step 7, Part switches included.
+- Load is the same: e0626e93 placed the same six instances at nearly the same load (CPU 723, core 0 peak 777); perf.py per mode is within 1 instruction a sample (SMTH, TIGHT, GRIT 340.6-340.9 with a split).
+- Hypotheses, ranked: (1) init clears the whole 15,426-word ring in one call with a register-count `do` (unchanged since 00d3425a; Glitchbox clears no ring and Grainbox 871 words), so a Part switch that re-picks several instances on one core in the same frame may overrun the frame (the 728 us gap) and, by timing, sometimes stop the chain: intermittent, which would explain earlier passes. (2) The test's state differed: the knob sweep ends each select at its last value, so this run switched Parts with MODE on GRIT (512-word window, the search every call) where e0626e93's ended on ARP (SMTH's window). (3) A base-side fault in the Part-switch re-pick path, independent of the module.
+- Next unit runs must tell these apart: test:procedure again on 8890d91c (a pass points to an intermittent fault, not the removal), and on e0626e93 with MODE left on GRIT before the Part switches. If the init clear is the cause, the fix is to clear the ring over several calls (or not at all, letting the heads read silence until the ring has been written), which changes the first calls' output and needs the model and gates to follow.
