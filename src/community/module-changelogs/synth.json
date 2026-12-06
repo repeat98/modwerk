@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.6-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "A silent FM track no longer costs CPU: once its note has faded out, or after STOP, the track is as cheap as before its first note.",
+      "A note that never ends (HOLD at INF with no note-off) still costs while it sounds.",
+      "Chords (VOIC 2 to 4) keep their cost until STOP or a pattern change.",
+      "Sound and controls are unchanged."
+    ]
+  },
+  {
     "version": "0.1.5-experimental",
     "date": "2026-11-22",
     "changes": [

@@ -62,6 +62,9 @@ class Machine:
         # and the voice kill's return (po_kill).
         w(sym["STOCK_RENDER"], bytes.fromhex("70004e75"))  # moveq #0,%d0; rts
         w(sym["KILL_RET"], bytes.fromhex("4e75"))
+        # The voice kill's entry, as far as po_kill's site: d1 := the track, then the detour (0.1.6 calls it at silence).
+        w(sym["VOICE_KILL"], bytes.fromhex("222f000491c843f9") + struct.pack(">I", BUF) + b"\x4e\xf9" + struct.pack(">I", sym["po_kill"]))
+        self.slot = True  # the renderer slot holds sy_render (fm_source_dispatch stores it a frame ahead)
 
     def tick(self, *_):
         self.count += 1
@@ -109,10 +112,13 @@ class Machine:
         self.call("fm_frame")
         if start is not None:
             self.call("fm_start", T)
-        for first, last in ((0, start or 0), (start or 0, 16)):
+        routed = bool(u.mem_read(s["fm_fr"] + s["FR_ROUTE"], 1)[0] >> T & 1)
+        for engine, (first, last) in ((self.slot, (0, start or 0)), (routed, (start or 0, 16))):
             u.mem_write(s["CURSOR"], struct.pack(">I", BUF))
             u.mem_write(BUF, bytes(0x400))
-            out.append((self.call("sy_render", T, ping, first, last), self.seen()))
+            # A call the slot copy leaves to stock's silent supplier ships nothing of ours: None.
+            out.append((self.call("sy_render", T, ping, first, last), self.seen()) if engine else None)
+        self.slot = routed
         u.mem_write(s["NIBBLE"], bytes(8))
         return out, self.count - used
 
@@ -122,6 +128,9 @@ class Machine:
     def release(self):  # po_rel's effect: the voice is released
         at = self.sym["sy_state"] + 128 * T + self.sym["S_ON"]
         self.u.mem_write(at, bytes([self.u.mem_read(at, 1)[0] | 2]))
+
+    def on(self):
+        return self.u.mem_read(self.sym["sy_state"] + 128 * T + self.sym["S_ON"], 1)[0]
 
     def state(self):
         return bytes(self.u.mem_read(self.sym["sy_state"] + 128 * T, 128))
@@ -144,7 +153,12 @@ class Silence(unittest.TestCase):
                     getattr(m, what)()
                 continue
             (a, ca), (b, cb) = (m.frame(*args) for m in machines)
-            self.assertEqual(a, b, "step %d %s" % (at, what))
+            for new, full in zip(a, b):
+                if new is None or (not machines[0].on() and machines[1].on()):
+                    # 0.1.6 ended the voice at silence and left the route: the full path must ship silence there too.
+                    self.assertFalse(any(full[1][16 + 16:16 + 0x400]), "step %d %s" % (at, what))
+                else:
+                    self.assertEqual(new, full, "step %d %s" % (at, what))
             costs.setdefault(what, []).append((ca, cb))
         return machines, costs
 
