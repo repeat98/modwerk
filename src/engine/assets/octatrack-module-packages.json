@@ -1028,7 +1028,16 @@
       "state": 96,
       "buffer": 15870,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Scat Johnson",
+      "module": "8dc4268c",
+      "bytes": 6492,
+      "sha256": "5d7f9b6ef5b69b2c5dca00dd8926fdfa6848a49be633a2def30e227b43b91422"
     },
     {
       "id": "defrost",
