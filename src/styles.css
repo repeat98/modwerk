@@ -30,10 +30,12 @@
   --accent: #e9e3d6;
   --accent-hover: #f6f1e6;
   --accent-ink: #1e1c1a;
+  /* The logo's red mod tile: one small mark for new, active and live. Too dark for body text; white on a red fill. */
+  --brand: #e0543a;
+  --brand-ink: #fff;
   /* The sleeves' paper (docs/MODULE_SLEEVES.md), a shade under white so the covers sit quietly on the dark shelf. */
   --sleeve-paper: #cfc6b5;
   /* The sleeves' paper grain (their feTurbulence at card scale), for paper the drawing does not cover. */
-  --sleeve-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='43' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.118 0 0 0 0 0.11 0 0 0 0 0.102 0.2 0 0 0 -0.055'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
   /* A selection tint that stays distinct from --surface-hover. */
   --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--sidebar));
   --accent-line: #737373;
@@ -128,7 +130,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
-.sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
+.sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
@@ -156,7 +158,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-account-menu svg { color: var(--faint); flex-shrink: 0; }
 .sidebar-account-menu hr, .configuration-menu-panel hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 .sidebar-account-error { margin: 6px 10px 4px; color: var(--danger); font-size: 12px; }
-.support-heart { display: inline-flex; flex-shrink: 0; color: #c58a9c; }
+.support-heart { display: inline-flex; flex-shrink: 0; color: var(--brand); }
 .workspace { min-width: 0; min-height: 0; overflow: hidden; overflow: clip; display: grid; grid-template-rows: var(--header-height) minmax(0, 1fr) minmax(36px, auto); }
 .app-toolbar { display: flex; align-items: center; gap: 20px; background: var(--sidebar); border-bottom: 1px solid var(--line); padding: 0 var(--gutter); }
 .toolbar-actions { display: contents; }
@@ -254,7 +256,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-stage-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--caution-ink); }
 .card-version { color: var(--faint); font-size: .6875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .module-update-badge { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 500; line-height: 1.5; white-space: nowrap; }
-.module-update-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.module-update-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
 .add-button { display: inline-grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; margin-top: -2px; padding: 0; border: 1px solid var(--control-border); background: var(--surface-hover); border-radius: 16px; color: var(--text); }
 .add-button span { display: none; }
 .add-button svg { stroke-width: 2.2; }
@@ -304,12 +306,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card[data-category="performance"] { --spot: #dc5a8a; }
 .module-preview.is-sleeve { overflow: hidden; background: var(--sleeve-paper); }
 .module-card .module-preview.is-sleeve { box-shadow: inset 0 -1px 0 #1e1c1a29; }
-.module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A desktop card is narrow, so the drawing would fill its width: it sits on a band of paper (with the sleeve's grain) above and below. Phones' wide cards already have room. */
-@media (min-width: 601px) {
-  .module-card .module-preview.is-sleeve { justify-content: center; background: var(--sleeve-grain), var(--sleeve-paper); }
-  .module-card .module-sleeve { height: 80%; }
-}
+.module-sleeve { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }
+/* A sleeve's own paper runs 25 % past its drawing: a narrow desktop card shows it all, so the drawing gets room and edge shapes still reach the edge. Everywhere else crops back to the drawing. */
+@media (min-width: 601px) { .module-card .module-sleeve { transform: none; } }
 .module-cover:has(.is-sleeve) .hover-info { justify-content: space-between; padding: 14px 16px 12px; background: color-mix(in srgb, var(--sleeve-paper) 93%, transparent); color: #1e1c1a; }
 .module-cover:has(.is-sleeve) .hover-info strong { align-self: flex-end; padding-bottom: 2px; border-bottom: 2px solid var(--spot); color: #1e1c1a; font-weight: 600; }
 .module-audio-cover:has(.is-sleeve) .audio-preview-hint { border-color: transparent; background: #1e1c1a; color: var(--sleeve-paper); backdrop-filter: none; }
@@ -464,14 +463,16 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .resource-gauge { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .resource-gauge dt { order: 1; color: var(--text-secondary); font-size: 12px; margin-top: 5px; }
 .resource-gauge dd { display: contents; }
-.resource-gauge-dial { position: relative; width: 84px; height: 48px; color: var(--accent); }
-.resource-gauge-dsp .resource-gauge-dial { color: #82bcb2; }
-.resource-gauge-memory .resource-gauge-dial { color: #c2a1d7; }
+.resource-gauge-dial { position: relative; width: 84px; height: 48px; color: var(--brand); }
+/* CPU, DSP and memory print in three of the sleeves' inks (src/catalog/module-sleeves.ts). */
+.resource-gauge-dsp .resource-gauge-dial { color: #138a7a; }
+.resource-gauge-memory .resource-gauge-dial { color: #2f8fcf; }
 .resource-gauge-dial svg { display: block; width: 100%; height: 100%; }
-.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill { stroke-width: 5; }
+.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill, .resource-gauge-dial .resource-gauge-range { stroke-width: 5; }
 .resource-gauge-track { stroke: #696969; }
 .resource-gauge-dial[data-unscaled] .resource-gauge-track { stroke: currentColor; stroke-dasharray: 1 8; opacity: .75; }
 .resource-gauge-fill { stroke: currentColor; }
+.resource-gauge-range { stroke: currentColor; opacity: .4; }
 .resource-gauge-dial strong { position: absolute; inset: auto 0 0; text-align: center; font-size: 14px; font-weight: 550; letter-spacing: -.3px; color: var(--text); }
 .resource-gauge-status { order: 2; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
 .module-resource-evidence { margin-top: 12px; }
@@ -513,7 +514,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .detail-rating { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: 12px; min-height: 24px; margin-bottom: 21px; }
 .detail-tabs { display: flex; gap: 27px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
 .detail-tabs button { flex-shrink: 0; white-space: nowrap; background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 0 0 13px; color: var(--faint); font-size: 13px; display: flex; align-items: center; gap: 7px; }
-.detail-tabs button[aria-selected="true"] { color: var(--accent-hover); border-color: var(--accent); }
+.detail-tabs button[aria-selected="true"] { color: var(--accent-hover); border-color: var(--brand); }
 .module-release-list { list-style: none; padding: 0; margin: 0 0 20px; }
 .module-release-list > li { padding: 18px 0; border-top: 1px solid var(--line); }
 .module-release-list h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 15px; }
@@ -2425,7 +2426,7 @@ h1 { font-size: var(--text-xl); }
   .sidebar-scroll .instrument-editing strong, .sidebar-scroll .instrument-head small { overflow-wrap: anywhere; white-space: normal; }
   .sidebar-scroll .configuration-launcher .configuration-browse { box-shadow: none; }
   .sidebar-scroll .library-selection-device { border: 0; }
-  .sidebar-nav .sidebar-feature-new { border: 0; background: var(--accent-soft); }
+  .sidebar-nav .sidebar-feature-new { border: 0; }
   .sidebar-nav .sidebar-online { border: 0; background: var(--surface); }
   .sidebar-nav .sidebar-online.is-unknown { background: transparent; color: var(--faint); font-weight: 500; }
   .workspace-content { padding-inline: var(--gutter); }

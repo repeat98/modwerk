@@ -28,7 +28,7 @@
   max-width: 27ch;
   margin: 0;
   padding-top: .75rem;
-  border-top: 1px solid var(--accent-line);
+  border-top: 2px solid var(--brand);
   color: var(--accent-hover);
   font-size: 1.0625rem;
   font-weight: 600;

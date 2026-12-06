@@ -4,6 +4,7 @@ import { readFile, readdir, mkdir, writeFile, copyFile, rm } from 'node:fs/promi
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { parseModuleDocument, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { isDocumentationPath, manifestBuildFields } from './module-source.mjs'
@@ -69,7 +70,8 @@ for(const entry of await readdir(modules,{withFileTypes:true})){
 }
 for(const document of documents.values())requireKnownConflicts('octatrack',document,new Set(documents.keys()))
 // The two DSP source gates from octabam (no rep, no label that prefixes another), over every module, platform and base source: scripts/dsp-source-gates.py.
-try{execFileSync(process.platform==='win32'?'python':'python3',['-B','scripts/dsp-source-gates.py',...(baseCommit?['--base',baseCommit]:[])],{cwd:root,encoding:'utf8',stdio:['ignore','ignore','pipe']})}
+const python=pythonCommand()
+try{execFileSync(python,['-B','scripts/dsp-source-gates.py',...(baseCommit?['--base',baseCommit]:[])],{cwd:root,encoding:'utf8',stdio:['ignore','ignore','pipe']})}
 catch(error){throw new Error('DSP source gates: '+(error.stderr||error.message).trim().split('\n').filter(line=>line.startsWith('error: ')).join('\n'),{cause:error})}
 const catalog=await json(resolve(root,'sdk/catalog.json'))
 if(catalog.schemaVersion!==1||!Array.isArray(catalog.modules)||!/^[a-f0-9]{40}$/.test(catalog.sourceRevision))throw new Error('Invalid SDK catalog pin')

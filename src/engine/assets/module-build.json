@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "c6ac324145971cb30c7e5745184735a95fc8ddb7",
+  "sourceCommit": "20d65473a19afa20ac4aa55a8265470e4f8556da",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "67704a0e93d74ff58ed6e085c99d1e205edc8502e72949cfc4d6f9656180a672",
-  "compilerSha256": "cf3eeb9bb81f46262992fa504fd4831a73a00044502ffbc4fa2ec47fd38e3788",
+  "sourceTreeSha256": "02c86c031eb0dfb5e90dc869087b1815c31b42e778e4af48fcdeee98d7755949",
+  "compilerSha256": "76a7882f5a5e076128b6f677fc206d4ed72fc906f9f068b21839e8b95ee88a3c",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -24,7 +24,7 @@
     "void": "0.1.1-experimental",
     "fuzzbox": "0.2.0-experimental",
     "glitchbox": "0.1.0-experimental",
-    "scat-johnson": "0.1.0-experimental",
+    "loopbox": "0.1.1-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -57,8 +57,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 133739,
-      "sha256": "1bc2366aa705a2257470601fe741c00568902c1f46690c0aa6dd8734727121fa"
+      "bytes": 136963,
+      "sha256": "14801aef9d70cb37a8f066fcaef761b016ba3e1d97b87319554f0ace9607ab65"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -77,12 +77,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 39617,
-      "sha256": "020ab90d482f514b944cddba38cdb4c82a835c7f2d0a7d0779920cb33796a5f7"
+      "bytes": 40197,
+      "sha256": "59119cf6df843e19b66aa5e3b1c56a8ed821e02e7617c3e056f1d9dac9676f4a"
     },
     "descriptor-recipes.json": {
-      "bytes": 125817,
-      "sha256": "146164eed90c79aa6cae40434c0a7e36fcc29cbb72a89b6d6f653c2b0fb762a9"
+      "bytes": 125509,
+      "sha256": "497b86432e61727ff64335e80d5ac5dc2d12ca60a0adb947af813d6f816b7feb"
     },
     "platform-writes.json": {
       "bytes": 15585,

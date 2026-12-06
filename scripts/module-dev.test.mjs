@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', ...args], { cwd: root, encoding: 'utf8', timeout: 120_000 })
-const python = process.platform === 'win32' ? 'python' : 'python3'
+const python = pythonCommand()
 // The builds need what CI's quick check does not install: Elekloader's checkout (npm run upstream:tools) and Octabam's dsp_asm.
 const upstream = join(homedir(), '.cache/modwerk-upstream')
 const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
@@ -86,15 +87,16 @@ describe('module:dev', () => {
     expect(device('status', '--pick', 'T1:FX2:A').status).toBe(2)
   })
 
-  // Stubs: python3 writes the package, and device.mjs prints its arguments instead of reaching a unit.
+  // Stubs: python3 answers the version probe (scripts/python.mjs) as 3.12 and writes the package, and device.mjs prints its arguments
+  // instead of reaching a unit.
   it.skipIf(process.platform === 'win32')('builds first, then starts the trial with the pick under the chooser name from manifest.py', () => {
     const stubs = mkdtempSync(join(tmpdir(), 'modwerk-dev-pick.'))
     try {
-      writeFileSync(join(stubs, 'python3'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo stub > "$2"; exit 0; }; shift; done; exit 1\n', { mode: 0o755 })
+      writeFileSync(join(stubs, 'python3'), '#!/bin/sh\n[ "$1" = -c ] && { echo 3.12.0; exit 0; }\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && { echo stub > "$2"; exit 0; }; shift; done; exit 1\n', { mode: 0o755 })
       writeFileSync(join(stubs, 'device.mjs'), "if (process.argv[1]?.endsWith('/scripts/device.mjs')) { console.log('device ' + JSON.stringify(process.argv.slice(2))); process.exit(0) }\n")
       const out = join(stubs, 'miniverb.mwrm')
       const result = spawnSync(process.execPath, ['scripts/module-dev.mjs', 'miniverb', '--pick', 'T1:FX2', '--seconds', '5', '--out', out], { cwd: root, encoding: 'utf8',
-        env: { ...process.env, PATH: stubs + ':' + process.env.PATH, NODE_OPTIONS: '--import ' + pathToFileURL(join(stubs, 'device.mjs')).href } })
+        env: { ...process.env, PATH: stubs + ':' + process.env.PATH, MODWERK_PYTHON: join(stubs, 'python3'), NODE_OPTIONS: '--import ' + pathToFileURL(join(stubs, 'device.mjs')).href } })
       expect(result.status, result.stderr).toBe(0)
       const lines = result.stdout.trim().split('\n')
       expect(lines[0]).toBe('Built ' + out)
