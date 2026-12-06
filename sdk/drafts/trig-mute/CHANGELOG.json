@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New module (draft): in GRID RECORDING, hold steps of an audio track and press FUNC to mark their trigs muted; press again to unmute.",
+      "Not heard yet: a marked trig still plays and its LED does not blink until the base gains the hooks this needs.",
+      "The marks last until a power cycle and are not saved with the project."
+    ]
+  }
+]

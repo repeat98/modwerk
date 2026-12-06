@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "id": "trig-mute",
+  "key": "TRIG MUTE",
+  "name": "Trig Mute",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik Aßfalg",
+    "credits": [
+      "Jannik Aßfalg (@repeat98): Modwerk's implementation.",
+      "Idea: Hteah (ot-mods), as the TRIG MUTE module in octabam. No code or data format taken from it."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRIG MUTE",
+    "family": "Workflow",
+    "summary": "Hold a step in GRID RECORDING and press FUNC to mute that trig, as on newer Elektron machines.",
+    "overview": "Mute single trigs without deleting them: the trig keeps its locks and condition. In GRID RECORDING on an audio track, hold one or more steps and press FUNC to mark them muted; press FUNC again to unmute. This draft marks the trigs only: silencing a marked trig and blinking its LED wait for two base hooks.",
+    "highlights": [
+      "TRIG + FUNC in GRID RECORDING marks the held trigs muted, again unmutes them",
+      "Several held steps follow the lowest one, so they end up alike",
+      "Nothing is written to the pattern: a project opened without the module is unchanged",
+      "FUNC alone and every other FUNC gesture work as before"
+    ],
+    "usage": [
+      "Select an audio track and press REC for GRID RECORDING.",
+      "Hold a step key and press FUNC: the trig is marked muted.",
+      "Keep holding and press FUNC again to unmute it."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Project sequencer",
+    "conflicts": [],
+    "uiClaims": [
+      "key:TRIG+FUNC"
+    ],
+    "limitations": [
+      "Draft: a marked trig still plays and its LED does not blink. Both need base hooks (README, Needs from the base).",
+      "Audio tracks only; on MIDI tracks FUNC stays stock's.",
+      "The marks live in module RAM for the current bank: a power cycle forgets them, another bank's first gesture clears them, and they are not saved, copied or pasted with a pattern.",
+      "No on-screen message yet when a trig is muted or unmuted.",
+      "OS 1.40C; not run on a unit or in the emulator."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate only: verify.py runs trig_mute.c against a model of the stock memory it reads. Not run on a unit or in ot_emu; hardware tests planned for 7 Dec 2026.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original Modwerk code by Jannik Aßfalg under MIT. The idea comes from Hteah's TRIG MUTE (ot-mods, via octabam); no code, table or data format was taken from it. No Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "GRID RECORDING on an audio track",
+    "steps": [
+      "Select an audio track and press REC so GRID RECORDING is on.",
+      "Hold one or more step keys and press FUNC to mute (or unmute) their trigs."
+    ],
+    "screenshots": []
+  }
+}
