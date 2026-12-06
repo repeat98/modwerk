@@ -843,6 +843,20 @@
     "jmp 0x40031ed6"
    ],
    "done": null
+  },
+  {
+   "site": "0x4000d1ea",
+   "length": 6,
+   "guard": "84ba946536b14dc94d29f98643355d547c696eaf466a6aa97f9e4d654e1c9296",
+   "routine": "the audio frame's level page builder 0x4000d1a6 (frame interrupt), right after it stores halfword $29 (the MAIN level): a2 the page 0x80005460, four halfwords per slot k (T1-T8, then inputs AB and CD): 4k the cue send, 4k+1 the MAIN level word (0x7f00 at LEVEL 127, 0 when muted or soloed out), 4k+2 a table index, 4k+3 the split; the DSP squares each word and ramps every change",
+   "head": [],
+   "tail": [
+    {
+     "stock": 6
+    },
+    "jmp 0x4000d1f0"
+   ],
+   "done": null
   }
  ],
  "events": [
@@ -3599,6 +3613,25 @@
     }
    ],
    "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+  },
+  {
+   "event": "ev_level_page",
+   "index": 91,
+   "kind": "call",
+   "site": "0x4000d1ea",
+   "length": 6,
+   "prototype": "void f(uint16_t *page)",
+   "args": [
+    "a2"
+   ],
+   "results": "notify",
+   "when": "each audio frame, once the level page builder has stored every slot's level words and $28/$29, before the page goes to the DSP",
+   "context": "the frame interrupt: short, no firmware call that can block",
+   "contract": "A notification: every handler runs, then stock's own instruction. page is the frame's level page: a handler may change a slot's MAIN word (page[4k+1], k 0-9) or other words it owns; the DSP squares the word and ramps the change, so no smoothing is needed. Write only what changes, in place. d2-d7/a2-a6 are the builder's and must be kept, as C keeps them.",
+   "order": "lower first, then module id; every handler runs. 10-49: modules that route or replace a slot's level (Output Matrix); 50-90: modules that scale it (DJ Xfade).",
+   "subscribers": [],
+   "orderEvidence": "Output Matrix's native build detours this site (page_levels) and moves the real levels to $37-$3b while the MAIN word goes to unity; a scaling handler runs after it. Output Matrix has not migrated: no module subscribes yet. DJ Xfade (draft) subscribes at 60.",
+   "rests": true
   }
  ]
 }
