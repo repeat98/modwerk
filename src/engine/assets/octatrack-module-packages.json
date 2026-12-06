@@ -1156,8 +1156,8 @@
       "fills": 0,
       "name": "Cassettebox",
       "module": "4ee6b401",
-      "bytes": 5902,
-      "sha256": "716461fc6b7d825222588e06f31256694e557a46a000141f8b62dddd2cccc128"
+      "bytes": 5926,
+      "sha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921"
     }
   ],
   "usbAudio": {

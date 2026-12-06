@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "c0cfcafd2e7d37b8760d70532eb6e09383588ea9",
+  "sourceCommit": "4b47494f9f6ebaf18aec26af0c9a7b9061e29a4a",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "bd1a3b3781643d7807a2af960f0045e9cdfbda700e873587ff2f94d5c3988e6f",
+  "sourceTreeSha256": "c2d370b1dd23752384938767a0291365fc2bdcec397b474148c2af1fa2ebebe4",
   "compilerSha256": "9d74d62fa33049729eb69f38a673058b6d5dc63a36684da13cdcb7bf7f74e55f",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -61,8 +61,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 172811,
-      "sha256": "8d87aecd286c5e9ca7bb539444c42949cc15b61ce4857ecd45029d41aea6bc3c"
+      "bytes": 172847,
+      "sha256": "c678ff04a2b03d2a0a46ba959c508ad9fef54f3e19b37ddfd4f1fd468316a37d"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -86,7 +86,7 @@
     },
     "descriptor-recipes.json": {
       "bytes": 157702,
-      "sha256": "ec3047fbf032b249e5f5dcb596c48840b2cda51af8cd2ec1398a5ea5df8ba1c1"
+      "sha256": "5988577a2086dee6c77b9c4b805cd56c0f72d04e522546836198b2f78ed91db3"
     },
     "platform-writes.json": {
       "bytes": 15585,
