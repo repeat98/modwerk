@@ -70,5 +70,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- grainbox --cycles 408 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- grainbox --cycles 355 --cycles-kind executed --state 130 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft grainbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.

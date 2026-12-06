@@ -139,3 +139,8 @@ Not tested. npm run fx:audit checks aliasing, DC, clipping and idle behaviour (d
 ## Performance
 
 `python3 -B perf.py` in dsp_host, then `npm run perf:audit -- check evidence/performance.json --stamp`, 3 December 2026: static loop 363 words; measured unsplit 355.8 to 369.1, worst 407.9 (the dearest ORBIT setting with a split of 1 frame); stress clean (eight instances, per-core peaks 1612.0 and 1510.4, 0 clobbers, 0 stray writes). 1.30x SPRING REV (314.19), justified in the record (evidence/performance.json, after the review fixes).
+
+## The cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: bit-exact: one-word addressing for the upper state, shared subroutines, a halving loop, parallel moves in the sample loop. DSP code 2142 to 1572 words; perf.py worst 407.9 to 354.1 executed instructions a sample. verify.py bit for bit against reference.py, test_reference.py and perf.py's stress run (clobbers 0, stray 0) pass; evidence/performance.json re-measured and stamped. Instruction forms new to this engine (parallel moves and the like) pass dsp_host's decode gate; not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+

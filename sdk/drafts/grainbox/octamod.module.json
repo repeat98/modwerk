@@ -152,7 +152,7 @@
       "FDBK 127 freezes the ring on purpose: the texture holds, even after the transport stops, until FDBK is turned down.",
       "Not run on a unit: Grainbox beside Sidechain Compressor (its key window starts right after the ring), and TIME 1/2 at 30 BPM; each is checked only in dsp_host.",
       "Analog BD currently requires stock DSP effects; Grainbox is declared incompatible with it like other custom DSP effects.",
-      "Its worst case is 1.30x stock SPRING REV (three grain heads, the feedback path and BLUR); four a core fit within a core's budget."
+      "Its worst case is 1.13x stock SPRING REV (three grain heads, the feedback path and BLUR); four a core fit within a core's budget."
     ],
     "effectId": 10
   },
@@ -173,7 +173,7 @@
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "perf:audit record (perf.py in dsp_host): worst 407.9 executed instructions a sample at the dearest ORBIT setting with a trig split of 1 frame, unsplit 355.8 to 369.1, static loop floor 363; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 13.8 points (peak 15) with it on T1 FX2.",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 354.1 executed instructions a sample at the dearest ORBIT setting with a trig split of 1 frame, unsplit 355.8 to 369.1, static loop floor 363; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 13.8 points (peak 15) with it on T1 FX2.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -196,7 +196,7 @@
       "dsp": {
         "level": "high",
         "basis": "measured-comparison",
-        "rationale": "407.9 executed instructions a sample worst case (1.30 of SPRING REV's 314.19, 1.23 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample. Four a core is 1,632 of 3,120. On the unit one instance raised its core's load about 14 points; five were admitted at once, the base refusing three for budget.",
+        "rationale": "354.1 executed instructions a sample worst case (1.13 of SPRING REV's 314.19, 1.07 of DJ EQ's 330.94): a ring write, a feedback path with two all-pass BLUR stages and TONE's low-pass, and three grain heads, each with its own position, rounded fade, detune, pan and gliding gain, every sample. Four a core is 1,632 of 3,120. On the unit one instance raised its core's load about 14 points; five were admitted at once, the base refusing three for budget.",
         "source": "evidence/performance.json"
       },
       "memory": {
@@ -209,7 +209,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 407.9 instructions a sample, 1.30x SPRING REV (evidence/performance.json).",
+    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 354.1 instructions a sample, 1.13x SPRING REV (evidence/performance.json).",
     "hardwareStatus": "reported",
     "evidenceRevision": "66016cdcf30bf4bdf5965162416cbc8872e4b4e8",
     "gates": [
@@ -230,7 +230,7 @@
           "unit": "cycles/sample",
           "method": "static",
           "conditions": {
-            "parameterExtremes": "408 cycles a sample covers the measured worst case in dsp_host, 407.9 executed instructions at the dearest ORBIT setting (TIME 1/64, ACT, SHAP, MIX, TAIL, TONE, WIDE and BLUR at 127, FDBK 126, RPT 8, VAR D) with a trig split of 1 frame (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 363. Executed instructions, not chip cycles.",
+            "parameterExtremes": "355 cycles a sample covers the measured worst case in dsp_host, 354.1 executed instructions at the dearest ORBIT setting (TIME 1/64, ACT, SHAP, MIX, TAIL, TONE, WIDE and BLUR at 127, FDBK 126, RPT 8, VAR D) with a trig split of 1 frame (the per-call setup runs twice a block), over the defaults, the dearest setting for each TYPE and a moving pattern, unsplit and with a split at every position 1-15 (perf.py, 80 cases). The static floor of the loop alone is 363. Executed instructions, not chip cycles.",
             "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, SHAP glides 16 samples a call, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while playing, bit for bit.",
             "modeSwitching": "TYPE and VAR are read once a call and take effect at the next grain; their cost is inside the measured per-call setup. verify.py sweeps both while playing bit for bit; perf.py's moving case steps them; on the unit 12 Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track.",
             "maxLoad": "4 instances a core, 8 on both: 4 x 408 = 1,632 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: 4 a core, per-core peaks 1612.0 and 1510.4. On the unit five were admitted at once while playing; the base refused three to keep each core within budget.",
