@@ -6742,7 +6742,9 @@
         "firmware": "1.40C",
         "effectId": 10,
         "location": "FX2",
-        "conflicts": [],
+        "conflicts": [
+          "analog-bassdrum"
+        ],
         "uiClaims": [],
         "limitations": [
           "Current package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
@@ -6796,19 +6798,20 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-06",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f2ebc8040, Octatrack MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 33.8 % before, 33.7 % installed and used nowhere, 33.7 % on T1 FX2; CPU meter 53.5 % before, 50 % at rest, 50.1 % in use.",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base 5365a52bd14af34b; 3 readings of 8 s a state. Frame interrupt 33.9 % before, 33.8 % installed and used nowhere, 33.8 % on T1 FX2; CPU meter 52.4 % before, 48.9 % at rest, 48.9 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "Package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on an MKII running OS 1.40C, development twin 5365a52b: device:test, 120-second soak, empty/medium admission and rollback. USB screenshots matched the controls; two Shatter instances and Shatter beside Delay ran for 8 seconds with zero DSP stalls/errors. Analog BD pairing was refused with RUNTIME_CONFLICT. Listening, MIDI/scenes, recording and persistence remain untested.",
+        "summary": "Package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on an MKII running OS 1.40C, development twin 5365a52b. Self-test, T1/T5 admission, eight FX2 instances, the 120-second soak and empty/medium admission passed with no drops or stalls; rollback, inventory and Part restore passed. In a direct exact-package trial, manual scrolling below the stock FX2 rows selected SHATTER on T2 and showed its controls. Earlier name-based selection did not find the row. Audible output is not yet verified.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "18ff93e74d929018e4c26a1e4cc9f9b1ddec477e",
+        "evidenceRevision": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
         "gates": [
-          "Submitter: listen to the current package on the MKII, then report timing, MIDI, scenes and recording.",
+          "Enable Terminal microphone access and record MAIN/CUE with the selected Shatter effect and sustained sample audio.",
+          "Submitter: listen to the package on the MKII, then report sound, timing, MIDI, scenes and recording.",
           "Submitter: decide whether to Keep and power-cycle; report saved-project and kept-set persistence.",
-          "Combined Shatter/Analog BD playback remains untested; the current base refused their module set with RUNTIME_CONFLICT."
+          "The current base refused a combined SHATTER/Analog BD set with RUNTIME_CONFLICT; combined playback remains untested."
         ],
         "qualification": {
           "documentation": {
@@ -6827,7 +6830,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "0ae30b2b0ffcb65a8ec73b2cb69a86ef5cd35108bbb9d008ebc4b4890f256dc4",
+          "sourceSha256": "10c38a62fa2789260dd2d3d625fb9396b6bee85f449ef0987ae8fbbfa3bba5d2",
           "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
           "cycles": [
             {
@@ -6904,14 +6907,17 @@
             "model": "MKII",
             "testedOn": "2026-12-06",
             "tester": "ilia-murzinov",
-            "sourceRevision": "18ff93e74d929018e4c26a1e4cc9f9b1ddec477e",
+            "sourceRevision": "fa38cd26d453ebe6a3ca8dcac610a6f776614295",
             "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
-            "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed test procedure steps 1-4 and 6-10 on development twin 5365a52bd14af34b: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; and cost admission on empty and medium patterns. Inventory and A02 Part 2 were restored. USB LCD captures matched the controls. Two Shatter instances and Shatter beside Delay ran for 8 seconds with zero health stalls/errors.",
+            "summary": "On an Octatrack MKII running OS 1.40C, package SHA-256 7d11bcdbb66a passed procedure steps 1-4 and 6-10 on development twin 5365a52bd14af34b. Self-test passed; T1 and T5 admitted in 116 ms and 115 ms; eight FX2 instances ran together with DSP peaks 540/599 per mille. The 120-second soak passed 2,400 operations at 19.7/second, CPU max 441. Empty and medium admission passed at 55% and 74.5% longest frame, with zero dropped renders and stalls. In a later exact-package trial, manual scrolling below stock FX2 effects selected SHATTER on T2 and showed its controls; the trial rolled back cleanly. Audible output was not verified.",
             "limitations": [
-              "MAIN/CUE USB recording was not run: the recorder reported Octatrack not found.",
-              "No listening or timing judgement by the submitter, MIDI/scenes/recording check, Keep or power-cycle persistence is claimed.",
-              "MAIN/CUE recording, audible judgement, MIDI/scenes, persistence and Analog BD coexistence remain unverified. The current base refused the combined Shatter/Analog BD module set with RUNTIME_CONFLICT.",
-              "The submitter has not reported listening, MIDI/scenes, Keep or power-cycle persistence."
+              "Emulator rehearsal did not run: no adapted ot_emu session was available.",
+              "The name-based picker did not find SHATTER, but manual scrolling below the stock effects and pressing YES selected it; the LCD showed SHATTER controls.",
+              "Earlier MAIN/CUE captures were made while the pattern was silent and SHATTER was not selected. They are invalid audio evidence. No valid audio capture exists; audible output remains untested.",
+              "A USB encoder sweep and FX2 screenshots matched the documented controls. SOFT mode was not verified on the unit.",
+              "Submitter listening and timing judgement, MIDI/scenes, own module-set coexistence, and Keep/project reload/power-cycle persistence remain unreported.",
+              "The current base refused a combined SHATTER/Analog BD set with RUNTIME_CONFLICT; combined playback remains untested.",
+              "Card placement remains untested."
             ],
             "report": "TESTING.md"
           }

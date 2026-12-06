@@ -35,7 +35,7 @@ Select an audio track. Hold [FUNC] and press [FX2] to open FX2 SETUP. Turn LEVEL
 
 ## Compatibility and limitations
 
-SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2. The current base will not install SHATTER and Analog BD in one USB set. Card placement has not been tested. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
+SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2 and appears below the stock effects in FX2 SETUP. The current base refused SHATTER and Analog BD in one USB set. Card placement has not been tested. Folding, clipping and crush intentionally create strong harmonics and aliasing at extreme settings. High feedback can leave a tail after the input stops.
 
 ## Tests and measurements
 
