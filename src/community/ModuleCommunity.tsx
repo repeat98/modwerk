@@ -9,6 +9,7 @@ import { useCommunity } from './context'
 import { Icon } from '../components/Icon'
 import { AudioPlayer } from '../components/AudioPlayer'
 import { MediaCredits } from '../components/MediaCredits'
+import { DeviceText } from '../components/DeviceText'
 import { ModulePopularity } from './ModulePopularity'
 import { modulePageHref, moduleThreadId } from './modules'
 import { useLoginPrompt } from './LoginPromptDialog'
@@ -42,7 +43,7 @@ function ModuleMediaGallery({id,version,media}:{id:string;version:string;media:r
     const url=assetUrl('module-media/'+id+'/'+version+'/'+item.path)
     return <figure key={item.path}>
       <a href={url} target="_blank" rel="noreferrer"><img className={item.lcd ? 'ot-ui-capture' : undefined} src={url} alt={item.alt} loading="lazy"/></a>
-      <figcaption>{item.caption}</figcaption>
+      <figcaption><DeviceText text={item.caption} /></figcaption>
     </figure>
   })}</div>
 }

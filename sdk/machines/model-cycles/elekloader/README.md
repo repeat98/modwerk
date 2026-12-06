@@ -36,7 +36,8 @@ handlers: the linker puts every subscriber of a hook in its table.
 
 The recipe checks that the base keeps every site, export, import, weak symbol, contribution, collection, requirement
 and conflict of the released `core-mc-0.3.elemod` (pinned in
-[`sdk/imports/elekloader-core-mc-v0.3.json`](../../../imports/elekloader-core-mc-v0.3.json)). To reproduce it, build with
+[`sdk/imports/elekloader-core-mc-v0.3.json`](../../../imports/elekloader-core-mc-v0.3.json)), as
+[`core-mc-0.3-contract.json`](core-mc-0.3-contract.json) records them with its section sizes. To reproduce it, build with
 the toolchain of `sdk/build/Dockerfile`, the kit-pinned Elekloader SDK and your local copy of the exact stock OS:
 
 ```sh

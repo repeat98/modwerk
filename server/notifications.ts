@@ -16,7 +16,7 @@ const newId = 'lower(hex(randomblob(16)))'
 
 /** A member also receives what is addressed to the GitHub developer identity matching their GitHub sign-in.
  * Both sides were proven through GitHub OAuth, so the link needs no typed handle. Binds the member ID twice. */
-export const RECIPIENTS = "SELECT ? UNION SELECT d.id FROM users d JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE g.userId=? AND d.github_id IS NOT NULL"
+export const RECIPIENTS = "SELECT ? UNION SELECT developer_id FROM member_developers WHERE member_id=?"
 
 /** Members whose usernames appear as @name, capped so one post cannot page the whole forum. */
 export function mentionedUsernames(body: string) {
@@ -44,7 +44,7 @@ export function notifyShoutMentions(db: Database, body: string, shoutId: string,
 }
 
 export function notifyReplies(db: Database, threadId: string, postId: string, authorId: string) {
-  return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,post_id,module_id) SELECT ${newId},f.user_id,'reply',?,t.id,?,t.module_id FROM forum_follows f JOIN users u ON u.id=f.user_id JOIN forum_threads t ON t.id=f.thread_id WHERE f.thread_id=? AND f.user_id<>? AND u.suspended=0 AND NOT EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=u.github_id) AND EXISTS(SELECT 1 FROM forum_posts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM notifications n WHERE n.post_id=? AND n.user_id=f.user_id)`).bind(authorId, postId, threadId, authorId, authorId, postId, postId)
+  return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,post_id,module_id) SELECT ${newId},f.user_id,'reply',?,t.id,?,t.module_id FROM forum_follows f JOIN users u ON u.id=f.user_id JOIN forum_threads t ON t.id=f.thread_id WHERE f.thread_id=? AND f.user_id<>? AND u.suspended=0 AND NOT EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=u.id) AND EXISTS(SELECT 1 FROM forum_posts WHERE id=?) AND NOT EXISTS(SELECT 1 FROM notifications n WHERE n.post_id=? AND n.user_id=f.user_id)`).bind(authorId, postId, threadId, authorId, authorId, postId, postId)
 }
 
 export function notifyPostLike(db: Database, postId: string, actorId: string, liked: boolean) {
@@ -67,7 +67,7 @@ export function notifyMessage(db: Database, messageId: string, conversationId: s
 /** The author and followers of a feature request learn its new status. Inserted before the status changes in the same
  * transaction, so a repeated write of the current status stays quiet; the status travels in `excerpt`. */
 export function notifyRequestStatus(db: Database, threadId: string, status: string, actorId: string) {
-  return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,module_id,excerpt) SELECT ${newId},r.user_id,'request_status',?,t.id,t.module_id,? FROM (SELECT user_id FROM forum_follows WHERE thread_id=? UNION SELECT user_id FROM forum_threads WHERE id=?) r JOIN users u ON u.id=r.user_id JOIN forum_threads t ON t.id=? WHERE t.request_status<>? AND r.user_id<>? AND u.suspended=0 AND NOT EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=u.github_id)`).bind(actorId, status, threadId, threadId, threadId, status, actorId, actorId)
+  return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,module_id,excerpt) SELECT ${newId},r.user_id,'request_status',?,t.id,t.module_id,? FROM (SELECT user_id FROM forum_follows WHERE thread_id=? UNION SELECT user_id FROM forum_threads WHERE id=?) r JOIN users u ON u.id=r.user_id JOIN forum_threads t ON t.id=? WHERE t.request_status<>? AND r.user_id<>? AND u.suspended=0 AND NOT EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=u.id)`).bind(actorId, status, threadId, threadId, threadId, status, actorId, actorId)
 }
 export function withdrawModuleLike(db: Database, moduleId: string, actorId: string) {
   return db.prepare("DELETE FROM notifications WHERE kind='module_like' AND module_id=? AND actor_id=? AND seen=0 AND emailed=0").bind(moduleId, actorId)
