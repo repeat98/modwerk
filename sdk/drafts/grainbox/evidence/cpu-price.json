@@ -8,89 +8,89 @@
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-04T01:46:47.890Z",
+  "measuredAt": "2026-12-06T05:20:52.514Z",
   "result": {
     "id": "grainbox",
     "version": "file",
-    "packageSha256": "192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959",
+    "packageSha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796",
     "before": {
-      "frame": 53.8,
-      "frameMax": 88.1,
-      "frames": 67181,
+      "frame": 54.3,
+      "frameMax": 93.6,
+      "frames": 67268,
       "skipped": 0,
-      "cpu": 66.5,
-      "dsp1to4": 39.8,
-      "dsp5to8": 49,
-      "dsp1to4Peak": 41.4,
-      "dsp5to8Peak": 50.2,
-      "readings": 3,
-      "spread": {
-        "frame": 0.7,
-        "cpu": 0.7,
-        "dsp1to4": 1.9,
-        "dsp5to8": 0.1,
-        "frameMax": 2.7,
-        "dsp1to4Peak": 0.3,
-        "dsp5to8Peak": 0.8
-      }
-    },
-    "atRest": {
-      "frame": 53.6,
-      "frameMax": 86.4,
-      "frames": 67134,
-      "skipped": 0,
-      "cpu": 66.2,
-      "dsp1to4": 40.1,
-      "dsp5to8": 49.2,
-      "dsp1to4Peak": 41.5,
-      "dsp5to8Peak": 50.2,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.1,
-        "dsp1to4": 3.8,
-        "dsp5to8": 0,
-        "frameMax": 0.9,
-        "dsp1to4Peak": 0.8,
-        "dsp5to8Peak": 0.5
-      }
-    },
-    "atRestAdds": {
-      "frame": -0.2,
-      "cpu": -0.3,
-      "dsp1to4": 0.3,
-      "dsp5to8": 0.2,
-      "dsp1to4Peak": 0.1,
-      "dsp5to8Peak": 0
-    },
-    "inUse": {
-      "frame": 52.6,
-      "frameMax": 86.4,
-      "frames": 67209,
-      "skipped": 0,
-      "cpu": 65.2,
-      "dsp1to4": 53.6,
-      "dsp5to8": 47.8,
-      "dsp1to4Peak": 56.4,
-      "dsp5to8Peak": 50.1,
+      "cpu": 71.5,
+      "dsp1to4": 26,
+      "dsp5to8": 42.5,
+      "dsp1to4Peak": 27.6,
+      "dsp5to8Peak": 46.2,
       "readings": 3,
       "spread": {
         "frame": 0.7,
         "cpu": 0.8,
-        "dsp1to4": 0.2,
+        "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 1.9,
-        "dsp1to4Peak": 0.5,
-        "dsp5to8Peak": 0.4
+        "frameMax": 8,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 3.2
+      }
+    },
+    "atRest": {
+      "frame": 54,
+      "frameMax": 93.8,
+      "frames": 67260,
+      "skipped": 0,
+      "cpu": 70.9,
+      "dsp1to4": 26,
+      "dsp5to8": 42.5,
+      "dsp1to4Peak": 27.7,
+      "dsp5to8Peak": 43.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.6,
+        "dsp1to4": 0.1,
+        "dsp5to8": 0,
+        "frameMax": 1,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.5
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.3,
+      "cpu": -0.6,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": -2.7
+    },
+    "inUse": {
+      "frame": 53,
+      "frameMax": 91.9,
+      "frames": 67253,
+      "skipped": 0,
+      "cpu": 69.9,
+      "dsp1to4": 38.7,
+      "dsp5to8": 41.6,
+      "dsp1to4Peak": 41.7,
+      "dsp5to8Peak": 49.8,
+      "readings": 3,
+      "spread": {
+        "frame": 0.7,
+        "cpu": 1.3,
+        "dsp1to4": 0.6,
+        "dsp5to8": 0.3,
+        "frameMax": 6.1,
+        "dsp1to4Peak": 0.2,
+        "dsp5to8Peak": 6.8
       }
     },
     "inUseAdds": {
-      "frame": -1.2,
-      "cpu": -1.3,
-      "dsp1to4": 13.8,
-      "dsp5to8": -1.2,
-      "dsp1to4Peak": 15,
-      "dsp5to8Peak": -0.1
+      "frame": -1.3,
+      "cpu": -1.6,
+      "dsp1to4": 12.7,
+      "dsp5to8": -0.9,
+      "dsp1to4Peak": 14.1,
+      "dsp5to8Peak": 3.6
     },
     "inUseOn": "T1 FX2",
     "curve": {
@@ -101,17 +101,17 @@
         "T7"
       ],
       "points": [
+        93.8,
         86.4,
-        84.6,
-        85.7,
-        85.1,
-        83.2
+        86.5,
+        86.5,
+        86.9
       ],
       "adds": [
-        -1.8,
-        -0.7,
-        -1.3,
-        -3.2
+        -7.4,
+        -7.3,
+        -7.3,
+        -6.9
       ],
       "first": 0,
       "each": 0,
@@ -123,8 +123,8 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 36.5,
-          "frame": 27.9,
+          "frameMax": 36.4,
+          "frame": 28,
           "dropped": 0,
           "stalls": 0
         },
@@ -134,8 +134,8 @@
           "track": "T1",
           "seconds": 8,
           "admitted": true,
-          "frameMax": 86,
-          "frame": 53,
+          "frameMax": 87,
+          "frame": 53.5,
           "dropped": 0,
           "stalls": 0
         }

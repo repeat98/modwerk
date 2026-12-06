@@ -157,10 +157,10 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-04",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "DSP program / state",
-      "display": "2142 words / 130-word state",
+      "display": "1815 words / 130-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -169,7 +169,7 @@
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "408 instructions/sample per instance",
+      "display": "379 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -181,8 +181,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-04",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 53.8 % before, 53.6 % installed and used nowhere, 52.6 % on T1 FX2; CPU meter 66.5 % before, 66.2 % at rest, 65.2 % in use.",
+      "date": "2026-12-06",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 54.3 % before, 54 % installed and used nowhere, 53 % on T1 FX2; CPU meter 71.5 % before, 70.9 % at rest, 69.9 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -211,7 +211,7 @@
     "report": "TESTING.md",
     "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 192662ab built from 66016cdc passed steps 1-11 (both cores, five instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand the freeze with the transport stopped, BLUR with FDBK 126, SHAP swept fast, ORBIT D); the author kept 192662ab beside 27 modules, played, saved and reloaded the Part and power-cycled: \"Everything power cycled fine, sounds great\". verify.py is bit-exact against reference.py in dsp_host for every TYPE and VAR; perf:audit worst 378.9 instructions a sample, 1.21x SPRING REV (evidence/performance.json).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "66016cdcf30bf4bdf5965162416cbc8872e4b4e8",
+    "evidenceRevision": "aaae9e6116967287167d209a3ee0d9fcf7c31bb2",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -219,7 +219,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "346b5d2d317fde94f9fcbc361e8123012de6956fce715343dbf34db166c103ad",
+      "sourceSha256": "f26a2cfcdc5ca3094feb9dafe712681cd22765ecc75e6f486a040dcb50c56a0b",
       "cycles": [
         {
           "processor": "dsp",
@@ -244,9 +244,9 @@
           {
             "name": "DSP program, the package's effect on each core it runs on",
             "space": "dsp-p",
-            "words": 2142,
+            "words": 1815,
             "wordBits": 24,
-            "bytes": 6426,
+            "bytes": 5445,
             "scope": "shared"
           },
           {
@@ -275,30 +275,32 @@
           }
         ],
         "perInstanceBytes": 48000,
-        "sharedBytes": 7622,
+        "sharedBytes": 6641,
         "maxInstances": 8,
-        "totalBytes": 391622,
-        "conditions": "From the header of the USB package 192662ab (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$81) (verify.py's state gate) and the FX2 slot's stock 16K Y delay buffer, 15,870 words of it (modulus $3dfd, so Sidechain Compressor's key window stays free). No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
+        "totalBytes": 390641,
+        "conditions": "From the header of the USB package 808a2cdb (ABI 6), checked against the source: the effect uses its own r7 block X:(r7+$00..$81) (verify.py's state gate) and the FX2 slot's stock 16K Y delay buffer, 15,870 words of it (modulus $3dfd, so Sidechain Compressor's key window stays free). No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
         "report": "TESTING.md"
       },
-      "imageSha256": "192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959",
+      "imageSha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-04",
+        "testedOn": "2026-12-06",
         "tester": "jrs1717",
-        "sourceRevision": "66016cdcf30bf4bdf5965162416cbc8872e4b4e8",
-        "imageSha256": "192662abdcc6a8a2c69e2f0c15270d9924174d7ff027b419eaaae80bd96af959",
-        "summary": "On the author's Octatrack MKII, OS 1.40C, 4 December 2026: npm run test:procedure on package 192662ab built from 66016cdc, on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, five instances at once with three refused for budget, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 86 %) and putting the Part back; by hand, on T1 and T2 FX2 while playing, FDBK 127 (freeze) with the transport stopped for 8 s, BLUR 127 with FDBK 126, TONE 0 with WIDE 127, SHAP swept fast and ORBIT D with RPT 8, with no stall, error or crash. The author's stage on the same package, on the flashed base: kept beside 27 modules, played, the Part saved and reloaded and the unit power-cycled; reported \"Everything power cycled fine, sounds great\".",
+        "sourceRevision": "aaae9e6116967287167d209a3ee0d9fcf7c31bb2",
+        "imageSha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796",
+        "summary": "On the author's Octatrack MKII, OS 1.40C, 6 December 2026: npm run test:procedure on package 808a2cdb built from aaae9e61 (the conservative cost pass), on development twin 117eb07f of base ddb56b72 with the test bank, passed software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, five instances at once with three refused for budget, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played, admitted on the empty and the medium pattern, longest frame 87 %, no dropped frames or stalls) and putting the Part back. The cost pass's first build (7c55f82b, an unconventional instruction schedule) stopped the DSP while knobs were swept and was never kept; this build uses only the original engine's registers and instruction forms. The author's stage on the earlier package 192662ab (same controls; the engine's output bit for bit the same in dsp_host), on the flashed base: kept beside 27 modules, played, the Part saved and reloaded and the unit power-cycled; reported \"Everything power cycled fine, sounds great\". For 808a2cdb the author waived listening and asked for it to be kept without a listen; that Keep is still to be done.",
         "limitations": [
           "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
           "Not run: an emulator rehearsal.",
-          "Not recorded: MAIN and CUE over USB (the recorder is not built on the author's computer); dropouts were checked by frame timing (late entries, skipped frames, stalls) and by the author's ear.",
-          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it bit for bit at 30 BPM in dsp_host.",
+          "Not done on 808a2cdb: every control and screen by hand; the screens were captured on package 7ee24439 and no control or label changed since.",
+          "Not recorded: MAIN and CUE over USB on 808a2cdb; dropouts were checked by frame timing (late entries, skipped frames, stalls).",
+          "Not heard on 808a2cdb: the author waived listening for the cost pass; its engine's output is bit for bit 192662ab's in dsp_host (verify.py, TESTING.md).",
+          "Not run on the unit: TIME 1/2 below 42 BPM (the 32-chunk path); verify.py holds it at 30 BPM in dsp_host.",
           "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes, scenes and crossfader.",
           "Not tested beside Sidechain Compressor on the unit; the ring stops short of its key window by design.",
-          "The screens were captured on package 7ee24439; no control or label changed since."
+          "Not yet done on 808a2cdb: the Keep, a Part reload and a power cycle (done by the author on 192662ab)."
         ],
         "report": "TESTING.md"
       },
