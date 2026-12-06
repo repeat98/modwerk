@@ -1,4 +1,4 @@
-.status-dot.is-live { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.status-dot.is-live { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .link-hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-hint { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-update .usb-identity { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--muted); font: 12px/1.5 var(--mono); }
@@ -12,7 +12,7 @@
 .instrument-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instrument-dot { position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border: 2px solid var(--surface-raised); border-radius: 50%; background: #8b8b8b; }
 .instrument-dot.is-connected { background: var(--grade-in-use); }
-.instrument-dot.is-busy { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.instrument-dot.is-busy { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .instrument-dot.is-stock { background: var(--warn); }
 /* A base update over USB: red and blinking until it is done, so nobody unplugs the cable. */
 .instrument-dot.is-updating, .status-dot.is-updating { background: #ef6b61; animation: link-pulse .8s ease-in-out infinite; }

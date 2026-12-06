@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { PACKAGE_FILES, compiledModuleVersions, moduleSourcePaths, moduleSourceFingerprint, sourceEntryHash, isDocumentationPath } from './module-source.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -91,7 +92,7 @@ describe('the code fingerprint', () => {
   it('is computed identically by the Python compiler and the Node importer', async () => {
     const dir = await tree({ 'modules/demo/octamod.module.json': JSON.stringify({ ...manifest, author: { github: 'someone', name: 'Jannik Aßfalg' } }) })
     try {
-      const python = JSON.parse(execFileSync('python3', ['-B', '-c', `
+      const python = JSON.parse(execFileSync(pythonCommand(), ['-B', '-c', `
 import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
@@ -111,7 +112,7 @@ print(json.dumps(module.source_hashes(Path(sys.argv[2]) / 'sdk/octabam')))`, res
         await writeFile(packages, JSON.stringify({ packages: [{ id: 'demo', ...declaration }] }))
         const paths = await moduleSourcePaths(dir)
         expect(paths.includes('modules/demo/demo.asm')).toBe(declaration.usbOnly === false)
-        const python = JSON.parse(execFileSync('python3', ['-B', '-c', `
+        const python = JSON.parse(execFileSync(pythonCommand(), ['-B', '-c', `
 import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)

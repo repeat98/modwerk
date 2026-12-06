@@ -1,5 +1,5 @@
 import { assetUrl, sourceRepository } from '../hosting'
-import { CREDIT_SECTIONS, DSP56300_CREDIT, type Credit } from './credits'
+import { CREDIT_SECTIONS, DSP56300_CREDIT, OCTABAM_CREDIT, type Credit } from './credits'
 import './credits.css'
 
 function CreditLinks({ links }: Pick<Credit, 'links'>) {
@@ -14,12 +14,12 @@ export function CreditsPage() {
       <p>Modwerk exists because people shared their research, tools and ideas. These are the projects and contributors that made it possible.</p>
     </div></div>
 
-    <section className="credits-origin" aria-labelledby="credits-origin-title">
-      <h2 id="credits-origin-title">{DSP56300_CREDIT.name}</h2>
-      <p className="credit-author">{DSP56300_CREDIT.author}</p>
-      <p className="credits-origin-copy">{DSP56300_CREDIT.description}</p>
-      <CreditLinks links={DSP56300_CREDIT.links} />
-    </section>
+    <div className="credits-origins">{[DSP56300_CREDIT, OCTABAM_CREDIT].map((credit, index) => <section key={credit.name} className="credits-origin" aria-labelledby={'credits-origin-' + index}>
+      <h2 id={'credits-origin-' + index}>{credit.name}</h2>
+      <p className="credit-author">{credit.author}</p>
+      <p className="credits-origin-copy">{credit.description}</p>
+      <CreditLinks links={credit.links} />
+    </section>)}</div>
 
     <nav className="credits-nav" aria-label="Credits sections">{CREDIT_SECTIONS.map(section => <button key={section.id} type="button" onClick={() => {
       const heading = document.getElementById('credits-' + section.id)

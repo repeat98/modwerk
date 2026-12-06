@@ -1,0 +1,55 @@
+{
+  "module": "shred",
+  "version": "0.1.0-experimental",
+  "base": "development twin 117eb07f of the Modwerk release base 0.8.5 (ddb56b72), RAM-booted",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "seconds": 8,
+  "measuredAt": "2026-12-05T14:17:19.939Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.4,
+  "each": 0.4,
+  "points": [
+    79,
+    78.7,
+    76.5,
+    78.5,
+    79.4
+  ],
+  "adds": [
+    -0.3,
+    -2.5,
+    -0.5,
+    0.4
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 39.7,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 78.6,
+      "frame": 32.8,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
