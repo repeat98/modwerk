@@ -472,10 +472,11 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .resource-gauge-dsp .resource-gauge-dial { color: #138a7a; }
 .resource-gauge-memory .resource-gauge-dial { color: #2f8fcf; }
 .resource-gauge-dial svg { display: block; width: 100%; height: 100%; }
-.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill { stroke-width: 5; }
+.resource-gauge-dial .resource-gauge-track, .resource-gauge-dial .resource-gauge-fill, .resource-gauge-dial .resource-gauge-range { stroke-width: 5; }
 .resource-gauge-track { stroke: #696969; }
 .resource-gauge-dial[data-unscaled] .resource-gauge-track { stroke: currentColor; stroke-dasharray: 1 8; opacity: .75; }
 .resource-gauge-fill { stroke: currentColor; }
+.resource-gauge-range { stroke: currentColor; opacity: .4; }
 .resource-gauge-dial strong { position: absolute; inset: auto 0 0; text-align: center; font-size: 14px; font-weight: 550; letter-spacing: -.3px; color: var(--text); }
 .resource-gauge-status { order: 2; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center; }
 .module-resource-evidence { margin-top: 12px; }
