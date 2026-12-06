@@ -31,3 +31,53 @@ Built with `npm run module:dev -- scat-johnson --build-only --cycles 160 --cycle
 ## On the unit
 
 Not tested: the owner waived the hardware run for 0.1.0-experimental on 6 December 2026 (sdk/approvals/scat-johnson-build-approval.json). Aliasing: not tested (pitched repeats read the ring linearly interpolated at 2, 1.5, 0.75 or 0.5 times speed with no anti-alias filter).
+
+## Test procedure on the shipped package (4f834c3e)
+
+`npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --no-unit --no-emulator` (no unit: owner waiver; the octemu emulator runs above used package f8ba7e07, the same DSP code with an earlier recipe). Steps 1-4 passed; 5-10 not run; 11-12 by hand: the owner played it in octemu.
+
+### Test procedure: scat-johnson 0.1.0-experimental, 2026-12-06
+
+Build: revision `fdbe9a72b05f`, package `0.1.0-experimental.mwrm` SHA-256 `4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f`. `npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --no-unit --no-emulator --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship`, 31 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- scat-johnson` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- scat-johnson` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/device-test.md /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: left alone with --no-unit | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jannikassfalg/coding/modwerk-worktrees/scatter-fx/public/octatrack-modules/scat-johnson/0.1.0-experimental.mwrm` |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/s/701084909427/scratchpad/procedure-ship/part-start.json` |  |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| | | | |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Not tested on a unit: left alone with --no-unit.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
