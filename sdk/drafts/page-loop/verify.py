@@ -75,7 +75,7 @@ if not shutil.which('m68k-elf-as'):
 else:
     with tempfile.TemporaryDirectory() as tmp:
         obj = pathlib.Path(tmp) / 'pageloop.o'
-        run = subprocess.run(['m68k-elf-as', '-mcpu=5475', '-o', str(obj), str(HERE / 'pageloop.s')],
+        run = subprocess.run(['m68k-elf-as', '-mcpu=54455', '-o', str(obj), str(HERE / 'pageloop.s')],
                              capture_output=True, text=True)
         check('pageloop.s assembles', run.returncode == 0, run.stderr.strip())
         if run.returncode == 0:

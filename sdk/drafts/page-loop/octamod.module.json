@@ -50,7 +50,7 @@
       "key:PAGE+TRIG"
     ],
     "limitations": [
-      "A port in progress: not yet tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint.",
+      "A port in progress: not yet tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint, and octabam reports it run on an Octatrack MKI.",
       "With a loop on, the first step after PLAY plays step 1 of the pattern, not the page's first step; from the second step on the page loops.",
       "One loop at a time. It stays on its track when you change tracks and keeps looping outside GRID RECORDING until you end it.",
       "On stock, PAGE + trig in GRID RECORDING places a trig and flips the page on release; with Page Loop that combo is the loop switch. PAGE + REC, PLAY and STOP stay stock's.",

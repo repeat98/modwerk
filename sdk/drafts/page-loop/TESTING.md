@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Gates (software)
 
-- `verify.py`, 6 December 2026: passed. The six stock guards in `manifest.py` (address, length, SHA-256) match the stock bytes Hteah's manifest names at octabam `ad1523f2`; the sites and symbols are upstream's; octabam's key-row repoint is gone; `runtime.json` subscribes `pl_key` to `module_key`; `pageloop.s` assembles with `m68k-elf-as -mcpu=5475`, every detour and runtime symbol defined, nothing undefined.
+- `verify.py`, 6 December 2026: passed. The six stock guards in `manifest.py` (address, length, SHA-256) match the stock bytes Hteah's manifest names at octabam `ad1523f2`; the sites and symbols are upstream's; octabam's key-row repoint is gone; `runtime.json` subscribes `pl_key` to `module_key`; `pageloop.s` assembles with `m68k-elf-as -mcpu=54455`, every detour and runtime symbol defined, nothing undefined.
 - Upstream, reported, not rerun here: octabam's `verify_page_loop.py` (8thmyth, kept in `upstream/tools/verify/`) passed under octabam's ColdFire port (MKI) with the key on octabam's layer repoint: loop on and off, the play step looping, in time on exit, other tracks untouched, a short page, a MIDI track, past the pattern's wrap, STOP and PLAY again, and a pattern change ending it.
 
 ## On the unit
