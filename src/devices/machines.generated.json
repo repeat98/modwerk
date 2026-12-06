@@ -713,7 +713,7 @@
     "name": "Analog Rytm",
     "family": "elektron",
     "status": "research",
-    "summary": "OS 1.74 rebuilt in the browser builder (ELE2); the Modwerk base passed on a unit and ten MKII modules ran on it; site builds wait for an Elekloader release with the MKI.",
+    "summary": "OS 1.74 rebuilt in the browser builder (ELE2); the Modwerk base passed on a unit and ten MKII modules ran on it; its first build with Modwerk's builder waits for a real 1.74 file and a unit run.",
     "steps": {
       "format": "done",
       "rebuild": "done",
@@ -775,7 +775,7 @@
         "version": "0.7",
         "path": "sdk/analog-rytm-mki/core-profile"
       },
-      "toolchain": "m68k-linux-gnu (or m68k-elf) GCC and binutils for ColdFire, and elekloader's builder with the Analog Rytm MKI device (elekloader/elekloader#351, awaiting a release): Modwerk's MKI base, from core-ar2 0.7's source at the MKI's addresses, and the owner's exact MKI OS 1.74 .syx.",
+      "toolchain": "m68k-elf GCC 16.2.0 and binutils 2.47 for ColdFire (sdk/build/Dockerfile), Modwerk's builder, which carries the MKI device and its ELE2 files (npm run machine:base -- analog-rytm-mki), and the owner's exact MKI OS 1.74 .syx.",
       "budgets": [
         {
           "name": "Shared mod memory",

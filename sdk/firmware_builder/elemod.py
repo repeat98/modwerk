@@ -239,7 +239,7 @@ class Mod:
         if shown is None:
             return
         length = len(shown.encode('ascii', 'replace')) if isinstance(shown, str) else -1
-        exact = self.dev.container == 'ele3'
+        exact = self.dev.container in ('ele2', 'ele3')
         if (exact and length != self.dev.version_len) or not 0 < length <= self.dev.version_len:
             raise ModError('%s: ele3_version is %s %d ASCII characters on the %s'
                            % (self.name, 'exactly' if exact else 'up to', self.dev.version_len, self.dev.name))
