@@ -1,0 +1,1 @@
+Octatrack base: a new call hook, ev_level_page, at the audio frame's level page, where each track's MAIN level is final. Modules can scale or route track levels there side by side, such as a crossfade between groups of tracks. Nothing changes on the unit until a module subscribes.

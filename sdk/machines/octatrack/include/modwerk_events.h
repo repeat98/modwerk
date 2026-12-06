@@ -471,4 +471,8 @@ typedef void modwerk_ev_midi_chromatic_off_gate(uint32_t *wide_mask);
 /* ev_playback_page_resolve (0x40031ece, take: subscribe a struct modwerk_take): PLAYBACK page resolver FLEX seam. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_PLAYBACK_PAGE_RESOLVE 90
 
+/* ev_level_page (0x4000d1ea, rests: left out while the module answers ev_in_use 0): each audio frame, once the level page builder has stored every slot's level words and $28/$29, before the page goes to the DSP. The frame interrupt: short, no firmware call that can block. A notification: every handler runs, then stock's own instruction. page is the frame's level page: a handler may change a slot's MAIN word (page[4k+1], k 0-9) or other words it owns; the DSP squares the word and ramps the change, so no smoothing is needed. Write only what changes, in place. d2-d7/a2-a6 are the builder's and must be kept, as C keeps them. */
+#define MODWERK_EV_LEVEL_PAGE 91
+typedef void modwerk_ev_level_page(uint16_t *page);
+
 #endif

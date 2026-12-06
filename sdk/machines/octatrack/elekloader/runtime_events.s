@@ -316,6 +316,30 @@ modwerk_stock_4000d03e_8:
         .space  8 | the site's own stock bytes
         jmp 0x4000d046
 
+| ---- 0x4000d1ea: ev_level_page
+        .globl  modwerk_site_4000d1ea
+modwerk_site_4000d1ea:
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_level_page: void f(uint16_t *page)
+        movea.l modwerk_runtime_event_row+348,%a2
+.L4000d1ea_ev_level_page:
+        move.l  (%a2)+,%d0
+        beq     .L4000d1ea_ev_level_page_end
+        move.l  16(%sp),-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     4(%sp),%sp
+        bra     .L4000d1ea_ev_level_page
+.L4000d1ea_ev_level_page_end:
+.L4000d1ea_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        .globl  modwerk_stock_4000d1ea_6
+modwerk_stock_4000d1ea_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x4000d1f0
+
 | ---- 0x4000d514: ev_fm_frame_source
         .globl  modwerk_site_4000d514
 modwerk_site_4000d514:

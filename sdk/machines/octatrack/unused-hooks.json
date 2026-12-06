@@ -9,6 +9,7 @@
   "ot_reserved_64": "placeholder table keeping index 64 for ev_audio_step (#2271), which comes in a later base with a Play Modes release that subscribes it (owner, 28 November 2026); #2271 replaces it in place",
   "ev_hook_reserved_66": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_67": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
-  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands"
+  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
+  "ev_level_page": "proposed for DJ Xfade (draft on module/dj-xfade, subscribes at 60) and Output Matrix's page_levels detour, which moves to it with its author's OK"
  }
 }
