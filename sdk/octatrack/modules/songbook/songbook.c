@@ -437,9 +437,9 @@ static int read_place(struct as_state *s)
     for (unsigned b = 0; b < BOOKS; ++b) s->last[b] = (uint8_t)(s->place[5 + b] & 7u);
     s->mode_on = s->place[21] == 1;
     s->resume = (int8_t)(s->place[22] & 0x80u ? s->place[22] & 15u : -1);
-    s->resume_cur = (uint8_t)(s->place[23] & 15u);
-    /* After a power cycle the record knows the song it was on: the file only the song a setlist started on (a song
-     * change writes no file while playing). */
+    /* A LOAD or RELOAD starts the setlist from its first song, as a show does; a power cycle comes back on the song it
+     * was on, which only the record knows (a song change writes no file while playing). */
+    s->resume_cur = 0;
     if (s->resume >= 0 && (s->rec7 & 0x80u)) s->resume_cur = (uint8_t)(s->rec7 & 15u);
     if ((s->rec7 & 0xc0u) == 0xc0u) { s->resume = -1; s->mode_on = 0; }   /* left for pattern mode, then a power cycle */
     s->rec7 = 0;
@@ -711,9 +711,16 @@ int as_pos_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint
     return ((fill6)0x40012254u)(a, b, c, d, e, f);
 #endif
 }
+/* The wide bar also fills x 89, the gap stock leaves between the name and the position; back to stock's bar, nothing
+ * clears it, and a dot stayed after the name (the developer's MKI, 6 December 2026). Its rows (the fill's y1 and y2),
+ * for as_draw to clear the gap once. */
+static uint8_t head_wide, head_y0, head_y1;
 int as_head_fill(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 {
-    if (!as_count_fmt[0] && d == 0x58u) d = 0x74u;
+    if (!as_count_fmt[0] && d == 0x58u) {
+        d = 0x74u;
+        if (c <= e && e < 64u) { head_wide = 1; head_y0 = (uint8_t)c; head_y1 = (uint8_t)e; }
+    }
 #ifdef AS_HOST
     (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; return 0;
 #else
@@ -1128,31 +1135,45 @@ static void copy_project(struct as_state *s)
     copy_file(s);
 }
 
-/* The slots against the files of the book the record names, by name: none different (and one the same at least) keeps
- * that book; otherwise the slots are book 1 as stock read them. */
+/* The slots against a book's files, by name: 1 when none differs and one at least is the same. Book 1 also matches its
+ * backup while that counts. */
 #ifdef AS_HOST
 #define FILE_NAME_AT 0u                                   /* the host's files are blocks */
 #else
 #define FILE_NAME_AT 0x18u                                /* stock's arrangement file: its header, then the block */
 #endif
-static void book_check(struct as_state *s)
+static int file_named(struct as_state *s, const char *name, unsigned number, const char *ext)
 {
-    s->verify = 0;
-    unsigned same = 0, other = 0;
     char file[NAME_LEN + 24];
+    arr_path(s->path, number, ext);
+    if (!get_data(s, file, sizeof file)) return 0;
+    unsigned i = 0;
+    while (i < NAME_LEN && name[i] == file[FILE_NAME_AT + i] && name[i]) ++i;
+    return i == NAME_LEN || name[i] == file[FILE_NAME_AT + i];
+}
+static int names_are(struct as_state *s, unsigned book)
+{
+    unsigned same = 0;
     for (unsigned n = 0; n < SLOTS; ++n) {
         if (n >= 6u && lent()) continue;
         char name[NAME_LEN];
         slot_name(name, n);
         if (!name[0]) continue;
-        arr_path(s->path, arr_number(s->book, n), "work");
-        if (!get_data(s, file, sizeof file)) { ++other; continue; }
-        unsigned i = 0;
-        while (i < NAME_LEN && name[i] == file[FILE_NAME_AT + i] && name[i]) ++i;
-        if (i == NAME_LEN || (name[i] == file[FILE_NAME_AT + i])) ++same; else ++other;
+        unsigned number = arr_number(book, n);
+        if (!file_named(s, name, number, "work") && !(book == 0 && s->backup && file_named(s, name, number, "bak")))
+            return 0;
+        ++same;
     }
-    if (other || !same) { s->book = 0; s->backup = 0; }
-    s->damaged = 0;
+    return same != 0;
+}
+/* The record's book unless the slots are book 1 as stock read it, by its names: anything else (an arrangement named or
+ * renamed and not saved before a power cycle) stays the record's book, written only as edited (the owner's review of
+ * #2431: book 2 taken for book 1 was synced over arr01-08). */
+static void book_check(struct as_state *s)
+{
+    s->verify = 0;
+    if (s->book != 0 && !names_are(s, s->book) && names_are(s, 0)) { s->book = 0; s->backup = 0; s->damaged = 0; }
+    else if (names_are(s, s->book)) s->damaged = 0;
     remember(s);
 }
 
@@ -1818,12 +1839,23 @@ static int page_key_(struct as_state *s, int code, int pressed)
     return 1;
 }
 
-/* YES in the playing-setlist window: the song under the cursor comes next, at once (into the free slot, chained); the
- * setlist goes on in order after it. */
+/* YES in the playing-setlist window: playing, the song under the cursor comes next, at once (into the free slot,
+ * chained), and the setlist goes on in order after it; stopped, the setlist starts again from it (the one it is on
+ * included), as YES on the SETLSTS page. */
 static void peek_choose(struct as_state *s)
 {
     unsigned next = s->sl_cur_slot == SL_A ? 1u : 0u, k = s->peek_cur;
     if (next_song(s, k) < s->sl_n) k = next_song(s, k);   /* an empty song chosen: the first after it with rows */
+    if (stopped()) {
+        if (!s->sl_active || s->sl_end || k >= s->sl_n) return;
+        uint8_t open = s->lists.open;
+        s->lists.open = s->sl_list;                       /* the restart reads the open setlist: the one playing */
+        s->sl_end = 1; s->sl_restart = (int8_t)k;
+        if (our_post(s) < 0) { s->sl_end = 0; s->sl_restart = -1; s->lists.open = open; message("CARD BUSY"); return; }
+        s->peek = 0;
+        s->cue_yes = 1;                                   /* this YES's release is ours too */
+        return;
+    }
     if (k == s->sl_cur) return;                           /* the song playing is not its own next */
     s->peek_next = (uint8_t)k;
     if (!s->sl_active || s->sl_end || k >= s->sl_n || s->song_at[next] == k) return;
@@ -1876,8 +1908,8 @@ int as_key(int code, int pressed)
         s->peek = 1;
         s->cue_yes = 1;                                       /* this YES opens; its release is ours too */
         s->peek_cur = s->sl_cur;
-        s->peek_next = s->song_at[next] < s->sl_n ? s->song_at[next] : 0xff;
-        return 1;
+        s->peek_next = s->song_at[next] < s->sl_n && !stopped() ? s->song_at[next] : 0xff;   /* stopped: no next, */
+        return 1;                                             /* YES starts from the cursor */
     }
     if (!s->page && !pressed && (s->page_keys[(code >> 5) & 1] & (1u << (code & 31)))) {   /* the page closed */
         s->page_keys[(code >> 5) & 1] &= ~(1u << (code & 31));   /* by this key's press: its release is the page's */
@@ -2363,6 +2395,10 @@ void as_draw(unsigned char *frame)
     /* Not over a stock message (NO's DISARM ALL), and only in arranger mode (it stayed in pattern mode): the developer's
      * MKI, 25 November 2026. */
     if (!s->page && !rd32(CHANGE_WINDOW) && rd32(KEYS + K_YES * 0x18u) == MAIN_YES && !rd32(MESSAGE_UP) && rd32(ARR_MODE)) {
+        if (head_wide && as_count_fmt[0]) {               /* stock's narrow bar again: the gap after the name cleared */
+            for (int y = head_y0; y <= head_y1; ++y) put(frame, 89, y, 0);
+            head_wide = 0;
+        }
         if (s->sl_active && !s->sl_go) draw_mark(s, frame, s->sl_list, s->sl_cur, s->sl_n);
         /* A project going back into a setlist after a load: shown from the start, not the book first and then the
          * setlist (the developer's MKI, 24 November 2026). */

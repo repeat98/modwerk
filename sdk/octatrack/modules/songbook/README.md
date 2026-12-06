@@ -65,7 +65,9 @@ unless you edit that arrangement.
    LEFT/RIGHT, name the setlist with FUNC + YES.
 3. Put the cursor on the first song, press YES, close the menu with NO, and press PLAY. Each song is followed by the
    next; the last ends as any arrangement ends.
-4. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back.
+4. CUE + YES on the main screen shows the setlist. While it plays, YES picks the song to come next (never the one
+   playing); stopped, YES starts the setlist again from the song under the cursor, the one it is on included.
+5. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back.
 
 ### Quick tutorial
 
@@ -88,22 +90,23 @@ unless you edit that arrangement.
 - **Edits during a show** are written to each song's own file when the setlist ends (opening ARR > BOOKS, stopped).
   A RELOAD or a power cycle drops edits not yet written, as stock does for unsaved changes. A song renamed while a
   setlist plays keeps its old name.
-- **A project comes back into its setlist.** LOAD and RELOAD PROJECT return to the setlist and song saved with the
-  project, a power cycle to the song playing; the Part box shows the setlist while it comes back. Without the module the
+- **A project comes back into its setlist.** LOAD and RELOAD PROJECT return to the setlist saved with the project
+  and start it from its first song, as a show starts; a power cycle (a power cut on stage) returns to the song that
+  was playing. The Part box shows the setlist while it comes back. Without the module the
   project opens on book 1.
 - **Changes to stock flows (only while the module is installed):** the arranger menu reads BOOKS for CHANGE and
   SETLSTS for CHAIN (CHAIN itself is replaced: a two-song setlist does its job, across books too); the menu's title
   reads `ARR B2:3:NAME` (book, arrangement, name) or, in a setlist, `STL:<setlist>:<song no>:<song name>`; the
   arranger rows' chain line reads `>` and the next song's name; while a setlist plays, the main screen's Part box and
   pattern line show the setlist instead of the Part and the pattern. CUE + YES on the main screen is taken only while a
-  setlist plays (stock does nothing with it there).
+  setlist is in use (stock does nothing with it there).
 
 - **Takes:** LEFT and RIGHT in ARR > BOOKS (stock does nothing with them there), the top right corner of that list
   for the label, and stock's arrangement writer, which it steps into at its entry: on book 1 stock writes arr01 to
   arr08 exactly as always, on another book that book's 8 files are written instead. For setlists: the arranger menu's
   CHANGE and CHAIN entries (their names, CHAIN's routine and icon), the operands of the menu title's index and format
   and of the arranger rows' chain line (pointed at the module's own text; stock's strings stay untouched), CUE + YES
-  and CUE + LEFT/RIGHT in ARR > BOOKS, and CUE + YES on the main screen while a setlist plays. No other module or base
+  and CUE + LEFT/RIGHT in ARR > BOOKS, and CUE + YES on the main screen while a setlist is in use. No other module or base
   hook uses these sites (`npm run modules:compat`).
 - **A change to a stock flow: LOAD PROJECT and arranger mode.** Stock's LOAD (PROJECT > CHANGE) opens a project in
   pattern mode, while RELOAD keeps the mode. With the module, a project that was left (switched, synced or saved) in
@@ -126,8 +129,8 @@ unless you edit that arrangement.
   files too), and arriving at book 1 loads that backup and writes it back into arr01 to arr08; so if it happens,
   install the module again and step to book 1.
 - **Saved with the project.** SAVE PROJECT copies arr09 to arr128 to their `.strd` copies as stock does for arr01 to
-  arr08, and RELOAD PROJECT copies them back. Stock's own project copy functions copy book 1 only; copying the project
-  folder copies every book.
+  arr08, and RELOAD PROJECT copies them back. SAVE TO NEW copies every book, the setlists and where the project was left into
+  the new project.
 - **Battery RAM:** 20 bytes at 0x100f8f10 (sdk/machines/octatrack/battery-ram.json) remember which book the slots
   hold, whether it was read in full, and whether slots 7 and 8 hold a setlist's songs (and which song plays).
 - **Memory:** about 98 KB, most of it the setlist's songs (16 arrangements).

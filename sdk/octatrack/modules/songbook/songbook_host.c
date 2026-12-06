@@ -217,6 +217,8 @@ static uint32_t chain(void) { const uint8_t *c = &misc[0x80006694u - 0x80004f00u
 static void stock_chain(void) { if (chain() != 0xffffffffu) { chosen = (uint8_t)chain(); memset(&misc[0x80006694u - 0x80004f00u], 0xff, 4); } }
 static void page_draw(void) { memset(lcd, 0, sizeof lcd); ntexts = 0; as_draw(lcd); }
 void host_set(unsigned char *frame, int x, int y, int on) { unsigned char *b = frame + x * 8 + 7 - (y >> 3), m = (unsigned char)(1u << (y & 7)); if (on) *b |= m; else *b &= (unsigned char)~m; }
+extern char as_count_fmt[10];
+int as_head_fill(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 static int lit(int x, int y) { return lcd[x * 8 + 7 - (y >> 3)] >> (y & 7) & 1; }
 int host_pixel(const unsigned char *frame, int x, int y) { return frame[x * 8 + 7 - (y >> 3)] >> (y & 7) & 1; }
 /* The main screen's arrangement row as stock draws it: a black bar, the icon's three white lines, then the name. */
@@ -910,6 +912,7 @@ int main(void)
     check("CUE + YES in the editor is not the setlist's", tap(YES) == 0);
     as_key(CUE, 0);
     yes_handler = 0x4005e4c8u;                       /* the main screen's */
+    playing = 1;                                     /* playing: CUE + YES picks the next song */
     as_key(CUE, 1);
     check("CUE + YES on the main screen opens the playing setlist", tap(YES) == 1);
     page_draw();
@@ -923,6 +926,7 @@ int main(void)
     check("the third song is next at once, chained, before CUE is released", cs1[W(7) + 100] == s2 && chain() == 7);
     as_key(CUE, 0); page_draw();
     check("releasing CUE only closes it", text_at(4)[0] == 0 && cs1[W(7) + 100] == s2 && chain() == 7);
+    playing = 0;
     stock_chain(); as_tick(0);
     check("past the first song the third plays, and it is the last: nothing chained", chosen == 7 && chain() == 0xffffffffu);
     /* the developer's MKI, 23 November 2026: stock put other (empty) arrangements into slots 7 and 8 under a setlist; the
@@ -951,9 +955,9 @@ int main(void)
       check("RELOAD in a setlist: it is let go at once, nothing taken back or written", writes == w && find("/SET/PROJ/arr11.work")->work[100] == f0 && find("/SET/PROJ/arr02.work")->work[100] == f1 && find("/SET/PROJ/arr05.work")->work[100] == f2);
       mark(0x10); as_project_loaded();
       int pp = posted; for (int i = 0; i < 400; ++i) as_tick(0);
-      check("then, the load over, the setlist starts again on song 2", posted == pp + 1);
+      check("then, the load over, the setlist starts again", posted == pp + 1);
       job(); as_tick(0);
-      check("song 2 in slot 7 from its file, song 3 chained", chosen == 6 && cs1[W(6) + 100] == s1 && chain() == 7); }
+      check("RELOAD starts it from its first song, as CHANGE does: song 1 in slot 7, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1); }
 
     /* a power cycle in a setlist, no sync since it started: it comes back on the song it was on (the record's) */
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
@@ -1085,15 +1089,15 @@ int main(void)
     { int pp = posted; for (int i = 0; i < 400; ++i) as_tick(0);   /* the module's job reads A's files */
       job(); as_tick(0);
       { uint32_t y = yes_handler; yes_handler = 0x4005e4c8u; page_draw();
-        check("back in A, before its setlist starts: the setlist already in the Part box, not the book", text_at(34)[0] != 0 && !strcmp(text_at(50), "2/3"));
+        check("back in A, before its setlist starts: the setlist already in the Part box, not the book", text_at(34)[0] != 0 && !strcmp(text_at(50), "1/3"));
         yes_handler = y; }
       for (int i = 0; i < 400; ++i) as_tick(0);
       check("back in project A: its setlist started again, in the job that read its files", posted == pp + 1); }
     job(); for (int i = 0; i < 60; ++i) as_tick(0);
-    check("on song 2, A's own, the run state reset (a stopped start begins at the first row)", chosen == 6 && cs1[W(6) + 100] == s1 && resets >= 1 && arr_state == 0);
-    check("and song 3 chained after the reset", chain() == 7);
+    check("on song 1 (a LOAD starts the show from its first song), the run state reset (a stopped start begins at the first row)", chosen == 6 && cs1[W(6) + 100] == s0 && resets >= 1 && arr_state == 0);
+    check("and song 2 chained after the reset", chain() == 7 && cs1[W(7) + 100] == s1);
 
-    /* a project left in a setlist comes back into it after a load, on the song it was on */
+    /* a project left in a setlist comes back into it after a load, from its first song (a power cycle: on its song) */
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song */
     stock_chain(); as_tick(0); job();                 /* song 2 plays; a sync writes where the project is */
@@ -1102,7 +1106,7 @@ int main(void)
     { int pp = posted; for (int i = 0; i < 400; ++i) as_tick(0);
       check("after the load, once it is over, the setlist is started again", posted == pp + 1); }
     job(); as_tick(0);
-    check("on song 2: it in slot 7, chosen, song 3 chained", chosen == 6 && cs1[W(6) + 100] == s1 && chain() == 7 && cs1[W(7) + 100] == s2);
+    check("on song 1: it in slot 7, chosen, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1);
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     check("ended, arrbook.work says no setlist", find("/SET/PROJ/arrbook.work")->work[22] == 0);
     { int pp = posted; as_project_load(); as_project_new(); mark(0x10); as_project_loaded();
@@ -1111,17 +1115,29 @@ int main(void)
     /* the window open across a song change: the * and the > follow, unless a song was chosen with YES */
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song */
+    playing = 1;
     as_key(CUE, 1); tap(YES);                         /* open, nothing chosen */
     stock_chain(); as_tick(0); page_draw();           /* song 2 starts while it is open */
     check("open across a song change: the playing mark on song 2, > on song 3", text_at(19)[0] == ' ' && lit(27, 21) && text_at(26)[0] == '>' && text_at(12)[0] == ' ' && !strcmp(texts[1].t, "2/3"));
     as_key(CUE, 0);
     check("released with nothing chosen: song 3 stays next", chain() == 6 && cs1[W(6) + 100] == s2);
+    playing = 0;
+    /* stopped: CUE + YES picks the song to start from, the one it is on included (the developer, 6 December 2026) */
+    as_key(CUE, 1); tap(YES); page_draw();
+    check("stopped, the window marks no next song", text_at(12)[0] == ' ' && text_at(19)[0] == ' ' && text_at(26)[0] == ' ');
+    { int pp = posted; tap(UP); tap(YES);
+      check("YES on song 1 starts the setlist again from it: a card job, the window closed", posted == pp + 1 && (page_draw(), text_at(4)[0] == 0)); }
+    as_key(CUE, 0);
+    job(); as_tick(0);
+    check("song 1 in slot 7, chosen, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1);
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song again */
+    playing = 1;
     as_key(CUE, 1); tap(YES); tap(DOWN); tap(DOWN); tap(YES);   /* song 3 chosen to follow song 1 */
     stock_chain(); as_tick(0); page_draw();           /* but song 2 starts before CUE is released */
     check("song 3 was chosen at once, so song 3 starts: the mark on it (white on the cursor's row), nothing after it", lit(100, 28) && !lit(27, 28) && chain() == 0xffffffffu);
     as_key(CUE, 0);
+    playing = 0;
     page_draw();
     check("while a setlist plays: its name in the Part box", !strcmp(text_at(34), "LIST 1") && lit(40, 33) && lit(15, 42));
     check("and the sign and the song's place on the pattern line", !strcmp(text_at(50), "3/3") && lit(12, 50) && lit(12, 54) && lit(15, 52) && !lit(13, 52));
@@ -1255,6 +1271,15 @@ int main(void)
       check("a power cycle right after an edit: the names say book 2, and it stays book 2", book() == 1);
       cs1[CHG] = 0xff; job();
       check("book 1's files untouched by its save", !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1));
+      /* the owner's review of #2431: an arrangement of book 2 renamed and not saved, then a power cycle: the names match
+       * neither book, so it stays book 2 and writes only the edit, never book 2's slots over arr01-08 */
+      cs1[W(0)] = (uint8_t)(cs1[W(0)] == 'Q' ? 'R' : 'Q');
+      { uint8_t renamed = cs1[W(0)];
+        as_host_reinstall(); as_modules_ready(); job();
+        check("a power cycle right after a rename: the names match neither book, and it stays book 2", book() == 1);
+        cs1[CHG] = 0x01; job();
+        check("the rename saved into book 2's arr09.work", find("/SET/PROJ/arr09.work")->work[0] == renamed);
+        check("and book 1's files untouched", !memcmp(find("/SET/PROJ/arr01.work")->work, b1, sizeof b1)); }
       yes_handler = y; }
 
     /* The BOOKS window's word set with the main screen in front (after a power-up, the developer's MKI, 6 December 2026):
@@ -1266,6 +1291,18 @@ int main(void)
       int lw = led_writes; memset(lcd, 0, sizeof lcd); as_draw(lcd);
       check("and no trig LED of the module's is lit", led_writes == lw);
       change_window = 0; yes_handler = y; as_tick(0); }
+
+    /* The wide name bar fills x 89, which stock's own bar leaves as a gap: once back, the gap is cleared once (a dot
+     * stayed after the name, the developer's MKI, 6 December 2026) */
+    { uint32_t y = yes_handler; yes_handler = 0x4005e4c8u; change_window = 0; arr_mode = 1;
+      as_count_fmt[0] = 0;                           /* the setlist's wide bar */
+      as_head_fill(0, 0x2d, 20, 0x58, 26, 0);
+      as_tick(0);                                    /* no setlist: stock's bar and position again */
+      memset(lcd, 0xff, sizeof lcd); as_draw(lcd);
+      check("back to stock's bar: x 89 cleared on the bar's rows, nothing else", !lit(89, 20) && !lit(89, 26) && lit(89, 27) && lit(88, 20) && lit(90, 20));
+      memset(lcd, 0xff, sizeof lcd); as_draw(lcd);
+      check("and only once", lit(89, 20));
+      yes_handler = y; }
 
     printf("%d checks, %d failed\n", checks, failures);
     return failures != 0;
