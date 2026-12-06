@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "id": "master-thru",
+  "key": "MASTER THRU",
+  "name": "Master Thru",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "takuhito-bit",
+    "credits": [
+      "takuhito-bit"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "INPUT",
+    "family": "Input",
+    "summary": "With MASTER TRACK on, T8's empty PLAYBACK page gets THRU's controls, so the live inputs join the master without spending a track on THRU.",
+    "overview": "The master (T8) hears T1-T7 and DIR. Master Thru adds inputs A/B and C/D at their own level and pan before T8's AMP, FX1 and FX2, with locks, LFOs and scenes like any PLAYBACK control. Prototype: the page only; the sound part waits on base support (issue #2602).",
+    "highlights": [
+      "THRU's own INAB, VOL, INCD and VOL on the master's PLAYBACK page, plus a PAN for each pair",
+      "An envelope (ATK, HOLD, REL) for each pair of inputs on the master's AMP page: A/B on the top rows, C/D on the bottom",
+      "INAB and INCD start off: installing it changes nothing until you pick an input"
+    ],
+    "usage": [
+      "Turn MASTER TRACK on (PROJECT > CONTROL > AUDIO), select T8 and press PLAYBACK."
+    ]
+  },
+  "controls": [
+    {
+      "name": "INAB",
+      "default": 0,
+      "count": 5,
+      "doc": "Inputs A/B, as THRU shows them: off, A, B, A+B (mono sum) or A B (stereo, A left).",
+      "labels": null
+    },
+    {
+      "name": "VOL AB",
+      "default": 64,
+      "count": 128,
+      "doc": "Level of inputs A/B in the master, -64..+63 as THRU's VOL; 0 is unity. Shown as VOL.",
+      "labels": null
+    },
+    {
+      "name": "PAN AB",
+      "default": 64,
+      "count": 128,
+      "doc": "Where a mono A, B or A+B sits; the balance for the stereo A B. -64..+63 as AMP's BAL; 0 is centre, unity on both sides. Shown as PAN>.",
+      "labels": null
+    },
+    {
+      "name": "INCD",
+      "default": 0,
+      "count": 5,
+      "doc": "Inputs C/D, as THRU shows them: off, C, D, C+D (mono sum) or C D (stereo, C left).",
+      "labels": null
+    },
+    {
+      "name": "VOL CD",
+      "default": 64,
+      "count": 128,
+      "doc": "Level of inputs C/D in the master, as VOL AB. Shown as VOL.",
+      "labels": null
+    },
+    {
+      "name": "PAN CD",
+      "default": 64,
+      "count": 128,
+      "doc": "Where a mono C, D or C+D sits; the balance for the stereo C D. Shown as PAN>.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [
+      "screen:MASTER PLAYBACK",
+      "screen:MASTER AMP"
+    ],
+    "limitations": [
+      "Prototype: the page only. The inputs are not added to the sound until the DSP part lands with base support (issue #2602).",
+      "Tried on an MKI only, in RAM trials of the pages (TESTING.md); not on an MKII.",
+      "Turning MASTER TRACK off afterwards, or loading the project without the module, leaves T8's machine with the master pages' values: its VOL starts all the way down (silent) and its BAL and PLAYBACK values are moved. Set them again by hand."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "T8's PLAYBACK page while T8 is the master.",
+    "steps": [
+      "PROJECT > CONTROL > AUDIO: turn MASTER TRACK on.",
+      "Select track 8 and press PLAYBACK (SRC on an MKII)."
+    ],
+    "screenshots": []
+  }
+}
