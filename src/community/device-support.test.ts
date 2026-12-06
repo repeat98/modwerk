@@ -117,6 +117,8 @@ describe('the support page', () => {
     const html = renderToStaticMarkup(createElement(SupportPage))
     expect(html).toContain('<h1>')
     expect(html).toContain('Device maintainers')
+    // The site's Ko-fi card leads, before the ways to help, so a phone shows it in the first screen.
+    expect(html.indexOf('support-site-title')).toBeLessThan(html.indexOf('support-ways-title'))
     for (const text of ['Octatrack', 'Analog Rytm', 'Model:Cycles', 'Digitone II', 'Jannik Aßfalg', 'https://github.com/npp1993', 'https://github.com/durchgemacht', 'https://github.com/prodbysmolec']) expect(html).toContain(text)
     // A tile's photo and title open its maintainer's Ko-fi, never the library; until that link loads, the title is plain.
     expect(html).toMatch(new RegExp('<h3><a href="' + SUPPORT_URL.replace(/[.?/]/g, '\\$&') + '"[^>]*>Octatrack</a></h3>'))

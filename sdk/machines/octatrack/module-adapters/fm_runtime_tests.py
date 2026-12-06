@@ -56,8 +56,7 @@ class SourceTests(unittest.TestCase):
                 port(module, SDK, work, composition=True)
 
 
-@unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
-                     'native binutils and pinned Elekloader checkout required')
+@unittest.skipUnless(shutil.which('m68k-elf-as'), 'native binutils required')
 class LinkTests(unittest.TestCase):
     def test_complete_engine_links_and_relocates_without_pinned_units(self):
         firmware_codec.use_elekloader(UPSTREAM)
