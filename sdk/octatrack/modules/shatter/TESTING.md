@@ -18,23 +18,31 @@ The cycle record keeps these results. Its source fingerprint was refreshed after
 
 The prior host sound-quality audit reported strong intentional aliasing at extreme drive, fold, clip, crush, feedback and limiter settings. Idle output settled near -41.5 dBFS at that setting. At neutral nonlinear settings with feedback 64, tones stayed within audit limits and idle reached 1 LSB (-138.5 dBFS). A separate DC run measured -58.8 dBFS after 1.5 seconds. These host render results do not prove the Octatrack's audible output. See [sound-quality.md](evidence/sound-quality.md).
 
-## Existing unit report
+## Unit report, 2026-12-06
 
-The prior scripted report used the shipped package above on an Octatrack MKII running OS 1.40C, development twin `117eb07f2ebc8040`. The test passed two independent instances, all eight instances together, knob sweeps and Part changes with no crash, stall, freeze or skipped track. The 120-second soak passed 2,400 operations at 19.7 operations/second. Unit cost admission passed on empty and medium patterns with no dropped renders or stalls. The run rolled back, left inventory empty and restored A02 Part 2 to its saved bytes. The dirty A01 Part 1 remained unchanged. FX2 and FX2 SETUP captures are in `media/`.
+Tested package SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837` on an Octatrack MKII, OS 1.40C, development twin `5365a52bd14af34b300bfe1c405bf2b45f8b2d2e3c32dd8fff440fc8f9fa8432`. The twin was built locally from the developer's stock OS. No stock OS or firmware was copied into the repository.
 
-Procedure steps 1-4 and 6-10 passed on that package. Step 5, emulator rehearsal, did not run. During finalization, I built a development twin from the local OS 1.40C file and staged it to the Octatrack MKII over USB. The unit armed RAM boot as twin `17a2515edba963d2…`, then did not return on USB within 60 seconds. No module test steps ran on this twin. The test procedure and manual steps 11-12 remain open.
+`npm run test:procedure -- shatter --package public/octatrack-modules/shatter/0.1.0-experimental.mwrm --share /tmp/modwerk-share.sock --twin /tmp/shatter-dev-base-qualified` passed steps 1-4 and 6-10. Step 5, emulator rehearsal, did not run because no adapted `ot_emu` session was available. An earlier test attempt used a development twin without frame-cost support; no base source was changed. The corrected twin above supplied that capability.
 
-Recorded procedure command: `npm run test:procedure -- shatter --package public/octatrack-modules/shatter/0.1.0-experimental.mwrm --share <device-socket>`.
+`device:test` passed self-test, independent T1/T5 placements, eight SHATTER FX2 instances together, knob sweeps and 12 Part switches. T1 and T5 admitted in 118 ms and 117 ms; the eight-instance run peaked at 536/608 per mille on the two DSP cores. No crash, stall, freeze or skipped track occurred. The 120-second soak passed 2,400 operations at 19.7/second, with CPU max 431. Cost admission passed on empty and medium patterns (54.1% and 83.4% longest frame, zero dropped renders and stalls). The curve's noisy frame readings did not support changing the declared 0% frame-interrupt price.
 
-## Manual tests still needed
+The trial rolled back. Inventory returned empty, and Part 2 on A02 returned to its saved state. FX2 and FX2 SETUP captures are in `media/`. The LCD showed the documented controls. A temporary trial also ran SHATTER on T1 beside stock DELAY on T2, then two SHATTER instances with different settings for 8 seconds; both health reads reported zero DSP stalls and errors. A USB encoder sweep showed the main controls at their tested extremes and MODE at HARD/CHAOS. SOFT was not verified on the unit. These observations do not judge sound quality.
 
-Step 11, agent by hand, remains open. On the shipped package in a reversible trial:
+An earlier RAM boot failed to restore USB on its first attempt; power cycling restored the flashed base. The corrected development twin completed the tests above. This recovery is recorded separately from the module result.
 
-- Confirm the FX2 control labels and setup labels match the screenshots. Turn each control through its useful range and check that MODE shows HARD, SOFT and CHAOS.
-- Check SHATTER beside DELAY and with multiple SHATTER instances. Try the highest-load track layout and confirm every assigned track still renders.
-- Record MAIN and CUE over USB, then check the recording for signal, dropouts and channel routing.
-- Load and reload a saved project and switch Parts. Confirm each Part keeps its own SHATTER settings.
+## Edge cases
 
-Step 12, the submitter's own test, remains open. Ilia must judge the sound and timing, test MIDI and scenes, check coexistence with his installed modules, then decide whether to Keep and power-cycle. Record only results he confirms.
+| Case | Result |
+|---|---|
+| Signed FOLD coefficients, both DSP layouts, deterministic sweep, dry path, silence, feedback and limiter | Host verifier and native checks passed; see above. |
+| FX2 instances across both cores, including eight together | Passed `device:test`; no crash, stall, freeze or skipped track. FX1 is outside this module's declared FX2 location. |
+| SHATTER beside stock DELAY; two SHATTER instances with different settings | Passed 8-second USB trials on T1/T2 and T1/T3; zero health stalls/errors. |
+| Empty and medium pattern admission; 120-second changing-load soak | Passed; no dropped renders or stalls. |
+| DSP FULL, near-full module pool, delay-buffer pressure, receiver-window boundary | Not tested on hardware. The module declares no delay buffer; the eight-instance test is not a full-pool proof. |
+| MAIN/CUE recording, audible output, MIDI, scenes, saved project/Part reload and power-cycle persistence | Not tested. These need audio judgement and a kept/power-cycled set. |
+| USB set containing Shatter and Analog BD | Refused by the development base with `RUNTIME_CONFLICT`; no set was kept and combined playback was not tested. No base changes made. |
+| Developer's installed module set | Not tested. |
 
-USB installs give SHATTER and Analog BD separate effect IDs. The manifest declares no conflict. Card placement has not been tested.
+## Submitter's test still needed
+
+Ilia must judge sound and timing, test MIDI/scenes/recording and coexistence with his installed modules, then decide whether to Keep and power-cycle. Record only results he confirms. The current base refused a combined SHATTER/Analog BD set with `RUNTIME_CONFLICT`; this remains a known pairing limit. Until submitter testing, hardware evidence is reported, not fully qualified. Card placement also remains untested.
