@@ -36,7 +36,7 @@ On 6 December, `npm run test:procedure -- shatter --share /tmp/shatter-release-s
 
 An earlier catalog USB package used SHA-256 `a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8`. The procedure log above names that build: the identity check failed before trial, so it has no hardware test result.
 
-The current source uses signed multiplies for the FOLD table and ships as package SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837`. On 6 December, the procedure was retried with `/tmp/shatter-release-share.sock`, but preflight stopped before software checks because the unit answered `the unit is away`. No test ran on this package. Record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/shatter-2026-12-06-e9f2fa33/procedure.md`.
+The current source uses signed multiplies for the FOLD table and ships as package SHA-256 `7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837`. On 6 December, the procedure was retried with `/tmp/shatter-release-share.sock`, but preflight stopped before software checks because the unit answered `the unit is away`. No test ran on this package. Record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/shatter-2026-12-06-bdbc616e/procedure.md`.
 
 ## Performance and stress
 
