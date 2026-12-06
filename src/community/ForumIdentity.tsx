@@ -3,6 +3,7 @@ import { FORUM_CATEGORIES, type ForumCategory } from './forum-contract'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { apiUrl, assetUrl } from '../hosting'
 import { profileHref } from '../routing'
+import { memberHash, SPOTS } from './member-hash'
 import { CONTRIBUTION_LABELS, ROLE_LABELS, type ContributionRoles, type MemberRole } from './member-standing'
 
 // With `href` the badge links to the topic, the natural next step after reading a thread.
@@ -17,13 +18,6 @@ export function ForumMachineBadge({ machine }: { machine: string | null }) {
 }
 
 // Showcase covers without an image keep the soft two-colour orb colours, seeded by the post.
-function memberHash(seed: string) {
-  let hash = 2166136261
-  for (const character of seed) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619)
-  // Mix the bits once more: plain FNV gives short, similar names the same low bits, and so the same colours.
-  hash = Math.imul(hash ^ hash >>> 16, 0x85ebca6b); hash = Math.imul(hash ^ hash >>> 13, 0xc2b2ae35); return (hash ^ hash >>> 16) >>> 0
-}
-
 export function orbStyle(seed: string) {
   const hash = memberHash(seed)
   // The hues sit in wheel order, so index + 3..5 is always a far-away second colour.
@@ -34,7 +28,6 @@ export function orbStyle(seed: string) {
 // Without a picture a member gets a tiny sleeve (docs/MODULE_SLEEVES.md): paper, ink and one category ink, cut paper or
 // halftone. Style, ink and turn come from a hash of the username, so the same member always looks the same.
 const INK = '#1e1c1a', PAPER = '#cfc6b5'
-const SPOTS = ['#e0543a', '#e3a428', '#7d8f2c', '#138a7a', '#2f8fcf', '#3a52c4', '#7d58b0', '#dc5a8a']
 export function sleeveAvatar(seed: string) {
   const h = memberHash(seed), spot = SPOTS[h % 8], turn = `<g transform="rotate(${(h >>> 3 & 3) * 90} 32 32)">`
   const multiply = (shape: string) => `<g style="mix-blend-mode:multiply">${shape}</g>`
