@@ -6,7 +6,7 @@ Version 0.1.0-experimental · by @repeat98 · a draft, not tested on a unit yet.
 
 A through-zero flanger for FX1 or FX2 of any track. It reads the track from a short delay line twice: once at a fixed point 2.9 ms back (the reference) and once at a point that sweeps around it. Mixed together they make the moving comb of a flanger. With MAN at 0 the sweep passes through the reference, the through-zero point of two tape machines running in step: the comb's notches rush up out of hearing and come back down. With POL on NEG the track cancels there for a moment, the deep swoosh tape flanging is known for. MAN moves the sweep's centre away from zero for a classic flange, FB feeds the swept tap back (signed: a ringing comb one way, a hollow one the other), and SYNC locks one sweep to a note value at the project's tempo.
 
-Idea: Sam Banks, the through-zero flanger mode of octabam's MODULATION. This module is Modwerk's own design and code; nothing of octabam's code, tables or data is in it.
+Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam. This module is Modwerk's own design and code; nothing of octabam's code, tables or data is in it.
 
 ## Controls
 
@@ -53,7 +53,7 @@ One 1,024-word line per channel. Each sample the line is read at the reference, 
 
 ## Authorship and licences
 
-Design, DSP code and gates by Jannik Aßfalg (repeat98), written with Claude, MIT (LICENSE). Idea: Sam Banks, the through-zero flanger mode of octabam's MODULATION.
+Design, DSP code and gates by Jannik Aßfalg (repeat98), written with Claude, MIT (LICENSE). Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam.
 
 ## Screens and audio
 

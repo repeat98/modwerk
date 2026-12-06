@@ -9,7 +9,7 @@
     "github": "repeat98",
     "credits": [
       "repeat98: design, DSP code and gates (written with Claude)",
-      "Idea: Sam Banks, the through-zero flanger mode of octabam's MODULATION"
+      "Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam"
     ]
   },
   "nativeManifest": "manifest.py",

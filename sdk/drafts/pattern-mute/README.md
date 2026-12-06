@@ -2,7 +2,7 @@
 
 Version 0.1.0-experimental · by @repeat98 · a draft, not tested on a unit yet.
 
-Idea: octabam's pattern-mute (Sam Banks), after the Digitakt II's MUTE MODE. This is Modwerk's own implementation on the Modwerk base: none of octabam's code, data format or settings store is used.
+Idea: Sam Banks' PATTERN MUTE in octabam, after the Digitakt II's mute modes. This is Modwerk's own implementation on the Modwerk base: none of octabam's code, data format or settings store is used.
 
 ## Overview
 
@@ -55,7 +55,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Jannik Aßfalg, MIT (LICENSE). Idea: octabam's pattern-mute by Sam Banks, after the Digitakt II's mute mode. The OS 1.40C addresses are cited in pattern_mute.c from the Modwerk modules that measured them (Songbook, Play Modes, Screen Off, Track Solo).
+Jannik Aßfalg, MIT (LICENSE). Idea: Sam Banks' PATTERN MUTE in octabam, after the Digitakt II's mute modes. The OS 1.40C addresses are cited in pattern_mute.c from the Modwerk modules that measured them (Songbook, Play Modes, Screen Off, Track Solo).
 
 ## Screens and audio
 

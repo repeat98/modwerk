@@ -70,7 +70,7 @@ See [TESTING.md](TESTING.md).
 
 Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). The all-pass phaser is a textbook technique (first-order all-pass sections on one swept coefficient, mixed with the dry signal); no product's code, tables or names.
 
-Idea: the phaser mode of octabam's MODULATION module by Sam Banks. Nothing of it is used here: no code, tables, settings or data formats, only the idea of a phaser with a stage count.
+Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam. Nothing of it is used here: no code, tables, settings or data formats, only the idea of a phaser with a stage count.
 
 ## Screens and audio
 

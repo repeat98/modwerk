@@ -10,7 +10,7 @@
     "name": "Jannik Aßfalg",
     "credits": [
       "Jannik Aßfalg (repeat98): Phaser's design, DSP56300 code, reference model, render gate and documentation.",
-      "Idea: the phaser mode of octabam's MODULATION module (Sam Banks). No code, tables, settings or data formats taken from it."
+      "Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam. No code, tables, settings or data formats taken from it."
     ]
   },
   "nativeManifest": "manifest.py",

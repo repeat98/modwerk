@@ -9,7 +9,7 @@
     "github": "repeat98",
     "credits": [
       "repeat98 (Jannik Aßfalg): Modwerk implementation.",
-      "Idea: octabam pattern-mute by Sam Banks, after the Digitakt II's MUTE MODE."
+      "Idea: Sam Banks' PATTERN MUTE in octabam, after the Digitakt II's mute modes."
     ]
   },
   "nativeManifest": "manifest.py",
