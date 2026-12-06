@@ -56,9 +56,8 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; alone except near the other's wrap. While a head is silent after its wrap,
 ; each call tries one more offset in -K..K, by four words 8 frames apart,
 ; against the playing head and keeps the best match: a waveform-matched splice.
-; MODE: SMTH 2048/8 (K 256), TIGHT 1024/8 (K 128), GRIT 512/64 (K 128), ARP
-; (SMTH's window, voice 1 stepping 0, PTCH, INTV, +12 a sixteenth at the
-; tempo, a trig restarting it). The ratio is 2^x from a 4th-order polynomial a
+; MODE: SMTH 2048/8 (K 256), TIGHT 1024/8 (K 128), GRIT 512/64 (K 128); a
+; MODE word of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order polynomial a
 ; call; the phase step glides to it at GLID's rate. DTUN detunes the voices
 ; apart, its depth drifting (voice 1 on a sine, voice 2 a cosine, 0.15 Hz).
 ; DLY2 delays voice 2 up to 100 ms (sliding a sample a sample). Voice 2 is scaled by VOC2; WIDE
@@ -70,7 +69,7 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
-; 16-23), DLY2 slot 11 (bits 8-15); the tempo word r6+$13, the trig word r6+$12.
+; 16-23), DLY2 slot 11 (bits 8-15).
 ;
 ; State (X, offsets from r7; init clears $00..$5f): see reference.py, except
 ; what the engine keeps in its own form: $0a L (not L/4096: mpy by it leaves the
@@ -107,20 +106,8 @@ def mode_logic():
     return s
 
 
-def arp():
-    s = "; ARP: a sixteenth's samples at the tempo (none or under 30 BPM is 120, over 300 is 300); a trig restarts\n"
-    s += L("move    x:(r6+$13),b", "asr     #8,b,b", "move    b1,x0", "move    x0,b", "cmp     #>$2d0,b",
-           "move    #>$b40,x0", "tlt     x0,b", "move    #>$1c20,x0", "cmp     x0,b", "tgt     x0,b", "move    b1,x0",
-           f"move    {X(0x33)},a", "cmp     x0,a", "beq     pbt9", f"move    x0,{X(0x33)}",
-           f"move    #>{h(R.SIXTEENTH >> 24)},a", f"move    #>{h(R.SIXTEENTH)},a0", "bsr     pbdi", f"move    x0,{X(0x3c)}",
-           "clr     a", f"move    a,{X(0x3b)}")
-    s += "pbt9:\n" + L("move    x:(r6+$12),a", f"and     #>{h(R.TRIG)},a", "beq     pba1", "move    x:(r6+$12),a", "and     #>$f,a",
-           "move    a1,x0", "move    n7,b", "cmp     x0,b", "ble     pba1", "sub     x0,b", f"move    b1,{X(0x3b)}", "clr     a",
-           f"move    a,{X(0x3a)}", "bra     pba2")
-    s += "pba1:\n" + L(f"move    {X(0x3b)},a", "move    n7,x0", "add     x0,a", f"move    {X(0x3c)},x0", "cmp     x0,a",
-                      "blt     pba3", "sub     x0,a", f"move    a1,{X(0x3b)}", f"move    {X(0x3a)},a", "add     #1,a", "and     #>$3,a", f"move    a1,{X(0x3a)}", "bra     pba2")
-    s += "pba3:\n" + L(f"move    a1,{X(0x3b)}")
-    s += "pba2:\n"
+def full_call():
+    s = ""
     s += "; a full call (16 frames since the last, or the first) does the rest; a light one only holds the runs and plays\n"
     s += L("clr     b", "move    #>$1,y0", f"move    {X(0x35)},a", "move    n7,x0", "add     x0,a", "cmp     #16,a",
            "tge     y0,b", f"move    a1,{X(0x35)}", f"move    {X(0x22)},a", "tst     a", "teq     y0,b", f"move    b1,{X(0x34)}",
@@ -129,14 +116,8 @@ def arp():
            "move    a0,a", "asr     a", f"move    {X(0x3d)},x0", "add     x0,a", f"move    a1,{X(0x3d)}", f"move    {X(0x34)},b", "tst     b", "bne     pbfu",
            "clr     a", f"move    a,{X(0x10)}", f"move    a,{X(0x12)}", "bra     pblp")
     s += "pbfu:\n"
-    s += "; voice 1's semitone word: PTCH, or in ARP the figure 0, PTCH, INTV, +12\n"
-    s += knob(0x0, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}", f"move    {X(0x20)},a", "cmp     #>$030000,a",
-                                         "bne     pbp9", f"move    {X(0x3a)},a", "tst     a", "bne     pbp1", "move    #>$0c0000,x0",
-                                         f"move    x0,{X(0x1d)}", "bra     pbp9")
-    s += "pbp1:\n" + L("cmp     #1,a", "beq     pbp9", "cmp     #2,a", "bne     pbp3")
-    s += knob(0x2, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}", "bra     pbp9")
-    s += "pbp3:\n" + L("move    #>$180000,x0", f"move    x0,{X(0x1d)}")
-    s += "pbp9:\n"
+    s += "; voice 1's semitone word: PTCH\n"
+    s += knob(0x0, 0x7fffff, "x0") + L(f"move    x0,{X(0x1d)}")
     return s
 
 
@@ -349,13 +330,6 @@ def shift_word():
     return s
 
 
-def divide():
-    s = "; x0 = floor(a / (2 x0)): a the 48-bit dividend\n"
-    s += "pbdi:\n" + L("andi    #$fe,ccr", "do      #24,>pbdl", "div     x0,a")
-    s += "pbdl:\n" + L("move    a0,x0", "rts")
-    return s
-
-
 def modes():
     s = "; The window's constants for the mode asked for ($27): Lr, LQ, SQ, K, the search's step; offsets and searches clear\n"
     s += "pbmd:\n" + L(f"move    {X(0x27)},a", f"move    a1,{X(0x20)}", "clr     b", f"move    b,{X(0x43)}", f"move    b,{X(0x44)}",
@@ -391,12 +365,12 @@ def phase_steps():
 def proc():
     s = "proc:\n" + L(f"move    {X(0x01)},a", "tst     a", "beq     pbzz", "move    #>$ffffff,m1", "move    #>$ffffff,m3",
                       "move    #>$ffffff,m4", "move    #>$ffffff,m5")
-    s += mode_logic() + arp() + drift() + pitch() + quiet_and_targets() + sample_loop()
+    s += mode_logic() + full_call() + drift() + pitch() + quiet_and_targets() + sample_loop()
     return s
 
 
 def main():
-    src = (HEADER + init() + proc() + search() + shift_word() + divide() + modes() + "pbzz:\n" + L("rts"))
+    src = (HEADER + init() + proc() + search() + shift_word() + modes() + "pbzz:\n" + L("rts"))
     (HERE / "engine.asm").write_text(src)
     print("wrote engine.asm,", src.count("\n"), "lines")
 

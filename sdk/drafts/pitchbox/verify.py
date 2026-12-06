@@ -14,7 +14,8 @@ Gates:
      of another, the state stays inside X:(r7+$00..$5f).
   2. Bit for bit the model: each mode at the defaults and the dearest setting, every knob swept in each mode,
      PTCH and INTV through every semitone, MODE changed while playing (with and without trig splits), FDBK high
-     with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, garbage state
+     with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, a saved MODE 3 (the drafts' ARP)
+     playing exactly SMTH, garbage state
      before init, two seeds, and an FX1-sized slot (dry). Not two instances: dsp_host gives every instance one buffer.
   3. Silence in is exact silence out; a burst's tail ends in exact silence, FDBK at full included.
   4. The cycle meter, printed for TESTING.md.
@@ -131,15 +132,13 @@ def main():
         same("2 FDBK full with GLID sweeping PTCH an octave down", G.Instance(t, t, rows=fb))
         rows = rows_over_ranges(0)
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
-        arp = tuple(16 if s == 0 else (3 if s == 6 else (127 if s == 5 else (110 if s == 9 else v))) for s, v in enumerate(R.DEFAULTS))
-        for bpm in (30, 120, 300):
-            tw = (bpm * 24) << 8
-            same(f"2 ARP at {bpm} BPM (the tempo word), GLID gliding the figure", G.Instance(t, t, knobs=arp),
-                 pwords=[(0, 0x13, tw)], raw={0x13: tw})
-        same("2 ARP with the trig bit held (the figure restarting every call)", G.Instance(t, t, knobs=arp),
-             pwords=[(0, 0x13, 0xb40 << 8), (0, 0x12, R.TRIG | 3)], raw={0x13: 0xb40 << 8, 0x12: R.TRIG | 3})
-        same("2 ARP with a trig split every block", G.Instance(t, t, knobs=arp), split=5, pwords=[(0, 0x13, 0xb40 << 8)],
-             raw={0x13: 0xb40 << 8})
+        # A MODE word of 3 (the drafts' ARP, removed) plays SMTH, whatever the tempo and trig words say.
+        saved = with_mode(R.DEAREST, 3)
+        words = {0x13: 0xb40 << 8, 0x12: 0x8003}
+        r3 = same("2 a saved MODE 3 (the drafts' ARP), a trig and a tempo word", G.Instance(t, nl, knobs=saved),
+                  pwords=[(0, k, v) for k, v in words.items()], raw=words)
+        r0 = G.run(asm, [G.Instance(t, nl, knobs=with_mode(R.DEAREST, 0))])
+        gate("2 a saved MODE 3 plays exactly SMTH", r3.outputs[0] == r0.outputs[0])
         dly = tuple(127 if s in (3, 11) else (12 if s in (0, 2) else (127 if s == 5 else v)) for s, v in enumerate(R.DEFAULTS))
         same("2 DLY2 full: voice 2 100 ms late, then swept back to 0 (glided)", G.Instance(t, nl, rows={0: dly, 300: R.DEFAULTS}))
         word = (R.DEFAULTS[1] << 16) | 0xb700

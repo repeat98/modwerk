@@ -7,8 +7,7 @@ The design is original and standard: a delay-line pitch shifter. The track goes,
 in the FX2 slot's buffer; each voice reads it with two heads half a window apart whose delay sweeps at (1 - ratio)
 a sample and wraps by the window. One head plays at a time, crossfading near the other's wrap; while a head is silent
 it searches nearby offsets for the one whose waveform best matches the playing head (a waveform-matched splice), so
-long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer; ARP steps voice
-1 through a figure at the project tempo, restarting on the track's trigs. No product's code, tables or names.
+long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer. No product's code, tables or names.
 """
 import math
 
@@ -20,8 +19,7 @@ KNOBS = ("PTCH", "FINE", "INTV", "VOC2", "FDBK", "MIX", "MODE", "TONE", "WIDE", 
 DEFAULTS = (24, 64, 19, 0, 0, 64, 0, 100, 0, 0, 0, 0)
 DEAREST = (24, 127, 0, 127, 127, 127, 0, 127, 127, 127, 127, 127)   # no branch in the sample loop: every setting costs the same
 MODE_SLOT = 6
-MODE_NAMES = ("SMTH", "TIGHT", "GRIT", "ARP")
-ARP = 3
+MODE_NAMES = ("SMTH", "TIGHT", "GRIT")
 SEMIS = tuple(("+" if i > 12 else "") + str(i - 12) for i in range(25))
 
 N = 7680            # frames in the ring; a frame is L then R, so the ring is 2N words
@@ -50,7 +48,7 @@ SPLICE = ((256, 16), (128, 16), (128, 8))  # the splice's search: offsets +-K sa
 # The crossfade as 2S (tri/2 - (S - 1) / 4S), limited to 0..1: M = 2S / 128 (then x128), C = (S - 1) / 4S.
 MODES = tuple((q23(2 / L), q23(L / 4096), q23(2 * s / 128), k, st, q23((s - 1) / (4 * s)))
               for L, s, (k, st) in zip(WINDOWS, SHARP, SPLICE))
-MODES = MODES + (MODES[0],)  # ARP plays SMTH's window
+MODES = MODES + (MODES[0],)  # a MODE word of 3 (the drafts' ARP, removed) plays SMTH's window
 
 # 0.5 x 2^(2 yh) for yh in [-0.534, 0.034], least squares, 4th order: 0.025 cents at worst.
 EXP_C = (0.500001, 0.693081, 0.479029, 0.21314, 0.054793)
@@ -66,8 +64,6 @@ HALF, ONE = 0x400000, 0x7fffff
 DLY_K = q23(4410 * 256 / (1 << 21))   # DLY2: up to 100 ms, in samples x 256 (glided)
 THETA = 0x00001c            # the drift's phase a sample: about 0.15 Hz (a cycle is 2^24)
 DRIFT0, DRIFTA = q23(0.6), q23(0.4)   # DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 on a cosine
-SIXTEENTH = 0x1e47f40       # 2 x a sixteenth's samples x tempo24 (a beat is 63,504,000 / tempo24 samples)
-TRIG = 0x8000               # the FX2 track's frame word r6+$12: bit 15 set in a trig's frame
 
 
 # ---- the fixed-point model -------------------------------------------------
@@ -117,11 +113,6 @@ def shift_word(xh):
     return lim(ld(HALF) - ld(a) - ld(extra))
 
 
-def div(n, d):
-    """The 24-step div routine: floor(N / 2D), N the 48-bit dividend."""
-    return n // (2 * d)
-
-
 def wave(theta):
     """4 t (1 - |t|): a sine's shape from a phase in [-1, 1)."""
     return lim(w56(mpy(theta, lim(ld(ONE) - abs(ld(theta)))) << 2))
@@ -135,12 +126,12 @@ def crossfade(phi, m, c):
 
 
 # State, X:(r7+...): $00 the ring's base (Y), $01 live (an FX2-sized slot), $02 the write frame (it counts down, so
-# older frames sit at higher addresses); $09 Lr, $0a LQ, $0b M (the crossfade's slope; $3f C, its offset; $33 the tempo last divided for); $0c TONE's k, $0d/$0e its states; runs (value, step a
+# older frames sit at higher addresses); $09 Lr, $0a LQ, $0b M (the crossfade's slope; $3f C, its offset); $0c TONE's k, $0d/$0e its states; runs (value, step a
 # sample) $0f/$10 MIX, $11/$12 the wet's level; $13 VOC2 (a call); $15 the feedback, $16 voice 1's right gain, $17 voice
 # 2's left gain, $18 the call's input OR'd (nonzero: something came in), $19 its loudest wet; $1a-$1f scratch. Once a
 # call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
-# asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step; ARP
-# $3a its step, $3b samples into it, $3c a sixteenth's samples; $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
+# asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step;
+# $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
 # Voice 1 at $40, voice 2 at $50: +0 phase (+1 unused), +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
 # +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
 # write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's delay.
@@ -184,21 +175,6 @@ class Model:
                 x[0x21] = 0
         elif (m << 16) != x[0x20]:
             x[0x21] = 1
-        # ARP: a sixteenth at the tempo; a trig restarts the figure 0, PTCH, INTV, +12
-        t = s24(s24(p.get(0x13, 0)) >> 8)
-        t = 0xb40 if t < 0x2d0 else t
-        t = 0x1c20 if t > 0x1c20 else t
-        if t != x[0x33]:                                   # the division only when the tempo moves; the count
-            x[0x33], x[0x3c] = t, div(SIXTEENTH, t)         # starts the sixteenth again (no burst of steps)
-            x[0x3b] = 0
-        trig = p.get(0x12, 0)
-        if trig & TRIG and (trig & 15) < n:                 # a trig in this call: the figure starts at its sample
-            x[0x3a], x[0x3b] = 0, n - (trig & 15)
-        else:
-            x[0x3b] += n
-            if x[0x3b] >= x[0x3c]:
-                x[0x3b] -= x[0x3c]
-                x[0x3a] = (x[0x3a] + 1) & 3
         # a full call is the first, or one that brings 16 frames since the last full one; a light call only counts:
         # every target, step and the splice stay as the last full call left them and the runs hold, so a trig split's
         # two calls never do the work twice in a block
@@ -209,8 +185,6 @@ class Model:
             x[0x10] = x[0x12] = 0
             return [self.sample(l, r) for l, r in frames]
         p1 = k[0]
-        if x[0x20] == ARP << 16:
-            p1 = (12 << 16, k[0], k[2], 24 << 16)[x[0x3a]]
         if x[0x34]:
             # the drift: DTUN's depth swings, voice 1 on a sine, voice 2 on a cosine
             sw, cw = wave(x[0x3d]), wave((x[0x3d] + HALF) & 0xffffff)

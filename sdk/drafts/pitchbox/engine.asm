@@ -11,9 +11,8 @@
 ; alone except near the other's wrap. While a head is silent after its wrap,
 ; each call tries one more offset in -K..K, by four words 8 frames apart,
 ; against the playing head and keeps the best match: a waveform-matched splice.
-; MODE: SMTH 2048/8 (K 256), TIGHT 1024/8 (K 128), GRIT 512/64 (K 128), ARP
-; (SMTH's window, voice 1 stepping 0, PTCH, INTV, +12 a sixteenth at the
-; tempo, a trig restarting it). The ratio is 2^x from a 4th-order polynomial a
+; MODE: SMTH 2048/8 (K 256), TIGHT 1024/8 (K 128), GRIT 512/64 (K 128); a
+; MODE word of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order polynomial a
 ; call; the phase step glides to it at GLID's rate. DTUN detunes the voices
 ; apart, its depth drifting (voice 1 on a sine, voice 2 a cosine, 0.15 Hz).
 ; DLY2 delays voice 2 up to 100 ms (sliding a sample a sample). Voice 2 is scaled by VOC2; WIDE
@@ -25,7 +24,7 @@
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
-; 16-23), DLY2 slot 11 (bits 8-15); the tempo word r6+$13, the trig word r6+$12.
+; 16-23), DLY2 slot 11 (bits 8-15).
 ;
 ; State (X, offsets from r7; init clears $00..$5f): see reference.py, except
 ; what the engine keeps in its own form: $0a L (not L/4096: mpy by it leaves the
@@ -114,60 +113,6 @@ pbm2:
         move    #>$1,x0
         move    x0,x:(r7+$21)
 pbm9:
-; ARP: a sixteenth's samples at the tempo (none or under 30 BPM is 120, over 300 is 300); a trig restarts
-        move    x:(r6+$13),b
-        asr     #8,b,b
-        move    b1,x0
-        move    x0,b
-        cmp     #>$2d0,b
-        move    #>$b40,x0
-        tlt     x0,b
-        move    #>$1c20,x0
-        cmp     x0,b
-        tgt     x0,b
-        move    b1,x0
-        move    x:(r7+$33),a
-        cmp     x0,a
-        beq     pbt9
-        move    x0,x:(r7+$33)
-        move    #>$000001,a
-        move    #>$e47f40,a0
-        bsr     pbdi
-        move    x0,x:(r7+$3c)
-        clr     a
-        move    a,x:(r7+$3b)
-pbt9:
-        move    x:(r6+$12),a
-        and     #>$008000,a
-        beq     pba1
-        move    x:(r6+$12),a
-        and     #>$f,a
-        move    a1,x0
-        move    n7,b
-        cmp     x0,b
-        ble     pba1
-        sub     x0,b
-        move    b1,x:(r7+$3b)
-        clr     a
-        move    a,x:(r7+$3a)
-        bra     pba2
-pba1:
-        move    x:(r7+$3b),a
-        move    n7,x0
-        add     x0,a
-        move    x:(r7+$3c),x0
-        cmp     x0,a
-        blt     pba3
-        sub     x0,a
-        move    a1,x:(r7+$3b)
-        move    x:(r7+$3a),a
-        add     #1,a
-        and     #>$3,a
-        move    a1,x:(r7+$3a)
-        bra     pba2
-pba3:
-        move    a1,x:(r7+$3b)
-pba2:
 ; a full call (16 frames since the last, or the first) does the rest; a light one only holds the runs and plays
         clr     b
         move    #>$1,y0
@@ -202,34 +147,11 @@ pbfl:
         move    a,x:(r7+$12)
         bra     pblp
 pbfu:
-; voice 1's semitone word: PTCH, or in ARP the figure 0, PTCH, INTV, +12
+; voice 1's semitone word: PTCH
         move    x:(r6+$0),a
         and     #>$7fffff,a
         move    a1,x0
         move    x0,x:(r7+$1d)
-        move    x:(r7+$20),a
-        cmp     #>$030000,a
-        bne     pbp9
-        move    x:(r7+$3a),a
-        tst     a
-        bne     pbp1
-        move    #>$0c0000,x0
-        move    x0,x:(r7+$1d)
-        bra     pbp9
-pbp1:
-        cmp     #1,a
-        beq     pbp9
-        cmp     #2,a
-        bne     pbp3
-        move    x:(r6+$2),a
-        and     #>$7fffff,a
-        move    a1,x0
-        move    x0,x:(r7+$1d)
-        bra     pbp9
-pbp3:
-        move    #>$180000,x0
-        move    x0,x:(r7+$1d)
-pbp9:
 ; the drift: DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 a cosine
         move    x:(r6+$e),a
         and     #>$7f0000,a
@@ -994,14 +916,6 @@ pbsw:
         move    #>$400000,a
         sub     x0,a
         sub     y1,a
-        rts
-; x0 = floor(a / (2 x0)): a the 48-bit dividend
-pbdi:
-        andi    #$fe,ccr
-        do      #24,>pbdl
-        div     x0,a
-pbdl:
-        move    a0,x0
         rts
 ; The window's constants for the mode asked for ($27): Lr, LQ, SQ, K, the search's step; offsets and searches clear
 pbmd:

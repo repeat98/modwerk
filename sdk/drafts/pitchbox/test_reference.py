@@ -111,21 +111,14 @@ class Behaviour(unittest.TestCase):
         self.assertTrue(any(i > 1000 + 4300 for i in late))
         self.assertTrue(any(i < 1000 + 3000 for i in late))
 
-    def test_arp_steps_a_sixteenth_at_the_tempo_and_a_trig_restarts_it(self):
-        m = R.Model()
-        row = knobs(mode=3)
-        steps = []
-        for c in range(1200):
-            raw = {0x13: 0xb40 << 8}
-            if c == 600:
-                raw[0x12] = R.TRIG
-            m.call([(0, 0)] * 16, R.pblock(row, raw))
-            steps.append(m.x[0x3a])
-        changes = [i for i in range(1, len(steps)) if steps[i] != steps[i - 1]]
-        self.assertEqual(m.x[0x3c], 5512)                       # 120 BPM: 661,500 / 120
-        self.assertIn(600, changes)                             # the trig took it back to 0
-        self.assertEqual(steps[600], 0)
-        self.assertTrue(all(abs((b - a) * 16 - 5512) < 32 for a, b in zip(changes, changes[1:]) if a < 600 and b < 600))
+    def test_a_saved_mode_3_plays_smth(self):
+        # A MODE word of 3 (the drafts' ARP, removed) plays SMTH's window, PTCH steady, no figure.
+        n = 16 * 300
+        x = tone(330, 0.5, n)
+        self.assertEqual(len(R.MODE_NAMES), 3)
+        three = R.render(x, x, {0: knobs(mode=3, mix=127)}, raw={0x13: 0xb40 << 8, 0x12: 0x8003})[:2]
+        smth = R.render(x, x, {0: knobs(mode=0, mix=127)})[:2]
+        self.assertEqual(three, smth)
 
     def test_dtun_drifts(self):
         m = R.Model()

@@ -126,13 +126,12 @@
     {
       "name": "MODE",
       "default": 0,
-      "count": 4,
-      "doc": "SMTH 46 ms for pads, vocals and bass; TIGHT 23 ms for drums; GRIT 12 ms, hard-switched, lo-fi; ARP: voice 1 steps 0, PTCH, INTV, +12 a sixteenth at the project tempo, restarting on the track's trigs. A change fades the shifted sound out and back in.",
+      "count": 3,
+      "doc": "SMTH 46 ms for pads, vocals and bass; TIGHT 23 ms for drums; GRIT 12 ms, hard-switched, lo-fi. A change fades the shifted sound out and back in.",
       "labels": [
         "SMTH",
         "TIGHT",
-        "GRIT",
-        "ARP"
+        "GRIT"
       ]
     },
     {
@@ -180,8 +179,8 @@
       "Tested on one MKII (OS 1.40C, base ddb56b72); not on an MKI.",
       "FX2 only (it needs the slot's buffer); on an FX1-sized slot it passes the track dry.",
       "A delay-line shifter: about half a window of latency (23 ms in SMTH) and a slight grain on long notes; the lowest notes in TIGHT and GRIT shifted up stay rougher.",
-      "ARP steps straight sixteenths at the project tempo and restarts on its track's trigs; it does not follow track speed or swing.",
-      "Its worst case is 1.10x stock SPRING REV, under the base's admission line."
+      "ARP (voice 1 stepping a figure at the tempo) was left out of this first release until the base gives DSP effects a step clock. A Part or lock saved with MODE on ARP is outside the new count: set MODE elsewhere before installing this build (the DSP plays SMTH for it).",
+      "Its worst case is 1.09x stock SPRING REV, under the base's admission line."
     ],
     "effectId": 10
   },
@@ -208,7 +207,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py holds engine.asm to reference.py bit for bit in dsp_host; test_reference.py 21/21; perf:audit worst 346.3 (1.10x SPRING REV). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
+    "summary": "verify.py holds engine.asm to reference.py bit for bit in dsp_host; test_reference.py 21/21; perf:audit worst 343.3 (1.09x SPRING REV), after ARP was removed (the other modes bit for bit unchanged; the new package not yet run on a unit). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

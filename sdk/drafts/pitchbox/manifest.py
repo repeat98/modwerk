@@ -5,8 +5,8 @@ crossfading heads whose delay sweeps at (1 - ratio) a sample (a delay-line pitch
 -12 to +12 semitones and INTV voice 2, which VOC2 brings in for harmonies. FINE tunes both, DTUN detunes them apart,
 GLID glides pitch changes, FDBK feeds the shifted sound back for rising or falling spirals, TONE darkens it, WIDE
 spreads the voices left and right, DLY2 delays voice 2 and MIX blends it with the dry track. MODE picks the window:
-SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums), GRIT (12 ms, hard-switched, lo-fi) or ARP (voice 1
-stepping 0, PTCH, INTV, +12 a sixteenth at the tempo, restarting on the track's trigs). A waveform-matched splice keeps
+SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums) or GRIT (12 ms, hard-switched, lo-fi); the DSP plays
+SMTH for a MODE word of 3 (the drafts' ARP). A waveform-matched splice keeps
 long notes steady. On an FX1-sized slot it passes the track dry.
 
 verify.py holds engine.asm (written by gen_engine.py) to reference.py's model bit for bit in dsp_host. Heard by the
@@ -56,8 +56,8 @@ MODULE = Module(
               doc="feeds the shifted sound back in: rising (pitch up) or falling (down) spirals; 0 off"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="dry/shifted blend; 127 the shifted voices alone"),
-        Param(b"MODE", D["MODE"], 4, active=True, formatter=S, labels=_ref.MODE_NAMES,
-              doc="SMTH 46 ms (pads, vocals, bass), TIGHT 23 ms (drums), GRIT 12 ms hard-switched, ARP voice 1 arpeggiating at the tempo"),
+        Param(b"MODE", D["MODE"], 3, active=True, formatter=S, labels=_ref.MODE_NAMES,
+              doc="SMTH 46 ms (pads, vocals, bass), TIGHT 23 ms (drums), GRIT 12 ms hard-switched"),
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the shifted sound: a low-pass from 1 kHz at 0 to 18 kHz at 127"),
         Param(b"WIDE", D["WIDE"], 128, active=True, formatter=P,
