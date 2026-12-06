@@ -163,7 +163,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 534be9f6 built from 37a9987f passed steps 1-11 (both cores, FX1 and FX2, six instances admitted at once, Part switches, a 120 s soak, the price and the curve played; by hand three instances with every knob at 127 on VHS, AGE held, DECK changed, MIX 0); the author kept 534be9f6 beside 20 modules, played, saved and reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every DECK and knob; perf:audit worst 339.2 instructions a sample, 1.08x SPRING REV, on that build; after the 6 December 2026 cost pass (not yet on a unit) 264.1, 0.84x SPRING REV (evidence/performance.json).",
+    "summary": "On the author's MKII (OS 1.40C, twin 117eb07f of base ddb56b72): npm run test:procedure on package 716461fc (the 6 December 2026 cost pass, built from 6b202990) passed steps 1-10 (six instances admitted at once on both cores, Part switches, a 120 s soak, the price and the curve played, 0 dropped, 0 stalls); the author kept 716461fc on the flashed base (60 s trial, no crash, stall, freeze or skipped track); step 11, listening, Part reload and power cycle on it not yet. The earlier package 534be9f6 passed steps 1-11 and the author kept it, played, reloaded the Part and power-cycled: \"everything survived\". verify.py is bit-exact against reference.py in dsp_host for every DECK and knob; perf:audit worst 264.1 instructions a sample, 0.84x SPRING REV (evidence/performance.json).",
     "hardwareStatus": "reported",
     "evidenceRevision": "37a9987f300a6b4df1dcfbe00f8aacd124e9287d",
     "gates": [

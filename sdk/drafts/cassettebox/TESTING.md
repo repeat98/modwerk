@@ -2,7 +2,7 @@
 
 ## 0.1.0-experimental
 
-The test procedure and the author's stage ran on package 534be9f6 (0.1.0-experimental): steps 1-11 passed, and the author kept it, played it, reloaded the Part and power-cycled. Earlier builds ran only in RAM trials; every change since 534be9f6 is text.
+The current package is 716461fc (the 6 December 2026 cost pass: 1229 words, worst 264.1 executed instructions a sample): test:procedure steps 1-10 passed on the author's MKII, and the author kept it on their flashed base (6 December). Step 11 by hand, the author's listen, Part reload and power cycle on 716461fc are not yet done. The earlier package 534be9f6 passed steps 1-11 and the author's full stage (below).
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
@@ -115,7 +115,7 @@ Build: revision `6b2029909062`, package `cassettebox.mwrm` SHA-256 `716461fc6b7d
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cons-cassettebox/cassettebox.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
 | 11 | Agent by hand | unit | to do |  |  |
-| 12 | Submitter's own stage | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | partly: the Keep only. 6 December 2026, the author's MKII on the flashed base ddb56b72: `device try 716461fc --seconds 60 --accept`: no crash, stall, freeze or skipped track logged; the kept set stayed at 24 modules, Cassettebox replaced in place. Listening, Part reload and power cycle: not yet | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -131,7 +131,12 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| | | | |
+| FX1 and FX2 on both cores, six at once | the new code on the dispatcher at its most instances | step 7: all at once | passed: six placed (T1-3, T5-7), CPU 731, core 1 peak 575, core 0 peak 750 per mille; no crash, stall or freeze |
+| Part switches with six instances | every switch re-picks the effect | step 7: part2/part1 switches | passed: no crash, stall, freeze or skipped track logged |
+| A 120 s soak across patterns 1-4 | the new code under program changes and playing | step 8 | passed: no fault logged; a note that the CPU sat at 90 % or more for 8 s |
+| Admission and the frame cost | cheaper code, the same slot | step 9: `device:price --curve T1,T3,T6,T7` | passed: rest 0, first 0, each 0; empty and medium patterns admitted (longest frame 88.4 %), 0 dropped, 0 stalls |
+| Every knob at its end, played, by hand | the cost pass's new code paths | step 11 | not yet run |
+| Persistence | knob bytes saved in a Part, the kept set | step 12 | partly: kept (6 December); Part reload and power cycle not yet |
 
 #### Left for the submitter at their unit
 
@@ -143,6 +148,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 716461fc6b7d, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Tested on a unit: package 716461fc6b7d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1-10; step 11 not yet; the developer's stage: kept on the flashed base (6 December), listening, Part reload and power cycle not yet.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
