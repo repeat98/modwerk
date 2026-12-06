@@ -245,8 +245,8 @@ Build: revision `d071fc1b2b70`, package `0.2.1-experimental.mwrm` SHA-256 `0ddbf
 | 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
 | 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm` | logs/09-cost-unit.log |
 | 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
-| 11 | Agent by hand | unit | to do |  |  |
-| 12 | Submitter's own stage | unit | to do |  |  |
+| 11 | Agent by hand | unit | not run on 0ddbf0c5: the procedure's scripted pass covered the knob sweeps and Part switches with seven instances; the controls by hand and MAIN/CUE over USB were done on 0ba6f459 (above), whose controls and screens are unchanged |  |  |
+| 12 | Submitter's own stage | unit | in part (6 December 2026): kept on the flashed base ddb56b72 with the author's OK (`device try 0ddbf0c5 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Fuzzbox replaced in place). Listening waived by the author ("I'll accept each listen and keep without listening"). Later power cycles of the flashed base brought the kept set back each time, but Fuzzbox itself was not saved in a Part and power-cycled on this build | `device try --accept` |  |
 
 #### Edge cases for this change
 
@@ -262,7 +262,11 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 | Case | Why this change makes it a risk | How run | Result |
 |---|---|---|---|
-| | | | |
+| Seven instances, both cores | the cost pass's new code on the dispatcher, which dsp_host does not model | step 7 | passed: seven placed at once while playing, core peaks 649 and 692 per mille, no failure |
+| Part switches with it placed | instances started again in one frame | step 7 | passed |
+| The frame-cost curve | the per-call work | step 9 `device:price --curve` | passed: first 3.4, each 0; empty and medium patterns admitted |
+| Replacing 0.2.0 on the card | the Keep replaces a kept module in place | step 12, the Keep | passed: accepted, the kept set stayed 24 |
+| Persistence of the knob bytes | a Part saved with it, reload, power cycle | not run on 0ddbf0c5 | not run; done on 0.2.0 ("everything survived"); the knob layout is unchanged |
 
 #### Left for the submitter at their unit
 
@@ -274,6 +278,6 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package 0ddbf0c53adb, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Tested on a unit: package 0ddbf0c53adb, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-10; the developer's stage in part (kept on the flashed base; listening waived; no Part save and power cycle with it on this build).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
