@@ -22,7 +22,7 @@
       "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
       "Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
       "The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched",
-      "Light: about 135 DSP instructions a sample, well under SPRING REV"
+      "Light: about 150 DSP instructions a sample at worst, well under SPRING REV"
     ],
     "usage": [
       "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
@@ -166,12 +166,12 @@
     },
     "processing": {
       "label": "DSP instruction peak",
-      "display": "136 instructions/sample per instance",
+      "display": "152 instructions/sample per instance",
       "value": null,
       "unit": "see display",
       "method": "emulator",
-      "conditions": "verify.py's cycle meter in dsp_host: 135.7 executed instructions a sample at a dense EVEN setting at 120 BPM, 127.6 to 134.4 at the dearest setting of each MODE at 300 BPM, 35.2 while listening (no event). SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
-      "source": "TESTING.md"
+      "conditions": "perf.py in dsp_host: worst 151.8 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.2 to 139.8 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
+      "source": "evidence/performance.json"
     },
     "cpuPrice": {
       "value": 3.1,
@@ -193,8 +193,8 @@
       "dsp": {
         "level": "low",
         "basis": "measured-comparison",
-        "rationale": "135.7 executed instructions a sample worst case (0.43 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
-        "source": "TESTING.md"
+        "rationale": "151.8 executed instructions a sample worst case, with a trig split every block (0.48 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
       },
       "memory": {
         "level": "low",

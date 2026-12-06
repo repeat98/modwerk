@@ -1023,7 +1023,7 @@
     {
       "id": "scat-johnson",
       "slots": "fx2",
-      "cycles": 150,
+      "cycles": 160,
       "cyclesKind": "modeled",
       "state": 96,
       "buffer": 15870,

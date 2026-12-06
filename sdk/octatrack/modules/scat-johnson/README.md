@@ -8,7 +8,7 @@ Scat Johnson plays seeded 16-step cycles of repeats on the track's own audio, he
 - Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting
 - Seeded cards per repeat: octave, fifth and fourth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices
 - The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched
-- Light: about 135 DSP instructions a sample, well under SPRING REV
+- Light: about 150 DSP instructions a sample at worst, well under SPRING REV
 
 ## Controls
 
