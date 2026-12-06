@@ -67,7 +67,8 @@ const PART_TOOL = 'scripts/octatrack-part-state.mjs', NOT_PUT_BACK = /^not (?:pu
 const partFile = ctx => join(ctx.out, 'part-start.json')
 const partRead = ctx => node(PART_TOOL, 'read', '--socket', ctx.share, '--out', partFile(ctx), ...(ctx.soak?.programs ? ['--programs', String(ctx.soak.programs)] : []))
 const partRestore = ctx => node(PART_TOOL, 'restore', '--socket', ctx.share, '--start', partFile(ctx))
-/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A. */
+/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A.
+ * A program change reaches banks A to H only: the preflight (--soak-bank) stops a run that starts on banks I to P at step 6. */
 const soakPrograms = ctx => !ctx.soak?.programs && ctx.partStart ? ['--programs', bankPrograms(ctx.partStart.bank)] : []
 /** The part tool's JSON line ({"part": …}) in a step's output. */
 const partReading = text => { for (const line of (text ?? '').trim().split('\n').reverse()) { try { const part = JSON.parse(line).part; if (part) return part } catch { /* not this line */ } } return undefined }
@@ -385,7 +386,7 @@ export async function runSteps(ids, ctx, deps, results = []) {
 export function preflightCommand(ctx) {
   if (other(ctx) || !ctx.unit?.available) return null
   const unit = ctx.target !== 'emulator'
-  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI] : []))
+  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI, ...(ctx.soak?.programs ? [] : ['--soak-bank'])] : []))
 }
 
 /** The problems the preflight printed, one with its fix each; none when it passed or had nothing to check. */

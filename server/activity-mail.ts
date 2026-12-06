@@ -81,7 +81,7 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
       const release = await db.prepare('SELECT notes FROM module_releases WHERE module_id=? AND version=?').bind(item.module_id, item.module_version ?? null).first<{ notes: string | null }>()
       return release?.notes ? { ...item, releaseNotes: parseReleaseNotes(JSON.parse(release.notes), item.module_id!) } : item
     }))
-    const urls = { app: app.href, notifications: inbox.href, settings: settings.href, unsubscribe: page.href }
+    const urls = { app: app.href, notifications: inbox.href, settings: settings.href, unsubscribe: page.href, ...(env.AUTH_BASE_URL ? { api: new URL('/api/', env.AUTH_BASE_URL).href } : {}) }
     const message = tagMailLinks(catchupIds.size ? renderModuleUpdateCatchup(mailItems, urls) : renderActivityEmail(mailItems, urls, bundled.length - included.length), env.APP_URL, 'activity')
     const oneClick = env.AUTH_BASE_URL ? new URL('/api/notifications/unsubscribe?token=' + encodeURIComponent(token), env.AUTH_BASE_URL).href : null
     // Stay below the provider's default two requests per second, as the welcome and news mailers do.

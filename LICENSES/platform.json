@@ -30,6 +30,7 @@
     "src/community/forum-links.ts",
     "src/community/hardware-report.ts",
     "src/community/issue-context.ts",
+    "src/community/member-hash.ts",
     "src/community/member-standing.ts",
     "src/community/module-changelogs.ts",
     "src/community/module-downloads.ts",

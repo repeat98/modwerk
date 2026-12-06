@@ -1050,9 +1050,16 @@ h1 { font-size: var(--text-xl); }
 .submission-form label.rights-confirm { flex-direction: row; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.75; }
 .rights-confirm input { margin-top: 4px; width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
 .guide-eyebrow { color: var(--muted); font-size: 11px; }
-.issue-report { scroll-margin-top: 24px; width: 100%; max-width: 660px; border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 22px 0; padding: 14px 17px; }
-.issue-report summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
-.issue-report > summary { color: var(--issue-confirmed); }
+.issue-report { scroll-margin-top: 24px; width: 100%; max-width: 660px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); margin: 22px 0; padding: 0 18px; }
+.issue-report[open] { padding-bottom: 18px; }
+/* Every disclosure in the report: one row, the title, its hint, and one chevron on the right that turns when open. */
+.issue-report summary, .issue-report-more > summary { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 10px; cursor: pointer; list-style: none; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.issue-report summary::-webkit-details-marker, .issue-report-more > summary::-webkit-details-marker { display: none; }
+.issue-report summary::after, .issue-report-more > summary::after { content: ""; flex: 0 0 12px; align-self: center; height: 12px; margin-left: auto; background: var(--select-chevron) center / 12px 12px no-repeat; transition: transform .15s; }
+.issue-report details[open] > summary::after, .issue-report[open] > summary::after, .issue-report-more[open] > summary::after { transform: rotate(180deg); }
+.issue-report > summary { align-items: center; min-height: 48px; margin: 0 -18px; padding: 12px 18px; color: var(--text); font-size: 14px; font-weight: 600; border-radius: var(--radius-md); }
+.issue-report[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.issue-report > summary:focus-visible { outline-offset: -2px; }
 .issue-report-draft pre { max-height: 180px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--field); font: 12px/1.7 var(--mono); }
 .module-discussion-dialog .section-title { flex-wrap: nowrap; align-items: flex-start; }
 .module-discussion-dialog .section-title h2 { margin-bottom: 0; }
@@ -1067,33 +1074,60 @@ h1 { font-size: var(--text-xl); }
 /* Keep editing is the calm way back, centred under the two choices. */
 .module-discussion-dialog .dialog-actions .text-button { justify-content: center; min-height: 44px; color: var(--muted); font-size: var(--text-base); }
 .module-discussion-dialog .dialog-actions .text-button:hover { color: var(--text); }
-.issue-report summary span { color: var(--muted); font-size: 12px; margin-left: 12px; }
-.issue-report .community-form { max-width: 620px; gap: 14px; margin-top: 15px; }
+.issue-report summary span { color: var(--muted); font-size: 12px; font-weight: 400; }
+/* A long hint wraps inside its own box, so the chevron stays on the title's line. */
+.issue-report summary > span { flex: 1 1 auto; min-width: 0; }
+.issue-report .community-form > a:first-child, .issue-report-existing > a { align-self: flex-start; color: var(--accent); font-size: 13px; }
+.issue-report input[type="file"] { color: var(--muted); font-size: 13px; }
+.issue-report input[type="file"]::file-selector-button { margin-right: 12px; min-height: 36px; padding: 0 14px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
+.issue-report input[type="file"]::file-selector-button:hover { background: var(--surface-hover); }
+.issue-report .community-form { max-width: 620px; gap: 16px; margin-top: 18px; }
+.issue-report .community-form label:not(.risk-accept, .issue-report-escape) { gap: 8px; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+/* One ring on focus: drawn over the field's own border, never outside it. */
+.issue-report :is(input:not([type="checkbox"]):not([type="file"]), textarea, select):focus-visible, .configuration-report-form :is(input:not([type="checkbox"]):not([type="file"]), textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .issue-report .community-form .risk-accept { flex-direction: row; align-items: flex-start; gap: 9px; margin-top: 0; min-height: 44px; }
 .issue-report .community-form .risk-accept input { width: 20px; height: 20px; padding: 0; margin-top: 1px; }
 .issue-report button { align-self: flex-start; }
+.issue-report .community-form > .button-primary { margin-top: 4px; min-width: 140px; }
 .issue-report select, .community-form select { width: 100%; color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius-sm); background-color: var(--field); padding: 10px 42px 10px 12px; font-size: 14px; }
 .issue-report-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .issue-report-row-3 { grid-template-columns: repeat(3, 1fr); }
 .issue-report-more { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 14px; min-width: 0; }
 .issue-report-more > * + * { margin-top: 12px; }
-.issue-report-more > summary span { margin-left: 8px; }
+/* The optional sections and the configuration: one list, rows split by hairlines, no box in a box. */
+.issue-report-group { border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0; }
+.issue-report-group .issue-report-more, .issue-report-group .issue-report-configuration { border: 0; border-radius: 0; padding: 0 14px; }
+.issue-report-group :is(.issue-report-more, .issue-report-configuration) + :is(.issue-report-more, .issue-report-configuration) { border-top: 1px solid var(--line); }
+.issue-report-group .issue-report-more[open] { padding-bottom: 14px; }
+.issue-report-group .issue-report-more > summary { min-height: 44px; padding: 12px 0; }
+.issue-report-group .issue-report-more > summary + * { margin-top: 2px; }
+/* More details (feedback reports) holds the rows itself: they run flush to its edges. */
+.issue-report-group .issue-report-more .issue-report-more, .issue-report-group .issue-report-more .issue-report-configuration { margin: 0 -14px; }
+.issue-report-group .issue-report-more[open]:has(> .issue-report-more:last-child, > .issue-report-configuration:last-child) { padding-bottom: 0; }
+.issue-report-group .issue-report-more > summary + :is(.issue-report-more, .issue-report-configuration) { border-top: 1px solid var(--line); }
+.issue-report-group .issue-report-configuration { padding-top: 12px; padding-bottom: 14px; }
+.issue-report-group .success-note { margin: 0; padding: 0; border: 0; background: none; }
+.issue-report-group .file-error { padding: 0 0 0 10px; border: 0; border-left: 2px solid var(--danger); border-radius: 0; background: none; line-height: 1.6; }
+/* A configuration that lacks the module is a caution beside the picker, not an error box. */
+.issue-report-configuration .file-error { padding: 0 0 0 10px; border: 0; border-left: 2px solid var(--warn); border-radius: 0; background: none; color: var(--warn); line-height: 1.6; }
 .issue-report .service-note, .issue-report .file-error { margin: 0; }
 .issue-report-steps { margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: 13px; line-height: 1.7; display: flex; flex-direction: column; gap: 6px; }
 .issue-report kbd { font: inherit; font-size: 11px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); padding: 1px 5px; color: var(--text-secondary); }
 .issue-report .community-form label.issue-report-escape { flex-direction: row; align-items: center; gap: 9px; }
 .issue-report-configuration { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 14px; min-width: 0; }
-.issue-report-heading { margin: 0; color: var(--text-secondary); font-size: 13px; }
-.issue-report-heading span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+.issue-report-heading { margin: 0; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.issue-report-heading span { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 10px; }
 .issue-report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.issue-report-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--field); color: var(--text-secondary); font-size: 13px; }
-.issue-report-chips li span, .issue-report-matches button span, .issue-report-module-list { color: var(--muted); font-size: 12px; }
-.issue-report .issue-report-chips button { align-self: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-raised); color: var(--text-secondary); font-size: 14px; line-height: 1; cursor: pointer; }
-.issue-report .issue-report-chips button:hover, .issue-report .issue-report-chips button:focus-visible { background: var(--control-border); color: var(--text); }
+/* A chosen module is a solid cream token with dark ink: grey on the grey panel read as disabled. */
+.issue-report-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: var(--radius-xs); background: var(--accent); color: var(--field); font-size: 13px; font-weight: 600; }
+.issue-report-chips li span { color: rgba(22, 22, 22, .66); font-size: 12px; font-weight: 500; }
+.issue-report-matches button span, .issue-report-module-list { color: var(--muted); font-size: 12px; }
+.issue-report .issue-report-chips button { align-self: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--field); font-size: 14px; line-height: 1; cursor: pointer; }
+.issue-report .issue-report-chips button:hover, .issue-report .issue-report-chips button:focus-visible { background: rgba(22, 22, 22, .14); color: var(--field); }
 .issue-report-add { display: flex; flex-direction: column; gap: 8px; }
 .issue-report-matches { display: flex; flex-wrap: wrap; gap: 6px; }
-.issue-report .issue-report-matches button { padding: 5px 10px; border: 1px solid var(--control-border); border-radius: 999px; background: var(--field); color: var(--text); font-size: 13px; cursor: pointer; }
-.issue-report .issue-report-matches button:hover, .issue-report .issue-report-matches button:focus-visible { border-color: var(--line-hover); }
+.issue-report .issue-report-matches button { padding: 5px 10px; border: 0; border-radius: var(--radius-xs); background: var(--surface-hover); color: var(--text); font-size: 13px; cursor: pointer; }
+.issue-report .issue-report-matches button:hover { background: var(--line-hover); }
 .issue-report-matches .service-note { width: 100%; font-size: 12px; }
 .issue-report-module-list { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .issue-report-existing { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
@@ -1103,7 +1137,16 @@ h1 { font-size: var(--text-xl); }
 .inbox-issue dt { color: var(--text-secondary); }
 .inbox-issue dd { margin: 0; overflow-wrap: anywhere; }
 .inbox-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-@media (max-width: 600px) { .issue-report-row { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .issue-report-row { grid-template-columns: 1fr; }
+  .issue-report { padding: 0 14px; }
+  .issue-report > summary { margin: 0 -14px; padding: 12px 14px; }
+  .issue-report .issue-report-matches button { min-height: 44px; }
+  /* A 44px target around the small round ×, without growing the chip. */
+  .issue-report .issue-report-chips button { position: relative; }
+  .issue-report .issue-report-chips button::before { content: ""; position: absolute; inset: -12px; }
+  .issue-report .community-form > .button-primary { align-self: stretch; }
+}
 .guest-name { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); margin: 18px 0 10px; }
 .guest-name input { min-width: 0; width: 180px; border: 1px solid var(--control-border); background: var(--field); border-radius: var(--radius-sm); padding: 11px 12px; color: var(--text); font-size: 14px; }
 .inbox-issue { border-top: 1px solid var(--line); padding: 18px 0; }
@@ -1768,19 +1811,6 @@ h1 { font-size: var(--text-xl); }
 .configuration-report-config-head small { margin-left: auto; color: var(--muted); font-size: 12px; }
 .configuration-report-config .issue-report-chips li { padding: 4px 10px; }
 .configuration-report-config .service-note, .configuration-report-config .file-error { margin: 0; }
-.configuration-report-optional { display: flex; flex-direction: column; gap: 8px; }
-.configuration-report-optional .issue-report-more { padding: 0; border-radius: var(--radius-md); background: var(--surface); }
-.configuration-report-optional .issue-report-more > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-.configuration-report-optional .issue-report-more > summary span { margin: 0; color: var(--faint); font-size: 12px; font-weight: 400; }
-.configuration-report-optional .issue-report-more > :not(summary) { margin: 0 16px; }
-.configuration-report-optional .issue-report-more > :last-child { margin-bottom: 16px; }
-.configuration-report-optional .issue-report-more > summary + * { margin-top: 2px; }
-.configuration-report-optional .issue-report-more > * + :not(summary) { margin-top: 14px; }
-.configuration-report-optional .issue-report-more > input[type="file"] { width: calc(100% - 32px); }
-.configuration-report-optional .issue-report-log-preview .button { align-self: flex-start; }
-.configuration-report-form .issue-report-row-3 { grid-template-columns: 1fr 1fr; }
-.configuration-report-form .issue-report-row-3 > label:last-child { grid-column: 1 / -1; }
-.configuration-report-optional kbd { font: inherit; font-size: 11px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); padding: 1px 5px; color: var(--text-secondary); }
 .configuration-report-footer { display: flex; flex-direction: column; gap: 12px; padding: 14px 24px 18px; border-top: 1px solid var(--line); background: var(--surface); flex: 0 0 auto; }
 .app-dialog .configuration-report-notice { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .configuration-report-footer .file-error { margin: 0; }

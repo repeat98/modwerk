@@ -11,7 +11,8 @@ a message the Octatrack has nothing to do with) through scripts/octatrack-midi-b
   saved copy (device:test refuses otherwise);
 - with --pick-pattern, the unit is on that pattern or on one with room: device:test picks the module on the pattern the
   unit is on, and on a pattern with trigs on all eight tracks admission refused it (CPU FULL, 25 November 2026);
-- with --midi, the MIDI bridge the soak sends through answers and can send.
+- with --midi, the MIDI bridge the soak sends through answers and can send;
+- with --soak-bank, the unit is on a bank a program change reaches (A to H), since the soak takes that bank's patterns.
 Prints one line a problem with its fix (`preflight: ...`) and exits 1, or `preflight: ready` and exits 0.
 npm run test:procedure runs it before step 1 and again when its unit turn starts (docs/TEST_PROCEDURE.md)."""
 import argparse, importlib.util, pathlib, socket, sys
@@ -44,8 +45,9 @@ def pattern_problem(bank, pattern, tracks, pick):
             'at most %d tracks' % (pattern_name(bank, pattern), len(tracks), pick, ROOM))
 
 
-def unit_problems(pick=None):
-    """The session's state, arranger mode, Part and pattern -> problems. Only reads (state, mem)."""
+def unit_problems(pick=None, soak_bank=False):
+    """The session's state, arranger mode, Part and pattern -> problems. Only reads (state, mem). With soak_bank, the soak
+    sends program changes to patterns 1 to 4 of the bank the unit is on, and a program change reaches banks A to H only."""
     try:
         state = qualify.send('state')
     except OSError as e:
@@ -65,6 +67,10 @@ def unit_problems(pick=None):
         problems.append('Part %d of bank %s differs from its saved copy, and device:test refuses such a Part: go to a bank and Part '
                         'whose working copy equals its saved one (docs/OCTATRACK_DRIVING.md, The rules), or `npm run device -- do '
                         'reload` if its changes may go' % (qualify.mem(qualify.PART, 1)[0] + 1, 'ABCDEFGHIJKLMNOP'[bank]))
+    if soak_bank and bank >= 8:
+        problems.append('the unit is on bank %s, and the soak (step 8) selects patterns of the bank it starts on by program change, '
+                        'which reaches banks A to H only (programs 0-127): go to a test bank from B to H, or pass --soak-programs '
+                        'with patterns of one (bank B is 16-19)' % 'ABCDEFGHIJKLMNOP'[bank])
     if pick:
         base = qualify.u32(qualify.BANK)
         masks = [qualify.mem(base + pattern * PATTERN + track * TRACK, 8) for track in range(8)]
@@ -97,9 +103,10 @@ def midi_problem(address, connect=socket.create_connection, seconds=10):
 def main():
     ap = argparse.ArgumentParser(description='The unit steps\' preflight (docs/TEST_PROCEDURE.md).')
     ap.add_argument('--pick-pattern', type=int, choices=range(1, 17), metavar='1-16', help='the empty pattern of the bank (device:price --pick-pattern)')
+    ap.add_argument('--soak-bank', action='store_true', help='the soak takes its programs from the bank the unit is on: refuse banks I to P')
     ap.add_argument('--midi', metavar='HOST:PORT', help='the MIDI bridge the soak sends through (octatrack-soak.mjs --midi)')
     args = ap.parse_args()
-    problems = unit_problems(args.pick_pattern)
+    problems = unit_problems(args.pick_pattern, args.soak_bank)
     if args.midi: problems += [p for p in [midi_problem(args.midi)] if p]
     for problem in problems: print('preflight: ' + problem, flush=True)
     if not problems: print('preflight: ready', flush=True)
