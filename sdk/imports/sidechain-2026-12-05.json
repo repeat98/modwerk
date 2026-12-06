@@ -6,7 +6,7 @@
   "changes": [
     "First release. Pick tracks on the trig keys and they pump, with AUDIO IN, to a volume shape drawn with SHP, SYM, SMO, PHS and MIX, in time with the tempo or restarted by a key track's hits; on the FX track's SC SHAPER page, behind COMP."
   ],
-  "runtimeSourceSha256": "07e333cafbc4cb89cb36aeeb50aca6d702b7fe29b8a94a8d49204e1338681ff0",
+  "runtimeSourceSha256": "aafa72ebd04043f5cda0f759283089457482f4cc289bf315427e73f813922259",
   "packages": [
     {
       "os": "1.74",
