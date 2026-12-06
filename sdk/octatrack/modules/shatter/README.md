@@ -39,7 +39,7 @@ SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2. The current b
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and a reversible hardware trial passed. Release qualification remains incomplete. No audible result or power-cycle persistence claim is made.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and a reversible hardware trial passed on an earlier package. The current package has not been tested on the unit, and release qualification remains incomplete. No audible result or power-cycle persistence claim is made.
 
 ## Authorship and licences
 

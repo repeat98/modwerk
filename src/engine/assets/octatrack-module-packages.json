@@ -1036,8 +1036,8 @@
       "fills": 0,
       "name": "Shatter",
       "module": "70929dc7",
-      "bytes": 3330,
-      "sha256": "a8098c07331fe0a4734f91cbbfbabee6b1a357e7b494c326ae68d76349bfb3f8"
+      "bytes": 3338,
+      "sha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837"
     },
     {
       "id": "defrost",
