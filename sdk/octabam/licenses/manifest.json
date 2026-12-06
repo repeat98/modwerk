@@ -323,6 +323,22 @@
       "usedIn": [
         "modules/void: VOID"
       ]
+    },
+    {
+      "id": "trig-mute",
+      "name": "TRIG MUTE (Hteah, ot-mods, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "trig-mute.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/trig-mute/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "modules/trig-mute/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/trig-mute: Trig Mute"
+      ]
     }
   ],
   "moduleComponents": {

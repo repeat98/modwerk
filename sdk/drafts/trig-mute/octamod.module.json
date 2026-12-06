@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "id": "trig-mute",
+  "key": "TRIG MUTE",
+  "name": "Trig Mute",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "Hteah",
+    "contributors": [
+      {
+        "github": "8thmyth",
+        "name": "8thmyth"
+      }
+    ],
+    "credits": [
+      "Hteah: TRIG MUTE's design and ColdFire code, in Hteah/ot-mods (MIT, Copyright (c) 2026 Hteah).",
+      "8thmyth: the octabam pull request preparation and its emulator gate verify_trig_mute.py.",
+      "Sam Banks: octabam, which carries the module at ad1523f2; octabam's MIT licence (c) 2026 Sam Banks.",
+      "Modwerk: the port (the key on the base's module_key event, guarded module sites, the host gate), README, TESTING.md and octamod.module.json."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRIG MUTE",
+    "family": "Workflow",
+    "summary": "Mute single trigs: in GRID RECORDING hold a step and press FUNC. The trig stays with its locks and condition but does not play; its red LED blinks.",
+    "overview": "Mute a trig without deleting it, as on the newer Elektron boxes. In GRID RECORDING on an audio track, hold one or more step keys and press FUNC: their trigs are muted, and FUNC again unmutes them. A muted trig keeps its parameter locks and its trig condition, does not play, and its red LED blinks. The mute is kept in the pattern itself, so it is saved, copied and pasted with the trig.",
+    "highlights": [
+      "Mute and unmute trigs with step + FUNC in GRID RECORDING",
+      "Locks and trig condition stay; the condition still edits in MICRO TIMING",
+      "Muted trigs blink, so you see them on the grid",
+      "Saved with the pattern: no file of its own"
+    ],
+    "usage": [
+      "Press REC for GRID RECORDING on an audio track and place a trig.",
+      "Hold the trig's step key and press FUNC: TRIG MUTED. It stays on the grid, blinks and does not play.",
+      "Hold it and press FUNC again: TRIG UNMUTED."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [],
+    "uiClaims": [
+      "key:TRIG+FUNC"
+    ],
+    "limitations": [
+      "A port in progress: not yet built as a Modwerk package or tried on a unit. Upstream (reported): octabam's emulator gate passed with the key on octabam's own layer repoint.",
+      "Remove the module and every muted trig plays again. The next project load without it turns each muted trig into an 8:8 trig and loses its own condition; saving then keeps that.",
+      "Not known yet: whether muted trigs survive a power cycle. The base restores modules after stock's power-up check of the battery copy, which may turn them into 8:8 trigs first.",
+      "7:8 and 8:8 trigs cannot be muted (CAN'T MUTE 7:8 8:8). Audio tracks only: on MIDI tracks FUNC is stock's.",
+      "With Quick Fill Trig Condition, TRIG + PAGE on a muted trig sets FILL and unmutes it."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TRIG MUTE is Hteah's work from Hteah/ot-mods under the MIT licence (Copyright (c) 2026 Hteah), as carried by octabam at ad1523f2 (octabam's MIT licence, Copyright (c) 2026 Sam Banks, in upstream/LICENSE). Stock code is referenced by address, length and SHA-256 only. No Elektron firmware, extracted routine or table is included."
+  },
+  "media": [],
+  "access": {
+    "location": "The pattern screen in GRID RECORDING on an audio track, with a TRIG key held.",
+    "steps": [
+      "Select an audio track and press REC for GRID RECORDING.",
+      "Place a trig, hold its TRIG key and press FUNC to mute it; again to unmute.",
+      "Hold several TRIG keys and press FUNC to toggle them together."
+    ],
+    "screenshots": [],
+    "noUiReason": "No page of its own: a stock message (TRIG MUTED, TRIG UNMUTED) and the blinking trig LED show it."
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/trig-mute"
+  }
+}
