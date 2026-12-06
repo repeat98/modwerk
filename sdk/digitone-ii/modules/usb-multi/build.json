@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/um.c",
+    "src/um_stubs.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "settings:SYSTEM > USB CONFIG",
+    "usb:USB AUDIO/MIDI stream and descriptors",
+    "memory:SRAM 0x80009700-0x8000cb36 (Overbridge's packet ring)"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.12": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x400040e6",
+          "len": 6,
+          "stockSha256": "4ccb73ab1a83a4b42f5e2f068f076ebc531a5e7abfefff1b8d279e2dcbacdcbd",
+          "op": "jsr",
+          "target": "um_dqh"
+        },
+        {
+          "addr": "0x40027772",
+          "len": 6,
+          "stockSha256": "d9b6012720be6c5051f159adc950143d0dd1960589fb6e62764c25111903ccc9",
+          "op": "jsr",
+          "target": "um_send"
+        },
+        {
+          "addr": "0x400279d4",
+          "len": 6,
+          "stockSha256": "d9b6012720be6c5051f159adc950143d0dd1960589fb6e62764c25111903ccc9",
+          "op": "jsr",
+          "target": "um_mute"
+        },
+        {
+          "addr": "0x4000655e",
+          "len": 6,
+          "stockSha256": "4202be4af42748c3dfbcf9742e626d26394a3504d2de6eb8e45ea02723c3a6a5",
+          "op": "jsr",
+          "target": "um_start"
+        },
+        {
+          "addr": "0x40006880",
+          "len": 8,
+          "stockSha256": "3d1009518b8a72f12cc47e46e8da2980056530779dbf3a2db241eeb940de9418",
+          "op": "jmp",
+          "target": "um_desc"
+        },
+        {
+          "addr": "0x400cf22c",
+          "len": 2,
+          "stockSha256": "b3529f78982d3e1f0e3966ca195e56a9a3825209fc606fb231c0855a98fa25a8",
+          "op": "bytes",
+          "new": "6e06",
+          "kind": "code"
+        },
+        {
+          "addr": "0x40105220",
+          "len": 6,
+          "stockSha256": "f9e4e460a94d586bd50a8538ac6ecd2a217e485ea070088393ded7cc52205994",
+          "op": "jsr",
+          "target": "um_menu_hook"
+        },
+        {
+          "addr": "0x40104d54",
+          "len": 6,
+          "stockSha256": "01c6e7c73a918fc96c0ce8f7325505133f27f53201e2dfa0db12bee6e58f1304",
+          "op": "jsr",
+          "target": "um_cfg_get"
+        },
+        {
+          "addr": "0x40104e02",
+          "len": 6,
+          "stockSha256": "80985e81a9746e733cfd2a4490954040cea5b1b66bb002b0eac12321b9591c8b",
+          "op": "jmp",
+          "target": "um_mode_set"
+        }
+      ]
+    }
+  }
+}
