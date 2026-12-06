@@ -42,6 +42,11 @@ struct mw_sample_backend {
     int (*read_pair)(void *,const struct mw_sample_capture *,uint32_t,int32_t *,int32_t *);
 };
 enum mw_sample_state { MW_SAMPLE_CLOSED, MW_SAMPLE_OPEN, MW_SAMPLE_PROMPT, MW_SAMPLE_ANALYZE };
+/* One engine request. The UI never calls read_pair; it only arms this record. */
+struct mw_sample_peak {
+    uint32_t armed,ready,token,frame,count,channel,got,status;
+    int32_t values[MODWERK_SAMPLE_READ_FRAMES];
+};
 struct mw_sample_editor {
     const struct mw_sample_backend *backend;
     uint32_t initialized, revision, serial, opened_revision, state, poisoned, replacing;
@@ -50,6 +55,7 @@ struct mw_sample_editor {
     struct mw_sample_edit edit;
     uint32_t options,completion;
     struct mw_sample_snap snap;
+    struct mw_sample_peak peak;
 };
 /* Init ONCE at cold boot, before native writers start. Zero storage required.
  * Never reset for project/module/source changes or restore an old serial. */
@@ -59,6 +65,13 @@ unsigned mw_sample_editor_copy(struct mw_sample_editor *, uint32_t token, struct
 unsigned mw_sample_editor_confirm(struct mw_sample_editor *, uint32_t token, const struct modwerk_sample_grid *);
 unsigned mw_sample_editor_replace(struct mw_sample_editor *, uint32_t token, const struct modwerk_sample_grid *);
 unsigned mw_sample_editor_replace_options(struct mw_sample_editor *,uint32_t,const struct modwerk_sample_grid *,uint32_t);
+/* UI task. Arms one request and returns BUSY, or copies a finished engine
+ * result. It does not call read_pair. A short *got still returns OK. */
+unsigned mw_sample_editor_read(struct mw_sample_editor *,uint32_t,uint32_t,uint32_t,uint32_t,int32_t *,uint32_t,uint32_t *);
+/* Engine task only. One request, at most MODWERK_SAMPLE_READ_FRAMES. The pair
+ * reader runs with the metadata lock held and the frame interrupt enabled.
+ * A stale or failed request publishes nothing. */
+unsigned mw_sample_editor_peak_step(struct mw_sample_editor *);
 /* Engine task only. One bounded chunk; recapture before/after and before
  * publication. The copied pending edit stays in the base after module removal. */
 unsigned mw_sample_editor_analyze_step(struct mw_sample_editor *);

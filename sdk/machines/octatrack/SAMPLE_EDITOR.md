@@ -41,7 +41,8 @@ The target descriptor test reads the registry index instead of assuming 32.
   and row writes preserve frame/DMA interrupts. The 0.1.65 candidate briefly
   excludes level 5 only for a recorder's final state/controls/trim check and
   count store, with DMA still enabled; physical timing remains unqualified.
-  PCM analysis, playback processing and implicit saves remain out of scope.
+  Playback processing and implicit saves remain out of scope. A peak read copies
+  absolute levels on the engine task; no sample pointer leaves the base.
 - `sample_editor_menu.c` and `sample_editor_hooks.s`: native menu/selection and
   waveform-worker boundaries, built with `--sample-editor`. The beta base sets
   it; a base built without it leaves the stock editor sites alone and refuses
@@ -185,6 +186,18 @@ bounded native sample-frame pairs on engine work, using the opening's
 LEFT/RIGHT/BOTH selection, and publishes the complete table only after the
 source and owner still match. Cancelled, stale, failed or over-limit work leaves
 the old marker table intact. No module PCM pointer or callback crosses the API.
+
+## Peak reads
+
+`read` is the optional member after `replace_options`. `bytes` covers it only
+when this base provides it. An options-sized client still sees `replace_options`,
+and an ABI-1 client still sees only the prefix. The UI call arms one request of
+at most 32 frames inside the captured trim and returns BUSY. The engine task,
+on the same queue as SNAP, copies absolute peaks into the base. If the source
+is not ready, that job stops and the next UI call posts it again, as a SNAP
+analysis does. The same request later copies them into the module. Channel 0 is
+the louder of the pair, 1 is left and 2 is right. A stale source or a failed read
+publishes nothing. Not tested on a unit.
 
 From stock SLICE GRID, FUNC+AED selects the first registered action. Further
 FUNC+AED presses advance through actions in registration order; from the last

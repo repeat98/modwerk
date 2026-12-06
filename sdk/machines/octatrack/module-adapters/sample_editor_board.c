@@ -2,7 +2,7 @@
  * Native 1.40C base adapter. The source build checks every owned seam against
  * the private stock image. Enabled only by the private sample-editor option.
  * Flex/Static and inactive recorder metadata; bounded native PCM pair reads
- * run only on the engine for a confirmed SNAP request.
+ * run only on the engine, for a confirmed SNAP request or one armed peak read.
  */
 #include "sample_editor_board.h"
 #ifdef MW_SAMPLE_BOARD_HOST
@@ -291,21 +291,33 @@ static unsigned api_replace_options(uint32_t token,const struct modwerk_sample_g
         mw_sample_editor_replace_options(&mw_sample_editor,token,grid,options):MODWERK_SAMPLE_INVALID;
     modwerk_machine_unlock(saved);return why;
 }
+static unsigned api_read(uint32_t token,uint32_t frame,uint32_t count,uint32_t channel,
+    int32_t *peaks,uint32_t cap,uint32_t *got)
+{
+    uint32_t saved=modwerk_machine_lock();
+    unsigned why=MODWERK_SAMPLE_INVALID;
+    if(count && count<=MODWERK_SAMPLE_READ_FRAMES &&
+       buffer(peaks,count*(uint32_t)sizeof *peaks,1) && buffer(got,sizeof *got,1))
+        why=mw_sample_editor_read(&mw_sample_editor,token,frame,count,channel,peaks,cap,got);
+    /* The pair reader stays on the engine. This only posts the same scan job. */
+    if(why==MODWERK_SAMPLE_BUSY && mw_sample_editor.peak.armed)mw_sample_analysis_queue();
+    modwerk_machine_unlock(saved);return why;
+}
 const struct modwerk_sample_editor_api mw_sample_editor_api={
     MODWERK_SAMPLE_EDITOR_ABI,sizeof(struct modwerk_sample_editor_api),api_copy,api_confirm,api_cancel,api_replace
 };
-static const struct modwerk_sample_editor_options_api options_api={
-    {MODWERK_SAMPLE_EDITOR_ABI,sizeof(struct modwerk_sample_editor_options_api),
-     api_copy,api_confirm,api_cancel,api_replace},api_replace_options
+static const struct modwerk_sample_editor_read_api read_api={
+    {{MODWERK_SAMPLE_EDITOR_ABI,sizeof(struct modwerk_sample_editor_read_api),
+      api_copy,api_confirm,api_cancel,api_replace},api_replace_options},api_read
 };
 const struct modwerk_sample_editor_api *mw_sample_editor_public_api(void)
-{return &options_api.base;}
+{return &read_api.options.base;}
 void mw_sample_analysis_queue(void)
 {
     /* Queue insertion is a short atomic decision, never PCM or table work.
      * Do not wrap stock's unchecked ring on a full/unknown queue. */
     uint32_t saved=modwerk_machine_mask();
-    if(mw_sample_editor.state==MW_SAMPLE_ANALYZE && !scan_queued && !job_active &&
+    if((mw_sample_editor.state==MW_SAMPLE_ANALYZE || mw_sample_editor.peak.armed) && !scan_queued && !job_active &&
        !READ_PACKED(0x460d17d2u) && READ_PACKED(0x460d17deu)>=1u) {
         scan_queued=1;
 #ifdef MW_SAMPLE_BOARD_HOST
@@ -347,7 +359,10 @@ void mw_sample_engine_job(const void *message)
     }
     modwerk_machine_unmask(saved);
     if(ours) {
-        unsigned why=mw_sample_editor_analyze_step(&mw_sample_editor);
+        unsigned why=mw_sample_editor.state==MW_SAMPLE_ANALYZE?
+            mw_sample_editor_analyze_step(&mw_sample_editor):mw_sample_editor_peak_step(&mw_sample_editor);
+        /* BUSY leaves the peak armed. Reposting here spins no-op jobs while
+         * USB or storage holds the source. The next UI read posts once. */
         scan_more=why==MODWERK_SAMPLE_ANALYZING;
         scan_running=0;
     }
