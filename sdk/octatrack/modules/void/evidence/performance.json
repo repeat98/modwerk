@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "module": "void",
-  "version": "0.1.0-experimental",
-  "sourceSha256": "c534edb6bf361b3eeac8b87e2ff42e193af97db754c6ae629a215845ed81ec5b",
+  "version": "0.1.1-experimental",
+  "sourceSha256": "78b23a8846ec836c561b7790f765e98b6360759faf1e2d125747823cb2bc65c8",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 375,
-    "measured": 289.1,
+    "static": 383,
+    "measured": 293.1,
     "instancesPerCore": 4,
-    "method": "static: tools/build/cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard), 375 cycles/sample worst path (soft 375 / hard 369). measured: modules/void/perf.py bench — standalone dsp_host assemble of void.asm (RINGBANK-style, FX id 0x21 cannot sit in a card remix), one instance, audio at the host input, 4,096 blocks of 16 frames, null rts stub peak subtracted (0.1/sample): worst of defaults / dear LFO / dear TRCK / soft TRCK is dear LFO at BAL/REL/COLR/HPF/DRV/FDBK/MODE/WID extremes, 289.1 executed instructions/sample. Executed instructions in dsp_host, not chip cycles; no firmware dispatcher or trig splits in this figure."
+    "method": "static: tools/build/cycle_count.py on void.asm (CYCLES_FORWARD_BRANCHES; MODEFORK on KEY soft/hard), 383 cycles/sample worst path in 0.1.1 (0.1.0: 375; #2610 adds one asr and one asl per BAL and per AB/CD blend channel, +8 words in the loop span). measured: modules/void/perf.py bench — standalone dsp_host assemble of void.asm (RINGBANK-style, FX id 0x21 cannot sit in a card remix), one instance, audio at the host input, 4,096 blocks of 16 frames, null rts stub peak subtracted (0.1/sample): worst of defaults / dear LFO / dear TRCK / soft TRCK is dear LFO at BAL/REL/COLR/HPF/DRV/FDBK/MODE/WID extremes, 293.1 executed (0.1.0: 289.1) instructions/sample. Executed instructions in dsp_host, not chip cycles; no firmware dispatcher or trig splits in this figure."
   },
   "stock": {
     "comparator": "LO-FI",
@@ -29,6 +29,6 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "modules/void/perf.py stress: four VOID instances on one dsp_host core (the four FX2 slots a core can hold; id 0x21 cannot build a dual-core card dump). 3 s of noise input; every ~17 blocks (a sixteenth at 120 BPM) every knob is rewritten from a seeded RNG with BAL held at 127 and SRC flipping LFO/TRCK — stands in for three LFOs and twelve locked slots the firmware would publish. dsp_host -guard -dirty 0x5a. Result: host exit 0, no hang; 0 stray write regions and 0 clobbers on all four instances; guard clean; per-core peak 1156.6 executed instructions/sample with four instances (~289 each). Firmware LFO/lock delivery and the ColdFire side are not in this run."
+    "method": "modules/void/perf.py stress: four VOID instances on one dsp_host core (the four FX2 slots a core can hold; id 0x21 cannot build a dual-core card dump). 3 s of noise input; every ~17 blocks (a sixteenth at 120 BPM) every knob is rewritten from a seeded RNG with BAL held at 127 and SRC flipping LFO/TRCK — stands in for three LFOs and twelve locked slots the firmware would publish. dsp_host -guard -dirty 0x5a. Result: host exit 0, no hang; 0 stray write regions and 0 clobbers on all four instances; guard clean; per-core peak 1172.6 executed instructions/sample with four instances (~293 each; 0.1.0: 1156.6). Firmware LFO/lock delivery and the ColdFire side are not in this run."
   }
 }

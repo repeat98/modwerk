@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
-<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
-<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
     <filter id="sleeve-cut-108" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="108"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="sleeve-grain-108" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="148" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
@@ -10,5 +10,5 @@
     <path class="k" d="M235,30.5L240,32L245,35L250,38L255,39.5L260,39.1L265,37.5L270,36.1L275,36.4L280,38.4L285,41.3L290,42L295,42L300,41.7L305,39.4L310,38L315,38.4L320,40.3L325,42L330,42L335,41.2L340,38.3L345,35.6L350,34.4L355,35.1L360,36.7L365,37.7L370,37L375,34.4L380,31.3L385,29.1L390,28.9L395,30.3L400,32.2L405,32.8L410,31.6L415,29L420,26.7L425,26L430,27.4L430,64.6L425,66L420,65.3L415,63L410,60.4L405,59.2L400,59.8L395,61.7L390,63.1L385,62.9L380,60.7L375,57.6L370,55L365,54.3L360,55.3L355,56.9L350,57.6L345,56.4L340,53.7L335,50.8L330,50L325,50L320,51.7L315,53.6L310,54L305,52.6L300,50.3L295,50L290,50L285,50.7L280,53.6L275,55.6L270,55.9L265,54.5L260,52.9L255,52.5L250,54L245,57L240,60L235,61.5Z"/>
     <path class="s" d="M135,108.9L140,109.6L145,108.5L150,105.7L155,102.8L160,101.2L165,101.7L170,103.6L175,105.5L180,106L185,104.7L190,102.3L195,100.6L200,100.6L205,102.7L210,105.5L215,107.6L220,107.9L225,106.6L230,104.9L235,104.5L235,135.5L230,135.1L225,133.4L220,132.1L215,132.4L210,134.5L205,137.3L200,139.4L195,139.4L190,137.7L185,135.3L180,134L175,134.5L170,136.4L165,138.3L160,138.8L155,137.2L150,134.3L145,131.5L140,130.4L135,131.1Z"/>
   </g>
-  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-108)"/>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-108)"/>
 </svg>

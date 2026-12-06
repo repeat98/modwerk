@@ -129,7 +129,8 @@ it('leaves out what has no source, and says what would supply it', () => {
   failed.procedure = { ...failed.procedure, steps: failed.procedure.steps.map(step => step.id === 'soak' ? { ...step, status: 'failed' } : step) }
   const { document: refused, notes: why } = draftRecord({ document, evidence: failed, options: { base: BASE } })
   expect(refused.tests.qualification).toBeUndefined()
-  expect(why).toEqual(expect.arrayContaining([expect.stringMatching(/the procedure failed at Soak: no hardware record/)]))
+  expect(why).toEqual(expect.arrayContaining([expect.stringMatching(/the procedure failed at Soak: no hardware record.*run the whole procedure again/)]))
+  expect(() => readEvidence({ folder, procedure: folder })).toThrow(/procedure\.json is missing.*run the whole procedure again/)
 })
 
 it('reports a stale sourceSha256 with what changed since the tested commit and the command that refreshes it', async () => {

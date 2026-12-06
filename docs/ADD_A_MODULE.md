@@ -74,14 +74,17 @@ evidence; marking it ready requires it.
 tries it on your unit over USB: a trial in RAM, undone when it ends or on
 Ctrl-C (`npm run device -- try FILE --accept` keeps it). `--watch` undoes,
 rebuilds and tries again on every save; `--build-only` stops at the package,
-written outside the checkout. It stages a draft where the builders look, as the
+written outside the checkout. `--pick T1:FX2` picks the effect there once each
+trial runs (a rollback takes the pick away) and fails the trial if it does
+not take. It stages a draft where the builders look, as the
 doctor does, and uses the package builder the site's packages come from: a
 listed effect builds byte for byte as published. A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
 `m68k-elf` binutils for ColdFire code and Octabam's `dsp_asm` for DSP code
-(`npm run upstream:tools`, then `make setup` in that octabam checkout), and
+(`npm run upstream:tools`, then `make setup-mac` or `make setup-linux` in
+that octabam checkout), and
 no firmware. Hooks, entry points and state: [OCTATRACK_API.md](OCTATRACK_API.md).
 A crash, DSP stall, frozen UI or skipped track in the unit's log fails the
 trial (exit 1) and rolls it back even with `--accept`;
@@ -276,8 +279,8 @@ coincide with the stock OS. A stock copy's source must pass the machine glue's
 storage is refused even for copying ([source-bound reconstruction](OCTATRACK_RECONSTRUCTION.md)).
 
 A new module version rebuilds its USB package in the same pull request:
-`npm run octatrack:module-packages` with the m68k-elf toolchain and the
-Elekloader checkout (`npm run upstream:tools`), then `-- --check` until every
+`npm run octatrack:module-packages` with the m68k-elf toolchain on PATH,
+then `-- --check` until every
 package says identical. Without a toolchain (CI) `--check` still fails on a
 package older than the catalogue. A deliberate lag names the catalogue version
 in `lagsBehind` and the reason with its issue in `lagReason`, which the module
@@ -303,11 +306,9 @@ exceptions. A module back after removal counts as new: one changelog entry. Taki
 moves `src/catalog/modules.ts`, which Tape Echo's and Euclid's standalone recipes pin.
 
 A newly developed module selectable in beta module sets must have a working
-USB path, not a card-only fallback; existing card-only modules need a reviewed
-migration before USB rollout. An unavoidable compatibility limit needs its
-actual resource/ownership reason and explicit owner review; the owner's
-card-only OK for one exact version goes in `sdk/approvals/usb-card-only.json` with its
-reason and the issue that ends it, and `module:doctor` accepts only that version. This does not
+USB path: the card composer and its card-only approvals were removed on
+12 November 2026. An unavoidable compatibility limit needs its actual
+resource/ownership reason and explicit owner review. This does not
 assert that pending loader ABI work (ABI 7), shared machine registration,
 table support or hooked DSP work is released: those adapters and new bases
 remain private staging until their checks and qualification are complete. See
@@ -327,7 +328,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
    - Run [the test procedure](TEST_PROCEDURE.md) on a real unit, then write the record from its evidence, never by hand: `npm run module:qualify -- <id> --procedure DIR --base TEXT --write` ([how](MODULE_QUALIFICATION.md#write-the-record-from-the-evidence)). The hardware report states the model, what was tested and the limitations; there is no minimum duration or track count.
    - A fix for a stock bug can be regressed in the emulator: `ot_emu`'s `call <address> [args]` runs a stock routine on a booted image, after `poke` has set up the state (Direct Jump Kyoti's `verify.py`, part 6, runs the MIDI Plays-Free stall on the original OS and on the module image).
    - If you could not test on hardware, say so in the pull request. Only the owner can waive this, for one exact version.
-4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. From then on, `modules:check` also requires the complete qualification record, documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
+4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. Qualify the draft first: `module:list` refuses one without step 3's record (or the owner's approval above), since a listed module's `modules:check` requires it, its documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
    ```sh
    image=$(docker image inspect modwerk-source-tools --format '{{.Id}}')
    bash scripts/build-modules-isolated.sh . ../module-packages "$image"

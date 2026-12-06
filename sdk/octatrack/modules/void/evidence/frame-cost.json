@@ -1,10 +1,10 @@
 {
   "module": "void",
-  "version": "0.1.0-experimental",
-  "base": "Octatrack release base eb6679620d0c9ed7, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C",
-  "scene": "void 0.1.0-experimental SHA 333dd706; empty project bank A Part 1; A01 medium (T1 T2 T3 T5 T6 T7 steps 1/5/9/13, samples STATIC on T2+T5) / A02 empty; id2pos FX2 row 15 (pick:NAME blocked by twin MEM)",
+  "version": "0.1.1-experimental",
+  "base": "Octatrack release base ddb56b72d1ac0b60, RAM twin 0c8b6906b80812ae (pr2352-hooks-audio-exact-b-20261130), MKII, OS 1.40C",
+  "scene": "void 0.1.1-experimental SHA 6a126086; empty project bank A Part 1; A01 medium / A02 empty; pickid 33; measuringCosts each=0",
   "seconds": 8,
-  "measuredAt": "2026-12-01T23:03:11.786428Z",
+  "measuredAt": "2026-12-04T13:56:08.179Z",
   "tracks": [
     "T1",
     "T3",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 4.6,
-  "each": 0.9,
+  "first": 0,
+  "each": 0,
   "points": [
-    84.4,
-    89.0,
     87.6,
-    87.1,
-    85.3
+    86,
+    84.5,
+    87,
+    86.7
   ],
   "adds": [
-    4.6,
-    3.2,
-    2.7,
-    0.9
+    -1.6,
+    -3.1,
+    -0.6,
+    -0.9
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 48.1,
-      "frame": 48.1,
+      "frameMax": 50.8,
+      "frame": 31.9,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,13 +45,13 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 88.5,
-      "frame": 88.5,
+      "frameMax": 86.2,
+      "frame": 38,
       "dropped": 0,
       "stalls": 0
     }
   ],
   "notes": [
-    "manual id2pos LEVEL place; device:price pick:VOID refused MEM on this twin"
+    "pickid 33; measuringCosts each=0; 3 readings/point; device:price pick:NAME blocked (#2519)"
   ]
 }

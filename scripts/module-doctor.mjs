@@ -14,6 +14,7 @@
 // it is green, then walk the checklist in docs/module-guides/<category>.md, which covers what a program cannot see.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { availableModules, PAUSED_MODULE_IDS, isBetaModule } from '../src/catalog/availability.ts'
@@ -85,7 +86,7 @@ const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Erro
 // Cross-compatibility of every active Octatrack module with every other and the base (scripts/module-compat.py): run once.
 // A single run also compares the module asked about when the catalogue does not list it yet (a draft, a new folder) or pauses it.
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
-const compat = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId], { cwd: root, encoding: 'utf8' })
+const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId], { cwd: root, encoding: 'utf8' })
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
@@ -383,7 +384,7 @@ let green = true
 const octatrackIds = all ? catalog.modules.map(item => item.id) : ids.filter(id => exists('sdk/octatrack/modules/' + id))
 function dspReports(script) {
   if (!octatrackIds.length) return { modules: {} }
-  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', script, '--json-modules', ...octatrackIds], {
+  const result = spawnSync(pythonCommand(), ['-B', script, '--json-modules', ...octatrackIds], {
     cwd: root, encoding: 'utf8', maxBuffer: octatrackIds.length * 1024 * 1024,
   })
   if (result.status === 0) return { modules: JSON.parse(result.stdout) }

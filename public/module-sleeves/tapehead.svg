@@ -1,17 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
-<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
-<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
-    <filter id="sleeve-cut-tapehead" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="25"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="sleeve-grain-tapehead" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="65" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+    <pattern id="sleeve-ht-tapehead" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-tapehead" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="21"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-tapehead" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="31" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  <mask id="sleeve-win-tapehead"><rect x="96" y="50" width="116" height="46" rx="23" fill="#fff"/><circle cx="121" cy="73" r="19" fill="#000"/><circle cx="187" cy="73" r="13" fill="#000"/></mask>
   </defs>
   <g filter="url(#sleeve-cut-tapehead)">
-    <path class="k" d="M22,104L49,32L76,104Z"/>
-    <path class="k" d="M80,104L107,32L134,104Z"/>
-    <rect class="k" x="18" y="102" width="264" height="9" rx="4"/>
-    <path class="k" d="M124,110A26,26 0 0,0 176,110Z"/>
-    <path class="s" d="M164,104C170,60 174,54 184,54L202,54C212,54 216,60 222,104Z"/>
-    <path class="s" d="M226,104C232,60 236,54 246,54L264,54C274,54 278,60 284,104Z"/>
+    <rect class="k" x="56" y="16" width="196" height="124" rx="10"/>
+    <rect class="p" x="66" y="24" width="176" height="82" rx="6"/>
+    <rect class="p" x="96" y="50" width="116" height="46" rx="23"/>
+    <circle class="s" cx="121" cy="73" r="19"/>
+    <circle class="s" cx="187" cy="73" r="13"/>
+    <rect x="96" y="50" width="116" height="46" rx="23" fill="url(#sleeve-ht-tapehead)" mask="url(#sleeve-win-tapehead)"/>
+    <circle class="p" cx="121" cy="73" r="9"/>
+    <circle class="k" cx="127" cy="73" r="2.2"/>
+    <circle class="k" cx="124" cy="78.2" r="2.2"/>
+    <circle class="k" cx="118" cy="78.2" r="2.2"/>
+    <circle class="k" cx="115" cy="73" r="2.2"/>
+    <circle class="k" cx="118" cy="67.8" r="2.2"/>
+    <circle class="k" cx="124" cy="67.8" r="2.2"/>
+    <circle class="p" cx="187" cy="73" r="9"/>
+    <circle class="k" cx="193" cy="73" r="2.2"/>
+    <circle class="k" cx="190" cy="78.2" r="2.2"/>
+    <circle class="k" cx="184" cy="78.2" r="2.2"/>
+    <circle class="k" cx="181" cy="73" r="2.2"/>
+    <circle class="k" cx="184" cy="67.8" r="2.2"/>
+    <circle class="k" cx="190" cy="67.8" r="2.2"/>
+    <path class="k" d="M80.8,39.1L82,36.2L83,34.3L83.6,33.7L84.2,33.4L84.9,33.3L85.9,33.1L87,33.1L88.2,33L89.4,33L90.7,33L91.9,33L93.1,33L94.3,33.1L95.4,33.1L96.4,33.3L97.2,33.4L97.7,33.7L98.4,34.3L99.4,36.2L100.6,39.1L101.9,42.4L103.4,45.1L105.3,47.1L107.3,48.2L109.1,48.6L110.6,48.8L112.1,48.9L113.4,49L114.7,49L116,49L117.3,49L118.6,49L119.9,48.9L121.4,48.8L122.9,48.6L124.7,48.2L126.7,47.1L128.6,45.1L130.1,42.4L131.4,39.1L132.6,36.2L133.6,34.3L134.3,33.7L134.8,33.4L135.6,33.3L136.6,33.1L137.7,33.1L138.9,33L140.1,33L141.3,33L142.6,33L143.8,33L145,33.1L146.1,33.1L147.1,33.3L147.8,33.4L148.4,33.7L149,34.3L150,36.2L151.2,39.1L152.6,42.4L154.1,45.1L156,47.1L158,48.2L159.8,48.6L161.3,48.8L162.7,48.9L164.1,49L165.4,49L166.7,49L168,49L169.3,49L170.6,48.9L172,48.8L173.6,48.6L175.4,48.2L177.4,47.1L179.2,45.1L180.8,42.4L182.1,39.1L183.3,36.2L184.3,34.3L185,33.7L185.5,33.4L186.2,33.3L187.2,33.1L188.3,33.1L189.5,33L190.8,33L192,33L193.2,33L194.5,33L195.7,33.1L196.8,33.1L197.8,33.3L198.5,33.4L199,33.7L199.7,34.3L200.7,36.2L201.9,39.1L203.2,42.4L204.8,45.1L206.6,47.1L208.6,48.2L210.4,48.6L212,48.8L213.4,48.9L214.7,49L216,49L217.3,49L218.6,49L219.9,49L221.3,48.9L222.7,48.8L224.2,48.6L226,48.2L228,47.1L229.9,45.1L231.4,42.4L232.8,39.1A3,3 0 0 1 227.2,36.9L227.2,36.9L226,39.8L225,41.7L224.4,42.3L223.8,42.6L223.1,42.7L222.1,42.9L221,42.9L219.8,43L218.6,43L217.3,43L216.1,43L214.9,43L213.7,42.9L212.6,42.9L211.6,42.7L210.8,42.6L210.3,42.3L209.6,41.7L208.6,39.8L207.4,36.9L206.1,33.6L204.6,30.9L202.7,28.9L200.7,27.8L198.9,27.4L197.4,27.2L195.9,27.1L194.6,27L193.3,27L192,27L190.7,27L189.4,27L188.1,27.1L186.6,27.2L185.1,27.4L183.3,27.8L181.3,28.9L179.4,30.9L177.9,33.6L176.6,36.9L175.4,39.8L174.4,41.7L173.7,42.3L173.2,42.6L172.4,42.7L171.4,42.9L170.3,42.9L169.1,43L167.9,43L166.7,43L165.4,43L164.2,43L163,42.9L161.9,42.9L160.9,42.7L160.2,42.6L159.6,42.3L159,41.7L158,39.8L156.8,36.9L155.4,33.6L153.9,30.9L152,28.9L150,27.8L148.2,27.4L146.7,27.2L145.3,27.1L143.9,27L142.6,27L141.3,27L140,27L138.7,27L137.4,27.1L136,27.2L134.4,27.4L132.6,27.8L130.6,28.9L128.8,30.9L127.2,33.6L125.9,36.9L124.7,39.8L123.7,41.7L123,42.3L122.5,42.6L121.8,42.7L120.8,42.9L119.7,42.9L118.5,43L117.2,43L116,43L114.8,43L113.5,43L112.3,42.9L111.2,42.9L110.2,42.7L109.5,42.6L109,42.3L108.3,41.7L107.3,39.8L106.1,36.9L104.8,33.6L103.2,30.9L101.4,28.9L99.4,27.8L97.6,27.4L96,27.2L94.6,27.1L93.3,27L92,27L90.7,27L89.4,27L88.1,27L86.7,27.1L85.3,27.2L83.8,27.4L82,27.8L80,28.9L78.1,30.9L76.6,33.6L75.2,36.9A3,3 0 0 1 80.8,39.1Z"/>
+    <path class="p" d="M100,140L110,114L198,114L208,140Z"/>
+    <circle class="k" cx="124" cy="127" r="4.5"/>
+    <circle class="k" cx="184" cy="127" r="4.5"/>
+    <rect class="k" x="143" y="121" width="6" height="12" rx="3"/>
+    <rect class="k" x="159" y="121" width="6" height="12" rx="3"/>
   </g>
-  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-tapehead)"/>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-tapehead)"/>
 </svg>

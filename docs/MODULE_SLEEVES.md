@@ -8,13 +8,14 @@ page all show it. A new module adds its sleeve in the same pull request:
 
 ## The recipe
 
-1. **Canvas.** One standalone file. `viewBox="-130 -14 560 200"` with `preserveAspectRatio="xMidYMid slice"`: the
-   artboard is 300×172 at the origin, and the 14 units around it stay paper so the drawing never touches the card's
-   edge. Only a shape that bleeds leaves the artboard, and it runs all the way out: to x -130 / 430, or to y 186. Leave
+1. **Canvas.** One standalone file. `viewBox="-200 -39 700 250"` with `preserveAspectRatio="xMidYMid slice"`: the
+   artboard is 300×172 at the origin, and the paper around it gives the drawing room on a desktop card (phones and
+   pages crop to `-130 -14 560 200`). Only a shape that bleeds leaves the artboard, and it runs all the way out: to
+   y -39 / 211 at the top and bottom, to x -130 / 430 at the sides (no card shows more), so it meets every edge. Leave
    the bottom-left 44×44 of the artboard empty for the play button. Start from an existing sleeve: its `<style>`,
    paper rectangle and filters are the frame.
 2. **Two inks.** Ink `#1e1c1a` and the spot ink of the module's library category (`CATEGORY_INKS`), on paper
-   `#e9e3d6`. The spot ink prints in multiply. No third colour, gradient, glow, shadow or see-through layer.
+   `#cfc6b5`, a shade under white so the covers sit quietly on the dark library. The spot ink prints in multiply. No third colour, gradient, glow, shadow or see-through layer.
 3. **Cut paper.** Filled discs, rounded bars and blocks (radius 3 to 10), wedges and filled waves. A line is a bar at
    least 6 units thick with round ends. No hairlines, wireframes, outlines, perspective, letters, logos or trademarks.
 4. **Shading is print.** A 45-degree halftone (5-unit pitch, dot radius 1.5) for shadows, off states and second

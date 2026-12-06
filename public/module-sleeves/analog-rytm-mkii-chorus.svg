@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
-<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}</style>
-<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
     <pattern id="sleeve-ht-58" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
     <filter id="sleeve-cut-58" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="58"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -11,5 +11,5 @@
     <path fill="url(#sleeve-ht-58)" d="M96,76L102.6,76L106.7,75.3L111.3,72.8L118.1,67.6L128.4,62.2L143.3,64.5L153.5,75.4L161.1,90L168,105L173.4,114.1L171.4,114L172.2,112.6L178,102.8L184.7,87.2L191.8,69.9L199.3,54.2L208.8,42.2L225.1,38.8L237.1,48.5L245.1,62.8L252.3,79.8L259.2,96.6L265.5,109.4L269.4,114.3L266.6,114.3L269.7,110.6L275.9,98.7L282.7,82.3L289.9,65.1L297.7,50.3L308.6,39.7L325.4,40.9L335.5,52.2L343.2,67.5L350.3,84.7L357.1,100.8L363.1,111.7L365.1,114.2L362.8,114.2L367.3,107.9L373.8,94.3L380.7,77.3L388,60.5L396.2,46.8L409.4,38.2L424.9,43.6L433.8,56.2L441.2,72.3L422.8,80L416.2,65.7L411.1,58.1L412.6,58L411.8,59.4L406,69.2L399.3,84.8L392.2,102.1L384.7,117.8L375.2,129.8L358.9,133.2L346.9,123.5L338.9,109.2L331.7,92.2L324.8,75.4L318.5,62.6L314.6,57.7L317.4,57.7L314.3,61.4L308.1,73.3L301.3,89.7L294.1,106.9L286.3,121.7L275.4,132.3L258.6,131.1L248.5,119.8L240.8,104.5L233.7,87.3L226.9,71.2L220.9,60.3L218.9,57.8L221.2,57.8L216.7,64.1L210.2,77.7L203.3,94.7L196,111.5L187.8,125.2L174.6,133.8L158.6,127.5L150,113.8L142.9,98.4L136.5,86.1L132.7,81.4L133.6,81.5L129.9,83.7L122.7,89.1L113.3,94.2L103.4,96L96,96Z"/>
     <rect class="k" x="22" y="80" width="84" height="12" rx="6"/>
   </g>
-  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-58)"/>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-58)"/>
 </svg>
