@@ -192,26 +192,9 @@
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
-    "documentation": {
-      "tutorial": {
-        "title": "Quick tutorial",
-        "steps": [
-          "Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.",
-          "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
-          "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
-          "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
-          "Set the wear where you'd like the tape to end up, turn AGE up and let the pattern play: the tape degrades toward those settings over a minute or two; turn AGE down to between 1 and 10 to hold it there."
-        ]
-      },
-      "screenshots": [
-        "media/ot-location.png",
-        "media/ot-controls.png"
-      ],
-      "screenshotStyle": "black-and-white"
-    },
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "0772a4682ed29716c04eeb651e01b007854228250008ad8b6372b4269d60bbef",
+      "sourceSha256": "abc0c5347e77fb4da64c116cc6b9a81ec32646aaafbe368d7eb7af32f03aef0c",
       "cycles": [
         {
           "processor": "dsp",
@@ -258,7 +241,7 @@
             "scope": "shared"
           },
           {
-            "name": "The slot's own delay buffer, the tape: left and right lines of 512 words (modulus $3ff), in an FX1 slot's 3,072 words or an FX2 slot's 16K",
+            "name": "The slot's own delay buffer reused as the tape: two 512-word lines (modulus $3ff)",
             "space": "dsp-y",
             "words": 1024,
             "wordBits": 24,
@@ -301,7 +284,7 @@
             "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
             "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
             "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
-            "Set the wear where you'd like the tape to end up, turn AGE up and let the pattern play: the tape degrades toward those settings over a minute or two; turn AGE down to between 1 and 10 to hold it there."
+            "Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two (up to about 4 minutes at low AGE), then keeps getting worse. When it sounds right, turn AGE down to between 1 and 10 to hold it there."
           ]
         },
         "screenshots": [
@@ -354,10 +337,15 @@
     }
   ],
   "access": {
-    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "location": "FX1 or FX2 SETUP page of any audio track (the effect list).",
     "steps": [
-      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 (or FX2) to open the effect's SETUP, turn LEVEL to CASSETTEBOX at the end of the list and press YES.",
+      "Press FX1 for DRFT, FLUT, DRIV, HISS, GAPS and MIX; hold FUNC and press FX1 again for DECK (A), WIDE (B), DUST (C), GLCH (D), TONE (E) and AGE (F)."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/ot-location.png",
+      "media/ot-controls.png"
+    ]
   }
 }

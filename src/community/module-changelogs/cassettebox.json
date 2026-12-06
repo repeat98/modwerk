@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Cassettebox, an '80s cassette deck or an aged VHS tape for FX1 or FX2 of any track.",
+      "DRFT and FLUT make the speed wander and wobble; DRIV saturates the tape, which rolls off the top and lifts the lows.",
+      "HISS, DUST, GAPS and GLCH add hiss, crackle, dropouts and speed hiccups.",
+      "DECK picks HIFI, HOME, POCKT or VHS; WIDE parts the channels and TONE darkens the top.",
+      "AGE wears the tape as it plays, toward your settings; AGE 1 to 10 holds the wear where it is."
+    ]
+  }
+]
