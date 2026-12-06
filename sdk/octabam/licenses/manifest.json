@@ -371,6 +371,22 @@
       "usedIn": [
         "modules/vca160: VCA160"
       ]
+    },
+    {
+      "id": "vocoder",
+      "name": "VOCODER (Ignorato, with Yves Rosius, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "vocoder.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/vocoder: Vocoder"
+      ]
     }
   ],
   "moduleComponents": {
