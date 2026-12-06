@@ -7,7 +7,8 @@ with a read head that starts on the input at the trig and then falls behind it:
 - the note's own offset: each note plays slightly flat by its own random amount and at its own level (SPRD), as each
   key had its own worn tape; the offset is limited so the head never outruns the ring over the whole TAPE length;
 - a swell (SWEL) brings the note in, from 2 ms to half a second;
-- the tape runs out: TAPE seconds after the trig the note ends, cut or faded (END);
+- the tape runs out: TAPE seconds after the trig the note ends, cut or faded (END), and the track's own sound comes
+  back as the note goes (5 ms or 250 ms, END's own pace), so a trig that does not fire (a condition, a sparse pattern) never leaves the track silent;
 - mechanics: MECH, the running machine under the note: a little hiss and rumble, the motor's hum, a soft tick and a
   slight level wobble at each turn of the capstan, the tape's sparse scrape, and a clunk when the tape runs out and
   springs back; CLIK, the roller's thunk at each trig, rounded (it rises over about 3 ms and dies over 40 ms);
@@ -123,7 +124,8 @@ BASE, FX1, W, D, O, G, ENV, TGT, STARTED, CNT, TH, HL, TL, FL, FR, LVL, NOISE, P
 TS, KS, KE, KT, NKT, HM, TM, MX, DRY, G0, SPR, TAPE = range(0x12, 0x1e)
 RM, TL2, TA, HP, CP, TK, TK2, THR, WD, HUM, TKL, CM, TLV = range(0x2c, 0x39)
 LATCH, PEND = 0x3b, 0x3c
-STATE = 0x3d
+U = 0x3d                                     # the dry's dip under full: 0 = the whole dry (as init clears it)
+STATE = 0x3e
 
 
 class Model:
@@ -186,11 +188,15 @@ class Model:
         if x[TGT] == 0 and x[ENV] < SILENT:
             x[ENV] = 0
         k = x[KS] if x[TGT] else x[KE]
+        # the dry: down to DRY within 5 ms while a note plays; back to the whole dry at END's pace once the tape ran out
+        if x[TGT] == 0 and x[U] < SILENT:
+            x[U] = 0
+        ut, ku = (x[MX], KCUT) if x[TGT] else (0, x[KE])
         for l, r in frames:
-            out.append(self.sample(l, r, k))
+            out.append(self.sample(l, r, k, ut, ku))
         x[CNT] = min(x[CNT] + len(frames), 0x400000)
 
-    def sample(self, l, r, k):
+    def sample(self, l, r, k, ut=0, ku=0):
         x, y = self.x, self.y
         w = x[W]
         y[2 * w], y[2 * w + 1] = l, r
@@ -233,11 +239,13 @@ class Model:
         a = mac(mac(ld(thump), x[HL], hi(mpy(x[ENV], x[HM]))), x[TL], hi(mpy(x[ENV], x[RM])))
         a = mac(a, hum, hi(mpy(x[ENV], x[HUM])))
         nz = lim(mac(a, x[HL], hi(mpy(x[TK] - x[TK2], hi(mpy(x[ENV], x[TKL]))))))
+        x[U] = lim(mac(ld(x[U]), lim(ld(ut) - ld(x[U])), ku))
+        dg = FULL - x[U]
         out = []
         for dry, wet in ((l, x[FL]), (r, x[FR])):
             v = lim(w56(mpy(wet, g) << 1))
             v = lim(ld(v) + ld(nz))
-            out.append(lim(mac(mpy(dry, x[DRY]), v, x[MX])) if x[STARTED] else dry)
+            out.append(lim(mac(mpy(dry, dg), v, x[MX])) if x[STARTED] else dry)
         x[W] = w - 1 if w else NF - 1
         return tuple(out)
 

@@ -12,7 +12,8 @@ import reference as R  # noqa: E402
 KC, SEG, IL, IR, NZ, GG, OFF, WORD, F, NFT, TMPL, TMPR, GG2, R1T = (0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
                                                                     0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b)
 T1, AFL = 0x39, 0x3a
-STATE_WORDS = 0x3d
+UT, KU, DG = 0x3e, 0x3f, 0x40
+STATE_WORDS = 0x3e
 
 
 def h(v):
@@ -43,7 +44,8 @@ HEADER = f"""; TAPEKEYS -- an original tape-replay keyboard effect for FX1 or FX
 ; machine under the note (a little hiss and rumble, the motor's hum, capstan
 ; ticks and wobble, the tape's scrape) and a clunk when the tape runs out;
 ; CLIK the roller's rounded thunk at the trig. TONE: a one-pole low-pass.
-; MIX blends with the dry track. Before the first trig the track passes dry.
+; MIX blends with the dry track. Before the first trig the track passes dry, and once
+; the tape ran out the dry comes back at END's pace (CUT 5 ms, FADE 250 ms).
 ;
 ; Knobs (value<<16): TAPE r6+0 (0-11: 1-12 s), SWEL r6+1, GTUP r6+2, SPRD r6+3,
 ; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -156,7 +158,13 @@ def segment():
     s += "tkg1:\n" + L(f"move    {X(R.TGT)},a", "tst     a", "bne     tkg2", f"move    {X(R.ENV)},a", f"move    #>{h(R.SILENT)},x0",
                       "cmp     x0,a", "bge     tkg2", "clr     a", f"move    a,{X(R.ENV)}")
     s += "tkg2:\n" + L(f"move    {X(R.KS)},b", f"move    {X(R.TGT)},a", "tst     a", "bne     tkg3", f"move    {X(R.KE)},b")
-    s += "tkg3:\n" + L(f"move    b1,{X(KC)}", "move    #>$1,n0", f"move    {X(SEG)},x0", "do      x0,>tksl")
+    s += "tkg3:\n" + L(f"move    b1,{X(KC)}")
+    s += "; the dry: down to DRY within 5 ms while a note plays, back to the whole dry at END's pace once the tape ran out\n"
+    s += L(f"move    {X(R.TGT)},a", "tst     a", "bne     tku1", f"move    {X(R.U)},a", f"move    #>{h(R.SILENT)},x0",
+           "cmp     x0,a", "bge     tku1", "clr     a", f"move    a,{X(R.U)}")
+    s += "tku1:\n" + L(f"move    {X(R.MX)},b", f"move    #>{h(R.KCUT)},y0", f"move    {X(R.TGT)},a", "tst     a", "bne     tku2",
+                      "clr     b", f"move    {X(R.KE)},y0")
+    s += "tku2:\n" + L(f"move    b1,{X(UT)}", f"move    y0,{X(KU)}", "move    #>$1,n0", f"move    {X(SEG)},x0", "do      x0,>tksl")
     s += sample()
     s += "tksl:\n" + L("nop", f"move    {X(R.CNT)},a", f"move    {X(SEG)},x0", "add     x0,a", "move    #>$400000,x0", "cmp     x0,a",
                       "tgt     x0,a", f"move    a1,{X(R.CNT)}", "rts")
@@ -226,11 +234,15 @@ def sample():
            "mac     x0,y1,a", f"move    {X(R.ENV)},x0", f"move    {X(R.TKL)},y1", "mpy     x0,y1,b", "move    b1,y1",
            f"move    {X(R.TK)},b", f"move    {X(R.TK2)},x0", "sub     x0,b", "move    b1,x0", "mpy     x0,y1,b", "move    b1,y1",
            f"move    {X(R.HL)},x0", "mac     x0,y1,a", f"move    a,{X(NZ)}")
+    s += "; the dry's gain toward its target\n"
+    s += L(f"move    {X(UT)},a", f"move    {X(R.U)},x0", "sub     x0,a", "move    a,x0", f"move    {X(KU)},y1",
+           f"move    {X(R.U)},a", "mac     x0,y1,a", f"move    a,{X(R.U)}", f"move    {X(R.U)},x0", "move    #>$7fffff,a",
+           "sub     x0,a", f"move    a1,{X(DG)}")
     s += "; out: the note x 2 + the mechanics, blended with the dry; before the first trig, the dry\n"
     for st, inp in ((R.FL, IL), (R.FR, IR)):
         s += L(f"move    {X(st)},x0", f"move    {X(GG2)},y1", "mpy     x0,y1,a", "asl     a", "move    a,x0", f"move    {X(NZ)},a",
                "add     x0,a", "move    a,x0", f"move    {X(R.MX)},y1", "mpy     x0,y1,a", f"move    {X(inp)},x0",
-               f"move    {X(R.DRY)},y1", "mac     x0,y1,a", f"move    {X(inp)},x1", f"move    {X(R.STARTED)},b", "tst     b",
+               f"move    {X(DG)},y1", "mac     x0,y1,a", f"move    {X(inp)},x1", f"move    {X(R.STARTED)},b", "tst     b",
                "teq     x1,a", "move    a,x:(r0)+")
     s += L(f"move    {X(R.W)},a", "move    #>$1,x0", "sub     x0,a", f"move    #>{R.NF - 1},x0", "tlt     x0,a",
            f"move    a1,{X(R.W)}")

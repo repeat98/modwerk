@@ -8,7 +8,7 @@ Tapekeys turns a track into a tape-replay keyboard, on FX1 or FX2. Each trig sta
 - **The get-up:** the note starts a little flat and rises to pitch as the pinch roller grabs (GTUP).
 - **Its own tape:** every note plays slightly flat by its own amount and at its own level (SPRD), as if each key had its own worn tape.
 - **The swell:** SWEL brings the note in, from instant to half a second.
-- **The tape runs out:** TAPE seconds after the trig the note ends, cut or faded (END), however long you hold it.
+- **The tape runs out:** TAPE seconds after the trig the note ends, cut or faded (END), however long you hold it, and the track's own sound comes back in its place until the next trig. A trig that doesn't fire (a trig condition, a sparse pattern) never leaves the track silent.
 - **The mechanics:** MECH adds the running machine under the note: a little hiss and rumble, the motor's faint hum, a soft tick and a slight level wobble at each turn of the capstan, the tape's sparse scrape, and a clunk when the tape runs out and springs back. CLIK, on the setup page, is the roller's thunk at each trig, with its own level.
 
 TONE darkens it and MIX blends it with the dry track. It works best on held notes of strings, choirs, flutes or
@@ -25,7 +25,7 @@ and hiss, put Cassettebox in the other slot.
 | Main | D | SPRD | 0-127 | 50 | Each note's own tape: up to about 12 cents flat and 2 dB up or down, new on every trig. |
 | Main | E | MECH | 0-127 | 30 | The running machine: a little hiss and rumble, the motor's hum, capstan ticks and wobble (about 5 a second), the tape's scrape, and a clunk when the tape runs out. |
 | Main | F | MIX | 0-127 | 127 | Dry/tape blend. 127 is the tape alone. |
-| Setup | A | END | CUT, FADE | CUT | How the tape runs out: CUT stops the note in 5 ms, FADE lets it die over a quarter second. |
+| Setup | A | END | CUT, FADE | CUT | How the tape runs out: CUT stops the note in 5 ms, FADE lets it die over a quarter second; the track's own sound comes back at the same pace. |
 | Setup | B | TONE | 0-127 | 90 | A low-pass from 1.5 kHz at 0 to 16 kHz at 127. |
 | Setup | C | CLIK | 0-127 | 30 | The roller's thunk at each trig: it rises over about 3 ms (no click) and dies over 40 ms. 0 none. |
 
@@ -41,7 +41,7 @@ On an audio track: hold FUNC and press FX1 (or FX2), turn LEVEL to TAPEKEYS and 
 
 1. Load a held string or choir sample on a Flex track, pick TAPEKEYS on FX1 and play a few notes chromatically.
 2. Turn SPRD up: each note comes out a little different. Turn GTUP up for a slower, wobblier start.
-3. Set TAPE to 2s and hold a long note: it stops after two seconds. Set END to FADE, then TAPE back to 8s.
+3. Set TAPE to 2s and hold a long note: after two seconds the tape stops and the track's own sound returns. Set END to FADE, then TAPE back to 8s.
 
 ## Compatibility and limitations
 

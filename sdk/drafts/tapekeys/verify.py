@@ -13,11 +13,11 @@ panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$3c).
+     of another, the state stays inside X:(r7+$00..$40).
   2. Bit for bit the model: dry before any trig; one note running out (CUT and FADE), with and without the split
      at its sample; a long note at the most spread; trigs every few blocks with every knob swept; an FX1 slot
      reading its own word (and not FX2's); knob words with LFO fraction bits; garbage state before init; two seeds.
-  3. Silence: MECH 0 with silence in is exact silence; a note's end is exact silence (MECH full); the FX1 slot's
+  3. Silence: MECH 0 with silence in is exact silence; after a note's end the track is back within 1 LSB (MECH full); the FX1 slot's
      buffer stays under $4000 (the guard).
   4. The cycle meter, printed for TESTING.md.
 """
@@ -41,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x3c
+STATE_LAST = 0x40
 FOREVER = 0x7fffff
 
 
@@ -93,7 +93,7 @@ def main():
         clashes = [(a, b) for a in labels for b in labels if a != b and b.lower().startswith(a.lower())]
         gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$3c)", bool(offsets) and offsets[-1] <= STATE_LAST,
+        gate("1 state inside X:(r7+$00..$40)", bool(offsets) and offsets[-1] <= STATE_LAST,
              f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
 
         # 2. bit for bit the model
@@ -157,8 +157,9 @@ def main():
         a = fixed(0, 1, 1, 0)
         (l, r), = G.run(a, [G.Instance(tl, tl, knobs=(0, 0, 127, 127, 127, 127, 0, 127, 127))], image=a.image(name="end"), tag="end").outputs
         q = int(1.9 * G.FS)
-        gate("3 a note's end is exact silence after its clunk (TAPE 1 s, CUT, MECH and CLIK full)",
-             len(l) > q + 1000 and any(l[:G.FS // 2]) and not any(l[q:] + r[q:]))
+        back = max([abs(a - b) for a, b in zip(l[q:], tl[q:])] + [abs(a - b) for a, b in zip(r[q:], tl[q:])] + [0])
+        gate("3 after a note's end and its clunk the track is back, within 1 LSB (TAPE 1 s, CUT, MECH and CLIK full, MIX 127)",
+             len(l) > q + 1000 and any(a != b for a, b in zip(l[:G.FS // 2], tl)) and back <= 1, f"(at most {back})")
         for base in (0x1000, 0x1c00, 0x2800, 0x3400):
             a = fixed(0, 25, FOREVER, 0, 0x18)
             res = G.run(a, [G.Instance(t, nl, knobs=far)], image=a.image(x={G.ALLOC_AT: base}, name="g%x" % base),

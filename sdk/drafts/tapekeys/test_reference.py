@@ -59,9 +59,10 @@ class Notes(unittest.TestCase):
         # SWEL 0, nothing else: the note's envelope starts at the trig's sample, not the block's start
         x = [R.Q // 2] * (16 * 40)
         k = knobs(swel=0, gtup=0, sprd=0, mech=0, tone=127)
-        l, _, _ = run(x, k, R.trigs(10 ** 6, sample=9, count=1, start=5))
-        self.assertEqual(l[5 * 16 + 8], x[0])            # still dry the sample before
-        self.assertLess(abs(l[5 * 16 + 9]), x[0] // 4)   # the note starts from silence at its sample
+        for sample in (9, 10):
+            l, _, _ = run(x, k, R.trigs(10 ** 6, sample=sample, count=1, start=5))
+            first = next(i for i, (a, b) in enumerate(zip(l, x)) if a != b)
+            self.assertEqual(first, 5 * 16 + sample)     # dry up to the sample before, the note from its sample
 
     def test_trig_split_same_as_unsplit(self):
         x = tone(220, 16 * 300)
@@ -117,19 +118,31 @@ class Notes(unittest.TestCase):
         m = R.Model()
         self.assertEqual(m.call([], R.pblock(R.DEFAULTS, {0x12: R.TRIG})), [])
 
-    def test_tape_runs_out_to_exact_silence(self):
-        x = tone(220, FS * 3)
-        for end, quiet in ((0, int(1.9 * FS)), (1, FS * 3 - 4000)):  # after the return clunk; FADE's 250 ms by 2 s
-            k = knobs(tape=0, end=end, mech=127)
+    def test_tape_runs_out_back_to_the_dry(self):
+        # MIX 127 (the tape alone): the note, its mechanics and the clunk end; then the track's own sound is back,
+        # within 1 LSB (the whole dry is FULL = 1 - 2^-23), so a trig that never fires leaves no silence
+        x = tone(220, FS * 4)
+        for end in (0, 1):
+            k = knobs(tape=0, end=end, mech=127, mix=127)
             l, _, _ = run(x, k, R.trigs(10 ** 6, count=1))
-            self.assertGreater(rms(l[FS // 2:FS - 2000]), 0.1)
-            self.assertFalse(any(l[quiet:]), R.END_NAMES[end])
+            self.assertGreater(rms([a - b for a, b in zip(l[FS // 2:FS - 2000], x[FS // 2:FS - 2000])]), 0.1)
+            back = int(3.2 * FS)                         # FADE's 250 ms and the dry's return beside it, to their snap
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(l[back:], x[back:])), 1, R.END_NAMES[end])
+
+    def test_one_trig_never_leaves_the_track_silent(self):
+        x = tone(220, FS * 4)
+        l, _, _ = run(x, knobs(tape=0, mix=127), R.trigs(10 ** 6, count=1))
+        for a in range(FS, 4 * FS - 4410, 4410):         # every 100 ms after the tape ran out
+            self.assertGreater(rms(l[a:a + 4410]), 0.5 * rms(x[a:a + 4410]))
 
     def test_fade_slower_than_cut(self):
-        x = tone(220, FS * 2)
+        # both bring the dry back alike, so their difference is the note alone: FADE still sounds where CUT ended
+        x = tone(220, FS * 3)
         cut = run(x, knobs(tape=0, end=0, mech=0), R.trigs(10 ** 6, count=1))[0]
         fade = run(x, knobs(tape=0, end=1, mech=0), R.trigs(10 ** 6, count=1))[0]
-        self.assertGreater(rms(fade[FS + 2000:FS + 6000]), 4 * rms(cut[FS + 2000:FS + 6000]))
+        diff = [a - b for a, b in zip(fade, cut)]
+        self.assertGreater(rms(diff[FS + 2000:FS + 6000]), 0.05)
+        self.assertLess(rms(diff[int(2.8 * FS):]), 1e-5)
 
     def test_retrig_restarts_the_tape(self):
         x = tone(220, FS * 4)

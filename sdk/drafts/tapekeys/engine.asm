@@ -14,20 +14,21 @@
 ; machine under the note (a little hiss and rumble, the motor's hum, capstan
 ; ticks and wobble, the tape's scrape) and a clunk when the tape runs out;
 ; CLIK the roller's rounded thunk at the trig. TONE: a one-pole low-pass.
-; MIX blends with the dry track. Before the first trig the track passes dry.
+; MIX blends with the dry track. Before the first trig the track passes dry, and once
+; the tape ran out the dry comes back at END's pace (CUT 5 ms, FADE 250 ms).
 ;
 ; Knobs (value<<16): TAPE r6+0 (0-11: 1-12 s), SWEL r6+1, GTUP r6+2, SPRD r6+3,
 ; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; CLIK slot 8 (r6+$d bits 16-23).
 ;
-; State (X, offsets from r7; init clears $00..$3c): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$3d): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$3d,>tki0
+        do      #$3e,>tki0
         move    a,x:(r5)+
 tki0:
         nop
@@ -373,6 +374,27 @@ tkg2:
         move    x:(r7+$14),b
 tkg3:
         move    b1,x:(r7+$1e)
+; the dry: down to DRY within 5 ms while a note plays, back to the whole dry at END's pace once the tape ran out
+        move    x:(r7+$07),a
+        tst     a
+        bne     tku1
+        move    x:(r7+$3d),a
+        move    #>$002000,x0
+        cmp     x0,a
+        bge     tku1
+        clr     a
+        move    a,x:(r7+$3d)
+tku1:
+        move    x:(r7+$19),b
+        move    #>$00949c,y0
+        move    x:(r7+$07),a
+        tst     a
+        bne     tku2
+        clr     b
+        move    x:(r7+$14),y0
+tku2:
+        move    b1,x:(r7+$3e)
+        move    y0,x:(r7+$3f)
         move    #>$1,n0
         move    x:(r7+$1f),x0
         do      x0,>tksl
@@ -657,6 +679,19 @@ tks1:
         move    x:(r7+$0b),x0
         mac     x0,y1,a
         move    a,x:(r7+$22)
+; the dry's gain toward its target
+        move    x:(r7+$3e),a
+        move    x:(r7+$3d),x0
+        sub     x0,a
+        move    a,x0
+        move    x:(r7+$3f),y1
+        move    x:(r7+$3d),a
+        mac     x0,y1,a
+        move    a,x:(r7+$3d)
+        move    x:(r7+$3d),x0
+        move    #>$7fffff,a
+        sub     x0,a
+        move    a1,x:(r7+$40)
 ; out: the note x 2 + the mechanics, blended with the dry; before the first trig, the dry
         move    x:(r7+$0d),x0
         move    x:(r7+$2a),y1
@@ -669,7 +704,7 @@ tks1:
         move    x:(r7+$19),y1
         mpy     x0,y1,a
         move    x:(r7+$20),x0
-        move    x:(r7+$1a),y1
+        move    x:(r7+$40),y1
         mac     x0,y1,a
         move    x:(r7+$20),x1
         move    x:(r7+$08),b
@@ -687,7 +722,7 @@ tks1:
         move    x:(r7+$19),y1
         mpy     x0,y1,a
         move    x:(r7+$21),x0
-        move    x:(r7+$1a),y1
+        move    x:(r7+$40),y1
         mac     x0,y1,a
         move    x:(r7+$21),x1
         move    x:(r7+$08),b
