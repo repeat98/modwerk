@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// One interface over the OS file families a machine uses (Device.container): 'ele3' (syx-container.ts) and 'elek'
-// (octatrack-container.ts).
+// One interface over the OS file families a machine uses (Device.container): 'ele3' (syx-container.ts), 'ele2'
+// (ele2.ts, the Analog Rytm MKI's) and 'elek' (octatrack-container.ts).
 //
 //     const [stock, dev, rel] = await load(bytes)     // a stock file (or Elektron's zip of it), known by its hash
 //     const outputs = write(stock, storedMain, dev, version)   // {syx} or {syx, bin}
 //     const facts = verify(outputs, stock, wantMain, dev, version)
 import { encodeAsciiReplace, equal, sha } from './bytes.ts'
 import { type Device, type Release, UnknownFirmware, identify, supported } from './devices.ts'
+import * as ele2 from './ele2.ts'
 import * as elek from './octatrack-container.ts'
 import { hexw, type Loose } from './py.ts'
 import * as syx from './syx-container.ts'
@@ -14,21 +15,47 @@ import { BadZipFile, members, read } from './zip.ts'
 
 export class FormatError extends Error {}
 
-export type Parsed = syx.Syx | elek.ElekFile
+/** An ELE2 file as the other families' readers present theirs: its one stream is the main OS, under the id the
+ * profile gives it. */
+export class Ele2Syx {
+  readonly file: ele2.Ele2File
+  readonly sha256: string
+  constructor(raw: Uint8Array, readonly mainSection: number) {
+    this.file = ele2.readEle2Syx(raw)
+    this.sha256 = sha(raw)
+  }
+
+  get version(): string { return this.file.version }
+
+  section(id: number): Uint8Array {
+    if (id !== this.mainSection) throw new Error(`KeyError: ${id}`)
+    return ele2.mainImage(this.file)
+  }
+}
+
+export type Parsed = syx.Syx | Ele2Syx | elek.ElekFile
 
 /** Runs `f`, a container error as a FormatError. */
 function asFormatError<T>(f: () => T): T {
   try {
     return f()
   } catch (e) {
-    if (e instanceof syx.SyxError || e instanceof elek.ElekError) throw new FormatError(e.message)
+    if (e instanceof syx.SyxError || e instanceof ele2.Ele2Error || e instanceof elek.ElekError) throw new FormatError(e.message)
     throw e
   }
+}
+
+/** `dev` as ele2.ts checks a build: its own load, staging, flash and protected ranges, and its machine's upgrade buffer. */
+function ele2Device(dev: Device): ele2.Ele2Device {
+  const known = Object.values(ele2.ELE2_DEVICES).find(d => d.sysexId === dev.sysexId)
+  if (!known || dev.stage === null) throw new FormatError(`${dev.name}: no ELE2 container profile`)
+  return { ...known, mainLoad: dev.mainLoad, stage: dev.stage, flashAt: dev.flashAt, flashLimit: dev.flashLimit, keep: dev.protected }
 }
 
 /** A file of `dev`'s family, parsed. */
 export function parse(raw: Uint8Array, dev: Device): Parsed {
   if (dev.container === 'ele3') return asFormatError(() => new syx.Syx(raw))
+  if (dev.container === 'ele2') return asFormatError(() => new Ele2Syx(raw, dev.mainSection))
   if (dev.container === 'elek') return asFormatError(() => new elek.ElekFile(raw))
   throw new FormatError(`${dev.name}: no reader for the ${dev.container} family`)
 }
@@ -73,19 +100,23 @@ export const mainImage = (parsed: Parsed, dev: Device): Uint8Array => parsed.sec
 export function checkVersion(dev: Device, version: string | null): void {
   if (version === null) return
   const n = encodeAsciiReplace(version).length
-  if (dev.container === 'ele3' && n !== dev.versionLen) throw new FormatError(`the version is exactly ${dev.versionLen} ASCII characters`)
+  if (dev.container !== 'elek' && n !== dev.versionLen) throw new FormatError(`the version is exactly ${dev.versionLen} ASCII characters`)
   if (n <= 0 || n > dev.versionLen) throw new FormatError(`the version is 1 to ${dev.versionLen} ASCII characters`)
 }
 
 /** A main OS image as `dev`'s family stores it. */
-export const packMain = (image: Uint8Array, dev: Device): Uint8Array => (dev.container === 'ele3' ? syx.packMain(image) : elek.packMain(image))
+export const packMain = (image: Uint8Array, dev: Device): Uint8Array => (dev.container === 'elek' ? elek.packMain(image) : syx.packMain(image))
 
 export type Outputs = { syx: Uint8Array; bin?: Uint8Array }
 
 /** {syx}, or {syx, bin} for a family with a card file. */
 export function write(stock: Parsed, storedMain: Uint8Array, dev: Device, version: string | null = null): Outputs {
   checkVersion(dev, version)
-  return asFormatError(() => (dev.container === 'ele3' ? { syx: syx.write(stock as syx.Syx, storedMain, dev, version) } : elek.write(stock as elek.ElekFile, storedMain, dev, version)))
+  return asFormatError(() => {
+    if (dev.container === 'ele3') return { syx: syx.write(stock as syx.Syx, storedMain, dev, version) }
+    if (dev.container === 'ele2') return { syx: ele2.writeEle2Syx((stock as Ele2Syx).file, storedMain, version ?? undefined) }
+    return elek.write(stock as elek.ElekFile, storedMain, dev, version)
+  })
 }
 
 /** Every output re-read and refused unless only the main OS (and the version field) changed and the protected ranges
@@ -93,6 +124,15 @@ export function write(stock: Parsed, storedMain: Uint8Array, dev: Device, versio
 export function verify(outputs: Outputs, stock: Parsed, wantMain: Uint8Array, dev: Device, version: string | null = null) {
   const stockMain = mainImage(stock, dev)
   const facts: Record<string, Loose> = asFormatError(() => {
+    if (dev.container === 'ele2') {
+      const f = ele2.verifyEle2Build(outputs.syx, (stock as Ele2Syx).file, wantMain, ele2Device(dev), version ?? undefined)
+      return {
+        sha256: sha(outputs.syx), bytes: f.bytes, messages: f.messages, container_len: f.containerLength,
+        flash_end: '0x' + hexw(f.flashEnd, 6), flash_headroom: f.flashHeadroom, update_headroom: f.updateHeadroom, ele2_version: f.version,
+        main: { section: dev.mainSection, stored: f.mainStored, image: f.mainImage, sha256: sha(wantMain), inplace_min_gap: f.inplaceGap },
+        untouched: ['the ELE2 header but for the version field'],
+      }
+    }
     if (dev.container !== 'ele3') return elek.verify(outputs as Record<string, Uint8Array>, stock as elek.ElekFile, wantMain, dev, stockMain, version)
     const result = syx.verify(outputs.syx, stock as syx.Syx, wantMain, dev, version)
     const untouched = [...(result.sections as Map<string, syx.Section>)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).filter(([, s]) => s.stock).map(([id]) => id)

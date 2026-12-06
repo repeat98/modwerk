@@ -30,7 +30,7 @@ export type Device = {
   isa: 'coldfire'
   /** For an 'hmac' trailer: the section and seed text the key is derived from. */
   hmacKeyFrom: [number, string] | null
-  container: 'ele3' | 'elek'
+  container: 'ele3' | 'ele2' | 'elek'
   versionLen: number
   /** 'ele3': where the version field sits in the container header. */
   versionAt: number

@@ -127,7 +127,7 @@ export async function build(stock: File, packageFiles: File[], version: string |
     if (!named.length && dev.versionOptional) named.push(parsed.version)
     if (named.length !== 1) {
       const sorted = [...named].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
-      throw new PatchError(`give --version (${dev.container === 'ele3' ? `${dev.versionLen} characters` : `up to ${dev.versionLen} characters`}): the mods name ${sorted.length ? repr(sorted) : 'no version'}`)
+      throw new PatchError(`give --version (${dev.container !== 'elek' ? `${dev.versionLen} characters` : `up to ${dev.versionLen} characters`}): the mods name ${sorted.length ? repr(sorted) : 'no version'}`)
     }
     version = str(named[0])
   }

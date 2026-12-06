@@ -80,7 +80,7 @@ def _pick_version(mods, dev, stock):
     if not shown and dev.version_optional:
         shown = {stock.version}
     if len(shown) != 1:
-        wanted = '%d characters' % dev.version_len if dev.container == 'ele3' \
+        wanted = '%d characters' % dev.version_len if dev.container in ('ele2', 'ele3') \
             else 'up to %d characters' % dev.version_len
         raise PatchError('give --version (%s): the mods name %s' % (wanted, sorted(shown) or 'no version'))
     return shown.pop()
