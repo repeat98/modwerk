@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First Modwerk draft: Ignorato's TRANSIENT transient shaper, imported from octabam with its author credited.",
+      "ATCK punches up or softens each hit, SUST lengthens or dries each tail, the same at any level.",
+      "Modwerk changed the packaging only: the sound and its DSP code are octabam's, on FX1 or FX2."
+    ]
+  }
+]
