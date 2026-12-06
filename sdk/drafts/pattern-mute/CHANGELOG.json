@@ -6,7 +6,7 @@
       "Double-tap FUNC for PATTERN MUTE: FUNC + TRACK then mutes a track in the playing pattern only.",
       "Double-tap FUNC again for stock's global mutes. A track is silent when either layer mutes it.",
       "Hold FUNC in PATTERN to see this pattern's mutes. They save with the project.",
-      "Known issue: audio tracks only, and not tested on a unit yet."
+      "Known issue: audio tracks only."
     ]
   }
 ]
