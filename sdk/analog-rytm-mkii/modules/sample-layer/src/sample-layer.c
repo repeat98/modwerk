@@ -3,6 +3,7 @@
 // lists the engines for the selected track's sample, in the style of the machine list SRC opens:
 //
 //   SAMPLER      stock's sample playback, bit for bit
+//   STRETCH      a one-shot made longer at its own pitch, in grains (see ---- STRETCH ----)
 //   TRANSIENT   a drum processor of the sample's own: PUNCH (a snap with a pitch blip to the
 //                right, a fade-in rising in pitch to the left), a decay, a band (a base and a
 //                width) and a shift of the sample after the analog voice
@@ -130,12 +131,36 @@ enum { G_POS, G_SIZ, G_DEN, G_SPR, G_PIT, G_SPD, GS };
                                         // thirds of the audio block already (Analog BD's README)
 #define GR_LIFE (10 * 48000)            // frames after a trig the cloud keeps making grains
 
-enum { ENG_SAMPLER, ENG_TRANSIENTS, ENG_GRANULAR, ENG_SLICER, ENGINES };
-// The engines this version offers: SAMPLER and TRANSIENT. GRANULAR and SLICER are prototypes,
-// for test builds only (ENGINES there); a sound that names one plays as SAMPLER.
+enum { ENG_SAMPLER, ENG_TRANSIENTS, ENG_GRANULAR, ENG_SLICER, ENG_STRETCH, ENGINES };
+// The list's order: an engine's id is what sounds save, its place here what the list shows.
+static const uint8_t LIST_ORDER[ENGINES] = {
+    ENG_SAMPLER, ENG_TRANSIENTS, ENG_STRETCH, ENG_GRANULAR, ENG_SLICER
+};
+// The engines this version offers, the first LIST_ENGINES of LIST_ORDER: SAMPLER, TRANSIENT and
+// STRETCH. GRANULAR and SLICER are prototypes, for test builds only (-DLIST_ENGINES=5); a sound
+// that names one this build does not list plays as SAMPLER.
 #ifndef LIST_ENGINES
-#define LIST_ENGINES 2
+#define LIST_ENGINES 3
 #endif
+
+static int list_place(unsigned eng)
+{
+    int i;
+
+    for (i = 0; i < ENGINES; i++)
+        if (LIST_ORDER[i] == eng)
+            return i;
+    return ENGINES;
+}
+
+// STRETCH's knobs: LEN (how many times longer, 1x .. 128x), GRN (its grains' size), PIT
+// (semitones, apart from LEN), HP and LP (the band, as TRANSIENT's BAS and its top).
+enum { T_LEN, T_GRN, T_PIT, T_HP, T_LP, TS };
+#define GRN_DEF 28                      // 28 ms
+#define ST_GRAINS 4                     // a voice's grains at once: two overlap, two fade at a trig
+#define ST_SIZE(v) (240u + (unsigned)(v) * (unsigned)(v) * 139u / 100u)   // 5 ms .. 120 ms
+// 2^(k/9) in thousandths: LEN v plays 2^(v/9) times longer.
+static const uint16_t LEN_F9[9] = { 1000, 1080, 1167, 1260, 1361, 1470, 1587, 1714, 1852 };
 // SLICER's knobs: the first SMPL page CUT, SNS (DIV on GRID), TUNE, THRU, FADE; the waveform
 // page SLC (the slice shown, not saved), STRT, END, BANK. They take the hidden ids 448..456 and 459,
 // renamed while the selected track plays SLICER (slicer_labels).
@@ -178,17 +203,21 @@ enum { C_CUT, C_SNS, C_TUNE, C_THRU, C_FADE, C_STRT, C_END, C_BANK, CS,
 //   GRANULAR    a DEN ^ 36, b SPR, c PIT ^ 32, d POS, e SIZ ^ 69, f SPD ^ 48
 //   SLICER      sample_layer_eng's 18: CUT 1 | SNS ^ 70 7 | TUNE ^ 24 6 | THRU 1 | BANK 2 | 1,
 //               d STRT, e END ^ 127, f FADE
+//   STRETCH     a LEN, b GRN ^ 28, c PIT ^ 32, d HP, e LP ^ 127
+// sample_layer_eng2 holds the engine's third bit (STRETCH, 4): a field of its own, so sounds
+// saved before it keep their layout.
 // A 6-bit knob keeps 64 steps (it moves 2 at a time), a 7-bit one 128.
 STORE_FIELD(sample_layer_eng);
 STORE_FIELD(sample_layer_flt);
 STORE_FIELD(sample_layer_gx);
+STORE_FIELD(sample_layer_eng2);
 
-struct sl_set { unsigned eng, k[KS], g[GS], c[CS]; };
+struct sl_set { unsigned eng, k[KS], g[GS], c[CS], st[TS]; };
 
-static void decode(struct sl_set *s, unsigned e, unsigned f, unsigned x)
+static void decode(struct sl_set *s, unsigned e, unsigned f, unsigned x, unsigned e2)
 {
-    s->eng = e >> 18 & 3;
-    if (s->eng >= LIST_ENGINES)                 // an engine this version does not offer
+    s->eng = (e >> 18 & 3) | (e2 & 1) << 2;
+    if (s->eng >= ENGINES || list_place(s->eng) >= LIST_ENGINES)   // not offered by this build
         s->eng = ENG_SAMPLER;
     s->k[K_PUNCH] = (e >> 12 & 63) ^ PUNCH_MID;
     s->k[K_DEC] = (e >> 6 & 63) ^ DEC_INF;
@@ -211,10 +240,20 @@ static void decode(struct sl_set *s, unsigned e, unsigned f, unsigned x)
     s->c[C_FADE] = x & 63;
     if (s->c[C_TUNE] > 2 * TUNE_MID)
         s->c[C_TUNE] = 2 * TUNE_MID;
+    s->st[T_LEN] = e >> 12 & 63;
+    s->st[T_GRN] = (e >> 6 & 63) ^ GRN_DEF;
+    s->st[T_PIT] = (e & 63) ^ PIT_MID;
+    if (s->st[T_PIT] < PIT_MID - 24 || s->st[T_PIT] > PIT_MID + 24)
+        s->st[T_PIT] = PIT_MID;
+    s->st[T_HP] = f >> 7 & 127;
+    s->st[T_LP] = (f & 127) ^ 127;
 }
 
 static unsigned encode_eng(const struct sl_set *s)
 {
+    if (s->eng == ENG_STRETCH)
+        return (s->eng & 3) << 18 | s->st[T_LEN] << 12 | (s->st[T_GRN] ^ GRN_DEF) << 6
+               | (s->st[T_PIT] ^ PIT_MID);
     if (s->eng == ENG_SLICER)
         return s->eng << 18 | s->c[C_CUT] << 17 | (s->c[C_SNS] ^ SNS_DEF) << 10
                | (s->c[C_TUNE] ^ TUNE_MID) << 4 | s->c[C_THRU] << 3 | s->c[C_BANK] << 1;
@@ -227,6 +266,8 @@ static unsigned encode_eng(const struct sl_set *s)
 
 static unsigned encode_flt(const struct sl_set *s)
 {
+    if (s->eng == ENG_STRETCH)
+        return s->st[T_HP] << 7 | (s->st[T_LP] ^ 127);
     if (s->eng == ENG_SLICER)
         return s->c[C_STRT] << 7 | (s->c[C_END] ^ 127);
     if (s->eng == ENG_GRANULAR)
@@ -241,10 +282,15 @@ static unsigned encode_gx(const struct sl_set *s)
     return s->eng == ENG_GRANULAR ? s->g[G_SPD] ^ SPD_DEF : 0;
 }
 
+static unsigned encode_eng2(const struct sl_set *s)
+{
+    return s->eng >> 2 & 1;
+}
+
 // The engine's defaults: every field zero.
 static void defaults(struct sl_set *s, unsigned eng)
 {
-    decode(s, eng << 18, 0, 0);
+    decode(s, (eng & 3) << 18, 0, 0, eng >> 2 & 1);
 }
 
 typedef void *(*project_t)(void);
@@ -283,10 +329,15 @@ struct sl_coef {
     uint8_t s_sns;              // AUTO's sensitivity
     uint8_t s_tune, s_thru, s_strt, s_end, s_bank;
     uint32_t s_fade;            // a slice's fades, frames
+    uint32_t t_speed;           // STRETCH: the read head's speed, Q16 frames a frame (1 / LEN)
+    uint32_t t_size, t_hop;     // a grain's frames, and the frames between two (half of it)
+    uint32_t t_phinc;           // its window's step a frame, Q16 of 256
+    int8_t t_pit;               // PIT, -24 .. +24 semitones
+    uint8_t t_neutral;          // LEN x1.0 and PIT 0: a trig on the sample's own note plays stock's
 };
 
 static struct sl_coef sl_c[TRACKS];
-static unsigned sl_raw[TRACKS][3];
+static unsigned sl_raw[TRACKS][4];
 static uint8_t sl_known[TRACKS];
 static int32_t sl_h1[VOICES], sl_h2[VOICES], sl_l1[VOICES], sl_l2[VOICES];
 static int32_t sl_env[VOICES];          // the decay, Q31
@@ -321,8 +372,9 @@ static uint32_t load_peak;      // the audio block's highest load since the tick
 static uint32_t load_shown;     // the highest over the last second, for the waveform page
 static uint8_t load_ticks;
 static uint8_t wave_hold;       // composes left to draw the grains without a new sign of the page
+static uint8_t st_seen;         // STRETCH's values were drawn in this compose (the load readout)
 
-static const char *const ENGINE_NAME[ENGINES] = { "SAMPLER", "TRANSIENT", "GRANULAR", "SLICER" };
+static const char *const ENGINE_NAME[ENGINES] = { "SAMPLER", "TRANSIENT", "GRANULAR", "SLICER", "STRETCH" };
 
 // ---- the UI task ----
 
@@ -444,6 +496,18 @@ static void coef(struct sl_coef *c, const struct sl_set *s)
     n.s_end = (uint8_t)s->c[C_END];
     n.s_bank = (uint8_t)s->c[C_BANK];
     n.s_fade = 48 + s->c[C_FADE] * s->c[C_FADE] * 18 / 5;  // 1 ms .. 300 ms
+    n.t_speed = (65536000u / LEN_F9[s->st[T_LEN] % 9]) >> (s->st[T_LEN] / 9);
+    n.t_size = ST_SIZE(s->st[T_GRN]);
+    n.t_hop = n.t_size / 2;
+    n.t_phinc = (128u << 16) / n.t_hop;     // half a window a hop exactly: two add up to one
+    n.t_neutral = s->st[T_LEN] == 0 && s->st[T_PIT] == PIT_MID;
+    n.t_pit = (int8_t)((int)s->st[T_PIT] - PIT_MID);
+    if (s->eng == ENG_STRETCH) {        // the band: HP at its own value, LP at its own
+        svf_coef(&n.hp, s->st[T_HP]);
+        svf_coef(&n.lp, s->st[T_LP]);
+        n.hp_on = s->st[T_HP] > 0;
+        n.lp_on = s->st[T_LP] < 127;
+    }
     // The audio interrupt reads the entry between any two of these stores: off first and on
     // last, so it never runs on half the new coefficients (a voice off clears its state).
     c->on = 0;
@@ -477,40 +541,49 @@ static void coef(struct sl_coef *c, const struct sl_set *s)
     c->s_end = n.s_end;
     c->s_bank = n.s_bank;
     c->s_fade = n.s_fade;
+    c->t_speed = n.t_speed;
+    c->t_size = n.t_size;
+    c->t_hop = n.t_hop;
+    c->t_phinc = n.t_phinc;
+    c->t_pit = n.t_pit;
+    c->t_neutral = n.t_neutral;
     c->on = n.on;
     c->eng = (uint8_t)s->eng;
 }
 
-static int read_raw(int t, unsigned raw[3])
+static int read_raw(int t, unsigned raw[4])
 {
     void *s = t >= 0 && t < TRACKS ? live_sound(accessor(t)) : 0;
 
     raw[0] = s ? core_store_get(STORE(sample_layer_eng), s, 0) : 0;
     raw[1] = s ? core_store_get(STORE(sample_layer_flt), s, 0) : 0;
     raw[2] = s ? core_store_get(STORE(sample_layer_gx), s, 0) : 0;
+    raw[3] = s ? core_store_get(STORE(sample_layer_eng2), s, 0) : 0;
     return s != 0;
 }
 
 static void read_set(int t, struct sl_set *s)
 {
-    unsigned raw[3];
+    unsigned raw[4];
 
     read_raw(t, raw);
-    decode(s, raw[0], raw[1], raw[2]);
+    decode(s, raw[0], raw[1], raw[2], raw[3]);
 }
 
 static void refresh(int t)
 {
-    unsigned raw[3];
+    unsigned raw[4];
     struct sl_set s;
 
     read_raw(t, raw);
-    if (!sl_known[t] || raw[0] != sl_raw[t][0] || raw[1] != sl_raw[t][1] || raw[2] != sl_raw[t][2]) {
+    if (!sl_known[t] || raw[0] != sl_raw[t][0] || raw[1] != sl_raw[t][1] || raw[2] != sl_raw[t][2]
+        || raw[3] != sl_raw[t][3]) {
         sl_raw[t][0] = raw[0];
         sl_raw[t][1] = raw[1];
         sl_raw[t][2] = raw[2];
+        sl_raw[t][3] = raw[3];
         sl_known[t] = 1;
-        decode(&s, raw[0], raw[1], raw[2]);
+        decode(&s, raw[0], raw[1], raw[2], raw[3]);
         coef(&sl_c[t], &s);
     }
 }
@@ -524,6 +597,7 @@ static void write_set(int t, const struct sl_set *set)
     core_store_set(STORE(sample_layer_eng), s, 0, encode_eng(set));
     core_store_set(STORE(sample_layer_flt), s, 0, encode_flt(set));
     core_store_set(STORE(sample_layer_gx), s, 0, encode_gx(set));
+    core_store_set(STORE(sample_layer_eng2), s, 0, encode_eng2(set));
     notify(acc);
     refresh(t);
 }
@@ -576,6 +650,12 @@ static void view_go(char *view, int i)
     ((void (*)(void *))VIEW_INVALIDATE_AT)(view);
 }
 
+// TRANSIENT and STRETCH have one page each, and no waveform page.
+static int one_page(unsigned eng)
+{
+    return eng == ENG_TRANSIENTS || eng == ENG_STRETCH;
+}
+
 // TRANSIENT has one page of its own: when the selected track plays it, the SAMPLE view goes back
 // from the waveform (stock's second page) to the first, whichever way it got there (another
 // track, a kit load). SMPL steps from it to ENGINE (sample_layer_key). A view whose first two
@@ -585,7 +665,7 @@ static void transients_first_page(void)
     char *view;
     int *pages;
 
-    if (selected_track() >= TRACKS || engine() != ENG_TRANSIENTS || !(view = sample_view()))
+    if (selected_track() >= TRACKS || !one_page(engine()) || !(view = sample_view()))
         return;
     pages = *(int **)(view + 124);
     if (*(int **)(view + 128) < pages + 2 || pages[0] != PAGE_SAMPLE || pages[1] != PAGE_WAVE)
@@ -760,7 +840,9 @@ static void slicer_tick(void)
         n = slice_count(t);
         if (slc_view >= n)
             slc_view = n - 1;
-    } else
+    } else if (t >= 0 && t < TRACKS && sl_c[t].eng == ENG_STRETCH)
+        slicer_labels(3);
+    else
         slicer_labels(0);
 }
 
@@ -818,15 +900,30 @@ static const struct knob_def SLICER_DEF[] = {
     { ENG_SLICER, C_END, 127, 256 }, { ENG_SLICER, C_VIEW, 127, 256 },
     { ENG_SAMPLER, 0, 0, 0 }, { ENG_SLICER, C_HGT, 3, 1024 },
 };
+// STRETCH's, by the same slots: LEN on DEC's id, GRN on BAS's, HP on SHF's, LP on POS's, PIT on
+// GRANULAR PIT's (456: WID's row draws a switch, not a dial). slicer_labels(3) names them.
+static const struct knob_def STRETCH_DEF[] = {
+    { ENG_SAMPLER, 0, 0, 0 }, { ENG_STRETCH, T_LEN, 63, 512 },
+    { ENG_STRETCH, T_GRN, 63, 512 }, { ENG_SAMPLER, 0, 0, 0 },
+    { ENG_STRETCH, T_HP, 127, 256 }, { ENG_STRETCH, T_LP, 127, 256 },
+    { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 },
+    { ENG_STRETCH, T_PIT, 63, 512 }, { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 },
+};
 static unsigned slice_count(int t);
 
 static const struct knob_def *knob(int32_t id)
 {
     const struct knob_def *k;
+    unsigned eng;
 
     if (id < ID_FIRST || id > ID_LAST)
         return 0;
-    if (engine() == ENG_SLICER) {
+    eng = engine();
+    if (eng == ENG_STRETCH) {
+        k = &STRETCH_DEF[SLOT(id)];
+        return k->eng == ENG_SAMPLER ? 0 : k;
+    }
+    if (eng == ENG_SLICER) {
         k = &SLICER_DEF[SLOT(id)];
         return k->eng == ENG_SAMPLER ? 0 : k;
     }
@@ -839,6 +936,8 @@ static unsigned *value(struct sl_set *s, const struct knob_def *k)
     if (k->eng == ENG_SLICER)
         return k->i == C_SLC ? &slc_view : k->i == C_ZOOM ? &zoom_v : k->i == C_VIEW ? &view_v
              : k->i == C_HGT ? &hgt_v : &s->c[k->i];
+    if (k->eng == ENG_STRETCH)
+        return &s->st[k->i];
     return k->eng == ENG_GRANULAR ? &s->g[k->i] : &s->k[k->i];
 }
 
@@ -897,7 +996,7 @@ static int delta(void *view, int32_t id, int32_t d, int32_t func)
     if (!steps)
         return 1;
     top = k->top;
-    if (k->eng == ENG_GRANULAR && k->i == G_PIT) {
+    if ((k->eng == ENG_GRANULAR && k->i == G_PIT) || (k->eng == ENG_STRETCH && k->i == T_PIT)) {
         lo = PIT_MID - 24;
         top = PIT_MID + 24;
     }
@@ -1013,6 +1112,33 @@ static int text(struct core_text *t)
         put_u(t->buf, (unsigned)v);     // POS
         return CORE_TEXT_DONE;
     }
+    if (k->eng == ENG_STRETCH) {
+        st_seen = 1;
+        switch (k->i) {
+        case T_LEN: {                   // how many times longer: x1.0 .. x9.9, then x10 .. x128
+            unsigned f10 = ((unsigned)LEN_F9[v % 9] << (v / 9)) / 100;
+
+            t->buf[0] = 'x';
+            if (f10 < 100) {
+                put_u(t->buf + 1, f10 / 10);
+                t->buf[2] = '.';
+                put_u(t->buf + 3, f10 % 10);
+            } else
+                put_u(t->buf + 1, (f10 + 5) / 10);
+            return CORE_TEXT_DONE;
+        }
+        case T_GRN:                     // milliseconds
+            put_u(t->buf, (ST_SIZE(v) + 24) / 48);
+            return CORE_TEXT_DONE;
+        case T_PIT:                     // semitones
+            put_signed(t->buf, v - PIT_MID);
+            return CORE_TEXT_DONE;
+        default:                        // HP and LP: stock's FRQ text, as BAS
+            t->id = ID_STOCK_FRQ;
+            t->value = v << 8;
+            return CORE_TEXT_STOCK;
+        }
+    }
     page_seen = 1;                      // TRANSIENT's: the band goes over E and F
     switch (k->i) {
     case K_BAS:
@@ -1051,6 +1177,10 @@ static const char slicer_name[] = "SLICER";
 static struct core_page slicer_page = {
     PAGE_SAMPLE, slicer_name, { ID_PUNCH, ID_DEC, ID_BAS, 0, 0, ID_WID, ID_SHF, 0 }
 };
+static const char stretch_name[] = "STRETCH";
+static struct core_page stretch_page = {
+    PAGE_SAMPLE, stretch_name, { ID_DEC, ID_BAS, ID_PIT, 0, ID_SHF, ID_POS, 0, 0 }
+};
 static const char slicer_edit_name[] = "SLICE EDIT";
 static struct core_page slicer_wave_page = {
     PAGE_SAMPLE, slicer_edit_name, { ID_SIZ, ID_DEN, ID_SPR, 0, ID_POS, ID_PIT, ID_SPD, 0 }
@@ -1070,7 +1200,7 @@ static const struct core_page *sample_info(int32_t page)
     if (in_info)
         return 0;
     eng = engine();
-    if (eng != ENG_TRANSIENTS && eng != ENG_GRANULAR && eng != ENG_SLICER)
+    if (eng != ENG_TRANSIENTS && eng != ENG_GRANULAR && eng != ENG_SLICER && eng != ENG_STRETCH)
         return 0;
     in_info = 1;
     e = ((page_info_t)PAGE_INFO_AT)(PAGE_SAMPLE);
@@ -1087,6 +1217,12 @@ static const struct core_page *sample_info(int32_t page)
         p->ids[3] = ids[3];             // SMP
         p->ids[7] = ids[7];             // LEV
         return p;
+    }
+    if (eng == ENG_STRETCH) {           // stock's SMP, STA and LEV beside STRETCH's knobs
+        stretch_page.ids[3] = ids[3];
+        stretch_page.ids[6] = ids[4];   // STA: where the stretch starts in the sample
+        stretch_page.ids[7] = ids[7];
+        return &stretch_page;
     }
     if (eng == ENG_GRANULAR) {
         wave_page = page == PAGE_WAVE;
@@ -1130,14 +1266,16 @@ char sample_layer_long_pit[16] = "Grain Pitch";
 char sample_layer_short_pit[6] = "PIT";
 char sample_layer_long_spd[16] = "Grain Speed";
 char sample_layer_short_spd[6] = "SPD";
-static const char *const LABELS[2][11][2] = {
+static const char *const LABELS[3][11][2] = {
     {{ "Punch", "PCH" }, { "Sample Decay", "DEC" }, { "Band Base", "BAS" }, { "Band Width", "WID" }, { "Sample Shift", "SHF" }, { "Grain Position", "POS" }, { "Grain Size", "SIZ" }, { "Grain Density", "DEN" }, { "Grain Spray", "SPR" }, { "Grain Pitch", "PIT" }, { "Grain Speed", "SPD" } },
     {{ "Slice Cut", "CUT" }, { "Sensitivity", "SNS" }, { "Slice Tune", "TUNE" }, { "Slice Thru", "THRU" }, { "Slice Fade", "FADE" }, { "Zoom", "ZOOM" }, { "Slice", "SLC" }, { "Region Start", "STRT" }, { "Region End", "END" }, { "View Position", "POS" }, { "Wave Height", "HGT" } },
+    {{ "Punch", "PCH" }, { "Stretch", "LEN" }, { "Grain Size", "GRN" }, { "Band Width", "WID" }, { "High Pass", "HP" }, { "Low Pass", "LP" }, { "Grain Size", "SIZ" }, { "Grain Density", "DEN" }, { "Grain Spray", "SPR" }, { "Pitch", "PIT" }, { "Grain Speed", "SPD" } },
 };
 static char *const LABEL_AT[11][2] = {
     { sample_layer_long_punch, sample_layer_short_punch }, { sample_layer_long_dec, sample_layer_short_dec }, { sample_layer_long_bas, sample_layer_short_bas }, { sample_layer_long_wid, sample_layer_short_wid }, { sample_layer_long_shf, sample_layer_short_shf }, { sample_layer_long_pos, sample_layer_short_pos }, { sample_layer_long_siz, sample_layer_short_siz }, { sample_layer_long_den, sample_layer_short_den }, { sample_layer_long_spr, sample_layer_short_spr }, { sample_layer_long_pit, sample_layer_short_pit }, { sample_layer_long_spd, sample_layer_short_spd },
 };
-static int8_t labels_now = -1;          // the set the names hold: 0 stock's engines, 1 SLICER, 2 its AUTO
+static int8_t labels_now = -1;          // the set the names hold: 0 stock's engines, 1 SLICER, 2 its
+                                        // AUTO, 3 STRETCH
 
 static void slicer_labels(int set)
 {
@@ -1147,8 +1285,8 @@ static void slicer_labels(int set)
         return;
     labels_now = (int8_t)set;
     for (i = 0; i < 11; i++) {
-        put(LABEL_AT[i][0], LABELS[set != 0][i][0]);
-        put(LABEL_AT[i][1], LABELS[set != 0][i][1]);
+        put(LABEL_AT[i][0], LABELS[set == 3 ? 2 : set != 0][i][0]);
+        put(LABEL_AT[i][1], LABELS[set == 3 ? 2 : set != 0][i][1]);
     }
     if (set == 1) {                     // GRID: SNS is the slices
         put(LABEL_AT[1][0], "Slices");
@@ -1210,7 +1348,7 @@ static void list_reset(void)
 
     list_track = (uint8_t)selected_track();
     read_set(list_track, &s);
-    list_cursor = (uint8_t)(s.eng < LIST_ENGINES ? s.eng : 0);
+    list_cursor = (uint8_t)(list_place(s.eng) < LIST_ENGINES ? list_place(s.eng) : 0);
     list_counts = 0;
     list_redraw = 1;
 }
@@ -1232,7 +1370,7 @@ int sample_layer_key(void *brain, char *ev)
     }
     if (!engine_page_up()) {
         if (key != KEY_SMPL || !down || key_held(KEY_FUNC) || !page_any_live
-            || selected_track() >= TRACKS || engine() != ENG_TRANSIENTS || !(view = sample_view())
+            || selected_track() >= TRACKS || !one_page(engine()) || !(view = sample_view())
             || view_shown(view) != PAGE_SAMPLE || (i = view_find(view, PAGE_ENGINE)) < 0)
             return 0;
         view_go(view, i);
@@ -1253,8 +1391,8 @@ int sample_layer_key(void *brain, char *ev)
     case KEY_YES:
         if (down && !(flags & FLAG_REPEAT)) {
             read_set(list_track, &s);
-            if (s.eng != list_cursor) {
-                defaults(&s, list_cursor);  // the new engine starts from its own defaults
+            if (s.eng != LIST_ORDER[list_cursor]) {
+                defaults(&s, LIST_ORDER[list_cursor]);  // the new engine starts from its defaults
                 write_set(list_track, &s);
             }
             if ((view = sample_view()))
@@ -1454,6 +1592,7 @@ static const uint16_t ENGINE_ICON[ENGINES][9] = {     // 9 x 9, bit 8 the left c
     { 0x100, 0x100, 0x180, 0x140, 0x130, 0x10e, 0x101, 0x100, 0x1ff },   // a hit and its decay
     { 0x111, 0x000, 0x044, 0x000, 0x111, 0x000, 0x044, 0x000, 0x111 },   // grains
     { 0x000, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x000 },   // slices
+    { 0x000, 0x044, 0x082, 0x1ff, 0x082, 0x044, 0x000, 0x155, 0x000 },   // a stretch over grains
 };
 
 // ev_draw: on TRANSIENT's page the band over E and F; the list as a small window over the page
@@ -1513,7 +1652,7 @@ void sample_layer_draw(void *bmp, void *ctrl)
     if (page_seen && !window_open())     // under the list too, as stock's page stays under SRC's
         draw_band();
 #ifdef SL_LOAD_READOUT
-    if (page_seen && !list_open) {      // test builds: the block's peak load over the last second
+    if ((page_seen || st_seen) && !list_open) {   // test builds: the block's peak load over the last second
         char b[12] = "CPU ";
         int k;
 
@@ -1528,6 +1667,7 @@ void sample_layer_draw(void *bmp, void *ctrl)
     }
 #endif
     page_seen = 0;
+    st_seen = 0;
     if (list_open) {
         int r, x;
 
@@ -1543,9 +1683,9 @@ void sample_layer_draw(void *bmp, void *ctrl)
             top = BOX_Y0 + HEAD_H + 2 + i * ROW_H;
             for (r = 0; r < 9; r++)             // the engine's icon, then its name
                 for (x = 0; x < 9; x++)
-                    if (ENGINE_ICON[i][r] >> (8 - x) & 1)
+                    if (ENGINE_ICON[LIST_ORDER[i]][r] >> (8 - x) & 1)
                         bm_put(BOX_X0 + 4 + x, top + r, 1);
-            label(bmp, BOX_X0 + 17, top + 7, 0, ENGINE_NAME[i]);
+            label(bmp, BOX_X0 + 17, top + 7, 0, ENGINE_NAME[LIST_ORDER[i]]);
             if (i == list_cursor)
                 bm_flip(BOX_X0 + 15, top + 1, BOX_X1 - 3, top + 8);
         }
@@ -2002,6 +2142,250 @@ static void granular(const struct sl_coef *c, int v, int t, int32_t *s, unsigned
         gr_live[v] = 0;
 }
 
+// ---- STRETCH ----
+//
+// A one-shot played LEN times longer at its own pitch, as the time stretch of the old hardware
+// samplers: a read head moves through STA to END at 1 / LEN of the sample's speed, and every
+// half a grain a grain starts there, read at PIT's speed (with the note and TUN) through a Hann
+// window. Two such windows half a grain apart add up to one, so at LEN x1.0 and PIT 0 the grains
+// rebuild the sample; slower, each grain repeats a little of the last, which is the sound. The
+// head stops at END and the grains ring out; AMP shapes it all the while. Then HP and LP, and
+// SMPL LEV as SLICER takes it.
+//
+// A trig with LEN x1.0, PIT 0 and the sample's own note (no note, no TUN) plays stock's playback
+// itself, bit for bit (with HP and LP when they are set): the sample sounds as it does on SAMPLER
+// until a knob moves. Any other trig plays the grains, and the first two start together, one at
+// the top of its window and one at its foot, so the attack is heard at full level, not faded in.
+// The choice is the trig's: a knob turned while a sound plays reaches it at the next trig.
+struct st_grain {
+    uint32_t pos, inc;          // the frame it reads, and its step a frame (Q16)
+    uint32_t ph;                // its window's phase, Q16 of 256
+    uint16_t frac;
+    uint8_t on, start;
+};
+struct st_voice {
+    const volatile int16_t *data;
+    uint32_t frames, end;
+    uint32_t head;              // the read head, frames
+    uint16_t hfrac;             // and its fraction
+    uint8_t live;               // the head moves and grains start
+    uint8_t grains;             // this trig plays the grains (else stock's own playback)
+    uint8_t first;              // the trig's first grains are still to start
+    int32_t next;               // frames to the next grain
+    int32_t lev;
+    int32_t h1, h2, l1, l2;     // the band's state
+    struct st_grain g[ST_GRAINS];
+};
+static struct st_voice st_v[VOICES];
+
+// The note (a CHRO pad's) and TUN (a lock's, a scene's) in semitones, rounded, as SLICER reads them.
+static int note_semis(int t)
+{
+    const volatile uint8_t *on = (const volatile uint8_t *)NOTE_ON_AT;
+    int32_t q = ((on[t] & 2) ? *(const volatile int32_t *)(NOTE_AT + t * 4) : 60 << 16) - (60 << 16)
+                + (int32_t)((uint32_t)(EFF(t, IDX_TUN) - 0x4000) << 8);
+
+    return (q + 0x8000) >> 16;
+}
+
+static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned hit)
+{
+    struct st_voice *sv = &st_v[v];
+    const volatile int16_t *data;
+    const int16_t *d;
+    uint32_t frames, rate, inc = 0, q;
+    int32_t acc[FRAMES], l0, l1, lstep, h1, h2, lo1, lo2, bp;
+    int n, i, k, lev, any = 0, p, cap;
+
+    if (hit)
+        sv->grains = !c->t_neutral || note_semis(t) != 0;
+    if (!sv->grains) {                          // stock's own playback, as SAMPLER plays it
+        sv->live = 0;
+        for (i = 0; i < ST_GRAINS; i++)
+            sv->g[i].on = 0;
+        if (!c->hp_on && !c->lp_on) {
+            sv->h1 = sv->h2 = sv->l1 = sv->l2 = 0;
+            return;                             // untouched: bit for bit
+        }
+        h1 = sv->h1;
+        h2 = sv->h2;
+        lo1 = sv->l1;
+        lo2 = sv->l2;
+        for (n = 0; n < FRAMES; n++) {          // the band only, with TRANSIENT's headroom
+            int32_t x = s[n] >> 3;
+
+            if (c->hp_on) {
+                int32_t lo = svf_tick(&c->hp, x, &h1, &h2, &bp);
+
+                x = x - lo - 2 * qmul(K_BUTTERWORTH, bp);
+            }
+            if (c->lp_on)
+                x = svf_tick(&c->lp, x, &lo1, &lo2, &bp);
+            s[n] = sshl(x, 3);
+        }
+        sv->h1 = c->hp_on ? h1 : 0;
+        sv->h2 = c->hp_on ? h2 : 0;
+        sv->l1 = c->lp_on ? lo1 : 0;
+        sv->l2 = c->lp_on ? lo2 : 0;
+        return;
+    }
+    park_stock(v);
+    if (!track_slot(t, &data, &frames, &rate) || rate < 1000) {
+        sv->live = 0;
+        for (i = 0; i < ST_GRAINS; i++)
+            sv->g[i].on = 0;
+        for (n = 0; n < FRAMES; n++)
+            s[n] = 0;
+        return;
+    }
+    if (data != sv->data || frames != sv->frames) {
+        sv->live = 0;                           // another sample: what played reads it no more
+        for (i = 0; i < ST_GRAINS; i++)
+            sv->g[i].on = 0;
+        sv->data = data;
+        sv->frames = frames;
+    }
+    d = (const int16_t *)data;
+    if (hit) {                                  // from STA, to END (the whole sample when they
+        uint32_t a = region_at(frames, EFF(t, IDX_STA)), b = region_at(frames, EFF(t, IDX_END));
+
+        if (b <= a + 256) {                     // cross or nearly meet)
+            a = 0;
+            b = frames;
+        }
+        sv->head = a;
+        sv->hfrac = 0;
+        sv->end = b;
+        sv->next = 0;
+        sv->first = 1;
+        sv->live = 1;
+    }
+    for (i = 0; i < ST_GRAINS; i++)
+        any |= sv->g[i].on;
+    if (!sv->live && !any) {
+        sv->h1 = sv->h2 = sv->l1 = sv->l2 = 0;
+        for (n = 0; n < FRAMES; n++)
+            s[n] = 0;
+        return;
+    }
+    if (sv->live) {                             // the grains' speed: PIT, the note and TUN
+        p = c->t_pit + note_semis(t);
+        p = p < -24 ? -24 : p > 24 ? 24 : p;
+        inc = (GR_RATIO[p + 24] * (rate >> 4)) / 3000;
+    }
+    for (n = 0; n < FRAMES; n++)
+        acc[n] = 0;
+    // The grains due this block start at their own frame, from the head as it is at that frame.
+    for (n = 0; n < FRAMES && sv->live; n++) {
+        uint32_t at;
+        struct st_grain *g = 0;
+
+        if (--sv->next > 0)
+            continue;
+        sv->next += (int32_t)c->t_hop;
+        q = sv->hfrac + c->t_speed * (uint32_t)n;
+        at = sv->head + (q >> 16);
+        if (at >= sv->end) {                    // END: no more grains, the last ring out
+            sv->live = 0;
+            break;
+        }
+        // A grain is never skipped: a hop with none leaves a hole, heard as the sound breaking up.
+        // When the block's load is high the voice keeps to two grains (what it plays between
+        // trigs anyway), so a trig's new pair takes over the old pair instead of adding to it.
+        cap = core_audio_load > LOAD_SPAWN ? 2 : ST_GRAINS;
+        for (k = sv->first ? 2 : 1; k > 0; k--) {   // the trig's first: one more, at its top
+            int live_n = 0;
+
+            g = 0;
+            for (i = 0; i < ST_GRAINS; i++) {
+                live_n += sv->g[i].on;
+                if (!sv->g[i].on && !g)
+                    g = &sv->g[i];
+            }
+            if (live_n >= cap)
+                g = 0;
+            if (!g) {                           // none free: take the one nearest its end
+                for (i = 0; i < ST_GRAINS; i++)
+                    if (sv->g[i].on && (!g || sv->g[i].ph > g->ph))
+                        g = &sv->g[i];
+            }
+            g->pos = at;
+            g->frac = (uint16_t)(q & 0xffff);
+            g->inc = inc;
+            g->ph = k == 2 ? 128u << 16 : 0;
+            g->start = (uint8_t)n;
+            g->on = 1;
+        }
+        sv->first = 0;
+    }
+    for (i = 0; i < ST_GRAINS; i++) {
+        struct st_grain *g = &sv->g[i];
+        uint32_t pos, frac, ph, phinc = c->t_phinc, step, fstep;
+
+        if (!g->on)
+            continue;
+        pos = g->pos;
+        frac = g->frac;
+        ph = g->ph;
+        step = g->inc >> 16;
+        fstep = g->inc & 0xffff;
+        for (n = g->start; n < FRAMES; n++) {
+            int32_t a, b;
+
+            if (pos + 1 >= frames || ph >= WIN_END) {
+                g->on = 0;
+                break;
+            }
+            a = d[pos];
+            b = d[pos + 1];
+            acc[n] += ((a + (((b - a) * (int32_t)(frac >> 1)) >> 15)) * GR_WIN[ph >> 16]) >> 3;
+            frac += fstep;
+            pos += step + (frac >> 16);
+            frac &= 0xffff;
+            ph += phinc;
+        }
+        g->pos = pos;
+        g->frac = (uint16_t)frac;
+        g->ph = ph;
+        g->start = 0;
+    }
+    if (sv->live) {                             // the head moves at 1 / LEN
+        q = sv->hfrac + c->t_speed * FRAMES;
+        sv->head += q >> 16;
+        sv->hfrac = (uint16_t)(q & 0xffff);
+    }
+    lev = EFF(t, IDX_LEV) >> 8;                 // SMPL LEV as it plays, as SLICER takes it
+    if (lev < 0)
+        lev = 0;
+    if (lev > 127)
+        lev = 127;
+    l1 = lev * lev * 66572;
+    l0 = hit ? l1 : sv->lev;
+    sv->lev = l1;
+    lstep = (l1 - l0) / FRAMES;
+    h1 = sv->h1;
+    h2 = sv->h2;
+    lo1 = sv->l1;
+    lo2 = sv->l2;
+    for (n = 0; n < FRAMES; n++) {
+        int32_t x = acc[n] << 1;                // Q27 -> Q28, TRANSIENT's headroom
+
+        if (c->hp_on) {
+            int32_t lo = svf_tick(&c->hp, x, &h1, &h2, &bp);
+
+            x = x - lo - 2 * qmul(K_BUTTERWORTH, bp);
+        }
+        if (c->lp_on)
+            x = svf_tick(&c->lp, x, &lo1, &lo2, &bp);
+        s[n] = qmul(sshl(x, 3), l0);
+        l0 += lstep;
+    }
+    sv->h1 = c->hp_on ? h1 : 0;
+    sv->h2 = c->hp_on ? h2 : 0;
+    sv->l1 = c->lp_on ? lo1 : 0;
+    sv->l2 = c->lp_on ? lo2 : 0;
+}
+
 // GRANULAR's waveform page (SMPL's second press): each grain of the selected track's voices as
 // a line at its place in the sample, as tall as its window is loud, and the cloud's position as a
 // dotted line, over stock's waveform (x 2 .. 124, rows 16 .. 47 from the top, the whole sample).
@@ -2201,6 +2585,12 @@ void sample_layer_render(void)
         if (t >= TRACKS)
             continue;
         c = &sl_c[t];
+        if (c->eng == ENG_STRETCH) {
+            sl_used[v] = 0;
+            sl_pend[v] = -1;
+            stretch(c, v, (int)t, s, trig & (1u << v));
+            continue;
+        }
         if (c->eng == ENG_GRANULAR || c->eng == ENG_SLICER) {
             sl_used[v] = 0;
             sl_pend[v] = -1;

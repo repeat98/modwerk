@@ -2,29 +2,35 @@
   "schemaVersion": 1,
   "machine": "analog-rytm-mkii",
   "moduleId": "sample-layer",
-  "moduleVersion": "0.1.0-experimental",
+  "moduleVersion": "0.2.0-experimental",
   "firmware": "1.74",
-  "capturedAt": "2026-11-28T14:05:00Z",
-  "imageSha256": "99cf7c7fccdddeb64597dd7e71c3880f0d7c7c01448e86b8296af9243a27a756",
-  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk plain development base 6844766f + this folder's Sample Layer 0.1.0-experimental at 230c1b92f, materialised against stock OS 1.74, --version SL24",
+  "capturedAt": "2026-12-06T00:58:59Z",
+  "imageSha256": "827f8ccb0224768a5d19a00c9ad9e854a6b272c8119947a6f19bef45d5397d8a",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk plain development base 73a7737e + this folder's Sample Layer 0.2.0-experimental, materialised against stock OS 1.74, --version SX05",
   "unit": {
     "model": "Analog Rytm MKII",
     "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held an earlier test build",
     "owner": "chevyone"
   },
-  "conditions": "The author's unit, the project already open, the SD track selected on SAMPLER on SMPL's first page, then the link's key steps below. Frames are the unit's own 128x64 screen read over the link (rytm_link.py screen) at 3x, unmodified.",
+  "conditions": "The author's unit, the project already open. The author moved through the pages by hand (the link's remote keys did not reach the panel), and the agent read each frame with rytm_link.py screen at 3x, unmodified.",
   "captures": [
     {
       "path": "media/engine-list.png",
       "frame": "engine-list.png",
-      "plan": "rytm_link.py ramboot sample-layer-SL24.syx --label SL24; rytm_link.py steps \"w500 SMPL w600 SMPL w800 DOWN w700 YES w900 png:transient-page.png SMPL w800 png:engine-list.png UP w500 YES\" (the ENGINE page reached from TRANSIENT's page, TRANSIENT under the cursor)",
-      "sha256": "e481721d65527553f104d4da6d597712b09499c69ef4f909bc6eb1628d88ea10"
+      "plan": "rytm_link.py ramboot sample-layer-SX05.syx --label SX05; the author pressed SMPL until ENGINE and moved the cursor to STRETCH; rytm_link.py screen --png engine-list.png",
+      "sha256": "da29a09de09ddfbf02d4b5cdca7547faa3aa3b2176db1fbf02900172513f3337"
+    },
+    {
+      "path": "media/stretch-page.png",
+      "frame": "stretch-page.png",
+      "plan": "the author pressed YES on STRETCH, which opens its page; rytm_link.py screen --png stretch-page.png",
+      "sha256": "d31937b4c9a453f80d76931139ec79d975abca6aeb8eedb8617ec446803286a4"
     },
     {
       "path": "media/transient-page.png",
       "frame": "transient-page.png",
-      "plan": "(the same steps) after YES on TRANSIENT, which returns to SMPL's first page",
-      "sha256": "d13575fc32939e49f1b50f6e742cee451051032d9cc4fa477d56a9e63257f08d"
+      "plan": "the author picked TRANSIENT on ENGINE with YES; rytm_link.py screen --png transient-page.png",
+      "sha256": "c3bfdb3a4eb4628f6f7242bb9f94567d7eee9284d966b64ac2aba38dda447d6c"
     }
   ]
 }

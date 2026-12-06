@@ -107,7 +107,7 @@
   "claims": [
     "ui:SMPL page key third press (ENGINE page, core_view_pages)",
     "ui:UP, DOWN, YES, NO and knobs A-H on the ENGINE page",
-    "ui:SAMPLE page for TRANSIENT (one page)",
+    "ui:SAMPLE page for TRANSIENT and STRETCH (one page each)",
     "param:hidden ids 448-456, 458 and 459",
     "audio:sample stream before the voice mixer"
   ],
@@ -393,6 +393,11 @@
       "sym": "sample_layer_gx",
       "scope": "sound",
       "bits": 6
+    },
+    {
+      "sym": "sample_layer_eng2",
+      "scope": "sound",
+      "bits": 1
     }
   ]
 }

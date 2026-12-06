@@ -161,3 +161,29 @@ Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb
 - it beside the other modules installed on their unit
 - two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
 - Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+## STRETCH, builds SX01 to SX04 (0.2.0-experimental, 6 December 2026)
+
+Test images: Modwerk's plain development base `73a7737e` (from `main` 7e55ba8ac) plus Sample Layer built with `-DLIST_ENGINES=3` (STRETCH listed; it is the default from 0.2.0), on stock OS 1.74, linked by `scripts/link-image.mjs`; SX02 to SX04 keep SX01's storage layout (`--lock-in`). SX03 and SX04 also with `-DSL_LOAD_READOUT`. Each RAM-booted over the USB link on @chevyone's MKII (the flash kept DV01). The agent read the unit's identity after each boot; its remote keys did not reach the panel, so every result below is the author's report from playing the unit, not the agent's observation.
+
+| Build | Image sha256 | Change |
+| --- | --- | --- |
+| SX01 | `0f11b7dbf020e70612f1b03ac783cd10c490d05c323d24342b97576304e4a9cf` | STRETCH first version |
+| SX02 | `7c0ad1101fae5a05f8da048098a061f183947e189a47854e999f8c82c19b7d40` | a neutral trig plays stock's playback; the attack at full level |
+| SX03 | `e9587103d32a63e5dd89c9ed10f169911c2f8bf049f546c2972741b4ffbe55f7` | no grain skipped under load (two a voice above 86 %); load readout |
+| SX04 | `dbae84e6df0aadbd1b9f514409e77b9417f4ed950e0fabf67f5cce8abc2627e0` | one page (no waveform page), G = stock STA, PIT on a dial (id 456) |
+
+| Case | Build | Result |
+| --- | --- | --- |
+| STRETCH in the ENGINE list, its page, LEN up: a longer sound at the same pitch | SX01 | reported working ("tiene un sonido muy chulo") |
+| At its defaults STRETCH sounds different from SAMPLER | SX01 | reported: it did (the first grain faded the attack in) |
+| At its defaults STRETCH sounds as SAMPLER | SX02 | reported working ("sí, igual") |
+| Stretched sound while the sequencer plays | SX02 | reported broken up ("a saltos"), and still after STOP |
+| Stretched sound while the sequencer plays | SX03 | reported working ("ya suena super bien") |
+| Page without a waveform, STA on G, PIT drawn as a dial | SX04 | reported working ("sí, perfecto") |
+| Audio load with STRETCH on several tracks | SX03, SX04 | not measured: the readout was on screen, no figure reported |
+| Kit save and power cycle keep STRETCH's settings | — | not tested |
+| Chromatic notes transpose without changing the length | — | not tested separately |
+| Beside other Rytm modules | — | not tested |
+
+Host: not tested (no host model of STRETCH's render).

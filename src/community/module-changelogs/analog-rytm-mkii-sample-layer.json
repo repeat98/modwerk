@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New engine STRETCH: a sample made up to 128 times longer at its own pitch, with the grainy sound of old hardware sampler time stretch.",
+      "LEN sets how much longer, GRN the grain size, PIT the pitch apart from the length; chromatic notes and TUN transpose without changing the length.",
+      "HP and LP clean the stretched sound, and STA picks where in the sample the stretch starts.",
+      "At LEN x1.0 and PIT 0 STRETCH plays the sample exactly as SAMPLER does, until a knob moves."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-28",
     "changes": [
