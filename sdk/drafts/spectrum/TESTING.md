@@ -13,7 +13,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
-Not tested as a Modwerk package. Upstream's manifest records octabam unit runs (upstream/modules/spectrum/manifest.py); that is octabam's record, not Modwerk evidence.
+Not tested as a Modwerk package. Reported upstream (upstream/modules/spectrum/manifest.py, octabam's record, not Modwerk evidence): loaded on demand on an MKII in the 15 Nov 2026 runs, 12 of 12 without a stall, 251 loads; FX1 only, with VOWL.
 
 ## Stock flows
 

@@ -35,6 +35,7 @@ A filter pedal for any audio track. MODE picks the filter: LADR, a 24 dB/oct Moo
 
 - Runs on FX1 and FX2 of any audio track. It takes no key gesture and no stock screen.
 - Not yet measured or tested on a unit as a Modwerk package.
+- Upstream reports (octabam's manifest, not Modwerk evidence): on 15 Nov 2026 Sam Banks loaded octabam's Spectrum on an Octatrack MKII as an on-demand effect, 12 of 12 runs without a stall over 251 loads. That build ran on FX1 only and still had VOWL; upstream also reports VOWL going silent once with RES up.
 - Octabam's Spectrum also had VOWL, a formant mode. It is not here: Modwerk keeps one effect per module, and a vowel bank is a different effect. A Part saved with octabam's VOWL selected plays SEM.
 - SHPE shows its number. Octabam printed LP / BP / HP at its stops with a formatter that read the menu descriptor's address, which a Modwerk USB package does not provide.
 - MODE keeps its name and renames its neighbours; it does not reset knobs when you change it (octabam set ISO's LOW and COLR on a MODE turn).
