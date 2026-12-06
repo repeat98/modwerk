@@ -75,7 +75,7 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; State (X, offsets from r7; init clears $00..$5f): see reference.py, except
 ; what the engine keeps in its own form: $0a L (not L/4096: mpy by it leaves the
 ; whole frames in a1), $3f 1/2 - C, $23 L/2, $14 VOC2 x WIDE's gain (a call),
-; $v+d/$v+e each voice's step x Lr (48 bits), $4a/$4f voice 1's base + head A's
+; $v+d each voice's step x Lr (rounded), $4a/$4f voice 1's base + head A's
 ; and B's offsets, $5a voice 2's base + the write frame. Every product is the
 ; signed mpy/mac x0,y1 form; labels are pb and two characters.
 ; CYCLES_FORWARD_BRANCHES
@@ -263,11 +263,10 @@ def interp():
 
 
 def voice(v):
-    """One voice, inline, at block v: the phase (+ the call's step x Lr, $v+d/$v+e), the write frame + its base, the
+    """One voice, inline, at block v: the phase (+ the call's step x Lr, rounded, $v+d), the write frame + its base, the
     crossfade, two heads; out b = L, a = R. Head A's whole frames (x1) and fraction serve head B too: its phase is
     half a cycle on and L a power of two, so its fraction is the same and its whole is A's xor L/2 ($23)."""
-    s = L(f"move    {X(v)},a", f"move    {X(v + 1)},a0", f"move    {X(v + 13)},b", f"move    {X(v + 14)},b0", "add     b,a",
-          "and     #>$7fffff,a", f"move    a1,{X(v)}", f"move    a0,{X(v + 1)}")
+    s = L(f"move    {X(v)},a", f"move    {X(v + 13)},x0", "add     x0,a", "and     #>$7fffff,a", f"move    a1,{X(v)}")
     # voice 1's delay base is a call's constant, so its heads add the write frame to $4a/$4f; voice 2's base + the write
     # frame ($5a) comes from its slide
     head_a = (X(0x02), X(0x4a)) if v == 0x40 else (X(v + 10), X(v + 3))
@@ -378,12 +377,12 @@ def modes():
 
 
 def phase_steps():
-    """Each voice's step x Lr a sample, 48 bits at $v+d/$v+e, and voice 1's heads' delay bases + offsets ($4a A, $4f B):
+    """Each voice's step x Lr a sample, rounded to 24 bits at $v+d, and voice 1's heads' delay bases + offsets ($4a A, $4f B):
     at the end of a full call (the steps, the base and the splice's offsets set) and when MODE sets Lr and clears offsets."""
     s = "; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)\n"
     s += "pbpp:\n" + L(f"move    {X(0x09)},y1")
     for v in (0x40, 0x50):
-        s += L(f"move    {X(v + 2)},x0", "mpy     x0,y1,a", f"move    a1,{X(v + 13)}", f"move    a0,{X(v + 14)}")
+        s += L("clr     a", "move    #>$800000,a0", f"move    {X(v + 2)},x0", "mac     x0,y1,a", f"move    a1,{X(v + 13)}")
     s += L(f"move    {X(0x4c)},a", f"move    {X(0x4c)},b", f"move    {X(0x43)},x0", "add     x0,a", f"move    {X(0x44)},x0",
            "add     x0,b", f"move    a1,{X(0x4a)}", f"move    b1,{X(0x4f)}")
     return s + L("rts")

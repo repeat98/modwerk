@@ -141,7 +141,7 @@ def crossfade(phi, m, c):
 # call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
 # asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step; ARP
 # $3a its step, $3b samples into it, $3c a sixteenth's samples; $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
-# Voice 1 at $40, voice 2 at $50: +0/+1 phase hi/lo, +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
+# Voice 1 at $40, voice 2 at $50: +0 phase (+1 unused), +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
 # +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
 # write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's delay.
 RUNS = (0x0f, 0x11)
@@ -313,8 +313,9 @@ class Model:
 
     def voice(self, v):
         x = self.x
-        a = w56(ld(x[v]) + (x[v + 1] & 0xffffff) + mpy(x[v + 2], x[0x09]))
-        x[v], x[v + 1] = (a >> 24) & 0x7fffff, a & 0xffffff
+        # the phase is 24 bits; its step x Lr is rounded to 24 once a call (at most 0.21 cents off, in SMTH)
+        inc = hi(w56((1 << 23) + mpy(x[v + 2], x[0x09])))
+        x[v] = (x[v] + inc) & 0x7fffff
         x[v + 10] = x[0x02] + x[v + 12]
         pa = x[v]
         pb = (pa + HALF) & 0x7fffff

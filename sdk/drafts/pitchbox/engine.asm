@@ -30,7 +30,7 @@
 ; State (X, offsets from r7; init clears $00..$5f): see reference.py, except
 ; what the engine keeps in its own form: $0a L (not L/4096: mpy by it leaves the
 ; whole frames in a1), $3f 1/2 - C, $23 L/2, $14 VOC2 x WIDE's gain (a call),
-; $v+d/$v+e each voice's step x Lr (48 bits), $4a/$4f voice 1's base + head A's
+; $v+d each voice's step x Lr (rounded), $4a/$4f voice 1's base + head A's
 ; and B's offsets, $5a voice 2's base + the write frame. Every product is the
 ; signed mpy/mac x0,y1 form; labels are pb and two characters.
 ; CYCLES_FORWARD_BRANCHES
@@ -503,13 +503,10 @@ pblp:
         move    a1,x:(r7+$18)
 ; the two voices (each returns b = L, a = R)
         move    x:(r7+$40),a
-        move    x:(r7+$41),a0
-        move    x:(r7+$4d),b
-        move    x:(r7+$4e),b0
-        add     b,a
+        move    x:(r7+$4d),x0
+        add     x0,a
         and     #>$7fffff,a
         move    a1,x:(r7+$40)
-        move    a0,x:(r7+$41)
         move    a1,b
         sub     #>$400000,b
         abs     b
@@ -613,13 +610,10 @@ pblp:
         add     x0,b
         move    b1,x:(r7+$5a)
         move    x:(r7+$50),a
-        move    x:(r7+$51),a0
-        move    x:(r7+$5d),b
-        move    x:(r7+$5e),b0
-        add     b,a
+        move    x:(r7+$5d),x0
+        add     x0,a
         and     #>$7fffff,a
         move    a1,x:(r7+$50)
-        move    a0,x:(r7+$51)
         move    a1,b
         sub     #>$400000,b
         abs     b
@@ -1076,14 +1070,16 @@ pbd9:
 ; each voice's phase step x Lr and voice 1's heads' bases, for the loop (falls through from pbmd)
 pbpp:
         move    x:(r7+$09),y1
+        clr     a
+        move    #>$800000,a0
         move    x:(r7+$42),x0
-        mpy     x0,y1,a
+        mac     x0,y1,a
         move    a1,x:(r7+$4d)
-        move    a0,x:(r7+$4e)
+        clr     a
+        move    #>$800000,a0
         move    x:(r7+$52),x0
-        mpy     x0,y1,a
+        mac     x0,y1,a
         move    a1,x:(r7+$5d)
-        move    a0,x:(r7+$5e)
         move    x:(r7+$4c),a
         move    x:(r7+$4c),b
         move    x:(r7+$43),x0
