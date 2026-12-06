@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Plate Verb, one reverb on FX2 with ROOM, PLATE and HALL modes.",
+      "SIZE and DECAY set the space and the tail inside each mode; DAMP darkens the tail, PRE adds up to 46 ms before it.",
+      "GATE holds the reverb while the track plays, then shuts it like a mixing desk's gate, for gated drums.",
+      "Not yet tried on a unit."
+    ]
+  }
+]

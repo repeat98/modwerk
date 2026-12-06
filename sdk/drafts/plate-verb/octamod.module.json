@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "id": "plate-verb",
+  "key": "PLATE VERB",
+  "name": "Plate Verb",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "name": "Jannik A\u00dffalg",
+    "credits": [
+      "Jannik A\u00dffalg",
+      "Idea: the octabam project's VERBERATION reverb family",
+      "Topology: Jon Dattorro, Effect Design Part 1 (JAES, 1997)"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PLATE SPACE",
+    "family": "Reverb",
+    "summary": "One reverb with ROOM, PLATE and HALL modes, a pre-delay and a desk-style gate.",
+    "overview": "A plate reverb tank after Dattorro's 1997 paper: four input allpasses, two cross-fed halves with a slowly swinging allpass, damping and decay, seven taps a side. MODE sets the range SIZE and DECAY move over; GATE shuts the tail after the input falls quiet and empties the tank.",
+    "highlights": [
+      "ROOM, PLATE and HALL in one effect",
+      "Pre-delay up to 46 ms",
+      "Desk-style gate for gated drums",
+      "MIX 0 is exactly dry"
+    ],
+    "usage": [
+      "Choose Plate Verb in FX2. SIZE, DECAY and DAMP shape the space; MIX sets how much you hear.",
+      "Turn MODE on page 2 for ROOM, PLATE or HALL.",
+      "For a gated snare: DECAY 110, GATE 40, MIX 64."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SIZE",
+      "default": 90,
+      "count": 128,
+      "doc": "Tank size inside the MODE's range; moves glide, about 0.7 s across the range",
+      "labels": null
+    },
+    {
+      "name": "DECAY",
+      "default": 96,
+      "count": 128,
+      "doc": "Tail length: tank feedback over the MODE's range (ROOM 0.20-0.85, PLATE 0.35-0.93, HALL 0.50-0.98)",
+      "labels": null
+    },
+    {
+      "name": "DAMP",
+      "default": 30,
+      "count": 128,
+      "doc": "High-frequency loss in the tank: 0 bright, 127 dark",
+      "labels": null
+    },
+    {
+      "name": "PRE",
+      "default": 8,
+      "count": 128,
+      "doc": "Pre-delay, 16 samples (0.36 ms) a step: 0 to 46 ms",
+      "labels": null
+    },
+    {
+      "name": "GATE",
+      "default": 0,
+      "count": 128,
+      "doc": "0 off; else holds the wet 5.8 ms a step after the input falls quiet, then closes it in about 320 ms",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 40,
+      "count": 128,
+      "doc": "Dry/wet: 0 exact dry, 127 wet only",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 1,
+      "count": 3,
+      "doc": "The range SIZE and DECAY cover: ROOM small and short, PLATE medium, HALL large and long",
+      "labels": [
+        "ROOM",
+        "PLATE",
+        "HALL"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "FX2 only: it uses 15,870 words of the slot's 16K buffer (never the last 514, Sidechain Compressor's key window).",
+      "Not tried on a unit yet; hardware tests are planned for 7 December 2026."
+    ],
+    "effectId": 27
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Render gates in dsp_host only (exact dry at MIX 0, no write past the ring, two-seed state, instance isolation, decaying tails per mode, the gate). Not run on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original Modwerk code under MIT (LICENSE). The topology, line lengths and output taps follow Jon Dattorro's published 1997 paper. No code, tables or formats from octabam or any other project; no Elektron firmware."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX2 SETUP: Plate Verb in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open FX2 SETUP.",
+      "Turn LEVEL to Plate Verb and press YES.",
+      "Press FX2: SIZE, DECAY, DAMP above PRE, GATE, MIX; press FX2 again for MODE."
+    ],
+    "screenshots": []
+  }
+}
