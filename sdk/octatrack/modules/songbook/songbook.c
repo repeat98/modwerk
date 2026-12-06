@@ -69,7 +69,8 @@
 #define ARR_RESET 0x4009ae48u        /* stock's arranger reset, run at start-up and for each new project (0x40025af2) */
 #define CUR_NAME 0x100f8378u         /* the project in use, as projdir() builds on it */
 #define JOB_NAME 0x460bdec1u         /* the project a LOAD job loads (from the LOAD request, 0x40023b68) */
-#define SET_CURSOR 0x400336bcu       /* set_cursor(row): the main screen's row cursor (0x460d16e4), scrolled as stock does */
+#define SET_CURSOR 0x400336bcu       /* set_cursor(row): the main screen's row cursor (0x460d16e4) */
+#define ROWS_TOP 0x460d16e8u         /* the main screen's first row shown; set_cursor(0) leaves it (ot_emu, 24-row songs) */
 #define SELECT_ARR 0x400a03a0u       /* select_arr(n): stock's choice of arrangement n (index, pointer, playback reset) */
 #define INDEX 0x100b14d1u            /* the arrangement chosen, 0-7 */
 #define ARR_MODE 0x460d1aecu         /* arranger mode on (FUNC + PATTERN) */
@@ -2112,7 +2113,7 @@ void as_tick(void *api)
             s->cnt_step = (uint16_t)(rd8(STEP) << 8 | rd8(STEP + 1u));
             /* Stopped, YES on the next song's row took it: the cursor stayed on that row, and the new song showed from
              * its end (the developer's MKI, 6 December 2026). Its first row, as stock shows a chosen arrangement. */
-            if (stopped()) { set_cursor(0); post_event(); }
+            if (stopped()) { wr32(ROWS_TOP, 0); set_cursor(0); post_event(); }
         }
         /* The chain to the next slot, every frame: song 2 played with its chain gone on the developer's MKI (23
          * November 2026), and a chain cleared while a song plays would loop it instead of going on. */

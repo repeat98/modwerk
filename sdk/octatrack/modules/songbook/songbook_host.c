@@ -57,6 +57,8 @@ static int resets;
 static uint8_t chosen;               /* 0x100b14d1: the arrangement chosen */
 static uint8_t arr_mode;             /* 0x460d1aec's low byte: arranger mode */
 static uint8_t mode_wanted;          /* 0x80000010: the mode stock applies when a load ends */
+static int cursor_row = -1;
+static uint8_t rows_top[4] = { 0, 0, 0, 21 };   /* scrolled down a long song */
 static uint8_t msg_up;               /* 0x460d1e70's low byte: a message box is open */
 static int closes, events;
 extern char as_chain_text[16];
@@ -102,6 +104,7 @@ void host_wr8(uint32_t a, uint8_t v)
     if (a >= 0x80006694u && a < 0x80006698u) { misc[a - 0x80004f00u] = v; return; }   /* stock's CHAIN */
     if (a >= 0x400b4652u && a < 0x400b4660u) { ++shared_writes; return; }   /* stock's "CHAIN ARR. %d": never written */
     if (a >= 0x460ba98cu && a < 0x460ba990u) { leds[a - 0x460ba98cu] = v; ++led_writes; return; }   /* the trig LEDs */
+    if (a >= 0x460d16e8u && a < 0x460d16ecu) { rows_top[a - 0x460d16e8u] = v; return; }   /* the main screen's first row shown */
     fprintf(stderr, "write of 0x%08x\n", a);
 }
 
@@ -185,7 +188,6 @@ static int applies;
 void host_arr_apply(int on) { ++applies; arr_mode = (uint8_t)!!on; }
 int host_select_arr(unsigned n) { if (select_busy) { --select_busy; return -1; } if (arr_state) return -1; chosen = (uint8_t)n; return 0; }
 void host_arr_reset(void) { arr_state = 0; ++resets; }
-static int cursor_row = -1;
 void host_set_cursor(int row) { cursor_row = row; }
 static int count_resets;                        /* stock's trig-condition counters reset (0x400a539c, -1) */
 void host_count_reset(void) { ++count_resets; }
@@ -1134,7 +1136,7 @@ int main(void)
     job(); as_tick(0);
     check("song 1 in slot 7, chosen, song 2 chained", chosen == 6 && cs1[W(6) + 100] == s0 && chain() == 7 && cs1[W(7) + 100] == s1);
     cursor_row = -1; stock_chain(); as_tick(0);         /* stopped, YES on the >SONG row: stock takes the chain */
-    check("stopped, YES on the next song's row: that song from its first row, the cursor on row 0", chosen == 7 && cursor_row == 0);
+    check("stopped, YES on the next song's row: that song from its first row, the cursor on row 0, shown from row 0", chosen == 7 && cursor_row == 0 && !rows_top[3]);
     cursor_row = -1;
     { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */
     as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song again */

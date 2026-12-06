@@ -9790,6 +9790,11 @@ as_tick:
 	move.l 16(%sp),%a0
 	tst.l %d0
 	jeq .L1578
+	clr.b %d1
+	move.b %d1,1175262952
+	move.b %d1,1175262953
+	move.b %d1,1175262954
+	move.b %d1,1175262955
 	clr.l -(%sp)
 	move.l %a0,20(%sp)
 	jsr 1073952444
