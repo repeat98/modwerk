@@ -78,6 +78,16 @@ class Preflight(unittest.TestCase):
         self.assertIn('npm run device -- do FUNC+PATTERN', problem)
         self.assertIn('mem:%#x:4' % preflight.ARR_MODE, unit.sent)
 
+    def test_the_soak_bank_must_be_one_a_program_change_reaches(self):
+        # 6 December 2026: a run on bank J passed steps 1-7 and stopped at step 8, its programs 144-147 past 127.
+        with Unit(bank=9, busy=0):
+            [problem] = preflight.unit_problems(pick=2, soak_bank=True)
+            self.assertEqual(preflight.unit_problems(pick=2), [])  # soak programs given: the bank is the caller's
+        self.assertIn('the unit is on bank J', problem)
+        self.assertIn('--soak-programs', problem)
+        with Unit(bank=7, busy=0):
+            self.assertEqual(preflight.unit_problems(pick=2, soak_bank=True), [])  # bank H: programs 112-115
+
     def test_a_busy_pattern_fails_unless_it_is_the_pick_pattern(self):
         # 25 November 2026: C01 with all eight tracks playing refused the pick (CPU FULL); the empty pattern 2 took it.
         with Unit(bank=2, pattern=0, busy=8):

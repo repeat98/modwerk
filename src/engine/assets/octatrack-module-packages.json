@@ -1040,6 +1040,25 @@
       "sha256": "4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f"
     },
     {
+      "id": "shred",
+      "slots": "both",
+      "cycles": 202,
+      "cyclesKind": "executed",
+      "state": 64,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/shred/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Shred",
+      "module": "e2c8223f",
+      "bytes": 4020,
+      "sha256": "49671f541efd6f6a50eb2e5c077940c8ea3c9843f05d9d5d025164b2618cda3a"
+    },
+    {
       "id": "defrost",
       "octabam": true,
       "version": "0.1.0-experimental",
@@ -1101,6 +1120,25 @@
       "module": "36200ffc",
       "bytes": 2926,
       "sha256": "8958a66f2942e4e0c5692c0cf075bab3c07e4f3347d716ac57405b1792cb6c47"
+    },
+    {
+      "id": "grainbox",
+      "slots": "fx2",
+      "cycles": 379,
+      "cyclesKind": "executed",
+      "state": 130,
+      "buffer": 15870,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/grainbox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Grainbox",
+      "module": "65410fd4",
+      "bytes": 8548,
+      "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
     }
   ],
   "usbAudio": {

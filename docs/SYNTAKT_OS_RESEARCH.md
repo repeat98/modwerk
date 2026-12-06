@@ -164,8 +164,8 @@ The original survey did not resolve the frame buffer or draw path. Project load/
 Native step paths are mapped on **1.42 only**. Main at
 `cbc4935da83d0c5c78e5602c2191cac3c495fd51` exports zero Syntakt events;
 [#1922](https://github.com/repeat98/modwerk/pull/1922) adds Synfact UI/status,
-not sequencer events. Digitakt/Digitone `seq-events` offers composition
-vocabulary, not Syntakt addresses or machine sizes.
+not sequencer events. The Digitakt/Digitone `seq-events` contract, in neither
+library now, gave composition vocabulary, not Syntakt addresses or machine sizes.
 
 | 1.42 main-CPU site | Identity window | Meaning / limit |
 | --- | ---: | --- |
@@ -198,7 +198,7 @@ Recommended boundary: one owner/dispatcher per site, separate native step,
 timed request/transform and accepted-trigger/effective-frame semantics; bounded
 subscribers, explicit reset/generation and lock lifetimes, and task-context edit
 and persistence transactions. Full generator/effect/condition/MIDI-fire stages
-remain to be mapped before promising the existing `seq-events` API. No event
+remain to be mapped before promising a `seq-events`-style API. No event
 indices, RAM ownership, provider implementation or implementation GO are assigned
 here. No DigiKit-derived code or firmware accompanies the research.
 
