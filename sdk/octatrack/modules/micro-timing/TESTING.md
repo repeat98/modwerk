@@ -107,13 +107,13 @@ Earlier private cards failed as the author reported them: a crash from a stub in
 
 ## Stock flows
 
-Not tested on a module build, except the power-off footer in Keep and power cycle. Intended checks:
+What has run on the catalogue package `8958a66f…` (twin `dce64a78…`, MKII, 28–29 November 2026), flow by flow:
 
-1. With the row at 0, existing trig micro timing is unchanged until LEVEL moves.
-2. Turn LEVEL on an audio track: the MICRO TIMING page for that track's steps shows the same fraction. MIDI tracks are unchanged.
-3. Turn the MIDI button on and turn LEVEL: the MIDI track's micro timing follows. The audio track is unchanged.
-4. Individual trig edits do not change the row. The next LEVEL turn sets all 64 steps to the new absolute value.
-5. Power off: the remembered row number is gone, because it lives in this module's unit and a power cycle drops that unit. Trig values already written stay in the pattern.
+1. With the row at 0, existing trig micro timing is unchanged until LEVEL moves. **Not run.**
+2. Turn LEVEL on an audio track: the MICRO TIMING page for that track's steps shows the same fraction. MIDI tracks are unchanged. **Footer seen** (`MT1:ON GRID` → `MT1:+23/384`, LEVEL audio row above). A step's own MICRO TIMING page and the MIDI track's bytes were not read.
+3. Turn the MIDI button on and turn LEVEL: the MIDI track's micro timing follows. The audio track is unchanged. **Footer seen** (`+23` → `ON GRID` on MIDI TRIG EDIT, LEVEL MIDI row above). The audio track's bytes were not read.
+4. Individual trig edits do not change the row. The next LEVEL turn sets all 64 steps to the new absolute value. **Not run.**
+5. Power off: the remembered row number is gone, because it lives in this module's unit and a power cycle drops that unit. Trig values already written stay in the pattern. **Footer seen** on grid after Keep and power cycle (Keep and power cycle). Whether the trigs still carry `+23/384` on the stock MICRO TIMING page was not read.
 
 ## Performance
 
