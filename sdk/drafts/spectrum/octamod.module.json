@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 2,
+  "id": "spectrum",
+  "key": "SPECTRUM",
+  "name": "Spectrum",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "sambanks",
+    "credits": [
+      "Sam Banks (sambanks): Spectrum's filters, design and DSP code, in octabam.",
+      "Yves Rosius: the stall and immediate-pass work in octabam's Spectrum.",
+      "Filter laws from audiojs/filter (moogLadder, oberheim; MIT, Dmitry Iv) and Airwindows Capacitor2 (MIT, Chris Johnson), re-derived in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Spectrum",
+    "family": "Filter",
+    "summary": "A filter pedal: Moog-style ladder, SEM state-variable or isolator, with an envelope and an LFO on the cutoff and stereo width.",
+    "overview": "MODE picks the filter: LADR, a 24 dB/oct zero-delay Moog ladder that rings to the edge of self-oscillation; SEM, an Oberheim SEM-style state-variable filter whose SHPE knob sweeps low-pass to band-pass to high-pass; ISO, an isolator after Airwindows Capacitor2. ENV follows the track's level and LDP adds an LFO, both moving the cutoff; WDTH sets the stereo width. The defaults are an exact passthrough.",
+    "highlights": [
+      "Moog ladder, SEM state-variable and isolator in one filter",
+      "Envelope follower and LFO on the cutoff",
+      "Defaults pass the track through untouched"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to Spectrum, press YES.",
+      "Turn FREQ down and RES up; ENV and LDP move the cutoff with the track's level or the LFO.",
+      "FUNC + the FX key: MODE picks LADR, SEM or ISO, SHPE sweeps SEM from low-pass to high-pass."
+    ]
+  },
+  "controls": [
+    {
+      "name": "FREQ",
+      "default": 127,
+      "count": 128,
+      "doc": "cutoff, 60 Hz to 15 kHz exponential; LOW in ISO; ENV and the LFO move it",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 0,
+      "count": 128,
+      "doc": "resonance in LADR and SEM, COLR (the dielectric's colour) in ISO",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "envelope follower onto the cutoff, drawn -64 to +63; 0 is none",
+      "labels": null
+    },
+    {
+      "name": "LDP",
+      "default": 0,
+      "count": 128,
+      "doc": "LFO depth onto the cutoff; 0 is none",
+      "labels": null
+    },
+    {
+      "name": "LSP",
+      "default": 64,
+      "count": 128,
+      "doc": "LFO speed, about 0.08 to 9 Hz, and the envelope's release (0 slow, 127 fast)",
+      "labels": null
+    },
+    {
+      "name": "WDTH",
+      "default": 64,
+      "count": 128,
+      "doc": "stereo width, drawn -64 to +63: 0 untouched, -64 mono, +63 doubles the sides",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "filter: LADR (Moog ladder), SEM (state-variable), ISO (isolator)",
+      "labels": [
+        "LADR",
+        "SEM",
+        "ISO"
+      ]
+    },
+    {
+      "name": "SHPE",
+      "default": 0,
+      "count": 128,
+      "doc": "SEM only: 0 low-pass, 64 band-pass, 127 high-pass, crossfaded; --- in the other modes",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Not yet run on a unit as a Modwerk package; verify.py render gates only.",
+      "Upstream's VOWL formant mode is not in this module (one effect per module); a Part saved with octabam's VOWL plays as SEM.",
+      "SHPE shows its number, not LP / BP / HP, at its stops.",
+      "The effect id is assigned by the Modwerk base at install."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py under dsp_host: LADR, SEM and ISO bit-identical to upstream's spectrum.asm at ad1523f2 on stereo noise over six knob sets each; FX2 renders as FX1; two-seed state gate; upstream's filter gates (bypass, slopes, SHPE crossfade, ISO against Capacitor2, ENV/LFO, BP taper, RES 127 bounded, every knob at both ends). No hardware run as a Modwerk package yet.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "gates": [
+      "verify.py: identity with upstream spectrum.asm, FX2 live, state seeds and upstream's filter gates",
+      "Worst-case cycles and exact memory on a unit",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Spectrum by Sam Banks (sambanks), with Yves Rosius, in octabam. Upstream octabam MIT licence (Copyright (c) 2026 Sam Banks) preserved verbatim. Filter laws re-derived from audiojs/filter (MIT) and Airwindows Capacitor2 (MIT). No Elektron firmware, stock code or tables included."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, effect chooser row Spectrum",
+    "steps": [
+      "Select an audio track and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to Spectrum and press YES.",
+      "Press the FX key for FREQ, RES, ENV, LDP, LSP and WDTH. MODE and SHPE are on the second page.",
+      "The defaults (FREQ 127, RES 0, ENV and WDTH centred, LDP 0, MODE LADR) pass the track through, or select NONE."
+    ],
+    "screenshots": []
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/spectrum"
+  }
+}
