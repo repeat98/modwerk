@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 3,
+  "id": "shift-loop",
+  "name": "Shift Loop",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "ivanfrency",
+    "credits": [
+      "ivanfrency — module design and development with Claude Code."
+    ]
+  },
+  "maintainers": [
+    "ivanfrency"
+  ],
+  "presentation": {
+    "label": "SHIFT LOOP",
+    "family": "Sequencer",
+    "summary": "A looping shift register writes each step's note, and if you like its trig and velocity, one step behind the playhead, so a melody repeats, drifts or changes completely as it comes round.",
+    "overview": "Each track can run its own shift register of 2 to 16 bits. As the playhead leaves a step, the register shifts and writes that step's note in the chosen scale for the next pass. MUT sets how often a bit flips as it comes round: 0 freezes the loop, 50 is all chance, 100 inverts it every pass. GATE can also decide which steps play. The pattern holds ordinary trigs and notes, so the loop follows the tempo, track speed, length and swing, and saving the project keeps the melody as it is.",
+    "highlights": [
+      "LEN 2–16 bits: the loop repeats after that many shifts while MUT is 0.",
+      "MUT 0–100: the chance a bit flips as it comes round; 0 locks the loop, 100 inverts it every pass.",
+      "Notes in seven scales, RANGE scale notes above the track's NOTE.",
+      "GATE OFF keeps your trigs; 1–127 lets the register decide which steps play."
+    ],
+    "usage": [
+      "Put trigs on an audio track, then press LFO twice quickly to open Shift Loop.",
+      "Turn H to ON and press PLAY: from the next step on, each step's note follows the register.",
+      "Turn B (MUT) up a little to let the melody drift, back to 0 to lock the loop you like.",
+      "Turn E (GATE) up to let the register choose the trigs too; NO closes the page."
+    ]
+  },
+  "access": {
+    "location": "A double press on LFO, or SETTINGS > SHIFT LOOP; the page edits the active track",
+    "steps": [
+      "Select a track and press LFO twice quickly (FUNC + LFO stays the stock compressor shortcut).",
+      "Or open SETTINGS, select SHIFT LOOP and press YES.",
+      "Turn H to ON; NO closes the page, and the track keeps following the register."
+    ],
+    "screenshots": [
+      "media/page-open.png",
+      "media/page-on.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "A — LEN",
+      "default": 16,
+      "doc": "Register length, 2–16 bits: at MUT 0 the loop repeats after that many shifts.",
+      "labels": null
+    },
+    {
+      "name": "B — MUT",
+      "default": 10,
+      "doc": "0–100: the chance a bit flips as it comes round. 0 locks the loop, 50 is all chance, 100 inverts it every pass.",
+      "labels": null
+    },
+    {
+      "name": "C — SCALE",
+      "default": null,
+      "doc": "The notes allowed: CHROM, MAJOR, MINOR, DORIAN, MIXO, MAJPEN, MINPEN.",
+      "labels": null
+    },
+    {
+      "name": "D — RANGE",
+      "default": 8,
+      "doc": "0–24 scale notes above the track's NOTE.",
+      "labels": null
+    },
+    {
+      "name": "E — GATE",
+      "default": null,
+      "doc": "OFF changes only the notes of the trigs you placed; 1–127 lets the register add and remove trigs, 127 every step.",
+      "labels": null
+    },
+    {
+      "name": "F — VEL",
+      "default": 0,
+      "doc": "0–127: how far the register spreads velocities around the track's VEL; 0 leaves them.",
+      "labels": null
+    },
+    {
+      "name": "G — DIV",
+      "default": null,
+      "doc": "Shift every 1, 2 or 4 steps.",
+      "labels": null
+    },
+    {
+      "name": "H — ON",
+      "default": null,
+      "doc": "Follow the register on this track.",
+      "labels": null
+    },
+    {
+      "name": "YES / LEFT / RIGHT",
+      "default": null,
+      "doc": "A new random register / shift back once / shift on once.",
+      "labels": null
+    },
+    {
+      "name": "NO",
+      "default": null,
+      "doc": "Close the page; tracks that are ON keep following.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.54"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "OS 1.54 only.",
+      "It writes into the pattern that plays: notes, and with GATE trigs and velocities. Saving the project saves them. Turning GATE on removes trigs (and their locks) where the register says rest.",
+      "Its settings are not saved with the project; after a power cycle every track starts OFF.",
+      "While another pattern is queued or edited, the playing one is not written.",
+      "With Euclidean on the same track, keep GATE OFF."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "4.4",
+    "build": "build.json",
+    "events": [
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw",
+      "ev_settings"
+    ],
+    "claims": [
+      "ui:double LFO",
+      "settings:SHIFT LOOP"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 5512,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Emulator only (digiemu, OS 1.54): the page opens with a double press on LFO; the per-track playhead advances; at GATE OFF, MUT 0 the trig steps of track 1 get notes in the scale and the loop stays locked. Engine host tests pass. Not run on a unit.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: a melody that repeats and drifts",
+        "steps": [
+          "Put trigs on an audio track, then press LFO twice quickly to open Shift Loop.",
+          "Turn H to ON and press PLAY: from the next step on, each step's note follows the register.",
+          "Turn B (MUT) up a little to let the melody drift, back to 0 to lock the loop you like.",
+          "Turn E (GATE) up to let the register choose the trigs too; NO closes the page."
+        ]
+      },
+      "screenshots": [
+        "media/page-open.png",
+        "media/page-on.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author. The idea of a looping shift register with a flip probability comes from Music Thing Modular's Turing Machine; no code, artwork or name from it is used."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Shift Loop thumbnail",
+      "alt": "A sixteen-bit shift register looping back on itself above the stepped melody it plays",
+      "credit": "ivanfrency",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration by the author in the Modwerk signal-art style."
+    },
+    {
+      "path": "media/page-open.png",
+      "kind": "screenshot",
+      "caption": "Shift Loop's page after a double press on LFO",
+      "alt": "The Shift Loop page on the Digitakt monochrome LCD: the register as sixteen boxes and the eight controls",
+      "credit": "Modwerk documentation capture; Elektron interface; ivanfrency module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "be654ea49b3f6c26f9ffec2d52468f45e1df0a0f4c7191e1380f74ebce448a8f",
+        "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 4.4 and Shift Loop only."
+      }
+    },
+    {
+      "path": "media/page-on.png",
+      "kind": "screenshot",
+      "caption": "Track 1 ON, MUT 0, GATE 30",
+      "alt": "The Shift Loop page with ON set, MUT at 0 and GATE at 30",
+      "credit": "Modwerk documentation capture; Elektron interface; ivanfrency module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "be654ea49b3f6c26f9ffec2d52468f45e1df0a0f4c7191e1380f74ebce448a8f",
+        "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 4.4 and Shift Loop only."
+      }
+    }
+  ]
+}

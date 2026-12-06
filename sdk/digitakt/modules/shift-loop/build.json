@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "sources": ["src/main.c", "src/engine.c", "src/settings.s"],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    { "event": "ev_key", "fn": "shift_loop_key", "order": 50 },
+    { "event": "ev_enc", "fn": "shift_loop_enc", "order": 50 },
+    { "event": "ev_tick", "fn": "shift_loop_tick", "order": 50 },
+    { "event": "ev_draw", "fn": "shift_loop_draw", "order": 90 },
+    { "event": "ev_settings", "fn": "shift_loop_settings", "order": 50 }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": ["ui:double LFO", "settings:SHIFT LOOP"],
+  "requires": [],
+  "derive": null,
+  "releases": { "1.54": { "defsym": {}, "cflags": [], "sites": [] } }
+}

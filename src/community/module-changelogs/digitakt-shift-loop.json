@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First experimental version for Digitakt I OS 1.54 on core 4.4: Shift Loop, a looping shift register that writes each step's note one step behind the playhead.",
+      "LEN, MUT, SCALE, RANGE, GATE, VEL, DIV and ON per audio track; opened with a double press on LFO or from SETTINGS > SHIFT LOOP.",
+      "Tested in the emulator only; not yet run on a Digitakt."
+    ]
+  }
+]

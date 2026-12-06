@@ -1,0 +1,15 @@
+wait 1500
+tap LFO 60 80
+tap LFO 60 600
+snap page-open
+turn H 1
+turn B -20
+turn E 40
+wait 400
+snap page-on
+tap PLAY 100 50
+wait 4000
+snap page-playing
+tap STOP 100 300
+tap NO 100 600
+snap page-closed
