@@ -68,6 +68,10 @@ class Dn2Keys(unittest.TestCase):
         self.assertEqual([link.ENCODERS[n] for n in ("A", "H", "LEVEL")], [1, 8, 9])
         self.assertEqual(len(set(link.KEYS.values())), len(link.KEYS))
 
+    def test_a_coarse_turn_holds_the_encoders_push_around_the_turn(self):
+        self.assertEqual(link.turn_steps(2, 10), [("enc", 2, 8), ("enc", 2, 2)])
+        self.assertEqual(link.turn_steps(2, -3, coarse=True), [("key", link.KEYS["PUSHB"], link.DOWN), ("enc", 2, -3 & 0xffffffff)])
+
     def test_a_negative_turn_reaches_the_link_as_its_low_byte(self):
         enc = link.request(3, "enc", 1, -8 & 0xffffffff)
         self.assertEqual(link.get32(enc, 13) & 0xff, 0xF8)

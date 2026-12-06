@@ -46,7 +46,21 @@ KEYS = {'TRIGPAGE': 0x01, 'SYN': 0x02, 'FLTR': 0x03, 'AMP': 0x04, 'FX': 0x05, 'M
         'ARP': 0x33, 'TRANSPOSE+': 0x34, 'NOTEEDIT': 0x35, 'TRANSPOSE-': 0x36,
         **{'TRIG%d' % (i + 1): 0x19 + i for i in range(16)}}
 # Not pressed alone on a unit: an encoder's push, which stock reads as is_key_held(encoder + 40) when a turn arrives.
-KEYS.update({'PUSH' + name: number + 40 for name, number in {**{chr(ord('A') + i): i + 1 for i in range(8)}, 'LEVEL': 9}.items()})
+PUSH = 40                           # an encoder's push is key encoder + 40
+KEYS.update({'PUSH' + name: number + PUSH for name, number in {**{chr(ord('A') + i): i + 1 for i in range(8)}, 'LEVEL': 9}.items()})
+
+
+def turn_steps(enc, delta, coarse=False):
+    """The link requests for one turn: in turns of up to 8, as the panel sends a fast turn (it went to 11). On stock's
+    parameter pages a detent moves about a fifth of a whole value; --coarse holds the encoder's push around the turn
+    for coarse steps, as a person does (the release is sent by the caller, also on an error)."""
+    out = [('key', enc + PUSH, DOWN)] if coarse else []
+    left = delta
+    while left:
+        step = max(-8, min(8, left))
+        out.append(('enc', enc, step & 0xffffffff))
+        left -= step
+    return out
 ENCODERS = {**{chr(ord('A') + i): i + 1 for i in range(8)}, 'LEVEL': 9}
 DOWN, RELEASE = 0x01, 0x10
 
@@ -576,6 +590,7 @@ def main():
     turn = sub.add_parser('turn')
     turn.add_argument('enc')
     turn.add_argument('delta', type=int)
+    turn.add_argument('--coarse', action='store_true', help='hold the encoder pushed around the turn: stock takes coarse steps')
     sub.add_parser('release')
     sub.add_parser('disarm')
     sub.add_parser('keys')
@@ -693,12 +708,14 @@ def main():
         return
     if a.cmd == 'turn':
         enc = ENCODERS[a.enc.upper()] if a.enc.upper() in ENCODERS else int(a.enc, 0)
-        left = a.delta                  # in turns of up to 8, as the panel sends a fast turn (it went to 11)
-        while left:
-            step = max(-8, min(8, left))
-            ok('enc', enc, step & 0xffffffff, port=a.port)
-            left -= step
-            time.sleep(0.06)
+        steps = turn_steps(enc, a.delta, a.coarse)
+        try:
+            for cmd, *args in steps:
+                ok(cmd, *args, port=a.port)
+                time.sleep(0.06)
+        finally:
+            if a.coarse:                # never leave the push held, whatever went wrong
+                ok('key', enc + PUSH, RELEASE, port=a.port)
         return
     if a.cmd in ('release', 'disarm'):
         ok(a.cmd, port=a.port)

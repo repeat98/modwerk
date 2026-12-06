@@ -8,9 +8,13 @@ development bases only (`npm run machine:base -- digitone-ii --dev`, base.json's
 python3 sdk/machines/digitone-ii/tools/dn2_link.py ident
 python3 sdk/machines/digitone-ii/tools/dn2_link.py screen --png screen.png
 python3 sdk/machines/digitone-ii/tools/dn2_link.py press PLAY      # keys: FUNC PLAY STOP TRIG1-16, or an id
-python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-H, LEVEL
+python3 sdk/machines/digitone-ii/tools/dn2_link.py turn A 8        # encoders A-H, LEVEL; --coarse for coarse steps
 python3 sdk/machines/digitone-ii/tools/dn2_link.py reboot          # stock saves its working state, the unit restarts
 ```
+
+Driving stock this way, read `screen` before every YES: stock's menus (SETTINGS, PROJECT and their lists) open on the
+row they were left at, not the first. On a parameter page a detent moves a value by about a fifth; `turn --coarse`
+holds the encoder's push around the turn for coarse steps, as a person does (on a unit, 5 December 2026).
 
 | Request | cmd | What comes back |
 | --- | --- | --- |
