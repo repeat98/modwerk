@@ -1118,14 +1118,16 @@ h1 { font-size: var(--text-xl); }
 .issue-report-heading { margin: 0; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
 .issue-report-heading span { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 10px; }
 .issue-report-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.issue-report-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: var(--radius-xs); background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; }
-.issue-report-chips li span, .issue-report-matches button span, .issue-report-module-list { color: var(--muted); font-size: 12px; }
-.issue-report .issue-report-chips button { align-self: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); font-size: 14px; line-height: 1; cursor: pointer; }
-.issue-report .issue-report-chips button:hover, .issue-report .issue-report-chips button:focus-visible { background: var(--control-border); color: var(--text); }
+/* A chosen module is a solid cream token with dark ink: grey on the grey panel read as disabled. */
+.issue-report-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: var(--radius-xs); background: var(--accent); color: var(--field); font-size: 13px; font-weight: 600; }
+.issue-report-chips li span { color: rgba(22, 22, 22, .66); font-size: 12px; font-weight: 500; }
+.issue-report-matches button span, .issue-report-module-list { color: var(--muted); font-size: 12px; }
+.issue-report .issue-report-chips button { align-self: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--field); font-size: 14px; line-height: 1; cursor: pointer; }
+.issue-report .issue-report-chips button:hover, .issue-report .issue-report-chips button:focus-visible { background: rgba(22, 22, 22, .14); color: var(--field); }
 .issue-report-add { display: flex; flex-direction: column; gap: 8px; }
 .issue-report-matches { display: flex; flex-wrap: wrap; gap: 6px; }
-.issue-report .issue-report-matches button { padding: 5px 10px; border: 0; border-radius: var(--radius-xs); background: var(--surface-raised); color: var(--text); font-size: 13px; cursor: pointer; }
-.issue-report .issue-report-matches button:hover { background: var(--surface-hover); }
+.issue-report .issue-report-matches button { padding: 5px 10px; border: 0; border-radius: var(--radius-xs); background: var(--surface-hover); color: var(--text); font-size: 13px; cursor: pointer; }
+.issue-report .issue-report-matches button:hover { background: var(--line-hover); }
 .issue-report-matches .service-note { width: 100%; font-size: 12px; }
 .issue-report-module-list { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
 .issue-report-existing { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
@@ -1809,19 +1811,6 @@ h1 { font-size: var(--text-xl); }
 .configuration-report-config-head small { margin-left: auto; color: var(--muted); font-size: 12px; }
 .configuration-report-config .issue-report-chips li { padding: 4px 10px; }
 .configuration-report-config .service-note, .configuration-report-config .file-error { margin: 0; }
-.configuration-report-optional { display: flex; flex-direction: column; gap: 8px; }
-.configuration-report-optional .issue-report-more { padding: 0; border-radius: var(--radius-md); background: var(--surface); }
-.configuration-report-optional .issue-report-more > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
-.configuration-report-optional .issue-report-more > summary span { margin: 0; color: var(--faint); font-size: 12px; font-weight: 400; }
-.configuration-report-optional .issue-report-more > :not(summary) { margin: 0 16px; }
-.configuration-report-optional .issue-report-more > :last-child { margin-bottom: 16px; }
-.configuration-report-optional .issue-report-more > summary + * { margin-top: 2px; }
-.configuration-report-optional .issue-report-more > * + :not(summary) { margin-top: 14px; }
-.configuration-report-optional .issue-report-more > input[type="file"] { width: calc(100% - 32px); }
-.configuration-report-optional .issue-report-log-preview .button { align-self: flex-start; }
-.configuration-report-form .issue-report-row-3 { grid-template-columns: 1fr 1fr; }
-.configuration-report-form .issue-report-row-3 > label:last-child { grid-column: 1 / -1; }
-.configuration-report-optional kbd { font: inherit; font-size: 11px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); padding: 1px 5px; color: var(--text-secondary); }
 .configuration-report-footer { display: flex; flex-direction: column; gap: 12px; padding: 14px 24px 18px; border-top: 1px solid var(--line); background: var(--surface); flex: 0 0 auto; }
 .app-dialog .configuration-report-notice { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .configuration-report-footer .file-error { margin: 0; }
