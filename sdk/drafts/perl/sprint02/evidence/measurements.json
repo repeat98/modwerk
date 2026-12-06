@@ -1,0 +1,179 @@
+{
+  "tracks": {
+    "1": {
+      "core": 1,
+      "stereo_frames": 43680,
+      "peak_before": 8,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        -0.006489966455909803,
+        1.5927878875389998e-05
+      ]
+    },
+    "2": {
+      "core": 1,
+      "stereo_frames": 43680,
+      "peak_before": 583145,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        0.00024801508829754433,
+        0.0024630508972397444
+      ]
+    },
+    "3": {
+      "core": 1,
+      "stereo_frames": 43680,
+      "peak_before": 532467,
+      "word_mismatches": 0,
+      "gain_db_LR": [
+        -6.020599870772486,
+        -6.020599922972174
+      ],
+      "main_tone_ratio_db_LR": [
+        -6.034023947542267,
+        -6.033279818319959
+      ]
+    },
+    "4": {
+      "core": 1,
+      "stereo_frames": 43696,
+      "peak_before": 532467,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        1.4149899725421192e-05,
+        -1.8898116458047257e-05
+      ]
+    },
+    "5": {
+      "core": 0,
+      "stereo_frames": 43696,
+      "peak_before": 2063840,
+      "word_mismatches": 0,
+      "gain_db_LR": [
+        -6.0205998270496766,
+        -6.02059997272994
+      ],
+      "main_tone_ratio_db_LR": [
+        -6.01963823235069,
+        -6.018654830758012
+      ]
+    },
+    "6": {
+      "core": 0,
+      "stereo_frames": 43696,
+      "peak_before": 532467,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        6.5432553673665316e-06,
+        -2.039745097371826e-05
+      ]
+    },
+    "7": {
+      "core": 0,
+      "stereo_frames": 43696,
+      "peak_before": 2031212,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        -3.4301054294652905e-06,
+        5.562300936612742e-06
+      ]
+    },
+    "8": {
+      "core": 0,
+      "stereo_frames": 43696,
+      "peak_before": 532467,
+      "word_mismatches": 0,
+      "main_tone_ratio_db_LR": [
+        3.273287891344438e-06,
+        1.735699149260358e-05
+      ]
+    }
+  },
+  "runs": {
+    "native": {
+      "clock": [
+        739696,
+        808496
+      ],
+      "delta_samples": 68800,
+      "transport_reported_playing": true,
+      "transport_start_esai": 10351,
+      "wav_frames": 820447,
+      "main_peak": 3365955,
+      "wav_sha256": "422eadd81995a6c067bebb9673d115307e1c823cd66079874e42bc7af20aed67"
+    },
+    "unity": {
+      "clock": [
+        739696,
+        808496
+      ],
+      "delta_samples": 68800,
+      "transport_reported_playing": true,
+      "transport_start_esai": 10351,
+      "wav_frames": 820447,
+      "main_peak": 4124231,
+      "wav_sha256": "73d99e2b3d7b7d8c2689a106261c5989faf3040683e32f353977f6824cdf7173"
+    },
+    "drybase": {
+      "clock": [
+        740064,
+        808864
+      ],
+      "delta_samples": 68800,
+      "transport_reported_playing": true,
+      "transport_start_esai": 10351,
+      "wav_frames": 820814,
+      "main_peak": 4124231,
+      "wav_sha256": "714b614bf90cb5191e584c9f8b05b2cf385e717bb7be7789867b6a8d83550a69"
+    },
+    "dormant": {
+      "clock": [
+        739984,
+        808784
+      ],
+      "delta_samples": 68800,
+      "transport_reported_playing": true,
+      "transport_start_esai": 10351,
+      "wav_frames": 820735,
+      "main_peak": 4124231,
+      "wav_sha256": "a26e8adc519c2646f98bb97e9317383068d92f06932b519aebc39be7ced665a9"
+    }
+  },
+  "audio_playhead": {
+    "100": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "1200": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "4400": [
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ]
+  },
+  "dormant_common_frames": 820735,
+  "dormant_common_unequal_main_words": 144186,
+  "main_dormant_equals_stock": false,
+  "main_half_equals_unity": false,
+  "main_unity_equals_stock": false
+}

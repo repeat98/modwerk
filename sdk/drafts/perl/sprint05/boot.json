@@ -1,0 +1,34 @@
+{
+  "base": {
+    "sha_length": 250883,
+    "hash_input": "40110290",
+    "hash_caller": "40aac60c",
+    "sha_blocks": 3921,
+    "sha_block_instructions": 30983742,
+    "unpack_instructions": 7106168,
+    "cf_at_hash": 24065351,
+    "cf_at_send": 93724720,
+    "sender": "4001fc18",
+    "port": "2000001c",
+    "word": "30000",
+    "send_tick": 97006984,
+    "dsp_exit_tick": 97006986,
+    "qualified_exit_executed": 106456250
+  },
+  "guard": {
+    "sha_length": 257239,
+    "hash_input": "40110290",
+    "hash_caller": "40aac670",
+    "sha_blocks": 4020,
+    "sha_block_instructions": 31766040,
+    "unpack_instructions": 7241376,
+    "cf_at_hash": 24201235,
+    "cf_at_send": 94642412,
+    "sender": "4001fc18",
+    "port": "2000001c",
+    "word": "30000",
+    "send_tick": 98049336,
+    "dsp_exit_tick": 98049340,
+    "qualified_exit_executed": 107498604
+  }
+}

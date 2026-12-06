@@ -1,0 +1,4 @@
+active tracks 0 tap calls 132 dumps 198 added instructions per call {0: 165, 20: 132}
+active tracks 2 tap calls 132 dumps 198 added instructions per call {0: 165, 20: 99, 206: 1, 446: 32}
+active tracks 8 tap calls 132 dumps 198 added instructions per call {0: 165, 206: 4, 446: 128}
+added P words/core 113 X words/core 45
