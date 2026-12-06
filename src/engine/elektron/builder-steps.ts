@@ -12,7 +12,7 @@ export type Prepared =
 /** The owner's stock OS and a selection of catalog package ids, loaded and checked: the stock file must be the
  * machine and OS asked for, each package comes from the catalog with what it requires, and the core is the plan's,
  * chosen again once the packages are loaded with the core's RAM in view, as withCore takes it. */
-export async function prepare(builder: Builder, input: { catalog: Catalog; device: string; os: string; stock: Blob & { name: string }; ids: readonly string[] }): Promise<Prepared> {
+export async function prepare(builder: Builder, input: { catalog: Catalog; device: string; os: string; stock: Blob & { name: string }; ids: readonly string[]; exactPackages?: boolean }): Promise<Prepared> {
   const plan = planBuild(input.catalog, input.device, input.os, input.ids)
   if (!plan.core) return { ok: false, error: `The catalog has no core for ${input.device} OS ${input.os}.` }
   if (plan.missing.length) return { ok: false, error: `Not available for OS ${input.os}: ${plan.missing.join(', ')}.` }
@@ -24,7 +24,8 @@ export async function prepare(builder: Builder, input: { catalog: Catalog; devic
   for (const m of plan.mods) {
     const added = await builder.addCatalogMod(m.file)
     if (!added.ok) return { ok: false, error: added.error, device: stock.dev }
-    enabled = await builder.tick(enabled, added.mod.path)
+    // The Kit budget reviews the catalog plan. Keep a previously loaded package out of that build.
+    enabled = input.exactPackages ? [...enabled, added.mod.path] : await builder.tick(enabled, added.mod.path)
   }
   // the plan's core in place of any other the ticks chose (a build has one core): of those new enough, one whose RAM
   // holds the packages (its ram_area, at least their ram_bound and its own)

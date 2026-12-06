@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
-import { MACHINE_DEVICE, planBuild, prepareBuild, prepareLocalBuild, type Builder } from './machine-build.ts'
+import { BUILDER_CATALOG, MACHINE_DEVICE, planBuild, prepareBuild, prepareLocalBuild, type Builder } from './machine-build.ts'
 
 const stock = new File([new Uint8Array(4)], 'OCTATRACK_OS1.40C.bin')
 const pin = (value: unknown) => {
@@ -23,6 +23,37 @@ describe('one Elekloader builder for machine extensions', () => {
     await expect(prepareBuild(fake as unknown as Builder, { machine: 'octatrack', release: '1.40C', stock, moduleIds: [] })).resolves.toEqual({ ok: false, error: 'The catalog has no core for octatrack OS 1.40C.' })
     expect(fake.load).not.toHaveBeenCalled()
   })
+  it('refuses a confirmed DT2 Kit overflow without loading the worker', async () => {
+    const euclidean = BUILDER_CATALOG.mods.find(mod => mod.device === 'digitakt-mk2' && mod.id === 'euclidean-scale')!
+    const catalog = { ...BUILDER_CATALOG, mods: [euclidean, { ...euclidean, id: 'extra', file: 'extra.elemod', kitDataBytes: 80 }] }
+    const fake = client()
+    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'extra'] }, catalog))
+      .resolves.toEqual({ ok: false, error: 'Kit data exceeds the limit (144 / 143 bytes). Remove a module to build.' })
+    expect(fake.load).not.toHaveBeenCalled()
+  })
+
+  it('checks exactly the visible DT2 package plan with a shared dependency and an unknown size', async () => {
+    const plan = planBuild('digitakt-ii', '1.17', ['euclidean-scale'])
+    const [euclidean] = plan.mods, core = plan.core!
+    const catalog = { ...BUILDER_CATALOG, mods: [
+      { ...euclidean, requires: ['core', 'shared'] },
+      { ...euclidean, id: 'second', file: 'second.elemod', requires: ['core', 'shared'], kitDataBytes: null },
+      { ...euclidean, id: 'shared', file: 'shared.elemod', kitDataBytes: 79 },
+    ] }
+    const fake = {
+      ...client(),
+      addCatalogMod: vi.fn(async (file: string) => ({ ok: true, mod: { path: '/work/mods/' + file } })),
+      mods: vi.fn(async () => [{ id: 'core', builtin: true, file: core.file, path: '/work/core/' + core.file, fits: true }]),
+    }
+    fake.setStock.mockResolvedValue({ ok: true, os: '1.17', dev: { key: 'digitakt-mk2' } })
+    fake.check.mockResolvedValue({ ok: true })
+    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'second'] }, catalog))
+      .resolves.toMatchObject({ ok: true })
+    expect(fake.addCatalogMod.mock.calls.flat()).toEqual(['shared.elemod', euclidean.file, 'second.elemod'])
+    expect(fake.tick).not.toHaveBeenCalled()
+    expect(fake.check).toHaveBeenCalledWith(['/work/core/' + core.file, '/work/mods/' + euclidean.file, '/work/mods/second.elemod', '/work/mods/shared.elemod'])
+  })
+
   it('refuses changed local packages before touching the worker', async () => {
     const fake = client(), mod = pin({ elemod: 2 })
     await expect(prepareLocalBuild(fake as unknown as Builder, { machine: 'octatrack', release: '1.40C', stock, mods: [{ ...mod, sha256: '0'.repeat(64) }] })).resolves.toMatchObject({ ok: false, error: expect.stringContaining('source-build pin') })

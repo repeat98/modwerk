@@ -31,14 +31,14 @@ function save(data: BlobPart, name: string, type = 'application/octet-stream') {
 }
 const kib = (bytes: number) => (bytes / 1024).toFixed(0) + ' KB'
 
-export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport, exported, canExport, results }: { device: { id: DigiMod['device']; name: string; firmware?: { recovery: string } }; firmware: ReturnType<typeof useDigiFirmware>; moduleIds: readonly string[]; storage?: BuildStorage; onExport: () => void; exported: boolean; canExport: boolean; results: HTMLElement | null }) {
+export function DigiBuildPanel({ device, firmware, moduleIds, kitProblem, storage, onExport, exported, canExport, results }: { device: { id: DigiMod['device']; name: string; firmware?: { recovery: string } }; firmware: ReturnType<typeof useDigiFirmware>; moduleIds: readonly string[]; kitProblem?: string; storage?: BuildStorage; onExport: () => void; exported: boolean; canExport: boolean; results: HTMLElement | null }) {
   const w = useSetWords()
   // Released machines for everyone; a beta-download machine (the Model:Cycles) for beta testers only.
   const downloadsEnabled = digiDownloadsOpen(device.id, hasBetaUi(useCommunity().session))
   const ready = firmware.state === 'ready' && !!firmware.file, release = ready ? firmware.firmware?.release : undefined
   const plan = release ? planBuild(device.id, release, moduleIds) : undefined
   const missing = plan?.missing.map(id => DIGI_MODS.find(mod => mod.device === device.id && mod.id === id)?.title ?? id) ?? []
-  const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length ? firmware.file : undefined, release, moduleIds, storage)
+  const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length && !kitProblem ? firmware.file : undefined, release, moduleIds, storage)
   const [version, setVersion] = useState(''), [accepted, setAccepted] = useState(''), [downloaded, setDownloaded] = useState(''), [recoveryKnown, setRecoveryKnown] = useState('')
   const {followDownloads,followNotice}=useDownloadFollows()
   // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads,
@@ -56,7 +56,7 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
   const riskAccepted = accepted === approvalKey
   const versionError = /^[\x20-\x7e]*$/.test(shown) && shown.length === length ? '' : 'Use exactly ' + length + ' plain characters.'
   const busy = state.phase === 'loading' || state.phase === 'checking' || state.phase === 'building'
-  const message = !ready ? 'Add your original ' + device.name + ' OS file under Base firmware. Builds run in this browser; nothing is uploaded.'
+  const message = kitProblem ?? (!ready ? 'Add your original ' + device.name + ' OS file under Base firmware. Builds run in this browser; nothing is uploaded.'
     : missing.length ? missing.join(', ') + (missing.length === 1 ? ' is' : ' are') + ' not available for OS ' + release + '. Remove ' + (missing.length === 1 ? 'it' : 'them') + ' or use another OS file.'
     : state.phase === 'idle' ? 'Check this selection with the builder. The first check loads the build engine once.'
     : state.phase === 'loading' ? 'Loading the build engine…'
@@ -67,7 +67,7 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
     : state.phase === 'failed' ? state.error
     : state.phase !== 'built' ? ''
     : !result ? 'The displayed OS version changed. Build again to use the new version.'
-    : 'Firmware built and verified: ' + downloadName + '.'
+    : 'Firmware built and verified: ' + downloadName + '.')
   // the engine's log of the last build, built or failed: shown under the result, and saved as text for bug reports
   const done = state.phase === 'built' || state.phase === 'failed' ? state : undefined
   const outcome = done?.result, lines = outcome?.log ?? []
@@ -77,10 +77,10 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
     save(text, (outcome.ok ? outcome.files[0].name.replace(/\.syx$/i, '') : device.id + '-build-failed') + '.log.txt', 'text/plain')
   }
   return <>
-    <RiskAcceptance checked={riskAccepted} onChange={checked => setAccepted(checked ? approvalKey : '')}/>
+    {!kitProblem && <RiskAcceptance checked={riskAccepted} onChange={checked => setAccepted(checked ? approvalKey : '')}/>}
     <section className="build-section" aria-labelledby="digi-build-title" aria-busy={busy}>
       <div><h2 id="digi-build-title">{result ? 'Firmware ready' : 'Build firmware'}</h2>
-        <p id="digi-build-status" role={state.phase === 'blocked' || state.phase === 'failed' ? 'alert' : 'status'}>{message}</p>
+        <p id="digi-build-status" role={kitProblem || state.phase === 'blocked' || state.phase === 'failed' ? 'alert' : 'status'}>{message}</p>
         {state.phase === 'blocked' && state.check?.problems?.length ? <details className="build-report"><summary>Show the builder’s report</summary><ul className="build-problems">{state.check.problems.map(problem => <li key={problem}>{problem}</li>)}</ul></details> : null}
         {state.phase === 'failed' && state.problems?.length ? <details className="build-report" open><summary>What the preflight found</summary><ul className="build-problems">{state.problems.map(problem => <li key={problem}>{problem}</li>)}</ul></details> : null}
         {state.phase === 'building' && <BuildProgressIndicator phase={state.step} finished={false}/>}
@@ -94,7 +94,9 @@ export function DigiBuildPanel({ device, firmware, moduleIds, storage, onExport,
       </div>
       <div className="build-actions">
         {busy ? <button className="button button-quiet" onClick={cancel}>Cancel build</button> : result && downloadsEnabled ? <button className="button button-primary" disabled={!riskAccepted || !knowsRecovery} onClick={() => { save(result.files[0].data, downloadName); setDownloaded(key); if (state.phase === 'built') { noteSupportInstall(); const ids=state.moduleIds.map(id => device.id + '-' + id);if (device.id !== 'analog-four-mkii') trackFirmwareDownload(ids, device.id);if (device.id === 'digitakt' || device.id === 'digitone') followDownloads(ids, { machine: device.name, os: release ?? '', modules: builtModules(ids) }) } }}><Icon name="download" size={16}/>Download .syx</button> : null}
-        {!busy && (state.phase === 'ready' || state.phase === 'failed' || state.phase === 'built'
+        {!busy && (kitProblem
+          ? <button className="button button-primary" disabled aria-describedby="digi-build-status"><Icon name="sliders" size={16} />Build firmware</button>
+          : state.phase === 'ready' || state.phase === 'failed' || state.phase === 'built'
           ? <button className={'button ' + (result ? 'button-quiet' : 'button-primary')} disabled={!!versionError || !riskAccepted} onClick={() => void build(shown)} aria-describedby="digi-build-status"><Icon name="sliders" size={16} />{result ? 'Build again' : 'Build firmware'}</button>
           : <button className="button button-primary" disabled={!ready || !!missing.length || busy} onClick={() => void check()} aria-describedby="digi-build-status"><Icon name="check" size={16} />{state.phase === 'blocked' ? 'Check again' : 'Check selection'}</button>)}
         <button className="button button-quiet" disabled={!canExport} onClick={onExport}><Icon name="download" size={16}/>{'Export ' + w.set}</button><p className="export-note" aria-live="polite">{exported ? w.Set + ' exported as JSON.' : 'JSON backup · no firmware included'}</p>
