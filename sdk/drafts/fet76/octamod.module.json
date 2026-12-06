@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 2,
+  "id": "fet76",
+  "key": "FET76",
+  "name": "FET76",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "braikomarko-hub",
+    "credits": [
+      "MaMarko (Marko Brajković, braikomarko-hub): FET76's idea, listening and unit tests; code written with Claude (Anthropic) in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "FET76",
+    "family": "Dynamics",
+    "summary": "Feedback FET peak limiter: drive into a fixed threshold, pick a ratio button, let the release follow the music.",
+    "overview": "A FET gain cell in a feedback loop with a fixed threshold that INPT drives into. Four ratio buttons and ALL, a 20 µs to 800 µs attack and a two-capacitor release that lets go quickly after short peaks and slowly after held limiting. Stereo-linked. MIX 0 is an exact passthrough.",
+    "highlights": [
+      "Ratio buttons 4:1, 8:1, 12:1, 20:1 and ALL",
+      "Program-dependent release",
+      "LN clean or BLUE with more 2nd harmonic"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to FET76, press YES.",
+      "Raise INPT until the loud hits are held, then set the level with OUTP; RATI ALL with ATK 127 is the hard, gritty sound.",
+      "Lower MIX for parallel limiting; MIX 0 or NONE returns to the dry track."
+    ]
+  },
+  "controls": [
+    {
+      "name": "INPT",
+      "default": 64,
+      "count": 128,
+      "doc": "INPUT: -30 .. +30 dB into the fixed threshold (64 = 0 dB); more input, more limiting",
+      "labels": null
+    },
+    {
+      "name": "OUTP",
+      "default": 64,
+      "count": 128,
+      "doc": "OUTPUT: -30 .. +30 dB (64 = 0 dB)",
+      "labels": null
+    },
+    {
+      "name": "ATK",
+      "default": 100,
+      "count": 128,
+      "doc": "ATTACK: 1 = 800 us .. 127 = 20 us; 0 = OFF, no limiting",
+      "labels": null
+    },
+    {
+      "name": "REL",
+      "default": 64,
+      "count": 128,
+      "doc": "RELEASE: 0 = 1.1 s .. 127 = 50 ms, after held limiting; short peaks let go faster",
+      "labels": null
+    },
+    {
+      "name": "RATI",
+      "default": 3,
+      "count": 5,
+      "doc": "the ratio buttons: 4:1, 8:1, 12:1, 20:1, ALL (all four in)",
+      "labels": [
+        "4:1",
+        "8:1",
+        "12:1",
+        "20:1",
+        "ALL"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "dry/wet: 127 = the limiter alone, 0 = exact passthrough",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "count": 2,
+      "doc": "LN = the FET linearised (low distortion); BLUE = the earlier revision, more 2nd harmonic",
+      "labels": [
+        "LN",
+        "BLUE"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Not yet run on a unit as a Modwerk package; verify.py render gates only.",
+      "The effect id is assigned by the Modwerk base at install; a Part saved with FET76 shows the base's id on stock OS."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py under dsp_host: bit-exact against fet76_ref.fixed() on three signals and 26 knob sets, MIX 0 passthrough, silence, no wrap, and the model's ratios, attack OFF, THD and release. No hardware run as a Modwerk package yet.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "gates": [
+      "verify.py: bit-exact vs fet76_ref.fixed() plus the model's ratio, attack, THD and release gates",
+      "Worst-case cycles and exact memory on a unit",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "FET76 by MaMarko (braikomarko-hub), written with Claude in octabam. Upstream octabam MIT licence (Copyright (c) 2026 Sam Banks, with the octamax notice) preserved verbatim. No Elektron firmware, stock code or tables included."
+  },
+  "media": [],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, effect chooser row FET76",
+    "steps": [
+      "Select an audio track and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to FET76 and press YES.",
+      "Press the FX key for INPT, OUTP, ATK, REL, RATI and MIX. REV (LN or BLUE) is on the second page.",
+      "MIX 0 returns to the dry track, or select NONE."
+    ],
+    "screenshots": []
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/fet76"
+  }
+}
