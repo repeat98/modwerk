@@ -1,6 +1,6 @@
 # Track Trig Mode
 
-Version 0.1.0-experimental · by Hteah · ported from octabam · a draft, not tested on this build yet.
+Version 0.1.0-experimental · by Hteah · ported from octabam · a draft, not tested on a Modwerk unit yet.
 
 ## Overview
 
@@ -33,20 +33,20 @@ None of its own. The stock FUNC + UP / DOWN trig-mode pick is what sets a track'
 - The modes live in 8 bytes of battery RAM (0x100f85e8, listed in `sdk/machines/octatrack/battery-ram.json`).
 - Changes to stock flows: FUNC + UP / DOWN and the track keys keep their stock meaning; only the trig mode a track change shows differs, and only for tracks that have a mode of their own. Removing the module brings back the stock single trig mode.
 - Play Modes reads the trig mode word to tell TRACKS mode; this module never writes TRACKS (it stays global), so the two work together.
-- It reads and writes the project file through the base's hooks: Scale Quantizer and FM Synth keep their own lines beside it.
+- It reads and writes the project file through the base's hooks, so Scale Quantizer and FM Synth should keep their own lines beside it (not tested yet).
 
 ## What Modwerk changed
 
 The code is Hteah's. The port changes how it reaches the instrument:
 
-- The project-file detours became the base's `ev_project_write`, `ev_project_load` and `ev_project_line` take hooks. The line reader claims only its own `#TRIG_MODES=` line; the writer and the load reset act in their claim and pass on, so other modules' lines and stock's still run. The line is now written among the settings lines rather than right before `[/SETTINGS]`.
+- The project-file detours became the base's `ev_project_write`, `ev_project_load` and `ev_project_line` take hooks. The line reader claims only its own `#TRIG_MODES=` line; the writer and the load reset act in their claim and pass on, so other modules' lines and stock's still run. They subscribe at order 30, before FM Synth's (40) and Scale Quantizer's (50) takers, which take every call. The line is now written among the settings lines rather than right before `[/SETTINGS]`.
 - The detour after the load's bank read became `ev_bank_load` / `ev_bank_loaded`, acting only for the read called from the project load and power-up, as before.
 - octabam's SCALE QUANTIZER compatibility shim is gone: the hooks above let both modules read their own lines.
 - FUNC + UP / DOWN and the track select stay module-local detours, guarded by address, length and SHA-256.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md).
+Not tested on a Modwerk unit or in the emulator yet. Reported upstream, for the octabam build and not this one: Hteah's MKI runs covered switching, save, reload and a power cycle, and the QUICK MUTE exit fix; octabam's emulator gate passed. Details in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
