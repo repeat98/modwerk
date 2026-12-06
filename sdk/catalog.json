@@ -93,6 +93,26 @@
       "addedAt": "2026-12-02T05:02:06Z"
     },
     {
+      "id": "loopbox",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-03T02:58:54Z"
+    },
+    {
+      "id": "scat-johnson",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-06T12:23:06Z"
+    },
+    {
+      "id": "shred",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T14:26:07Z"
+    },
+    {
+      "id": "grainbox",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-06T09:29:03Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -311,6 +331,11 @@
       "id": "bounce",
       "version": "0.4.0-experimental",
       "addedAt": "2026-12-03T22:31:23Z"
+    },
+    {
+      "id": "micro-timing",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-11-25T20:30:00Z"
     }
   ]
 }

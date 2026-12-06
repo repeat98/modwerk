@@ -1,5 +1,5 @@
 import type { Database, Env, User } from './platform'
-import { throttle } from './auth'
+import { currentUser, throttle } from './auth'
 import { cookie, digest, getCookie, HttpError, jsonBody, response, token } from './security'
 import { developerModules } from '../src/community/modules'
 import { maintainedDevices } from '../src/community/device-support'
@@ -38,8 +38,28 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
   const url=new URL(request.url),path=url.pathname
   if(!path.startsWith('/api/developer/auth/'))return null
   if(path==='/api/developer/auth/session'&&request.method==='GET'){
+    const user=await developerUser(request,env,db),member=user?await currentUser(request,db,env):null
+    // Whether the signed-in member acts as this developer identity, and the member account it is linked to, so the page
+    // can offer to link it, say which account holds it, and unlink it.
+    const linked=!!member&&!!await db.prepare('SELECT 1 FROM member_developers WHERE member_id=? AND developer_id=?').bind(member.id,user!.id).first()
+    const holder=user?await db.prepare('SELECT u.username FROM developer_member_links l JOIN users u ON u.id=l.member_id WHERE l.developer_id=?').bind(user.id).first<{username:string|null}>():null
+    return response({available:!!configuration(env),user:user?{login:user.github_login,linked,member:holder?.username??null}:null})
+  }
+  // Linking is its own step, confirmed on the page by the member's name (#2546): a verification finished in a browser
+  // signed in to someone else's account then links nothing by itself. Both sides are proven on this request: the GitHub
+  // account by its developer session, the member by theirs. Linking from another member account moves the link.
+  if(path==='/api/developer/auth/link'&&(request.method==='POST'||request.method==='DELETE')){
     const user=await developerUser(request,env,db)
-    return response({available:!!configuration(env),user:user?{login:user.github_login}:null})
+    if(!user)throw new HttpError(401,'Verify your developer account with GitHub first.')
+    if(request.method==='DELETE'){
+      await db.prepare('DELETE FROM developer_member_links WHERE developer_id=?').bind(user.id).run()
+      return response({ok:true})
+    }
+    const body=await jsonBody(request),member=await currentUser(request,db,env)
+    if(!member?.username||!member.email_verified||member.suspended||member.id===user.id)throw new HttpError(401,'Sign in to your Modwerk account to link it.')
+    if(body.member!==member.username)throw new HttpError(409,'You are signed in as @'+member.username+'. Reload the page and confirm that account.')
+    await db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?) ON CONFLICT(developer_id) DO UPDATE SET member_id=excluded.member_id,created_at=CURRENT_TIMESTAMP').bind(user.id,member.id).run()
+    return response({ok:true})
   }
   if(path==='/api/developer/auth/session'&&request.method==='DELETE'){
     await db.prepare('DELETE FROM developer_sessions WHERE token_hash=?').bind(await digest(request.headers.get('X-Modwerk-Developer')??'')).run()

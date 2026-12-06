@@ -1,0 +1,137 @@
+/* The module bug report form (IssueReport.tsx). Every rule is scoped to .report-form. */
+
+/* The collapsed row: one line, the title and who it goes to. */
+.report-form { border-color: var(--line); background: var(--surface); }
+.report-form[open] { padding-bottom: 20px; }
+.report-form > summary { gap: 8px; }
+.report-form > summary .report-form-summary-title { flex: 0 0 auto; color: var(--text); font-size: 14px; font-weight: 600; }
+.report-form > summary .report-form-summary-for { flex: 1 1 auto; color: var(--muted); font-size: 13px; font-weight: 400; }
+.report-form[open] > summary { border-bottom: 0; }
+
+.report-form .report-form-body { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.report-form .report-form-body > * { margin: 0; }
+.report-form .beta-report-reminder { margin: 0; }
+.report-form .report-form-existing { display: flex; justify-content: flex-end; font-size: 12px; }
+.report-form .report-form-existing a { color: var(--muted); }
+.report-form .report-form-existing a:hover { color: var(--text); }
+.report-form .report-form-existing .issue-report-existing { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.report-form .report-form-existing .service-note { margin: 0; font-size: 12px; }
+.report-form .report-form-existing ul { margin: 0; padding-left: 18px; }
+
+/* The one box: a headline field over the description, joined into one surface. */
+.report-form .report-form-box { display: flex; flex-direction: column; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--field); transition: border-color .15s; }
+.report-form .report-form-box:focus-within { border-color: var(--accent); }
+.report-form .report-form-box :is(input, textarea) { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; }
+/* The box's border is the one ring; the global field ring outranks a single class, so the root is doubled. */
+.report-form.issue-report .report-form-box :is(input, textarea):focus-visible { outline: 0; }
+.report-form .report-form-title { padding: 14px 16px 12px; font-size: var(--text-md); font-weight: 600; }
+.report-form .report-form-actual { min-height: 128px; padding: 12px 16px 14px; font-size: 14px; line-height: 1.65; resize: vertical; }
+
+/* A hairline between the title and the description, inset to the text. */
+.report-form .report-form-rule { height: 1px; margin: 0 16px; border: 0; background: var(--line); }
+
+/* Setup facts: two segmented choices on one row. */
+.report-form .report-form-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.report-form .report-form-fact { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.report-form .report-form-fact legend { float: left; padding: 0; color: var(--muted); font-size: 12px; }
+.report-form .report-form-segments { display: inline-flex; flex-wrap: wrap; padding: 2px; border-radius: var(--radius-sm); background: var(--field); }
+.report-form .report-form-segments label { position: relative; display: inline-flex; cursor: pointer; }
+.report-form .report-form-segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.report-form .report-form-segments span { display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border-radius: var(--radius-xs); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background .12s, color .12s; }
+.report-form .report-form-segments label:hover span { color: var(--text); }
+.report-form .report-form-segments input:checked + span { background: var(--accent); color: var(--field); font-weight: 600; }
+.report-form .report-form-segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* What goes with the report: one quiet line, a caution only when something is off. */
+.report-form .report-form-sends { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--muted); font-size: 12px; }
+.report-form .report-form-sends p { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.report-form .report-form-dot { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.report-form .report-form-sends.is-caution { color: var(--text-secondary); }
+.report-form .report-form-sends.is-caution svg { color: var(--warn); }
+.report-form .report-form-configuration .issue-report-configuration { gap: 10px; padding: 0; border: 0; border-radius: 0; }
+.report-form .report-form-configuration .issue-report-heading { display: none; }
+.report-form .report-form-configuration .service-note { margin: 0; font-size: 12px; line-height: 1.6; }
+.report-form .report-form-configuration label { display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+.report-form .report-form-configuration label.issue-report-escape { flex-direction: row; align-items: center; gap: 8px; }
+.report-form .report-form-configuration :is(select, input[type="search"]) { width: 100%; min-height: var(--control-h); padding: 6px 10px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background-color: var(--field); color: var(--text); font-size: 13px; }
+.report-form .report-form-configuration select { padding-right: 36px; }
+.report-form .report-form-configuration :is(select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.report-form .report-form-configuration .issue-report-chips button { display: grid; place-items: center; width: 22px; height: 22px; }
+
+/* An invitation to share diagnostics, only for a member who doesn't yet; the consent stays in its dialog. */
+.report-form .report-form-diagnostics { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.report-form .report-form-diagnostics .report-form-text-button { color: var(--accent); }
+
+/* Optional fields, revealed in place. */
+.report-form .report-form-extra:not([hidden]) { display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 12px; font-weight: 500; }
+.report-form .report-form-extra textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--field); color: var(--text); font: inherit; font-size: 13px; font-weight: 400; line-height: 1.6; resize: vertical; }
+.report-form .report-form-extra textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.report-form .report-form-extras { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.report-form .report-form-text-button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 500; }
+.report-form .report-form-text-button:hover { color: var(--text); }
+.report-form .report-form-text-button svg { color: var(--muted); }
+
+/* The log: a compact how-to, one file button, the result as one line. */
+.report-form .report-form-log { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-raised); }
+.report-form .report-form-log-title { margin: 0; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.report-form .report-form-log-title span { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.report-form .report-form-steps { counter-reset: report-form-step; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 12px; line-height: 1.55; }
+.report-form .report-form-steps li { display: flex; gap: 10px; counter-increment: report-form-step; }
+.report-form .report-form-steps li::before { content: counter(report-form-step); flex: 0 0 18px; height: 18px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }
+.report-form kbd { padding: 0 4px; border-radius: var(--radius-xs); background: var(--surface-hover); color: var(--text); font: inherit; font-size: 11px; }
+.report-form .report-form-file { position: relative; display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--surface-hover); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; }
+/* The global file-input rule (width 100%, padding) would stretch the hidden input past the dialog edge. */
+.report-form.issue-report .report-form-file input { width: 1px; padding: 0; }
+.report-form .report-form-file:hover { background: var(--line-hover); }
+.report-form .report-form-file:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.report-form .report-form-file:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.report-form .report-form-log-ready { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+.report-form .report-form-log-ready > p { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.report-form .report-form-log-ready > p svg { margin-top: 2px; color: var(--text); }
+.report-form .report-form-log-ready > :not(p:first-child, button) { grid-column: 1 / -1; }
+.report-form .report-form-icon-button { align-self: center; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+.report-form .report-form-icon-button:hover { background: var(--surface-hover); color: var(--text); }
+.report-form .report-form-preview summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.report-form .report-form-preview summary::after { display: none; }
+.report-form .report-form-preview pre { max-height: 180px; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-radius: var(--radius-sm); background: var(--field); font: 11px/1.6 var(--mono); }
+.report-form .report-form-quiet { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.report-form .report-form-error { margin: 12px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--danger); color: var(--danger); font-size: 13px; line-height: 1.6; }
+.report-form .report-form-body .report-form-error { margin: 0; }
+
+/* Footer: follow on the left, the one primary action on the right, the fine print under it. */
+.report-form .report-form-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 16px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.report-form .report-form-footer .risk-accept { flex: 1 1 auto; align-items: center; gap: 8px; margin: 0; color: var(--text-secondary); font-size: 12px; }
+.report-form .report-form-footer .risk-accept input { width: 16px; height: 16px; margin: 0; }
+.report-form .report-form-footer .button-primary { min-width: 128px; min-height: 36px; }
+.report-form .report-form-fine { display: flex; flex-direction: column; gap: 2px; }
+.report-form .report-form-fine p { margin: 0; color: var(--faint); font-size: 11px; line-height: 1.55; }
+.report-form .report-form-fine a { color: var(--text-secondary); text-decoration: underline; text-decoration-color: var(--line-hover); text-underline-offset: 2px; }
+
+.report-form .report-form-success { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 4px; font-size: 13px; line-height: 1.6; }
+.report-form .report-form-success p { margin: 0; color: var(--text-secondary); }
+.report-form .report-form-success a { color: var(--accent); }
+.report-form .report-form-success:focus-visible { outline: 0; }
+.report-form > .service-note { margin: 4px 0 0; }
+
+/* In the dialog the dialog's heading carries the title: no row, no frame. */
+.module-issue-dialog > .report-form { padding: 0; }
+
+/* In the configuration dialog the form is also a .community-form, whose field, fieldset and label rules would frame the parts again. */
+.community-form.report-form .report-form-box :is(input, textarea) { border: 0; border-radius: 0; background: transparent; }
+.community-form.report-form .report-form-box .report-form-title { padding: 14px 16px 12px; font-size: var(--text-md); font-weight: 600; }
+.community-form.report-form .report-form-box .report-form-actual { padding: 12px 16px 14px; font-size: 14px; }
+.community-form.report-form .report-form-fact { flex-direction: row; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; }
+.community-form.report-form .report-form-fact legend { padding: 0; color: var(--muted); font-size: 12px; font-weight: 400; }
+.community-form.report-form .report-form-segments label { display: inline-flex; flex-direction: row; gap: 0; }
+
+@media (max-width: 600px) {
+  .report-form .report-form-fact, .community-form.report-form .report-form-fact { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+  /* Equal columns on one line: a wrapped segmented control reads as broken. */
+  .report-form .report-form-segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .report-form .report-form-segments label { min-width: 0; }
+  .report-form .report-form-segments span { justify-content: center; width: 100%; min-height: 44px; padding: 0 4px; }
+  .report-form :is(.report-form-text-button, .report-form-file, .report-form-footer .risk-accept) { min-height: 44px; }
+  .report-form .report-form-icon-button, .report-form .report-form-configuration .issue-report-chips button { width: 44px; height: 44px; }
+  .report-form .report-form-configuration :is(select, input[type="search"]) { min-height: 44px; }
+  .report-form .report-form-footer .button-primary { flex: 1 1 100%; min-height: 44px; }
+}

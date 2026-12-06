@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "sidechain",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-05T12:00:00Z",
+  "imageSha256": "d8c47e49f53c1382461a599f1fef365d53fbfccbc893219ecba79ec1161304e8",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Rytm development base modwerk-base-analog-rytm-mkii-dev-3b04c124 + this version's package, materialised against stock OS 1.74, --version SCDN; booted from RAM (rytm_link.py ramboot), nothing written to flash",
+  "conditions": "After the RAM boot, on the FX track: COMP (AMP key) pressed twice, then the knob turns named in each plan, with rytm_link.py steps. Kit settings at their defaults.",
+  "captures": [
+    {
+      "path": "media/page.png",
+      "plan": "w3000 FX w500 AMP w500 AMP w800 png",
+      "sha256": "a50a06b0de1d86ba9480db0455a775c3f03f57342743e8f6bde65161d49b9cd9"
+    },
+    {
+      "path": "media/key-list.png",
+      "plan": "then encD+1 w600 png",
+      "sha256": "2ebe79c1f2fc7a945de687ac11ee0388fedd0f809a241e798595316278518b20"
+    },
+    {
+      "path": "media/inv-list.png",
+      "plan": "then NO, encB+1 w600 png",
+      "sha256": "e94c7df17e4bc065b1346fb0561731eb065a3ef353d7c05e34e196abb0c374ea"
+    }
+  ]
+}
