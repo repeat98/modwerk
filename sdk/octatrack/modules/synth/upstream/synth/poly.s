@@ -206,6 +206,7 @@
         .set    CV_ATK, 12               | flat slot 12 = AMP page slot 0 (ATK)
         .set    CUT_SHIFT, 3             | a stolen voice fades over 8 frames (2.9 ms): T_GMAX / 8 a frame (plan B)
         .set    GLOBAL_WORD, 0x46c80350  | the sequencer's STOP / restart word the frame builder turns into the DSP all-off (po_stop)
+        .set    VOICE_KILL, 0x40006820   | the stock VOICE KILL's entry, (track): sy_mono_frame ends a silent voice there (0.1.6)
         .set    KILL_RET, 0x40006862     | the stock VOICE KILL 0x40006820: after its CF voice-byte clear (po_kill)
 | ---- the per-track record, 128 bytes: the mono voice (0..43, synth.s's layout) and the poly frame
         .set    ST_STRIDE, 128
@@ -707,7 +708,15 @@ sy_mono_frame:
         bsr     fm_native_fr             | track d2 (every other register kept)
         beq.s   sy_mf_full
         bsr     po_any                   | fading voices (clobbers d0, d1, a0)
-        beq     sy_done
+        bne.s   sy_mf_full
+| Modwerk 0.1.6 (#2030): nothing sounds here until the next START, which is cold. On an MKII such a track still cost
+| about 11 points of the frame interrupt, silent and stopped: not these lines but its route, a source stream shipped to
+| the DSP every frame. So the voice ends as stock ends one (the frame builder's own kill between a track's two calls,
+| 0x4000d45a): po_kill clears S_ON and FR_ON there, and fm_frame stops routing the track until its next START.
+        move.l  52(%sp),-(%sp)           | track
+        jsr     VOICE_KILL
+        addq.l  #4,%sp
+        bra     sy_done
 sy_mf_full:
         .endif
         bsr     po_fade_frame            | paraphonic voices fading under the mono voice: their envelope (BUILD 32)
@@ -2722,8 +2731,10 @@ po_l3b_three:
 po_l3b_depth:
         lsr.l   #3,%d1
         btst    %d1,(fm_fr+FR_ON).l      | its playing voice is a synth (po_lfo3_depth's test)?
-        beq.s   1f
-        moveq   #0,%d0                   | muted
+        bne.s   2f
+        btst    %d1,(fm_fr+FR_NAT).l     | 0.1.6: or an FM track between its notes (its voice ends at silence now,
+        beq.s   1f                       | and CHRD must not turn into LFO 3's depth there)
+2:      moveq   #0,%d0                   | muted
 1:      rts
 po_lfo3_depth:
         mvs.w   0x12(%a2,%d2.l*2),%d0    | displaced: the depth
@@ -5731,12 +5742,15 @@ fm_frame:
         bpl     .ff_track
 .ff_done:
         move.b  %d2,FR_NAT(%a0)
-        moveq   #-1,%d1                  | GLIDE on: every sample track
-        tst.b   FR_GLIDE(%a0)
-        bne     .ff_route
-        mvz.b   FR_ON(%a0),%d1           | else those with a voice of ours on them, and those a voice starts on
+        mvz.b   FR_ON(%a0),%d1           | the tracks with a voice of ours on them, and those a voice starts on
         mvz.b   (%sp),%d0
         or.l    %d0,%d1
+        .ifndef FM_NO_SILENT
+        and.l   %d1,%d2                  | 0.1.6 (#2030): an FM track only with a voice on or starting; silent, its
+        .endif                           | slot keeps stock's silent supplier, as before its first note
+        tst.b   FR_GLIDE(%a0)
+        beq     .ff_route
+        moveq   #-1,%d1                  | GLIDE on: every sample track
 .ff_route:
         and.l   %d3,%d1
         or.l    %d2,%d1
