@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First release: a peak limiter for FX1 or FX2 in the style of the 1960s FET studio limiters.",
+      "INPT drives into a fixed threshold; RAT picks 4:1, 8:1, 12:1, 20:1 or ALL.",
+      "ATK from 800 us to 20 us; REL from 1.1 s to 50 ms, quicker after a short peak.",
+      "OUT sets the level and MIX blends the dry track back in."
+    ]
+  }
+]
