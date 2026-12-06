@@ -2549,7 +2549,7 @@ That's all there is to it!
 
 octabam project and octamax tooling
 SPDX: MIT
-Used in: modules/*; platform/*; tools/*
+Used in: modules/*; platform/*; tools/*; modules/rlen-plen: RLEN PLEN (Sam Banks)
 Notice source: sdk/octabam/LICENSE
 
 MIT License
