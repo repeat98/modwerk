@@ -55,7 +55,8 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 - A shifter that reads a delay line has a latency of about half its window (23 ms in SMTH) and a slight grain on long notes; the waveform-matched splice keeps the pitch steady, and the lowest notes in TIGHT and GRIT shifted up stay rougher.
 - ARP, which stepped voice 1 through a figure at the tempo in the drafts, is left out of this first release: it kept its own clock. It can come back once the base gives DSP effects a step clock. Before installing this build over a draft with ARP, turn MODE off ARP in any saved Part or lock: a stored value past the knob's three settings is outside its count, which the panel can trip over (docs/module-guides/effects.md). The DSP itself plays SMTH for it.
 - Knob changes apply on the next full call (16 frames); MIX and the MODE fade glide over a call and hold during the short calls of a trig split.
-- Cost: at most 343.3 executed DSP instructions a sample in dsp_host, 1.09x stock SPRING REV, under the base's admission line.
+- Cost: at most 341.3 executed DSP instructions a sample in dsp_host, 1.09x stock SPRING REV, under the base's admission line.
+- When it is picked (or a Part switch starts it) it passes the track dry for its first 61 calls, about 22 ms, while it clears its buffer a piece a call; then the shift starts. Clearing it all at once would make one long call when several start in the same frame.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox, Cassettebox and Drivebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
 ## Tests and measurements

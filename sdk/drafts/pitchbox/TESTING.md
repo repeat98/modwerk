@@ -102,6 +102,8 @@ At the developer's request (their sets ran out of DSP room with several of their
 
 ### The cost pass's build on the unit (package e0626e93)
 
+**Replaced.** This package is superseded by the ARP removal and the spread-out ring clear below, so its steps 11 and 12 and its edge-case table will not be filled in here. Steps 1-10 passed as recorded. The author kept it on the flashed base on 6 December 2026 in place of 00d3425a (the cost-pass Keeps: `device try --seconds 60 --accept`, no crash, stall, freeze or skipped track logged; listening waived by the author).
+
 ### Test procedure: pitchbox 0.1.0-experimental, 2026-12-06
 
 Build: revision `be19db67fe07`, package `pitchbox.mwrm` SHA-256 `e0626e93e49bc18eb95064a828589cffef1eb61a3d5e3c59199227d99941c71f`. `npm run test:procedure -- pitchbox --package <run>/../pitchbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 552 s. Emulator results are not hardware evidence; only what ran on the unit is.
@@ -146,8 +148,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package e0626e93e49b, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
-Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+Replaced: see the sections below.
 
 
 ### ARP removed (6 December 2026)
@@ -179,3 +180,17 @@ Diagnosis without the unit (no cause established):
 - Load is the same: e0626e93 placed the same six instances at nearly the same load (CPU 723, core 0 peak 777); perf.py per mode is within 1 instruction a sample (SMTH, TIGHT, GRIT 340.6-340.9 with a split).
 - Hypotheses, ranked: (1) init clears the whole 15,426-word ring in one call with a register-count `do` (unchanged since 00d3425a; Glitchbox clears no ring and Grainbox 871 words), so a Part switch that re-picks several instances on one core in the same frame may overrun the frame (the 728 us gap) and, by timing, sometimes stop the chain: intermittent, which would explain earlier passes. (2) The test's state differed: the knob sweep ends each select at its last value, so this run switched Parts with MODE on GRIT (512-word window, the search every call) where e0626e93's ended on ARP (SMTH's window). (3) A base-side fault in the Part-switch re-pick path, independent of the module.
 - Next unit runs must tell these apart: test:procedure again on 8890d91c (a pass points to an intermittent fault, not the removal), and on e0626e93 with MODE left on GRIT before the Part switches. If the init clear is the cause, the fix is to clear the ring over several calls (or not at all, letting the heads read silence until the ring has been written), which changes the first calls' output and needs the model and gates to follow.
+
+### The ring cleared a chunk a call (6 December 2026)
+
+After 8890d91c's step-7 stall the maintainer chose the fix for the leading hypothesis: init no longer clears the 15,426-word ring in one call. Init now only clears the state and notes three words ($03 the ring words left, $04 the next chunk's first word, $05 the last chunk's); each of the first calls clears 256 words of the ring with `do #256` (a fixed count, the form init's state clear and other shipped modules use) and passes the frames dry; the 61st call clears the last 256 words (overlapping the chunk before, so no write passes the ring's end), and the effect starts on the next call from the state init left. A Part switch that starts several instances in one frame now costs each about 280 instructions a call instead of about 15,500. The register-count `do x0` init used is gone. The cost: the first 61 calls (about 22 ms at one call a 16-frame block, half that with trig splits) pass the track dry before the shift is heard.
+
+Host evidence (not hardware evidence):
+- verify.py: 40 gates pass, bit for bit against reference.py, which models the clear. New: two instances started in the same frame on their own FX2 buffers (Y:$4000 and Y:$8000), both filled with garbage, each matching its own model. The two-seed gate (state and Y filled with two different seeds) shows nothing is read before it is written. Not covered: a re-init in the middle of play (dsp_host calls init once); that is what the unit's step 7 does.
+- test_reference.py 23/23. New: the first 61 calls pass the track dry and leave every ring word cleared, none past the ring's end; a trig split clears a chunk a call; after the clear the effect plays exactly as a fresh start with a cleared ring (so SMTH, TIGHT and GRIT sound as before once it has started). Dropped: "a tempo change starts the sixteenth again", which ran MODE 3 and checked ARP's step word that nothing writes any more.
+- perf.py and perf:audit: worst 341.3 executed instructions a sample (dearest TIGHT, split 5), 1.09x SPRING REV; static 329; a clear call is at most about 280 instructions; stress run clobbers 0, stray 0. DSP code 1155 words (1124 before: the clear's 31 words).
+
+Package: `pitchbox.mwrm` SHA-256 `5c193596aab96dc17beedd66bc3faeb40cd7db1c18e677186bcf096401f70d21`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 342 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1155 DSP words, 3 relocations).
+
+On the unit: not yet run. The run must show test:procedure steps 1-11 passing on 5c193596, step 7's rapid Part switches with six instances included, then the author's Keep. A saved Part or lock with MODE on ARP should still be moved off it before installing (README).
+
