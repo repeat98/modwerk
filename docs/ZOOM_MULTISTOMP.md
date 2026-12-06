@@ -69,10 +69,17 @@ patch appear in slot order. Names and parameter ranges come from the pedal's
 registered effect files, read locally. Opening a file costs six round trips
 (about 0.7 s on an MS-70CDR), so the Editor searches each group in the effect
 list's order, which follows the effect ID (all 137 effects on an MS-70CDR, 30
-November 2026), and keeps every header and knob table it read in the browser,
-per pedal model, by file name and size: a patch's six effects took 79 s to find,
-then 21 s, then under a second on the next connection. **Read effects again**
-forgets them after another tool replaced a file. Modwerk modules also use named choices
+November 2026). Effects added later go at the end of their group, out of that
+order, so the search also reads the group's added effects there: a second file
+with the same ID stays ambiguous. The Editor keeps every header and knob table
+it read in the browser, per pedal model, by file name and size, for the effect
+list it read them with: a patch's six effects took 79 s to find, then 21 s, then
+under a second on the next connection. A changed effect list (another pedal of
+the model, or another tool adding or removing an effect) drops the kept copy.
+**Read effects again** forgets it after another tool replaced a file with one
+of the same name and size. Installs, updates and removals never use the kept
+copy: they read each header from the pedal once per connection, since a file
+can keep its name and size and change its ID. Modwerk modules also use named choices
 from their catalog and [Roman Rusinov's editor](https://github.com/themanro/ZoomMultistompZDL/blob/aee98c53d7b568cbb55bb927aefbdc9b4e739f3e/tools/patch_editor.html).
 Turn a knob by dragging up or down or using the arrow keys. In slots 1-3 (all
 six from MIDISTOMP 2.0.4) a knob moves on the pedal as it turns (`31`). Every
@@ -83,7 +90,10 @@ fields, then reads them back. The pedal's Auto Save setting controls whether
 applied changes outlast choosing another patch; **Save** stores the patch into a
 program (`32`, read back from it) and asks first when that overwrites another
 patch. **Read all 50** sends a program change to each patch, so the pedal plays
-each one for a moment, then goes back and writes the edit buffer back, so changes
+each one for a moment (Zoom's firmware loads patch 1 on program change 0;
+MIDISTOMP, with PROG CH START NO. at its default 1, loads patch 1 on program
+change 1 and drops 0, so the link adds one there; a pedal set to 0 isn't
+detected), then goes back and writes the edit buffer back, so changes
 not saved are kept; any listed patch then opens with one click. The pedal never
 says which patch it is on: an MS-70CDR on MIDISTOMP 2.0.4 sent nothing over USB
 when a patch was chosen on it, and nothing when editor mode was switched on (30

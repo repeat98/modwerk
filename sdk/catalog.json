@@ -78,6 +78,31 @@
       "addedAt": "2026-11-29T12:00:00Z"
     },
     {
+      "id": "void",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-01T20:48:00Z"
+    },
+    {
+      "id": "fuzzbox",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-12-01T01:27:19Z"
+    },
+    {
+      "id": "glitchbox",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-02T05:02:06Z"
+    },
+    {
+      "id": "loopbox",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-03T02:58:54Z"
+    },
+    {
+      "id": "scat-johnson",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-06T12:23:06Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -249,12 +274,12 @@
     },
     {
       "id": "seq",
-      "version": "0.1.0-experimental",
+      "version": "0.1.2-experimental",
       "addedAt": "2026-11-27T20:30:00Z"
     },
     {
       "id": "grain",
-      "version": "0.1.3-experimental",
+      "version": "0.2.0-experimental",
       "addedAt": "2026-11-20T12:00:00Z"
     },
     {
@@ -276,6 +301,26 @@
       "id": "smart-reload",
       "version": "0.1.0-experimental",
       "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "id": "defrost",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-01T20:03:00Z"
+    },
+    {
+      "id": "quick-fill-trig-condition",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T16:27:00Z"
+    },
+    {
+      "id": "bounce",
+      "version": "0.4.0-experimental",
+      "addedAt": "2026-12-03T22:31:23Z"
+    },
+    {
+      "id": "micro-timing",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-11-25T20:30:00Z"
     }
   ]
 }

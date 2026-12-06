@@ -7,8 +7,15 @@ import { testServer } from '../src/community/test-server.ts'
 import { handleCommunity } from '../server/transport.ts'
 import { SESSION_CONSENT_VERSION } from '../src/community/agent-sessions.ts'
 import { COMMUNITY_RULES_VERSION } from '../src/legal/policy.ts'
-import { accountRequest, alreadyShared, asAccount, buildSession, pullSessions, sharedMoments } from './agent-session.mjs'
+import { accountRequest, alreadyShared, asAccount, buildSession, main, pullSessions, sharedMoments } from './agent-session.mjs'
 import { BoardError } from './agent-board.mjs'
+
+// share's own board calls, recorded; each stops the run before anything is written or sent.
+const boardCalls = vi.hoisted(() => [])
+vi.mock('./agent-board.mjs', async importOriginal => {
+  const actual = await importOriginal()
+  return { ...actual, async boardRequest(path, { method = 'GET' } = {}) { boardCalls.push(method + ' ' + path); throw new actual.BoardUnavailable('The board is turned off for this test.') } }
+})
 
 // Session redaction reads the developer's Git identity. This transcript fixture
 // must not depend on a contributor having a name such as "The" or "Now".
@@ -79,7 +86,7 @@ describe('npm run session -- pull', () => {
   })
 })
 
-describe('npm run session -- share --new', () => {
+describe('npm run session -- share', () => {
   it('leaves out what an earlier share of the same session already sent, and fetches only shares made since it started', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'session-new-'))
     cleanup.push(() => rm(folder, { recursive: true, force: true }))
@@ -102,5 +109,19 @@ describe('npm run session -- share --new', () => {
     // The share from before this transcript started cannot hold any of it and is not fetched.
     expect(fetched).toEqual(['/agent-sessions', '/agent-sessions/aaaaaaaa-0000-4000-8000-000000000001'])
     expect(alreadyShared([{ who: 'agent', at: '2026-11-20T12:05:00.000Z' }, { who: 'developer', at: '2026-11-20T12:05:00.000Z' }, { who: 'tool' }], new Set(['agent 2026-11-20T12:05:00.000Z']))).toEqual([0])
+  })
+
+  it('share asks the board for earlier shares without --new, and still accepts --new', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'session-share-'))
+    const token = process.env.MODWERK_BOARD_TOKEN
+    process.env.MODWERK_BOARD_TOKEN = 'fixture-token'
+    cleanup.push(() => { if (token === undefined) delete process.env.MODWERK_BOARD_TOKEN; else process.env.MODWERK_BOARD_TOKEN = token; return rm(folder, { recursive: true, force: true }) })
+    const file = join(folder, 'transcript.jsonl')
+    await writeFile(file, JSON.stringify({ type: 'user', timestamp: '2026-11-24T10:00:00.000Z', message: { role: 'user', content: 'Now the curves.' } }) + '\n')
+    for (const extra of [[], ['--new']]) {
+      boardCalls.length = 0
+      await expect(main(['share', '--note', 'The curves took long.', '--file', file, ...extra])).rejects.toThrow('turned off')
+      expect(boardCalls).toEqual(['GET /agent-sessions'])
+    }
   })
 })

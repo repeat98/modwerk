@@ -68,7 +68,7 @@ export function readEvidence({ folder, procedure, packagePath }) {
     frameCost: readJson(join(folder, FRAME_COST_RECORD)), capture: readJson(join(folder, CAPTURE_RECORD)), procedure: null, price: null, package: null }
   if (procedure) {
     evidence.procedure = readJson(join(procedure, 'procedure.json'))
-    if (!evidence.procedure) throw new Error(join(procedure, 'procedure.json') + ' is missing: name the folder npm run test:procedure -- --out wrote')
+    if (!evidence.procedure) throw new Error(join(procedure, 'procedure.json') + ' is missing: name the folder npm run test:procedure -- --out wrote. Steps run by hand write none: run the whole procedure again')
     evidence.price = readJson(join(procedure, 'price.json'))
   }
   const named = packagePath ?? evidence.procedure?.build?.package?.path
@@ -157,7 +157,7 @@ export function draftRecord({ document: original, evidence, options = {} }) {
   const failed = steps.filter(step => step.status === 'failed'), unitPassed = unitSteps.filter(step => step.status === 'passed')
   const revision = procedure?.build?.revision
   let q = oldQ ? structuredClone(oldQ) : null
-  if (procedure && failed.length) notes.push('the procedure failed at ' + failed.map(step => step.title).join(', ') + ': no hardware record is drafted from it')
+  if (procedure && failed.length) notes.push('the procedure failed at ' + failed.map(step => step.title).join(', ') + ': no hardware record is drafted from it. Fix the cause and run the whole procedure again: steps run by hand leave no procedure.json')
   else if (procedure && !unitPassed.length) notes.push('no unit step passed in the procedure (' + (unitSteps[0]?.reason ?? 'not run') + '): no hardware record is drafted from it')
   else if (procedure && !/^[a-f0-9]{40}$/.test(revision ?? '')) notes.push('the procedure names no source commit (' + revision + '): no hardware record is drafted from it')
   else if (procedure) {
@@ -338,7 +338,7 @@ export async function qualifyProblems({ root, folder, document, nativeSha, evide
     const now = nativeSha ?? await moduleNativeSourceSha256(folder, document)
     if (now !== q.sourceSha256) {
       const since = q.hardware?.sourceRevision && changedSince(root, folder, q.hardware.sourceRevision)
-      problems.push({ detail: 'tests.qualification.sourceSha256 is ' + short(q.sourceSha256) + ', the source now hashes to ' + short(now) +
+      problems.push({ stale: true, detail: 'tests.qualification.sourceSha256 is ' + short(q.sourceSha256) + ', the source now hashes to ' + short(now) +
         (since ? '; changed since the tested commit ' + short(q.hardware.sourceRevision) + ': ' + ([...since.changed, ...since.removed.map(path => path + ' (removed)')].join(', ') || 'nothing but the manifest') : ''),
         fix: 'if only evidence, presentation or other files that are not code changed: npm run module:qualify -- ' + id + ' --rehash --write; if code changed, run the test procedure again and npm run module:qualify -- ' + id + ' --procedure DIR --write' })
     }

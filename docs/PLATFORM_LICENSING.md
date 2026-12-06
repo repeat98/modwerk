@@ -72,10 +72,11 @@ The implementation audit used `main` at
   `src/catalog/module-contract-v3.ts` contains an outside contribution and is
   **not** in the alternative-licence inventory. Backend references to it are
   type-only, erased during compilation; the source itself stays GPL.
-- The frontend directly imports Elekloader's GPL kit, including its client and
-  helpers. Its current integration and other outside frontend contributions
-  remain GPL. It is not presented as ELv2, and separating a worker alone is not
-  treated as evidence of an independent copyright work.
+- At that revision the frontend imported Elekloader's GPL kit, including its
+  client and helpers. The frontend's firmware builder is now Modwerk's own
+  (`src/engine/elektron`) and bundles no kit; it and other outside frontend
+  contributions remain GPL. It is not presented as ELv2, and separating a worker
+  alone is not treated as evidence of an independent copyright work.
 
 The production Worker was also bundled with `wrangler deploy --dry-run --config
 wrangler.worker.jsonc --outdir <private-temp-folder> --metafile <private-temp-file>`.
@@ -107,14 +108,16 @@ preview seed). The audit used `main` at `7c725e98` on 25 October 2026.
 
 What stays GPL, and why:
 
-- The in-browser builder, USB link and configurator: the frontend bundles
-  Elekloader's GPL kit, and `src/engine/` has outside contributions.
+- The in-browser builder, USB link and configurator: Modwerk's own builder
+  (`src/engine/elektron`) is GPL frontend code, and `src/engine/` has outside
+  contributions.
 - The submission checks (`change-scope`, `release-approval`, `author-update-git`,
   `pr-ready`, `module-doctor` and the scripts that import them): they assemble the
-  served catalogue with the kit's `parseCatalog` through `scripts/elekloader-vendor.ts`,
-  which outside contributors co-wrote, and the outside contribution
-  `scripts/machine-modules.mjs` imports `change-scope`. Moving them needs those
-  contributors' permission and a catalogue check that does not link the kit.
+  served catalogue with the builder's GPL `parseCatalog` (`src/engine/elektron/builder-catalog.ts`)
+  through `scripts/elekloader-vendor.ts`, which outside contributors co-wrote, and
+  the outside contribution `scripts/machine-modules.mjs` imports `change-scope`.
+  Moving them needs those contributors' permission and a catalogue check that does
+  not link GPL frontend code.
 - The firmware download and API bundle the GPL builder at run time. The developer
   MCP contains outside contributions. `build-utility-packages.py` is pinned by
   hash in approved packages and loaded in-process by GPL code, as

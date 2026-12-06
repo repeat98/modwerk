@@ -17,6 +17,20 @@ theirs, as the Digitakt II has it. Its site is the frame's clear call (`0x40006a
 setter, declared for C in [`../include/mc/core.h`](../include/mc/core.h). [events.json](../events.json) lists all six
 hooks.
 
+The base also owns the machine table `mw_machines` ([base/machines.c](base/machines.c), [base/machines.s](base/machines.s),
+[`../include/mc/machine.h`](../include/mc/machine.h)): eight added machine slots, 6 to 13, after the six stock machines.
+It moves the tables the OS reads per machine (the parameter descriptors, their per-machine and CC rows, the names, the
+voice loop's update and render tables and its machine map) into its own memory, sized for fourteen machines, and owns
+the 112 sites that read them: 48 references (`keep2`), 48 bounds (`bytes`) and 16 detours. Every bound is fixed at
+fourteen machines and every slot has its descriptors from boot on, so no stock code changes when a module comes or
+goes: a machine module contributes one record, linked into the build (the table's collection) or from its runtime
+package (the loader puts it in the table's row; [base/tables.h](base/tables.h) reads both), and the next UI tick copies
+its names and defaults into what the OS shows. The voice loop's update and render of an added slot
+are the base's, which call the record the row holds or stay silent. The MACHINES wheel and the machine setter reach the
+stock machines and the filled slots only, and the card's marks count them; without a record every stock flow is as it
+was. The sites, and what each one is for, come from Modded-Cycles' and model27's reading of OS 1.13 (both MIT);
+the code is Modwerk's.
+
 A collection's number in `mod.json` is the size of one entry in bytes (a handler's address, 4), not a count of
 handlers: the linker puts every subscriber of a hook in its table.
 
@@ -31,6 +45,31 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-01 with a p-lock of an added machine saved as CHORD even when the pattern's file has no room for its
+  row of index 33 (before, that row of k 9 kept the added machine, which stock reads): package `6ecdd4b9…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55161 `.run`, 125356 `.bss`, 136 sites. Host test
+  `test_fallback.c` (a full file); on a unit as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#a-full-p-lock-file-base-6ecdd4b9-1-december-2026)).
+- Built 2026-12-01 with the sound word's knob pictures (ABI 2) and every table read from the build as well as from
+  the loader's row (`collections` in base.json, [base/tables.h](base/tables.h)): package `50a44d75…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55125 `.run`, 125356 `.bss`, 136 sites. Flashed on a
+  unit alone with the Attack module loaded over USB, and with Attack linked into the image through a power cycle
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#tables-in-a-build-base-50a44d75-1-december-2026)).
+- Built 2026-12-01 with the voice hooks and the sound word (k 31, `mc/voice.h`) on top of the params, and the LFO and
+  velocity destinations set only where they have an owner: package `6723c268…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 53701 `.run`, 125356 `.bss`, 136 sites. Flashed on a
+  unit with an Attack module (`49e751ef…` before the destinations' fix), as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#voice-hooks-and-the-sound-word-base-6723c268-1-december-2026)).
+- Built 2026-12-01 with the machines' params P1-P4 and the stock fallback (an added machine saved as CHORD where stock
+  reads it): package `12c3fee4…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 52088 `.run`, 125172
+  `.bss`, 136 sites. Flashed on a unit, with `841c3411…` (the knob lookup through its vtable entry, 52076 bytes `.run`) and the
+  params before it (`af9b5c71…`, 51008 bytes `.run`), as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-machines-params-and-the-stock-fallback-base-12c3fee4-1-december-2026)).
+- Built 2026-11-30 with Modwerk's own core, the machine table and its switches, and the held sites of
+  base/model-cycles-next (a module never patches over the base's sites): package `7b0c96d9…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 47540 `.run`, 125060 `.bss`, 126 sites. Before the
+  held sites, `23a7a53a…` had 46512 bytes `.run`. Both flashed on a unit: the machine table and its switches as
+  recorded ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-machine-table-and-its-switches-on-the-own-core-base-23a7a53a-30-november-2026)).
 - Built 2026-11-28 with Modwerk's own core: package `dda53ffd…` ([base-binding.json](../base-binding.json)), 94 bytes
   `.boot`, 38250 `.run`, 115796 `.bss`, 8 sites; its exports, imports, sites, tables, contributions and every `fw_*`
   value equal those of `485c526a…`, the hook-bus base before it. Not yet run on a unit.
@@ -39,6 +78,14 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
   link, the audio load, the log and the runtime loader ([LINK.md](../LINK.md)). Before it, `4d4d91d2…` (24 November,
   before the review fixes and whole-reply sends) had 37994 bytes `.run`; before the link, `2e5243e6…` had 220
   bytes `.run`, 16 `.bss` and 6 sites. core-mc 0.3's release has 180 bytes `.run` and 5 sites.
+- Built 2026-11-24 on the hook-bus base before the own core, with m68k-elf GCC 16.2.0 and binutils 2.47 against the kit at `3b31ef3`: package `375717e1…`
+  (see [base-binding.json](../base-binding.json)), 76 bytes `.boot`, 45008 `.run`, 124992 `.bss`, 120 sites, with the
+  machine table; before it, `4d4d91d2…` (37994 `.run`, 115796 `.bss`, 8 sites) had the link, the audio load, the log
+  and the runtime loader ([LINK.md](../LINK.md)), and `2e5243e6…` 220 bytes `.run`, 16 `.bss` and 6 sites. core-mc
+  0.3's release has 180 bytes `.run` and 5 sites.
+- The machine table on a unit (`375717e1…`, RAM-booted): the stock machines, wheel and marks as stock without a
+  record; a test machine on trial in its slot, played and named; taken out, its track silent and "----"; put back, it
+  plays again ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-machine-table-base-375717e1)).
 - An image of stock OS 1.13 with this base and a test module that blinks TRIG 16 through `ev_key_leds`, asking for each
   LED frame from `ev_tick` (`7bdfbcde…`), runs in digiemu and on a unit as expected: TRIG 16 blinks in every view, over the stock LEDs
   ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md)).
