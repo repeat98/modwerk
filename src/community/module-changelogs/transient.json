@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Transient, a transient shaper for FX1 or FX2 of any track.",
+      "ATCK gives every onset up to 12 dB more punch, or softens it; SUST lengthens or tightens every tail.",
+      "No threshold: quiet and loud hits are shaped alike, and steady sounds pass untouched.",
+      "TIME sets how long an onset counts, from 5 to 50 ms; OUT trims the level and MIX blends the dry track back in."
+    ]
+  }
+]

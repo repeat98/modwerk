@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "id": "transient",
+  "key": "TRANSIENT",
+  "name": "Transient",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "Jannik Aßfalg",
+      "Idea: octabam's TRANSIENT module (a transient shaper with no threshold)"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRNS",
+    "family": "Dynamics",
+    "summary": "A transient shaper for FX1 or FX2 of any track: more or less punch on every onset (ATCK) and more or less ring in every tail (SUST), with no threshold to set.",
+    "overview": "Transient follows the track's level and tells the start of each sound from its tail, then turns the onsets and the tails up or down on their own, by up to 12 dB either way. It works on the shape of the level, not its size, so the same setting does the same thing to a quiet hit and a loud one, and a steady sound passes untouched. TIME sets how long an onset counts, from 5 ms (just the click) to 50 ms (the whole body of a drum). Both channels share one detector, so the stereo image stays put. OUT trims the level after shaping and MIX blends the dry track back in.",
+    "highlights": [
+      "ATCK: up to 12 dB more punch on every onset, or softer, rounder starts",
+      "SUST: longer ringing tails and more room, or drier, tighter loops",
+      "No threshold: quiet and loud hits are shaped alike; steady sounds pass untouched",
+      "TIME from 5 to 50 ms; OUT and MIX for level and parallel shaping"
+    ],
+    "usage": [
+      "Select a track, hold FUNC and press FX1 or FX2, turn LEVEL to TRANSIENT and press YES. Press FX1 or FX2 for ATCK, SUST, TIME, OUT and MIX.",
+      "On a drum loop, turn ATCK up for punch and SUST down to dry it out; on a pad or a room, SUST up for more space. At ATCK, SUST and OUT 0 it passes the track unchanged."
+    ]
+  },
+  "controls": [
+    {
+      "name": "ATCK",
+      "default": 64,
+      "count": 128,
+      "doc": "Onset gain, drawn -64 to +63: up to +12 dB on each onset at +63, down to -12 dB at -64; 0 leaves onsets as they are.",
+      "labels": null
+    },
+    {
+      "name": "SUST",
+      "default": 64,
+      "count": 128,
+      "doc": "Tail gain, drawn -64 to +63: up to +12 dB on each decaying tail at +63, down to -12 dB at -64; 0 leaves tails as they are. The faster a sound decays, the more SUST acts on it.",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 40,
+      "count": 128,
+      "doc": "How long an onset counts as the onset: about 5 ms at 0 (just the click) to 50 ms at 127 (the body of a drum), logarithmic; 40 is about 10 ms.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 64,
+      "count": 128,
+      "doc": "Output trim after shaping, drawn -64 to +63: -12 dB to +12 dB; 0 is unity. Boosts past full scale are limited hard.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/shaped blend: 0 is exactly the dry track, 127 fully shaped.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "Analog BD currently requires stock DSP effects; Transient is declared incompatible with it like other custom DSP effects.",
+      "At most 119.6 executed DSP instructions a sample in dsp_host (0.38x stock SPRING REV's worst); not yet measured on a unit.",
+      "Boosts (ATCK, SUST, OUT) on a signal already near full scale clip at the output; there is no limiter.",
+      "The detector looks at each call's samples before it shapes them, with no lookahead: the first samples of an onset get the boost as its gain glides in (about 8 samples)."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-06",
+    "storage": {
+      "label": "DSP state",
+      "display": "14-word state, no buffer",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "14 words of state per instance in its own r7 block at X:(r7+$00..$0d), written by init; no delay buffer, no Y memory, no absolute addresses. Program size is set by the USB package, not built yet.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "120 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record (perf.py in dsp_host): worst 119.6 executed instructions a sample with a trig split of 1 frame, unsplit 93.0 in every case; static 136. Executed instructions, not chip cycles; not measured on a unit.",
+      "source": "evidence/performance.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Not tested on a unit yet. In dsp_host: verify.py holds engine.asm to reference.py bit for bit (defaults, dearest, knob sweeps, drum hits at three levels, trig splits, LFO fraction bits, garbage state, two seeds, two instances), the defaults and MIX 0 are exact passthroughs, silence stays silence; test_reference.py holds the model to the double-precision law; perf:audit worst 119.6 instructions a sample; fx:audit clean at unity OUT.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Aßfalg under the MIT licence in LICENSE. The idea of a threshold-free transient shaper comes from octabam's TRANSIENT module; no octabam code, tables or formats are used. The design uses standard techniques (a peak hold, a log2 level, one-pole followers, a polynomial exp2). Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to TRANSIENT and press YES.",
+      "Press FX1 or FX2 for ATCK, SUST, TIME, OUT and MIX."
+    ],
+    "screenshots": []
+  }
+}
