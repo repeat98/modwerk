@@ -1,6 +1,6 @@
 # Tapekeys
 
-Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`; not yet heard on a unit.
+Version 0.1.0-experimental · by @jrs1717 · a draft: bit for bit against its model in `dsp_host`; heard in RAM trials and through the test procedure on the author's MKII (package fe5b9a6a).
 
 ## Overview
 
@@ -48,6 +48,14 @@ On an audio track: hold FUNC and press FX1 (or FX2), turn LEVEL to TAPEKEYS and 
 - Works on FX1 or FX2 of any track; several at once.
 - It follows each trig of its own track: a track with no trigs (a live input played by hand) passes dry.
 - Draft: not yet heard or tested on a unit.
+
+## Screens and audio
+
+Captured from the author's MKII over USB, package fe5b9a6a in a RAM trial on the development twin:
+
+![FX1 main page titled TAPEKEYS with knobs TAPE (8s), SWEL, GTUP, SPRD, MECH and MIX.](media/ot-controls.png)
+
+![FX1 SETUP page with an effect list ending in Tapekeys, selected; controls CUT (END), TONE and CLIK.](media/ot-location.png)
 
 ## Tests and measurements
 
