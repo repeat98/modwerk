@@ -55,28 +55,36 @@ static void restart(int keep_peak)
         ts_scan_begin(&scan,view.trim_start,view.trim_end,view.frame_rate,levels[level],gaps[gap]);
     }
 }
+/* One peak per millisecond: a start lands within 1 ms of its rise, and a
+ * request of 32 windows covers 32 ms of the sample. */
+static uint32_t window(void)
+{
+    uint32_t span=view.frame_rate/1000u;
+    if(!span)span=1u;
+    return span>MODWERK_SAMPLE_READ_SPAN?MODWERK_SAMPLE_READ_SPAN:span;
+}
 static void pull(void)
 {
-    uint32_t step;
+    uint32_t step,span=window();
     if(!readable() || scan.phase>=2u)return;
     for(step=0;step<READS_PER_TICK && scan.phase<2u;++step) {
         uint32_t remain=scan.cursor<view.trim_end?view.trim_end-scan.cursor:0u,ask,why;
-        if(!remain){ts_scan_feed(&scan,scan.cursor,0,0);break;}
-        ask=remain>MODWERK_SAMPLE_READ_FRAMES?MODWERK_SAMPLE_READ_FRAMES:remain;
-        if(ask>1u && (ask&1u))ask--;
+        if(!remain){ts_scan_feed(&scan,scan.cursor,0,0,span);break;}
         /* The base reads pairs. The last frame of the file has no partner, so
          * count it as silence and let the scan finish. */
-        if(ask==1u && scan.cursor+1u>=view.frames) {
+        if(remain==1u && scan.cursor+1u>=view.frames) {
             int32_t quiet=0;
-            ts_scan_feed(&scan,scan.cursor,&quiet,1u);
+            ts_scan_feed(&scan,scan.cursor,&quiet,1u,1u);
             continue;
         }
-        why=reader->read(token,scan.cursor,ask,channel,block,MODWERK_SAMPLE_READ_FRAMES,&got_frames);
+        ask=remain/span+(remain%span?1u:0u);
+        if(ask>MODWERK_SAMPLE_READ_FRAMES)ask=MODWERK_SAMPLE_READ_FRAMES;
+        why=reader->read(token,scan.cursor,ask,span,channel,block,MODWERK_SAMPLE_READ_FRAMES,&got_frames);
         if(why==MODWERK_SAMPLE_BUSY){reply=MODWERK_SAMPLE_BUSY;return;}
         reply=MODWERK_SAMPLE_OK;
         if(why==MODWERK_SAMPLE_STALE){close_editor();return;}
         if(why!=MODWERK_SAMPLE_OK || !got_frames){scan.phase=2;scan.status=TS_FAILED;return;}
-        ts_scan_feed(&scan,scan.cursor,block,got_frames);
+        ts_scan_feed(&scan,scan.cursor,block,got_frames,span);
         remember_peak();
     }
     remember_peak();

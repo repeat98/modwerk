@@ -42,9 +42,20 @@ static void add_hit(struct ts_scan *s, uint32_t frame)
     if(s->count>=TS_MAX){s->phase=2;s->status=TS_TOO_MANY;return;}
     s->starts[s->count++]=start;
 }
-unsigned ts_scan_feed(struct ts_scan *s, uint32_t at, const int32_t *peaks, uint32_t count)
+/* The release over span frames: envelope*span/release without a 64-bit
+ * helper. A window as long as the release empties it. */
+static uint32_t decay(uint32_t envelope, uint32_t release, uint32_t span)
+{
+    uint32_t drop;
+    if(span>=release)return 0u;
+    drop=(envelope/release)*span+(envelope%release)*span/release;
+    if(!drop)drop=1u;
+    return envelope>drop?envelope-drop:0u;
+}
+unsigned ts_scan_feed(struct ts_scan *s, uint32_t at, const int32_t *peaks, uint32_t count, uint32_t span)
 {
     uint32_t i;
+    if(!span)span=1u;
     if(s->phase>=2u)return 1;
     if(at!=s->cursor || (count && !peaks)){s->phase=2;s->status=TS_FAILED;return 1;}
     if(s->cursor>=s->trim_end) {
@@ -65,18 +76,14 @@ unsigned ts_scan_feed(struct ts_scan *s, uint32_t at, const int32_t *peaks, uint
             uint32_t mag=(uint32_t)sample,release=s->rate/50u;
             if(!release)release=1u;
             if(mag>=s->envelope)s->envelope=mag;
-            else {
-                uint32_t drop=s->envelope/release;
-                if(!drop)drop=1u;
-                s->envelope=s->envelope>drop?s->envelope-drop:0u;
-            }
+            else s->envelope=decay(s->envelope,release,span);
             if(s->have_prev && s->armed && (uint32_t)s->previous<=s->level && s->envelope>s->level)
                 add_hit(s,frame);
             if(s->envelope<=s->level/2u)s->armed=1;
             else if(s->envelope>s->level)s->armed=0;
             s->previous=(int32_t)s->envelope;s->have_prev=1;
         }
-        s->cursor=frame+1u;
+        s->cursor=s->trim_end-frame>span?frame+span:s->trim_end;
         if(s->cursor>=s->trim_end) {
             if(!s->phase)begin_hits(s);
             else if(s->phase==1u) {

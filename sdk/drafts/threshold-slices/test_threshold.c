@@ -9,9 +9,9 @@ static void feed_all(struct ts_scan *s, const int32_t *peaks, uint32_t n)
     while(s->phase<2u && guard<n*4u) {
         uint32_t at=s->cursor, ask;
         ++guard;
-        if(at>=n){ts_scan_feed(s,at,0,0);break;}
+        if(at>=n){ts_scan_feed(s,at,0,0,1);break;}
         ask=n-at>7u?7u:n-at;
-        if(ts_scan_feed(s,at,peaks+at,ask))break;
+        if(ts_scan_feed(s,at,peaks+at,ask,1))break;
     }
 }
 static void spikes(void)
@@ -77,7 +77,7 @@ static void short_trim(void)
 {
     struct ts_scan scan;
     ts_scan_begin(&scan,0,40,44100,40,50);
-    CHECK(scan.status==TS_SHORT && ts_scan_feed(&scan,0,0,0)==1);
+    CHECK(scan.status==TS_SHORT && ts_scan_feed(&scan,0,0,0,1)==1);
 }
 /* A rectified tone: each half-cycle falls to zero. One burst is one slice. */
 static void tone_burst(void)
@@ -97,9 +97,60 @@ static void tone_burst(void)
     CHECK(scan.status==TS_OK && scan.count==2);
     CHECK(scan.starts[1]>3000u-200u && scan.starts[1]<3200u);
 }
+/* The base's windows: each value the loudest of span frames, the last one cut
+ * at n, fed up to 32 at a time as the module asks for them. */
+static void feed_windows(struct ts_scan *s, const int32_t *frames, uint32_t n, uint32_t span)
+{
+    int32_t block[32];
+    uint32_t guard=0;
+    while(s->phase<2u && guard++<n) {
+        uint32_t at=s->cursor, remain, ask, i, f;
+        if(at>=n){ts_scan_feed(s,at,0,0,span);break;}
+        remain=n-at;ask=remain/span+(remain%span?1u:0u);
+        if(ask>32u)ask=32u;
+        for(i=0;i<ask;++i) {
+            int32_t loud=0;
+            for(f=at+i*span;f<at+(i+1u)*span && f<n;++f)if(frames[f]>loud)loud=frames[f];
+            block[i]=loud;
+        }
+        if(ts_scan_feed(s,at,block,ask,span))break;
+    }
+}
+/* Two seconds of drum hits, each a sharp attack and a 60 ms tail, read
+ * frame by frame and in 1 ms windows (44 frames): the same hits, each start
+ * within one window of the frame-by-frame one. */
+static void windows_match_frames(void)
+{
+    enum { N=88200, HITS=6 };
+    static int32_t frames[N];
+    static const uint32_t at[HITS]={4410,13230,24255,35280,52920,71000};
+    static const int32_t loud[HITS]={30000,12000,26000,9000,28000,15000};
+    struct ts_scan one, wide;
+    uint32_t i, h;
+    for(i=0;i<N;++i)frames[i]=(int32_t)(i*2654435761u>>24)%40;
+    for(h=0;h<HITS;++h)
+        for(i=0;i<2646u;++i)frames[at[h]+i]=(int32_t)((int64_t)loud[h]*(2646-(int32_t)i)/2646);
+    ts_scan_begin(&one,0,N,44100,20,50);
+    feed_all(&one,frames,N);
+    ts_scan_begin(&wide,0,N,44100,20,50);
+    feed_windows(&wide,frames,N,44u);
+    CHECK(one.status==TS_OK && wide.status==TS_OK && one.count==HITS+1u && wide.count==one.count);
+    CHECK(wide.peak==one.peak);
+    for(i=1;i<one.count;++i)
+        CHECK(wide.starts[i]+44u>=one.starts[i] && wide.starts[i]<=one.starts[i]+44u);
+    /* Over 64 hits still refuses through windows (11025 Hz: 11-frame
+     * windows, a 220-frame release, hits 1200 frames apart). */
+    for(i=0;i<N;++i)frames[i]=0;
+    for(h=0;h<70u;++h)frames[600u+h*1200u]=20000;
+    ts_scan_begin(&one,0,N,11025,40,10);
+    feed_all(&one,frames,N);
+    ts_scan_begin(&wide,0,N,11025,40,10);
+    feed_windows(&wide,frames,N,11u);
+    CHECK(one.status==TS_TOO_MANY && wide.status==TS_TOO_MANY);
+}
 int main(void)
 {
-    spikes();silence();too_many();within_limit();held();short_trim();tone_burst();
+    spikes();silence();too_many();within_limit();held();short_trim();tone_burst();windows_match_frames();
     if(fail)return 1;
     puts("PASS: threshold scan");
     return 0;
