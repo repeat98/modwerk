@@ -8,10 +8,15 @@
   "author": {
     "github": "sambanks",
     "name": "Sam Banks",
+    "contributors": [
+      { "github": "yvesrosius", "name": "Yves Rosius" },
+      { "github": "Zac-Kyoti", "name": "Zac Kyoti" }
+    ],
     "credits": [
       "Sam Banks (sambanks): VERBERATION's design, DSP56300 code, float model and gates in octabam",
-      "Yves Rosius: the bit-identical tap passes (octabam, 19 Nov 2026)",
-      "Emilie Gillet, Mutable Instruments: the Clouds reverb (clouds/dsp/fx/reverb.h, MIT) the algorithm follows; no code carried",
+      "Yves Rosius (yvesrosius): the bit-identical tap passes (octabam, 19 Nov 2026)",
+      "Zac Kyoti (Zac-Kyoti): sized the ring to 15,862 words, scale 0.9682 (octabam, 18 Oct 2026)",
+      "Émilie Gillet, Mutable Instruments: the Clouds reverb (clouds/dsp/fx/reverb.h, MIT) the algorithm follows; no code carried",
       "Modwerk port: the base's stop-kill hook, the dsp_gate harness, one module without octabam's alias rows"
     ]
   },

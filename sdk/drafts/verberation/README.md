@@ -1,10 +1,10 @@
 # Verberation
 
-Version 0.1.0-experimental · by Sam Banks (sambanks) · imported from octabam · a draft, not tried on a unit yet.
+Version 0.1.0-experimental · by Sam Banks (sambanks) · imported from octabam · a draft, not tested on a Modwerk unit yet.
 
 ## Overview
 
-A reverb for FX2, from small rooms to long halls, with a desk-style gate. It is Sam Banks' VERBERATION from octabam, built on the reverb of Mutable Instruments Clouds (Emilie Gillet's Griesinger plate): four input allpasses feed a loop of two halves, each two allpasses and a delay, with the first allpass smeared by an LFO and the long delay swung by another. TYPE picks one of four ways to run it: ROOM, PLATE, HALL or 80S.
+A reverb for FX2, from small rooms to long halls, with a desk-style gate. It is Sam Banks' VERBERATION from octabam, built on the reverb of Mutable Instruments Clouds (Émilie Gillet's Griesinger plate): four input allpasses feed a loop of two halves, each two allpasses and a delay, with the first allpass smeared by an LFO and the long delay swung by another. TYPE picks one of four ways to run it: ROOM, PLATE, HALL or 80S.
 
 ## Controls
 
@@ -57,11 +57,11 @@ STOP, STOP, STOP cuts the tail, as it cuts the stock reverbs'; the reverb is bac
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md).
+Not tested on a Modwerk unit yet: only the host gates (`verify.py`) have run. Upstream did not run VERBERATION itself on a unit either. As reported upstream, its predecessor GATE VERB (a different, larger ring and no page 2) had cursory testing on the author's MKII (16 Oct 2026) and a measured slot cost of 7.76 % on a unit (27 Oct 2026), where its audio check flagged its dearest settings (every knob at 127) for clicks, static, level and clipping. None of that is evidence for this build. Details: [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-VERBERATION is Sam Banks' (GitHub sambanks): the design, the DSP56300 code, the float model and the gates, in octabam ([sambanks/octabam](https://github.com/sambanks/octabam) `modules/verberation` at `ad1523f2`). Yves Rosius made its bit-identical tap passes. The algorithm is Emilie Gillet's reverb for Mutable Instruments Clouds (`clouds/dsp/fx/reverb.h`, MIT, 2014): its topology, delay lengths before scaling, the five setters' laws and the LFO rates and depths. No Clouds code is carried; the DSP is fixed-point assembly written from that design.
+VERBERATION is Sam Banks' (GitHub sambanks): the design, the DSP56300 code, the float model and the gates, in octabam ([sambanks/octabam](https://github.com/sambanks/octabam) `modules/verberation` at `ad1523f2`). Zac Kyoti (Zac-Kyoti) sized its ring, and Yves Rosius (yvesrosius) made its bit-identical tap passes. The algorithm is Émilie Gillet's reverb for Mutable Instruments Clouds (`clouds/dsp/fx/reverb.h`, MIT, 2014): its topology, delay lengths before scaling, the five setters' laws and the LFO rates and depths. No Clouds code is carried; the DSP is fixed-point assembly written from that design.
 
 The author's files are in `upstream/` as they were at that commit, and `import-record.json` gives each one's path and SHA-256. `verberation.asm` is upstream's, unchanged. LICENSE holds octabam's MIT licence (with its octamax notice) and the Clouds notice.
 

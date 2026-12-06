@@ -12,7 +12,7 @@ The ColdFire subscriber `stopkill.s` assembles with `m68k-elf-as -mcpu=5475`; it
 
 ## On the unit
 
-Not tested.
+Not tested on a Modwerk unit. Upstream (reported, not observed here): VERBERATION itself was not run on a unit; its predecessor GATE VERB had cursory testing on the author's MKII (16 Oct 2026) and a measured slot cost of 7.76 % (27 Oct 2026, octabam `bd6fde8e`).
 
 ## Stock flows
 
