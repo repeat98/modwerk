@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Scatman Johnson's render gate: engine.asm assembled and run in dsp_host, held to reference.py's model.
+
+    python3 -B verify.py                              (needs the DSP tools; a few minutes)
+    python3 -B verify.py --fx-audit PLAN RENDERS [--mode N]
+
+No firmware is read: the harness is sdk/octatrack/tools/dsp_gate.py, a synthetic image and dsp_host, whose
+allocator hands the instance Y:$4000 (an FX2-sized slot). Knobs arrive as value << 16; MODE is slot 6 (bits 16-23
+of r6+$c); the tempo word, tempo24 << 8, is r6+$13 and the trig word r6+$12 (negative in a trig's frame). What
+this cannot see: the composed image, the real dispatcher and allocator, the panel and the sound on a unit.
+
+Gates:
+  1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a
+     prefix of another (case-blind), the state stays inside X:(r7+$00..$5f), and proc returns with every
+     modifier register it set to a modulus linear again.
+  2. Bit for bit the model: every MODE at a dense setting, the defaults at three tempos, every SIZE and LEN,
+     every knob swept while events play, a tempo change while playing, a 5-frame trig split every block with a
+     trig word every frame, a knob word carrying an LFO's fraction bits, garbage state before init, state from
+     two seeds, and an FX1-sized slot (dry).
+  3. Silence in is exact silence out; DENS 0 and MIX 0 each leave the track bit for bit; after the input stops
+     every event ends and the output falls silent.
+  4. The cycle meter, printed for TESTING.md: every MODE, the dearest setting, the listen arm.
+"""
+import pathlib
+import re
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+
+def _library():
+    for base in HERE.parents:
+        if (base / "sdk/octatrack/tools/dsp_gate.py").is_file():
+            return base / "sdk/octatrack/tools"
+    sys.exit("[FAIL] sdk/octatrack/tools/dsp_gate.py not found: run this inside a Modwerk checkout")
+
+
+sys.path.insert(0, str(_library()))
+import dsp_gate as G  # noqa: E402
+import reference as R  # noqa: E402
+
+SOURCE = HERE / "engine.asm"
+STATE_LAST = 0x5f
+NAMES = {n.lower(): i for i, n in enumerate(R.KNOBS)}
+TRIG = 0x800000     # the trig word: bit 15 of the frame record's halfword, published << 8
+
+
+def knobs(base=R.DEFAULTS, **kw):
+    row = list(base) + [0] * (12 - len(base))
+    for name, value in kw.items():
+        row[NAMES[name]] = value
+    return tuple(row)
+
+
+def tempo(bpm):
+    return (bpm * 24) << 8
+
+
+def words(bpm, trig=False):
+    raw = {0x13: tempo(bpm)}
+    if trig:
+        raw[0x12] = TRIG
+    return dict(pwords=[(0, k, v) for k, v in raw.items()], raw=raw)
+
+
+def main():
+    G.require_tools(HERE)
+    gate = G.Gates("scatman-johnson")
+    with G.workdir("scatman-verify-") as tmp:
+        work = pathlib.Path(tmp)
+        asm = G.assemble(SOURCE, work)
+        if "--fx-audit" in sys.argv:
+            plan, renders = sys.argv[sys.argv.index("--fx-audit") + 1:][:2]
+            m = int(sys.argv[sys.argv.index("--mode") + 1]) if "--mode" in sys.argv else 1
+            for path in G.render_fx_audit(asm, plan, renders, knobs(R.DEAREST, mode=m)):
+                print(path.name, flush=True)
+            return
+
+        # 1. decodes as written
+        problems = G.trap_problems(asm, forms=("x0,y1",))
+        gate("1 decodes as written: signed mpy/mac x0,y1, no rep, no mpysu/macsu", not problems, "; ".join(problems[:4]))
+        text = SOURCE.read_text()
+        labels = [l.lower() for l in re.findall(r"^([A-Za-z_][A-Za-z0-9_]*):", text, re.M)]
+        clashes = [(a, b) for a in labels for b in labels if a != b and b.startswith(a)] + [l for l in set(labels) if labels.count(l) > 1]
+        gate("1 no label is a prefix of another, case-blind (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
+        bent = sorted(set(re.findall(r"move\s+#>?\$(?!ffffff)[0-9a-fA-F]+,(m[0-7])", text)))
+        tail = text[text.index("\nsjzz:"):]
+        tail = tail[:tail.index("rts")]
+        unreset = [m for m in bent if not re.search(r"move\s+#>?\$ffffff," + m + r"\b", tail)]
+        gate("1 proc leaves every modifier register it bends linear again (" + ", ".join(bent) + ")", bool(bent) and not unreset, str(unreset))
+        far = [l.strip() for l in text.splitlines() if re.search(r"\blua\s+\(r[0-7]\+\$([0-9a-fA-F]+)\)", l)
+               and int(re.search(r"\(r[0-7]\+\$([0-9a-fA-F]+)\)", l).group(1), 16) > 0x3f]
+        gate("1 every lua (Rn+aa) offset is within its 7 bits (at most $3f)", not far, "; ".join(far))
+        offsets = G.state_offsets(text)
+        gate("1 state inside X:(r7+$00..$5f)", bool(offsets) and offsets[-1] <= STATE_LAST, f"(highest ${offsets[-1]:02x})")
+
+        # 2. bit for bit the model
+        n = 16 * 6000
+        nl, nr = G.noise(n, 0.6, 1), G.noise(n, 0.6, 2)
+        tl = [a + b for a, b in zip(G.tone(220, 0.4, n), G.noise(n, 0.1, 3))]
+
+        def same(name, inst, raw=None, **kw):
+            r = G.run(asm, [inst], split=kw.get("split"), pwords=kw.get("pwords"), dirty=kw.get("dirty"),
+                      image=kw.get("image"))
+            rows = inst.rows or {0: inst.knobs}
+            want = R.render(inst.left, inst.right, rows, split=kw.get("split") or 0, raw=raw, base=kw.get("base", 0x4000))
+            gate.same(name, r.outputs[0], want[:2])
+            return r
+
+        meters = {}
+        dense = knobs(dens=110, size=1, len=2, vary=64, ptch=100, rev=60, filt=20, swap=90)
+        for m, mname in enumerate(R.MODE_NAMES):
+            meters[mname] = same(f"2 {mname} at a dense setting, 120 BPM", G.Instance(tl, nl, knobs=knobs(dense, mode=m)),
+                                 **words(120)).meter
+        for bpm in (90, 120, 174):
+            same(f"2 the defaults at {bpm} BPM", G.Instance(nl, nr, knobs=R.DEFAULTS), **words(bpm))
+        for s, sname in enumerate(R.SIZE_LABELS):
+            same(f"2 SIZE {sname}, DENS 127, 140 BPM", G.Instance(nl, nr, knobs=knobs(dense, dens=127, size=s, mode=1)), **words(140))
+        for ln, lname in enumerate(R.LEN_LABELS):
+            same(f"2 LEN {lname}, 160 BPM", G.Instance(nl, nr, knobs=knobs(dense, len=ln, mode=1)), **words(160))
+        rows, block = {0: knobs(dense, mode=1)}, 40
+        for slot, values in (("seed", (5, 77, 0)), ("dens", (0, 127, 100)), ("size", (0, 5, 3)), ("len", (0, 7, 2)),
+                             ("gate", (0, 127, 40)), ("mix", (0, 127, 64)), ("mode", (0, 2, 1)), ("vary", (127, 0)),
+                             ("ptch", (0, 127, 64)), ("rev", (127, 30)), ("filt", (0, 127, 64)), ("swap", (127, 0))):
+            for value in values:
+                rows[block] = knobs(rows[max(rows)], **{slot: value})
+                block += 150
+        same("2 every knob swept while events play", G.Instance(nl, nr, rows=rows), **words(120))
+        same("2 a tempo change while playing (raw word every call)", G.Instance(nl, nr, knobs=knobs(dense, mode=1)), **words(140))
+        same("2 a trig split every block, a trig word every frame", G.Instance(nl, nr, rows=rows), split=5, **words(120, trig=True))
+        same("2 a trig word every frame without a split", G.Instance(nl, nr, knobs=knobs(dense, mode=1)), **words(100, trig=True))
+        word = (110 << 16) | 0xb700
+        raw = {0x13: tempo(120), 1: word}
+        same("2 a knob word with an LFO's fraction bits", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
+             pwords=[(0, k, v) for k, v in raw.items()], raw=raw)
+        same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a, **words(120))
+        gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
+                       asm, [G.Instance(nl, nr, rows=rows)], pwords=[(0, 0x13, tempo(120))])
+        same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
+             image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000, **words(120))
+
+        # 3. silence and passthrough
+        z = [0] * n
+        for m, mname in enumerate(R.MODE_NAMES):
+            (l, r), = G.run(asm, [G.Instance(z, z, knobs=knobs(R.DEAREST, mode=m))], tag="zero").outputs
+            gate(f"3 {mname}: silence in, silence out at the dearest setting", not any(l + r))
+        for name, row in (("DENS 0", knobs(dense, dens=0, mode=1)), ("MIX 0", knobs(dense, mix=0, mode=1))):
+            (l, r), = G.run(asm, [G.Instance(nl, nr, knobs=row)], pwords=[(0, 0x13, tempo(120))], tag="pass").outputs
+            gate(f"3 {name} leaves the track bit for bit", (l, r) == (nl, nr))
+        stop = [v if i < G.FS * 2 else 0 for i, v in enumerate(G.noise(G.FS * 8, 0.6, 4))]
+        for m, mname in enumerate(R.MODE_NAMES):
+            (l, r), = G.run(asm, [G.Instance(stop, stop, knobs=knobs(R.DEAREST, mode=m, len=7))],
+                            pwords=[(0, 0x13, tempo(60))], tag="stop").outputs
+            gate(f"3 {mname}: falls silent within 6 s after the input stops, LEN 16 at 60 BPM", not any(l[G.FS * 7:] + r[G.FS * 7:]))
+
+        # 4. cost
+        for m, mname in enumerate(R.MODE_NAMES):
+            meters["dear " + mname] = G.run(asm, [G.Instance(tl, nl, knobs=knobs(R.DEAREST, mode=m))],
+                                            pwords=[(0, 0x13, tempo(300))], tag="dear").meter
+        meters["listen"] = G.run(asm, [G.Instance(tl, nl, knobs=knobs(dens=0))], tag="listen").meter
+        print("[INFO] cycle meter: " + ", ".join(f"{k} {v}" for k, v in meters.items()))
+        print(f"[INFO] dsp_gate.py {G.provenance(HERE)['dsp_gate.py']}")
+    gate.finish()
+
+
+if __name__ == "__main__":
+    main()

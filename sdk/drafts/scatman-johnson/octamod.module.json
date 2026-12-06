@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "id": "scatman-johnson",
+  "key": "SCATMAN JOHNSON",
+  "name": "Scatman Johnson",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "SCATTER",
+    "family": "Glitch",
+    "summary": "A seeded scatter and beat-repeat effect for FX2 of any track: musical slices of what you play, repeated, pitched, reversed and filtered in patterns that follow the tempo and your trigs.",
+    "overview": "Scatman Johnson keeps the last third of a second of the track. The tempo gives a 1/16-step grid, snapped to the track's trigs, and every 16 steps form a cycle. At each step MODE and DENS decide whether a repeat starts: EVEN spreads them like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle. A repeat plays the last SIZE of the track again and again for LEN steps; each pass draws seeded cards that may pitch it (PTCH), reverse it (REV), close a filter on it (FILT), shorten its gate (GATE, VARY) or swap in an older slice (SWAP). SEED picks the pattern, so the same seed always plays the same, and MIX blends the repeats with the dry track. Swing and the pattern's own step position wait for the base step clock.",
+    "highlights": [
+      "Slices of 1/64 to 1/4 note, repeated for 1 to 16 steps: bigger, more musical pieces than a stutter",
+      "Three pattern modes, EVEN, RAND and FILL, over a seeded 16-step cycle; SEED gives 128 patterns per setting",
+      "Seeded cards per repeat: octave and fifth pitch shifts, reversals, a filter that closes rung by rung, shorter gates, older slices",
+      "The grid follows the tempo and snaps to the track's trigs; DENS 0 or MIX 0 leave the track untouched",
+      "Light: about 135 DSP instructions a sample, well under SPRING REV"
+    ],
+    "usage": [
+      "Select a track, hold FUNC and press FX2, turn LEVEL to SCATMAN J and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
+      "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SEED",
+      "default": 0,
+      "count": 128,
+      "doc": "The pattern: every value is another cycle of events and cards. The same seed always plays the same.",
+      "labels": null
+    },
+    {
+      "name": "DENS",
+      "default": 32,
+      "count": 128,
+      "doc": "How many of the 16 steps start a repeat: 0 none, 127 nearly all.",
+      "labels": null
+    },
+    {
+      "name": "SIZE",
+      "default": 3,
+      "count": 6,
+      "doc": "Slice length at the project tempo, 1/64 to 1/4 note: what one repeat replays.",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/24",
+        "1/16",
+        "1/8",
+        "1/4"
+      ]
+    },
+    {
+      "name": "LEN",
+      "default": 3,
+      "count": 8,
+      "doc": "How many steps an event lasts, 1 to 16; the slice repeats until it ends.",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    {
+      "name": "GATE",
+      "default": 127,
+      "count": 128,
+      "doc": "How much of each repeat sounds: 127 the whole slice, lower chops it short.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "How far an event replaces the track: 0 dry, 127 the repeats alone while one plays.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "EVEN spreads the events like a Euclidean rhythm, RAND throws them, FILL leans them towards the end of the cycle.",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ]
+    },
+    {
+      "name": "VARY",
+      "default": 32,
+      "count": 128,
+      "doc": "How far the cards stray: longer events, shorter gates. 0 plays every repeat alike.",
+      "labels": null
+    },
+    {
+      "name": "PTCH",
+      "default": 64,
+      "count": 128,
+      "doc": "Pitched repeats: left of centre they drop an octave or a fifth, right of centre they rise; the further from centre, the more of them.",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "count": 128,
+      "doc": "How many repeats play backwards: 0 none.",
+      "labels": null
+    },
+    {
+      "name": "FILT",
+      "default": 64,
+      "count": 128,
+      "doc": "A filter that closes repeat by repeat: left low-pass, right high-pass, centre open.",
+      "labels": null
+    },
+    {
+      "name": "SWAP",
+      "default": 0,
+      "count": 128,
+      "doc": "How many repeats take an older slice instead of the latest: 0 none.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
+      "Mono capture: the repeats are the track's mono sum on both sides.",
+      "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
+      "Not run on a unit yet: every result so far is from dsp_host.",
+      "Analog BD currently requires stock DSP effects; Scatman Johnson is declared incompatible with it like other custom DSP effects."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "1306 words / 96-word state",
+      "value": null,
+      "unit": "unknown",
+      "method": "static",
+      "conditions": "1,306 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "136 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "verify.py's cycle meter in dsp_host: 135.7 executed instructions a sample at a dense EVEN setting at 120 BPM, 127.6 to 134.4 at the dearest setting of each MODE at 300 BPM, 35.2 while listening (no event). SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by repeat98 under the MIT licence in LICENSE: an original design inspired by scatter and beat-repeat effects in general; no third-party code, tables, samples or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open the effect's SETUP, turn LEVEL to SCATMAN J and press YES.",
+      "Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press FX2 again for MODE (A), VARY (B), PTCH (C), REV (D), FILT (E) and SWAP (F)."
+    ],
+    "screenshots": []
+  }
+}
