@@ -245,6 +245,40 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
 
+## Book 1 kept, SAVE TO NEW, trig conditions per song (the developer's report, 6 December 2026), package `104f8a11`
+
+What changed: the slots are taken for book 1 only once stock's job shows they changed (USB DISK MODE's return) and once
+their names match book 1's files (a power cycle); SAVE TO NEW copies every book, book 1's backup, the setlists and the
+borrowed slots' note into the new project; a setlist left for pattern mode comes back in pattern mode; the trig keys and
+LEDs are the module's only with ARR > BOOKS in front; a setlist's start draws the rows again; each setlist song's trig
+conditions count from its first step (stock's pass counters reset when its step counter returns at the new row).
+
+- **Host gate:** 288 checks. New: a new-project step with the slots kept or replaced; SAVE TO NEW into another directory
+  (book 1 from its backup, book 2, the setlists, no second copy) and back; a power cycle after an unsaved edit keeps book
+  2; pattern mode in a setlist, then a power cycle (no resume); a trig on the main screen with a stale window does
+  nothing; the counters reset once at the step counter's return after a hand-over, not at the index change, not again.
+- **ot_emu, twin 46c30886 of base 0.8.2:** SAVE TO NEW with book 2 and a setlist open (the copy has both books and the setlist),
+  USB DISK MODE and back on book 2 (book 2 kept, switches 2 → 1 → 2); book switch 13,964,581 instructions (2 → 1:
+  7,888,315), 20 cycles with no hang.
+- **test:procedure, the developer's MKI, 6 December 2026:** steps 1-10 passed on the development twin 17abd3e0 booted in
+  RAM over the release base 0.8.5 (D02 Part 1; two earlier runs stopped: arranger mode on blocked the scripted pattern
+  change, and on bank J the soak's program numbers passed 127). Evidence: `~/.cache/modwerk-procedure/songbook-104f8a11`.
+- **By hand, release base 0.8.5, beside Arr Rows 0.2.0 and Smart Reload 0.1.0 (developer):** listed in the table.
+  Once, USB DISK MODE left on the unit with the card still mounted on the Mac froze the unit at the next BOOKS open
+  (diaglog freeze PC 0x4001d078: stock's mass-storage reply waiting on the host); the open failure in
+  `sdk/octabam/docs/FAILURE_MODES.md`. Left by Eject (which ends DISK MODE on this Mac), it did not.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| USB DISK MODE left on book 2 with a setlist | the new-project step took the slots for book 1 | unit, by hand | book 2 and the setlist kept |
+| Setlist left for pattern mode, saved, power cycle | the record brought the setlist back | unit, by hand | pattern mode |
+| Unsaved edit on book 2, power cycle | the slots differ from the record | unit, by hand | book 2, book 1 unchanged |
+| Saved on a setlist's last song, power cycle | END OF ARR and a cut name | unit, by hand | rows and name drawn |
+| SAVE TO NEW with book 2 open | only the book in use was copied | unit by hand, ot_emu | every book and setlist copied, the source unchanged |
+| RUMBLETEK GM → RH-NOIZ OLD EM, 4:4 on T3 | a track of its own length kept a pass | unit, by hand | fourth pass, as from START |
+| Trig conditions inside one song | the reset must stay at hand-overs | unit, by hand | unchanged |
+| Next song on the same pattern | no pattern switch to wait for | host gate | reset at the step counter's return; not played (no such pair in the developer's sets) |
+
 ## The give-back keeps newer work (the second review of #2431), package `e06c9f98`
 
 The review: `give_back()` restored 7 and 8 from `arrNN.sl` whenever the note said they were lent, so work saved in
@@ -314,70 +348,10 @@ twin, scripted pass, 90 s soak, cost at rest 0 points of the frame interrupt, pu
 | A setlist edited and ended, its songs from the open book's 7 or 8 | the backup must take the edit too | code: the edit is also written to arrNN.sl | not run on its own |
 | The stock OS with no Songbook at all | the owner's exact case | not run | the project load restores the slots before a save, as with 0.1.0 |
 
-## Qualification and test procedure (0.2.0-experimental, package `8f9c50a6`)
+## Earlier records
 
-Package `8f9c50a6970dafe6…` from `1e23308d`, the build the developer kept and checked by hand (the cases below), 29
-November 2026: `test:procedure` steps 1-10 passed on the 0.8.2 twin (earlier the same day by hand: step 7 first stopped
-on an unsaved Part and on arranger mode on; one soak stopped on a refused MEM read from another session on the shared
-socket, its rerun passed). Book switch under ot_emu 13,941,677 instructions; 25,816 bytes of code and data, 100,756 of
-bss. Superseded by `c8eb7186` and `e06c9f98` above.
-
-| Case | Why this change makes it a risk | How run | Result |
-|---|---|---|---|
-| Power cycle in a setlist (book 1 and other books) | the slots hold setlist copies when stock loads | developer, base 0.8.1 and 0.8.2 | back in the setlist on the song it was on, at its first row (was END OF ARR, fixed) |
-| LOAD and RELOAD in a setlist | stock reloads the slots | developer | back in the setlist |
-| Empty songs in a setlist, one or several in a row | an empty arrangement stopped playback | developer, at the start and inside the chain | passed over |
-| Trig keys in BOOKS and SETLSTS, two pressed together | a held trig is stock's too | developer | the trig picks the book or setlist, two together ignored |
-| Trig lights, the list closed with NO | the module writes stock's LED bytes | developer | stock's lights back |
-| CUE + YES quick menu | it could pick the song that plays | developer | the playing song never offered |
-| Stock messages (DISARM ALL) and pattern mode | the setlist box drew over them | developer | box hidden |
-| Main-screen name, 12 and 16 letters | the counter's room and stock's 11-letter limit | developer (12), ot_emu on both bases (16) | whole name, no counter |
-| Beside Arr Rows and Smart Reload, kept | one package alone replaces the set | developer, the three kept together | all three run |
-| Recorder buffers while a setlist changes song | the stop check read one buffer | host gate | passed |
-| Setlist copies in book 2's slots 7-8 (reported once) | the copies live in slots 7-8 | not reproduced | open |
-
-## Qualification (0.1.0-experimental, package `84a8ba8a`)
-
-- **ColdFire cost of the dearest event, under ot_emu** (24 November 2026, the adapted emulator, beta base 0.7.13 twin, this
-  package installed over the emulated USB, a new project with empty arrangements): the PC watch on stock's arrangement
-  writer's entry (0x400915ac, where the module's jmp sits) and its return (0x40091a76) during a book switch. Book 1 to 2:
-  13,754,188 instructions (stock writes arr01-08, the module writes book 1's backup arr01.bak-arr08.bak, reads book 2's
-  8 files and fingerprints the 8 slots); book 2 to 1: 7,849,450 (the backup read back). Executed instructions with
-  interrupts and other tasks in that window, not cycles; card time on a unit is not measured. Budget: 100 ms of ColdFire
-  time at 266 MHz (26,600,000), a key press's responsiveness target. The arrangement blocks are fixed-size, so their
-  content does not change the count.
-- **Memory:** the package's unit, 7,292 bytes of code and data and 4,728 of bss (the builder's report), and the 20-byte
-  battery RAM record; no DSP memory.
-- **Hardware:** the developer's MKI results on this exact package are above (build `c642ca255`); the test procedure's
-  steps 7-9 are recorded when they run.
-
-## Test procedure on the unit (24 November 2026)
-
-`npm run test:procedure -- songbook` on the developer's MKI (OS 1.40C), development twin `4c7eb79b` of the beta base
-RAM-booted over USB from the flashed `eb667962` (main `3043f8339`, with the MKI Part switch of #2103), package
-`84a8ba8a` (this source), the developer's test project in pattern mode, transport stopped. Steps 1-10 passed:
-
-| # | Step | Result |
-|---|---|---|
-| 1 | Software checks | passed |
-| 2 | Beside every other module | not run: judged by module:doctor (step 1) |
-| 3 | Name the build | passed: `84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47` |
-| 4 | DSP cost model | passed |
-| 5 | Emulator rehearsal | not run: no emulator session |
-| 6 | Read the unit | passed |
-| 7 | Scripted unit pass (device:test) | passed: installed as a trial, placed on the tracks, Parts and banks switched, self-test read, inventory back; no crash, stall, freeze or skipped track |
-| 8 | Soak (120 s, MIDI over USB) | passed |
-| 9 | Cost on the unit (device:price) | passed: frame interrupt 58.1 % before, 57.7 % installed and unused; CPU 68.3 % / 66.9 % (noise): 0 |
-| 10 | Put back | passed |
-| 11 | Agent by hand | partly: see below |
-| 12 | The developer's own stage | the developer's results on this package above |
-
-**What this run does not show.** On that twin the module's own UI hooks were not seen to run: ARR > CHANGE drew no
-BOOK label, RIGHT switched no book, and the module's diagnostic word stayed `0xfccaacd0` across FUNC + PATTERN, which
-the module logs. Steps 7-9 therefore show that the package installs, survives the scripted pass and the soak, and
-costs nothing at rest on that twin, not that its features ran there; the features are the developer's results on the
-flashed base above. Not run in step 11: MAIN and CUE recorded over USB (no recorder on this computer and no USB AUDIO on
-the twin; the module makes no sound).
+Superseded procedure records, in Git history: package `8f9c50a6` (0.2.0, steps 1-10 on the 0.8.2 twin), `84a8ba8a`
+(0.1.0, the first qualification) and the 24 November 2026 run on the beta base.
 
 ## Edge cases
 
@@ -416,8 +390,8 @@ arrangement, NO left the list.
 
 ## Performance
 
-Not measured. Counted from `songbook_core.s`: the dearest work of the module's own is the fingerprint of the 8
-arrangement slots, 6 instructions a byte over 90,440 bytes (542,640 instructions), once a switch or project event and
-once every 120 ticks while a book other than 1 is in use. A switch's card work runs inside stock's own SYNC TO CARD
-job on its card task. No evidence/performance.json yet: perf:audit asks for a measured count and presses while
-playing, and switching is refused while playing by design.
+`evidence/performance.json` (perf:audit, stamped on the source of package `104f8a11`): the dearest press, RIGHT in
+ARR > BOOKS from book 1 to 2, 13,964,581 ColdFire instructions under ot_emu (twin 46c30886 of base 0.8.2; executed
+instructions, not chip cycles) against a 26.6 M budget; 20 presses while playing (refused: STOP TO CHANGE BOOK) and 20
+switches stopped with no hang. The switch's card work runs inside stock's SYNC TO CARD job on its card task. CPU price
+on the unit: `evidence/cpu-price.json` (device:price, step 9 of the 6 December 2026 procedure).

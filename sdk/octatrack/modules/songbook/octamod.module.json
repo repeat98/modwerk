@@ -67,10 +67,10 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-01",
+    "recorded": "2026-12-06",
     "storage": {
       "label": "ColdFire code",
-      "display": "129408 bytes",
+      "display": "132708 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -79,7 +79,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "13950460 cycles/event",
+      "display": "13964581 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -112,8 +112,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-01",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure); base development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 57 % before, 56.6 % installed and used nowhere; CPU meter 65.5 % before, 65.5 % at rest.",
+      "date": "2026-12-06",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure); base development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72); 3 readings of 8 s a state. Frame interrupt 60.2 % before, 59.9 % installed and used nowhere; CPU meter 68.7 % before, 68.6 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
@@ -121,7 +121,7 @@
     "report": "TESTING.md",
     "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "3a0b10d2e2465a9887d72bea5c32f34983f04c34",
+    "evidenceRevision": "c383fff0260ff87f94736e77008f1988d2aff6f6",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -129,7 +129,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.2.0-experimental",
-      "sourceSha256": "eed30812035a0716fcc9a3e97d07e63ae7ef195a36afa3e701c4f25f4260fd2e",
+      "sourceSha256": "566a974d316710adf7ad598b8051b8bf4b5e829b302f113b951b9a3f74d9f942",
       "cycles": [
         {
           "processor": "coldfire",
@@ -183,22 +183,21 @@
         "conditions": "The unit as the USB package e06c9f98 carries it: 28,252 bytes of code and data and 101,156 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
         "report": "TESTING.md"
       },
-      "imageSha256": "e06c9f98668142f1b1ff79b2501c124ebcb30b0dd8832c79de95ba0dce736bfa",
+      "imageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKI",
-        "testedOn": "2026-12-01",
+        "testedOn": "2026-12-06",
         "tester": "Andrey-Sidorkin",
-        "sourceRevision": "3a0b10d2e2465a9887d72bea5c32f34983f04c34",
-        "imageSha256": "e06c9f98668142f1b1ff79b2501c124ebcb30b0dd8832c79de95ba0dce736bfa",
-        "summary": "On the developer's Octatrack MKI (OS 1.40C), package e06c9f98 built from 3a0b10d2: npm run test:procedure steps 1-10 passed on the development twin 46c30886 of base 0.8.2 (emulator rehearsal, scripted pass, 90 s soak, cost at rest 0, put back). By hand on the flashed base 0.8.2 (this package in a trial; the setlist features on 8f9c50a6, kept beside Arr Rows and Smart Reload): setlists from several books played without a gap, empty songs passed over; trig keys picking the book and the setlist with the lit trig, two together ignored, stock's lights back after NO; CUE + YES never offering the playing song; the setlist box hidden over messages and in pattern mode; the whole 16-letter name with no counter; after LOAD, RELOAD and a power cycle back in the setlist at its first row. With c8eb7186: while a setlist plays ARR > BOOKS names rows 7 and 8 by the book's own arrangements; a power cycle while a setlist played, then SAVE PROJECT with Songbook 0.1.0 kept, left the book's arrangements 7 and 8 intact (the project load put them back into the slots before the save); and Songbook 0.1.0 kept on book 2, then c8eb7186 kept beside Arr Rows and Smart Reload: book 2 and its arrangements came through, book 2 to 1 to 2 and a power cycle too. e06c9f98 differs from c8eb7186 only in the give-back, which now restores a slot only while arrNN.work holds a setlist's copy (host-tested).",
+        "sourceRevision": "c383fff0260ff87f94736e77008f1988d2aff6f6",
+        "imageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
+        "summary": "On the developer's Octatrack MKI (OS 1.40C), package 104f8a11 built from c383fff0: npm run test:procedure steps 1-10 passed on the development twin 17abd3e0 of main, booted in RAM over the flashed release base 0.8.5 (emulator rehearsal, scripted pass, 90 s soak, cost at rest, put back). By hand on the flashed base 0.8.5 with Arr Rows 0.2.0 and Smart Reload 0.1.0 kept beside it, on the scRAtch project: USB DISK MODE left by Eject keeps book 2 and the setlist; a power cycle after a setlist left for pattern mode comes back in pattern mode; a power cycle after an unsaved edit on book 2 keeps book 2 and book 1 unchanged; a power cycle on a setlist's last song comes back without END OF ARR; SAVE TO NEW copies every book and the setlists; in Embrion Live-M the hand-over RUMBLETEK GM to RH-NOIZ OLD EM plays a 4:4 trig on T3 on its fourth pass, as from START, and counts inside a song are unchanged.",
         "limitations": [
-          "No MKII.",
-          "Not recorded over USB for dropouts: the module makes no sound and runs no audio-frame code.",
-          "Not tested with MIDI program changes landing during the soak (the project's MIDI program change receive was off).",
-          "The repair of arrangements 7 and 8 from arrNN.sl after stock alone saved the setlist's copies is host-tested only (on the unit the project load restored them first); a power cycle on the stock OS with no Songbook at all was not run.",
-          "One report not reproduced: copies of setlist songs once seen in book 2's slots 7 and 8; the paths that could write them are closed and backed up (#2431), the cause not found."
+          "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
+          "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",
+          "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
+          "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried."
         ],
         "report": "TESTING.md"
       },

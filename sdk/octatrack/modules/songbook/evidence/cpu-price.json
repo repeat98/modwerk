@@ -1,67 +1,67 @@
 {
   "module": "songbook",
   "version": "0.2.0-experimental",
-  "base": "development twin 46c30886 of base 0.8.2 (release 24e480c4 flashed), MKI, OS 1.40C",
+  "base": "development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72)",
   "scene": "the bank, pattern and Part the unit was on, transport stopped, arranger mode off (test:procedure)",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-01T14:50:02.753Z",
+  "measuredAt": "2026-12-06T15:16:34.531Z",
   "result": {
     "id": "songbook",
     "version": "0.2.0-experimental",
-    "packageSha256": "e06c9f98668142f1b1ff79b2501c124ebcb30b0dd8832c79de95ba0dce736bfa",
+    "packageSha256": "104f8a1110f9967af51f28b30522dbc5240210f14b0dec5e32cb04a5730c6999",
     "before": {
-      "frame": 57,
-      "frameMax": 92.1,
-      "frames": 67097,
+      "frame": 60.2,
+      "frameMax": 95.1,
+      "frames": 67102,
       "skipped": 0,
-      "cpu": 65.5,
-      "dsp1to4": 48.6,
-      "dsp5to8": 47.8,
+      "cpu": 68.7,
+      "dsp1to4": 48.9,
+      "dsp5to8": 51.2,
       "dsp1to4Peak": 50.1,
-      "dsp5to8Peak": 54.6,
+      "dsp5to8Peak": 54.1,
       "readings": 3,
       "spread": {
-        "frame": 0.3,
-        "cpu": 0.3,
-        "dsp1to4": 2.7,
-        "dsp5to8": 0.7,
-        "frameMax": 1.5,
+        "frame": 0.7,
+        "cpu": 0.2,
+        "dsp1to4": 0.3,
+        "dsp5to8": 0.1,
+        "frameMax": 2.8,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 6.1
+        "dsp5to8Peak": 1
       }
     },
     "atRest": {
-      "frame": 56.6,
-      "frameMax": 95.1,
-      "frames": 67073,
+      "frame": 59.9,
+      "frameMax": 92.1,
+      "frames": 67109,
       "skipped": 0,
-      "cpu": 65.5,
-      "dsp1to4": 47.1,
-      "dsp5to8": 47.4,
+      "cpu": 68.6,
+      "dsp1to4": 48.6,
+      "dsp5to8": 51.1,
       "dsp1to4Peak": 50.2,
-      "dsp5to8Peak": 50.1,
+      "dsp5to8Peak": 54.2,
       "readings": 3,
       "spread": {
-        "frame": 1.6,
-        "cpu": 0.8,
-        "dsp1to4": 1.3,
-        "dsp5to8": 0.2,
-        "frameMax": 4.3,
-        "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 1.7
+        "frame": 1.1,
+        "cpu": 0.9,
+        "dsp1to4": 0.5,
+        "dsp5to8": 0.1,
+        "frameMax": 1.3,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 1.1
       }
     },
     "atRestAdds": {
-      "frame": -0.4,
-      "cpu": 0,
-      "dsp1to4": -1.5,
-      "dsp5to8": -0.4,
+      "frame": -0.3,
+      "cpu": -0.1,
+      "dsp1to4": -0.3,
+      "dsp5to8": -0.1,
       "dsp1to4Peak": 0.1,
-      "dsp5to8Peak": -4.5
+      "dsp5to8Peak": 0.1
     },
     "rolledBack": true
   }
