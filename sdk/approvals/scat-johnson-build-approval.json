@@ -8,7 +8,7 @@
     "current-build-hardware",
     "release-cost"
   ],
-  "sourceSha256": "b39e41874e1df8360adc36362b098e140dfb432e5731034a6a76b2b0452befa2",
+  "sourceSha256": "20767972d199c9d3492bffb0797629653bd1fc9d7e03758bd1c853d0438f4be1",
   "ownerStatement": "I'm the owner, I'm waiving the hw test because we've quantified the dsp accurately and it's not heavy on the coldfire. Any ColdFire module is a big headache, the DSP ones aren't. (The owner, in the module's session on 6 December 2026, after playing it in octemu.) On the cost at rest, which octemu read between -0.3 and +1.3 points: \"let's bring it live, it's fine\".",
   "reason": "A DSP-only FX2 effect with no ColdFire code, no hooks and no stock-code sites. Its DSP cost is measured instruction by instruction in dsp_host against a bit-exact reference: at most 151.8 executed instructions a sample (perf.py, a trig split every block) (SPRING REV 314.19 on the same image), 35.2 while waiting for an event, 1,306 program words and 96 state words, its ring inside the FX2 slot's own 15,870-word buffer. In octemu (QEMU + dsp56300, an emulator, not a unit) on a RAM twin of base 0.8.4 it installed, was kept, survived a restart and was picked on T1 FX2 (DSP +7 %, MEM +27 % on the base's gauge); its frame-interrupt price was read there with device:price. Not run on a unit. release-cost: the module has no ColdFire hooks, so its frame-interrupt cost at rest is the emulator's scatter (+0.1, +0, -0.3 on the fixture pattern; +1.3 and +0.8 under the medium pattern's 80 % load); the instance curve (first 3.4, each 3.4) is booked from the same octemu run, not a unit. evidence/cpu-price.json keeps only the last run; TESTING.md lists every reading."
 }
