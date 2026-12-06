@@ -3,10 +3,11 @@
     "version": "0.1.0-experimental",
     "date": "2026-11-26",
     "changes": [
-      "First catalog release: LFO SETUP PMTR destination SPOS (index 37) with per-audio-track address mode via FUNC+TRACK+LEVEL / NO.",
-      "USB usbOnly package ABI 8, 1348 B (module f7bb3258). resources.cpuPrice 0 from Undo-only device:price.",
-      "No tick Detour beside Play Modes yet: listing waits for base ev_audio_step (ot_reserved_64); conflicts with playmodes until then.",
-      "Known issue: jump-colour under address mode is Unproven/waived; Enable/SPOS words are DRAM-only and do not survive reboot."
+      "New: SPOS, an LFO destination that chooses which step of an audio track plays.",
+      "Set it by hand with FUNC + TRACK + LEVEL; FUNC + TRACK + NO goes back to the normal playhead.",
+      "Installed and unused, it changes nothing: tracks play as before until you set SPOS.",
+      "Audio tracks only, and not in the same set as Play Modes.",
+      "SPOS settings are not saved yet: they reset when the Octatrack restarts."
     ]
   }
 ]

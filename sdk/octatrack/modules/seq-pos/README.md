@@ -1,122 +1,22 @@
 # Seq Pos
 
-USB packages contribute `ot_lfo_pmtr_dest` (MOP-48) and drop base-owned count/formatter/beq alone-sink sites. Dest lea dropped (MOP-61); base owns `0x4000d042` (`mw_lfo_pmtr_dest`).
+Point an LFO at the sequencer itself. Seq Pos adds **SPOS** to the LFO
+destinations, so an LFO, a knob or a scene chooses which step of an audio
+track plays: sweep through a pattern, scrub it backwards, or hold on one step.
+ColdFire only (no DSP, no effect slot). Octatrack OS 1.40C.
 
 Version: `0.1.0-experimental` · author: [@jonathanwardle1992-beep](https://github.com/jonathanwardle1992-beep)
 
-Exposes sequencer position as an LFO **PMTR** destination, **SPOS**, so any
-audio-track LFO can address which step plays. ColdFire only (no DSP, no
-effect slot). Original OS 1.40C.
+**Set it on an LFO:** hold **FUNC** and press **LFO**, set **PMTR** to
+**SPOS**, raise **DEP**. **Set it by hand:** hold **FUNC** + **TRACK n** and
+turn **LEVEL**. **Back to normal:** hold **FUNC** + **TRACK n** and press **NO**.
 
-**Experimental.** Catalog-listed under `sdk/octabam/modules/seq-pos/`
-(MOP-248). Keep-safe Undo coexist WAV is **USB-audibleProven**
-([#130](https://github.com/jonathanwardle1992-beep/modwerk/pull/130) /
-mop157 — onset Δ −254; peaks near-null; remapper Detour-on-twin ≠
-tip-matched base remapper). Publication cites
-`tests.qualification` **Placed** mop197 — cycles + functional + memory
-tip-wired **944** / mop202; mop195 **908** / mop192 **372** lineage + toast Proven mop196;
-dual-install **words-move Proven** mop184;
-measured/load/stress cycles **Filled (emulator)** mop178/179/181;
-inventory+remapper Proven mop167; SETUP PMTR=SPOS label Proven mop172;
-FUNC+TRACK toast USB **Proven** mop196; Play Modes Detours → runtime
-**Proven** mop188 tip + mop189 USB (0.1.1 `.mwrm` still Detours /
-`lagsBehind`); jump-colour **Unproven/waived** (mop243 owner waive — not
-Proven; mop219 SLICE/STRT S0≈S15 `slice-strt-mute-isolation` Open fixture
-retained; mop223 protocol **consumed**; mop216 `shared-Flex-attr-lock`;
-mop211 S0≈S15 abort C/D; mop203 `sp_len=16` + toast bound / C≈D; mop209
-SAMPLE/PTCH tip; mop201 `sp_len=0`; mop199 C≈D; mop200 tip dig stall;
-mop227/mop242 decision path cited); Keep Accept inventory/card-save
-**PASS** + reboot persistence **PASS** (mop245 / mop247; mop244 protocol).
-Catalog **PINNED** (MOP-248; cite Keep mop245/247 + jump-colour
-Unproven/waived mop243 + qual place mop197) —
-[mop248](evidence/catalog-pin-mop248-2026-11-25.md). Address-mode
-playhead A/B dens **Open** (mop258/259; mop269 reopen null with
-`sp_ui_shown` PASS mop268). mop260 parked dens as a **0.1.x firmware
-gap**; [mop270](evidence/dens-ab-fixture-tip-mop270-2026-11-26.md) tip
-reopens dens only via **asymmetric silent-end** fixture (TRIG1-only /
-empty 2–16) — mop258-class both-ends-loud cannot separate dens B vs C.
-Latch-only ratchet fallback only after verified dens null. Dens USB
-(mop271) still **pending**. Stock PLAYHEAD marches by design; judge
-remapped UI via `sp_ui_shown` / toast. Full LFO ratchet/reverse/stage tip
-dig **blocked** until dens PASS or that fallback — tip-gate matrix
-[mop275](evidence/peer-lfo-ratchet-tip-gates-mop275-2026-11-26.md). Do
-**not** invent dens PASS, jump-colour, playhead-motion, or ratchet
-Proven.
-Checklist:
-[MOP-113 / MOP-162 / MOP-244](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#catalog-gate-checklist-mop-113);
-tip strengthen
-[MOP-166](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-tip-strengthen-mop157-honesty-and-dual-install-mop-166);
-qualification fill path
-[MOP-168](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-stub-fill-path-mop-168);
-qualification fill recipe
-[MOP-176](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-stub-fill-recipe-mop-176);
-qualification stub fill
-[MOP-186](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-stub-fill-mop-186);
-qualification owner fill
-[MOP-191](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-owner-fill-mop-191);
-measured memory
-[MOP-192](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-memory-mop-192);
-hub sync after memory
-[MOP-193](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-memory-measure-mop-193);
-toast tip wire
-[MOP-195](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-toast-tip-wire-mop-195);
-toast USB Proven
-[MOP-196](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-functrack-toast-usb-prove-mop-196);
-`tests.qualification` place
-[MOP-197](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-tests-qualification-place-mop-197);
-hub sync after qualification place
-[MOP-198](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-qualification-place-mop-198);
-words dig (tip remapper afterStore live / words frozen `0x4000`)
-[MOP-169](evidence/usb-words-dig-mop169-2026-11-24.md);
-cycles recipe
-[MOP-170](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-coldfire-cycles-performance-plan-mop-170);
-SETUP provenance
-[MOP-171](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-setup-pmtr-monochrome-capturejson-plan-mop-171);
-SETUP hardware capture
-[MOP-172](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-setup-pmtr-hardware-capture-mop-172);
-hub sync
-[MOP-174](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-setup-capture-mop-174);
-after toast/qual
-[MOP-177](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-toast-miss-and-qual-recipe-mop-177);
-after cycles static
-[MOP-180](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-cycles-static-mop-180);
-prior [MOP-182](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-cycles-measured-mop-182);
-[MOP-183](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-play-modes-detours-runtime-mop-183);
-[MOP-186](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-stub-fill-mop-186);
-[MOP-187](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-toast-reprobe-miss-and-qual-stub-mop-187);
-[MOP-188](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-play-modes-detours-runtime-mop-188);
-[MOP-189](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-play-modes-021-dual-install-usb-mop-189);
-[MOP-190](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-playmodes-prove-mop-190);
-[MOP-191](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-owner-fill-mop-191);
-[MOP-192](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-qualification-memory-mop-192);
-[MOP-193](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-memory-measure-mop-193);
-[MOP-197](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-tests-qualification-place-mop-197);
-[MOP-198](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-qualification-place-mop-198);
-jump-colour stronger fixture tip
-[MOP-209](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-jump-colour-stronger-fixture-tip-mop-209);
-jump-colour PTCH mute-isolation Open
-[MOP-211](evidence/usb-jump-colour-open-mop211-2026-11-25.md);
-jump-colour fixture dead-end tip
-[MOP-216](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-jump-colour-fixture-deadend-tip-mop-216);
-jump-colour fixture dead-end tip
-[MOP-216](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-jump-colour-fixture-deadend-tip-mop-216);
-jump-colour SLICE/STRT fixture tip
-[MOP-223](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-jump-colour-slice-fixture-tip-mop-223);
-jump-colour SLICE/STRT mute-isolation Open
-[MOP-219](evidence/usb-jump-colour-open-mop219-2026-11-25.md);
-hub honesty after jump dead-end
-[MOP-224](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-jump-deadend-mop-224);
-hub honesty after SLICE/STRT consumed (no next USB lever)
-[MOP-227](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-slice-consumed-mop-227);
-hub honesty after MT resume (park vs Jon decision)
-[MOP-242](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-mt-resume-mop-242);
-hub honesty after jump-colour owner waive (Unproven/waived; Keep/qual/pin SHUT)
-[MOP-243](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-jump-colour-waive-mop-243);
-Keep of Seq Pos publish tip (Open; needs Accept/`device_keep` auth)
-[MOP-244](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-publishability-gates-after-keep-publish-tip-mop-244);
-playhead remapper 0.1.x firmware gap (dens parked)
-[MOP-260](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#spos-playhead-remapper-firmware-gap-mop-260).
-See [INVESTIGATION.md](INVESTIGATION.md) and [TESTING.md](TESTING.md).
+**Try:** a pattern with a different sample or lock on every step, then a slow
+ramp LFO on SPOS for a scrub, a random wave for a shuffle, or TRIG mode HOLD
+to stutter on the step where each trig lands.
+
+**Experimental.** Audio tracks only. Not with Play Modes in the same set.
+The test history is in [TESTING.md](TESTING.md).
 
 ![Seq Pos thumbnail: LFO addressing sequencer steps](presentation/thumbnail.svg)
 
@@ -158,7 +58,7 @@ store for SPOS in 0.1.0.
 
 ### Quick tutorial
 
-1. Include Seq Pos in a configuration (catalog-listed MOP-248). Put a pattern with distinct steps on an audio track (different locks or samples per step help).
+1. Include Seq Pos in a configuration. Put a pattern with distinct steps on an audio track (different locks or samples per step help).
 2. Hold FUNC and the track’s TRACK key, turn LEVEL. The toast reads `Tn SPOS nn` and address mode turns on; you should hear the addressed step instead of the marching playhead.
 3. Hold FUNC and press LFO. Set PMTR to SPOS, raise DEP, pick a WAVE. The LFO now sweeps which step plays. Hold FUNC + TRACK and press NO (`Tn SPOS OFF`) to follow the stock playhead again.
 
