@@ -58,6 +58,15 @@ describe('the Digitone II link from the site', () => {
     await expect(ask(line, 'mem', [0x40000000])).rejects.toBeInstanceOf(LinkError)
   })
 
+  it.each([0, 15, 21])('rejects an incomplete %i-byte IDENT payload', async length => {
+    let reply: Uint8Array
+    const line: LinkLine = {
+      send(data) { reply = Uint8Array.of(...LINK_HEADER, data[6], 0x41, 0, ...new Uint8Array(length), 0xf7) },
+      async next() { return reply },
+    }
+    await expect(ident(line)).rejects.toThrow('ident: incomplete reply')
+  })
+
   it('reads the frame on the screen through its pointer', async () => {
     const memory = new Map<number, number>(), frame = 0x44623fc8
     put(memory, 0x402a10c8, [...be(0x44623bc8), ...be(frame)])

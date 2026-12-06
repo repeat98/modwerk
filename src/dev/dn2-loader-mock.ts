@@ -1,5 +1,5 @@
 import { digestBytes, encodeUploadRequest, UploadCommand, UploadPhase, UPLOAD_RESPONSE, UPLOAD_VERSION, ZERO_DIGEST } from '../engine/elekloader/upload-wire'
-import { LINK_COMMANDS, LINK_HEADER, pack7, unpack7, type LinkLine } from '../engine/elektron/dn2-link'
+import { LINK_COMMANDS, LINK_HEADER, pack7, u32, unpack7, type LinkLine } from '../engine/elektron/dn2-link'
 import type { TrialHello } from '../engine/elektron/elektron-trial-client'
 
 function helloResponse(status: TrialHello) {
@@ -24,21 +24,31 @@ function helloResponse(status: TrialHello) {
   return bytes
 }
 
-/** A simulated Digitone II line that only answers a loader HELLO. The mock inventory is separate. */
-export function mockDn2LoaderLine(readHello: () => Promise<TrialHello | null>): LinkLine {
+/** A simulated Digitone II line for IDENT and loader HELLO. The mock inventory is separate. */
+export function mockDn2LoaderLine(checkLink: () => Promise<void>, readHello: () => Promise<TrialHello>,
+  missIdentReply: boolean): LinkLine {
+  const ident = [1, 0, 0, 0].flatMap(u32) // Link version, received, dropped, ticks.
   const hello = encodeUploadRequest({ command: 'hello' })
+  const reply = (seq: number, command: number, payload: number[]) =>
+    Uint8Array.from([...LINK_HEADER, seq, command | 0x40, 0, ...payload, 0xf7])
   let request: Uint8Array | undefined
   return {
     send(frame) { request = frame },
     async next() {
       const frame = request
       request = undefined
-      if (!frame || frame[7] !== LINK_COMMANDS.upload) throw new Error('Unexpected mock loader command')
+      if (!frame) return null
+      const seq = frame[6], command = frame[7]
+      if (command === LINK_COMMANDS.ident) {
+        if (frame.length !== LINK_HEADER.length + 3) throw new Error('Expected IDENT without a payload')
+        await checkLink()
+        return missIdentReply ? null : reply(seq, command, ident)
+      }
+      if (command !== LINK_COMMANDS.upload) throw new Error('Unexpected mock loader command')
       const body = unpack7(frame.subarray(8, -1))
       if (body.length !== hello.length || body.some((byte, i) => byte !== hello[i]))
         throw new Error('Expected a read-only HELLO')
-      const status = await readHello()
-      return status && Uint8Array.from([...LINK_HEADER, frame[6], LINK_COMMANDS.upload | 0x40, 0, ...pack7(helloResponse(status)), 0xf7])
+      return reply(seq, command, pack7(helloResponse(await readHello())))
     },
   }
 }

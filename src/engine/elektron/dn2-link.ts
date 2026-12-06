@@ -35,7 +35,9 @@ export async function ask(line: LinkLine, command: LinkCommand, values: number[]
 
 export type LinkIdent = { version: number; received: number; dropped: number; ticks: number; armed?: boolean; person?: boolean; bootStatus?: number }
 export async function ident(line: LinkLine): Promise<LinkIdent> {
-  const p = await ask(line, 'ident'), v = Array.from({ length: Math.floor(p.length / 5) }, (_, i) => get32(p, 5 * i))
+  const p = await ask(line, 'ident')
+  if (p.length < 20 || p.length % 5 !== 0) throw new LinkError('ident: incomplete reply')
+  const v = Array.from({ length: p.length / 5 }, (_, i) => get32(p, 5 * i))
   return { version: v[0], received: v[1], dropped: v[2], ticks: v[3], ...(v.length >= 9 ? { armed: v[4] === 1, person: v[5] === 1 } : {}), ...(v.length >= 11 ? { bootStatus: v[9] } : {}) }
 }
 /** Up to MEM_MAX bytes of DDR or SRAM. */

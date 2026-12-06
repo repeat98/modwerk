@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeUploadRequest, ZERO_DIGEST } from '../engine/elekloader/upload-wire'
-import { LINK_COMMANDS, unpack7 } from '../engine/elektron/dn2-link'
+import { LINK_COMMANDS, linkRequest, unpack7 } from '../engine/elektron/dn2-link'
 import type { TrialCapabilities } from '../engine/elektron/elektron-trial-client'
 import Dt2TrialPreview from './Dt2TrialPreview'
 import { createMockDt2Client, createMockDt2Device } from './dt2-trial-mock'
@@ -40,14 +40,14 @@ afterEach(async () => {
 async function open(actions?: TrialCapabilities) {
   const device = createMockDt2Device(undefined, actions)
   const readPart = device.inventory
-  const ident = vi.spyOn(device, 'ident')
+  const checkLink = vi.spyOn(device, 'checkLink')
   const hello = vi.spyOn(device, 'hello')
   const inventory = vi.spyOn(device, 'inventory')
   const undo = vi.spyOn(device, 'undo')
   const tryInRam = vi.spyOn(device, 'tryInRam')
   const sent: Uint8Array[] = []
   const openLine = device.reconnect
-  vi.spyOn(device, 'reconnect').mockImplementation(() => {
+  const openReconnectLine = vi.spyOn(device, 'reconnect').mockImplementation(() => {
     const line = openLine()
     const send = line.send
     line.send = frame => { sent.push(frame); send(frame) }
@@ -61,14 +61,18 @@ async function open(actions?: TrialCapabilities) {
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
-  return { device, ident, hello, inventory, undo, tryInRam, reconnect, readPart, sent }
+  return { device, checkLink, hello, inventory, undo, tryInRam, reconnect, openReconnectLine, readPart, sent }
 }
 
-function expectOnlyHello(sent: Uint8Array[], count: number) {
-  expect(sent).toHaveLength(count)
-  for (const frame of sent) {
-    expect(frame[7]).toBe(LINK_COMMANDS.upload)
-    expect(unpack7(frame.subarray(8, -1))).toEqual(encodeUploadRequest({ command: 'hello' }))
+function expectReconnectReads(sent: Uint8Array[], reads: readonly ('ident' | 'hello')[]) {
+  expect(sent).toHaveLength(reads.length)
+  for (const [index, command] of reads.entries()) {
+    const frame = sent[index]
+    if (command === 'ident') expect(frame).toEqual(linkRequest(frame[6], 'ident'))
+    else {
+      expect(frame[7]).toBe(LINK_COMMANDS.upload)
+      expect(unpack7(frame.subarray(8, -1))).toEqual(encodeUploadRequest({ command: 'hello' }))
+    }
   }
 }
 
@@ -82,7 +86,7 @@ async function setScenario(value: string) {
 
 describe('Digitakt II beta Status page', () => {
   it('reads the box, tries in RAM and verifies that Undo restores the prior set', async () => {
-    const { ident, hello, inventory } = await open()
+    const { checkLink, hello, inventory } = await open()
     expect(text()).toContain('DT2-MOCK-01')
     expect(text()).toContain('1.17')
     expect(text()).toContain('7f31c2a0')
@@ -103,7 +107,7 @@ describe('Digitakt II beta Status page', () => {
     expect(button('Undo').disabled).toBe(true)
     expect(text()).toContain('Undoing trial')
     await settle()
-    expect(ident).toHaveBeenCalledTimes(3)
+    expect(checkLink).toHaveBeenCalledTimes(3)
     expect(hello).toHaveBeenCalledTimes(6)
     expect(inventory.mock.calls.flat()).toEqual([0, 16, 0, 16, 32, 48, 0, 16])
     expect(modules()).toEqual(['Track Names'])
@@ -115,7 +119,7 @@ describe('Digitakt II beta Status page', () => {
     ['drop-before-restore', ['Track Names', 'Chord Arp'], 'Box checked.', false],
     ['drop-after-restore', ['Track Names'], 'Previous set restored', true],
   ] as const)('reads actual mock state after %s without replaying Undo', async (scenario, expected, message, undoDisabled) => {
-    const { ident, hello, inventory, undo, tryInRam, reconnect, sent } = await open()
+    const { checkLink, hello, inventory, undo, tryInRam, reconnect, sent } = await open()
     await click('Try')
     await settle()
     await setScenario(scenario)
@@ -130,7 +134,7 @@ describe('Digitakt II beta Status page', () => {
     expect(button('Undo')).toBeUndefined()
     expect(button('Keep').disabled).toBe(true)
 
-    ident.mockClear()
+    checkLink.mockClear()
     hello.mockClear()
     inventory.mockClear()
     await click('Reconnect')
@@ -138,15 +142,15 @@ describe('Digitakt II beta Status page', () => {
     expect(text()).toContain('Undo result unknown')
     expect(modules()).toEqual(['Track Names', 'Chord Arp'])
     await settle()
-    expect(ident).toHaveBeenCalledOnce()
+    expect(checkLink).toHaveBeenCalledOnce()
     expect(hello).toHaveBeenCalledTimes(2)
-    expect(ident.mock.invocationCallOrder[0]).toBeLessThan(hello.mock.invocationCallOrder[0])
+    expect(checkLink.mock.invocationCallOrder[0]).toBeLessThan(hello.mock.invocationCallOrder[0])
     expect(hello.mock.invocationCallOrder[0]).toBeLessThan(inventory.mock.invocationCallOrder[0])
     expect(inventory.mock.invocationCallOrder.at(-1)).toBeLessThan(hello.mock.invocationCallOrder[1])
     expect(inventory.mock.calls.flat()).toEqual(undoDisabled ? [0, 16] : [0, 16, 32, 48])
     expect(tryInRam).toHaveBeenCalledOnce()
     expect(undo).toHaveBeenCalledOnce()
-    expectOnlyHello(sent, 2)
+    expectReconnectReads(sent, ['ident', 'hello', 'hello'])
     expect(reconnect).toHaveBeenCalledOnce()
     await expect(reconnect.mock.results[0].value).resolves.toMatchObject({
       build: { machine: 'digitakt-ii', os: '1.17', digest: '7f31c2a0'.repeat(8) },
@@ -161,6 +165,56 @@ describe('Digitakt II beta Status page', () => {
     expect(text()).not.toContain('Undo result unknown')
     expect(modules()).toEqual(expected)
     expect(button('Undo').disabled).toBe(undoDisabled)
+    expect(button('Keep').disabled).toBe(true)
+  })
+
+  it.each([
+    ['missing', 'drop-no-reply'],
+    ['truncated', 'drop-after-restore'],
+  ] as const)('stops at a %s IDENT reply and lets Reconnect try again', async (failure, scenario) => {
+    const { hello, inventory, undo, tryInRam, openReconnectLine, sent } = await open()
+    await click('Try')
+    await settle()
+    await setScenario(scenario)
+    await click('Undo')
+    await settle()
+
+    if (failure === 'truncated') {
+      const openLine = openReconnectLine.getMockImplementation()!
+      openReconnectLine.mockImplementationOnce(() => {
+        const line = openLine()
+        const next = line.next
+        line.next = async ms => {
+          const reply = await next(ms)
+          // Keep the matching SysEx header and success status, but omit the IDENT counters.
+          return reply?.[7] === (LINK_COMMANDS.ident | 0x40) ? Uint8Array.of(...reply.subarray(0, 9), 0xf7) : reply
+        }
+        return line
+      })
+    }
+    hello.mockClear()
+    inventory.mockClear()
+    await click('Reconnect')
+    await settle()
+    expectReconnectReads(sent, ['ident'])
+    expect(hello).not.toHaveBeenCalled()
+    expect(inventory).not.toHaveBeenCalled()
+    expect(text()).toContain('Device state unconfirmed')
+    expect(text()).toContain('Reconnect reply unconfirmed.')
+    expect(text()).toContain('Undo result unknown')
+    expect(text()).toContain('Last confirmed set')
+    expect(modules()).toEqual(['Track Names', 'Chord Arp'])
+    expect(button('Reconnect').disabled).toBe(false)
+    expect(button('Keep').disabled).toBe(true)
+
+    await click('Reconnect')
+    await settle()
+    expectReconnectReads(sent, ['ident', 'ident', 'hello', 'hello'])
+    expect(tryInRam).toHaveBeenCalledOnce()
+    expect(undo).toHaveBeenCalledOnce()
+    expect(text()).toContain('Previous set restored')
+    expect(text()).toContain('On the box')
+    expect(modules()).toEqual(['Track Names'])
     expect(button('Keep').disabled).toBe(true)
   })
 
@@ -256,7 +310,6 @@ describe('Digitakt II beta Status page', () => {
 
   it.each([
     ['drop-new-session', 'New session detected.', 'Box checked', 1],
-    ['drop-no-reply', 'Reconnect reply unconfirmed.', 'Previous set restored', 0],
     ['drop-after-restore', 'Reconnect reply unconfirmed.', 'Previous set restored', 0],
   ] as const)('keeps Undo pending when reconnect cannot confirm inventory after %s', async (scenario, message, final, inventoryReads) => {
     const { hello, inventory, undo, tryInRam, sent } = await open()
@@ -274,7 +327,7 @@ describe('Digitakt II beta Status page', () => {
     inventory.mockClear()
     await click('Reconnect')
     await settle()
-    expectOnlyHello(sent, 1)
+    expectReconnectReads(sent, ['ident', 'hello'])
     expect(inventory).toHaveBeenCalledTimes(inventoryReads)
     expect(text()).toContain(message)
     expect(text()).toContain('Undo result unknown')
@@ -285,7 +338,7 @@ describe('Digitakt II beta Status page', () => {
 
     await click('Reconnect')
     await settle()
-    expectOnlyHello(sent, 3)
+    expectReconnectReads(sent, ['ident', 'hello', 'ident', 'hello', 'hello'])
     expect(tryInRam).toHaveBeenCalledOnce()
     expect(undo).toHaveBeenCalledOnce()
     expect(text()).toContain(final)

@@ -1,5 +1,5 @@
 import type { MissingModule } from '../engine/elekloader/upload-usb'
-import { readLoaderStatus, type LinkLine } from '../engine/elektron/dn2-link'
+import { ident, readLoaderStatus, type LinkLine } from '../engine/elektron/dn2-link'
 import { readTrialInventory, type ElektronTrialClient, type TrialCapabilities, type TrialHello, type TrialReading } from '../engine/elektron/elektron-trial-client'
 import { mockDn2LoaderLine } from './dn2-loader-mock'
 
@@ -44,20 +44,19 @@ function encodeInventory(modules: MissingModule[]) {
 }
 
 async function readTrialState(device: MockDevice, previousSession?: string, readHello = device.hello): Promise<TrialReading> {
-  const ident = await device.ident()
-  if (ident.model !== 'digitakt-ii' || !ident.link) throw new Error('Digitakt II link unavailable')
+  const { model, os, actions } = device.profile
   const reading = await readTrialInventory({ hello: readHello, inventory: device.inventory })
   const { hello } = reading
   const knownBuild = hello.base === BASE
   const metadata: Pick<TrialReading, 'build' | 'session' | 'capabilities'> = {
-    build: { machine: ident.model, os: ident.os, digest: hello.base },
+    build: { machine: model, os, digest: hello.base },
     session: { id: hello.session, continuity: previousSession === undefined ? 'first-read'
       : previousSession === hello.session ? 'same-session' : 'new-session' },
     // These flags are fixture metadata, not new IDENT fields on the wire.
     capabilities: {
-      try: knownBuild && PANEL_ACTIONS.try && ident.actions.try,
-      undo: knownBuild && PANEL_ACTIONS.undo && ident.actions.undo,
-      keep: PANEL_ACTIONS.keep && knownBuild && ident.actions.keep,
+      try: knownBuild && PANEL_ACTIONS.try && actions.try,
+      undo: knownBuild && PANEL_ACTIONS.undo && actions.undo,
+      keep: PANEL_ACTIONS.keep && knownBuild && actions.keep,
     },
   }
   if (reading.status === 'unconfirmed') return { ...metadata, status: reading.status, reason: reading.reason }
@@ -81,9 +80,13 @@ async function readTrialState(device: MockDevice, previousSession?: string, read
 export function createMockDt2Client(device = createMockDt2Device()) {
   let scenario: UndoScenario = 'standard'
   const client: ElektronTrialClient = {
-    read: previousSession => readTrialState(device, previousSession),
-    reconnect(previousSession) {
+    async read(previousSession) {
+      await device.checkLink()
+      return readTrialState(device, previousSession)
+    },
+    async reconnect(previousSession) {
       const line = device.reconnect()
+      await ident(line)
       const signal = new AbortController().signal
       return readTrialState(device, previousSession, () => readLoaderStatus(line, signal))
     },
@@ -104,7 +107,7 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
   let trial = false
   let session = SESSION
   let sessionNumber = 0
-  let missReconnectReply = false
+  let missIdentReply = false
 
   async function request() {
     await wait()
@@ -112,10 +115,8 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
   }
 
   const device = {
-    async ident() {
-      await request()
-      return { model: 'digitakt-ii', os: '1.17', link: true, actions }
-    },
+    profile: { model: 'digitakt-ii', os: '1.17', actions } as const,
+    checkLink: request,
     async hello(): Promise<TrialHello> {
       await request()
       return { base: BASE, session, generation: trial ? 1 : 0,
@@ -137,14 +138,14 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
       // The box may restore the set before the link loses the reply.
       connected = scenario === 'standard'
       if (scenario === 'drop-new-session') session = (++sessionNumber).toString(16).padStart(64, '0')
-      missReconnectReply = scenario === 'drop-no-reply'
+      missIdentReply = scenario === 'drop-no-reply'
       return connected
     },
     reconnect(): LinkLine {
       connected = true
-      const missReply = missReconnectReply
-      missReconnectReply = false
-      return mockDn2LoaderLine(() => missReply ? wait().then(() => null) : device.hello())
+      const missReply = missIdentReply
+      missIdentReply = false
+      return mockDn2LoaderLine(device.checkLink, () => device.hello(), missReply)
     },
   }
   return device
