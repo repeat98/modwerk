@@ -20,9 +20,11 @@ export class FormatError extends Error {}
 export class Ele2Syx {
   readonly file: ele2.Ele2File
   readonly sha256: string
-  constructor(raw: Uint8Array, readonly mainSection: number) {
+  readonly mainSection: number
+  constructor(raw: Uint8Array, mainSection: number) {
     this.file = ele2.readEle2Syx(raw)
     this.sha256 = sha(raw)
+    this.mainSection = mainSection
   }
 
   get version(): string { return this.file.version }
