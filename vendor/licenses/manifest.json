@@ -18,7 +18,7 @@
     },
     {
       "id": "digi-mods",
-      "name": "Digitakt/Digitone core releases",
+      "name": "Third-party cores, packages and base sources for Elektron machines (irpina, toonst, Iced-Cream, drumkilla, sumedho, Dracyr)",
       "spdx": "GPL-2.0-or-later",
       "noticeFile": "digi-mods.txt",
       "sources": [
@@ -26,11 +26,47 @@
           "path": "vendor/elekloader/upstream-catalog.json"
         },
         {
-          "path": "sdk/digitakt/modules/digislicer/LICENSE"
+          "path": "sdk/imports/elekloader-digitakt2-perform-v1.0.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-ar2-v0.3.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-ar2-v0.7.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-mc-v0.3.json"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/NOTICE"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/dt-support/provenance.json"
+        },
+        {
+          "path": "sdk/imports/core-dt2-source-0df8409.json"
+        },
+        {
+          "path": "sdk/imports/core-a4-source-0f990f2.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-source-fb58292.json"
+        },
+        {
+          "path": "sdk/imports/core-mc-source-f20ffda.json"
+        },
+        {
+          "url": "https://github.com/irpina/elekloader/tree/3b31ef3c0e43c810e3acd0be6257e2484b20fc40/mods/core-ot",
+          "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/LICENSE"
         }
       ],
       "usedIn": [
-        "vendor/elekloader/catalog"
+        "vendor/elekloader/catalog (served under elekloader/)",
+        "src/engine/assets/octatrack-base-step.elemod",
+        "src/engine/assets/linked-audio-0.7.11/octatrack-base.elemod"
       ]
     },
     {

@@ -12,7 +12,7 @@ import { SUPPORT_COSTS, SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
 import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
 import { DEVICES, DEVICES_BY_ID, type DeviceProfile } from '../devices/registry'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
-import { apiUrl } from '../hosting'
+import { apiUrl, assetUrl } from '../hosting'
 import './support-page.css'
 
 const monthName = (month: string) => { const date = new Date(month + '-01T00:00:00Z'); return Number.isNaN(date.getTime()) ? month : date.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
@@ -61,7 +61,7 @@ function SiteSupport({ coverage }: { coverage: KofiCoverage | null }) {
   return <section className="support-site" aria-labelledby="support-site-title">
     <div className="support-site-copy">
       <h2 id="support-site-title">The site</h2>
-      <p>The site is run in free time, with a lot of work going into the base firmware and into reviewing code submissions. Tips cover the hosting and the tokens it is built with{costs.monthly > 0 ? <>, about <strong>{money(costs.monthly, 'EUR')} a month</strong></> : null}.</p>
+      <p>I run Modwerk in my free time, most of it on the base firmware and on reviewing code. Tips cover hosting and the tokens it is built with{costs.monthly > 0 ? <>, about <strong>{money(costs.monthly, 'EUR')} a month</strong></> : null}.</p>
     </div>
     {covered && <Meter raised={covered.covered} goal={costs.monthly} currency="EUR" month={covered.month} goalLabel="running costs" />}
     <KofiButton href={SUPPORT_URL} label="Support the site on Ko-fi" primary onClick={siteKofi} />
@@ -114,7 +114,7 @@ function OpenTile({ device }: { device: DeviceProfile }) {
   </a>
 }
 
-/** #support: ways to help, the site's own running costs, and each device maintainer with their Ko-fi and their month's goal. */
+/** #support: the site's own running costs and Ko-fi first, then ways to help, and each device maintainer with their Ko-fi and their month's goal. */
 export function SupportPage() {
   const coverage = useKofiCoverage()
   const [data, setData] = useState<Maintainers | null>(null), [failed, setFailed] = useState(false)
@@ -132,20 +132,20 @@ export function SupportPage() {
   const supportOf = (login: string) => data?.maintainers.find(item => item.login.toLowerCase() === login.toLowerCase())
   return <div className="support-page">
     <header className="page-heading support-heading"><div>
-      <h1><span className="support-heart"><Icon name="heart" size={22} /></span>Support Modwerk</h1>
-      <p>Modwerk grew out of octabam and the work of people who build, test and share modules for their instruments. It is free to use.</p>
-    </div></header>
+      <h1>Support Modwerk</h1>
+      <p>Modwerk is free to use. It grew out of octabam and the people who build, test and share modules.</p>
+    </div><img className="support-jar" src={assetUrl('support-jar.svg')} alt="" /></header>
+
+    <SiteSupport coverage={coverage} />
 
     <section className="support-ways-section" aria-labelledby="support-ways-title">
       <h2 id="support-ways-title">Help out</h2>
       <ul className="support-ways-list">
-        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions or help someone get a module running.</span></li>
-        <li><a href="#forum">Share a test or bug report</a><span>In the forum. Include the machine, OS version and what you heard or saw.</span></li>
-        <li><a href="#submit">Contribute code</a><span>The guide covers building a module and submitting your changes for review.</span></li>
+        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions, help others.</span></li>
+        <li><a href="#forum">Share a test or bug report</a><span>In the forum: the machine, OS version and what you heard.</span></li>
+        <li><a href="#submit">Contribute code</a><span>The guide to building and submitting a module.</span></li>
       </ul>
     </section>
-
-    <SiteSupport coverage={coverage} />
 
     <section className="support-maintainers-section" aria-labelledby="support-maintainers-title">
       <div className="support-section-heading">
