@@ -3,6 +3,7 @@
   "date": "2026-12-06",
   "changes": [
     "#2030: fm_frame routes an FM track to sy_render only while a voice of ours is on it or starts on it (FR_ON, the START bits); a silent FM track's renderer slot keeps stock's silent supplier, as before its first note. 0.1.5 routed every started FM track for good, and each frame shipped a silent source stream.",
+    "fm_source_dispatch gives an FM track with no voice of ours stock's silent supplier (0x400047f0): the track's last trig leaves the FLEX renderer bound in its next-renderer slot, which would render the dead voice every frame.",
     "A released mono voice at silence, with no paraphonic voice fading under it, ends through the stock VOICE KILL (0x40006820, po_kill's site): S_ON and FR_ON clear, the next START is cold as it was. Paraphonic voices (VOIC 2 to 4) are not ended this way.",
     "LFO 3's depth stays muted on an FM track between its notes (FR_NAT), so CHRD does not act as an LFO depth there.",
     "test_silence.py models the renderer slot and the kill; FM_NO_SILENT still assembles the full path."

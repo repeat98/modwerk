@@ -145,6 +145,7 @@
         .set    CURSOR, 0x80001c80
         .set    NIBBLE, 0x46104d0c
         .set    STOCK_RENDER, 0x40004008
+        .set    SILENT_RENDER, 0x400047f0 | stock's silent supplier: what an unbound track's renderer slot holds
         .set    FP_PTR, 0x800062a8       | the packer's per-track DSP parameter record
         .set    RS_PTR, 0x800062a4       | the packer's per-track render state
         .set    SETTINGS_BASE, 0x100b14f0 | the sample settings records, 0x448 each, slots 0..135
@@ -5804,6 +5805,8 @@ fm_source_dispatch:
         movea.l (%a4)+,%a0               | displaced: the next renderer
         btst    %d3,(fm_fr+FR_ROUTE).l
         bne.s   .fsd_route
+        btst    %d3,(fm_fr+FR_NAT).l     | 0.1.6 (#2030): an FM track with no voice of ours gets stock's silent
+        bne.s   .fsd_silent              | supplier: its last trig left the FLEX renderer bound, a render a frame
         cmpa.l  #sy_render,%a0
         beq.s   .fsd_stock
 .fsd_out:
@@ -5812,6 +5815,9 @@ fm_source_dispatch:
         jmp     0x4000d51c
 .fsd_stock:
         lea     STOCK_RENDER,%a0
+        bra.s   .fsd_out
+.fsd_silent:
+        lea     SILENT_RENDER,%a0
         bra.s   .fsd_out
 .fsd_route:
         btst    %d3,(fm_fr+FR_NAT).l

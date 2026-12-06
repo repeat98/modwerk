@@ -213,8 +213,8 @@
       "version": "0.1.6-experimental",
       "name": "FM Synth",
       "module": "e8c3e4fa",
-      "bytes": 31618,
-      "sha256": "e4e417cb8558881dbe5e8148fe3a8c4c2b1eef474fd18d8290e65954b49f2855",
+      "bytes": 31638,
+      "sha256": "c2c51144384fe92ad5ef7fd9e7b4943b7fb46cfa4d59a7ed75f288779f407fb5",
       "path": "octatrack-modules/synth/0.1.6-experimental.mwrm"
     },
     {
