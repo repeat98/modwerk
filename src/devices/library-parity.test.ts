@@ -48,7 +48,7 @@ describe('machine switching layout', () => {
       expect(html).toContain('aria-disabled="true"')
       expect(html).not.toContain('href="#syntakt/configuration"')
       expect(html).toContain('Be the first to mod the')
-    } else expect(html).toContain('href="' + (id === 'octatrack' ? '#configuration' : '#' + id + '/configuration') + '"')
+    } else expect(html).toContain('href="' + (id === 'octatrack' ? '#octatrack/set' : '#' + id + '/configuration') + '"')
   })
 })
 
@@ -88,7 +88,7 @@ describe('All machines library parity', () => {
       expect(html).toContain(option)
       expect(tools).toContain(option)
     }
-    expect(html).toContain('href="#configuration"')
+    expect(html).toContain('href="#octatrack/set"')
     expect(html).toContain('Build firmware')
     expect(html).toMatch(/<h1[^>]*>All mods<\/h1>/)
     expect(html.slice(html.indexOf('class="discovery-tools"'), html.indexOf('id="machine-octatrack"'))).toContain('Build firmware')
@@ -110,11 +110,12 @@ describe('All machines library parity', () => {
     expect(html).toContain(count('—', 'downloads'))
     expect(html).not.toContain(count('0', 'downloads'))
     expect(html).toContain('Popularity counts are currently unavailable.')
-    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
+    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(6)
     expect(html).toContain('href="#digitakt/configuration"')
     expect(html).toContain('href="#digitakt-ii/configuration"')
     expect(html).toContain('href="#digitone/configuration"')
     expect(html).toContain('href="#analog-rytm-mkii/configuration"')
+    expect(html).toContain('href="#model-cycles/configuration"')
   })
 
   it('applies type and alphabetical sorting to the Digi groups', () => {
@@ -190,14 +191,15 @@ describe('Digi library parity', () => {
     }
   }))
 
-  it('displays a loaded zero total differently from an unavailable service', () => {
+  it('hides a loaded zero total and shows a dash for an unavailable service', () => {
     const statistics = DIGI_MODS.map(mod => ({module_id: mod.device + '-' + mod.id, average: 0, count: 0, likes: 0, downloads: 0, downloadsStarted: null}))
     for (const device of ['digitakt', 'digitone'] as const) {
       const machine = {...DEVICES_BY_ID[device], id: device}
       const loaded = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics}))
       const unavailable = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics: null}))
-      expect(loaded).toContain(count('0', 'likes'))
-      expect(loaded).toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('0', 'likes'))
+      expect(loaded).not.toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('—', 'likes'))
       expect(loaded).not.toContain(count('—', 'downloads'))
       expect(unavailable).toContain(count('—', 'likes'))
       expect(unavailable).toContain(count('—', 'downloads'))
@@ -212,7 +214,7 @@ describe('Digi library parity', () => {
       expect(html).toContain(toolbar)
       if (MODULE_COMPARE_ENABLED) expect(html).toContain('Compare<span class="sr-only">')
       else expect(html).not.toContain('type="checkbox"')
-      expect(html).not.toContain('href="#configuration"')
+      expect(html).not.toContain('href="#octatrack/set"')
     }
   })
 

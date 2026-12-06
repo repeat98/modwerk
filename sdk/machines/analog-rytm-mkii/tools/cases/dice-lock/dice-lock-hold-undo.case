@@ -1,0 +1,32 @@
+# Dice Lock 0.1.0: BD's FLTR knob E (FRQ) held and LEVEL turned opens the window on STEPPED and
+# writes a lock on every step while the pattern plays; NO while still holding puts every lock
+# back. Reads BD's step locks (pattern A01's lock block at 0x407e0774, steps 1 to 11 of 0x407dd8e3
+# + 13 x 917) before, during and after. Plays and stops pattern A01; ends with BD's locks as
+# they were. Needs the unit on pattern A01.
+name: dice-lock-hold-undo
+state: changes
+hold TRK
+key BD
+release TRK
+key FLTR
+wait 1500
+mem before 0x407e0774 1024
+key PLAY
+wait 500
+hold PUSH_E
+wait 300
+# 4 detents leave the centre, then 2 a square: 10 give 4 squares to the right.
+enc LEVEL +1 x10
+wait 1500
+screen window
+expect window == ref region 8 14 112 36
+mem during 0x407e0774 1024
+expect during != before
+key NO
+wait 300
+release PUSH_E
+wait 300
+key STOP
+wait 500
+mem after 0x407e0774 1024
+expect after == before

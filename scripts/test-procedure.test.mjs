@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { context, LAYER, largeSet, packageRunsDsp, plan, preflightCommand, reading, record, recordMarkdown, rehearsal, runProcedure, STEPS, suggestEdgeCases, unitSteps } from './test-procedure.mjs'
+import { context, LAYER, largeSet, packageRunsDsp, plan, preflightCommand, priceTracks, reading, record, recordMarkdown, rehearsal, runProcedure, STEPS, suggestEdgeCases, unitSteps } from './test-procedure.mjs'
 import { bodyProblems } from './pr-body.mjs'
 
 const INVENTORY = '[{"name":"KITS","version":"0.2.0"}]'
@@ -93,6 +93,28 @@ describe('the steps', () => {
       'unit-pass': 'passed', soak: 'passed', 'cost-unit': 'passed', restore: 'passed', 'by-hand': 'to do', developer: 'to do' })
     expect(steps.find(step => step.id === 'soak').reason).toMatch(/inside the scripted pass as device:test --soak 120.*#1770/)
     expect(steps.find(step => step.id === 'cost-model').reason).toMatch(/cycle-scan.mjs\) is not in this checkout/)
+  })
+
+  it('keeps the normal curve and carries an explicit single-owner scope through the unit queue', async () => {
+    expect(priceTracks()).toBe('T1,T3,T6,T7')
+    expect(priceTracks(' t1 ')).toBe('T1')
+    expect(priceTracks('T8,T2')).toBe('T8,T2')
+    for (const invalid of ['', 'T0', 'T9', 'T1,T1', 'T1,,T2', '1']) expect(() => priceTracks(invalid)).toThrow(/price-tracks/)
+    const direct = fakeDeps()
+    await runProcedure(moduleCtx({ curveTracks: 'T1' }), direct)
+    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--curve T1 /out/vibrato.mwrm')
+    const queued = fakeDeps()
+    await runProcedure(moduleCtx({ curveTracks: 'T1', tools: { unitQueue: true } }), queued)
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--price-tracks T1')
+  })
+
+  it('forwards the empty pick and medium measure patterns to direct and queued pricing', async () => {
+    const direct = fakeDeps()
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1' }), direct)
+    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--pick-pattern 16 --measure-pattern 1 /out/vibrato.mwrm')
+    const queued = fakeDeps()
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1', tools: { unitQueue: true } }), queued)
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--pick-pattern 16 --measure-pattern 1')
   })
 
   it('stops at the first failure and records every later step as not run, with the step that stopped it', async () => {
@@ -233,7 +255,7 @@ describe('the steps', () => {
     const queued = deps.ran.find(line => line.startsWith('npm run unit'))
     expect(queued).toContain('--soak-seconds 120 --soak-programs 32-35 --soak-pc-channel 11 --soak-auto-channel 11')
     expect(queued).toContain('--price-base base 0.8.3, MKII --price-modules /p/a.mwrm,/p/b.mwrm') // step 9 writes the price in there
-    expect(queued).toMatch(/^npm run unit -- run --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
+    expect(queued).toMatch(/^npm run unit -- run --unit octatrack --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
     expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false) // the inner run does that
     expect(steps.find(step => step.id === 'unit-read').status).toBe('passed')
   })
@@ -331,6 +353,12 @@ describe('every machine', () => {
     expect(plan(STEPS[0], moduleCtx({ draft: true, manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--draft', 'vibrato']])
   })
 
+  it('runs step 1 with --procedure for a listed first release whose code changed after its qualification', () => {
+    const manifest = { version: '0.1.0-experimental', tests: { qualification: { moduleVersion: '0.1.0-experimental' } } }
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: true })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: false })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
+  })
+
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
     const ctx = moduleCtx({ id: 'track-names', machine: 'digitakt-ii', machineName: 'Digitakt II', platform: 'elemod', cases: [] })
     expect(plan(STEPS[0], ctx).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'track-names']])
@@ -414,6 +442,9 @@ describe('the record', () => {
     const listed = context(root, { out, share: '/nonexistent.sock' }, ['vibrato'], {})
     expect(listed).toMatchObject({ kind: 'module', id: 'vibrato', source: true, draft: false, machine: 'octatrack', unit: { available: false } })
     expect(listed.unit.reason).toMatch(/no unit session on \/nonexistent.sock/)
+    expect(listed.curveTracks).toBe('T1,T3,T6,T7')
+    expect(context(root, { out, 'no-unit': true, 'price-tracks': ' t1 ' }, ['vibrato'], {}).curveTracks).toBe('T1')
+    expect(() => context(root, { out, 'price-tracks': 'T1,T1' }, ['vibrato'], {})).toThrow(/price-tracks/)
     const published = context(root, { out, published: true, 'no-unit': true }, ['vibrato'], {})
     expect(published.pkg).toMatch(/public\/octatrack-modules\/vibrato\/.+\.mwrm$/)
     expect(published.unit.reason).toMatch(/--no-unit/)

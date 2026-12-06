@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<defs>
+    <filter id="sleeve-cut-20" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="40"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-20" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="60" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-20)">
+    <polygon class="s" points="-130,63 -119,62.5 -111,102 -103,80.9 -93,72.1 -81,66.8 -67,64 -51,62.7 -44,62.5 -36,102 -28,80.9 -18,72.1 -6,66.8 8,64 24,62.7 31,62.5 39,102 47,80.9 57,72.1 69,66.8 83,64 99,62.7 106,62.5 114,102 122,80.9 132,72.1 144,66.8 158,64 174,62.7 181,62.5 189,102 197,80.9 207,72.1 219,66.8 233,64 249,62.7 256,62.5 264,102 272,80.9 282,72.1 294,66.8 308,64 324,62.7 331,62.5 339,102 347,80.9 357,72.1 369,66.8 383,64 399,62.7 406,62.5 414,102 422,80.9 430,99 430,126 -130,126"/>
+    <g class="k"><circle cx="-115" cy="30" r="15"/><circle cx="-40" cy="30" r="15"/><circle cx="35" cy="30" r="15"/><circle cx="110" cy="30" r="15"/><circle cx="185" cy="30" r="15"/><circle cx="260" cy="30" r="15"/><circle cx="335" cy="30" r="15"/><circle cx="410" cy="30" r="15"/><circle cx="485" cy="30" r="15"/></g>
+  </g>
+  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-20)"/>
+</svg>
