@@ -162,6 +162,6 @@ Host evidence (not hardware evidence):
 - test_reference.py 21/21: the ARP figure test was replaced by "a saved mode 3 plays SMTH".
 - perf.py and perf:audit: worst 343.3 executed instructions a sample (moving, split 11), 1.09x SPRING REV (was 346.3); static 329; stress run: clobbers 0, stray 0, 4 per core. DSP code 1224 to 1124 words.
 
-Package: `pitchbox.mwrm` SHA-256 `8890d91cee95ce4c345590330b0734835628caa1976feeae6160f35cfb0ca7d5`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 344 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1124 DSP words, 3 relocations). The package line names the source it was built from; a rebuild after a commit of these records gives the hash to test.
+Package: `pitchbox.mwrm` SHA-256 `8890d91cee95ce4c345590330b0734835628caa1976feeae6160f35cfb0ca7d5`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 344 --cycles-kind executed --state 96 --buffer 15426 --slots fx2` (1124 DSP words, 3 relocations). Rebuilt after committing these records: the same hash.
 
 Unit: not yet run. Next: the test procedure on the new package. The screens show no ARP (the setup page shows MODE's current value, SMTH), so they need no recapture.
