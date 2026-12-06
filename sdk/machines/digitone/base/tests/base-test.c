@@ -4,6 +4,7 @@
  * cc -std=c11 -Wall -Wextra -Werror -DMODWERK_DIGITONE -I sdk/elemod/core -I sdk/machines/digitone/base \
  *   sdk/machines/digitone/base/tests/base-test.c -o base-test && ./base-test
  */
+#define MW_BASE 1 /* the base build's cflags: the shared event bus with the Mod Menu and the base's hooks */
 #include <assert.h>
 #include <string.h>
 #include "event-bus.c"

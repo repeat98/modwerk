@@ -12,6 +12,9 @@ extern mw_render_handler ev_render_in[], ev_render_out[];
 #ifdef MODWERK_DIGITONE
 extern mw_voice_handler ev_voice_on[];
 extern mw_hold_handler ev_hold[];
+#endif
+/* The Digitone base's hooks and Mod Menu. Without MW_BASE (the core probe) the bus stays the probe's. */
+#if defined(MODWERK_DIGITONE) && defined(MW_BASE)
 extern mw_cc_handler ev_midi_cc[];
 extern mw_queue_handler ev_note_queue[];
 extern mw_leds_handler ev_key_leds[];
@@ -32,6 +35,8 @@ void mw_dispatch_render_out(void);
 #ifdef MODWERK_DIGITONE
 void mw_dispatch_voice(int voice, int track, void *event);
 int mw_dispatch_hold(void *brain, void *event, int track);
+#endif
+#if defined(MODWERK_DIGITONE) && defined(MW_BASE)
 int mw_dispatch_midi_cc(int track, int cc, int value, int flags);
 void mw_dispatch_note_queue(void *event, int time);
 void mw_dispatch_key_leds(void *mgr);
