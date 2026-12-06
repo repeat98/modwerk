@@ -17,10 +17,11 @@ BANK_BASE = 0x46d00000
 
 
 class Unit:
-    """A session's answers: `state`, and `mem:` reads of the bank and pattern, the Part number, the bank pointer and trig masks."""
+    """A session's answers: `state`, and `mem:` reads of arranger mode, the bank and pattern, the Part number, the bank pointer and trig masks."""
 
-    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True):
+    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True, arranger=False):
         self.state, self.bank, self.pattern, self.part, self.busy, self.equal, self.sent = state, bank, pattern, part, busy, equal, []
+        self.arranger = arranger
 
     def send(self, sequence):
         self.sent.append(sequence)
@@ -29,6 +30,7 @@ class Unit:
 
     def mem(self, addr, n):
         self.sent.append('mem:%#x:%d' % (addr, n))
+        if addr == preflight.ARR_MODE: return bytes([0, 0, 0, int(self.arranger)])
         if addr == preflight.CURRENT: return bytes([self.bank, self.pattern])
         if addr == qualify.PART: return bytes([self.part])
         if addr == qualify.BANK: return BANK_BASE.to_bytes(4, 'big')
@@ -67,6 +69,14 @@ class Preflight(unittest.TestCase):
         self.assertEqual(len(problems), 2)
         self.assertIn('the transport plays', problems[0])
         self.assertIn('Part 3 of bank C differs from its saved copy', problems[1])
+
+    def test_arranger_mode_is_named_with_the_way_out(self):
+        # A unit left in arranger mode passed the preflight and failed test:procedure step 7, twice.
+        with Unit(arranger=True, busy=0) as unit:
+            [problem] = preflight.unit_problems(pick=2)
+        self.assertIn('the unit is in arranger mode', problem)
+        self.assertIn('npm run device -- do FUNC+PATTERN', problem)
+        self.assertIn('mem:%#x:4' % preflight.ARR_MODE, unit.sent)
 
     def test_a_busy_pattern_fails_unless_it_is_the_pick_pattern(self):
         # 25 November 2026: C01 with all eight tracks playing refused the pick (CPU FULL); the empty pattern 2 took it.

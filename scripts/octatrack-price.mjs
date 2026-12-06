@@ -160,6 +160,11 @@ export function moduleFolder(root, id) {
   for (const at of ['sdk/octatrack/modules', 'sdk/drafts']) if (existsSync(resolve(root, at, id, 'octamod.module.json'))) return resolve(root, at, id)
   return null
 }
+/** Why a result has no folder to write into: a package not in the catalogue takes its id from its file name (priceFileTarget). */
+export const noFolder = id => 'no sdk/octatrack/modules/' + id + ' or sdk/drafts/' + id + ' (a package not in the catalogue takes its id from its file name: name the file <module id>.mwrm)'
+/** Where a curve goes: 'folder' (the module's evidence) on --write, 'base' (frame-costs-base.json) only on --write-costs, else
+ *  null: a --write with no folder writes nothing, since the shared base table is not a module run's to change. */
+export const curveWriteTo = ({ write, writeCosts, folder }) => write && folder ? 'folder' : writeCosts ? 'base' : null
 /** One module's clean result as its price: { record } for CPU_PRICE_RECORD and { cpuPrice } for resources.cpuPrice, or
  *  { problem } saying why not. Writes nothing (module:qualify drafts from it too). */
 export function priceRecord({ document, result, base, scene, seconds, measuredAt, readings = 1, inputs, machine = false }) {
@@ -202,7 +207,7 @@ export function curveRunProblems(results, wanted = 3) {
  *  A draft (sdk/drafts/<id>) gets the same as a listed module. */
 export function writePrice({ root, result, base, scene, seconds, measuredAt, readings = 1, inputs }) {
   const id = result.id, folder = moduleFolder(root, id)
-  if (!folder) return 'not written: no sdk/octatrack/modules/' + id + ' or sdk/drafts/' + id
+  if (!folder) return 'not written: ' + noFolder(id)
   const manifest = resolve(folder, 'octamod.module.json'), text = readFileSync(manifest, 'utf8'), document = JSON.parse(text)
   const made = priceRecord({ document, result, base, scene, seconds, measuredAt, readings, inputs, machine: machineDescriptors({ root, id }).length > 0 })
   if (made.problem) return 'not written: ' + made.problem
@@ -493,13 +498,14 @@ if (import.meta.filename === process.argv[1]) {
     if (problem) process.exitCode = 1 // the test procedure's step 9 stops here: this build does not carry a release
     if (!args['write-costs'] && !args.write) continue
     // A listed module's folder, else its draft's: the curve travels with the draft (moduleFolder).
-    const folder = moduleFolder(root, result.id)
+    const folder = moduleFolder(root, result.id), to = curveWriteTo({ write: args.write, writeCosts: args['write-costs'], folder })
+    if (!to) { console.log(result.id.padEnd(28) + 'curve not written: ' + noFolder(result.id) + '; only --write-costs writes ' + FRAME_COSTS_BASE_PATH); continue }
     const version = folder ? JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')).version : result.version
     const made = curveRecord({ result, version, base: args.base, scene: args.scene, seconds, measuredAt, wanted })
     if (made.problem) { console.log(result.id.padEnd(28) + 'curve not written: ' + made.problem); continue }
     const measured = `${result.id} ${version} on ${tracks.join(' ')}: ${args.scene}; base ${args.base}; ${seconds} s a reading; ${measuredAt.slice(0, 10)} (npm run device:price -- --curve)`
     let wrote
-    if (args.write && folder) { // the release's own record, which module:doctor and modules:check hold its version to
+    if (to === 'folder') { // the release's own record, which module:doctor and modules:check hold its version to
       const record = resolve(folder, FRAME_COST_RECORD)
       mkdirSync(dirname(record), { recursive: true })
       writeFileSync(record, JSON.stringify(made.record, null, 2) + '\n')
