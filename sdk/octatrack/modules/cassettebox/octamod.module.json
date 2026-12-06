@@ -184,7 +184,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package 716461fc (the conservative cost pass) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. The author kept 716461fc on the flashed base (no crash, stall, freeze or skipped track). Step 11 by hand and the author's listen, Part reload and power cycle on 716461fc are still to do. On the earlier package 534be9f6 (before the cost pass), steps 1-11 passed and the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
+    "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package 716461fc (the conservative cost pass) passed steps 1-11: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. The author kept 716461fc on the flashed base (no crash, stall, freeze or skipped track). Step 11 by hand and the author's listen, Part reload and power cycle on 716461fc are still to do. On the earlier package 534be9f6 (before the cost pass), steps 1-11 passed and the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
     "hardwareStatus": "reported",
     "evidenceRevision": "6b2029909062d7a2d1767fdfaecfbdf67c6e1f05",
     "gates": [
@@ -269,8 +269,8 @@
         "limitations": [
           "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
           "Not run: an emulator rehearsal.",
-          "Still to do on 716461fc (step 11): every control and screen by the README's steps, and MAIN and CUE recorded over USB; done on 534be9f6 before the cost pass.",
-          "Still to do on 716461fc (step 12): the author's short listen, Part reload and power cycle; on 534be9f6 the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". The cost pass changes the output only in the first right-channel hiss sample after a pick and by one LSB in the level follower (reference.py and the engine together).",
+          "Done on 716461fc (step 11, 6 December 2026): every control by hand on four instances at once (T1, T2, T5 FX2, T3 FX1), every knob at its end, Part switches; MAIN recorded over USB without gaps; CUE not judged, as nothing in the test Part is sent to it.",
+          "Done on 716461fc (step 12), as reported by the author: kept, a short listen, Part saved and reloaded, power cycle: \"everything sounds good and survived\"; on 534be9f6 the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". The cost pass changes the output only in the first right-channel hiss sample after a pick and by one LSB in the level follower (reference.py and the engine together).",
           "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes.",
           "Not tested on the unit: two instances with different settings on both FX slots on 716461fc (done on 534be9f6: T1 FX1, T2 FX2, T5 FX1 at once)."
         ],
