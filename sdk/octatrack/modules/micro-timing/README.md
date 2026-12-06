@@ -47,6 +47,7 @@ Track Mutes use a different menu and can be chosen with this one.
 - OS 1.40C. Catalogue package LEVEL / Keep / power-cycle unit results are in TESTING.md. Emulator frames under `media/` are not those hardware shots.
 - One byte is kept per bank, the pattern on the screen, and track, in this module's unit. Audio and MIDI share it. A power cycle drops the unit, so the row starts on grid again. It is not battery RAM and it is not in the project file.
 - An individual trig edit does not update the row. The next LEVEL turn overwrites all 64 steps, including empty ones.
+- A trig placed after a LEVEL turn starts on grid, as stock places it. Turn LEVEL again to move it with the rest.
 - MKI opens the same menu with FUNCTION. That path is untested on this package.
 
 ## Tests and measurements
