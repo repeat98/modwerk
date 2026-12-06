@@ -13,7 +13,7 @@ panel and the sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$2e).
+     of another, the state stays inside X:(r7+$00..$39).
   2. Bit for bit the model: dry before any trig; one note running out (CUT and FADE), with and without the split
      at its sample; a long note at the most spread; trigs every few blocks with every knob swept; an FX1 slot
      reading its own word (and not FX2's); knob words with LFO fraction bits; garbage state before init; two seeds.
@@ -41,7 +41,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x2e
+STATE_LAST = 0x39
 FOREVER = 0x7fffff
 
 
@@ -93,7 +93,7 @@ def main():
         clashes = [(a, b) for a in labels for b in labels if a != b and b.lower().startswith(a.lower())]
         gate("1 no label is a prefix of another (dsp_asm resolves labels by prefix)", not clashes, str(clashes))
         offsets = G.state_offsets(SOURCE.read_text())
-        gate("1 state inside X:(r7+$00..$2e)", bool(offsets) and offsets[-1] <= STATE_LAST,
+        gate("1 state inside X:(r7+$00..$39)", bool(offsets) and offsets[-1] <= STATE_LAST,
              f"(highest ${offsets[-1]:02x})" if offsets else "(no state)")
 
         # 2. bit for bit the model
@@ -110,15 +110,17 @@ def main():
             return r
 
         n = 16 * 1500
+        nlong = 16 * 6000                                       # 2.2 s: a 1 s tape runs out and its clunk dies
+        tl, ll = G.tone(220, 0.8, nlong), G.noise(nlong, 0.6, 3)
         nl, nr = G.noise(n, 0.6, 1), G.noise(n, 0.6, 2)
         t = G.tone(220, 0.8, n)
         k1 = (0,) + R.DEFAULTS[1:]                              # TAPE 1 s: the note runs out inside the render
         k1f = k1[:6] + (1,) + k1[7:]
         same("2 dry before any trig, defaults", G.Instance(nl, nr, knobs=R.DEFAULTS))
         same("2 dry before any trig, dearest", G.Instance(t, nl, knobs=R.DEAREST))
-        same("2 one note, TAPE 1 s, CUT", G.Instance(t, nr, knobs=k1), sched=(3, 1, 1, 9))
-        same("2 one note, TAPE 1 s, CUT, the split at its sample", G.Instance(t, nr, knobs=k1), sched=(3, 1, 1, 9), split=9)
-        same("2 one note, TAPE 1 s, FADE, MECH full", G.Instance(t, nl, knobs=k1f[:4] + (127,) + k1f[5:]), sched=(0, 1, 1, 0))
+        same("2 one note, TAPE 1 s, CUT", G.Instance(tl, ll, knobs=k1), sched=(3, 1, 1, 9))
+        same("2 one note, TAPE 1 s, CUT, the split at its sample", G.Instance(tl, ll, knobs=k1), sched=(3, 1, 1, 9), split=9)
+        same("2 one note, TAPE 1 s, FADE, MECH full (the return clunk)", G.Instance(tl, ll, knobs=k1f[:4] + (127,) + k1f[5:]), sched=(0, 1, 1, 0))
         meters = {}
         far = (11, 0, 127, 127, 60, 127, 0, 127)
         meters["a long note, every feature"] = same("2 a long note: TAPE 12 s, SPRD and GTUP full", G.Instance(t, t, knobs=far),
@@ -153,8 +155,10 @@ def main():
         (l, r), = G.run(a, [G.Instance(z, z, knobs=quiet)], image=a.image(name="zero"), tag="zero").outputs
         gate("3 MECH and CLIK 0: silence in, silence out, notes playing", not any(l + r))
         a = fixed(0, 1, 1, 0)
-        (l, r), = G.run(a, [G.Instance(t, t, knobs=(0, 0, 127, 127, 127, 127, 0, 127, 127))], image=a.image(name="end"), tag="end").outputs
-        gate("3 a note's end is exact silence (TAPE 1 s, CUT, MECH and CLIK full)", any(l[:G.FS // 2]) and not any(l[G.FS + 2000:] + r[G.FS + 2000:]))
+        (l, r), = G.run(a, [G.Instance(tl, tl, knobs=(0, 0, 127, 127, 127, 127, 0, 127, 127))], image=a.image(name="end"), tag="end").outputs
+        q = int(1.9 * G.FS)
+        gate("3 a note's end is exact silence after its clunk (TAPE 1 s, CUT, MECH and CLIK full)",
+             len(l) > q + 1000 and any(l[:G.FS // 2]) and not any(l[q:] + r[q:]))
         for base in (0x1000, 0x1c00, 0x2800, 0x3400):
             a = fixed(0, 25, FOREVER, 0, 0x18)
             res = G.run(a, [G.Instance(t, nl, knobs=far)], image=a.image(x={G.ALLOC_AT: base}, name="g%x" % base),

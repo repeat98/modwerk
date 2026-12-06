@@ -72,7 +72,7 @@
       "name": "MECH",
       "default": 30,
       "count": 128,
-      "doc": "The running tape under the note: head hiss and a low transport rumble.",
+      "doc": "The running machine: a little hiss and rumble, the motor's hum, capstan ticks and wobble, the tape's scrape, and a clunk when the tape runs out.",
       "labels": null
     },
     {

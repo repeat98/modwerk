@@ -53,7 +53,7 @@ MODULE = Module(
         Param(b"SPRD", D["SPRD"], 128, active=True, formatter=P,
               doc="each note's own tape: up to about 12 cents flat and 2 dB up or down, new on every trig"),
         Param(b"MECH", D["MECH"], 128, active=True, formatter=P,
-              doc="the running tape under the note: head hiss and a low transport rumble"),
+              doc="the running machine: a little hiss and rumble, the motor's hum, capstan ticks and wobble, the tape's scrape, and a clunk when the tape runs out"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="dry/tape blend; 127 the tape alone"),
         Param(b"END", D["END"], 2, active=True, formatter=S, labels=_ref.END_NAMES,

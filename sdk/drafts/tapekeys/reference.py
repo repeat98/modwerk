@@ -8,8 +8,9 @@ with a read head that starts on the input at the trig and then falls behind it:
   key had its own worn tape; the offset is limited so the head never outruns the ring over the whole TAPE length;
 - a swell (SWEL) brings the note in, from 2 ms to half a second;
 - the tape runs out: TAPE seconds after the trig the note ends, cut or faded (END);
-- mechanics: MECH, the running tape under the note (head hiss and a low transport rumble); CLIK, the roller's
-  thunk at each trig, rounded (it rises over about 3 ms and dies over 40 ms);
+- mechanics: MECH, the running machine under the note: a little hiss and rumble, the motor's hum, a soft tick and a
+  slight level wobble at each turn of the capstan, the tape's sparse scrape, and a clunk when the tape runs out and
+  springs back; CLIK, the roller's thunk at each trig, rounded (it rises over about 3 ms and dies over 40 ms);
 - TONE rolls off the top; MIX blends with the dry track.
 
 Before the track's first trig it passes dry. Integer arithmetic as the DSP does it: engine.asm matches it bit for bit.
@@ -62,9 +63,21 @@ KTL = q23(onepole(150))                      # the rumble: noise through 150 Hz;
 NKTL = FULL - KTL
 KTH = q23(math.exp(-1 / (0.04 * FS)))        # the thunk dies over about 40 ms
 KTA = q23(math.exp(-1 / (0.0025 * FS)))      # and rises over about 3 ms (the difference of two decays)
-HEADK = q23(0.03)
-RUMK = q23(0.27)
+HEADK = q23(0.0075)
+RUMK = q23(0.1)
 THK = q23(0.2)
+HUMK = q23(0.004)                            # the motor: a 48 Hz hum and a little of its octave
+H2K = q23(0.4)
+HINC = int(round(48 / FS * (1 << 24)))
+CINC = int(round(5.3 / FS * (1 << 23)))      # the capstan turns about 5.3 times a second
+CAPA = q23(0.6)                              # its tick's size; a scrape's is random, up to 0.5
+KTK = q23(math.exp(-1 / (0.005 * FS)))       # a tick dies over 5 ms and rises over 0.7 ms
+KTK2 = q23(math.exp(-1 / (0.0007 * FS)))
+TICKK = q23(0.05)
+SCRK = 4800                                  # scrapes: up to 4800 / 2^23 a sample (about 25 a second)
+WDK = q23(0.04)                              # the capstan's level wobble: up to +-4 %
+CLUNKK = q23(0.15)                           # the return clunk's size at MECH full
+ONE = FULL
 LCG_K = 0x01f2d5
 LCG_C = 0x0002b5
 SILENT = 0x2000                              # a faded note under this is cut to 0
@@ -100,11 +113,16 @@ def mpy(x, y):
     return mac(0, x, y)
 
 
+def wave(t):
+    """4 t (1 - |t|): a sine's shape from a phase in [-1, 1)."""
+    return lim(w56(mpy(t, lim(ld(ONE) - abs(ld(t)))) << 2))
+
+
 # state words, X:(r7 + offset)
 BASE, FX1, W, D, O, G, ENV, TGT, STARTED, CNT, TH, HL, TL, FL, FR, LVL, NOISE, POS = range(18)
 TS, KS, KE, KT, NKT, HM, TM, MX, DRY, G0, SPR, TAPE = range(0x12, 0x1e)
-RM, TL2, TA = range(0x2c, 0x2f)
-STATE = 0x2f
+RM, TL2, TA, HP, CP, TK, TK2, THR, WD, HUM, TKL, CM, TLV = range(0x2c, 0x39)
+STATE = 0x39
 
 
 class Model:
@@ -133,6 +151,11 @@ class Model:
         m = p.get(4, 0) & 0x7f0000
         x[HM] = hi(mpy(m, HEADK))
         x[RM] = hi(mpy(m, RUMK))
+        x[HUM] = hi(mpy(m, HUMK))
+        x[TKL] = hi(mpy(m, TICKK))
+        x[THR] = hi(mpy(m, SCRK))
+        x[WD] = hi(mpy(m, WDK))
+        x[CM] = hi(mpy(m, CLUNKK))
         x[TM] = hi(mpy(p.get(0xd, 0) & 0x7f0000, THK))
         mx = p.get(5, 0) & 0x7f0000
         x[MX] = FULL if mx == 0x7f0000 else mx + (mx >> 7)     # 127 is the tape alone
@@ -150,11 +173,15 @@ class Model:
         x[LVL] = 0x400000 + hi(mpy(r2, hi(mpy(x[SPR], LVK))))
         x[D], x[G], x[ENV], x[TGT], x[CNT], x[TH], x[STARTED] = 0, x[G0], 0, FULL, 0, FULL, 1
         x[TA] = FULL
+        x[TLV] = x[TM]
+        x[CP] = 0
 
     def segment(self, frames, out):
         x = self.x
-        if x[CNT] >= x[TS]:
-            x[TGT] = 0
+        if x[CNT] >= x[TS] and x[TGT]:
+            x[TGT] = 0                                # the tape runs out: it springs back with a clunk
+            x[TH] = x[TA] = FULL
+            x[TLV] = x[CM]
         if x[TGT] == 0 and x[ENV] < SILENT:
             x[ENV] = 0
         k = x[KS] if x[TGT] else x[KE]
@@ -183,13 +210,28 @@ class Model:
         x[FR] = lim(mac(mpy(x[FR], x[NKT]), wr, x[KT]))
         x[ENV] = lim(mac(ld(x[ENV]), lim(ld(x[TGT]) - ld(x[ENV])), k))
         g = hi(mpy(x[ENV], x[LVL]))
+        x[HP] = (x[HP] + HINC) & 0xffffff
+        hum = lim(ld(wave(s24(x[HP]))) + mpy(wave(s24(x[HP] << 1)), H2K))
+        c = x[CP] + CINC
+        turn = c >= 1 << 23
+        x[CP] = c - (1 << 23) if turn else c
+        if (n & 0x7fffff) < x[THR]:
+            x[TK] = x[TK2] = n & 0x3fffff
+        if turn:
+            x[TK] = x[TK2] = CAPA
+        x[TK] = hi(mpy(x[TK], KTK))
+        x[TK2] = hi(mpy(x[TK2], KTK2))
+        wob = hi(mpy(wave(s24((x[CP] << 1) - (1 << 23))), x[WD]))
+        g = g + hi(mpy(g, wob))
         x[HL] = lim(mac(mpy(x[HL], NKH), n, KH))
         x[TL] = lim(mac(mpy(x[TL], NKTL), n, KTL))
         x[TL2] = lim(mac(mpy(x[TL2], NKTL), x[TL], KTL))
         x[TH] = hi(mpy(x[TH], KTH))
         x[TA] = hi(mpy(x[TA], KTA))
-        thump = lim(w56(mpy(x[TL2], hi(mpy(x[TH] - x[TA], x[TM]))) << 3))
-        nz = lim(mac(mac(ld(thump), x[HL], hi(mpy(x[ENV], x[HM]))), x[TL], hi(mpy(x[ENV], x[RM]))))
+        thump = lim(w56(mpy(x[TL2], hi(mpy(x[TH] - x[TA], x[TLV]))) << 3))
+        a = mac(mac(ld(thump), x[HL], hi(mpy(x[ENV], x[HM]))), x[TL], hi(mpy(x[ENV], x[RM])))
+        a = mac(a, hum, hi(mpy(x[ENV], x[HUM])))
+        nz = lim(mac(a, x[HL], hi(mpy(x[TK] - x[TK2], hi(mpy(x[ENV], x[TKL]))))))
         out = []
         for dry, wet in ((l, x[FL]), (r, x[FR])):
             v = lim(w56(mpy(wet, g) << 1))

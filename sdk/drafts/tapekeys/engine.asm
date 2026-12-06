@@ -11,22 +11,23 @@
 ; in the ring for the whole TAPE) plus a decaying get-up (GTUP: up to 4 % flat,
 ; about 60 ms); the swell (SWEL) brings it in; TAPE seconds later the note is
 ; cut (5 ms) or faded (250 ms, END), to exact silence. MECH adds the running
-; tape under the note (head hiss, a low rumble); CLIK the roller's rounded
-; thunk at the trig. TONE: a one-pole low-pass.
+; machine under the note (a little hiss and rumble, the motor's hum, capstan
+; ticks and wobble, the tape's scrape) and a clunk when the tape runs out;
+; CLIK the roller's rounded thunk at the trig. TONE: a one-pole low-pass.
 ; MIX blends with the dry track. Before the first trig the track passes dry.
 ;
 ; Knobs (value<<16): TAPE r6+0 (0-11: 1-12 s), SWEL r6+1, GTUP r6+2, SPRD r6+3,
 ; MECH r6+4, MIX r6+5; END slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
 ; CLIK slot 8 (r6+$d bits 16-23).
 ;
-; State (X, offsets from r7; init clears $00..$2e): see reference.py. Every
+; State (X, offsets from r7; init clears $00..$39): see reference.py. Every
 ; product is the signed mpy/mac x0,y1 form; labels are tk and two characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$2f,>tki0
+        do      #$3a,>tki0
         move    a,x:(r5)+
 tki0:
         nop
@@ -96,12 +97,27 @@ proc:
         move    x:(r6+$4),a
         and     #>$7f0000,a
         move    a1,x0
-        move    #>$03d70a,y1
+        move    #>$00f5c3,y1
         mpy     x0,y1,a
         move    a1,x:(r7+$17)
-        move    #>$228f5c,y1
+        move    #>$0ccccd,y1
         mpy     x0,y1,a
         move    a1,x:(r7+$2c)
+        move    #>$008312,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$35)
+        move    #>$066666,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$36)
+        move    #>4800,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$33)
+        move    #>$051eb8,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$34)
+        move    #>$133333,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$37)
         move    x:(r6+$d),a
         and     #>$7f0000,a
         move    a1,x0
@@ -283,6 +299,10 @@ tktr:
         move    x0,x:(r7+$08)
         move    #>$7fffff,x0
         move    x0,x:(r7+$2e)
+        move    x:(r7+$18),x0
+        move    x0,x:(r7+$38)
+        clr     a
+        move    a,x:(r7+$30)
         rts
 ; a run of frames: the tape's end, the envelope's rate, the samples, the count
 tksg:
@@ -290,8 +310,16 @@ tksg:
         move    x:(r7+$12),x0
         cmp     x0,a
         blt     tkg1
+        move    x:(r7+$07),a
+        tst     a
+        beq     tkg1
         clr     b
         move    b,x:(r7+$07)
+        move    #>$7fffff,x0
+        move    x0,x:(r7+$0a)
+        move    x0,x:(r7+$2e)
+        move    x:(r7+$37),x0
+        move    x0,x:(r7+$38)
 tkg1:
         move    x:(r7+$07),a
         tst     a
@@ -425,6 +453,102 @@ tks1:
         move    x:(r7+$0f),y1
         mpy     x0,y1,a
         move    a1,x:(r7+$2a)
+; the motor's hum: a 48 Hz sine's shape and a little of its octave
+        move    x:(r7+$2f),a
+        move    #>$004755,x0
+        add     x0,a
+        move    a1,x:(r7+$2f)
+        move    a1,x0
+        move    x0,a
+        abs     a
+        move    #>$7fffff,b
+        sub     a,b
+        move    b,y1
+        mpy     x0,y1,a
+        asl     #2,a,a
+        move    a,x:(r7+$39)
+        move    x:(r7+$2f),a
+        asl     a
+        move    a1,x0
+        move    x0,a
+        abs     a
+        move    #>$7fffff,b
+        sub     a,b
+        move    b,y1
+        mpy     x0,y1,a
+        asl     #2,a,a
+        move    a,x0
+        move    #>$333333,y1
+        mpy     x0,y1,a
+        move    x:(r7+$39),x0
+        add     x0,a
+        move    a,x:(r7+$39)
+; the tape's scrape: a tick of random size when the noise falls under MECH's threshold
+        move    x:(r7+$10),b
+        and     #>$3fffff,b
+        move    b1,y0
+        move    x:(r7+$33),x0
+        move    x:(r7+$31),b
+        move    x:(r7+$10),a
+        and     #>$7fffff,a
+        move    a1,a
+        cmp     x0,a
+        tlt     y0,b
+        move    b1,x:(r7+$31)
+        move    x:(r7+$32),b
+        move    x:(r7+$10),a
+        and     #>$7fffff,a
+        move    a1,a
+        cmp     x0,a
+        tlt     y0,b
+        move    b1,x:(r7+$32)
+; the capstan: a tick at each turn
+        move    x:(r7+$30),a
+        move    #>$0003f0,x0
+        add     x0,a
+        tfr     a,b
+        move    #>$400000,x0
+        sub     x0,b
+        sub     x0,b
+        tge     b,a
+        move    a1,x:(r7+$30)
+        move    #>$4ccccd,y0
+        move    x:(r7+$31),b
+        tge     y0,b
+        move    b1,x:(r7+$31)
+        move    x:(r7+$32),b
+        tge     y0,b
+        move    b1,x:(r7+$32)
+        move    x:(r7+$31),x0
+        move    #>$7f6bbb,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$31)
+        move    x:(r7+$32),x0
+        move    #>$7beb86,y1
+        mpy     x0,y1,a
+        move    a1,x:(r7+$32)
+; and the level's wobble with its turn
+        move    x:(r7+$30),a
+        asl     a
+        move    #>$400000,x0
+        sub     x0,a
+        sub     x0,a
+        move    a1,x0
+        move    x0,a
+        abs     a
+        move    #>$7fffff,b
+        sub     a,b
+        move    b,y1
+        mpy     x0,y1,a
+        asl     #2,a,a
+        move    a,x0
+        move    x:(r7+$34),y1
+        mpy     x0,y1,a
+        move    a1,y1
+        move    x:(r7+$2a),x0
+        mpy     x0,y1,a
+        add     x0,a
+        move    a1,x:(r7+$2a)
 ; mechanics: head noise and the thump's noise, filtered; the thump decays
         move    x:(r7+$0b),x0
         move    #>$4864ec,y1
@@ -459,7 +583,7 @@ tks1:
         move    x:(r7+$0a),a
         sub     x0,a
         move    a1,x0
-        move    x:(r7+$18),y1
+        move    x:(r7+$38),y1
         mpy     x0,y1,a
         move    a1,y1
         move    x:(r7+$2d),x0
@@ -478,6 +602,24 @@ tks1:
         mac     x0,y1,a
         move    x:(r7+$23),y1
         move    x:(r7+$0c),x0
+        mac     x0,y1,a
+        move    x:(r7+$06),x0
+        move    x:(r7+$35),y1
+        mpy     x0,y1,b
+        move    b1,y1
+        move    x:(r7+$39),x0
+        mac     x0,y1,a
+        move    x:(r7+$06),x0
+        move    x:(r7+$36),y1
+        mpy     x0,y1,b
+        move    b1,y1
+        move    x:(r7+$31),b
+        move    x:(r7+$32),x0
+        sub     x0,b
+        move    b1,x0
+        mpy     x0,y1,b
+        move    b1,y1
+        move    x:(r7+$0b),x0
         mac     x0,y1,a
         move    a,x:(r7+$22)
 ; out: the note x 2 + the mechanics, blended with the dry; before the first trig, the dry

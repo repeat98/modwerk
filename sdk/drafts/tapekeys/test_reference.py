@@ -73,7 +73,7 @@ class Notes(unittest.TestCase):
 
     def test_tape_runs_out_to_exact_silence(self):
         x = tone(220, FS * 3)
-        for end, quiet in ((0, FS + 2000), (1, FS * 3 - 4000)):     # CUT within 5 ms, FADE's 250 ms by 2 s
+        for end, quiet in ((0, int(1.9 * FS)), (1, FS * 3 - 4000)):  # after the return clunk; FADE's 250 ms by 2 s
             k = knobs(tape=0, end=end, mech=127)
             l, _, _ = run(x, k, R.trigs(10 ** 6, count=1))
             self.assertGreater(rms(l[FS // 2:FS - 2000]), 0.1)
