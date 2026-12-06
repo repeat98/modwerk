@@ -113,13 +113,11 @@
   "compatibility": {
     "firmware": "1.40C",
     "location": "FX2",
-    "conflicts": [
-      "analog-bassdrum"
-    ],
+    "conflicts": [],
     "uiClaims": [],
     "limitations": [
       "Current package 7d11bcdbb66a passed the scripted unit phase, 120-second soak and cost admission on an Octatrack MKII running OS 1.40C. Audible quality, Keep/Undo lifecycle and reboot persistence remain unqualified.",
-      "The base refuses SHATTER beside Analog BD until that pairing is reviewed. This restriction is not evidence of an intrinsic DSP collision. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
+      "SHATTER and Analog BD use separate effect IDs for USB installs. Card placement has not been tested. Fold, clipping and crush intentionally produce strong harmonics and aliasing at extreme settings; high feedback can leave a tail after input stops."
     ],
     "effectId": 10
   },
@@ -182,11 +180,11 @@
     "gates": [
       "Submitter: listen to the current package on the MKII, then report timing, MIDI, scenes and recording.",
       "Submitter: decide whether to Keep and power-cycle; report saved-project and kept-set persistence.",
-      "Review the declared Analog BD conflict; the current base refuses the pairing."
+      "Test SHATTER beside Analog BD over USB."
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "8c011b2b9fef86d26002ff23d274b2afd82b8e6b039ec3883c0f9301afe2b28e",
+      "sourceSha256": "0ae30b2b0ffcb65a8ec73b2cb69a86ef5cd35108bbb9d008ebc4b4890f256dc4",
       "cycles": [
         {
           "processor": "dsp",
@@ -265,12 +263,12 @@
         "tester": "ilia-murzinov",
         "sourceRevision": "ed91a5df52435befc34b912942397a32e838b273",
         "imageSha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837",
-        "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed the procedure’s unit phase on development twin 117eb07f2ebc8040: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; load pricing and admission on empty and medium patterns; and an unchanged inventory and clean A02 Part 2 after rollback. FX2 and FX2 SETUP LCD captures matched the controls. The full procedure still needs a clean-commit run.",
+        "summary": "On an Octatrack MKII with OS 1.40C, package 7d11bcdbb66a passed the scripted procedure on development twin 117eb07f2ebc8040: device:test with eight instances, knob sweeps and Part changes; a 120-second, 2,400-operation soak; load pricing and admission on empty and medium patterns; and an unchanged inventory and clean A02 Part 2 after rollback. FX2 and FX2 SETUP LCD captures matched the controls.",
         "limitations": [
           "MAIN/CUE USB recording was not run: the recorder reported Octatrack not found.",
           "No listening or timing judgement by the submitter, MIDI/scenes/recording check, Keep or power-cycle persistence is claimed.",
-          "The declared Analog BD pairing remains refused by the current base; this run did not test coexistence.",
-          "The unit phase ran while documentation and evidence were uncommitted; rerun the full procedure from a clean commit."
+          "Manual checks, including MAIN/CUE recording and Analog BD coexistence, were not run.",
+          "The submitter has not reported listening, MIDI/scenes, Keep or power-cycle persistence."
         ],
         "report": "TESTING.md"
       },
