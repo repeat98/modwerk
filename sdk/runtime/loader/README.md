@@ -17,6 +17,9 @@ glue.
 | [`loader.h`](loader.h), [`loader.c`](loader.c) | The loader and the glue a machine provides |
 | [`tests/host_test.c`](tests/host_test.c) | Host test, run by `sdk/tests/test_runtime_loader.py` |
 
+
+Every Octatrack, Model:Cycles and Analog Rytm MKII base that carries the loader compiles these files, so an edit here, a licence line included, is a new base for each of them: an Octatrack base version with its base-bound packages relinked (the owner's work) and a new identity for the others. `npm run check` names them in its first stage (`scripts/base-sources.mjs`).
+
 ## Package, ABI 4
 
 Big-endian. Header (32 bytes): `MWRM`, ABI u16 = 4, flags u16 = 0, image

@@ -74,14 +74,17 @@ evidence; marking it ready requires it.
 tries it on your unit over USB: a trial in RAM, undone when it ends or on
 Ctrl-C (`npm run device -- try FILE --accept` keeps it). `--watch` undoes,
 rebuilds and tries again on every save; `--build-only` stops at the package,
-written outside the checkout. It stages a draft where the builders look, as the
+written outside the checkout. `--pick T1:FX2` picks the effect there once each
+trial runs (a rollback takes the pick away) and fails the trial if it does
+not take. It stages a draft where the builders look, as the
 doctor does, and uses the package builder the site's packages come from: a
 listed effect builds byte for byte as published. A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
 `m68k-elf` binutils for ColdFire code and Octabam's `dsp_asm` for DSP code
-(`npm run upstream:tools`, then `make setup` in that octabam checkout), and
+(`npm run upstream:tools`, then `make setup-mac` or `make setup-linux` in
+that octabam checkout), and
 no firmware. Hooks, entry points and state: [OCTATRACK_API.md](OCTATRACK_API.md).
 A crash, DSP stall, frozen UI or skipped track in the unit's log fails the
 trial (exit 1) and rolls it back even with `--accept`;
@@ -181,10 +184,8 @@ The checks reject missing sections, coloured screenshots and a version that did 
 
 ## Module thumbnail style
 
-Always use the library's shared signal-art style for new or replacement module
-thumbnails. Reuse the SVG classes and drawing conventions in
-`src/components/ModulePreview.tsx` and `src/devices/DigiModPreview.tsx`; keep saved
-SVG thumbnails consistent with the displayed illustration.
+The library shows the module's [sleeve](MODULE_SLEEVES.md), not this thumbnail;
+draw both to that recipe so they stay consistent.
 
 - Use a `320×192` viewBox, the shared dark preview surface (or transparency in
   the preview component), and the faint grid at y=52/97/142 and x=64/128/192/256.
@@ -202,8 +203,8 @@ SVG thumbnails consistent with the displayed illustration.
 Native qualification fingerprints and owner-approved updates' `sourceSha256`
 include `presentation/thumbnail.svg`; the package fingerprint and performance
 stamp do not. Changing it makes `modules:generate` fail with "does not cover
-this exact native source": replace the displayed art through an `ART` entry
-in `ModulePreview.tsx` and keep the bound file; never rewrite evidence hashes
+this exact native source": change the displayed art in its sleeve
+and keep the bound file; never rewrite evidence hashes
 for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 ## Screenshot walkthroughs
@@ -278,8 +279,8 @@ coincide with the stock OS. A stock copy's source must pass the machine glue's
 storage is refused even for copying ([source-bound reconstruction](OCTATRACK_RECONSTRUCTION.md)).
 
 A new module version rebuilds its USB package in the same pull request:
-`npm run octatrack:module-packages` with the m68k-elf toolchain and the
-Elekloader checkout (`npm run upstream:tools`), then `-- --check` until every
+`npm run octatrack:module-packages` with the m68k-elf toolchain on PATH,
+then `-- --check` until every
 package says identical. Without a toolchain (CI) `--check` still fails on a
 package older than the catalogue. A deliberate lag names the catalogue version
 in `lagsBehind` and the reason with its issue in `lagReason`, which the module
@@ -305,11 +306,9 @@ exceptions. A module back after removal counts as new: one changelog entry. Taki
 moves `src/catalog/modules.ts`, which Tape Echo's and Euclid's standalone recipes pin.
 
 A newly developed module selectable in beta module sets must have a working
-USB path, not a card-only fallback; existing card-only modules need a reviewed
-migration before USB rollout. An unavoidable compatibility limit needs its
-actual resource/ownership reason and explicit owner review; the owner's
-card-only OK for one exact version goes in `sdk/approvals/usb-card-only.json` with its
-reason and the issue that ends it, and `module:doctor` accepts only that version. This does not
+USB path: the card composer and its card-only approvals were removed on
+12 November 2026. An unavoidable compatibility limit needs its actual
+resource/ownership reason and explicit owner review. This does not
 assert that pending loader ABI work (ABI 7), shared machine registration,
 table support or hooked DSP work is released: those adapters and new bases
 remain private staging until their checks and qualification are complete. See
@@ -318,7 +317,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 ## Octatrack
 
 1. **Create the folder.**
-   - *Porting:* copy the module's folder from octabam at an exact commit into `sdk/octatrack/modules/<id>/`, and put the author's original files it depends on under `upstream/`. Record every copied file with its source path and SHA-256 in `sdk/imports/<id>-<short-commit>.json`; `sidechain-compressor-f80ecfe.json` is an example. Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
+   - *Porting:* copy the module's files from octabam at an exact commit into the draft `npm run module:new` makes (`sdk/drafts/<id>/`), the author's originals it depends on under `upstream/`. Record each with its source path and SHA-256 in the draft's `import-record.json`, which `module:list` moves to `sdk/imports/` (example: `sidechain-compressor-f80ecfe.json`). Add the licence to `sdk/octabam/licenses/manifest.json`, then run `npm run licenses:generate`.
    - *New:* `npm run module:new` creates the draft in `sdk/drafts/<id>/`. Keep its effect ID (the base assigns one), and replace `verify.py`, which fails on purpose until you do.
    - Either way, read the traps in [octabam's AGENTS.md](../sdk/octabam/AGENTS.md) before writing DSP or ColdFire code. The DSP assembler silently mis-encodes some instructions, and several of these traps assemble cleanly into the wrong machine code.
 2. **Fill in the manifest** from [the template](../public/module-repository.example.json): every control, the access steps, compatibility and conflicts. The [gauges](MODULE_RESOURCE_GAUGES.md) and [`tests.qualification`](MODULE_QUALIFICATION.md) come from the evidence (step 3).
@@ -329,7 +328,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
    - Run [the test procedure](TEST_PROCEDURE.md) on a real unit, then write the record from its evidence, never by hand: `npm run module:qualify -- <id> --procedure DIR --base TEXT --write` ([how](MODULE_QUALIFICATION.md#write-the-record-from-the-evidence)). The hardware report states the model, what was tested and the limitations; there is no minimum duration or track count.
    - A fix for a stock bug can be regressed in the emulator: `ot_emu`'s `call <address> [args]` runs a stock routine on a booted image, after `poke` has set up the state (Direct Jump Kyoti's `verify.py`, part 6, runs the MIDI Plays-Free stall on the original OS and on the module image).
    - If you could not test on hardware, say so in the pull request. Only the owner can waive this, for one exact version.
-4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. From then on, `modules:check` also requires the complete qualification record, documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
+4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. Qualify the draft first: `module:list` refuses one without step 3's record (or the owner's approval above), since a listed module's `modules:check` requires it, its documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
    ```sh
    image=$(docker image inspect modwerk-source-tools --format '{{.Id}}')
    bash scripts/build-modules-isolated.sh . ../module-packages "$image"
@@ -341,7 +340,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 5. **Build its package for the Modwerk base** and test it on a unit ([Octatrack base and USB lifecycle](#octatrack-base-and-usb-lifecycle)). The package is the only way a module reaches an Octatrack, over USB or in the module file for the card; `module:doctor` fails without one at the module's version. No firmware with modules in it is built any more, so there is no comparison with a native octabam build.
 6. **Capture the screenshots** in the headless emulator with `scripts/capture-module-ui.py` ([how](MODULE_UI_CAPTURES.md)). Open every image before keeping it.
 7. **Check how it shows on the site.** The catalog entry puts the module in the library and the configurator; `npm run dev` shows it.
-   - The library card draws `presentation/thumbnail.svg` (320×192). Hand-drawn art in `src/components/ModulePreview.tsx` is optional.
+   - The library card and the module's page show its [sleeve](MODULE_SLEEVES.md).
    - Analog BD admits only the custom DSP effects named in `analogBdCompanions` in `src/catalog/selection-conflicts.ts` and refuses every other module with an `effectId`. Add yours there only after native/browser placement evidence on both cores. If your effect builds beside the stock FX2 effects, add it to `FITS_BESIDE_STOCK_FX2` in the same file. Both lists describe baked card placement, not the USB arena; see the [USB lifecycle](#octatrack-base-and-usb-lifecycle).
 8. **Open the pull request.** Say what you tested, what you did not test and why.
 

@@ -1,0 +1,1 @@
+Bases: on the Model:Cycles, a p-lock to an added machine in a pattern whose file is full is now saved as CHORD, as every other place the stock OS reads, so the stock OS can never open an added machine there. Nothing changes for musicians until the next base release, which is tested on a unit first.

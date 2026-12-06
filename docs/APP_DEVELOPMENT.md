@@ -73,7 +73,7 @@ visible. Octatrack Manager uses its README screenshot; Octobus Additions uses
 its creator's GitHub image because the layout has no cover. These previews are
 upstream promotional images, not Modwerk validation
 or proof of compatibility. The directory's own Modwerk sharing card is separate;
-see [social-preview artwork](SOCIAL-PREVIEW.md#other-projects-directory).
+see [social-preview artwork](SOCIAL-PREVIEW.md#site-cards).
 Omit `--refresh` to resume missing previews after a transient download failure.
 
 ### Phone sheet keyboard behavior
@@ -123,11 +123,11 @@ In a second terminal, run `npm run dev` and open http://127.0.0.1:5173. Vite pro
 
 ## Search indexing
 
-The production build includes HTML summaries for the homepage, module pages, `/submit/` and public forum excerpts. A same-origin script in the head hides these summaries before the body can paint. React replaces them with the interactive app. The summaries stay readable if JavaScript is disabled or the app fails to mount. Firmware and private account or report data stay out of the prerender.
+The production build includes HTML summaries for the homepage, module pages, `PATH_PAGES` (machine libraries, FAQ, forum, Submit) and public forum excerpts. A same-origin script in the head hides these summaries before the body can paint. React replaces them with the interactive app. The summaries stay readable if JavaScript is disabled or the app fails to mount. Firmware and private account or report data stay out of the prerender.
 
-Octatrack modules use `/module/<slug>/`. Elekloader modules use `/<machine>/module/<id>/` on machines with available or preview modules. Legacy module hash links still open and redirect to public paths. Direct pages carry one canonical URL, instrument-specific titles, descriptions and share cards. Client navigation updates the page metadata. Library filters, configurations and account views use hash navigation.
+Octatrack modules use `/module/<slug>/`. Elekloader modules use `/<machine>/module/<id>/` on machines with available or preview modules. Legacy module hash links still open and redirect to public paths. Direct pages carry one canonical URL, instrument-specific titles, descriptions and share cards; client navigation updates them. Library filters, FAQ answers, configurations and account views use hash navigation.
 
-`scripts/seo.ts` runs after the page generators and emits `/sitemap.xml` from canonical HTML pages actually present in the build. It deduplicates aliases and omits paused modules, noindex/404 pages, query strings, fragments and profiles without static pages. `/robots.txt` is `public/robots.txt` plus this sitemap; edit the crawler policy there. The site still builds without the community API; only successfully fetched public thread pages enter that build's sitemap. For a Pages project path, all URLs keep the configured base. After deployment, submit the sitemap in the site's verified Google Search Console property and inspect representative homepage/module URLs.
+`scripts/seo.ts` runs after the page generators and emits `/sitemap.xml` from canonical HTML pages actually present in the build. It deduplicates aliases and omits paused modules, noindex/404 pages, query strings, fragments and profiles without static pages. `/robots.txt` is `public/robots.txt` plus this sitemap; edit the crawler policy there. Without the community API the site still builds, minus thread pages. For a Pages project path, all URLs keep the configured base. After deployment, submit the sitemap in the site's verified Google Search Console property and inspect representative homepage/module URLs.
 
 For the local post-download check-in preview, open `http://127.0.0.1:5173/?preview=firmware-feedback`. Add `&guide-machine=digitakt` for the Digitakt guides. It opens the modal immediately; **Simulate download · 2 s** demonstrates a delayed check-in. The production check-in opens two seconds after a download, when the tab is visible and no other dialog or editor is active. The preview exercises the same scheduler with a disposable local fixture.
 
@@ -234,11 +234,11 @@ The USB link, the Octatrack status in the sidebar and status bar, the Load onto 
 
 ### Private diagnostics
 
-Diagnostics need optional, versioned consent: a verified member's, or a visitor's under the hash of a random browser ID made on Share (`octatrack_guest_diagnostic_*`, `DIAGNOSTICS_GUEST`). `src/community/octatrack-diagnostics-contract.ts` defines consent version `2026-11-11.1` and the closed schema; `server/octatrack-diagnostics.ts` validates both. `2026-10-15.1` added live load, `unresponsive`, `device_log`, the browser error's area and type and Anthropic's Claude as a reader; `2026-11-11.1` (owner, 11 November 2026) adds `client` (browser and OS family, `diagnostic-client.ts`) and `link_failed` (reported by `octatrack-link.ts`). Older consent never enables a newer collection. A new version asks everyone again at their next connection, because the consent read returns the stored version, and keeps reports already sent until withdrawal, expiry or 30 days. Beta testers past their note get it once on any page, as the ordinary invitation (`diagnosticsLapsed`, `OwnerNote.tsx`).
+Diagnostics need optional, versioned consent: a verified member's, or a visitor's under the hash of a random browser ID made on Share (`octatrack_guest_diagnostic_*`, `DIAGNOSTICS_GUEST`). `src/community/octatrack-diagnostics-contract.ts` defines the consent version (`OCTATRACK_DIAGNOSTICS_VERSION`) and the closed schema; `server/octatrack-diagnostics.ts` validates both. The contract's comment says what each version added. A new version never asks members again (owner, 14 November 2026); the owner decides whether it covers those already sharing. Reports already sent stay until withdrawal, expiry or 30 days. Beta testers past their note get it once on any page, as the ordinary invitation (`diagnosticsLapsed`, `OwnerNote.tsx`).
 
 The automatic **Help us find bugs** invitation waits for the member's first successful compatible Octatrack USB connection (`ready` with `canSubmit` identity), then any open installation or other dialog. Opening a configuration, signing in or downloading a base does not trigger it. The observed connection is scoped to the current member for this visit; existing member/consent-version dismissal and saved choices suppress repeats. Share and Not now carry equal weight. The gate also asks once after a failure (`diagnostics-reask.ts`), and the install guide ends with `DiagnosticsGuideStep`. Account → Diagnostics remains available to eligible members without USB, and the explicit development preview uses no real connection or consent writes.
 
-Accept only disclosed numeric USB readings, fixed event/result codes, hashes, package sizes and public module IDs/catalogue versions. Browser events (`browser_error`, `unhandled_rejection`) contain only a generated event ID, event, fixed `browser` phase, the site area (the route's first word mapped to a fixed list, never the address) and the error type (one of `DIAGNOSTIC_ERROR_KINDS`, never the message). While a unit is connected and idle, the collector reads the live meters (LOAD) with the status every 30 s: `load` carries the mean and peak of the readings since the last one: every ten readings, before a sync starts and after it ends, at a disconnect and when the page closes (so a short connection isn't lost), or at once when the CPU reaches 90 % (at most every ten minutes); `unresponsive` says once when two reads fail (`usb`) or the UI tick stands still between reads (`ui`). `device_log` carries the unit's own log (`sdk/machines/octatrack/elekloader/diag.c`: five-minute load records and incidents with what the unit was doing), read over LOG at the first idle moment of a connection and every ten minutes. Only records newer than the last stored for that log are sent, with ids derived from them; the log's nonce stays in the browser. `build_failed` contains the event ID and event plus a fixed build kind (`octatrack-firmware`, `octatrack-base`, `elekloader`), phase (`preparing`, `composing`, `packing`, `verifying`, `building`) and error category (`input`, `selection`, `build`, `cancelled`, `unknown`). Site events must not inherit USB module or package fields. Never collect raw error messages, stacks, URLs, paths, filenames, firmware, audio, samples, project contents, set names, device serials or memory/crash dumps. A new field or purpose requires revisiting the disclosure and consent version before collection.
+Accept only disclosed numeric USB readings, fixed event/result codes, hashes, package sizes and public module IDs/catalogue versions. Browser events (`browser_error`, `unhandled_rejection`) contain only a generated event ID, event, fixed `browser` phase, the site area (the route's first word mapped to a fixed list, never the address) and the error type (one of `DIAGNOSTIC_ERROR_KINDS`, never the message). While a unit is connected and idle, the collector reads the live meters (LOAD) with the status every 30 s: `load` carries the mean and peak of the readings since the last one: every ten readings, before a sync starts and after it ends, at a disconnect and when the page closes (so a short connection isn't lost), or at once when the CPU reaches 90 % (at most every ten minutes); `unresponsive` says once when two reads fail (`usb`) or the UI tick stands still between reads (`ui`). `device_log` carries the unit's own log (`sdk/machines/octatrack/elekloader/diag.c`: five-minute load records and incidents with what the unit was doing), read over LOG at a connection's first idle moment and every ten minutes. A Rytm's or Model:Cycles' log comes from its page with `machine` and `set` instead of hashes (`reportDeviceLog`). Only records newer than the last stored for that log are sent, with ids derived from them; the log's nonce stays in the browser. `build_failed` contains the event ID and event plus a fixed build kind (`octatrack-firmware`, `octatrack-base`, `elekloader`), phase (`preparing`, `composing`, `packing`, `verifying`, `building`) and error category (`input`, `selection`, `build`, `cancelled`, `unknown`). Site events must not inherit USB module or package fields. Never collect raw error messages, stacks, URLs, paths, filenames, firmware, audio, samples, project contents, set names, device serials or memory/crash dumps. A new field or purpose requires revisiting the disclosure and consent version before collection.
 
 Bind collection to both the captured bearer session and the authenticated `accountId` returned with consent. Ignore late replies after account changes or collector remounts. Site events have no history or replay; drop failures from operations started before consent or under a previous account. An older enable request must not overwrite a later withdrawal, including across tabs. Consent lasts 90 days and survives a new consent text, which never asks members again; records last 30 days, the latest 1,000 per account. Stop sharing blocks collection at once; confirmed withdrawal deletes records. Keep the local block if that request fails. Account deletion removes consent and records; losing beta access does not. Hourly cleanup enforces expiry and removes records for unverified or suspended accounts; account exports include retained records, and private review remains limited to the account owner and site administrators.
 
@@ -353,118 +353,23 @@ The owner may instead host the backend on their own webserver. `server/platform.
 
 ## Firmware engine status
 
-The worker verifies the selected base fingerprint, decodes its ELUP update wrapper and ELEK container, and validates / decompresses its OS section locally. The aPLib-compatible compressor retains the native tool's chain order, offset reuse and strict cost-tie handling. Container rebuilding preserves the user's header and opaque tail, stamps the version field, repacks the OS section, and verifies the complete update round-trip. None of these codecs contain firmware content.
+The firmware worker (`src/engine/firmware.worker.ts`, its requests in `src/engine/session.ts`) does two things in the browser, both from the musician's own file:
 
-Eight synthetic packing cases match the native C implementation byte for byte, covering literal bytes, repeated offsets, overlapping copies, long lengths, incompressible input and far-offset length bonuses. The original user-supplied 1.40C OS section decodes identically to both the native codec and the existing native extraction (1,112,560 bytes). Only synthetic oracle vectors and fingerprints are retained in the app. The native-derived tests run without the native toolchain. Reproduce the independent comparison with Node 24 and a C compiler:
+- **Checks the OS file.** `inspectBaseFirmware` (`base.ts`) accepts only the original OS 1.40C, by size and SHA-256. The worker then decodes its ELUP wrapper and ELEK container, unpacks the OS section with the aPLib-compatible codec (`elup.ts`, `elek.ts`, `aplib.ts`) and recovers both stock DSP record maps (`stock-dsp.ts`), so a file that verifies but could not build a base is refused at once.
+- **Builds the Modwerk base.** `elekloader/octatrack-base.ts` fills the committed `.elemod`, which leaves stock code out and names a recipe in `stock-dsp-metadata.json` for each gap, with words from that file, every recipe hash-checked. The Elekloader kit then links, packs and verifies it as `build_core.py` does ([the builder](OCTATRACK_ELEKLOADER_MIGRATION.md)).
+
+It composes no OS images with modules in them: the base loads modules as packages, over USB ([driving the Octatrack](OCTATRACK_DRIVING.md)) or from a set file on the card (`elekloader/card-set.ts`), and the worker refuses any other request. The card composer, its native byte-parity proofs and their scripts were removed on 12 November 2026; their results stay in [VERIFICATION.md](VERIFICATION.md).
+
+The codec and the stock DSP recovery can still be compared with the native tools on your computer, with Node 24, a C compiler and your own file:
 
 ```bash
 node scripts/verify-codec-native.mjs /path/to/octamad-worktree /path/to/your/OCTATRACK_OS1.40C.bin
-```
-
-The stock-file argument is optional. This command compiles a small codec oracle in a temporary directory, compares synthetic packing vectors, optionally compares local stock decoding, and cleans up. It does not run firmware stress tests or emulators and does not write firmware files.
-
-Five independently authored DSP packages (Spectrum, Modulation, Mini Verb, Euclid and Tape Echo’s passthrough shim) have native exports with source fingerprints, attribution, checksums and relocation records. The browser relocator matches fresh native assembly at four origins for each package. Character uses a separate resident / selection-dependent path and is excluded from the loadable package format; the resident composer below handles the native default layout. Tape Echo and Euclid also require their ColdFire units; Repitch is a ColdFire contribution. The DSP package export is not sufficient to build those modules.
-
-Reproduce the package export inside the owned native worktree, with the pinned toolchain available:
-
-```bash
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-dsp-packages.py /path/to/octamad-worktree /tmp/dsp-packages.json
-```
-
-This invokes assembly / disassembly and the native four-origin relocation proof. It reads module source, not stock firmware, and runs no emulator or stress tests. The generated records contain only independently authored code and tables.
-
-The worker also recovers both stock DSP record maps, 26 stock effect packages and six shared-routine copies from the user's local OS section. Only source offsets, record layouts, fingerprints and signed address adjustments are retained in stock-dsp-metadata.json; it contains no stock instruction words. Recovery verifies the original OS and every source / transformed span. Stock packages support both positive and negative relocation tags, and DSP writes preflight the full range before changing record data.
-
-The original 1.40C record order is `[space, address, count]`, with each field a little-endian 24-bit word. Cross-record reads and writes preserve the intervening record headers. The native comparison checks 78 relocated-package fingerprints and rejects modified input:
-
-```bash
 node scripts/verify-stock-dsp-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-stock-dsp-metadata.py /path/to/octamad-worktree /tmp/stock-dsp-metadata.json
 ```
 
-Both commands stay local. The exporter reads native source and the native worktree's user-supplied stock extraction, and emits metadata only. The verifier retains no firmware files and runs no emulator or stress tests.
+The first compiles a small codec oracle in a temporary folder and compares synthetic packing vectors and, given the file, its decoding; the second checks every relocated stock DSP package against `stock-dsp-metadata.json` and rejects modified input. Neither keeps a firmware file or runs an emulator.
 
-The ColdFire object reader accepts bounded ELF32 big-endian m68k objects and applies absolute / PC-relative relocations at explicit section addresses. Two synthetic fixtures match GNU linking at low and DRAM addresses, including weak symbols and zero-fill sections. Malformed files, missing symbols, overflow and implicit merge layouts are rejected. The runtime linker below builds on this reader; ELF parsing alone does not enable firmware download. Regenerate its fixtures without reading firmware:
-
-```bash
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-coldfire-elf-oracles.py /path/to/octamad-worktree /tmp/coldfire-elf-oracles.json
-```
-
-The browser can serialize the native runtime catalog: 32 admission descriptors, the two-core code table, correctly aligned package words, signed relocation records, boot-stub flags and buffer-read flags. Its four synthetic fixtures match the native assembler's bytes and symbol addresses. The independent local comparison also matches five real-stock catalogs, including the full seven-module selection and reordered input. Only fingerprints and symbol addresses from those stock-containing results are retained in the app.
-
-```bash
-node scripts/verify-runtime-catalog-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-runtime-catalog-oracles.py /path/to/octamad-worktree /tmp/catalog-oracles
-```
-
-The factory reports the resident / ColdFire paths still required by Character, Tape Echo, Euclid and Repitch. It does not claim those modules are fully composed just because their catalog is serializable.
-
-Eleven independently authored DRAM objects from the pinned platform, Euclid and Tape Echo sources are now bundled with attribution and checksums. The browser runtime linker implements the measured GNU section layout, NOP text padding, merged and suffix-shared strings, data alignment and page optimization. Five firmware-free synthetic catalog links match native bytes, global symbols and nonempty output sections. The factory orders selected units as the native registry does, then creates the catalog from locally recovered stock DSP packages.
-
-Runtime compression uses the native greedy GKA3 encoder, independently of the stock section's cost-based parser. Eight synthetic packing cases match native streams, including a 32,768-byte overlapping match, offset reuse and a distant match; six native loader appends match byte for byte. The early loader is an authored relocatable template, with per-build source pointer, raw length, packed and raw rolling hashes, uncached stage / destination addresses and payload bytes. The runtime and packed stage must fit the native reserved sample-memory extent. June Kiff's Octakit MIT license and octabam's MIT license accompany the port.
-
-Platform OS writes use fingerprints as guards, never bundled stock bytes. The installer preflights all addresses and overlapping ranges, verifies the original OS and every guard, then writes to a copy. It installs 27 arena words (PURGE SAMPLES' bank-walk end at `0x400254fa` stays stock), the boot redirect and the platform / selected Tape Echo and Euclid detours. Missing, odd or non-code symbol targets and modified source images are rejected. These are partial composition writes: Repitch ROM placement, descriptor formatters, menus and DSP installation are not supplied by this installer.
-
-Eight actual stock-derived runtimes, including the full seven-module selection and reordered input, match native runtime bytes, global symbols, output section extents, complete packed loader append and the partial OS after these platform writes. The verifier reads the user's file into memory and retains no generated firmware. Regenerate or check these proofs locally:
-
-```bash
-node scripts/verify-coldfire-runtime-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-coldfire-packages.py /path/to/octamad-worktree /tmp/coldfire-packages
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-runtime-loader.py /path/to/octamad-worktree /tmp/runtime-loader --app /path/to/octamod
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-coldfire-runtime-proofs.py /path/to/octamad-worktree /tmp/runtime-proofs.json
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-platform-writes.py /path/to/octamad-worktree /tmp/platform-writes.json --app /path/to/octamod
-```
-
-The runtime / platform exporters retain only identities, symbol addresses, layout and write metadata from stock-derived outputs; temporary native files are removed. The package / loader exporters read authored sources and synthetic inputs only. None runs emulator or stress gates, invokes submitted repository code or alters the native build.
-
-The browser also composes both resident DSP payloads for the native default stock FX1 chooser. It recovers the six shared stock routines, places Character with its shared-bus address rewrite when selected, allocates the receiver's table / code extents, installs both frame hooks and initializes managed dispatch entries to the original null routines. The receiver template omits its nine copied stock-stub words: those are recovered from the user's OS, address-adjusted and fingerprint-verified locally. Character matches native assembly at four origins; both complete payloads match the unmodified native builder for four selections, including the full seven modules. Originals, record headers and trailers are preserved. Modified payloads / shared routines and duplicate cores are rejected.
-
-This resident profile preserves DJ EQ on the default stock FX1 chooser, so its live curve bank keeps Character's table in P memory. Custom choosers that release that bank require the native X-table placement profile before they can use this composer.
-
-Descriptor recipes contain authored labels and numeric field patches, plus donor / destination guards. The composer copies each selected donor locally, sets its id, names, defaults, counts, enable / link masks and baseline stepped / bipolar renderer fields, and installs its FX2 descriptor pointer. All six module descriptors match snapshots from the unmodified native builder before caves / dynamic formatters. Names must leave room for a terminator, clones stay inside the reserved window, and plans merge with the DSP payload writes without overlap. No donor descriptor content is bundled. Reproduce these additional proofs:
-
-```bash
-node scripts/verify-resident-dsp-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-resident-dsp.py /path/to/octamad-worktree /tmp/resident-dsp.json --app /path/to/octamod
-```
-
-The exporter runs the unmodified native composition function in disposable output trees to measure complete DSP payloads and baseline descriptors. It records fingerprints only from the resulting images, deletes temporary stock-containing files and disables native runtime caching for these runs. It runs no emulator, render or stress gates.
-
-The module menu composer now places Repitch’s authored ROM unit and guarded detours / pointers / count changes, Spectrum’s pinned SHPE formatter with its clone reference, Tape Echo’s time formatter, all twelve labelled selects and mode-dependent knob names, and the shared wide dial hook. Every mode restores all names touched by any mode. ROM objects match native linking at four origins; label recipes match the native emitters and their assembler verification at two descriptor origins. Wide dial tables match native assembly with one and three rows. Unsafe format strings, invalid names / references / rows and unsupported allocated sections are rejected.
-
-Four disposable native compositions provide complete fingerprints for every resulting descriptor, authored ROM / formatter region and affected stock patch site. The local verifier matches all of them, including the crowded seven-module selection and overflow placement; it also combines their write plans with the DSP and runtime platform plans to prove guards and non-overlap, preserving the original input. No stock site bytes or descriptor donors are exported. Reproduce the menu proofs with:
-
-```bash
-node scripts/verify-module-menus-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-module-menus.py /path/to/octamad-worktree /tmp/module-menu-assets --app /path/to/octamod
-```
-
-The retained dynamic-loader composition path adds the FX1 / FX2 chooser lists, descriptor and cursor tables, viewport sizes and all list references, then combines these with the resident DSP payloads, authored menu / ROM code, runtime platform patches and appended boot loader. Defaults preserve every stock effect, put Spectrum / Modulation / Character on FX1, keep Mini Verb and CPU Tape Echo on FX2, and offer Euclid on both. A compact FX2 chooser is also representable while retaining the stock FX1 list. Duplicate / missing effects and wrong-slot selections are rejected. The all-seven-module selection with every stock FX2 row exceeds native menu capacity; both composers reject it without changing the original image.
-
-Eight complete OS images, including stock-preserving and compact chooser profiles, match the unmodified native builder byte for byte. Packaging identities use the same original card `.bin` as the app: a temporary C oracle calls the native firmware tool’s unchanged ELEK rebuild / version functions, then the native ELUP wrapper. The original card and SysEx containers have different trailing padding; comparing against a different stock transport is not a same-input packaging proof. Only source identities, format facts and output fingerprints are retained. The exporter removes temporary stock containers and images. Reproduce the complete comparisons with:
-
-```bash
-node scripts/verify-composition-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin
-/path/to/octamad-worktree/.venv/bin/python3 scripts/export-composition-proofs.py /path/to/octamad-worktree /tmp/composition-assets --app /path/to/octamod --stock-bin /path/to/your/OCTATRACK_OS1.40C.bin
-```
-
-The historical dynamic-loader same-input packaging comparison passed for all eight profiles, including complete OS, ELEK container and flashable ELUP bytes; rerun it before enabling that path again. The actual browser worker also matched native full-file identities for two supported configurations, rejected overflowing stock-preserving placement, and supported cancellation/rebuild and download invalidation. Downloads are enabled for verified selections. The active loader-free path keeps stock DSP code resident, places selected modules in the space of stock effects omitted from both menus and adds a sample-memory runtime when Tape Echo, Euclid or a requested runtime module is selected. Visitor builds omit only the FX2-only reverbs whose code the selection needs (`stockFx2Donors` in `src/engine/static-dsp.ts`): the fewest, Spring first, then Plate and Dark. DARK REV calls a 35-word routine at SPRING REV+820 and PLATE REV a 93-word routine at DARK REV+974, so a reverb is only given up alone when placed code stops before a routine that a kept reverb calls; `composeStaticDsp` refuses any profile that would overwrite one. Analog BD always takes SPRING REV and moves DARK REV's routine itself. When the longer stock-retaining FX2 list leaves the module menus too little room, `composeSelection` uses the compact FX2 menu. All 256 supported selection profiles have native composition/refusal proofs and every accepted profile has native packaging fingerprints. Verify all OS/refusal cases plus representative full files locally with:
-
-```bash
-node scripts/verify-static-composition-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin --packing=representative
-```
-
-Verify the requested selection matrix independently with:
-
-```bash
-node scripts/verify-requested-native.mjs /path/to/your/OCTATRACK_OS1.40C.bin src/engine/assets/requested-composition-proofs.json
-```
-
-Omit the static verifier’s final option for exhaustive original-profile full-file comparisons. Only identities and format facts are committed; the user's firmware and generated images stay local. Custom choosers that free the stock curve bank still require a separate X-table placement profile and are not offered by this UI.
-
-Keep download enabled only while real composition and native byte-parity/rejection evidence match the shipped catalog and engine. Keep packaging and conflict checks in the user build; do not run the full octabam test suite per configuration.
-
-Stock and generated firmware must remain local. Never ship prebuilt images, stock slices, decoded routines, tables, or generated JS/WASM containing stock content. Own compiled module code may be shipped with attribution; stock content must be derived at runtime from the user's file.
+Stock and generated firmware stay local. Never ship prebuilt images, stock slices, decoded routines, tables, or generated JS/WASM containing stock content. Own compiled module code may be shipped with attribution; stock content is derived at runtime from the user's file.
 
 ## Source layout
 

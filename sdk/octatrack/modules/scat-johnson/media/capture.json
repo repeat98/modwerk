@@ -1,0 +1,12 @@
+{
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.40C",
+  "base": "470342f3a7e70417",
+  "packageSha256": "d0c2aff70f4361bcbe5f493ebbcf24893097194c9b107e9bed3ad69d37d543dc",
+  "method": "octemu (QEMU + dsp56300 windowed emulator, headless run) with the base's DTIM audio-clock fix; device do png: after a kept install; FUNC+FX2 chooser, LEVEL to the row, YES",
+  "date": "2026-12-06",
+  "screenshots": {
+    "ot-setup.png": "df944a39f3f07b156d4e903b2e5d3f75421efd1fce94650a0c3c84a63458017c",
+    "ot-controls.png": "074fc10e357e868f325b6f3526a1672b8c0fdf93e1239792b805274a972e1017"
+  }
+}
