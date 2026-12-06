@@ -350,6 +350,8 @@ export function atRestStatus({ root, document, glue = null }) {
   if (!figure) return { state: 'info', detail: 'no cost at rest measured yet (test procedure step 9, npm run device:price)' }
   if (figure.value <= AT_REST_LIMIT + AT_REST_TOLERANCE) return { state: 'ok', detail: figure.value + ' points of the frame interrupt installed and used nowhere (' + figure.from + '), within ' + AT_REST_LIMIT }
   const date = releaseDate({ root, document }), refused = !date || date >= AT_REST_FROM
+  if (refused && releaseCostWaived({ root, document })) return { state: 'ok', detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
+    ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
   return {
     state: refused ? 'fail' : 'warn',
     detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
@@ -397,7 +399,8 @@ export function curveProblem(record) {
   return null
 }
 /** The owner's approval of this exact version lists "release-cost" in `waived`: a module too heavy for the medium pattern
- *  (Grain, POLY8) can still ship an update. It excuses only curveProblem, never a curve read on another version. Only for a
+ *  (Grain, POLY8) can still ship an update. It excuses only curveProblem and the frame-interrupt figure at rest (an emulator
+ *  reading's scatter, Scat Johnson 0.1.0), never a curve read on another version, the CPU meter at rest or unmarked rests. Only for a
  *  module without its own qualification record: that is when modules:check validates the approval in full, source hash included. */
 export function releaseCostWaived({ root, document }) {
   if (document.tests?.qualification || document.tests?.releaseWaiver) return false
