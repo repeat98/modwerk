@@ -1,5 +1,45 @@
 # Kits testing
 
+## Kits 0.1.2-experimental: the stale PTN+FUNC+TRIG undo, emulator only, 30 November 2026
+
+**What was wrong (0.1.1 and octabam's module).** A PTN+FUNC+TRIG paste or clear repeated on the same pattern is an
+undo: Kits writes stock's undo buffer (`0x460bf218`) back into the pattern. Kits remembered only the op and the pattern
+of its last paste or clear, never that stock had refilled that buffer since. In OS 1.40C about two dozen routines
+between `0x40026768` and `0x4002c166` write stock's undo record (`0x460c80f0`, `0x460c80f4`, `0x460c80f8`) and fill
+the buffer: the pattern paste and clear through `0x40026ef0` (Kits' `kits_psnap` site), the others not through it.
+So a stock pattern paste or clear (or another edit with an undo) between two Kits
+ops made the "undo" write another pattern's bytes, its Part byte included, into the target. A bank change between
+the two ops would do the same (the target was the pattern number only); not reproduced, see below.
+
+**The fix.** After its snapshot Kits keeps the CRC-32 of the undo buffer (its own `crc32`) and the target as
+bank * 16 + pattern; a repeat undoes only when op, bank, pattern and CRC still match, else it pastes or clears again.
+The pattern copy (`kits_pcopy`, stock's and Kits' own) forgets the pending undo, as stock's copy clears its own undo
+record. A pattern trig pressed with PTN but without FUNC forgets PTN+FUNC+TRIG's target. Cost: two CRCs over 36,568
+bytes per paste or clear on the UI task (estimated 1 to 3 ms each, not measured).
+
+A first attempt that used stock's own undo check (`0x4002ba2c`, the repeat-is-undo of stock's FUNC+STOP and FUNC+PLAY)
+was discarded: Kits' clear (eight `0x40039df4` track clears) leaves stock's undo record zeroed, so the control below
+failed with it (run5 in the local log).
+
+**Build.** Source `fix/kits-stale-undo` on `main` `d5f759a98`. `npm run module:dev -- kits --build-only`: package
+`84f4c5c89a98dce4…`, 11,340 bytes of code and data, 38,968 of bss, 319 relocations, 15 hooks, 15 stock-code sites.
+Before: Kits 0.1.1 `c1cb63e5…`.
+
+**Emulator (`ot_emu --frame`, not hardware).** A development twin of base `724dba4cc` (`build_core.py` with the beta
+flags and `--dev`, MAIN `276500fc…`), the TEMPLATE project, Kits installed alone with `device try --accept`. Bank A's
+patterns 1-8 given trigs on tracks 1-4 (pattern n: steps 1-16 as `nnnn`), patterns 9-16 empty; each check read the
+bank's 16 patterns, their Part bytes and Kits' state over the emulator's `peek`. Transport stopped.
+
+| Case | Steps | 0.1.1 `c1cb63e5` (30 Nov, run3) | 0.1.2 `84f4c5c8` (30 Nov, run6) |
+| --- | --- | --- | --- |
+| Clear | Kits clear A03; stock copy A05, paste A12; Kits clear A03 again | the undo ran and wrote A12's pre-paste snapshot into A03 (empty, so A03 stayed empty) | no undo: A03 cleared again, A12 untouched; the copy forgot the pending undo |
+| Paste | copy A01, Kits paste onto A03; stock clear A06; Kits paste onto A03 again | A03 got A06's trigs and A06's Part byte (Part 3) | no undo (the buffer's CRC had changed): A03 got A01's trigs and Part 1 again |
+| Control | Kits clear A04 twice, nothing between | trigs back | trigs back (undo) |
+
+**Not tested:** anything on a unit (the owner tests this exact build before it leaves draft); the bank case (the
+TEMPLATE card has no bank B: `BANK`, `TRIG2` showed BANK UNAVAILABLE); a stock track or trig edit between two Kits ops
+(covered by the CRC by reading, not run); the PTGT reset; the CRC's time on the ColdFire; playing transport; the MKI.
+
 ## Kits 0.1.1-experimental on base 0.8: agent's run, 24 November 2026
 
 Build: this branch with `main` `29c22d7a5` merged (base 0.8, with the Part Edit popup fixes of #1947). A development
