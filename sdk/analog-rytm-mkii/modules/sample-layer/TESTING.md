@@ -210,6 +210,7 @@ Observed by the agent over the link:
 - SY3T: four rows, a scroll bar, the window following the cursor down to GRANULAR (the author moved it); the frame closes at row 61.
 - SY08, SY09: TRIG and GATE each 5 rows high in a 7-row cell, one row clear above and below; SY09's pages and list as in `media/` (ELASTIC's page at its defaults: SPD 1x, TRIG).
 - The link's remote encoder turns reach knobs C and F but not G on this page (SY06 to SY09); the author turned G by hand.
+- SY09, kit save and power cycle: the agent left LT on ELASTIC at its defaults (TRIG). The author turned G by hand, saved the project and power-cycled the unit, which came up on DV01 from the flash; the agent RAM-booted SY09 again. SMPL opened ENGINE with the cursor on ELASTIC, and ELASTIC's page showed GATE lit with SPD 1x: the engine and the mode the author set came back.
 
 Reported by @chevyone from playing the unit (the tester's reports, not measurements):
 
@@ -220,9 +221,9 @@ Reported by @chevyone from playing the unit (the tester's reports, not measureme
 | SPD 1/2 and 2x, and the tempo found without setting it | SY02 to SY06 | not reported separately: the loop played in time in the author's GATE report on SY06 |
 | The scrolling list | SY3T, SY03 | reported working ("look nice") |
 | G turned by hand to GAT; GATE playing the part where the pattern is | SY06 | reported working ("this is so incredibly good") |
-| G turned by hand on SIZ's id | SY07 to SY09 | see below |
+| G turned by hand on SIZ's id | SY09 | working: the agent left LT on TRIG; after the author's save and power cycle it read GATE (below) |
 | ELASTIC's audio load | — | not measured |
-| Kit save and power cycle keep ELASTIC's settings | — | not tested |
+| Kit save and power cycle keep ELASTIC's settings | SY09 | pass: observed by the agent (below) |
 | A name without a tempo: the length read as bars | — | not tested on the unit |
 | Beside other Rytm modules | — | not tested |
 
