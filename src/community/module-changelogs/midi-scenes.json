@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.3.2-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "A muted scene now counts as unlocked on the MIDI tracks, as on audio tracks: mute both scenes (FUNC + SCENE A/B) and the encoders control the CCs again.",
+      "A scene mute takes effect at the next trig or crossfader move."
+    ]
+  },
+  {
     "version": "0.3.1-experimental",
     "date": "2026-11-25",
     "changes": [

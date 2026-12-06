@@ -18,8 +18,9 @@ MIDI Scenes adds no menu rows. It uses the stock scene gestures on MIDI tracks:
 | Hold SCENE A or B, press an encoder | Clears that parameter's lock in the held scene |
 | Move the crossfader | Each locked parameter moves between scene A's and scene B's value; changed values go out as CCs |
 | CLEAR, COPY, PASTE SCENE | Carry the MIDI locks with the audio ones |
+| FUNC + SCENE A or B (scene mute) | A muted scene counts as unlocked, as on audio tracks; with both muted the encoders own the CCs again. It takes effect at the next trig or crossfader move |
 
-A parameter without a lock on one side uses the Part's value, or the trig's lock when a trig plays. The lock LEDs and the scene pads light for MIDI locks as for audio ones.
+A parameter locked in both scenes follows the crossfader alone, so turning its encoder sends nothing until a scene is muted or the lock cleared, as stock does with audio locks. A parameter without a lock on one side uses the Part's value, or the trig's lock when a trig plays. The lock LEDs and the scene pads light for MIDI locks as for audio ones.
 
 ## Usage
 

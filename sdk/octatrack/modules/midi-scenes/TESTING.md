@@ -1,5 +1,30 @@
 # MIDI Scenes testing
 
+## 0.3.2-experimental (draft, 6 December 2026): scene mutes (#2686)
+
+A report (#2686, 0.3.1, MKII): with CC1 locked in Scene A and Scene B, the encoder stopped sending, and muting both scenes did not give it back. With both scenes locked the crossfader owns the value, as stock does for audio locks; but 0.3.1's mix read the scene rows whether or not a scene was muted. 0.3.2 treats a muted scene as no scene (the mute bytes 0x80000006 / 0x80000007 that Apply Scene reads on a unit) and re-mixes when the mutes changed since the last mix: at the next trig (`ensure`, in the step) or crossfader move (`scn_morph`). A FUNC + SCENE press alone does not run any of MIDI Scenes' sites (seen below), so a mute while stopped shows at the next fader move.
+
+`npm run module:dev -- midi-scenes --build-only`: package `27400f66`, 7,272 bytes of code and data (0.3.1: 7,196), 116,368 of bss, 11 hooks, the same 33 stock-code sites.
+
+### Emulator, 6 December 2026 (not hardware evidence)
+
+`npm run device:emulator` on the development twin of 29 November (`twin-final2-29nov`, base `fec823d9`), the adapted `ot_emu` of 26 November, no card. MIDI track 1, CTRL 1, encoder C (flat 20, record byte `0x46c76dd4`). The twin's Part has the CTRL 1 slots switched off and no MIDI channel, so nothing goes out as MIDI: the record byte is what the mix writes, the value the CC loop would send.
+
+| Step | 0.3.1 (`17f934ff`) | 0.3.2 (`27400f66`) |
+|---|---|---|
+| Lock A (−30) and B (−10); fader 0 / 255 / 128 | 7f / 61 / 6f | 75 / 61 / 6a |
+| Mute A, fader 0 / 255 (A's end) | | 75 / **7f** (the Part's value) |
+| Mute A and B, fader 0 / 255 | 7f / **61**: the locks still move it (reproduces step 6) | **7f / 7f** |
+| Unmute A (B muted), fader 255 | | 61 |
+| Unmute both | | 61 at 255 |
+| Mute toggled at fader 128, no fader move, stopped | | 6a stays: no site runs on FUNC + SCENE |
+
+Not run in the emulator: the per-trig update while playing (the twin has no project loaded, so the playing pattern's bank reads 0xff and the mix has no Part while playing), and whether the encoder's CC goes out after muting (no channel). Both need a unit.
+
+### Unit: not tested
+
+Steps for a unit, from the report: assign CC74 to CC1 on MIDI track 1 (channel set), lock it in Scene A (0) and Scene B (127), check that the crossfader sends it, mute both scenes, press PLAY with a trig on the track, turn the encoder: it must send CC74 again (MIDI monitor). Unmute one scene: the crossfader drives that end again. Then the test procedure (`npm run test:procedure -- midi-scenes`).
+
 ## 0.3.1-experimental (draft, 25 November 2026)
 
 0.3.0 kept a 4,096-byte lock table for each of the project's 64 Parts: 266 KiB of bss, 35 % of the base's 768 KiB
