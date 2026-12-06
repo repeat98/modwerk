@@ -1,7 +1,7 @@
 /* The support page (#support). Colours reuse the app tokens; the tiles take the overview's machine panel (a faint
    top-lit surface, a hairline edge, a soft halo behind the instrument) so a maintainer's device looks the way it does
-   everywhere else on the site. The support pink is .support-heart's. */
-.support-page { --support-pink: #c58a9c; width: 100%; max-width: 1240px; margin: 0 auto; }
+   everywhere else on the site. The support colour is the brand red, as on .support-heart. */
+.support-page { --support-pink: var(--brand); width: 100%; max-width: 1240px; margin: 0 auto; }
 
 .support-heading { margin-bottom: 36px; }
 .support-heading > div { max-width: 720px; }
