@@ -1,0 +1,1 @@
+Card remix builds now leave USB-only effect IDs outside the stock 32-entry table alone and preserve the effect ID chosen by the remix when another, omitted module uses that ID. This prevents an absent effect from overwriting the next DSP payload record or silencing the selected effect.
