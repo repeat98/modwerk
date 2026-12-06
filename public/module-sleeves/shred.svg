@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <filter id="sleeve-cut-shred" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="6"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-fray-shred" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-shred" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="14" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-shred)">
+    <path class="k" d="M8,72L8,72L8.8,65.4L9.6,59.1L10.3,53.3L11.1,47.9L11.9,43L12.6,38.7L13.4,35L14.2,31.8L15,29.3L15.8,27.3L16.5,25.9L17.3,25L18.1,24.7L18.9,24.8L19.6,25.4L20.4,26.4L21.2,27.8L22,29.5L22.7,31.5L23.5,33.8L24.3,36.4L25.1,39.1L25.8,42L26.6,45L27.4,48.1L28.2,51.3L28.9,54.5L29.7,57.8L30.5,61L31.2,64.3L32,67.4L32.8,70.5L33.6,73.6L34.3,76.5L35.1,79.4L35.9,82.1L36.7,84.7L37.5,87.2L38.2,89.5L39,91.7L39.8,93.8L40.6,95.7L41.3,97.5L42.1,99.1L42.9,100.5L43.6,101.9L44.4,103L45.2,104L46,104.9L46.8,105.6L47.5,106.2L48.3,106.6L49.1,107L49.9,107.2L50.6,107.2L51.4,107.2L52.2,107L52.9,106.7L53.7,106.3L54.5,105.9L55.3,105.3L56.1,104.6L56.8,103.9L57.6,103.1L58.4,102.2L59.1,101.2L59.9,100.2L60.7,99.1L61.5,98L62.2,96.8L63,95.6L63.8,94.3L64.6,93L65.3,91.7L66.1,90.3L66.9,88.9L67.7,87.5L68.4,86.1L69.2,84.7L70,83.3L70.8,81.9L71.5,80.5L72.3,79.1L73.1,77.7L73.9,76.3L74.6,74.9L75.4,73.6L76.2,72.2L77,70.9L77.8,69.6L78.5,68.4L79.3,67.1L80.1,65.9L80.9,64.8L81.6,63.6L82.4,62.5L83.2,61.5L84,60.5L84.7,59.5L85.5,58.6L86.3,57.7L87,56.8L87.8,56L88.6,55.3L89.4,54.6L90.1,53.9L90.9,53.3L91.7,52.7L92.5,52.2L93.2,51.8L94,51.3L94.8,51L95.6,50.6L96.4,50.4L97.1,50.1L97.9,49.9L98.7,49.8L99.5,49.7L100.2,49.6L101,49.6L101.8,49.7L102.5,49.8L103.3,49.9L104.1,50L104.9,50.2L105.6,50.5L106.4,50.7L107.2,51L108,51.4L108.8,51.8L109.5,52.2L110.3,52.6L111.1,53.1L111.9,53.6L112.6,54.1L113.4,54.7L114.2,55.2L115,55.8L115.7,56.5L116.5,57.1L117.3,57.7L118,58.4L118.8,59.1L119.6,59.8L120.4,60.5L121.1,61.2L121.9,62L122.7,62.7L123.5,63.5L124.2,64.2L125,65L125.8,65.7L126.6,66.5L127.4,67.2L128.1,68L128.9,68.7L129.7,69.5L130.4,70.2L131.2,71L132,71.7L132,72Z"/>
+    <rect class="k" x="-130" y="69" width="560" height="6" rx="3"/>
+  </g>
+  <g filter="url(#sleeve-fray-shred)">
+    <rect class="s" x="150" y="14" width="18" height="58" rx="5"/>
+    <rect class="s" x="172" y="72" width="19" height="56" rx="5"/>
+    <rect class="s" x="195" y="20" width="20" height="52" rx="5"/>
+    <rect class="s" x="219" y="72" width="21" height="46" rx="5"/>
+    <rect class="s" x="244" y="34" width="22" height="38" rx="5"/>
+    <rect class="s" x="270" y="72" width="24" height="28" rx="5"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-shred)"/>
+</svg>
