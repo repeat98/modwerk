@@ -14,7 +14,7 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "FLANGER",
+    "label": "TZ FLANGER",
     "family": "Modulation",
     "summary": "A through-zero flanger for FX1 or FX2: the sweep passes through the track itself, with signed feedback and a tempo-synced rate.",
     "overview": "Flanger reads the track from a short delay line twice: once at a fixed point 2.9 ms back, the reference, and once at a point that sweeps around it. Mixed together they make the moving comb of a flanger. With MAN at 0 the sweep passes through the reference, the through-zero point of a tape flanger: the comb's notches rush up out of hearing and back. With POL on NEG the track cancels there for a moment, the deep swoosh of two tapes running in step. MAN moves the sweep's centre away from zero for a classic flange, FB feeds the swept tap back (up for a ringing, metallic comb, down for a hollow one), and SYNC locks one sweep to a note value at the project's tempo.",
