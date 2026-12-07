@@ -5,8 +5,10 @@ Version 0.1.0-experimental, OS 1.13, on Modwerk's Model:Cycles base 6ecdd4b9.
 ## Build
 
 - Package built from this folder with the shared builder (`scripts/build-elemod-packages.mjs --module
-  model-cycles:maxsaw`): `maxsaw-0.1.0-experimental-os1.13.elemod`, SHA-256
-  `3024d8f879aa66a83ba79b3f3bf6839281aa2884c83c39c92bd5994c99f99ede`. Code, tables, icons and the machine's record 9,996
+  model-cycles:maxsaw`, exported by `scripts/package-elemod-recipe.mjs`): `maxsaw-0.1.0-experimental-os1.13.elemod`,
+  SHA-256 `f112f8f2550f2987ee545ca7a763c1524023d76336a43c4a60dd007c33c89051`, kept at `sdk/imports/packages/maxsaw/`. The
+  image was first linked from the same package without the export's final newline; linked again from this file it is
+  the same image, `1edb5562…`. Code, tables, icons and the machine's record 9,996
   bytes, state 868 bytes.
 - `src/maxsaw_tables.h` and `src/maxsaw_pictures.h` are `src/gen_tables.py`'s and `src/gen_pictures.py`'s output,
   unchanged.

@@ -7,7 +7,7 @@
   "capturedAt": "2026-12-07T11:29:23Z",
   "imageSha256": "1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b",
   "stockSha256": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c",
-  "packageSha256": "3024d8f879aa66a83ba79b3f3bf6839281aa2884c83c39c92bd5994c99f99ede",
+  "packageSha256": "f112f8f2550f2987ee545ca7a763c1524023d76336a43c4a60dd007c33c89051",
   "build": "elekloader patch: the owner's stock OS 1.13 + modwerk-base-model-cycles-6ecdd4b9.elemod, maxsaw-0.1.0-experimental-os1.13.elemod, attack-0.1.0-experimental-os1.13.elemod and control-all-config-0.1.0-experimental-os1.13.elemod, --version MX05.",
   "hardware": {
     "device": "Model:Cycles",
