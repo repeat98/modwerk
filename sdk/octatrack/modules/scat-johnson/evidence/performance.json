@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "scat-johnson",
   "version": "0.1.2-experimental",
-  "sourceSha256": "90730a9ec451f6fb535df51cb942bdf15ced085ca6a11408a66b3ca625e5c147",
+  "sourceSha256": "86bbe32bda6ca4b6a8310fa8995c295f9bf6891c8d9aed9735a03f1ee423c5a0",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
