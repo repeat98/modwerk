@@ -1,19 +1,19 @@
 {
   "firmware": "1.40C",
   "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
-  "packageSha256": "0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7",
-  "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.0 (package 0ba6f459) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at DIST 84, TONE 84, VOL 64, MIX 100, MODE OCTV, SPUT 0 (knob C); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
+  "packageSha256": "0ddbf0c53adb611f2157c66023cfcd7e6b10f9baecc8fad5e344eeea5cef5654",
+  "setup": "The author's Octatrack, RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Fuzzbox 0.2.1 (package 0ddbf0c5) in a rolled-back trial; project Mang112 95, pattern A01, T2 FX1 on Fuzzbox at its defaults (MODE SUST, SPUT 0); transport stopped. The agent pressed the keys and read each frame over USB; the Part was reloaded after. imageSha256 is the twin's MAIN image.",
   "method": "python3 -B scripts/device-send.py with key steps and png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
   "screens": [
     {
       "path": "media/ot-location.png",
-      "sha256": "90678546231b1a7459e8c675c46030add9bd8930fec8a81cef364d5983604c56",
+      "sha256": "d58c709f586b5060547dfb8c148b6873a1169af17373f0403cbef4c0c58bce34",
       "keys": "T2, FUNC+FX1",
-      "shows": "FX1 SETUP: Fuzzbox selected in the effect list, MODE (OCTV) on knob A, SPUT on knob C"
+      "shows": "FX1 SETUP: Fuzzbox selected in the effect list, MODE (SUST) on knob A, SPUT on knob C"
     },
     {
       "path": "media/ot-controls.png",
-      "sha256": "5309346372395b5088172e2e09570c582bf00144500fb3001d08103e5ce0890d",
+      "sha256": "5234cf2dcbf9c156d7c29c4e24ce1cf3ff103673b0a4c9fbc701d23f13a40291",
       "keys": "FX1",
       "shows": "FX1 main page: DIST, TONE, VOL, MIX"
     }

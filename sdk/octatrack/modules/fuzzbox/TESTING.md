@@ -222,3 +222,62 @@ Not tested. List the stock flows you compared with and without the module (docs/
 ```
 
 Measured unsplit: SUST 300.80, VINT and CLIP 233.10; worst 310.10 with a trig split of 1 frame. Stress: eight instances, four a core, every parameter word changing every block, splits of 1-15 frames, `-guard` and `-dirty`: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,233.6 and 1,216.3. The stock figures are LOFI2's record on the same stock image (evidence/performance.json says how).
+
+## 0.2.1: the cost pass (6 December 2026)
+
+At the developer's request (their sets ran out of DSP room with several of their effects at once), the engine was made cheaper: first bit-exact with 0.2.0 (a shorter clamped cubic, one-pole filters that drop a reload, one-mac glides, the follower's peak once a sample, VINT, CLIP and OCTV sharing one channel routine, all state at one-word offsets), then two intended trades: the band-limit and the two tone filters keep a 24-bit state instead of 48-bit (all above 500 Hz; the output differs from 0.2.0's by about -70 dB relative in SUST at full DIST and -80 to -112 dB elsewhere), and SUST's stage 1 is no longer halved before the x20 stage (stage 2's input moves by at most 10 LSB). DSP code 857 to 538 words; perf.py worst 349.8 to 281.6 executed instructions a sample. verify.py bit for bit against the updated reference.py, test_reference.py 19 pass, perf.py's stress run clobbers 0 and stray 0; evidence/performance.json re-measured and stamped. Not yet run on a unit: the test procedure comes next. The developer waived their listening stage for this build ("I'll accept each listen and keep with out listening").
+
+### 0.2.1 on the unit
+
+### Test procedure: fuzzbox 0.2.1-experimental, 2026-12-06
+
+Build: revision `d071fc1b2b70`, package `0.2.1-experimental.mwrm` SHA-256 `0ddbf0c53adb611f2157c66023cfcd7e6b10f9baecc8fad5e344eeea5cef5654`. `npm run test:procedure -- fuzzbox --package /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 588 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- fuzzbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: transport stopped, back on A01 from A04, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /Users/jasonstephenson/modwerk/.claude/worktrees/fuzzbox-021/public/octatrack-modules/fuzzbox/0.2.1-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | not run on 0ddbf0c5: the procedure's scripted pass covered the knob sweeps and Part switches with seven instances; the controls by hand and MAIN/CUE over USB were done on 0ba6f459 (above), whose controls and screens are unchanged |  |  |
+| 12 | Submitter's own stage | unit | in part (6 December 2026): kept on the flashed base ddb56b72 with the author's OK (`device try 0ddbf0c5 --seconds 60 --accept`: no crash, stall, freeze or skipped track; the kept set stayed 24, Fuzzbox replaced in place). Listening waived by the author ("I'll accept each listen and keep without listening"). Later power cycles of the flashed base brought the kept set back each time, but Fuzzbox itself was not saved in a Part and power-cycled on this build | `device try --accept` |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Seven instances, both cores | the cost pass's new code on the dispatcher, which dsp_host does not model | step 7 | passed: seven placed at once while playing, core peaks 649 and 692 per mille, no failure |
+| Part switches with it placed | instances started again in one frame | step 7 | passed |
+| The frame-cost curve | the per-call work | step 9 `device:price --curve` | passed: first 3.4, each 0; empty and medium patterns admitted |
+| Replacing 0.2.0 on the card | the Keep replaces a kept module in place | step 12, the Keep | passed: accepted, the kept set stayed 24 |
+| Persistence of the knob bytes | a Part saved with it, reload, power cycle | not run on 0ddbf0c5 | not run; done on 0.2.0 ("everything survived"); the knob layout is unchanged |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 0ddbf0c53adb, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-10; the developer's stage in part (kept on the flashed base; listening waived; no Part save and power cycle with it on this build).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
