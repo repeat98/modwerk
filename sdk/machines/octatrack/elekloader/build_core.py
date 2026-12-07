@@ -2668,9 +2668,12 @@ modwerk_retained_end:
                          % (len(main_out), len(main_out) - USB_UPDATE_BYTES, USB_UPDATE_BYTES))
     print('MAIN image: %d bytes, %d under what the bases on units take over USB' % (len(main_out), USB_UPDATE_BYTES - len(main_out)))
     slot = len(formats.parse(str(out/'NOT_FLASH_CANDIDATE.bin'), device).container)
-    if slot > FLASH_SLOT_BYTES:
+    # A development base only RAM-boots (its MAIN may pass the USB update's size above too). Were one written to NOR,
+    # flash.c refuses a container past the slot (FLASH_FORMAT) before it erases anything.
+    if slot > FLASH_SLOT_BYTES and not args.dev:
         raise ValueError('The packed base is %d bytes: %d more than a flash slot holds (%d, flash.h).' % (slot, slot - FLASH_SLOT_BYTES, FLASH_SLOT_BYTES))
-    print('Packed base: %d bytes, %d under what a flash slot holds' % (slot, FLASH_SLOT_BYTES - slot))
+    print('Packed base: %d bytes, %d %s what a flash slot holds%s' % (slot, abs(FLASH_SLOT_BYTES - slot), 'under' if slot <= FLASH_SLOT_BYTES else 'more than',
+          '' if slot <= FLASH_SLOT_BYTES else ': a development base, RAM boot only'))
     (out/'MAIN.raw').write_bytes(main_out)
     report = dict(schema=1, kind='modwerk-elekloader-base-prototype', coreVersion=VERSION,
                   builder=builder_version, sources=inputs, configuration=configuration, configurationHash=identity,
