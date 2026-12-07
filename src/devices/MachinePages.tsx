@@ -8,6 +8,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { downloadDigiSelection, parseDigiSelection } from '../config/digi-selection'
 import { Icon } from '../components/Icon'
+import { BookmarkButton } from '../components/BookmarkButton'
+import { BookmarksEmpty } from '../components/BookmarksEmpty'
 import { assetUrl } from '../hosting'
 import { projectMachineForDevice } from '../projects/projects'
 import { issueRepository } from '../community/report-context'
@@ -91,6 +93,7 @@ function DigiModCard({ mod, selected, statistics, compared, canCompare, onToggle
   return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={mod.libraryCategory}>
     {clips.length ? <ModuleAudioCardCover id={id} name={mod.title} summary={mod.summary} href={href} onBrowse={onBrowse} clip={clips[0]} prepare={prepare} onPrepare={() => setPrepare(true)}><DigiModPreview mod={mod} card /></ModuleAudioCardCover> :
       <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + mod.title}><DigiModPreview mod={mod} card /><div className="hover-info"><span>{mod.summary}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div></a>}
+    <BookmarkButton id={id} name={mod.title} />
     <div className="module-card-body">
       <div className="module-card-title">
         <div className="module-card-heading"><a href={href} onClick={onBrowse} onAuxClick={onBrowse}>{mod.title}</a><div className="card-release"><span className="card-version">v{mod.version}</span></div></div>
@@ -140,11 +143,16 @@ type MachineLibraryProps = AllMachinesLibraryProps & {
   device?: DeviceProfile; children?: ReactNode; categoryNav?: ReactNode; onClearSearch?: () => void; onClearQuery?: () => void
   phone?: boolean; resultsSlot?: HTMLElement | null; octatrackCatalogue?: readonly FirmwareModule[]
   buildHref?: string; buildLabel?: string; buildText?: string; betaUi?: boolean
+  // The Bookmarked page: only these modules (ids as in bookmarks.ts), across all machines.
+  bookmarked?: readonly string[]
 }
 
-export function MachineLibrary({ device, query, category, octatrackModules: octatrack, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false }: MachineLibraryProps) {
+export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, bookmarked }: MachineLibraryProps) {
   const w = useSetWords()
+  const { session } = useCommunity()
   const heading = useRef<HTMLHeadingElement>(null)
+  const kept = (id: string) => !bookmarked || bookmarked.includes(id)
+  const octatrack = octatrackModules.filter(module => kept(module.id))
   const term = query.toLowerCase().trim()
   const canOpenBuild = (id: string) => betaUi || !isCoreBuildPreview(id)
   const hasMods = !device || device.status === 'available' || device.status === 'preview'
@@ -157,20 +165,20 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
   const liveFilter = device?.id === 'octatrack' ? onLiveOnlyChange : undefined, liveOnly = !!liveFilter && liveChosen
   // Each module in view before the type filter, by type: the phone type sheet counts what each choice would show.
   const scopeFamilies = [
-    ...(!device || device.id === 'octatrack' ? octatrackCatalogue.filter(module => (!category || module.category === category) && octatrackMatchesQuery(module, query) && (!liveOnly || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))).map(module => module.type) : []),
-    ...DIGI_MODS.filter(mod => (!device || mod.device === device.id) && (!category || mod.libraryCategory === category) && digiMatchesQuery(mod, query)).map(mod => mod.category),
-    ...ZOOM_EFFECTS.filter(effect => (!device || effect.machine === device.id) && (!category || effect.category === category) && matchesZoomEffect(effect, query)).map(effect => effect.type),
+    ...(!device || device.id === 'octatrack' ? octatrackCatalogue.filter(module => kept(module.id) && (!category || module.category === category) && octatrackMatchesQuery(module, query) && (!liveOnly || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))).map(module => module.type) : []),
+    ...DIGI_MODS.filter(mod => (!device || mod.device === device.id) && kept(mod.device + '-' + mod.id) && (!category || mod.libraryCategory === category) && digiMatchesQuery(mod, query)).map(mod => mod.category),
+    ...ZOOM_EFFECTS.filter(effect => (!device || effect.machine === device.id) && kept(effect.machine + '-' + effect.id) && (!category || effect.category === category) && matchesZoomEffect(effect, query)).map(effect => effect.type),
   ]
   const typeCounts = families.map(value => ({ value, count: scopeFamilies.filter(item => item === value).length })).filter(option => option.count || option.value === libraryFamily)
   const digiGroups = DIGI_DEVICES.filter(id => !device || device.id === id).map(id => ({
     id,
-    mods: DIGI_MODS.filter(mod => mod.device === id && (!category || mod.libraryCategory === category) && (libraryFamily === 'all' || mod.category === libraryFamily) && digiMatchesQuery(mod, query))
+    mods: DIGI_MODS.filter(mod => mod.device === id && kept(id + '-' + mod.id) && (!category || mod.libraryCategory === category) && (libraryFamily === 'all' || mod.category === libraryFamily) && digiMatchesQuery(mod, query))
       .sort((a,b) => compareModules({id: id + '-' + a.id, name: a.title, authorName: a.author, updatedAt: a.updatedAt}, {id: id + '-' + b.id, name: b.title, authorName: b.author, updatedAt: b.updatedAt}, sort, statistics)),
   }))
   // Zoom pedals: effect files installed one by one onto the pedal, so no set, build or memory estimate.
   const zoomGroups = DEVICES.filter(item => item.family === 'zoom' && (!device || device.id === item.id)).map(item => ({
     device: item,
-    effects: ZOOM_EFFECTS.filter(effect => effect.machine === item.id && (!category || effect.category === category) && (libraryFamily === 'all' || effect.type === libraryFamily) && matchesZoomEffect(effect, query))
+    effects: ZOOM_EFFECTS.filter(effect => effect.machine === item.id && kept(item.id + '-' + effect.id) && (!category || effect.category === category) && (libraryFamily === 'all' || effect.type === libraryFamily) && matchesZoomEffect(effect, query))
       .sort((a, b) => compareModules({id: item.id + '-' + a.id, name: a.name, authorName: zoomEffectAuthor(a), updatedAt: zoomEffectReleasedAt(a)}, {id: item.id + '-' + b.id, name: b.name, authorName: zoomEffectAuthor(b), updatedAt: zoomEffectReleasedAt(b)}, sort, statistics)),
   }))
   const mobile = useMobileWorkspace()
@@ -189,16 +197,21 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
   const total = groups.reduce((sum, group) => sum + group.count, 0)
   const shownGroups = groups.filter(group => group.count)
   const onlyGroup = !device && shownGroups.length === 1 ? shownGroups[0].device : undefined
-  const resultsSummary = !hasMods ? 'No modules yet · ' + device?.name : term ? total + ' ' + (total === 1 ? 'result' : 'results') + ' for “' + query.trim() + '”' : total + ' ' + (total === 1 ? 'module' : 'modules') + ' · ' + ((device ?? onlyGroup)?.name ?? 'All machines')
+  const resultsSummary = !hasMods ? 'No modules yet · ' + device?.name : term ? total + ' ' + (total === 1 ? 'result' : 'results') + ' for “' + query.trim() + '”' : total + ' ' + (total === 1 ? 'module' : 'modules') + ' · ' + ((device ?? onlyGroup)?.name ?? (bookmarked ? 'Bookmarked' : 'All machines'))
   const filtered = !!term || libraryFamily !== 'all' || liveOnly
   function clearFilter(clear: () => void) { clear(); heading.current?.focus({ preventScroll: true }) }
   const days = downloadPeriod(sort) ?? 0
   const countLabel = total + (total === 1 ? ' module' : ' modules') + (device?.firmware ? ' · OS ' + device.firmware.releases.join(' / ') : '')
   const projectMachine = device && projectMachineForDevice(device.id)
   const projectLink = device && projectMachine && <p className="machine-external-projects"><a href={assetUrl('projects/') + '?machine=' + projectMachine}>Other projects for {device.name} <Icon name="arrow" size={14} /></a></p>
+  // An empty Bookmarked page drops the toolbar and notes: there is nothing to sort or filter yet.
+  if (bookmarked && !total && !filtered) return <div className="library-page module-library">
+    <header className="page-heading catalog-heading"><h1 ref={heading} tabIndex={-1}>Bookmarked</h1></header>
+    <BookmarksEmpty member={!!session.user?.verified} libraryHref={deviceHref(ALL_MACHINES)} />
+  </div>
   return <DownloadPeriodContext.Provider value={days}><div className="library-page module-library">
     <header className={machinePicker || phone ? 'sr-only' : 'page-heading catalog-heading'}>
-      <h1 ref={heading} tabIndex={-1}>{category ? LIBRARY_CATEGORY_LABELS[category] : device ? 'Module library' : 'All mods'}</h1>
+      <h1 ref={heading} tabIndex={-1}>{bookmarked ? 'Bookmarked' : category ? LIBRARY_CATEGORY_LABELS[category] : device ? 'Module library' : 'All mods'}</h1>
       {!machinePicker && !phone && <span className="catalog-count">{countLabel}</span>}
     </header>
     {category === 'standalone' && <p className="service-note">{STANDALONE_NOTE}</p>}
@@ -222,7 +235,7 @@ export function MachineLibrary({ device, query, category, octatrackModules: octa
       {children}
       {device && <div className="library-note"><span className="status-dot" /><p>{device.id === 'octatrack' ? 'This catalog follows an experimental build. Review each module before preparing a ' + w.set + '.' : 'Built from each author’s pinned public release, with credit and licence.'}</p></div>}
       {device && device.id !== 'octatrack' && <StackLadder device={device} />}
-      {!device && <section className="machine-section"><div className="library-subheading"><span>No mods yet</span><span className="subtle">Help open the next machine</span></div><div className="machine-chips">{DEVICES.filter(machine => machine.status === 'research' || machine.status === 'open').map(machine => <a key={machine.id} href={deviceHref(machine.id)} className={'machine-chip is-' + machine.status}>{machine.name}{machine.variants && <small> {machine.variants.join(' · ')}</small>}</a>)}</div></section>}
+      {!device && !bookmarked && <section className="machine-section"><div className="library-subheading"><span>No mods yet</span><span className="subtle">Help open the next machine</span></div><div className="machine-chips">{DEVICES.filter(machine => machine.status === 'research' || machine.status === 'open').map(machine => <a key={machine.id} href={deviceHref(machine.id)} className={'machine-chip is-' + machine.status}>{machine.name}{machine.variants && <small> {machine.variants.join(' · ')}</small>}</a>)}</div></section>}
     </> : device && <EmptyMachine device={device} embedded />}
     {!phone && projectLink}
   </div></DownloadPeriodContext.Provider>
