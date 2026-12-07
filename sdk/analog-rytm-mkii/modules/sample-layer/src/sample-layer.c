@@ -131,17 +131,22 @@ enum { G_POS, G_SIZ, G_DEN, G_SPR, G_PIT, G_SPD, GS };
                                         // thirds of the audio block already (Analog BD's README)
 #define GR_LIFE (10 * 48000)            // frames after a trig the cloud keeps making grains
 
-enum { ENG_SAMPLER, ENG_TRANSIENTS, ENG_GRANULAR, ENG_SLICER, ENG_STRETCH, ENG_SYNC, ENGINES };
+// An engine's id is what sounds save. STRETCH and ELASTIC take 2 and 3, the ids 0.1.0 played as
+// SAMPLER, so the four released engines fit sample_layer_eng's two bits and 0.1.0 reads a
+// STRETCH or ELASTIC sound as SAMPLER.
+enum { ENG_SAMPLER, ENG_TRANSIENTS, ENG_STRETCH, ENG_SYNC, ENG_GRANULAR, ENG_SLICER, ENGINES };
 // The list's order: an engine's id is what sounds save, its place here what the list shows.
 static const uint8_t LIST_ORDER[ENGINES] = {
     ENG_SAMPLER, ENG_TRANSIENTS, ENG_STRETCH, ENG_SYNC, ENG_GRANULAR, ENG_SLICER
 };
 // The engines this version offers, the first LIST_ENGINES of LIST_ORDER: SAMPLER, TRANSIENT,
-// STRETCH and STR.SYNC. GRANULAR and SLICER are prototypes, for test builds only
-// (-DLIST_ENGINES=6); a sound that names one this build does not list plays as SAMPLER.
+// STRETCH and ELASTIC. GRANULAR and SLICER are prototypes, for test builds only
+// (-DLIST_ENGINES=6, with a sample_layer_eng2 field of 1 bit added to build.json's storage for
+// their ids' third bit); a sound that names one this build does not list plays as SAMPLER.
 #ifndef LIST_ENGINES
 #define LIST_ENGINES 4
 #endif
+#define ENG2 (LIST_ENGINES > 4)         // the test builds' third engine bit
 
 static int list_place(unsigned eng)
 {
@@ -161,7 +166,7 @@ enum { T_LEN, T_GRN, T_PIT, T_HP, T_LP, TS };
 #define ST_SIZE(v) (240u + (unsigned)(v) * (unsigned)(v) * 139u / 100u)   // 5 ms .. 120 ms
 // 2^(k/9) in thousandths: LEN v plays 2^(v/9) times longer.
 static const uint16_t LEN_F9[9] = { 1000, 1080, 1167, 1260, 1361, 1470, 1587, 1714, 1852 };
-// STR.SYNC's knobs: SPD (half, the project's tempo, double), GRN, PIT, LOOP (the window that
+// ELASTIC's knobs: SPD (half, the project's tempo, double), GRN, PIT, LOOP (the window that
 // plays: the whole sample, its half .. its 64th), POS (where the window starts, in 64ths of the
 // sample). The sample's own tempo is found, not set: sync_tempo.
 enum { Y_SPD, Y_LOOP, Y_PIT, Y_GRN, Y_POS, Y_GAT, YS };   // Y_GAT: 0 TRG, 1 GAT
@@ -227,14 +232,15 @@ enum { C_CUT, C_SNS, C_TUNE, C_THRU, C_FADE, C_STRT, C_END, C_BANK, CS,
 //   SLICER      sample_layer_eng's 18: CUT 1 | SNS ^ 70 7 | TUNE ^ 24 6 | THRU 1 | BANK 2 | 1,
 //               d STRT, e END ^ 127, f FADE
 //   STRETCH     a LEN, b GRN ^ 28, c PIT ^ 32, d HP, e LP ^ 127
-//   STR.SYNC    a BAR ^ 2, b GRN ^ 28, c PIT ^ 32, d FLT ^ 64, e LOOP, f POS
-// sample_layer_eng2 holds the engine's third bit (STRETCH 4, STR.SYNC 5): a field of its own, so
-// sounds saved before it keep their layout.
+//   ELASTIC     a SPD ^ 1, b GRN ^ 28, c PIT ^ 32, d GAT (its lowest bit), e LOOP, f POS
+// Test builds only: sample_layer_eng2 holds the engine's third bit (GRANULAR 4, SLICER 5).
 // A 6-bit knob keeps 64 steps (it moves 2 at a time), a 7-bit one 128.
 STORE_FIELD(sample_layer_eng);
 STORE_FIELD(sample_layer_flt);
 STORE_FIELD(sample_layer_gx);
+#if ENG2
 STORE_FIELD(sample_layer_eng2);
+#endif
 
 struct sl_set { unsigned eng, k[KS], g[GS], c[CS], st[TS], sy[YS]; };
 
@@ -296,12 +302,12 @@ static unsigned encode_eng(const struct sl_set *s)
         return (s->eng & 3) << 18 | s->st[T_LEN] << 12 | (s->st[T_GRN] ^ GRN_DEF) << 6
                | (s->st[T_PIT] ^ PIT_MID);
     if (s->eng == ENG_SLICER)
-        return s->eng << 18 | s->c[C_CUT] << 17 | (s->c[C_SNS] ^ SNS_DEF) << 10
+        return (s->eng & 3) << 18 | s->c[C_CUT] << 17 | (s->c[C_SNS] ^ SNS_DEF) << 10
                | (s->c[C_TUNE] ^ TUNE_MID) << 4 | s->c[C_THRU] << 3 | s->c[C_BANK] << 1;
     if (s->eng == ENG_GRANULAR)
-        return s->eng << 18 | (s->g[G_DEN] ^ DEN_DEF) << 12 | s->g[G_SPR] << 6
+        return (s->eng & 3) << 18 | (s->g[G_DEN] ^ DEN_DEF) << 12 | s->g[G_SPR] << 6
                | (s->g[G_PIT] ^ PIT_MID);
-    return s->eng << 18 | (s->k[K_PUNCH] ^ PUNCH_MID) << 12 | (s->k[K_DEC] ^ DEC_INF) << 6
+    return (s->eng & 3) << 18 | (s->k[K_PUNCH] ^ PUNCH_MID) << 12 | (s->k[K_DEC] ^ DEC_INF) << 6
            | s->k[K_SHF];
 }
 
@@ -327,10 +333,12 @@ static unsigned encode_gx(const struct sl_set *s)
     return s->eng == ENG_GRANULAR ? s->g[G_SPD] ^ SPD_DEF : 0;
 }
 
+#if ENG2
 static unsigned encode_eng2(const struct sl_set *s)
 {
     return s->eng >> 2 & 1;
 }
+#endif
 
 // The engine's defaults: every field zero.
 static void defaults(struct sl_set *s, unsigned eng)
@@ -379,7 +387,7 @@ struct sl_coef {
     uint32_t t_phinc;           // its window's step a frame, Q16 of 256
     int8_t t_pit;               // PIT, -24 .. +24 semitones
     uint8_t t_neutral;          // LEN x1.0 and PIT 0: a trig on the sample's own note plays stock's
-    uint8_t y_spd, y_loop, y_pos, y_gat;   // STR.SYNC: SPD, LOOP, POS and TRG/GAT as saved
+    uint8_t y_spd, y_loop, y_pos, y_gat;   // ELASTIC: SPD, LOOP, POS and TRG/GAT as saved
 };
 
 static struct sl_coef sl_c[TRACKS];
@@ -418,11 +426,11 @@ static uint32_t load_peak;      // the audio block's highest load since the tick
 static uint32_t load_shown;     // the highest over the last second, for the waveform page
 static uint8_t load_ticks;
 static uint8_t wave_hold;       // composes left to draw the grains without a new sign of the page
-static uint8_t sy_seen;         // STR.SYNC's values were drawn in this compose (TRG/GAT on G)
+static uint8_t sy_seen;         // ELASTIC's values were drawn in this compose (TRG/GAT on G)
 static uint8_t st_seen;         // STRETCH's values were drawn in this compose (the load readout)
 
 static const char *const ENGINE_NAME[ENGINES] = {
-    "SAMPLER", "TRANSIENT", "GRANULAR", "SLICER", "STRETCH", "ELASTIC"
+    "SAMPLER", "TRANSIENT", "STRETCH", "ELASTIC", "GRANULAR", "SLICER"
 };
 
 // ---- the UI task ----
@@ -623,7 +631,11 @@ static int read_raw(int t, unsigned raw[4])
     raw[0] = s ? core_store_get(STORE(sample_layer_eng), s, 0) : 0;
     raw[1] = s ? core_store_get(STORE(sample_layer_flt), s, 0) : 0;
     raw[2] = s ? core_store_get(STORE(sample_layer_gx), s, 0) : 0;
+#if ENG2
     raw[3] = s ? core_store_get(STORE(sample_layer_eng2), s, 0) : 0;
+#else
+    raw[3] = 0;
+#endif
     return s != 0;
 }
 
@@ -662,7 +674,9 @@ static void write_set(int t, const struct sl_set *set)
     core_store_set(STORE(sample_layer_eng), s, 0, encode_eng(set));
     core_store_set(STORE(sample_layer_flt), s, 0, encode_flt(set));
     core_store_set(STORE(sample_layer_gx), s, 0, encode_gx(set));
+#if ENG2
     core_store_set(STORE(sample_layer_eng2), s, 0, encode_eng2(set));
+#endif
     notify(acc);
     refresh(t);
 }
@@ -715,7 +729,7 @@ static void view_go(char *view, int i)
     ((void (*)(void *))VIEW_INVALIDATE_AT)(view);
 }
 
-// TRANSIENT, STRETCH and STR.SYNC have one page each, and no waveform page.
+// TRANSIENT, STRETCH and ELASTIC have one page each, and no waveform page.
 static int one_page(unsigned eng)
 {
     return eng == ENG_TRANSIENTS || eng == ENG_STRETCH || eng == ENG_SYNC;
@@ -976,7 +990,7 @@ static const struct knob_def STRETCH_DEF[] = {
     { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 },
     { ENG_STRETCH, T_PIT, 63, 512 }, { ENG_SAMPLER, 0, 0, 0 }, { ENG_SAMPLER, 0, 0, 0 },
 };
-// STR.SYNC's: SPD on DEC's id, GRN on BAS's, TRG/GAT on SIZ's (G, drawn as two words over its dial), LOOP on
+// ELASTIC's: SPD on DEC's id, GRN on BAS's, TRG/GAT on SIZ's (G, drawn as two words over its dial), LOOP on
 // SHF's, POS on POS's, PIT on 456 as STRETCH's. SPD, LOOP and POS step slowly: each step is a
 // jump in time.
 static const struct knob_def SYNC_DEF[] = {
@@ -1048,7 +1062,7 @@ static unsigned key_held(int key);
 
 static int sync_bars_e(int t);
 
-// STR.SYNC's LOOP and POS: the window always inside the sample. POS steps by the window (the next
+// ELASTIC's LOOP and POS: the window always inside the sample. POS steps by the window (the next
 // loop of the same length), with FUNC by a quarter bar of the sample's own bars.
 static void sync_turn(int t, struct sl_set *s, unsigned i, int steps, int fine)
 {
@@ -1385,7 +1399,7 @@ static const struct core_page *sample_info(int32_t page)
         p->ids[7] = ids[7];             // LEV
         return p;
     }
-    if (eng == ENG_SYNC) {              // stock's SMP and LEV beside STR.SYNC's knobs
+    if (eng == ENG_SYNC) {              // stock's SMP and LEV beside ELASTIC's knobs
         sync_page.ids[3] = ids[3];
         sync_page.ids[7] = ids[7];
         return &sync_page;
@@ -1448,7 +1462,7 @@ static char *const LABEL_AT[11][2] = {
     { sample_layer_long_punch, sample_layer_short_punch }, { sample_layer_long_dec, sample_layer_short_dec }, { sample_layer_long_bas, sample_layer_short_bas }, { sample_layer_long_wid, sample_layer_short_wid }, { sample_layer_long_shf, sample_layer_short_shf }, { sample_layer_long_pos, sample_layer_short_pos }, { sample_layer_long_siz, sample_layer_short_siz }, { sample_layer_long_den, sample_layer_short_den }, { sample_layer_long_spr, sample_layer_short_spr }, { sample_layer_long_pit, sample_layer_short_pit }, { sample_layer_long_spd, sample_layer_short_spd },
 };
 static int8_t labels_now = -1;          // the set the names hold: 0 stock's engines, 1 SLICER, 2 its
-                                        // AUTO, 3 STRETCH, 4 STR.SYNC
+                                        // AUTO, 3 STRETCH, 4 ELASTIC
 
 static void slicer_labels(int set)
 {
@@ -1751,7 +1765,7 @@ static void draw_band(void)
 static void draw_grains(void);
 static void draw_slices(void *bmp);
 
-// STR.SYNC's G: no dial but its two modes as words in a frame, the one in use lit, as a stock
+// ELASTIC's G: no dial but its two modes as words in a frame, the one in use lit, as a stock
 // switch with letters. Over stock's dial for SIZ's id in that place.
 #define MODE_X0 68
 #define MODE_X1 91
@@ -1795,10 +1809,10 @@ static uint8_t list_top;                // the first row shown
 static const uint16_t ENGINE_ICON[ENGINES][9] = {     // 9 x 9, bit 8 the left column
     { 0x004, 0x014, 0x015, 0x055, 0x1ff, 0x055, 0x015, 0x014, 0x004 },   // a waveform
     { 0x100, 0x100, 0x180, 0x140, 0x130, 0x10e, 0x101, 0x100, 0x1ff },   // a hit and its decay
-    { 0x111, 0x000, 0x044, 0x000, 0x111, 0x000, 0x044, 0x000, 0x111 },   // grains
-    { 0x000, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x000 },   // slices
     { 0x000, 0x044, 0x082, 0x1ff, 0x082, 0x044, 0x000, 0x155, 0x000 },   // a stretch over grains
     { 0x1ff, 0x101, 0x111, 0x139, 0x111, 0x101, 0x1ff, 0x000, 0x155 },   // a loop on the beat
+    { 0x111, 0x000, 0x044, 0x000, 0x111, 0x000, 0x044, 0x000, 0x111 },   // grains
+    { 0x000, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x1b6, 0x000 },   // slices
 };
 
 // ev_draw: on TRANSIENT's page the band over E and F; the list as a small window over the page
@@ -2391,8 +2405,8 @@ struct st_grain {
 struct st_voice {
     const volatile int16_t *data;
     uint32_t frames, end;
-    uint32_t wa;                // where the region starts (STR.SYNC's window)
-    int32_t native;             // STR.SYNC: the sample's own tempo, BPM x 120 (0 none found)
+    uint32_t wa;                // where the region starts (ELASTIC's window)
+    int32_t native;             // ELASTIC: the sample's own tempo, BPM x 120 (0 none found)
     uint32_t head;              // the read head, frames
     uint16_t hfrac;             // and its fraction
     uint8_t live;               // the head moves and grains start
@@ -2415,7 +2429,7 @@ static int note_semis(int t)
     return (q + 0x8000) >> 16;
 }
 
-// STR.SYNC's window in the sample: POS to POS + LOOP, in 64ths of it.
+// ELASTIC's window in the sample: POS to POS + LOOP, in 64ths of it.
 static void sync_window(const struct sl_coef *c, uint32_t frames, uint32_t *a, uint32_t *b)
 {
     uint32_t p0 = c->y_pos, p1 = p0 + (POS_UNITS >> c->y_loop);
@@ -2499,7 +2513,7 @@ static int sync_tempo(int slot, uint32_t frames, uint32_t rate, int proj, int *e
     return (int)best;
 }
 
-// The selected track's sample as STR.SYNC finds it: its bars, 2^e (1 bar when it has none).
+// The selected track's sample as ELASTIC finds it: its bars, 2^e (1 bar when it has none).
 static int sync_bars_e(int t)
 {
     const volatile int16_t *data;
@@ -2526,18 +2540,31 @@ static int pattern_pps(void)
     return pps < 3 || pps > 48 ? 6 : pps;
 }
 
-// GAT: where in STR.SYNC's window the pattern is now, in frames from its start: the pattern's
+// GAT: where in ELASTIC's window the pattern is now, in frames from its start: the pattern's
 // steps since its first, at the sample's frames a step (its bars of 16 steps at the pattern's
 // speed, half or double with SPD), round the window. -1 while the sequencer is stopped.
+static inline unsigned short irq_off(void)
+{
+    unsigned short sr;
+    __asm__ volatile("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(sr) : : "memory");
+    return sr;
+}
+
+static inline void irq_restore(unsigned short sr) { __asm__ volatile("move.w %0,%%sr" : : "d"(sr) : "memory"); }
+
 static int32_t sync_gate_at(const struct sl_coef *c, uint32_t rate, int native, uint32_t win)
 {
+    unsigned short sr = irq_off();              // all from one pulse, as the base's clock reads them
     int step = *(const volatile unsigned short *)SEQ_STEP_AT;
-    int n = *(const volatile unsigned char *)SEQ_PULSE_N_AT, pps = pattern_pps();
+    int n = *(const volatile unsigned char *)SEQ_PULSE_N_AT;
     int d = *(const volatile int *)SEQ_PULSE_AT - *(const volatile int *)MCLOCK_AT;
+    int playing = *(const volatile int *)SEQ_PLAYING_AT != 0, pps;
     int32_t pulses;                             // Q8 pulses since the pattern's first step
     uint32_t steps, fps;
 
-    if (!*(const volatile int *)SEQ_PLAYING_AT || native <= 0 || win < 256 || step < 1 || step > 1024)
+    irq_restore(sr);
+    pps = pattern_pps();
+    if (!playing || native <= 0 || win < 256 || step < 1 || step > 1024)
         return -1;
     if (n >= pps)
         n = pps - 1;
@@ -2557,7 +2584,7 @@ static int32_t sync_gate_at(const struct sl_coef *c, uint32_t rate, int native, 
     return (int32_t)(((steps >> 8) * fps >> 10) % win);       // Q8 steps x Q2 frames: >> 10
 }
 
-// STR.SYNC's head speed, Q16 frames a frame: the sample's own speed, times the project's tempo over
+// ELASTIC's head speed, Q16 frames a frame: the sample's own speed, times the project's tempo over
 // the sample's (half or double with SPD), and the pattern's speed as the base's clock reads it.
 static uint32_t sync_speed(const struct sl_coef *c, uint32_t rate, int native)
 {
@@ -2638,7 +2665,7 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
     if (hit) {                                  // from STA, to END (the whole sample when they
         uint32_t a = region_at(frames, EFF(t, IDX_STA)), b = region_at(frames, EFF(t, IDX_END));
 
-        if (sync)                               // cross or nearly meet); STR.SYNC's window
+        if (sync)                               // cross or nearly meet); ELASTIC's window
             sync_window(c, frames, &a, &b);
         else if (b <= a + 256) {
             a = 0;
@@ -2690,7 +2717,7 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
         sv->next += (int32_t)c->t_hop;
         q = sv->hfrac + speed * (uint32_t)n;
         at = sv->head + (q >> 16);
-        if (at >= sv->end && sync) {            // STR.SYNC: round the window again, as LOOP and
+        if (at >= sv->end && sync) {            // ELASTIC: round the window again, as LOOP and
             uint32_t a, b;                      // POS are now (a turn reaches it here)
 
             sync_window(c, frames, &a, &b);

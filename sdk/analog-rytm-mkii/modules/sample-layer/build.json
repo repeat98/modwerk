@@ -395,11 +395,6 @@
       "sym": "sample_layer_gx",
       "scope": "sound",
       "bits": 6
-    },
-    {
-      "sym": "sample_layer_eng2",
-      "scope": "sound",
-      "bits": 1
     }
   ]
 }

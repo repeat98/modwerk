@@ -97,13 +97,12 @@ Choose the engine per sound, then shape the sample on TRANSIENT's page while a p
 | `sample_layer_eng` | sound | 20 |
 | `sample_layer_flt` | sound | 14 |
 | `sample_layer_gx` | sound | 6 |
-| `sample_layer_eng2` | sound | 1 |
 
-`sample_layer_eng2` is the engine number's third bit (STRETCH is 4, ELASTIC 5), a field of its own so sounds saved by 0.1.0 keep their settings. That is 41 of the sound's 56 bits: beside Voice DAC (39) a set does not link, so Voice DAC is in `compatibility.conflicts` and the configurator never offers both together.
+STRETCH and ELASTIC are engines 2 and 3, the numbers 0.1.0 already played as SAMPLER, so they fit the engine's two bits and a sound saved with them plays as SAMPLER on 0.1.0. That is 40 of the sound's 56 bits, which leaves room for LFO RND's 16. Beside Voice DAC (39) a set does not link, so Voice DAC is in `compatibility.conflicts` and the configurator never offers both together.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md): host tests of the render, and the author's unit for builds SL03 to SL29 and, for STRETCH, SX01 to SX04, for ELASTIC SY01 to SY09. The audio load was measured on the author's unit: about 1.6 % of the audio block a voice at peak. The tables in `src/tables.h` are written by `python3 tools/tables.py > src/tables.h`.
+See [TESTING.md](TESTING.md): host tests of the render, and the author's unit for builds SL03 to SL29 and, for STRETCH, SX01 to SX04, for ELASTIC SY01 to SY09. TRANSIENT's audio load was measured on the author's unit with 0.1.0: about 1.6 % of the audio block a voice at peak. STRETCH's and ELASTIC's are in TESTING.md. The tables in `src/tables.h` are written by `python3 tools/tables.py > src/tables.h`.
 
 ## Authorship and licences
 
