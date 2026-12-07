@@ -1027,8 +1027,8 @@
       "cyclesKind": "modeled",
       "state": 96,
       "buffer": 15870,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/scat-johnson/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -1036,8 +1036,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 6492,
-      "sha256": "4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f"
+      "bytes": 6576,
+      "sha256": "2dc763f81cae4984b3be2286575437e3ae4249777a24da5f7c24b3a867e1e73d"
     },
     {
       "id": "shred",
