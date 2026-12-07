@@ -130,6 +130,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
+/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 /* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs. */
 .support-goal-chip { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -986,7 +988,7 @@ h1 { font-size: var(--text-xl); }
   .button { min-height: 42px; }
 }
 .community-label { padding-top: 18px; }
-.community-nav a > span:not(.sidebar-online):not(.sidebar-feature-new) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-nav a > span:not(.sidebar-online):not(.sidebar-feature-new):not(.sidebar-unread-dot) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-page { max-width: 1040px; margin: 0 auto; }
 .community-form { display: flex; flex-direction: column; gap: 20px; }
 .community-form label, .review-notes { display: flex; flex-direction: column; gap: 9px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }

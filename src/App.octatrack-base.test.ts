@@ -96,6 +96,7 @@ describe('desktop navigation', () => {
     expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')).toBeNull()
     // Without a Ko-fi total (the stubbed fetch fails), Support Modwerk shows no goal chip and no New badge.
     expect(sidebar.querySelector('a[href="#support"] :is(.sidebar-feature-new, .support-goal-chip)')).toBeNull()
+    expect(sidebar.querySelector('a[href="#news"]')?.textContent).toContain('News')
     const resources = sidebar.querySelector('details')!
     expect(resources.open).toBe(true)
     resources.open = false
