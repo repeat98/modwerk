@@ -13,6 +13,7 @@ import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
 import { DEVICES, DEVICES_BY_ID, type DeviceProfile } from '../devices/registry'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
 import { apiUrl, assetUrl } from '../hosting'
+import { ForumAvatar } from '../community/ForumIdentity'
 import './support-page.css'
 
 const monthName = (month: string) => { const date = new Date(month + '-01T00:00:00Z'); return Number.isNaN(date.getTime()) ? month : date.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
@@ -70,6 +71,47 @@ function SiteSupport({ coverage }: { coverage: KofiCoverage | null }) {
   </section>
 }
 
+type Supporters = { month: string; thisMonth: string[]; allTime: string[] }
+const names = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string') ? value as string[] : null
+export function readSupporters(value: unknown): Supporters | null {
+  const data = value as Partial<Supporters> | null, thisMonth = names(data?.thisMonth), allTime = names(data?.allTime)
+  return data && typeof data.month === 'string' && thisMonth && allTime ? { month: data.month, thisMonth, allTime } : null
+}
+
+/** Public Ko-fi supporters of the site and the device maintainers, by name only and newest first: this month or all time. */
+export function SupporterBoard({ initial = null }: { initial?: Supporters | null }) {
+  const [data, setData] = useState<Supporters | null>(initial), [view, setView] = useState<'month' | 'all'>('month')
+  useEffect(() => {
+    if (initial) return
+    let live = true
+    fetch(apiUrl('/support/supporters'), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(reply => reply.ok ? reply.json() : null).then(readSupporters).catch(() => null)
+      .then(value => { if (live) setData(value) })
+    return () => { live = false }
+  }, [initial])
+  if (!data) return null
+  const list = view === 'month' ? data.thisMonth : data.allTime
+  return <section className="support-supporters" aria-labelledby="support-supporters-title">
+    <div className="support-supporters-head">
+      <div>
+        <h2 id="support-supporters-title">Supporters</h2>
+        <p>Thank you! These people keep Modwerk and its maintainers going.</p>
+      </div>
+      <div className="support-supporters-tabs" role="group" aria-label="Period">
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>{monthName(data.month)}</button>
+        <button type="button" aria-pressed={view === 'all'} onClick={() => setView('all')}>All time</button>
+      </div>
+    </div>
+    {/* Everyone alike, newest first: a wall of thanks, not a ranking. */}
+    <ul className="support-wall">
+      {list.map(name => <li key={name}><ForumAvatar username={name} /><span className="support-wall-name">{name}</span></li>)}
+      <li className="is-open"><a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={siteKofi} aria-label="Add your name: support on Ko-fi (opens in a new tab)"><span className="support-wall-face" aria-hidden="true">+</span><span className="support-wall-name">Your name here</span></a></li>
+    </ul>
+    {!list.length && <p className="support-supporters-empty">{view === 'month' ? 'No public supporters yet this month.' : 'No public supporters yet.'}</p>}
+    <p className="support-supporters-note">Everyone who tipped the site or a device maintainer publicly on Ko-fi, newest first. Amounts are never shown; tips marked private stay off.</p>
+  </section>
+}
+
 function MaintainerTile({ person, support, failed }: { person: DeviceMaintainer; support?: MaintainerSupport; failed: boolean }) {
   const name = personName(person.login), title = deviceNames(person.devices).join(' · ')
   const device = DEVICES_BY_ID[person.devices[0].id]
@@ -116,7 +158,7 @@ function OpenTile({ device }: { device: DeviceProfile }) {
   </a>
 }
 
-/** #support: the site's own running costs and Ko-fi first, then ways to help, and each device maintainer with their Ko-fi and their month's goal. */
+/** #support: the site's own running costs and Ko-fi first, its supporters, each device maintainer with their Ko-fi and their month's goal, the devices still looking for one, then other ways to help. */
 export function SupportPage() {
   const coverage = useKofiCoverage()
   const [data, setData] = useState<Maintainers | null>(null), [failed, setFailed] = useState(false)
@@ -140,14 +182,8 @@ export function SupportPage() {
 
     <SiteSupport coverage={coverage} />
 
-    <section className="support-ways-section" aria-labelledby="support-ways-title">
-      <h2 id="support-ways-title">Help out</h2>
-      <ul className="support-ways-list">
-        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions, help others.</span></li>
-        <li><a href="#forum">Share a test or bug report</a><span>In the forum: the machine, OS version and what you heard.</span></li>
-        <li><a href="#submit">Contribute code</a><span>The guide to building and submitting a module.</span></li>
-      </ul>
-    </section>
+    <SupporterBoard />
+
 
     <section className="support-maintainers-section" aria-labelledby="support-maintainers-title">
       <div className="support-section-heading">
@@ -164,6 +200,15 @@ export function SupportPage() {
       </div>
       <div className="support-open-tiles">{open.map(device => <OpenTile key={device.id} device={device} />)}</div>
     </section>}
+
+    <section className="support-ways-section" aria-labelledby="support-ways-title">
+      <h2 id="support-ways-title">Help out</h2>
+      <ul className="support-ways-list">
+        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions, help others.</span></li>
+        <li><a href="#forum">Share a test or bug report</a><span>In the forum: the machine, OS version and what you heard.</span></li>
+        <li><a href="#submit">Contribute code</a><span>The guide to building and submitting a module.</span></li>
+      </ul>
+    </section>
 
     <footer className="support-footer">
       <p>Module authors have their own Ko-fi cups on their module pages.</p>
