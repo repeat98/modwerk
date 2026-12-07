@@ -113,6 +113,11 @@
       "addedAt": "2026-12-06T09:29:03Z"
     },
     {
+      "id": "cassettebox",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-06T18:24:36Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -294,7 +299,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.1.0-experimental",
+      "version": "0.2.0-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {

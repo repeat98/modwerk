@@ -23,6 +23,7 @@ import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
 import { sharedModuleStatistics } from './module-statistics'
 import { readStability } from './stability'
 import { sharedStability, stabilityShareRoutes } from './stability-shares'
+import { moduleBookmarkRoutes } from './module-bookmarks'
 import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
@@ -157,6 +158,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(discussion)return discussion
     const notifications = await notificationRoutes(request,env,db,user)
     if(notifications)return notifications
+    const bookmarks = await moduleBookmarkRoutes(request,db,user)
+    if(bookmarks)return bookmarks
     let match: RegExpMatchArray | null
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/changelog$/)) && request.method === 'GET') return await moduleChangelogRoute(db,match[1])
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/download$/)) && request.method === 'POST') return await moduleDownloadRoute(request,env,db,match[1],user)

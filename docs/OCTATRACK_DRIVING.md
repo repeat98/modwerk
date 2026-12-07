@@ -62,7 +62,8 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
   what plays afterwards is not the module's sound (30 October 2026, MKII, twin `04e94075`).
   A machine with a DSP engine needs its whole package built for the twin (`base_bound.build` with the twin's binding,
   its recaptured recipe in place): the twin build's own `rows/<id>-work` package is the controller alone, and the
-  base refuses that machine's pick without a box, the track staying on its old machine (Analog BD, 17 November 2026).
+  base refuses that machine's pick with no box and no refusal counted, the track staying on its old machine (Analog
+  BD, 17 November 2026); `device:price` reads the track's machine to catch it.
 - Verify an Undo's active identity and inventory after the reply; a ready host UI alone is insufficient. On a contributor's MKII (25 October 2026, private base `52c291c2…`), a 12-module timed Undo left recovery/active unknown and standard
   rollback retries still returned needs-recovery. Stop installing and ask the owner to power-cycle when recovery cannot finish;
   a USB replug does not end it, and a RAM boot from it fails (22 November 2026, #1386), as did one right after a
