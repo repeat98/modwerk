@@ -274,6 +274,26 @@ def main():
             gate(f"3 PLAY after a silent stop of 0.3, 1.5 and 5 s, the first hit {lag:+d} frames from the flag: the same output",
                  outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
 
+        # 3h. a hit while stopped (the track's key by hand), then PLAY: the same output as with no such hit, but
+        # for the release of an event still sounding at PLAY
+        row = knobs(dense, mode=1, swap=127)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        outs = []
+        for at in (None, G.FS // 10, G.FS * 3 // 2, G.FS * 29 // 10):
+            model = R.Model()
+            for b in range(0, G.FS, 16):
+                model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=0)
+            for b in range(0, G.FS * 3, 16):
+                played = at is not None and at <= b < at + 4410
+                model.call(list(zip(tl[b:b + 16], tl[b:b + 16])) if played else [(0, 0)] * 16,
+                           hit if played and b - at < 16 else quiet, stopped=1)
+            out = []
+            for k, b in enumerate(range(0, G.FS * 2, 16)):
+                out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), quiet if k else hit, stopped=0)
+            outs.append(out[128:])
+        gate("3 a hit played 0.1, 1.5 and 2.9 s into a 3 s stop, then PLAY: the same output as without it",
+             outs[0] == outs[1] == outs[2] == outs[3], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
+
         # 3e. a repeat starts only with its gate closed: a unit's end lands up to a call after the release was
         # due, and a trig (swing, micro timing) can end a step early, so the head jumped with the gate up to a
         # third open, a click on the unit (defaults: 32 of 49 restarts with a trig every step)

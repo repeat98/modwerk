@@ -40,7 +40,7 @@
 ;   $19 the gate's release sample   $1a g   $1b cA   $1c cB   $1d lp
 ;   $1e gate env   $1f its step   $20 event env   $21 its step   $22 a unit waits for the gate   $23 the event's hash
 ;   $24 ticks a unit   $25 ticks into the unit   $26/$27 the frame's L/R   $28 w   $29 y
-;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0   $38 a hit ran the clock under the flag
+;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0   $38 calls a hit under the flag still counts as PLAY's
 ;   $3b the read anchor (Y)
 ;   $3c-$43 marks (ring index at the last eight ticks)   $44 marks held   $45 next mark
 ;   $46-$55 one-pole g, 120 Hz to 16 kHz   $56 the live unit   $57 half a step
@@ -340,7 +340,24 @@ sjx0:
         move    b1,x:(r7+$0e)
         tst     b
         bne     sjxa
-        move    b1,x:(r7+$38)
+; running: the flag falling long after a hit under it (a hit played while stopped) is PLAY all the same
+        tst     a
+        beq     sjxc
+        move    x:(r7+$38),a
+        tst     a
+        bne     sjxc
+        move    x:(r7+$0f),a
+        tst     a
+        beq     sjxb
+        bsr     sjee
+sjxb:
+        move    #>15,x0
+        move    x0,x:(r7+$09)
+        move    #>$1,x0
+        move    x0,x:(r7+$37)
+sjxc:
+        clr     a
+        move    a,x:(r7+$38)
         bra     sjx2
 sjxa:
         tst     a
@@ -350,6 +367,13 @@ sjxa:
         beq     sjx1
         bsr     sjee
 sjx1:
+; a hit under the flag counts as PLAY's for 8 calls
+        move    x:(r7+$38),a
+        tst     a
+        beq     sjxd
+        sub     #>$1,a
+        move    a1,x:(r7+$38)
+sjxd:
         move    x:(r7+$0f),a
         tst     a
         bne     sjx2
@@ -403,8 +427,9 @@ sjtr:
         clr     b
         move    b,x:(r7+$0c)
         move    b,x:(r7+$44)
-        move    x:(r7+$0e),x0
-        move    x0,x:(r7+$38)
+        move    x:(r7+$0e),b
+        lsl     #3,b
+        move    b1,x:(r7+$38)
 sjtp:
         clr     b
         move    b,x:(r7+$37)
