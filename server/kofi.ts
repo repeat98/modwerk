@@ -36,5 +36,6 @@ export async function kofiCoverage(env: Env, db: Database, now = new Date()) {
   const month = now.toISOString().slice(0, 7)
   if (!env.KOFI_VERIFICATION_TOKEN?.trim()) return response({ month, euros: null })
   const row = await db.prepare("SELECT COALESCE(SUM(amount_cents),0) AS cents FROM kofi_payments WHERE month=? AND counted=1 AND currency='EUR' AND recipient IS NULL").bind(month).first<{ cents: number }>()
-  return response({ month, euros: (row?.cents ?? 0) / 100 })
+  // Every page load asks for it (the sidebar's goal chip), so browsers may keep the total for five minutes.
+  return Response.json({ month, euros: (row?.cents ?? 0) / 100 }, { headers: { 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } })
 }

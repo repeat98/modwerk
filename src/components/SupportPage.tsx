@@ -36,7 +36,7 @@ function Meter({ raised, goal, currency, month, goalLabel = 'goal' }: { raised: 
   return <div className="support-meter">
     <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span></p>
     {goal ? <div className="support-meter-bar" role="img" aria-label={`${amount} of ${target} ${goalLabel} in ${name}`}><span style={{ width: Math.min(100, Math.round(raised / goal * 100)) + '%' }} /></div> : null}
-    <p className="support-meter-month">{name}</p>
+    <p className="support-meter-month">{name}{goal ? ' · ' + (raised < goal ? `${money(Math.ceil(goal - raised), currency)} still needed` : raised - goal >= 1 ? `${money(Math.floor(raised - goal), currency)} over the ${goalLabel}` : 'covered') : null}</p>
   </div>
 }
 

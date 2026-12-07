@@ -131,6 +131,13 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
+/* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs. */
+.support-goal-chip { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.support-goal-track { display: block; width: 22px; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--brand) 28%, transparent); }
+.support-goal-track span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--brand); }
+.support-goal-chip.is-met { background: var(--brand); color: var(--brand-ink); }
+.support-goal-chip.is-met .support-goal-track { background: color-mix(in srgb, var(--brand-ink) 35%, transparent); }
+.support-goal-chip.is-met .support-goal-track span { background: var(--brand-ink); }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
