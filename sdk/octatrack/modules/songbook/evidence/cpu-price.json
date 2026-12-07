@@ -1,6 +1,6 @@
 {
   "module": "songbook",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "base": "development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72)",
   "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "inputs": {
@@ -11,7 +11,7 @@
   "measuredAt": "2026-12-06T21:48:31.831Z",
   "result": {
     "id": "songbook",
-    "version": "0.2.0-experimental",
+    "version": "0.2.1-experimental",
     "packageSha256": "b1f58a8448e9e0f348bb9de5e4d161a75e178d7156203d6a13dddefbb4d50bd5",
     "before": {
       "frame": 38.8,

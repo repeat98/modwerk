@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "A project saved in pattern mode comes back from LOAD or RELOAD with every track playing and its own tempo; on a book other than 1 all tracks but a THRU fell silent until a power cycle."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-12-06",
     "changes": [

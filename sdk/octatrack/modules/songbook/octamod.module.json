@@ -3,7 +3,7 @@
   "id": "songbook",
   "key": "SONGBOOK",
   "name": "Songbook",
-  "version": "0.2.0-experimental",
+  "version": "0.2.1-experimental",
   "category": "system",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -127,7 +127,7 @@
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
     ],
     "qualification": {
-      "moduleVersion": "0.2.0-experimental",
+      "moduleVersion": "0.2.1-experimental",
       "sourceSha256": "e9ab7173f641eb1c2aff149c50ecbccdf93de0bdf6188bf2f553163f8bf8afb5",
       "cycles": [
         {
