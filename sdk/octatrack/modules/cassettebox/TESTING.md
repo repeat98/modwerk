@@ -151,3 +151,60 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package 716461fc6b7d, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 1-11; the developer's stage done: kept on the flashed base, a short listen, Part saved and reloaded, power cycle: "everything sounds good and survived".
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+## The hiss and synthwave rework (6 December 2026)
+
+The owner asked for an authentic tape hiss; the author could not hear HISS turned up and asked for a more '80s synthwave voice overall. Hiss about 25 dB louder at 127 and tilted bright; it breathes only to 0.7; HOME's warble slower and deeper, its bump 0.35 and its top 10 kHz; defaults DRFT 44, FLUT 16, DRIV 44, HISS 40, WIDE 72. test_reference.py 33 pass; verify.py 46 gates bit for bit; perf.py worst 264.1 executed a sample (unchanged), stamped.
+
+### The rework's build on the unit (package ab55aa03)
+
+#### Test procedure: cassettebox 0.1.0-experimental, 2026-12-07
+
+Build: revision `893de7dfc0e4`, package `cassettebox.mwrm` SHA-256 `ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921`. `npm run test:procedure -- cassettebox --package /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cb-hiss/cassettebox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --soak-programs 0 --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run`, 625 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure cassettebox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- cassettebox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 2 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/part-start.json --programs 0`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/device-test.md /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cb-hiss/cassettebox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 2 on A01: transport stopped, Part 2 on A01 reloaded; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cb-hiss/cassettebox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0 --pc-channel 11 --auto-channel 11 --log /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/cb-hiss/cassettebox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | **failed**: not put back: Part 1 of bank A was saved at the start and differs now: reload it by hand (a pattern on that Part, then FUNC+PART, RELOAD), and keep the run on one Part of the test bank (--soak-programs 0-3) | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/unit-cassettebox3/run/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | not run: stopped: step 10 (Put back) failed |  |  |
+| 12 | Submitter's own stage | unit | not run: stopped: step 10 (Put back) failed |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| | | | |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package ab55aa032ecb, <model and OS>, test:procedure steps 6, 7, 8, 9; the developer's stage <done or not yet>.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+- Step 11 by hand (6 December 2026, development twin 117eb07f): Cassettebox on T1 FX2 alone (T2-T8 muted by CC 49, knobs set by CC 40-45), the pattern playing, HISS 0 for 7 s then 127: the quietest 10 ms windows on MAIN rose from -34.5 to -31.8 dBFS (5th percentile -27.9 to -24.4), as a hiss floor near -32 dBFS predicts; T1's sample itself never falls under about -34 dBFS, so the hiss alone was not isolated. With the transport stopped the track's FX rendered nothing (MAIN at -95 dBFS), so hiss is heard only while the track plays. No crash or stall; Part 1 reloaded (working = saved), every track unmuted. The sound (the warble, warmth and hiss's character) not judged here (the author's stage).
+- Step 10's put-back note: the soak and price runs leave Part 1 of A01 changed while the run sits on Part 2 (selected because the tool cannot restore NONE on Part 1's T5 FX2: `pickid:T5:FX2:0: No 0 in the FX2 chooser` right after a trial's rollback, twice); Part 1 reloaded by hand afterwards, working = saved. Not a Cassettebox fault.
+- Step 12 so far: the author kept ab55aa03 on the flashed base (6 December 2026); listening, Part save and power cycle to come.
