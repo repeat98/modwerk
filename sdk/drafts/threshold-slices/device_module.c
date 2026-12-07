@@ -112,7 +112,9 @@ void ts_device_open(uint32_t opened,const struct modwerk_sample_editor_api *api)
     restart(0);
 }
 const struct modwerk_sample_action ts_sample_action={
-    MODWERK_SAMPLE_EDITOR_ABI,MODWERK_SAMPLE_ACTION_BYTES,0x54534c31u,0,ts_device_open,
+    MODWERK_SAMPLE_EDITOR_ABI,MODWERK_SAMPLE_ACTION_BYTES,0x54534c31u,
+    MODWERK_SAMPLE_ACTION_TEMPO_FREE, /* slices come from the audio: a moving tempo keeps the page open */
+    ts_device_open,
     "CREATE THRESHOLD SLICES",{0,0,0}
 };
 void module_tick(struct modwerk_runtime_api *api)

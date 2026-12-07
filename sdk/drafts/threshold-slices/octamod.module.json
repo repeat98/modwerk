@@ -59,7 +59,7 @@
     "conflicts": [],
     "uiClaims": ["screen:CREATE THRESHOLD SLICES"],
     "limitations": [
-      "Needs a Modwerk base that provides the sample-editor peak read. An older base shows NO READ and writes nothing.",
+      "Needs a Modwerk base whose sample editor provides the peak read and tempo-free actions. An older base doesn't list the row.",
       "At most 64 slices. A finer result is refused and the old slices stay.",
       "Each slice ends at the next start. The last ends at the trim. The start sits about 2 ms before the rise.",
       "Recording into the buffer being edited must be stopped. Other playback may continue.",
