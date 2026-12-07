@@ -9,6 +9,7 @@ import { LIBRARY_CATEGORY_LABELS, type FirmwareModule, type ModuleCategory } fro
 import { downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { moduleHref } from '../routing'
+import { BookmarkButton } from './BookmarkButton'
 import { Icon } from './Icon'
 import { ModulePreview } from './ModulePreview'
 import { ModuleRelease } from './ModuleRelease'
@@ -117,6 +118,7 @@ export function ModuleCard({ module, selected, statistics, viewedVersion, baseli
       {preview}
       <div className="hover-info"><span>{module.description}</span><strong>Explore module <Icon name="arrow" size={15} /></strong></div>
     </a>}
+    {!prompt.open && <BookmarkButton id={module.id} name={module.name} />}
     <div className="module-card-body" inert={prompt.open}>
       <div className="module-card-title">
         <div className="module-card-heading"><a href={moduleHref(module.id)} aria-describedby={caution ? cautionId : undefined} onClick={onBrowse} onAuxClick={onBrowse}>{module.name}</a>{isBetaModule(module.id) && <span className="module-beta-badge">Beta</span>}<ModuleRelease module={module} viewedVersion={viewedVersion} baseline={baseline} /></div>
