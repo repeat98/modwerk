@@ -22,7 +22,7 @@ Run `npm run agent:eval -- verify` from a clone with full main history. It check
 
 ## Five-fix pilot
 
-Starting after #1915, the maintenance bot screens the next five merged fixes to Node scripts in a `scripts/` directory, in merge order. Every behavioral fix counts, including one already covered or unsuitable for a public offline replay. For each gap TARS opens a GitHub issue labelled `workflow` and `help wanted` with the source PR and a public description of the behavior to check, unless an issue already names that PR (#2379 holds the first three). Someone other than the source PR's author takes it.
+Starting after #1915, the maintenance bot screens the next five merged fixes to Node scripts in a `scripts/` directory, in merge order. Every behavioral fix counts, including one already covered or unsuitable for a public offline replay. For each gap TARS opens a GitHub issue labelled `workflow` and `help wanted` with the source PR and a public description of the behavior to check, unless an issue already names that PR (#2383, #2384 and #2385 hold the first three). Someone other than the source PR's author takes it.
 
 To pick one up, claim the issue (`npm run board -- claim issue <number>`). Read the source PR and the existing assertions. Build the smallest public offline check for the missing behavior and a control for behavior that already worked. Follow “Add a case” above, recording the source PR number and its exact merge SHA. Run `npm run agent:eval -- verify`; record the parent and merge results in your case PR, which closes the issue. If the check is already covered or cannot distinguish the parent and merge, say what you observed on the issue; a maintainer closes it as not planned, which the bot records as a different result.
 

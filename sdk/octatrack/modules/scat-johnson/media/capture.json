@@ -1,0 +1,12 @@
+{
+  "moduleVersion": "0.1.1-experimental",
+  "firmware": "1.40C",
+  "base": "17abd3e0dc9f9dbb",
+  "packageSha256": "2dc763f81cae4984b3be2286575437e3ae4249777a24da5f7c24b3a867e1e73d",
+  "method": "Octatrack MKII over USB, development twin of the base (RAM boot, nothing flashed); npm run device -- try (timed trial, rolled back); pickid T2 FX2, FUNC+FX2 for the SETUP page, FX2 for the main page; device-send png:",
+  "date": "2026-12-07",
+  "screenshots": {
+    "ot-setup.png": "694422eacb9d705a0285192873c473d1f3362b6cd4da5c501175d159c7ea3ef7",
+    "ot-controls.png": "7f857e78e68e2b88ce5dc819a4a7712cd95d9be6915e6a796ec90d9316e7f8d1"
+  }
+}

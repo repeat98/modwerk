@@ -69,7 +69,7 @@ describe('Report a problem after a failed sync', () => {
     await open()
     const form = document.querySelector('form')!
     expect((form.querySelector('textarea[name="actual"]') as HTMLTextAreaElement).value).toBe(link.getState().notice!.text)
-    expect([...form.querySelectorAll('select')].map(select => select.value)).toEqual(['', 'usb']) // model is the member's choice
+    expect([...form.querySelectorAll<HTMLInputElement>('input[type="radio"]')].some(radio => radio.checked)).toBe(false) // model is the member's choice
     expect(form.textContent).toContain('Attached: the last 3 USB events from this page.')
     expect(form.querySelector('.issue-report-usb pre')!.textContent).toContain('sync_failed · sending · error device')
     await act(async () => button('Remove USB events')!.click())
@@ -82,8 +82,8 @@ describe('Report a problem after a failed sync', () => {
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return Response.json({ ok: true, id: 'r', author: 'a', modules: 2, forumThreadId: null, github: 'none', githubUrl: null }, { status: 201 }) }))
     await open()
     expect(bodies).toEqual([])
-    const form = document.querySelector('form')!, model = form.querySelector('select')!
-    await act(async () => { model.value = 'mk2'; model.dispatchEvent(new Event('change', { bubbles: true })) })
+    const form = document.querySelector('form')!
+    await act(async () => (form.querySelector('input[type="radio"][value="mk2"]') as HTMLInputElement).click())
     ;(form.querySelector('input[name="title"]') as HTMLInputElement).value = 'Sync refused'
     await act(async () => form.requestSubmit())
     await vi.waitFor(() => expect(bodies).toHaveLength(1))

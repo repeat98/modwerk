@@ -6,6 +6,8 @@ import { SUPPORT_URL } from '../config/support'
 import { api, post } from './api'
 import { useReconnectRetry } from './useReconnectRetry'
 import { useCommunity } from './context'
+import { COMMUNITY_MODULES } from './modules'
+import { DEVICES_BY_ID } from '../devices/registry'
 import { claimDiscordInvite, discordInviteHandledHere } from './discord-invite'
 import discordInvitation from '../../docs/news/development-discord-announcement.json'
 import audioPreviewAnnouncement from '../../docs/announcements/audio-previews-2026-10-13.draft.json'
@@ -18,12 +20,25 @@ import { countSupportPrompt, trackAnnouncement, trackUsage } from './usage'
 import { answerSupportPrompt } from './support-prompt'
 
 /** The same card is used in the public prompt and the operator's preview. It never takes focus. `signup` adds Create account to a Discord card. */
-export function PublicAnnouncementCard({ line, signup, onDismiss, onOpen }: { line: NotificationLine; signup?: string; onDismiss: () => void; onOpen: (action?: 'signup') => void }) {
+export function PublicAnnouncementCard({ line: given, signup, onDismiss, onOpen }: { line: NotificationLine; signup?: string; onDismiss: () => void; onOpen: (action?: 'signup') => void }) {
   // Already-published cards and shared links keep working after the walkthrough moves.
-  if (line.href === LEGACY_AUDIO_PREVIEW_GUIDE_HREF) line = { ...line, href: AUDIO_PREVIEW_GUIDE_HREF }
-  const titleId = useId(), moduleLink = /^#(?:module\/|(?:digitakt|digitone)\/module\/)/.test(line.href), supportLink = !!SUPPORT_URL && line.href === SUPPORT_URL, discordLink = line.href === DEVELOPMENT_DISCORD_URL, previewGuide = line.href === AUDIO_PREVIEW_GUIDE_HREF, external = /^https?:/.test(line.href)
+  const line = given.href === LEGACY_AUDIO_PREVIEW_GUIDE_HREF ? { ...given, href: AUDIO_PREVIEW_GUIDE_HREF } : given
+  const titleId = useId(), moduleLink = /^#(?:[a-z0-9-]+\/)?module\//.test(line.href), supportLink = !!SUPPORT_URL && line.href === SUPPORT_URL, discordLink = line.href === DEVELOPMENT_DISCORD_URL, previewGuide = line.href === AUDIO_PREVIEW_GUIDE_HREF, external = /^https?:/.test(line.href)
   const betaInvite = line.href === '#beta/join/public'
   const action = <a className="public-announcement-action" href={line.href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})} onClick={() => { if (supportLink) { trackUsage('support_link_opened'); countSupportPrompt('announcement-kofi'); answerSupportPrompt('kofi') } onOpen() }}>{supportLink && <Icon name="heart" size={15} />}{discordLink && <img src={assetUrl('auth/discord.svg')} width={20} height={15} alt="" />}{supportLink ? 'Support on Ko-fi' : discordLink ? 'Join Discord' : betaInvite ? 'Join the beta' : previewGuide ? 'Show me how' : moduleLink ? 'Explore module' : 'Take a look'}<Icon name="arrow" size={16} />{external && <span className="sr-only"> (opens in a new tab)</span>}</a>
+  // A module's news prints its sleeve and its own summary instead of the stock sentence.
+  const mod = moduleLink && !previewGuide ? COMMUNITY_MODULES.find(item => item.href === line.href.split('?')[0]) : undefined
+  if (mod) return <section className="public-announcement-card is-module" aria-labelledby={titleId} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onDismiss() } }}>
+    <a className="public-announcement-sleeve" href={line.href} tabIndex={-1} aria-hidden="true" onClick={() => onOpen()}><img src={assetUrl('module-sleeves/' + mod.id + '.svg')} alt="" onError={event => { event.currentTarget.parentElement!.hidden = true }} /></a>
+    <button type="button" className="icon-button" aria-label="Dismiss announcement" onClick={onDismiss}><Icon name="close" size={17} /></button>
+    <div className="public-announcement-body">
+      <span className="public-announcement-new">{line.kind === 'module_update' ? 'Update' : 'New module'}{DEVICES_BY_ID[mod.machine] ? ' for ' + DEVICES_BY_ID[mod.machine].name : ''}</span>
+      <h2 id={titleId}>{mod.name}</h2>
+      <p className="public-announcement-by">by {mod.authorName}</p>
+      {mod.summary && <p>{mod.summary}</p>}
+      <a className="public-announcement-action" href={line.href} onClick={() => onOpen()}>Explore {mod.name}<Icon name="arrow" size={16} /></a>
+    </div>
+  </section>
   return <section className="public-announcement-card" aria-labelledby={titleId} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onDismiss() } }}>
     <header>
       <span className="public-announcement-brand"><img src={assetUrl('modwerk-mark.svg')} width={28} height={28} alt="" /><span>Modwerk news</span></span>

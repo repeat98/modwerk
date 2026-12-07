@@ -1,0 +1,55 @@
+{
+  "module": "scat-johnson",
+  "version": "0.1.1-experimental",
+  "base": "development twin 17abd3e0dc9f9dbb of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C",
+  "scene": "bank C test bank, C01-C04 played on Part 2 for this run (Part 2 = Part 1's saved copy), stopped, 125 BPM",
+  "seconds": 8,
+  "measuredAt": "2026-12-07T08:50:27.282Z",
+  "tracks": [
+    "T1",
+    "T5",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0.8,
+  "each": 0,
+  "points": [
+    87.8,
+    88.6,
+    88.1,
+    88.1,
+    87.9
+  ],
+  "adds": [
+    0.8,
+    0.3,
+    0.3,
+    0.1
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 37.2,
+      "frame": 28,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 4,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 90,
+      "frame": 38.6,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
