@@ -6619,7 +6619,7 @@
       "id": "scat-johnson",
       "key": "SCAT JOHNSON",
       "name": "Scat Johnson",
-      "version": "0.1.2-experimental",
+      "version": "0.1.3-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
@@ -6886,7 +6886,7 @@
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
+            "moduleVersion": "0.1.3-experimental",
             "imageSha256": "694422eacb9d705a0285192873c473d1f3362b6cd4da5c501175d159c7ea3ef7",
             "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
           }
@@ -6903,7 +6903,7 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.2-experimental",
+            "moduleVersion": "0.1.3-experimental",
             "imageSha256": "149e9bfe7c9f734bda2deaa3240c982e33f3186018973ce139ee13dc94bb4b3a",
             "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
           }
