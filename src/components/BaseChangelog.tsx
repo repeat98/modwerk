@@ -12,15 +12,23 @@ type BaseRelease = {
 const releases: Record<'octatrack' | 'rytm' | 'zoom', [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
-      version: '0.8.7', title: 'FM engine hooks stay within the flash slot', note: '2026-12-02-octatrack-base-0-8-7',
+      version: '0.8.7', title: 'LFOs reach every module destination, and a removed effect leaves no page behind', note: '2026-12-02-octatrack-base-0-8-7',
       changes: [
-        { area: 'Base', detail: 'The FM engine take hooks rebuild with the host package limit and USB Audio recipe refresh so the committed base matches its sources and still fits the flash slot.' },
+        { area: 'LFO', detail: 'The LFO SETUP dial reaches every destination your installed modules add, even one high up the list, and a module can add up to four. A number no installed module uses shows -- and does nothing. Before, a Part saved with such a number could make the LFO write into the next track’s settings. By jonathanwardle1992-beep.', note: '2026-12-06-octatrack-lfo-destination-reach' },
+        { area: 'Effects', detail: 'A removed effect’s FX page reads MISSING. Before, a track still showing it could draw the old page, and turning a knob there could call code that was no longer installed.', note: '2026-12-04-octatrack-removed-effect-page' },
+        { area: 'CPU', detail: 'Module machines that write to their engine each frame (Analog BD among them) cost less of every frame: the base no longer repeats the same safety check at the end of each write. By Zac-Kyoti.', note: '2026-12-05-octatrack-lease-end-recheck' },
+        { area: 'CPU', detail: 'A module that takes over parts of the FM machines’ engine, such as CX OSC, costs nothing while no FM machine is in use.', note: '2026-12-04-fm-take-events-rest' },
+        { area: 'Effects', detail: 'Effects whose DSP code uses more than the base’s first four features can now load and play. By Zac-Kyoti.', note: '2026-12-05-octatrack-ledger-feature-masks' },
       ],
     },
     {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
         { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
+        { area: 'Effects', detail: 'A reverb or delay that comes back with a Part or bank change gets its own buffer. Before, it could share one with another track’s effect, and both smeared or rang until one changed effect.', note: '2026-12-01-octatrack-part-change-shared-buffer' },
+        { area: 'Audio', detail: 'Fewer clicks at a pattern change to another Part with notes on the first step, when the Part holds module machines such as FM Synth or Amiga.', note: '2026-12-03-octatrack-part-change-click' },
+        { area: 'Modules', detail: 'Mute Modes 0.2.5 can be installed beside this base; sets with 0.2.2 to 0.2.4 keep working.', note: '2026-12-03-octatrack-base-admits-mute-modes-0-2-5' },
+        { area: 'Reports', detail: 'A module knob with a very long range can no longer freeze the screen, and when the screen does freeze, a shared diagnostics record says where it got stuck.', note: '2026-12-02-octatrack-knob-step-freeze' },
       ],
     },
     {

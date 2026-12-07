@@ -4,7 +4,7 @@
   "sources": {
     "generatedAssembly": "5b10045507818c7ecfa8addf0db483351854510e7ed61d3242e378b7a8c46095",
     "sdk/machines/octatrack/module-adapters/usb_audio_settings.c": "e893cec8f8054a39d53f96124667bd44639122e5c338d5f180d23ce9e0e97f89",
-    "sdk/machines/octatrack/include/modwerk_events.h": "833000e607c28669037e2b66a894a5932aaafd197931b7f414fae561c0c53f10"
+    "sdk/machines/octatrack/include/modwerk_events.h": "fac16e02f6dd6106358eb482aaf39695e100c715c0279ca0fe939508730bb9dd"
   },
   "copies": [
     {
