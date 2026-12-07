@@ -127,7 +127,7 @@
       "author": "jrs1717",
       "sources": {
         "modules/cassettebox/engine.asm": "c08b972936a381ad80d918fa5a97814fd1e5de5b62668cdd4ddedad10d858af8",
-        "modules/cassettebox/manifest.py": "50d7926a82b5d73928697fb1fef8d993615763ff1b4c46c7494226b873607202"
+        "modules/cassettebox/manifest.py": "93eabaf07241c1e792bca7e33da199c073cb99d8f71f0f3f282cb2774bed98c2"
       },
       "fxId": 10,
       "words": 1235,
