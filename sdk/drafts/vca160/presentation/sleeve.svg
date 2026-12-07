@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-vca160" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-vca160" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="73"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-vca160" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="93" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-vca160)">
+    <mask id="sleeve-cut-away-vca160"><rect fill="#fff" x="-200" y="-39" width="700" height="250"/>
+    <rect fill="#000" x="58" y="106" width="16" height="44" rx="5"/>
+    <rect fill="#000" x="81" y="64" width="16" height="86" rx="5"/>
+    <rect fill="#000" x="104" y="88" width="16" height="62" rx="5"/>
+    <rect fill="#000" x="127" y="58" width="16" height="92" rx="5"/>
+    <rect fill="#000" x="150" y="94" width="16" height="56" rx="5"/>
+    <rect fill="#000" x="173" y="68" width="16" height="82" rx="5"/>
+    <rect fill="#000" x="196" y="78" width="16" height="72" rx="5"/>
+    <rect fill="#000" x="219" y="60" width="16" height="90" rx="5"/>
+    <rect fill="#000" x="242" y="98" width="16" height="52" rx="5"/>
+    <rect fill="#000" x="265" y="66" width="16" height="84" rx="5"/>
+    <circle fill="#000" cx="81" cy="14" r="9"/>
+    <circle fill="#000" cx="150" cy="14" r="9"/>
+    <circle fill="#000" cx="219" cy="14" r="9"/>
+    </mask>
+    <g mask="url(#sleeve-cut-away-vca160)">
+    <rect fill="url(#sleeve-ht-vca160)" x="58" y="110" width="16" height="40" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="81" y="32" width="16" height="118" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="104" y="84" width="16" height="66" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="127" y="18" width="16" height="132" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="150" y="96" width="16" height="54" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="173" y="46" width="16" height="104" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="196" y="68" width="16" height="82" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="219" y="24" width="16" height="126" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="242" y="102" width="16" height="48" rx="5"/>
+    <rect fill="url(#sleeve-ht-vca160)" x="265" y="38" width="16" height="112" rx="5"/>
+    </g>
+    <rect class="s" x="58" y="106" width="16" height="44" rx="5"/>
+    <rect class="s" x="81" y="64" width="16" height="86" rx="5"/>
+    <rect class="s" x="104" y="88" width="16" height="62" rx="5"/>
+    <rect class="s" x="127" y="58" width="16" height="92" rx="5"/>
+    <rect class="s" x="150" y="94" width="16" height="56" rx="5"/>
+    <rect class="s" x="173" y="68" width="16" height="82" rx="5"/>
+    <rect class="s" x="196" y="78" width="16" height="72" rx="5"/>
+    <rect class="s" x="219" y="60" width="16" height="90" rx="5"/>
+    <rect class="s" x="242" y="98" width="16" height="52" rx="5"/>
+    <rect class="s" x="265" y="66" width="16" height="84" rx="5"/>
+    <circle class="k" cx="81" cy="14" r="9"/>
+    <circle class="k" cx="150" cy="14" r="9"/>
+    <circle class="k" cx="219" cy="14" r="9"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-vca160)"/>
+</svg>

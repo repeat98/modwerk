@@ -52,14 +52,14 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-07",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "556 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "One small ColdFire unit, three six-byte detours, five base hook subscriptions and 8 bytes of battery RAM. No DSP memory.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "[module:qualify draft] The USB package c675513f: 556 bytes of ColdFire code and data, no bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -70,13 +70,22 @@
       "method": "unmeasured",
       "conditions": "Runs on FUNC + UP / DOWN, a track change, a project load or save and once per project-file line. Nothing per frame.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.6 % before, 60.4 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "verify.py checks the base's take-hook frame the load claim reads and assembles trigmode.s. octabam's emulator gate and Hteah's MKI runs covered the octabam build, not this package. No Modwerk emulator or unit run yet.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "summary": "[module:qualify draft] npm run test:procedure on MKII (2026-12-07): 5 of 5 unit steps passed.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
     "gates": [
       "sdk/drafts/track-trig-mode/verify.py"
     ]

@@ -51,14 +51,14 @@
     ]
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-07",
     "storage": {
-      "label": "Storage",
-      "display": "Not measured",
+      "label": "ColdFire code",
+      "display": "8216 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "[module:qualify draft] The USB package aaf42343: 2524 bytes of ColdFire code and data, 5692 bytes of bss.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -69,13 +69,22 @@
       "method": "unmeasured",
       "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
       "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.7 % before, 60.5 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate only (verify.py, 32 checks on pattern_mute.c). Not run on a unit or in the emulator. Hardware tests planned for 7 Dec 2026.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "7060a6e024a5468a5472c8df6c6481817093465e",
+    "summary": "[module:qualify draft] npm run test:procedure on MKII (2026-12-07): 5 of 5 unit steps passed.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",

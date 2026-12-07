@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "vca160",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "2933f4fa1f540961fe7b3a1bdeeddfcff3f4c66cdcc0d61b62aab8fdd7bc93a2",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 159,
+    "measured": 166.9,
+    "instancesPerCore": 4,
+    "method": "static: sdk/octabam/tools/build/cycle_count.py's measure() run on this draft's source (the draft is not in octabam's registry, so its .asm was put in the tool's source map): the per-sample loop (do n7,>dbc_end) is 159 words, straight-line. KEY's block mean square over the key bus's 32 words is per-call work outside it (about 70 instructions a call). One cycle a word for straight-line code; per-call setup (knob decode, the per-block work) is outside this floor and do/bsr overhead and stalls are not modelled. measured: executed instructions a sample, worst block, from dsp_host's meter through sdk/octatrack/tools/dsp_gate.py, one instance on core 0 of the synthetic image (no buffer; the key bus planted in Y as verify.py plants it, a seed mark, a counter and a live pattern in every slot of this core's bus and of both windows, X:$420 = track 0, so every KEY reads a live word), 4,096 blocks of 16 frames, two inputs (stereo noise at 0.7 and decaying full-scale noise bursts): the defaults, the manifest's dearest setting, the dearest setting with each other value of KEY (OFF, T1-T8) and KNEE, and a moving pattern (continuous knobs swept by triangles a quarter turn apart and jumped at random every 37 blocks, selects stepped through every value every 23 blocks), each unsplit and with a trig split at every position 1-15: 384 renders. Worst 166.90 with a split at the dearest setting (THRS 0, RATI 127, OUT 127, KEY T5 from the other core's window, KNEE OVER) and in the moving pattern; unsplit 156.40. KEY T1-T4 (this core's bus) read 166.00, KEY OFF 153.80 (149.90 unsplit, the defaults' figure). The harness's null stub (init and proc only return) reads 0.1 a sample and is not subtracted. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Private script and logs: perf.py measure, not in the repository."
+  },
+  "stock": {
+    "comparator": "COMPRESSOR",
+    "comparatorWorst": 72.06,
+    "dearestWorst": 330.94,
+    "baseline": "Matched stock bench run for these records on 7 Dec 2026 on the owner's own OS 1.40C image (benchmark_reverbs.run as tools/harness/benchmark_stock_dsp.py runs it: one instance a core at positions 0 and 4, audio at X:0, 4,096 blocks of 16 frames, the null stub's peak subtracted; fixed knobs, the moving pattern and the moving pattern with a trig split at every position 1-15, all 13 stock effects): COMPRESSOR 72.06 (unsplit 67.44), FILTER 284.88 (236.06), PLATE REV 218.25 (183.94), DARK REV 242.38 (193.25), SPRING REV 314.19 (257.50, the cost target for new FX), DJ EQ 330.94 (293.38), the dearest stock effect. The figures reproduce RINGMOD SC's COMPRESSOR, E-Verb's reverbs and Shred's unsplit FILTER. Only the figures and the image's SHA-256 are copied here; results.json stays private.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "COMPRESSOR is the stock effect closest in function (a VCA compressor). VCA160's worst, 166.90 with a sidechain key from the other core's window and a one-frame split, is 2.32x COMPRESSOR's 72.06, 0.53x SPRING REV's 314.19 (the cost target for a new FX) and 0.50x DJ EQ's 330.94. The extra buys a true-RMS detector with a 48-bit state (the 1976 unit's 125 dB/s ballistics), a log2 gain computer with the OverEasy soft knee and ratios from 1:1 past infinity to -1:1, the gain applied through an EXP table with normf, a wet/dry MIX, and KEY: a sidechain from any track, summed from the Modwerk base's key bus once a block (about 4.5 instructions a sample; KEY OFF costs 153.80). Four instances on one core, as the stress run drives them, are 4 x 159 = 636 of the 3,120 usable static cycles; eight (FX1 and FX2 of a core's four tracks) would be 1,272, not measured."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "private perf.py stress (the flanger/phaser draft records' method), driven straight into dsp_host on the synthetic image with both cores: eight instances, four a core, each on its own allocator buffer as stock places FX2 slots ($4000, $8000 and the shared window's $30000/$34000 on core 0, $38000/$3c000 on core 1), each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through -paramfile (continuous knobs by triangles with a random jump every 37 blocks, selects stepped through their values, random values on the slots the module does not read); trig splits of 1, 3, 7, 8, 12 and 15 frames on six instances; -dirty 0x5a and -guard (window 0x3800 words). KEY sweeps OFF and T1-T8 on every instance against a planted key bus on both cores (track 0 on core 0, track 4 on core 1). Result: host exit 0, no hang; 0 stray write regions and 0 clobbers; per-core peaks 667.5 and 646.6 executed instructions/sample with four instances each. The instance at core 1 position 2 is where dsp_host writes its own word a block. It exercises the DSP side only: the firmware's LFO and lock delivery, Part switches and the ColdFire side are not in it."
+  }
+}
