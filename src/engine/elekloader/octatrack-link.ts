@@ -5,7 +5,7 @@
 // so every failure here ends in "unplug to undo" at worst.
 import { runSelftest, waitUntilSaved } from './selftest.ts'
 import { sha } from '../elektron/bytes.ts'
-import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
+import { setBudget, UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
 import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
 import * as formats from '../elektron/firmware-formats.ts'
@@ -57,9 +57,6 @@ const KEEPALIVE_MS = 1000
 const EP0_DIAGNOSTIC_MS = 1000
 /** Asked while playing, the base presses STOP itself and answers `unsafe` that once; ask again until it has stopped. */
 const STOP_RETRY_MS = 200
-/** A whole set publishes and restores one row per engine turn (20 rows took 3.8 s at the 200 ms retry interval):
- * 500 ms a row, 10 s at least, so a set of up to 128 changes is not cut off midway. */
-const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 /** How often a unit another window or app holds is tried again, so it connects once they let go. */
 const BUSY_RETRY_MS = 3000
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
