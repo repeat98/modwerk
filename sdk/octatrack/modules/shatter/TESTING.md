@@ -30,7 +30,13 @@ The trial rolled back. Inventory returned empty, and Part 1 on A02 matched its s
 
 The exact shipped package was offered in a reversible unit trial. The name-based helper reported `No SHATTER in the FX2 chooser`, but the row was below the stock effects. Scrolling to the bottom of FX2 SETUP and pressing YES selected SHATTER; the LCD showed its controls. That trial rolled back; nothing was kept. `media/unit-selected.png` shows the selected effect. The pattern was silent, so this run proves neither audible output nor effect processing.
 
-Earlier MAIN/CUE takes ran while the pattern was silent and Shatter was not selected. MAIN held constant near-zero values and CUE was zero. Those takes prove nothing about audio. No valid audio capture exists; audible output remains untested.
+On 2026-12-07, the same package ran on an MKII OS 1.40C development twin from revision `816c6e73`. `npm run test:procedure -- shatter --published` passed software, compatibility, DSP model, unit read, scripted unit pass, 120-second soak and unit pricing. A01 Part 1 was the test scene; the medium-pattern stock frame reached 83.5%, and admission reported zero dropped renders and stalls. Pricing reported a 5.3-point first-instance curve charge. The procedure's automatic put-back failed because Bank A Part 2 had changed. Part 2 was reloaded manually; a subsequent restore check confirmed Part 1 on A01 matched its saved state, and the module inventory was empty. Emulator rehearsal did not run. The procedure left steps 11 and 12 open; the submitter's report below addresses them.
+
+A further reversible trial of this package displayed the FX2 controls and FX2 SETUP on the LCD. DRV changed to 50, and LIM changed to 1 from the encoders. The trial reported no crash, stall, freeze or skipped track. It rolled back, and a Part reload restored the saved state. The local USB recorder reported `Octatrack not found`, so this run produced no valid audio capture.
+
+For steps 11 and 12, the submitter reported that all requested checks passed: the FX2 and FX2 SETUP controls, a second SHATTER instance, scenes, MIDI, listening, and an earlier audio recording. He also reported a Keep, Part save and reload, and power cycle with SHATTER. These are his reports, not agent measurements. The unit was away from the USB link after the reported power cycle, so no independent post-cycle inventory or Part read was possible. The long RAM trial was stopped; its rollback could not be confirmed while the unit was away.
+
+Earlier MAIN/CUE takes ran while the pattern was silent and Shatter was not selected. MAIN held constant near-zero values and CUE was zero. Those local takes prove nothing about audio; the submitter's later report is recorded separately above.
 
 An earlier RAM boot failed to restore USB on its first attempt; power cycling restored the flashed base. The corrected development twin completed the tests above. This recovery is recorded separately from the module result.
 
@@ -41,14 +47,14 @@ An earlier RAM boot failed to restore USB on its first attempt; power cycling re
 | Signed FOLD coefficients, both DSP layouts, deterministic sweep, dry path, silence, feedback and limiter | Host verifier and native checks passed; see above. |
 | FX2 instances across both cores, including eight together | Passed `device:test`; no crash, stall, freeze or skipped track. FX1 is outside this module's declared FX2 location. |
 | SHATTER beside stock DELAY; two SHATTER instances with different settings | Passed 8-second USB trials on T1/T2 and T1/T3; zero health stalls/errors. |
-| Empty and medium pattern admission; 120-second changing-load soak | Passed; no dropped renders or stalls. |
+| Empty and medium pattern admission; 120-second changing-load soak | Passed on the published package; A01 medium-pattern stock frame reached 83.5%, with no dropped renders or stalls. |
 | SHATTER selection in FX2 SETUP | Passed manually by scrolling below the stock FX2 rows and pressing YES. The name-based helper did not find the row. The trial rolled back. |
 | DSP FULL, near-full module pool, delay-buffer pressure, receiver-window boundary | Not tested on hardware. The module declares no delay buffer; the eight-instance test is not a full-pool proof. |
-| MAIN/CUE recording with sustained input | Earlier takes were silent and invalid; the current test pattern was also silent. No valid audio capture exists. |
-| Audible output, MIDI, scenes, saved project/Part reload and power-cycle persistence | Not tested. These need the submitter's listening and a kept/power-cycled set. |
+| MAIN/CUE recording with sustained input | Earlier local takes were invalid, and the local recorder could not find Octatrack on 2026-12-07. The submitter reports an earlier recording passed; its file was not reviewed here. |
+| Audible output, MIDI, scenes, saved project/Part reload and power-cycle persistence | The submitter reports that listening, MIDI, scenes, Keep, Part save and reload, and power cycle passed. No post-cycle USB read was available. |
 | USB set containing Shatter and Analog BD | Refused by the development base with `RUNTIME_CONFLICT`; no set was kept and combined playback was not tested. No base changes made. |
 | Developer's installed module set | Not tested. |
 
 ## Submitter's test still needed
 
-Ilia must judge sound and timing, test MIDI/scenes/recording and coexistence with his installed modules, and decide whether to Keep and power-cycle. Record only results he confirms. The current base refused a combined SHATTER/Analog BD set with `RUNTIME_CONFLICT`; this remains a known pairing limit. Card placement also remains untested.
+Ilia reported that the requested manual checks, listening, Keep, Part save and reload, and power cycle passed. He did not provide a post-cycle USB read. The current base refused a combined SHATTER/Analog BD set with `RUNTIME_CONFLICT`; this remains a known pairing limit. Card placement and the developer's installed module set remain untested.

@@ -39,7 +39,7 @@ SHATTER targets Octatrack MKI and MKII with OS 1.40C. It uses FX2 and appears be
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and scripted MKII unit tests passed on the current catalog package. Listening, manual edge cases and power-cycle persistence remain untested.
+See [TESTING.md](TESTING.md) for native and Modwerk checks, package identity and the hardware report. The native source is pinned to sambanks/octabam at `0e2ea1dabfafe11aa4ced362cc6f2e0e41890405`. Host DSP tests, performance analysis and scripted MKII unit tests passed on the current catalog package. The submitter reports that listening, the requested manual checks, Keep, Part reload and a power cycle passed. No post-cycle USB read was available.
 
 ## Authorship and licences
 
@@ -47,7 +47,7 @@ Ilia Murzinov is the original SHATTER module author named in the native manifest
 
 ## Screens and audio
 
-The following captures show the actual Octatrack MKII LCD over USB. No audio capture is available.
+The following captures show the actual Octatrack MKII LCD over USB. The submitter reports an earlier audio recording, which is not included here.
 
 ![SHATTER selected in FX2 SETUP. MODE, TONE, RATE and LIM are shown on the right.](media/setup.png)
 
