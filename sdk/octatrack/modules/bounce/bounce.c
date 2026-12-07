@@ -1063,7 +1063,8 @@ static void undo(void)
 }
 
 /* ---- the trig key lamps: while BOUNCE is open or armed, keys 1-8 show the merge (tappable
- * yellow, the active track red, merged tracks green, T8 dark while MASTER TRACK is on).
+ * yellow, the active track red, merged tracks green, T8 dark while MASTER TRACK is on) and
+ * keys 9-16 are dark, so CHROMATIC's keyboard does not mix with them.
  * The panel shows STEADY ^ TIMED. Stock repaints STEADY on every step (CHROMATIC sets it all
  * lit), so Bounce leaves STEADY to stock and writes TIMED = wanted ^ STEADY with the keys'
  * countdowns at 0, which the 120 Hz countdown never clears: the keys stay right between
@@ -1076,7 +1077,7 @@ static void undo(void)
  * level 15; any other level stock sets meanwhile is kept and comes back on close. */
 #define LED_LEVEL     0x400b9714u  /* the panel's level for each LED id, a byte each */
 #define LED_SET_LEVEL 0x400135b0u  /* (id, level): sets and sends one LED's level */
-static uint8_t lamps_on, lamp_timed[2], lamp_level[16];
+static uint8_t lamps_on, lamp_timed[4], lamp_level[16];
 
 static void lamp_levels(unsigned want)
 {
@@ -1098,14 +1099,14 @@ static void lamps(void)
     call1(LOCK_TAKE, LED_LOCK);
     if (want && !lamps_on) {
         for (unsigned id = 0; id < 16u; ++id) lamp_level[id] = 15;
-        for (unsigned r = 0; r < 2u; ++r) lamp_timed[r] = U8(LED_TIMED + r);
-        for (unsigned id = 0; id < 16u; ++id) U32(LED_COUNT + 4u * id) = 0;   /* no flash ends on these keys */
+        for (unsigned r = 0; r < 4u; ++r) lamp_timed[r] = U8(LED_TIMED + r);
+        for (unsigned id = 0; id < 32u; ++id) U32(LED_COUNT + 4u * id) = 0;   /* no flash ends on these keys */
     }
-    for (unsigned r = 0; r < 2u; ++r) {
+    for (unsigned r = 0; r < 4u; ++r) {
         uint8_t v = lamp_timed[r];
         if (want) {
-            v = 0;
-            for (unsigned k = 0; k < 4u; ++k) {
+            v = 0;                       /* keys 9-16 dark, as while a scene key is held */
+            if (r < 2u) for (unsigned k = 0; k < 4u; ++k) {
                 unsigned t = r * 4u + k;
                 if (t == arm.track) v |= (uint8_t)(1u << (2u * k));                              /* the destination: red */
                 else if (arm.merged & (1u << t)) v |= (uint8_t)(2u << (2u * k));                 /* merged: green */
@@ -1115,7 +1116,7 @@ static void lamps(void)
         }
         if (v != U8(LED_TIMED + r)) { U8(LED_TIMED + r) = v; changed = 1; }
     }
-    if (want) for (unsigned id = 0; id < 16u; ++id) U32(LED_COUNT + 4u * id) = 0;
+    if (want) for (unsigned id = 0; id < 32u; ++id) U32(LED_COUNT + 4u * id) = 0;
     if (changed) call0(LED_FLUSH);
     call1(LOCK_GIVE, LED_LOCK);
     lamp_levels(want);                   /* outside the LED lock: the level call sends on its own */
