@@ -1,5 +1,78 @@
 # Track Solo testing
 
+## 0.2.6 — 7 December 2026
+
+**What changed.** #2534: with MASTER TRACK on (PROJECT > CONTROL > AUDIO >
+TRACK 8 = MASTER), holding a track silenced MAIN. Stock's own solo keeps T8,
+which carries MAIN: a MIDI solo of T2 writes `0x82` to the live mute/solo word.
+Track Solo's frame view wrote only the group, so T8 was cut and MAIN went
+silent while the track stems still played. The frame view now also sets T8's
+solo bit while `0x80000034` (MASTER TRACK) is set; three instructions in
+`gate.s`, run only while an audition is active. Nothing changes with MASTER
+TRACK off. T8's lamp still shows only whether T8 joined the group.
+
+The report came from an MKI, but the cause is not model-specific. On the
+developer's MKII, Mute Modes' OT+FX mode hid it: it keeps every track's level
+word and silences through the voices, and T8 as master has no voice.
+
+Package `fe8758744e70e944c97beecf68c77796cc0bf5fc56caae39b7a79f505529b5a5`
+(`npm run module:dev -- track-solo --build-only`, source `5e12d5de`).
+
+### Software and emulator
+
+- `verify.py` (host): passed, now checking the frame word with MASTER TRACK on
+  (T8 kept) and off for all eight anchors and 1,024 groups.
+- Reproduction, `ux_test.py --audio` with a MASTER TRACK probe, runner image,
+  base MAIN `124548dc…`, emulator booted as an MKI (no `--mkii`), MUTE MODE OT.
+  MAIN RMS with T2 held: stock MIDI solo 548 (word `0x82`); 0.2.5 0 (all stems
+  but T2 silent, T8 included); 0.2.6 549; 0.2.6 with T3 joined 780. MASTER
+  TRACK off: 0.2.5 and 0.2.6 identical (T2 alone 896, T2+T3 1,297).
+- `ux_test.py --audio` gains the case "MASTER TRACK on keeps T8 in the
+  audition, so MAIN matches stock solo" and a `--mki` option. On 0.2.6: passed
+  with `--mki` and without (MKII). On 0.2.5 with `--mki`: fails that case
+  (T2's stem 3,588, MAIN 0 against stock's 548), so the check catches #2534.
+- `ux_test.py` control lane on 0.2.6 (MKII): passed, 18 checks.
+- `emulator_test.py` on 0.2.6 (runner image, stock MAIN `164f3122…`): passed,
+  533 checks.
+- `panel_test.py --menu` on 0.2.6 (runner image, base MAIN `124548dc…`): the
+  three menu cases passed and both screenshots are byte-identical to 0.2.5's;
+  it stopped at the same pre-0.5 s-hold assertion as 0.2.2 to 0.2.5 (line 265).
+- `cycle_count.py` on 0.2.6 (runner image, base MAIN `124548dc…`, MASTER TRACK
+  off): dearest tick 653 module instructions (504 calls), frame enter 14 (was
+  12: the MASTER TRACK test) and leave 12 (23,190 frames), key 149; worst event
+  679 instructions, about 1,692 cycles (0.2.5: 677, 1,687). With MASTER TRACK
+  on, frame enter is 15; the static bound becomes 1,055 instructions, 2,629
+  cycles.
+
+### Hardware — agent stage, developer's MKII, flashed beta base `ddb56b72…`
+
+The flashed base refuses screen, key and memory reads, so this stage shows only
+that the package loads, runs and rolls back. One-shot `npm run device -- try`,
+no Keep, beside the 16 other kept modules (among them Mute Modes, SAMPLE LOCKS,
+Beat Slicer, MIDI Scenes and Kits):
+
+- 20 s trial: ran, no crash, stall, freeze or skipped track logged; rolled
+  back; afterwards the same 17 kept modules, Track Solo still `f92f5dae`
+  (0.2.5), refusal counter 57 throughout (not read before the trial).
+- 120 s trial for the tester's stage: same verdict, rolled back. The refusal
+  counter read 58 at its start, one more than after the first trial; the cause
+  was not identified.
+
+### Hardware — tester at the panel
+
+Tester: twwwy. Same unit and base, MUTE MODE OT, TRACK 8 = MASTER, a pattern
+playing.
+
+| Step | Reported at the panel |
+| --- | --- |
+| 0.2.5 (kept), MUTE MODE OT+FX, TRACK 8 = MASTER, hold T2 | "everything is working as intended" |
+| 0.2.5 (kept), MUTE MODE OT, TRACK 8 = MASTER, hold T2 | "MAIN went silent" (#2534 reproduced) |
+| 0.2.6 trial, MUTE MODE OT, TRACK 8 = MASTER, hold T2 | "works fine, T2 alone on MAIN" |
+| 0.2.6 trial: tap T3 while holding T2, release T2, then TRACK 8 = NORMAL and hold T2 | "everything works as intended and I tested all" |
+
+Not tested on hardware: an MKI (the reporter offered a trial), the soft Mute
+Modes with 0.2.6, a Keep and power cycle of 0.2.6.
+
 ## 0.2.5 — 13 November 2026
 
 **What changed.** TRACK SOLO starts at HOLD on boot, installation and package
