@@ -1070,7 +1070,25 @@ static void undo(void)
  * Bounce's ticks while STEADY holds still. Stock's TIMED bytes and countdowns come back on
  * close. Nothing runs while the lamps are stock's. ---- */
 #define LED_COUNT 0x460ba9ccu      /* set_led's per-id countdowns, a long each */
-static uint8_t lamps_on, lamp_timed[2];
+/* Each LED id also has a brightness level (0-15), which the panel applies over the bitmap:
+ * CHROMATIC draws its keyboard by setting trig LED levels to 0, so a lamp Bounce lights there
+ * stays dark (seen on a MKII, 7 December 2026). While the lamps are Bounce's, ids 0-15 get
+ * level 15; any other level stock sets meanwhile is kept and comes back on close. */
+#define LED_LEVEL     0x400b9714u  /* the panel's level for each LED id, a byte each */
+#define LED_SET_LEVEL 0x400135b0u  /* (id, level): sets and sends one LED's level */
+static uint8_t lamps_on, lamp_timed[2], lamp_level[16];
+
+static void lamp_levels(unsigned want)
+{
+    for (unsigned id = 0; id < 16u; ++id) {
+        uint8_t now = U8(LED_LEVEL + id);
+        if (want) {
+            if (now == 15u) continue;
+            lamp_level[id] = now;                       /* stock's level, for the close */
+            call2(LED_SET_LEVEL, id, 15);
+        } else if (now != lamp_level[id]) call2(LED_SET_LEVEL, id, lamp_level[id]);
+    }
+}
 
 static void lamps(void)
 {
@@ -1079,6 +1097,7 @@ static void lamps(void)
     unsigned changed = 0;
     call1(LOCK_TAKE, LED_LOCK);
     if (want && !lamps_on) {
+        for (unsigned id = 0; id < 16u; ++id) lamp_level[id] = 15;
         for (unsigned r = 0; r < 2u; ++r) lamp_timed[r] = U8(LED_TIMED + r);
         for (unsigned id = 0; id < 16u; ++id) U32(LED_COUNT + 4u * id) = 0;   /* no flash ends on these keys */
     }
@@ -1099,6 +1118,7 @@ static void lamps(void)
     if (want) for (unsigned id = 0; id < 16u; ++id) U32(LED_COUNT + 4u * id) = 0;
     if (changed) call0(LED_FLUSH);
     call1(LOCK_GIVE, LED_LOCK);
+    lamp_levels(want);                   /* outside the LED lock: the level call sends on its own */
     lamps_on = (uint8_t)want;
 }
 
