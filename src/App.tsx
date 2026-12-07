@@ -92,7 +92,7 @@ import type { ZoomLink } from './engine/zoom/zoom-link'
 import { DIGI_DEVICES, DIGI_MODS, isDigiDevice, type DigiMod } from './devices/digi-mods'
 import { configurationDevice, type Configuration } from './config/workspace'
 import './devices/devices.css'
-import { SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
+import { LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
 import { SupportPage } from './components/SupportPage'
 import { NewsPage } from './news/NewsPage'
 import { NEWS_DESCRIPTION } from './news/news-feed'
@@ -657,7 +657,7 @@ export default function App() {
                 <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span></a>
                 <a href="#faq" aria-current={faqRoute ? 'page' : undefined}><Icon name="help" /><span>Help &amp; FAQ</span></a>
                 <a href="#credits" aria-current={route === 'credits' ? 'page' : undefined}><Icon name="heart" /><span>Credits</span></a>
-                <a href="#support" aria-current={route === 'support' ? 'page' : undefined}><Icon name="star" /><span>Support Modwerk</span></a>
+                <a href="#support" aria-current={route === 'support' ? 'page' : undefined}><Icon name="star" /><span>Support Modwerk</span><LiveSupportGoalChip /></a>
                 <a href="#modding-guidelines" aria-current={route === 'modding-guidelines' ? 'page' : undefined}><Icon name="file" /><span>Modding guidelines</span></a>
               </nav>
             </details>
