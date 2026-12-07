@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { context, LAYER, largeSet, packageRunsDsp, plan, preflightCommand, priceTracks, reading, record, recordMarkdown, rehearsal, runProcedure, STEPS, suggestEdgeCases, unitSteps } from './test-procedure.mjs'
+import { context, LAYER, largeSet, NO_STREAM, packageRunsDsp, packageStreams, plan, preflightCommand, priceTracks, reading, record, recordMarkdown, rehearsal, runProcedure, STEPS, suggestEdgeCases, unitSteps } from './test-procedure.mjs'
 import { bodyProblems } from './pr-body.mjs'
 
 const INVENTORY = '[{"name":"KITS","version":"0.2.0"}]'
@@ -602,7 +602,7 @@ describe('the emulator rehearsal (step 5)', () => {
     expect(rehearsal({ 'no-emulator': true }, { MODWERK_OT_EMU: '/e', MODWERK_OT_TWIN: '/t' }).missing).toBe('left out with --no-emulator')
     // A build folder names its twin by its configuration, a bare MAIN.raw by its path. The arguments win over the environment.
     expect(rehearsal({ twin: '/t' }, { MODWERK_OT_EMU: '/e/ot_emu', MODWERK_OT_TWIN: '/other' }, () => true, () => '{"configurationHash":"8fd6d456abf3865b0011"}'))
-      .toEqual({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', identity: '8fd6d456abf3865b' })
+      .toEqual({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', identity: '8fd6d456abf3865b', channel: false })
     expect(rehearsal({ emulator: '/e/ot_emu', twin: '/t/MAIN.raw' }, {}, () => true, () => { throw new Error('no proofs') }))
       .toEqual({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', identity: undefined })
     const steps = await runProcedure(moduleCtx({ rehearsal: none, unit: { available: false, reason: 'none' } }), withSession(fakeDeps()))
@@ -615,6 +615,49 @@ describe('the emulator rehearsal (step 5)', () => {
     const steps = await runProcedure(ctx, deps)
     expect(deps.sessions[0].spec.dsp).toBe(true)
     expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/^refused: module pool full/) })
+  })
+
+  it('says plainly when a stream module meets a base without the stream channel, in step 5 and step 6', async () => {
+    // A package's ot_dsp_effects hook word points at its struct modwerk_dsp_effect; stream_in is byte 16 (Scat Johnson 0.1.2).
+    const index = JSON.parse(readFileSync(join(import.meta.dirname, '../sdk/machines/octatrack/site-events.json'), 'utf8')).events.find(e => e.event === 'ot_dsp_effects').index
+    const pkg = ({ word = 0x32000000, streamIn = 1 } = {}) => {
+      const bytes = Buffer.alloc(80 + 4 * (index + 1) + 32), record = 80 + 4 * (index + 1)
+      bytes.write('MWRM'); bytes.writeUInt16BE(9, 4); bytes.writeUInt32BE(index + 1, 20); bytes.writeUInt32BE(word, 80 + 4 * index)
+      bytes.writeUInt32BE(1, record); bytes.writeUInt16BE(streamIn, record + 16)
+      return bytes
+    }
+    expect(packageStreams(pkg())).toBe(true)
+    expect(packageStreams(pkg({ streamIn: 0 }))).toBe(false) // program areas only: no channel needed
+    expect(packageStreams(pkg({ word: 0xffffffff }))).toBe(false)
+    expect(packageStreams(Buffer.alloc(8))).toBe(false)
+    const proofs = sources => () => JSON.stringify({ configurationHash: '17abd3e0ffff0000aa', sources })
+    expect(rehearsal({ emulator: '/e', twin: '/t' }, {}, () => true, proofs({ 'sdk/machines/octatrack/module-adapters/stream_channel.c': 'ab' })).channel).toBe(true)
+    expect(rehearsal({ emulator: '/e', twin: '/t' }, {}, () => true, proofs({})).channel).toBe(false)
+
+    // Step 5 is left out with the fix; a twin with the channel, or a module that does not stream, rehearses as before.
+    const streams = (deps, answer = true) => Object.assign(deps, { streams: () => answer })
+    let deps = streams(withSession(fakeDeps()))
+    let steps = await runProcedure(moduleCtx({ rehearsal: { ...twin, channel: false } }), deps)
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'not run', reason: NO_STREAM + ' (the development twin 8fd6d456abf3865b)' })
+    expect(NO_STREAM).toMatch(/--stream-channel \(with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes\)$/)
+    expect(deps.sessions).toHaveLength(0)
+    for (const [channel, answer] of [[true, true], [false, false]]) {
+      deps = streams(withSession(fakeDeps()), answer)
+      await runProcedure(moduleCtx({ rehearsal: { ...twin, channel } }), deps)
+      expect(deps.sessions).toHaveLength(1)
+    }
+
+    // Step 6 fails before any pick when the unit runs the twin `device boot` last started and it has no channel.
+    const booted = { identity: '17abd3e0ffff0000aa', channel: false }, status = { 'device.mjs status --socket /tmp/share.sock': 'Octatrack MKII, base 17abd3e0ffff0000…' }
+    deps = streams(fakeDeps({ said: status }))
+    steps = await runProcedure(moduleCtx({ booted }), deps)
+    expect(steps.find(step => step.id === 'unit-read')).toMatchObject({ status: 'failed', reason: NO_STREAM + ' (base 17abd3e0ffff0000)' })
+    expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false)
+    // Another base on the unit (a twin booted some other way), or the channel there: not judged, the steps run.
+    for (const ctx of [moduleCtx({ booted: { ...booted, identity: '99' + booted.identity.slice(2) } }), moduleCtx({ booted: { ...booted, channel: true } })]) {
+      steps = await runProcedure(ctx, streams(fakeDeps({ said: status })))
+      expect(statuses(steps)).toMatchObject({ 'unit-read': 'passed', 'unit-pass': 'passed' })
+    }
   })
 
   it('runs ot_emu with --dsp only for a package that carries DSP code', () => {
