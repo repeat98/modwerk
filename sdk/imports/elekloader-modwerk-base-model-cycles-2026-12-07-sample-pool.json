@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-07-sample-pool",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (6417185c): 6ecdd4b9 with the sample pool for sample machines (mc/sample.h): the samples their sounds name load from the +Drive into the base's pool, a sound's number in k 27, the file's id at the record's +96; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-6417185c.elemod",
+      "sha256": "6417185c408e6805f437b27093e2d86aee81256395443333f0d312658ceb137e",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "d7bc5f272f201953fd1a14b2dd2c6f301e67966d",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-6417185c.elemod"
+      }
+    }
+  ],
+  "mods": []
+}
