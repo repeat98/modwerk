@@ -9,7 +9,7 @@ import { ACTIONS_BOT_ID, AUTHOR_RELEASE_EVIDENCE, AUTHOR_RELEASE_REQUEST } from 
 
 const roots = [], ownerId = 67785539, author = { login: 'devilfish707', id: 86663946, type: 'User' }, repository = 'repeat98/modwerk'
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); vi.unstubAllGlobals() })
-function fixture({ foreign = false, symlink = false, registryChange = false, source = 'fixed code\n', files = {} } = {}) {
+function fixture({ foreign = false, symlink = false, registryChange = false, trusted = 0, source = 'fixed code\n', files = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'modwerk-author-policy-')); roots.push(root)
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
   const write = (path, data) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), typeof data === 'object' ? JSON.stringify(data) + '\n' : data) }
@@ -20,6 +20,7 @@ function fixture({ foreign = false, symlink = false, registryChange = false, sou
   write('sdk/octatrack/modules/playmodes/octamod.module.json', doc)
   write('sdk/octatrack/modules/playmodes/source.c', 'original code jsr 0x4000D562\n')
   write('sdk/octatrack/modules/playmodes/media/location.png', 'fixture only')
+  if (trusted) write('sdk/approvals/trusted-authors.json', { schemaVersion: 1, authors: [{ login: 'devilfish707', id: trusted, approvedBy: 'repeat98', approvedOn: '2026-12-02', ownerStatement: 'Trusted.' }] })
   git('add', '.'); git('commit', '-qm', 'trusted base'); const base = git('rev-parse', 'HEAD')
   write('sdk/octatrack/modules/playmodes/octamod.module.json', { ...doc, version: '0.1.1-experimental' })
   write('sdk/octatrack/modules/playmodes/source.c', source)
@@ -61,6 +62,12 @@ describe('trusted Git object inspection', () => {
   it('sends an update that reaches a new firmware or hardware address to owner review', () => {
     const f = fixture({ source: 'fixed code jsr 0x4000d562\nmove.l d0,0xF0001234\n' })
     expect(() => inspectAuthorUpdate(f.root, f.base, f.head, author)).toThrow('New addresses in sdk/octatrack/modules/playmodes (0xf0001234)')
+  })
+  it('lets an author the owner trusts reach a new address, and only that author', () => {
+    const source = 'fixed code jsr 0x4000d562\nmove.l d0,0xF0001234\n', check = f => inspectAuthorUpdate(f.root, f.base, f.head, author)
+    expect(check(fixture({ trusted: author.id, source }))).toMatchObject({ modules: ['playmodes'] })
+    // The list pins the account id: the same login under another account is not trusted.
+    expect(() => check(fixture({ trusted: 1, source }))).toThrow('New addresses')
   })
   it.each([{ foreign: true }, { symlink: true }, { registryChange: true }])('rejects unsafe Git trees: %j', options => {
     const f = fixture(options)
@@ -125,6 +132,17 @@ describe('independent author release verification', () => {
   it('preserves the existing owner-reviewed release path', async () => {
     const f = fixture(); github(f, { owner: true, withdraw: true })
     expect(await fetchReleaseApproval(repository, f.merge, ownerId, 'fixture', 1, 0, { root: f.root })).toMatchObject({ moduleApproverId: ownerId, mergedBy: 'repeat98' })
+  })
+  it('publishes a worker merge only with the recorded base and head as its two parents', async () => {
+    const f = fixture(), tree = f.git('rev-parse', f.head + '^{tree}')
+    for (const base of [f.base, 'f'.repeat(40)]) {
+      const message = 'Modwerk reviewed merge\nBase: ' + base + '\nHead: ' + f.head + '\nReview: 81\nApproved by: tester (42, device-reviewer)'
+      f.merge = f.git('commit-tree',tree,'-p',f.base,'-p',f.head,'-m','Merge reviewed PR','-m',message)
+      github(f, { owner:true })
+      const evidence = fetchReleaseApproval(repository,f.merge,ownerId,'fixture',1,0,{ root:f.root })
+      if (base === f.base) await expect(evidence).resolves.toMatchObject({ authorization:'device-reviewer', reviewerId:42, reviewId:81 })
+      else await expect(evidence).rejects.toThrow('parents differ')
+    }
   })
   it.each([{ botId: 1 }, { withdraw: true }, { head: 'f'.repeat(40) }, { author: { ...author, id: 1 } }, { conclusion: 'failure' }, { base: 'f'.repeat(40) }])('keeps the previous release when GitHub evidence is invalid: %j', async options => {
     const f = fixture(); github(f, options)

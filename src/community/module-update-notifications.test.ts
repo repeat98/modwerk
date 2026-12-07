@@ -10,6 +10,7 @@ import { notificationLines } from './notification-text'
 import { recordModuleReleases, syncModuleReleases } from '../../server/module-updates'
 import { sendActivityDigests } from '../../server/activity-mail'
 import { developerApi } from '../../server/developers'
+import { digest, token } from '../../server/security'
 import type { User } from '../../server/platform'
 import worker from '../../worker'
 
@@ -32,6 +33,14 @@ async function fixture() {
   const server = await testServer(); databases.push(server.db)
   server.env.AUTH_BASE_URL = 'https://api.example.test/api/auth'
   async function member(username: string) {
+    const id = username, email = username + '@example.test', session = token()
+    server.db.prepare('INSERT INTO users(id,display_name,username,email_verified) VALUES(?,?,?,1)').run(id, username, username)
+    server.db.prepare('INSERT INTO auth_users(id,name,email,emailVerified,createdAt,updatedAt) VALUES(?,?,?,1,0,0)').run(id, username, email)
+    server.db.prepare('INSERT INTO sessions(token_hash,user_id,expires) VALUES(?,?,?)').run(await digest(session), id, Math.floor(Date.now() / 1000) + 600)
+    return { id, email, session }
+  }
+  // Exporting and deleting an account also check the password and the Better Auth session.
+  async function registeredMember(username: string) {
     const email = username + '@example.test'
     expect((await server.call('/auth/register', 'POST', { rulesVersion: COMMUNITY_RULES_VERSION, username, email, password })).status).toBe(202)
     const token = [...sent].reverse().find(mail => mail.to[0] === email)!.text.match(/#account\/verify\/([^\s]+)/)![1]
@@ -43,7 +52,7 @@ async function fixture() {
   const admin = async () => (await (await server.call('/auth/admin', 'POST', { key: 'e'.repeat(64) })).json()).token as string
   const publish = (...releases: ModuleRelease[]) => recordModuleReleases(server.env.DB!, releases)
   const digests = async (minutes = 24 * 60 + 15) => { sent.length = 0; return sendActivityDigests(server.env, server.env.DB!, new Date(Date.now() + minutes * 60000)) }
-  return { ...server, member, items, admin, publish, digests }
+  return { ...server, member, registeredMember, items, admin, publish, digests }
 }
 
 describe('module update subscriptions', () => {
@@ -162,14 +171,14 @@ describe('module update subscriptions', () => {
     expect((await f.call('/modules/unknown/updates', 'PATCH', { enabled: true }, owner.session)).status).toBe(404)
     expect((await f.call('/modules/miniverb/updates', 'PATCH', { enabled: 1 }, owner.session)).status).toBe(400)
     expect((await f.call('/modules/miniverb/updates', 'PATCH', { enabled: true, userId: other.id }, owner.session)).status).toBe(400)
-    for (const id of ['miniverb', 'digitakt-digihealth', 'digitone-digihealth']) {
+    for (const id of ['miniverb', 'digitakt-digiperform', 'digitone-kitbank']) {
       for (let i = 0; i < 2; i++) expect(await (await f.call('/modules/' + id + '/updates', 'PATCH', { enabled: true }, owner.session)).json()).toMatchObject({ enabled: true, emailEnabled: true, emailAvailable: true })
       expect(await (await f.call('/modules/' + id + '/updates', 'GET', undefined, other.session)).json()).toMatchObject({ enabled: false })
     }
     expect(f.db.prepare('SELECT COUNT(*) AS count FROM module_update_subscriptions').get()!.count).toBe(3)
     expect(f.db.prepare('SELECT COUNT(*) AS count FROM forum_follows').get()!.count).toBe(0)
-    await f.publish(release('miniverb'), release('digitakt-digihealth'), release('digitone-digihealth'))
-    expect((await f.items(owner.session)).map(item => item.module_id).sort()).toEqual(['digitakt-digihealth', 'digitone-digihealth', 'miniverb'])
+    await f.publish(release('miniverb'), release('digitakt-digiperform'), release('digitone-kitbank'))
+    expect((await f.items(owner.session)).map(item => item.module_id).sort()).toEqual(['digitakt-digiperform', 'digitone-kitbank', 'miniverb'])
     expect(await f.items(other.session)).toEqual([])
     await f.call('/modules/miniverb/updates', 'PATCH', { enabled: false }, owner.session)
     await f.publish(release('miniverb', '11.0.0'))
@@ -227,7 +236,7 @@ describe('module update subscriptions', () => {
   it('reads only the live inventory, supports repository URLs, and rejects malformed releases before writes', async () => {
     const { db, adapter } = testDatabase(); databases.push(db)
     const env = { APP_URL: 'https://example.test/modwerk' }
-    const fetch = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(Response.json(manifest([release()]))).mockResolvedValueOnce(Response.json(manifest([release('miniverb', '11.0.0'), { ...release('digitakt-digihealth'), version: 'invalid' }])))
+    const fetch = vi.fn().mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(Response.json(manifest([release()]))).mockResolvedValueOnce(Response.json(manifest([release('miniverb', '11.0.0'), { ...release('digitakt-digiperform'), version: 'invalid' }])))
     vi.stubGlobal('fetch', fetch)
     expect(await syncModuleReleases(env, adapter)).toEqual({ checked: 0, notified: 0 })
     expect(await syncModuleReleases(env, adapter)).toEqual({ checked: 1, notified: 0 })
@@ -321,14 +330,14 @@ describe('module update subscriptions', () => {
 
   it('collects different modules for a day and enforces daily spacing for existing six-hour preferences', async () => {
     const f = await fixture(), owner = await f.member('dailyfan')
-    const ids = ['miniverb', 'digitakt-digihealth', 'digitone-digihealth']
+    const ids = ['miniverb', 'digitakt-digiperform', 'digitone-kitbank']
     for (const id of ids) await f.call('/modules/' + id + '/updates', 'PATCH', { enabled: true }, owner.session)
     await f.call('/notifications/preferences', 'PATCH', { frequency: 'hours' }, owner.session)
     await f.publish(...ids.map(id => release(id)))
     const base = Date.now()
     const stamp = (minutes: number) => new Date(base + minutes * 60000).toISOString().replace('T', ' ').slice(0, 19)
-    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitakt-digihealth'").run(stamp(6 * 60))
-    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitone-digihealth'").run(stamp(14 * 60))
+    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitakt-digiperform'").run(stamp(6 * 60))
+    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitone-kitbank'").run(stamp(14 * 60))
     expect(await f.digests(15)).toEqual({ sent: 0 })
     expect(await f.digests(23 * 60)).toEqual({ sent: 0 })
     expect(await f.digests()).toEqual({ sent: 1 })
@@ -342,8 +351,8 @@ describe('module update subscriptions', () => {
     expect(f.db.prepare('SELECT last_module_digest_at FROM notification_preferences WHERE user_id=?').get(owner.id)!.last_module_digest_at).toBe(last)
     // A day after the last digest is not enough: the release collects for its own day first.
     expect(await f.digests(48 * 60 + 16)).toEqual({ sent: 0 })
-    await f.publish(release('digitakt-digihealth', '11.0.0'))
-    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitakt-digihealth' AND module_version='11.0.0'").run(stamp(40 * 60))
+    await f.publish(release('digitakt-digiperform', '11.0.0'))
+    f.db.prepare("UPDATE notifications SET created_at=? WHERE module_id='digitakt-digiperform' AND module_version='11.0.0'").run(stamp(40 * 60))
     expect(await f.digests(49 * 60 + 15)).toEqual({ sent: 1 })
     expect(sent[0].subject).toBe('Your daily Modwerk module updates (2)')
     expect(sent[0].text).toContain('Mini Verb 11.0.0')
@@ -430,7 +439,7 @@ describe('module update subscriptions', () => {
     expect(f.db.prepare('SELECT COUNT(*) AS count FROM notifications WHERE seen=0').get()!.count).toBe(501)
   })
 
-  it.each(['digitakt-digihealth', 'digitone-digihealth'])('includes the version-matched changelog and instrument link for %s', async id => {
+  it.each(['digitakt-digiperform', 'digitone-kitbank'])('includes the version-matched changelog and instrument link for %s', async id => {
     const f = await fixture(), owner = await f.member('digifan')
     await f.call('/modules/' + id + '/updates', 'PATCH', { enabled: true }, owner.session)
     const published = release(id)
@@ -442,7 +451,7 @@ describe('module update subscriptions', () => {
   })
 
   it('includes the published version in bell and email, respects the update topic, and exports/deletes follows', async () => {
-    const f = await fixture(), owner = await f.member('mailfan'), silent = await f.member('silentfan')
+    const f = await fixture(), owner = await f.registeredMember('mailfan'), silent = await f.member('silentfan')
     for (const user of [owner, silent]) await f.call('/modules/miniverb/updates', 'PATCH', { enabled: true }, user.session)
     await f.call('/notifications/preferences', 'PATCH', { updates: false }, silent.session)
     await f.publish(release())
@@ -514,15 +523,15 @@ describe('new module release announcements', () => {
   it('announces each module once despite retries, newer versions and reintroduction, including across instruments', async () => {
     const { db, adapter } = testDatabase(); databases.push(db)
     await recordModuleReleases(adapter, [release('miniverb')])
-    const modules = [release('vector'), release('digitakt-digihealth'), release('digitone-digihealth')]
+    const modules = [release('vector'), release('digitakt-digiperform'), release('digitone-kitbank')]
     await recordModuleReleases(adapter, modules); await recordModuleReleases(adapter, modules)
     await recordModuleReleases(adapter, [release('vector', '11.0.0')])
     await recordModuleReleases(adapter, [release('vector', '9.0.0')])
     db.prepare('DELETE FROM module_release_state WHERE module_id=?').run('vector')
     await recordModuleReleases(adapter, [release('vector', '11.0.0')])
     expect(db.prepare('SELECT module_id,url FROM announcements ORDER BY module_id').all()).toEqual([
-      { module_id: 'digitakt-digihealth', url: '#digitakt/module/digihealth' },
-      { module_id: 'digitone-digihealth', url: '#digitone/module/digihealth' },
+      { module_id: 'digitakt-digiperform', url: '#digitakt/module/digiperform' },
+      { module_id: 'digitone-kitbank', url: '#digitone/module/kitbank' },
       { module_id: 'vector', url: '#module/vector' },
     ])
   })
@@ -542,8 +551,12 @@ describe('new module release announcements', () => {
 
   it('announces the missed Digitakt and Digitone imports exactly as the automatic announcement would, once, and only where members exist', async () => {
     const migration = readFileSync(new URL('../../migrations/0039_announce_digitakt_digitone_imports.sql', import.meta.url), 'utf8')
-    const imports = [['digitakt-digichain', '1.6.0'], ['digitakt-digieq', '1.0.0'], ['digitakt-digimatrix', '1.0.0'], ['digitakt-digimono', '0.13.0'], ['digitakt-digipoly', '2.0.0'], ['digitakt-digiutils', '1.9.0'], ['digitone-digitables', '1.3.0']]
-      .map(([id, version]) => release(id, version + '-experimental'))
+    // These modules have left the library since; the migration still names them, so their releases are written out here.
+    const imports: ModuleRelease[] = [['digitakt', 'digichain', 'digichain', '1.6.0'], ['digitakt', 'digieq', 'Digi EQ', '1.0.0'], ['digitakt', 'digimatrix', 'Digi Matrix', '1.0.0'], ['digitakt', 'digimono', 'Digi Mono', '0.13.0'], ['digitakt', 'digipoly', 'Digi Poly', '2.0.0'], ['digitakt', 'digiutils', 'Digi utilities', '1.9.0'], ['digitone', 'digitables', 'digitables', '1.3.0']]
+      .map(([machine, module, name, number]) => {
+        const id = machine + '-' + module, version = number + '-experimental'
+        return { id, version, name, href: '#' + machine + '/module/' + module, notes: { version, date: '2026-10-08', changes: ['Correct playback behavior for ' + id + ' v' + version + '.'] } }
+      })
     const rows = (db: DatabaseSync) => db.prepare('SELECT slug,title,body,url,module_id,created_by FROM announcements ORDER BY slug').all()
     // The automatic path, on a library that was already baselined, is the reference for the text and keys.
     const automatic = testDatabase(); databases.push(automatic.db)

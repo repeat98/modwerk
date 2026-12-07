@@ -8,11 +8,11 @@ import { adminBetaTesterRoutes } from './beta-testers'
 const listed = (moduleId: string, login: string) => COMMUNITY_MODULES.some(module => module.id === moduleId && module.maintainers.some(handle => handle.toLowerCase() === login.toLowerCase()))
 
 /** Member IDs that earn the developer role through a confirmed claim on a module the reviewed catalog still lists:
- * the GitHub developer identity itself and the forum account signed in through the same GitHub account. */
+ * the GitHub developer identity itself and each member account that acts as it (the member_developers view). */
 export async function claimedDevelopers(db: Database, ids?: string[]): Promise<Set<string>> {
   if (ids && !ids.length) return new Set()
-  const scope = ids ? `AND (d.id IN (${ids.map(() => '?').join(',')}) OR g.userId IN (${ids.map(() => '?').join(',')}))` : ''
-  const rows = (await db.prepare(`SELECT d.id,g.userId AS member,m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id LEFT JOIN auth_accounts g ON g.providerId='github' AND g.accountId=d.github_id WHERE ${CONFIRMED} ${scope}`)
+  const scope = ids ? `AND (d.id IN (${ids.map(() => '?').join(',')}) OR l.member_id IN (${ids.map(() => '?').join(',')}))` : ''
+  const rows = (await db.prepare(`SELECT d.id,l.member_id AS member,m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id LEFT JOIN member_developers l ON l.developer_id=d.id WHERE ${CONFIRMED} ${scope}`)
     .bind(...(ids ?? []), ...(ids ?? [])).all<{ id: string; member: string | null; module_id: string; github_login: string }>()).results
   return new Set(rows.filter(row => listed(row.module_id, row.github_login)).flatMap(row => row.member ? [row.id, row.member] : [row.id]))
 }
@@ -39,7 +39,7 @@ export async function adminRoleRoutes(request: Request, db: Database, path: stri
   const match = path.match(/^\/api\/admin\/forum\/roles\/([a-z0-9_]{3,24})$/)
   if (!match || request.method !== 'PUT') return null
   const body = await jsonBody(request), reason = required(body.reason, 'Reason', 1000)
-  if (!isMemberRole(body.role) || body.role === 'owner') throw new HttpError(400, 'Choose Member or Developer.')
+  if (!isMemberRole(body.role) || body.role === 'owner') throw new HttpError(400, 'Choose Member or Modder.')
   const member = await db.prepare('SELECT id,role FROM users WHERE username=? AND suspended=0').bind(match[1]).first<{ id: string; role: string }>()
   if (!member) throw new HttpError(404, 'Member not found.')
   if (member.role === 'owner') throw new HttpError(409, 'The owner role cannot be changed here.')

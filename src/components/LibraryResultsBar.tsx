@@ -13,6 +13,8 @@ export type LibraryResultsBarProps = {
   onSortChange: (value: string) => void
   family: string
   onFamilyChange: (value: string) => void
+  liveOnly?: boolean
+  onLiveOnlyChange?: (value: boolean) => void
   // The types present in the current view, each counted as if it were chosen.
   families: readonly { value: string; count: number }[]
   allCount: number
@@ -21,7 +23,7 @@ export type LibraryResultsBarProps = {
 
 // Phones: the line under the category chips. It sticks with them, so sort and type stay in reach while scrolling;
 // each opens a bottom sheet that applies the choice and closes.
-export function LibraryResultsBar({ summary, sort, onSortChange, family, onFamilyChange, families, allCount, disabled = false }: LibraryResultsBarProps) {
+export function LibraryResultsBar({ summary, sort, onSortChange, family, onFamilyChange, liveOnly = false, onLiveOnlyChange, families, allCount, disabled = false }: LibraryResultsBarProps) {
   const [open, setOpen] = useState<'sort' | 'type' | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const sheetId = useId()
@@ -29,10 +31,14 @@ export function LibraryResultsBar({ summary, sort, onSortChange, family, onFamil
   const sortShort = period && period.days ? sortOption.short + ' · ' + period.short : sortOption.short
   const close = useCallback(() => { setOpen(null); trigger.current?.focus() }, [])
   function show(sheet: 'sort' | 'type', button: HTMLButtonElement) { trigger.current = button; setOpen(sheet) }
-  const typeOptions: SheetOption[] = [{ value: 'all', label: 'All types', count: allCount }, ...families.map(option => ({ value: option.value, label: option.value, count: option.count }))]
+  const typeOptions: SheetOption[] = [
+    { value: 'all', label: 'All types', count: allCount },
+    ...[...families].sort((a, b) => a.value.localeCompare(b.value)).map(option => ({ ...option, label: option.value })),
+  ]
   return <div className="library-results-bar">
     <span className="library-results-summary" aria-live="polite">{summary}</span>
     {!disabled && <>
+      {onLiveOnlyChange && <button type="button" className="library-results-button live-filter" aria-pressed={liveOnly} aria-label="Show only Live modules" onClick={() => onLiveOnlyChange(!liveOnly)}><span>Live</span></button>}
       <button type="button" className={'library-results-button' + (sort !== DEFAULT_MODULE_SORT ? ' is-set' : '')} aria-label={'Sort: ' + sortOption.label + (period ? ', ' + period.label.toLowerCase() : '')} aria-haspopup="dialog" aria-expanded={open === 'sort'} aria-controls={open === 'sort' ? sheetId : undefined} onClick={event => show('sort', event.currentTarget)}><Icon name="sort" size={15} /><span>{sortShort}</span></button>
       <button type="button" className={'library-results-button' + (family !== 'all' ? ' is-set' : '')} aria-label={'Type: ' + (family === 'all' ? 'all types' : family)} aria-haspopup="dialog" aria-expanded={open === 'type'} aria-controls={open === 'type' ? sheetId : undefined} onClick={event => show('type', event.currentTarget)}><Icon name="filter" size={15} /><span>{family === 'all' ? 'Type' : family}</span></button>
     </>}

@@ -5,30 +5,40 @@ import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
-import { compiledModuleVersions, moduleSourcePaths, moduleSourceFingerprint, sourceEntryHash, isDocumentationPath } from './module-source.mjs'
+import { PACKAGE_FILES, compiledModuleVersions, moduleSourcePaths, moduleSourceFingerprint, sourceEntryHash, isDocumentationPath } from './module-source.mjs'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const catalog = JSON.parse(await readFile(resolve(root, 'sdk/catalog.json'), 'utf8'))
-const requested = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector']
+const requested = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector', 'scope']
 describe('release package scope and reviewed source inventory', () => {
   it('keeps the committed release identity bound to the complete SDK source and compiler', async () => {
     const record = JSON.parse(await readFile(resolve(root, 'src/engine/assets/module-build.json'), 'utf8'))
     expect(record.sourceTreeSha256).toBe(await moduleSourceFingerprint(root))
     expect(record.compilerSha256).toBe(createHash('sha256').update(await readFile(resolve(root, 'scripts/build-module-packages.py'))).digest('hex'))
     expect(record.moduleVersions).toEqual(await compiledModuleVersions(root, catalog))
+    // The release without a rebuild (stamp-module-build.mjs) refuses any committed package its record does not name.
+    for (const name of PACKAGE_FILES) {
+      const bytes = await readFile(resolve(root, 'src/engine/assets', name))
+      expect(record.files?.[name], name).toEqual({ bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })
+    }
   })
   it('binds every listed module to the compiled scope', async () => {
     const versions = await compiledModuleVersions(root, catalog), paths = await moduleSourcePaths(root)
-    expect(Object.keys(versions)).toEqual(['miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', 'bbd', 'lofi2', 'ring-sc', 'vibrato', ...requested.filter(id => id !== 'vector'),'previewvol','cc-map','sidechain-compressor','vector','playmodes','mute-modes','recorder-loop-fix','poly8','output-matrix','quantize-live-rec-toggle','apply-scene','direct-jump-kyoti','dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'slow-lfo', 'bar-led', 'stem-rec'])
-    for (const id of ['playmodes', 'mute-modes', 'recorder-loop-fix', 'output-matrix', 'quantize-live-rec-toggle','apply-scene','direct-jump-kyoti','dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'slow-lfo', 'bar-led', 'stem-rec']) {
-      expect(versions[id]).toBe(id === 'playmodes' ? '0.2.0-experimental' : id === 'mute-modes' ? '0.2.2-experimental' : id === 'output-matrix' ? '0.1.1-experimental' : id === 'apply-scene' ? '0.2.0-experimental' : id === 'quantize-live-rec-toggle' ? '0.1.1-experimental' : id === 'direct-jump-kyoti' ? '0.1.2-experimental' : id === 'temp-save' ? '0.1.1-experimental' : '0.1.0-experimental')
-      expect(paths).toContain('modules/' + id + '/manifest.py')
-    }
-    expect(versions.miniverb).toBe('0.2.3-experimental')
-    for (const id of requested) {
-      expect(versions[id]).toBe(id === 'analog-bassdrum' ? '0.1.7-experimental' : id === 'vector' ? '0.3.2-experimental' : id === 'quantizer' ? '0.1.4-experimental' : id === 'synth' ? '0.1.4-experimental' : id === 'usb-audio-out-tracks-main-cue' ? '0.2.0-experimental' : '0.1.2-experimental')
-      expect(paths).toContain('modules/' + id + '/manifest.py')
-    }
+    // Every catalogue module is compiled at its catalogue version, in catalogue order, unless the USB package list builds it
+    // from its own sources (usbOnly or sources); those stay out of the card compiler's source inventory.
+    const packages = JSON.parse(await readFile(resolve(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages
+    const usbOnly = new Set(packages.filter(row => row.sources || row.usbOnly === true).map(row => row.id))
+    const cardBuilt = catalog.modules.filter(module => !usbOnly.has(module.id))
+    expect(Object.entries(versions)).toEqual(cardBuilt.map(module => [module.id, module.version]))
+    for (const { id } of cardBuilt) expect(paths).toContain('modules/' + id + '/manifest.py')
+    for (const id of usbOnly) expect(paths.some(path => path.startsWith('modules/' + id + '/')), id).toBe(false)
+    // The card route still builds these; Stem Recorder is the catalogue's retained card-only module.
+    for (const id of [...requested, 'miniverb', 'stem-rec']) expect(versions[id], id).toBeDefined()
+    const usbLayouts = JSON.parse(await readFile(resolve(root, 'src/engine/assets/usb-audio-packages.json'), 'utf8'))
+    const synthApproval = JSON.parse(await readFile(resolve(root, 'sdk/approvals/synth-build-approval.json'), 'utf8'))
+    expect(versions.synth).toBe(synthApproval.version)
+    expect(versions['usb-audio-out-tracks-main-cue']).toBe(usbLayouts.version)
     expect(paths).toContain('platform/usb-midi/manifest.py')
   })
   it('refuses stale and duplicate catalog pins for requested imports', async () => {
@@ -82,7 +92,7 @@ describe('the code fingerprint', () => {
   it('is computed identically by the Python compiler and the Node importer', async () => {
     const dir = await tree({ 'modules/demo/octamod.module.json': JSON.stringify({ ...manifest, author: { github: 'someone', name: 'Jannik Aßfalg' } }) })
     try {
-      const python = JSON.parse(execFileSync('python3', ['-B', '-c', `
+      const python = JSON.parse(execFileSync(pythonCommand(), ['-B', '-c', `
 import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
@@ -102,7 +112,7 @@ print(json.dumps(module.source_hashes(Path(sys.argv[2]) / 'sdk/octabam')))`, res
         await writeFile(packages, JSON.stringify({ packages: [{ id: 'demo', ...declaration }] }))
         const paths = await moduleSourcePaths(dir)
         expect(paths.includes('modules/demo/demo.asm')).toBe(declaration.usbOnly === false)
-        const python = JSON.parse(execFileSync('python3', ['-B', '-c', `
+        const python = JSON.parse(execFileSync(pythonCommand(), ['-B', '-c', `
 import importlib.util, json, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location('compiler', sys.argv[1]); module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)

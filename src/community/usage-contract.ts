@@ -6,7 +6,7 @@ export type UsageEvent = typeof USAGE_EVENTS[number]
 export const ANNOUNCEMENT_COUNTS = { announcement_shown: 'shown', announcement_opened: 'opened', announcement_dismissed: 'dismissed' } as const
 export type AnnouncementCountEvent = keyof typeof ANNOUNCEMENT_COUNTS
 /** Machines that build firmware here. Builds, failed builds and download requests may name one; nothing else does. */
-export const USAGE_DEVICES = ['octatrack', 'digitakt', 'digitone', 'digitakt-ii', 'analog-rytm-mkii'] as const
+export const USAGE_DEVICES = ['octatrack', 'digitakt', 'digitone', 'digitakt-ii', 'analog-rytm-mkii', 'model-cycles'] as const
 export type UsageDevice = typeof USAGE_DEVICES[number]
 export const DEVICE_EVENTS: readonly UsageEvent[] = ['build_succeeded', 'build_failed', 'firmware_download_requested']
 export type DiscordInviteCounts = { discord_member_shown: number; discord_member_joins: number; discord_member_dismissals: number; discord_visitor_shown: number; discord_visitor_signups: number; discord_visitor_joins: number; discord_visitor_dismissals: number; discord_welcome_joins: number }
@@ -18,7 +18,15 @@ export type UsageDeviceTotals = { device: UsageDevice; builds: number; builds_fa
 export type UsageComparison = { from: string; to: string; rows: UsageDay[]; unavailableReason: 'collection' | 'retention' | null }
 /** Counts per named page and UTC day, without visitor identifiers. */
 export type UsagePageDay = { day: string; page: string; views: number }
+export const OCTATRACK_INSTALL_EVENTS = ['base_first_connection', 'base_usb_update_done', 'usb_sync_kept'] as const
+export type OctatrackInstallEvent = typeof OCTATRACK_INSTALL_EVENTS[number]
+export type InstallActivity = {
+  guideFrom: string | null
+  syncFrom: string | null
+  counts: { day: string; event: OctatrackInstallEvent; count: number }[]
+}
 export type UsageStatistics = { generatedAt: string; collectionStarted: string | null; from: string; to: string; days: number; rows: UsageDay[]; comparison?: UsageComparison
+  installActivity?: InstallActivity
   /** When failed builds and the machine split began to be counted; earlier days have neither. */
   breakdownsStarted?: string | null
   /** Migration boundary for Digitakt II and Analog Rytm MKII attribution; earlier events stay unattributed. */
@@ -45,6 +53,10 @@ export type VisitSource = typeof VISIT_SOURCES[number]
 export const SIGN_IN_PROMPT_OUTCOMES = ['gate-shown', 'gate-sign-in', 'gate-create-account', 'gate-skipped', 'gate-closed', 'other-shown', 'other-sign-in', 'other-create-account', 'other-closed'] as const
 export type SignInPromptOutcome = typeof SIGN_IN_PROMPT_OUTCOMES[number]
 /** Identifier-free daily totals in site_count_daily, each with exactly one category from its list. */
-export const SITE_COUNTS = { visit_source: VISIT_SOURCES, sign_in_prompt: SIGN_IN_PROMPT_OUTCOMES } as const satisfies Record<string, readonly string[]>
+/** The support thank-you by what earned it (installs, days of use, a base install) and how it was answered (Escape or
+ * the close gesture counts as `closed`), and every other Ko-fi click by where it happened. */
+export const SUPPORT_PROMPT_COUNTS = ['installs-shown', 'installs-kofi', 'installs-later', 'installs-closed', 'installs-never', 'days-shown', 'days-kofi', 'days-later', 'days-closed', 'days-never', 'base-shown', 'base-kofi', 'base-later', 'base-closed', 'base-never', 'line-kofi', 'dialog-kofi', 'bell-kofi', 'announcement-kofi', 'welcome-kofi'] as const
+export type SupportPromptCount = typeof SUPPORT_PROMPT_COUNTS[number]
+export const SITE_COUNTS = { visit_source: VISIT_SOURCES, sign_in_prompt: SIGN_IN_PROMPT_OUTCOMES, support_prompt: SUPPORT_PROMPT_COUNTS } as const satisfies Record<string, readonly string[]>
 export type SiteCount = keyof typeof SITE_COUNTS
 export type SiteCountTotal = { event: SiteCount; detail: string; count: number }

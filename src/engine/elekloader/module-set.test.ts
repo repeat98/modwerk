@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import manifest from '../assets/octatrack-module-packages.json' with { type: 'json' }
+import { sha } from '../elektron/bytes.ts'
+import catalog from '../../../sdk/catalog.json' with { type: 'json' }
+import { publishedManifest as manifest } from './published-octatrack.fixture'
 import siteEvents from '../../../sdk/machines/octatrack/site-events.json' with { type: 'json' }
-import baseBinding from '../../../sdk/machines/octatrack/base-binding.json' with { type: 'json' }
+import { publishedBinding as baseBinding } from './published-octatrack.fixture'
 import { removal } from '../../dev/octatrack-usb-lifecycle'
 import { RuntimeFeature } from './upload-usb'
-import { BASE_DSP_FEATURES, BaseUpdateRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
+import { MODULES } from '../../catalog/modules'
+import { BASE_DSP_FEATURES, BaseUpdateRequired, PROGRAM_AREAS, ProgramAreasBaseRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
 
 const file = (path: string) => new Uint8Array(readFileSync(new URL('../../../public/' + path, import.meta.url)))
 const load = async (entry: { path: string }) => file(entry.path)
@@ -14,10 +16,13 @@ const empty = { moduleIds: [], removedStockFx: [] }
 
 describe('the site’s runtime packages', () => {
   it('publishes each listed module with its checked runtime identity, ABI and record counts', () => {
-    expect(USB_MODULE_IDS).toEqual(['everb', 'miniverb', 'tapehead', 'airwindows-chorus', 'lofi2', 'ring-sc', 'previewvol', 'apply-scene', 'repitch', 'poly8', 'vector', 'synth', 'quantizer', 'tapeecho', 'euclid', 'bbd', 'playmodes', 'mute-modes', 'sidechain-compressor', 'output-matrix', 'cc-map', 'quantize-live-rec-toggle', 'direct-jump-kyoti', 'dejavu', 'arp-key-locks', 'recorder-loop-fix', 'analog-bassdrum', 'beat-slicer', 'temp-save', 'slow-lfo', 'bar-led', 'tiempos', 'syntiz', 'track-solo', 'pattern-sample-locks', 'amiga', 'midi-scenes', 'kits', 'tuner', 'vibrato', 'usb-audio-out-tracks-main-cue'])
+    // Stem Recorder is the catalog's retained card-only module. New USB releases must appear in both inventories.
+    expect([...USB_MODULE_IDS].sort()).toEqual(catalog.modules.map(module => module.id).filter(id => id !== 'stem-rec').sort())
     for (const entry of manifest.packages) {
       const data = file(entry.path), view = new DataView(data.buffer), abi = view.getUint16(4)
-      expect(entry.path).toBe(`octatrack-modules/${entry.id}/${entry.version}.mwrm`)
+      const versioned = `octatrack-modules/${entry.id}/${entry.version}.mwrm`
+      const paths = 'base' in entry ? [versioned, `octatrack-base-packages/${sha(data)}.mwrm`] : [versioned]
+      expect(paths).toContain(entry.path)
       expect([data.length, sha(data), view.getUint32(28).toString(16).padStart(8, '0')]).toEqual([entry.bytes, entry.sha256, runtimeId(entry.id)])
       expect(String.fromCharCode(...data.subarray(0, 4))).toBe('MWRM')
       if (!('octabam' in entry) && !('machine' in entry) && !('tables' in entry) && !('base' in entry) && !('sources' in entry)) expect([abi, view.getUint32(20), view.getUint32(24)]).toEqual([entry.requires ? 9 : 6, 0, 0]) // ABI 6 DSP effects (9 when they require a base feature) carry no stock-code bytes
@@ -67,7 +72,7 @@ describe('preparing a module set', () => {
     expect(changes.map(change => change.module)).toEqual(['Mini Verb'])
     // Off and no longer in the set: the sync removes it from the unit, with its package to put it back on Undo.
     const out = await prepareModuleSet({ name: 'Live', moduleIds: ['everb'] }, current, load, capabilities)
-    expect(out.changes).toEqual([{ module: 'TapeHead', data: removalPackage('tapehead'), undo: file(manifest.packages[2].path), replaces: true }])
+    expect(out.changes).toEqual([{ module: 'TapeHead', data: removalPackage('tapehead'), undo: file(manifest.packages[2].path), replaces: true, heldAs: 'effect', removes: true }])
   })
   it('removes first, then installs, each with the package that undoes it', async () => {
     const current = inventoryFrom([{ handle: 27, layout: 1, module: '873d83cc', name: 'E-Verb' }, { handle: 0xff, layout: 0, module: '0000002a', name: '' }])
@@ -76,9 +81,9 @@ describe('preparing a module set', () => {
       { abi: 8, features: 7 | 128 | 512, maxSites: 128, maxCopies: 128 })
     expect(name).toBe('Live')
     expect(changes.map(change => change.module)).toEqual(['E-Verb', '0000002a', 'TapeHead', 'Mini Verb'])
-    // A removal may be on a track (the loader's refusal 7 names it); a new module cannot be yet.
-    expect(changes[0]).toEqual({ module: 'E-Verb', data: removalPackage('everb'), undo: file(manifest.packages[0].path), replaces: true })
-    expect(changes[1]).toEqual({ module: '0000002a', data: removalPackage('0000002a'), undo: undefined, replaces: true }) // nothing to put back
+    // A removal may be on a track (the loader's refusal 7 names it, and where to look by its kind); a new module cannot be yet.
+    expect(changes[0]).toEqual({ module: 'E-Verb', data: removalPackage('everb'), undo: file(manifest.packages[0].path), replaces: true, heldAs: 'effect', removes: true })
+    expect(changes[1]).toEqual({ module: '0000002a', data: removalPackage('0000002a'), undo: undefined, replaces: true, removes: true }) // nothing to put back, kind unknown
     expect(changes[2]).toEqual({ module: 'TapeHead', data: file(manifest.packages[2].path), undo: removalPackage('tapehead') })
   })
   it('offers a package that needs a capability (a window of its own: uiRoots) only to a base that reports it', () => {
@@ -100,23 +105,28 @@ describe('preparing a module set', () => {
     const target = { name: 'All published', moduleIds: USB_MODULE_IDS }, fetched = vi.fn(load)
     // RINGMOD SC is a published ABI 9 package (a key bus reader) and Analog BD's carries its engine for the base's hook
     // site (ABI 10): a capable base reports ABI 10.
-    const events = { abi: 10, features: 7 | 128 | 512 | RuntimeFeature.uiRoots, maxSites: 128, maxCopies: 128 } // Tuner asks for uiRoots (base 0.7.5)
+    const events = { abi: 10, features: 7 | 128 | 512 | RuntimeFeature.uiRoots | RuntimeFeature.judgedRests | RuntimeFeature.frameCosts, maxSites: 128, maxCopies: 128 } // Tuner asks for uiRoots (base 0.7.5); Tape Echo 0.1.9 for judged rests and frame costs (base 0.8)
     await expect(prepareModuleSet(target, empty, fetched)).rejects.toBeInstanceOf(BaseUpdateRequired)
     await expect(prepareModuleSet(target, empty, fetched, { ...events, features: 7 })).rejects.toBeInstanceOf(BaseUpdateRequired) // Repitch subscribes
     await expect(prepareModuleSet(target, empty, fetched, { ...events, abi: 7 })).rejects.toBeInstanceOf(BaseUpdateRequired)
     await expect(prepareModuleSet(target, empty, fetched, { ...events, maxSites: 1 })).rejects.toBeInstanceOf(BaseUpdateRequired)
     await expect(prepareModuleSet(target, empty, fetched, events, 'b'.repeat(64))).rejects.toBeInstanceOf(BaseUpdateRequired) // an older base
     expect(fetched).not.toHaveBeenCalled()
-    const result = await prepareModuleSet(target, empty, fetched, events, baseBinding.identity)
-    expect(result.changes.map(change => change.module)).toEqual(manifest.packages.map(entry => entry.name))
-    expect(result.changes.every(change => change.undo?.length === 32)).toBe(true)
+    const audio = (manifest as { usbAudio?: { configurable?: { name: string } } }).usbAudio?.configurable
+    const extraNames = audio ? [audio.name] : []
+    // Every published package at once fits the base's 2 MiB module pool (the 768 KiB before took them in two sets).
+    const compose = async (ids: readonly string[], capabilities: typeof events) =>
+      (await prepareModuleSet({ name: 'All', moduleIds: [...ids] }, empty, fetched, capabilities, baseBinding.identity)).changes
+    const changes = await compose(USB_MODULE_IDS, events)
+    expect(changes.map(change => change.module).sort()).toEqual([...manifest.packages.map(entry => entry.name), ...extraNames].sort())
+    expect(changes.every(change => change.undo?.length === 32)).toBe(true)
     // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Analog BD's engine package),
     // which ask for the base update.
     const abi9 = manifest.packages.filter(entry => ((entry as { abi?: number }).abi ?? 0) >= 9).map(entry => entry.id)
     expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc'])
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
-    const older = await prepareModuleSet({ name: 'ABI 8', moduleIds: USB_MODULE_IDS.filter(id => !abi9.includes(id)) }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)
-    expect(older.changes.map(change => change.module)).toEqual(manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name))
+    const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
+    expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())
   })
   it('refuses hook words a subscriber’s manifest does not declare, or more than the base dispatches', async () => {
     const entry = manifest.packages.find(item => item.id === 'repitch')!, data = file(entry.path)
@@ -125,7 +135,7 @@ describe('preparing a module set', () => {
     await expect(undeclared.prepare({ name: 'Set', moduleIds: ['repitch'] }, empty, load, events)).rejects.toThrow('inconsistent')
     const core = data.slice(), view = new DataView(core.buffer)
     view.setUint32(76, view.getUint32(76 + 4 * 4) & 0xffffff) // a core handler instead of the subscription
-    view.setUint32(76 + 4 * 4, 0xffffffff)
+    for (let i = 4; i < view.getUint32(20); i++) view.setUint32(76 + 4 * i, 0xffffffff) // and no subscription left at all
     const moved = createRuntimeCatalogue({ packages: [{ ...entry, bytes: core.length, sha256: sha(core) }] })
     await expect(moved.prepare({ name: 'Set', moduleIds: ['repitch'] }, empty, async () => core, events)).rejects.toThrow('inconsistent')
   })
@@ -152,9 +162,9 @@ describe('preparing a module set', () => {
     await expect(subscriber({ [index('ot_machines')]: order(16) })).resolves.toBeDefined()
     await expect(subscriber({ [index('ot_machines')]: order(20) })).rejects.toThrow('inconsistent') // an 80-byte record past the image
     await expect(subscriber({ [4 + SITE_EVENTS]: order(8) })).rejects.toThrow('inconsistent') // past the base's events
-    // Image and bss together up to 288 KiB (loader.h RUNTIME_MODULE_BYTES), past the 128 KiB image limit.
-    await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 294912 - 96)).resolves.toBeDefined()
-    await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 294912 - 95)).rejects.toThrow('inconsistent')
+    // Image and bss together up to 512 KiB (build_core.py RUNTIME_MODULE_BYTES), past the 256 KiB image limit.
+    await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 524288 - 96)).resolves.toBeDefined()
+    await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 524288 - 95)).rejects.toThrow('inconsistent')
   })
   it('fetches the site’s copy and refuses one that did not arrive intact', async () => {
     const entry = manifest.packages[0], data = file(entry.path)
@@ -187,18 +197,24 @@ const readerClaims: Claim[] = [[2, 0, 1, 0x800, 0x200], [2, 1, 1, 0x800, 0x200],
 describe('ABI 9 packages: base features and DSP claims', () => {
   const effect = manifest.packages.find(item => item.id === 'everb')!, published = file(effect.path)
   const keybus = { abi: 9, features: 7 | 128, maxSites: 128, maxCopies: 128 }, at = baseBinding.identity
-  const reader = (data = abi9(published, BASE_DSP_FEATURES, readerClaims), fields: Record<string, unknown> = {}) => {
-    const entry = { ...effect, abi: 9, requires: BASE_DSP_FEATURES, claims: readerClaims.length, bytes: data.length, sha256: sha(data), ...fields }
+  const readerRequirement: number = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/dsp-sites.json', import.meta.url), 'utf8')).features.find((feature: { name: string }) => feature.name === 'keybus').bit
+  const reader = (data = abi9(published, readerRequirement, readerClaims), fields: Record<string, unknown> = {}) => {
+    const entry = { ...effect, abi: 9, requires: readerRequirement, claims: readerClaims.length, bytes: data.length, sha256: sha(data), ...fields }
     return { catalogue: createRuntimeCatalogue({ packages: [entry] }), data }
   }
   const target = { name: 'Reader', moduleIds: ['everb'] }
-  it('offers only the key bus, which the base reports through its loader’s ABI 9', () => {
+  it('offers exactly the key bus on main, as the current native provider declares', () => {
     const sites = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/dsp-sites.json', import.meta.url), 'utf8'))
-    expect(BASE_DSP_FEATURES).toBe(sites.features.find((feature: { name: string }) => feature.name === 'keybus').bit)
+    const keybus = sites.features.find((feature: { name: string }) => feature.name === 'keybus').bit
+    expect(BASE_DSP_FEATURES).toBe(keybus)
     expect(BASE_DSP_FEATURES).toBe(8)
-    // The Octatrack's on-demand base provides exactly that (resident_engines.c); the loader refuses any other bit.
     const engines = readFileSync(new URL('../../../sdk/machines/octatrack/module-adapters/resident-runtime/resident_engines.c', import.meta.url), 'utf8')
-    expect(engines).toContain('unsigned modwerk_machine_dsp_features(void) { return MW_DSP_KEYBUS; }')
+    expect(engines).toContain('unsigned modwerk_machine_dsp_features(void) { return MW_DSP_KEYBUS | MW_DSP_PROGRAMS; }')
+    // Program areas have no ledger region: their bit is the one abi9.py and the base's header give them.
+    const abi9 = readFileSync(new URL('../../../sdk/runtime/loader/abi9.py', import.meta.url), 'utf8')
+    expect(Number(/UNLEDGERED = \{'programs': (0x[0-9a-f]+)\}/.exec(abi9)?.[1])).toBe(PROGRAM_AREAS)
+    const header = readFileSync(new URL('../../../sdk/machines/octatrack/module-adapters/resident-runtime/resident_engines.h', import.meta.url), 'utf8')
+    expect(Number(/#define MW_DSP_PROGRAMS (0x[0-9a-f]+)u/.exec(header)?.[1])).toBe(PROGRAM_AREAS)
     expect(readFileSync(new URL('../../../sdk/runtime/loader/loader.h', import.meta.url), 'utf8')).toMatch(/#define RUNTIME_ABI 10u?\b/)
   })
   it('syncs a reader to a base whose loader reports ABI 9, with its forward and Undo packages checked', async () => {
@@ -215,10 +231,10 @@ describe('ABI 9 packages: base features and DSP claims', () => {
     expect(changes).toEqual([{ module: 'E-Verb', data, undo: removalPackage('everb') }])
     expect((await catalogue.prepare({ name: 'Empty', moduleIds: [] }, { ...empty, moduleIds: ['everb'] }, fetched, keybus, at)).changes[0].undo).toEqual(data)
     // A reader that claims nothing is as valid: the base owns the bus's words.
-    const bare = abi9(published, BASE_DSP_FEATURES, [])
+    const bare = abi9(published, readerRequirement, [])
     await expect(reader(bare, { claims: 0 }).catalogue.prepare(target, empty, async () => bare, keybus, at)).resolves.toBeDefined()
   })
-  it('offers a reader only to a base known to have the key bus, with the guided update saying why', async () => {
+  it('offers a reader only to a base known to have the key bus, with the guided update', async () => {
     const { catalogue, data } = reader(), fetched = vi.fn(async () => data)
     const variants = Object.values((baseBinding as { variants?: Record<string, string> }).variants ?? {})
     expect(new Set(KEY_BUS_BASES)).toEqual(new Set([baseBinding.identity, ...variants])) // every USB Audio layout of it
@@ -229,7 +245,7 @@ describe('ABI 9 packages: base features and DSP claims', () => {
       const problem = catalogue.review(target, empty, keybus, base).problem
       expect(problem).toBeInstanceOf(KeyBusBaseRequired)
       expect(problem).toBeInstanceOf(BaseUpdateRequired)
-      expect(problem?.message).toContain('E-Verb needs a Modwerk base with the key bus')
+      expect(problem?.message).toContain('E-Verb needs the latest Modwerk base')
       await expect(catalogue.prepare(target, empty, fetched, keybus, base)).rejects.toBeInstanceOf(KeyBusBaseRequired)
       // Its Undo too: removing a reader from such a base would retain a package it can't take back.
       await expect(catalogue.prepare({ name: 'Empty', moduleIds: [] }, { ...empty, moduleIds: ['everb'] }, fetched, keybus, base)).rejects.toBeInstanceOf(KeyBusBaseRequired)
@@ -242,23 +258,34 @@ describe('ABI 9 packages: base features and DSP claims', () => {
       { abi: 8, requires: BASE_DSP_FEATURES, claims: 0 }, { abi: 8, requires: 0, claims: 1 }, { abi: 10 }])
       expect(() => reader(undefined, fields)).toThrow('inconsistent')
   })
+  it('offers an effect that requires program areas only to a base known to have them', async () => {
+    const data = abi9(published, PROGRAM_AREAS, []), fetched = vi.fn(async () => data)
+    const catalogue = createRuntimeCatalogue({ packages: [{ ...effect, abi: 9, requires: PROGRAM_AREAS, claims: 0, bytes: data.length, sha256: sha(data) }] })
+    for (const base of KEY_BUS_BASES) await expect(catalogue.prepare(target, empty, fetched, keybus, base)).resolves.toBeDefined()
+    for (const base of [undefined, 'b'.repeat(64)]) {
+      const problem = catalogue.review(target, empty, keybus, base).problem
+      expect(problem).toBeInstanceOf(ProgramAreasBaseRequired)
+      expect(problem).toBeInstanceOf(BaseUpdateRequired)
+    }
+    expect(() => createRuntimeCatalogue({ packages: [{ ...effect, abi: 9, requires: PROGRAM_AREAS | 0x200, claims: 0, bytes: data.length, sha256: sha(data) }] })).toThrow('inconsistent')
+  })
   it('checks the header and every claim as the loader does before anything is sent', async () => {
     const refused = async (data: ReturnType<typeof abi9>, fields: Record<string, unknown> = {}) => {
       const { catalogue } = reader(data, fields)
       await expect(catalogue.prepare(target, empty, async () => data, keybus, at)).rejects.toThrow('inconsistent')
     }
     await refused(abi9(published, 0, readerClaims)) // requires differs from the manifest
-    await refused(abi9(published, BASE_DSP_FEATURES, readerClaims.slice(1))) // claim count differs
-    await refused(abi9(published, BASE_DSP_FEATURES, readerClaims, [[0, 3, 0]]), {}) // a hook entry: no base has hook slots
+    await refused(abi9(published, readerRequirement, readerClaims.slice(1))) // claim count differs
+    await refused(abi9(published, readerRequirement, readerClaims, [[0, 3, 0]]), {}) // a hook entry: no base has hook slots
     for (const claim of [[3, 0, 1, 0x800, 1], [2, 2, 1, 0x800, 1], [2, 0, 0, 0x800, 1], [2, 0, 4, 0x800, 1], [2, 0, 1, 0x800, 0],
       [2, 0, 1, 0x2fff0, 0x20], [2, 0, 1, 0x3fff0, 0x20], [2, 0, 1, 0x40000, 1]] as Claim[])
-      await refused(abi9(published, BASE_DSP_FEATURES, [claim]), { claims: 1 })
+      await refused(abi9(published, readerRequirement, [claim]), { claims: 1 })
     // Two of a package's own claims meeting: the same core and space, or anywhere in the window whatever the core.
-    await refused(abi9(published, BASE_DSP_FEATURES, [[2, 0, 1, 0x800, 0x40], [2, 0, 1, 0x83f, 1]]), { claims: 2 })
-    await refused(abi9(published, BASE_DSP_FEATURES, [[2, 0, 1, 0x33dfe, 0x10], [1, 1, 1, 0x33e00, 1]]), { claims: 2 })
-    const apart = abi9(published, BASE_DSP_FEATURES, [[2, 0, 1, 0x800, 0x40], [2, 1, 1, 0x800, 0x40], [1, 0, 1, 0x800, 0x40]])
+    await refused(abi9(published, readerRequirement, [[2, 0, 1, 0x800, 0x40], [2, 0, 1, 0x83f, 1]]), { claims: 2 })
+    await refused(abi9(published, readerRequirement, [[2, 0, 1, 0x33dfe, 0x10], [1, 1, 1, 0x33e00, 1]]), { claims: 2 })
+    const apart = abi9(published, readerRequirement, [[2, 0, 1, 0x800, 0x40], [2, 1, 1, 0x800, 0x40], [1, 0, 1, 0x800, 0x40]])
     await expect(reader(apart, { claims: 3 }).catalogue.prepare(target, empty, async () => apart, keybus, at)).resolves.toBeDefined()
-    const reserved = abi9(published, BASE_DSP_FEATURES, readerClaims); reserved[80 + published.length - 68 - (4 * new DataView(published.buffer).getUint32(32) + 2 * new DataView(published.buffer).getUint16(36)) + 3] = 1
+    const reserved = abi9(published, readerRequirement, readerClaims); reserved[80 + published.length - 68 - (4 * new DataView(published.buffer).getUint32(32) + 2 * new DataView(published.buffer).getUint16(36)) + 3] = 1
     await refused(reserved) // the first claim's reserved byte
   })
 })
@@ -369,7 +396,7 @@ describe('machine groups over USB', () => {
     const off = catalogue.inventory([], [{ handle: 255, layout: 14, module: runtimeId('octatrack-machines'), name: 'Machines' }])
     expect(off).toEqual({ moduleIds: [], removedStockFx: [], offIds: ['vector', 'synth'] })
     expect(catalogue.review({ name: 'Set', moduleIds: ['synth', 'vector'] }, off, capable)).toMatchObject({ needsSync: false, problem: undefined })
-    expect((await catalogue.prepare({ name: 'Set', moduleIds: [] }, off, fetched, capable)).changes).toEqual([{ module: 'Machines', data: removalPackage('octatrack-machines'), undo: undefined, replaces: true }])
+    expect((await catalogue.prepare({ name: 'Set', moduleIds: [] }, off, fetched, capable)).changes).toEqual([{ module: 'Machines', data: removalPackage('octatrack-machines'), undo: undefined, replaces: true, heldAs: 'machine', removes: true }])
   })
   it('updates the same member IDs from a retained layout and restores that exact package on Undo', async () => {
     const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['vector', 'synth'], 29)
@@ -377,8 +404,16 @@ describe('machine groups over USB', () => {
     const set = { name: 'Studio', moduleIds: ['synth', 'vector'] }
     expect(catalogue.review(set, inventory(14), capable)).toMatchObject({ needsSync: true, updates: ['synth', 'vector'], changes: { add: [], remove: [] }, problem: undefined })
     const prepared = await catalogue.prepare(set, inventory(14), fetched, capable)
-    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true }]) // a track may play the old one
+    // A track may play the old one. No member leaves, so no Part can hold the sync back (machine_admission.c `dropped`):
+    // every member is one it updates in place, refused only while one of its pages is open.
+    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
+  })
+  it('names only the members a machine package takes out as what a Part may hold, and the rest as updated', async () => {
+    const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['synth'], 29)
+    const { catalogue, fetched, inventory } = machineCatalogue([old, next])
+    const prepared = await catalogue.prepare({ name: 'Studio', moduleIds: ['synth'] }, inventory(14), fetched, capable)
+    expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', holds: ['VECTOR'], keeps: ['FM Synth'] }])
   })
   it('does not substitute a larger combination when the selected subset is unpublished', async () => {
     const { catalogue, fetched } = machineCatalogue([groupPackage(allMachines, 12)])
@@ -420,7 +455,8 @@ describe('machine groups over USB', () => {
   it('removes a known group as one transaction with the exact retained package for Undo', async () => {
     const old = groupPackage(allMachines, 11, false), { catalogue, fetched, inventory } = machineCatalogue([old])
     const result = await catalogue.prepare({ name: 'Empty', moduleIds: [] }, inventory(11), fetched, capable)
-    expect(result.changes).toEqual([{ module: 'Machines', data: removalPackage('octatrack-machines'), undo: old.data, replaces: true }])
+    expect(result.changes).toEqual([{ module: 'Machines', data: removalPackage('octatrack-machines'), undo: old.data, replaces: true, heldAs: 'machine', removes: true,
+      holds: allMachines.map(id => MODULES.find(module => module.id === id)!.name) }])
   })
   it.each(['member mask', 'layout', 'module id', 'flags', 'site count', 'copy count', 'fill count', 'truncated record', 'undo hash', 'site keep', 'site checked', 'odd site', 'empty copy', 'copy outside image', 'copy reserved', 'empty fill', 'fill outside image', 'zero fill value', 'fill reserved', 'fill over copy', 'nonzero placeholder'])('refuses %s mismatches before returning a transaction', async field => {
     const old = groupPackage(allMachines, 11, false), next = groupPackage(allMachines, 12)

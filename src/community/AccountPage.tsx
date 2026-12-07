@@ -1,7 +1,7 @@
 import { BackLink } from '../components/BackLink'
 import { ForumAvatar } from './ForumIdentity'
 import { NewsPreferences } from './NewsPreferences'
-import { NotificationPreferences, Unsubscribe } from './NotificationPreferences'
+import { DiagnosticsMailUnsubscribe, NotificationPreferences, Unsubscribe } from './NotificationPreferences'
 import { AccountRemovalRequest } from './AccountRequests'
 import { useEffect, useState } from 'react'
 import { PrivateIssueDetail } from './PrivateIssueDetail'
@@ -29,6 +29,7 @@ function AccountContent({route}:{route:string}) {
   const accountSections=[{id:'profile',label:'Profile',href:'#account'},{id:'activity',label:'Activity',href:'#account/activity'},{id:'notifications',label:'Emails',href:'#account/notifications'},{id:'security',label:'Security & data',href:'#account/security'},{id:'developer',label:'Developer',href:'#account/developer'}] as const
   const section=action==='report'?'activity':accountSections.find(item=>item.id===action)?.id??'profile'
   const emailAvailable=session.emailAvailable??session.registrationAvailable
+  const socialProviders=session.ssoProviders??[]
   const [lastLink,setLastLink]=useState(linkToken)
   // A fresh emailed link starts a fresh form; stripping a consumed token keeps
   // the successful confirmation visible without retaining the sensitive URL.
@@ -58,10 +59,10 @@ function AccountContent({route}:{route:string}) {
   async function endSessions(all:boolean){setBusy(true);setError('');try{if(all){await api('/auth/sessions',{method:'DELETE'});setDevices(await api<DeviceSession[]>('/auth/sessions'));setMessage('Other sessions signed out.')}else{await post('/auth/logout',{});await refresh();window.location.assign('#account/login')}}catch(error){setError(error instanceof Error?error.message:'Unable to sign out.')}finally{setBusy(false)}}
   const titles:Record<string,string>={login:'Welcome back',register:'Join the community',resend:'Verify your email',forgot:'Forgot your password?',verify:'Confirm your email',reset:'Choose a new password'}
   const descriptions:Record<string,string>={login:'Join discussions, share configurations and follow your modules.',register:'Create your community profile. Your email stays private.',resend:'Request a new link to confirm your email address.',forgot:'Get a recovery link to reset your password.',verify:'Confirm the email address for your community account.',reset:'Set a new password for your community account.'}
-  return <div className={'community-page account-page'+(linkAction?' account-page-recovery':member?' account-page-member':' account-page-auth')}><BackLink href="#forum">Community forum</BackLink><div className="page-heading"><div><p className="page-kicker">MODWERK / ACCOUNT</p><h1>{member?'Your account':titles[mode]}</h1><p>{member?'Your profile, account access and community activity.':descriptions[mode]}</p></div></div>
+  return <div className={'community-page account-page'+(linkAction?' account-page-recovery':member?' account-page-member':' account-page-auth')}><BackLink href="#forum">Community forum</BackLink><div className="page-heading"><div><h1>{member?'Your account':titles[mode]}</h1>{!member&&<p>{descriptions[mode]}</p>}</div></div>
     {member?<>
       <section className="configuration-section account-member" aria-labelledby="account-identity">
-        <div className="account-identity"><ForumAvatar username={session.user!.username??session.user!.displayName} avatar={session.user!.avatar}/><div><h2 id="account-identity">{session.user!.displayName||session.user!.username}</h2><p>@{session.user!.username}<span>Community member</span></p></div></div>
+        <div className="account-identity"><ForumAvatar username={session.user!.username??session.user!.displayName} avatar={session.user!.avatar}/><div><h2 id="account-identity">{session.user!.displayName||session.user!.username}</h2>{session.user!.displayName&&session.user!.displayName!==session.user!.username&&<p>@{session.user!.username}</p>}</div></div>
         <div className="account-member-actions"><a className="text-button" href={profileHref(session.user!.username??'')}>Your public profile</a><a className="text-button" href="#forum?saved=1">Your bookmarks</a><button className="text-button" disabled={busy} onClick={()=>void endSessions(false)}>Sign out</button></div>
       </section>
       {section==='profile'&&<GetStarted/>}
@@ -72,7 +73,7 @@ function AccountContent({route}:{route:string}) {
         {section==='notifications'&&<><NotificationPreferences key={'notifications-'+session.user!.id}/><NewsPreferences key={'news-'+session.user!.id}/></>}
         {section==='security'&&<>
           <section className="configuration-section account-sessions"><h2>Active sessions</h2><p className="service-note">Sign out other sessions while keeping this one connected.</p>
-            {devices?<ul className="account-session-list">{devices.map((device,index)=><li key={device.id}><span>{device.current?'This session':'Other session '+(index+1)}{device.current&&<span className="pill">Current</span>}</span><small>Expires {new Date(device.expires*1000).toLocaleDateString()}</small></li>)}</ul>:!error&&<p role="status" className="service-note">Loading sessions…</p>}
+            {devices?<ul className="account-session-list">{[...devices].sort((a,b)=>Number(b.current)-Number(a.current)).map((device,index,list)=><li key={device.id}><span>{device.current?'This session':'Other session '+(index+(list[0].current?0:1))}{device.current&&<span className="pill">Current</span>}</span><small>Expires {new Date(device.expires*1000).toLocaleDateString()}</small></li>)}</ul>:!error&&<p role="status" className="service-note">Loading sessions…</p>}
             <button className="button button-quiet" disabled={busy||(devices?.length??0)<2} onClick={()=>void endSessions(true)}>Sign out other sessions</button>
             {message&&<p className="success-note" role="status">{message}</p>}{error&&<p className="file-error" role="alert">{error}</p>}
           </section>
@@ -87,18 +88,25 @@ function AccountContent({route}:{route:string}) {
       {!(mode==='verify'||mode==='reset')&&<nav className="account-auth-tabs" aria-label="Account actions"><a aria-current={mode==='login'?'page':undefined} href={accountHref('login',next)}>Sign in</a><a aria-current={mode==='register'?'page':undefined} href={accountHref('register',next)}>Create account</a></nav>}
       {mode==='register'&&!session.registrationAvailable&&<p className="service-note" role="status">New registrations are temporarily closed. Existing accounts can still sign in.</p>}
       {!emailAvailable&&['forgot','resend'].includes(mode)&&<p className="service-note" role="status">Account email is not available yet. Please try again later.</p>}
-      {(mode==='login'||mode==='register')&&<><div className="account-social-options"><div className="social-sign-in" role="group" aria-label="Social sign-in">{(['google','github','discord'] as const).map(provider=><SocialButton key={provider} provider={provider} disabled={busy||!session.ssoProviders?.includes(provider)} onClick={()=>void social(provider)}/>)}</div>{session.ssoProviders?.length?<p className="service-note">Continue to sign in or create an account. No username needed to get started.</p>:<p className="service-note">Social sign-in is being prepared. Use email to continue.</p>}</div><p className="account-divider">{mode==='register'?'Or create an account with email':'Or use email'}</p></>}
+      {(mode==='login'||mode==='register')&&socialProviders.length>0&&<>
+        <div className="account-social-options">
+          <div className="social-sign-in" role="group" aria-label="Social sign-in">
+            {socialProviders.map(provider=><SocialButton key={provider} provider={provider} disabled={busy} onClick={()=>void social(provider)}/>)}
+          </div>
+          <p className="service-note">Continue to sign in or create an account. No username needed to get started.</p>
+        </div>
+        <p className="account-divider">{mode==='register'?'Or create an account with email':'Or use email'}</p>
+      </>}
       {message&&mode==='reset'?<a className="button button-primary" href="#account/login">Continue to sign in</a>:<form className="community-form" onSubmit={event=>{event.preventDefault();void submit(event.currentTarget)}}>
         {mode==='register'&&<label>Public username<input name="username" required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]+" autoComplete="username" spellCheck={false}/><small>3–24 letters, numbers or underscores.</small></label>}
         {mode!=='verify'&&mode!=='reset'&&<label>Email address<input type="email" name="email" required maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>}
         {['register','login','verify','reset'].includes(mode)&&<label>{mode==='verify'?'Password you chose when registering':mode==='reset'?'New password':'Password'}<input type="password" name="password" required minLength={15} maxLength={128} autoComplete={mode==='register'||mode==='reset'?'new-password':'current-password'}/>{(mode==='register'||mode==='reset')&&<small>At least 15 characters. Try a few unrelated words.</small>}</label>}
-        {mode==='register'&&<><p className="service-note">Use a verified email or social account to post, like modules, report issues and follow module updates. Your username and posts are public; your email is private. Read the <a href="#privacy">privacy notice</a> and <a href="#impressum">Impressum</a>. We send a welcome email once you complete signup, as well as verification and recovery emails. Activity digests about replies, mentions, likes and your modules are on by default; turn them off in your account or with the link in every email. Usage counts are optional and off by default.</p><label className="risk-accept"><input name="rulesAccepted" type="checkbox" required/><span>I agree to the <a href="#community-rules">community rules</a>.</span></label></>}
-        {mode==='register'&&<label className="risk-accept"><input name="newsletter" type="checkbox"/><span>Email me occasional Modwerk news and updates (optional).</span></label>}
+        {mode==='register'&&<div className="account-consent"><p className="service-note">Use a verified email or social account to post, like modules, report issues and follow module updates. Your username and posts are public; your email is private. Read the <a href="#privacy">privacy notice</a> and <a href="#impressum">Impressum</a>. We send a welcome email once you complete signup, as well as verification and recovery emails. Activity digests about replies, mentions, likes and your modules are on by default; turn them off in your account or with the link in every email. Usage counts are optional and off by default.</p><label className="risk-accept"><input name="rulesAccepted" type="checkbox" required/><span>I agree to the <a href="#community-rules">community rules</a>.</span></label><label className="risk-accept"><input name="newsletter" type="checkbox"/><span>Email me occasional Modwerk news and updates (optional).</span></label></div>}
         {mode==='verify'&&<p className="service-note">Only continue if you created this account. If you did not, you can ignore this message. Verifying signs you in on this device.</p>}
         <button className="button button-primary" disabled={busy||(mode==='register'&&(!session.registrationAvailable||!emailAvailable))||(['forgot','resend'].includes(mode)&&!emailAvailable)}>{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':mode==='verify'?'Verify and sign in':mode==='reset'?'Save new password':'Send email'}</button>
-      </form>}
-      <nav className="account-recovery-links" aria-label="Account recovery"><a href="#account/forgot">Reset password</a><a href="#account/resend">Resend verification</a></nav></>}
+      </form>}</>}
       {message&&<p className="success-note" role="status">{message}</p>}{error&&<p className="file-error" role="alert">{error}</p>}
+      {session.available&&<nav className="account-recovery-links" aria-label="Account recovery">{mode!=='forgot'&&<a href="#account/forgot">Reset password</a>}{mode!=='resend'&&<a href="#account/resend">Resend verification</a>}</nav>}
     </section>
     {!linkAction&&<DeveloperVerification route={route}/>}
     </div>}
@@ -108,4 +116,4 @@ function AccountContent({route}:{route:string}) {
   </div>
 }
 
-export function AccountPage({route}:{route:string}) { return route==='account/sso-app'||route.startsWith('account/sso-app/')?<SocialAppReturn code={route.split('/')[2]??''}/>:route==='account/sso'||route.startsWith('account/sso/')?<SocialReturn code={route.split('/')[2]??''}/>:route.startsWith('account/unsubscribe/')?<Unsubscribe token={route.split('/')[2]??''}/>:<AccountContent route={route}/> }
+export function AccountPage({route}:{route:string}) { return route==='account/sso-app'||route.startsWith('account/sso-app/')?<SocialAppReturn code={route.split('/')[2]??''}/>:route==='account/sso'||route.startsWith('account/sso/')?<SocialReturn code={route.split('/')[2]??''}/>:route.startsWith('account/unsubscribe/')?<Unsubscribe token={route.split('/')[2]??''}/>:route.startsWith('account/diagnostics-mail-off/')?<DiagnosticsMailUnsubscribe token={route.split('/')[2]??''}/>:<AccountContent route={route}/> }

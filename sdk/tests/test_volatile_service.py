@@ -23,7 +23,7 @@ def units(temp):
     modset, reader = Path(temp) / 'modset_host.c', Path(temp) / 'reader_host.c'
     modset.write_text('#define MODWERK_HOST\n#define MODWERK_HOST_CARD\n#define MODWERK_SAVED_SET_EXPORT\n'
                       '#define MODWERK_RUNTIME_VOLATILE_JOURNAL\n#include "modset.c"\n'
-                      'void modwerk_diag_set(void) {}\nvoid modwerk_diag_refused(uint32_t m, uint32_t r) { (void)m; (void)r; }\n') # diag.c's log record of the set: not under test here
+                      'void modwerk_diag_set(void) {}\nvoid modwerk_diag_refused(uint32_t m, uint32_t r, uint32_t u, uint32_t l, uint32_t c) { (void)m; (void)r; (void)u; (void)l; (void)c; }\n') # diag.c's log record of the set: not under test here
     reader.write_text('#define MODWERK_HOST\n#include "saved_set_reader.c"\n')
     return ['-I', GLUE, ELEK / 'volatile_service.c', modset, reader, GLUE / 'saved_set_export.c']
 
@@ -48,7 +48,7 @@ class VolatileService(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             fixture = Path(temp) / 'fixture.c'
             fixture.write_text(source)
-            for defines in ((), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u')):
+            for defines in ((), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u')):
                 executable = Path(temp) / ('fixture-large' if defines else 'fixture')
                 args = ['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-g',
                         *SANITIZE, '-fno-sanitize-recover=all',
@@ -97,7 +97,7 @@ class VolatileService(unittest.TestCase):
             fixture = Path(temp) / 'fixture.c'
             fixture.write_text(source)
             for defines, run in ((enabled, cases), ((), ('closed',)),
-                                 (enabled + ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u'), cases)):
+                                 (enabled + ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u'), cases)):
                 executable = Path(temp) / ('board%d' % len(defines))
                 args = ['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-g',
                         *SANITIZE, '-fno-sanitize-recover=all', *defines,

@@ -10,6 +10,10 @@ import catalog from './module-documents.json'
 
 import { qualificationFixture, qualificationMedia, qualificationReadme, qualificationPng } from './test-fixtures/qualification'
 
+// Every owner-approved update in sdk/approvals/, so a new approval needs no edit here.
+const ownerApproved = new Set(Object.values(import.meta.glob<{ kind: string, id: string }>('../../sdk/approvals/*-build-approval.json', { eager: true, import: 'default' }))
+  .filter(approval => approval.kind === 'owner-approved-update').map(approval => approval.id))
+
 function measured(q:ModuleQualification=qualificationFixture()) { return parseModuleDocument({...example,media:[qualificationMedia],access:{...example.access,screenshots:[qualificationMedia.path]},tests:{...example.tests,hardwareStatus:'verified',qualification:q}}) }
 
 describe('module qualification hard gates',()=>{
@@ -89,7 +93,7 @@ describe('module qualification hard gates',()=>{
       // Generated web documents include display-only baseline resource estimates.
       // Qualify the source manifest, as publication validation does.
       const source = parseModuleDocument(JSON.parse(readFileSync(resolve(folder, 'octamod.module.json'), 'utf8')))
-      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ['miniverb', 'synth', 'usb-audio-out-tracks-main-cue', 'euclid', 'recorder-loop-fix', 'analog-bassdrum', 'airwindows-chorus', 'poly8', 'quantizer', 'everb', 'repitch', 'playmodes', 'tapeecho', 'amiga', 'temp-save', 'midi-scenes', 'kits'].includes(module.id) ? 'owner-approved-update' : 'qualified')
+      expect(await requireFolderQualification(folder, source, frozen)).toBe(unchanged ? 'retained' : source.tests.retainedEvidence ? 'retained-evidence' : ownerApproved.has(module.id) && !source.tests.qualification && !source.tests.releaseWaiver ? 'owner-approved-update' : 'qualified')
     })
   }
   it('binds an owner-approved update to its exact version and native source, never to verified hardware',async()=>{
@@ -97,7 +101,9 @@ describe('module qualification hard gates',()=>{
     try {
       mkdirSync(resolve(root,'sdk','approvals'),{recursive:true}); mkdirSync(folder)
       writeFileSync(resolve(folder,'manifest.py'),'raise AssertionError("never execute module source")\n')
-      const document=parseModuleDocument(JSON.parse(readFileSync('sdk/octatrack/modules/usb-audio-out-tracks-main-cue/octamod.module.json','utf8')))
+      const published=parseModuleDocument(JSON.parse(readFileSync('sdk/octatrack/modules/usb-audio-out-tracks-main-cue/octamod.module.json','utf8')))
+      // at the version its OT UI captures document, so the fixture stays publishable when an update keeps earlier captures
+      const document={...published,version:published.media.find(item=>item.otUi)?.otUi?.moduleVersion??published.version}
       const approval={kind:'owner-approved-update',id:document.id,version:document.version,sourceSha256:await moduleNativeSourceSha256(folder,document),approvedBy:'repeat98',approvedOn:'2026-10-07',waived:['current-build-hardware','chip-worst-case-cycles','complete-memory-bounds','release-documentation'],ownerStatement:'Approved.',reason:'Test.'}
       const write=(value:object)=>writeFileSync(resolve(root,'sdk','approvals',document.id+'-build-approval.json'),JSON.stringify(value))
       const check=(doc=document)=>requireFolderQualification(folder,doc,new Map(),new Map(),{root})
@@ -107,6 +113,12 @@ describe('module qualification hard gates',()=>{
       await expect(check({...document,tests:{...document.tests,hardwareStatus:'verified'}})).rejects.toThrow('verified hardware')
       write({...approval,waived:['everything']}); await expect(check()).rejects.toThrow('waives only')
       write({...approval,approvedBy:'someone'}); await expect(check()).rejects.toThrow('owner')
+      // An author the owner trusts signs their own module's approval; not another module's.
+      const own=String(document.author.github), trusted=(login:string)=>writeFileSync(resolve(root,'sdk','approvals','trusted-authors.json'),JSON.stringify({schemaVersion:1,authors:[{login,id:1,approvedBy:'repeat98',approvedOn:'2026-12-02',ownerStatement:'Trusted.'}]}))
+      write({...approval,approvedBy:own}); await expect(check()).rejects.toThrow('owner')
+      trusted(own); expect(await check()).toBe('owner-approved-update')
+      trusted('someone'); write({...approval,approvedBy:'someone'}); await expect(check()).rejects.toThrow('owner')
+      rmSync(resolve(root,'sdk','approvals','trusted-authors.json'))
       write(approval); writeFileSync(resolve(folder,'manifest.py'),'changed\n'); await expect(check()).rejects.toThrow('exact native source')
       write({...approval,kind:'other'}); await expect(check()).rejects.toThrow('worst-case cycles')
     } finally { rmSync(root,{recursive:true,force:true}) }

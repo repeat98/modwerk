@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 3,
+  "id": "rave-stab",
+  "name": "Rave Stab",
+  "version": "0.2.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "RAVE STAB",
+    "family": "Machine",
+    "summary": "SY RAVE: a six-voice digital chord stab, thirteen chords and nine voicings a step can lock, detune, saw to pulse, a strum and a pitch drop, through the Rytm's own analog filter and AMP.",
+    "overview": "An original chord voice computed on the Rytm's ColdFire at 48 kHz. Six band-limited oscillators play a chord in a voicing, both taken at each hit so a pattern can lock a progression step by step. DET spreads them against each other, WAV runs from saw through square to a narrow pulse and PCH drops or scoops the chord into its pitch at the hit, the zap of a rave stab. The track's own analog filter, AMP and OVR shape it: the filter's envelope makes the stab's sweep. EURK keeps the chord a musician found by accident in HH Alloy's metal oscillators.",
+    "highlights": [
+      "Thirteen chords on CHD, nine voicings on VOI, each lockable per step.",
+      "Played chromatically: the note transposes the whole chord.",
+      "DET from exact to 30 cents of spread, WAV from saw to a 12 % pulse.",
+      "Tap the TUN encoder for the register: an octave down, two, at the note or up."
+    ],
+    "usage": [
+      "Select the BD track, press FUNC + SRC, scroll to SY RAVE in the SY section and press YES. Play the pad: the EURK chord.",
+      "On the FLTR page close the frequency, raise the resonance a little and give the filter envelope a short decay: the classic stab. Shorten the AMP's decay for a tighter one.",
+      "Turn CHD to MI11 and DET to 40 for a wide, beating stab; WAV to 0 for a saw; PCH to 100 for the zap; STR to 40 for a quick strum.",
+      "In CHROMATIC mode play notes: the whole chord transposes.",
+      "Lock CHD and VOI on a few steps (hold the trig, turn the knob) for a progression on one track."
+    ]
+  },
+  "access": {
+    "location": "The machine list of any track on pads 1 to 8 (BD, SD, RS/CP, BT, LT, MT/HT): SY RAVE, in the SY section. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose SY RAVE and press YES.",
+      "On the SYNTH page, tap the TUN encoder to step the register."
+    ],
+    "screenshots": [
+      "media/machine-list.png",
+      "media/synth-page.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record"
+    ],
+    "claims": [
+      "machine:39",
+      "ui:SYNTH page of the SY RAVE machine",
+      "param:the value text of slot 39's CHD and VOI records (chord and voicing names)"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 4900,
+    "fastBytes": null,
+    "load": {
+      "display": "about 5 % of a block while one rings (8 % at most), about 15 % for six at once, nothing once its AMP has closed",
+      "method": "hardware",
+      "conditions": "mw_voice_meter on a MKII, OS 1.74, RV13: one voice ringing 2 s per setting; mean 4.0 % (saw) to 6.5 % (a wide chord high up), 4.9 % for MIN7 with WAV 32; dearest block 7.9 %; 0 blocks a second within about a second of an AMP decay of 40. RV15: six voices ringing at once, AMP DEC INF, 14.5 % of the block in all (2.4 % a voice); over five minutes of the author's full groove with up to six ringing, 9.1 % at the dearest block, the link answering in under 50 ms."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.2.0-experimental",
+    "sourceSha256": "f8bc9343db81e2d5951293a9099b98eb4d953559aabbc870bfff2ea11899eae1",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-02",
+      "tester": "chevyone",
+      "durationMinutes": null,
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link (RV09 to RV13 on the development voices base d430033c; RV14 to RV16 on main's base 7814615b; RV16, whose sha256 this is, links the pinned package ac7cb38a). mw_voice_meter: about 5 % of the block a voice while it rings (4.0 % to 6.5 % by setting), six together 14.5 %; 0 once the AMP has closed; HLD 60 with DEC INF and DEC 100 keep ringing. The author: a full groove with up to six SY RAVE ringing, played chromatically while turning knobs, solid; no click between tracks; a project saved, power-cycled and reloaded kept SY RAVE's settings (RV14, the pinned package). The author's set that hung on 0.1.0 (SY RAVE on RS, CP and MT, nothing else added) on RV16: one hang right after loading the project, not reproduced since, over MIDI or by the author.",
+      "limitations": [
+        "Ran from RAM on a development base with a USB test link, not the published base.",
+        "One hang on RV16 right after loading the author's project, not reproduced; cause not known.",
+        "Not run: rytm-emu."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: the render against 0.1.0's within -132.7 dB and the AMP gate (tools/host_test.c). On a MKII (RV09-RV15): the CPU meter per setting and six at once, quiet after the AMP, held chords ringing, a save and power cycle, and the author's listening beside a full groove.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the BD track, press FUNC + SRC, scroll to SY RAVE in the SY section and press YES. Play the pad: the EURK chord.",
+          "On the FLTR page close the frequency, raise the resonance a little and give the filter envelope a short decay: the classic stab. Shorten the AMP's decay for a tighter one.",
+          "Turn CHD to MI11 and DET to 40 for a wide, beating stab; WAV to 0 for a saw; PCH to 100 for the zap; STR to 40 for a quick strum.",
+          "In CHROMATIC mode play notes: the whole chord transposes.",
+          "Lock CHD and VOI on a few steps (hold the trig, turn the knob) for a progression on one track."
+        ]
+      },
+      "screenshots": [
+        "media/machine-list.png",
+        "media/synth-page.png",
+        "media/chord-name.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "SY RAVE",
+      "alt": "Six saw waves stacked as a chord, strummed from the lowest up, their pitch dropping into place.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    },
+    {
+      "path": "media/machine-list.png",
+      "kind": "screenshot",
+      "caption": "SY RAVE in the SY section of the MT track's machine list (FUNC + SRC).",
+      "alt": "The machine list over the SYNTH page: SY RAVE under the cursor, then XT CLASSIC, UT NOISE and UT IMPULSE.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-page.png",
+      "kind": "screenshot",
+      "caption": "SY RAVE's SYNTH page.",
+      "alt": "SYNTH page: T-1, PCH, CHD, STR above WAV, VOI, DET, LEV.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/chord-name.png",
+      "kind": "screenshot",
+      "caption": "CHD shows the chord's name while it turns: MIN9.",
+      "alt": "SYNTH page with CHORD in the title and MIN9 under knob C.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "f14e0133e0e7f0f2203bdf5fe557718ee2594315e1e81dd07a5c9402f37f463e",
+        "setup": "A MKII running RV13: the Modwerk base's voices variant (d430033c) and this folder's SY RAVE 0.2.0-experimental, linked by Modwerk on stock OS 1.74, RAM-booted over USB. The screen read over the link at 3x. UI documentation only."
+      }
+    }
+  ]
+}

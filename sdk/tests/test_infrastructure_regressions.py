@@ -173,7 +173,8 @@ class ToolSyntax(unittest.TestCase):
 
 # Builder extensions after the Poly8 record, oldest first. Each proves its own exact before/after transition.
 EXTENSIONS = ['air-chorus-split-builder.json', 'plain-formatter-builder.json', 'floating-cave-overflow-builder.json', 'octabam-emulator-gates-5c71bc8c.json',
-              'ptable2-builder.json', 'octabam-emulator-parent-exit-54200264.json', 'dram-rom-symbols-builder.json', 'runtime-join-builder.json']
+              'ptable2-builder.json', 'octabam-emulator-parent-exit-54200264.json', 'dram-rom-symbols-builder.json', 'runtime-join-builder.json',
+              'fx-ids-preferred-builder.json', 'loadable-dsp-subst-builder.json']
 # Documentation-only imports, oldest first: upstream files byte for byte, no build input.
 DOC_IMPORTS = ['octabam-docs-30fbb8e4.json', 'octabam-docs-dcf93d37.json', 'octabam-docs-6328143e.json', 'octabam-docs-bc144523.json',
                'octabam-docs-5f8e779f.json', 'octabam-docs-54200264.json', 'octabam-docs-f7d72906.json']
@@ -283,6 +284,35 @@ class SelectiveImport(unittest.TestCase):
             self.assertIsNotNone(row['after'])
             self.assertEqual(row['before'], row['after'])
 
+    def test_preferred_fx_ids_change_validation_only(self):
+        import json
+        record = json.loads((ROOT.parent / 'infrastructure-verification/fx-ids-preferred-builder.json').read_text())
+        self.assertEqual(record['kind'], 'fx-ids-preferred-builder-regression')
+        self.assertEqual(set(record['builderAdaptations']), {'tools/remix/schema.py', 'tools/remix/registry.py'})
+        for path, change in record['builderAdaptations'].items():
+            self.assert_extension_holds('fx-ids-preferred-builder.json', path, change['after'])
+        # The builder and the ledger are untouched; every module declaration loads as before, none past a card's 0x1f.
+        for path, digest in record['builderSourcesUnchanged'].items():
+            self.assert_extension_holds('fx-ids-preferred-builder.json', path, digest)
+        declarations = record['declarations']
+        self.assertEqual(declarations['beforeSha256'], declarations['afterSha256'])
+        self.assertLess(declarations['highestFx2Id'], 0x20)
+        self.assertEqual(declarations['cardRefusals'], [])
+
+    def test_loadable_dsp_subst_preserves_existing_native_builds(self):
+        import json
+        record = json.loads((ROOT.parent / 'infrastructure-verification/loadable-dsp-subst-builder.json').read_text())
+        self.assertEqual(record['kind'], 'loadable-dsp-subst-builder-regression')
+        self.assertEqual(set(record['builderAdaptations']), {'tools/build/build_bus.py'})
+        for path, change in record['builderAdaptations'].items():
+            self.assert_extension_holds('loadable-dsp-subst-builder.json', path, change['after'])
+        for path, digest in record['builderSourcesUnchanged'].items():
+            self.assert_extension_holds('loadable-dsp-subst-builder.json', path, digest)
+        self.assertEqual(len(record['selections']), 128)
+        for row in record['selections']:
+            self.assertIsNotNone(row['after'])
+            self.assertEqual(row['before'], row['after'])
+
     def test_poly8_builder_preserves_current_main_without_poly8(self):
         import json
         record = json.loads((ROOT.parent / 'infrastructure-verification/poly8-shared-builder.json').read_text())
@@ -339,6 +369,36 @@ class SelectiveImport(unittest.TestCase):
         self.assertEqual(source.count('::getppid()'), 2)
         self.assertLess(source.index('int serveInteractive('), source.index('::getppid()'))
         self.assertNotIn('OT_STALL_CPU', source)
+
+    def test_cycle_scan_import_sits_outside_the_module_source_fingerprint(self):
+        import hashlib, json
+        imported = json.loads((ROOT.parent / 'imports/octabam-cycle-scan-cc7cffc1.json').read_text(encoding='utf-8'))
+        self.assertEqual((imported['kind'], imported['modules']), ('infrastructure-backport', []))
+        self.assertEqual(imported['revision'], 'cc7cffc1a675a763c5b8d6fbe1659f2b322cc540')
+        # sdk/cycle-scan, not sdk/octabam/tools: tools/ is in the module-source fingerprint (scripts/module-source.mjs), and
+        # no compiler reads these files, so they must not make every module package count as rebuilt.
+        self.assertEqual(imported['destination'], 'sdk/cycle-scan')
+        scan_dir = ROOT.parent / 'cycle-scan'
+        self.assertEqual([f['path'] for f in imported['files']], ['interlock_scan.py', 'dsp_host.cpp', 'CYCLE_SCAN.md'])
+        for file in imported['files']:
+            with self.subTest(path=file['path']):
+                self.assertEqual(hashlib.sha256((scan_dir / file['path']).read_bytes()).hexdigest(), file['vendoredSha256'])
+        self.assertFalse((ROOT / 'tools/build/interlock_scan.py').exists())
+        # Two adaptations, both in the scanner: it finds sdk/octabam from its own folder, and, Modwerk having no SEND module
+        # (FX2 id 0x09 is LOFI2's), its scratch remix is the module beside the stock effects with no fallback, as the
+        # modules' perf.py builds theirs. dsp_host.cpp and the page are upstream's byte for byte.
+        adapted = {f['path'] for f in imported['files'] if f['sourceSha256'] != f['vendoredSha256']}
+        self.assertEqual(adapted, {'interlock_scan.py'})
+        scan = (scan_dir / 'interlock_scan.py').read_text(encoding='utf-8')
+        self.assertIn('def _send():', scan)
+        self.assertIn("fallback=\"NONE\",\\n    static_stock=True", scan)
+        self.assertNotIn('registry.by_name("send")', scan)
+        self.assertIn('os.environ.get("OCTABAM_ROOT"', scan)
+        # The harness copy under tools/ stays the 5c71bc8c import's; build-tools.sh stages upstream's -steptrace copy over the
+        # vendor tree's only when the scan's tools are built.
+        self.assertNotIn('-steptrace', (ROOT / 'tools/harness/dsp_host/dsp_host.cpp').read_text(encoding='utf-8'))
+        self.assertIn('-steptrace', (scan_dir / 'dsp_host.cpp').read_text(encoding='utf-8'))
+        self.assertIn('cp "$here/dsp_host.cpp" vendor/dsp56300/source/dsp_host/dsp_host.cpp', (scan_dir / 'build-tools.sh').read_text(encoding='utf-8'))
 
     def test_docs_imports_are_upstream_files_byte_for_byte(self):
         import hashlib, json

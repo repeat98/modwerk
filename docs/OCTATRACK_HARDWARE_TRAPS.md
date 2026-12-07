@@ -27,20 +27,18 @@ it primes its data stage, and the client never sends such a frame (it
 shortens that chunk by a byte), so older bases work too. `usbtest9`,
 `508b0e52`.
 
-**An EP0 OUT data stage can go unanswered two ways, and the tick
-covers both.** Measured on the owner's MKII, 11 October 2026, about one
-SUBMIT in 50–100 (502 primes: 29 of the first kind, 2 of the second). (1) The
-stage completes inside the ISR after the poll at the start of the transfer
-path, and stock's completion loop takes the bit: no new interrupt, no status
-stage. (2) The stage stops part way: 64 bytes of a 120-byte frame arrived (the
-queue head's overlay token `0x00388080`), the endpoint is still primed, and
-the host waits on a status stage that never comes. libusb gives up after its
-timeout; a browser may wait for ever. `modwerk_ep0_tick` (60 Hz, USB held off
-with the level-4 lock) finishes a stage that has completed and, after half a
-second without completion, refuses the frame and stalls EP0. The host then
-sees a stall and a REFUSED result for its sequence, and submits again (a
-refused frame never ran). Counters: `caught`, `stalled`, `stuck_overlay` in
-ep0.c (read with `mem:`). The cause of (2) on the wire is not known.
+**EP0 OUT can lose a completion interrupt or stop mid-frame.** On the owner's MKII
+(11 October 2026, 502 primes), 29 stages completed after the ISR poll and stock
+took the interrupt. Two stopped mid-frame: a 120-byte SUBMIT received 64 bytes
+(overlay `0x00388080`). The host then waited for status. At 60 Hz under the
+level-4 lock, `modwerk_ep0_tick` catches completed stages or stalls EP0 after
+half a second so the host can retry a refused frame. See `caught`, `stalled`
+and `stuck_overlay` in ep0.c. The cause of the partial transfer is still unknown.
+
+DIAG v3 byte 5 bit 0 advertises a 70-byte read. Pass the failed SUBMIT sequence
+in `wValue` before recovery. Bytes 68–69 give the controller's remaining OUT
+bytes, big-endian. Zero means no bytes outstanding, `0xffff` no matching sample.
+The CHUNK offset counts bytes from the start of the staged set.
 
 **Host frames wait for the boot restore.** The saved module set is
 reinstalled about 3 s after boot and its DSP code loads afterwards. An
@@ -72,12 +70,12 @@ write it again (`BASE_REVISION` 0x0101,
 [record](verification/2026-11-13-windows-usb-revision.md)).
 
 **WinUSB refuses a control transfer longer than 4,096 bytes** ("Invalid
-parameter", before anything reaches the wire); macOS and Linux take the
-protocol's 4,148-byte frames. Every frame must fit 4 KiB: the client sends
-chunks of `UPLOAD_CHUNK` (4,044 bytes, 4,043 after the 64-byte rule above),
-and the base accepts any chunk length. WebUSB on Windows uses WinUSB, so the
-site has the same limit. Seen as a RAM boot failing on its first chunk
-("chunk was not confirmed", no device refusal), S54, 12 October 2026.
+parameter", before the wire); macOS and Linux take the
+protocol's 4,148-byte frames. The client sends chunks of `UPLOAD_CHUNK`
+(4,044 bytes, 4,043 by the 64-byte rule); the base takes any chunk length.
+Seen as a RAM boot failing on its first chunk, S54, 12 October 2026.
+Some hosts stall even on 4 KiB: the site then resends in 1,024- and 256-byte
+pieces (`STAGE_CHUNKS`; force: `localStorage` `modwerk.octatrack.stageChunk`).
 
 **The flashed `usbtest9` (before S43) times out on 4,095-byte frames.** On the owner's MKII (12 October 2026) RAM
 boots in 4,043-byte chunks failed 5 of 5, and staged in 1.3 s with 4,148-byte frames (`device boot DIR --chunk 4096`;
@@ -122,6 +120,9 @@ replayed original bytes against the new detour. The CC Map private runtime
 adapter exposed this verifier error in the emulator on 13 October 2026. Capture
 and hash-check the original spans before install, then compare the installed
 copies and removal against those snapshots.
+
+**A dormant stock routine's buffer can sit inside a live one.** Before you use
+one, list every stock buffer near its pages and who uses them.
 
 ## RAM boot
 
@@ -196,6 +197,11 @@ report `0x20 | row` with the row's held keys, `0x30 | encoder` with a signed
 delta, `0x40` with the fader position), masked as the UART interrupt does.
 This is what octemu's emulated panel sends too. Remote PLAY, STOP and
 auto-stop work this way (development base `54f2ce5c`).
+
+**The transport has two stopped states.** Long `0x800065b8` and the 16 track
+bytes at `0x80006500` read 0 after a panel STOP, 1 playing, and 2 (position
+kept) after PLAY while playing or any MIDI STOP, until a panel STOP (MKII, 23
+November 2026). Running is `== 1`; octabam read 2 as the STOP key's.
 
 **Moving the cursor in an FX chooser does not pick; YES does.**
 
@@ -432,6 +438,10 @@ a stale instruction cache, zeros or other bytes uncached mean the push did not h
 
 ## Patching stock code
 
+**A window must sit above a held modifier's layer.** At a press, a held key's
+input sub-maps go on top, and the last layer naming a key wins: a window opened
+below a held FUNC, SCENE or trig layer leaves those keys to stock.
+
 **Audio-track LFO waveforms** (OS 1.40C, measured in `ot_emu`, 24 October
 2026; background in upstream Octabam's `docs/firmware/LFO.md`):
 - Slots 19-31 of the audio waveform dispatch table `0x400d6210` are SAW
@@ -495,7 +505,7 @@ arena starts. Moved with the base, the walk runs past the banks, reads off
 the end of RAM and the unit freezes on PURGE SAMPLES. Reported from a
 tester's MKII, 16 October 2026, and reproduced on the ColdFire emulator.
 Anything that moves the arena base leaves that operand (`0x400254fa`)
-stock. Elekloader's core-ot does from 0.3.1, and the card builder
+stock. The Octatrack core does, and the card builder
 (`sdk/octabam/tools/remix/arena.py`, `src/engine/assets/platform-writes.json`)
 from 22 October 2026, after card builds froze on PURGE SAMPLES (#707); check
 any new list of arena writes the same way.
@@ -539,12 +549,12 @@ in [Beat Slicer's testing record](../sdk/octatrack/modules/beat-slicer/TESTING.m
 the controller board's byte copy into `move.b (%a0)+,(0,%a0,%d0.l)`. The
 ColdFire computes the destination from the register it has just
 incremented, so the whole COMPRESSOR descriptor landed one byte high. The
-FX1 SETUP page then saw the wrong slots enabled and jumped through an odd
-widget pointer: vector 3 (address error) at `0x40037c2a`, on a dev twin
-built from base 9d5aa74d. Host builds never show it. The base now compiles
-with `-fno-late-combine-instructions`. `sdk/runtime/m68k_codegen.py`
-refuses any C object, in the base and elemod builds, where an instruction
-steps an address register in its source and reuses it in its destination.
+FX1 SETUP page then jumped through an odd widget pointer: vector 3 at
+`0x40037c2a`, on a dev twin of base 9d5aa74d. Host builds never show it.
+The base compiles with `-fno-late-combine-instructions`. An instruction
+that steps an address register in its source and reuses it in its
+destination is refused in a build's C objects (`m68k_codegen.py`) and
+reported in assembly, `.s` kept from C included (`npm run coldfire:isa`).
 
 **Stock copies a table entry; restoring the table is not enough.** A track
 bind (`0x4000bff0`, in the frame builder, on a trig that asks for it) copies
@@ -563,24 +573,24 @@ follow-up; fill freed memory with illegal instructions on a dev twin to see
 such a leftover call at once instead of on a later install.
 
 **The boot validates the bank before any module is back.** At power-up and
-RAM boot stock restores the current bank from its battery-backed Part copies
-(`0x40025770`) and runs the Part validator on each first; the saved set
-reinstalls modules about 3 s later. One value the validator has to fix
-refuses the whole restore: the bank is never copied in or applied, every Part
-reads STATIC with stock defaults, no track is ever bound (renderer slots stay
-`0x400047f0`) and the unit is silent. A module whose Part bytes stock would reject must be kept
-from the validator by the base, before the module is installed (beta
-finding 24: Analog BD). So must a module that gives a stock effect's slots new
-meanings: Sidechain Compressor's KEY, KFLT and KGN in COMPRESSOR's page-2 slots
-8-11 wiped testers' current banks at power-on (finding 47). It also caps stock
-fields, holds XVOL at 127 and runs on every bank read
+RAM boot stock restores the current bank from its battery-backed copy
+(`0x40025770`) after checking the project settings, the
+arrangements, both copies of each Part and the 16 patterns; the saved set
+reinstalls modules about 3 s later. On stock one value a check has to fix
+refuses the whole restore: every Part reads STATIC with stock defaults, no track
+is bound and the unit is silent. The fixes
+stay in the battery copy, and a RELOAD of a save
+that holds the value brings it back for the next power-up (#2201). From base
+0.8.2 the base runs those checks first and keeps their fixes, as a bank file
+load does (`diag.c` `modwerk_boot_restore`); more than 64 fixes is still
+refused; a start that fixed anything logs a RESTORE incident. A module whose Part bytes stock would fix must still be kept from the
+validator by the base before it is installed (beta findings 24, Analog BD,
+and 47, Sidechain's KEY, KFLT and KGN in COMPRESSOR's slots 8-11). The validator also caps stock fields, holds XVOL at 127 and
+runs on every bank read
 ([register](../sdk/octabam/docs/remixer/FAILURE_MODES.md#the-part-validator-caps-stock-fields-and-runs-on-every-bank-read)).
-A pattern validator (`0x4009a670`, not hooked) checks all 16 too. To test,
-RAM-boot with the module set up in a scratch bank. A refused restore has written its fixes
-into the battery copy, so the next boot restores the bank with them
-changed (Sidechain's KFLT 64 became 1). To recover a bank lost this way, do not
-save or edit: power-cycle once more, or PROJECT > RELOAD the last save from the
-card.
+To test, RAM-boot with the module set up in a scratch bank, or in ot_emu poke
+a byte out of range into the battery copy's Part 1 (`0x100a4ece + 16`) and
+power-cycle (`--cs1-in`).
 
 **Stock redraws a page only on its own events.** A module that patches how stock
 draws a page shows only at the next key that redraws it. On the Output Matrix
@@ -694,25 +704,7 @@ overload, not the peak (finding 59 in the beta test plan).
 
 ## Cold starts and card writes
 
-**A cold start can stall at the logo where a quick restart does not.** An
-early-startup change passed emulator boots and quick power cycles on a
-tester's MKII, then stalled at the logo after several minutes powered off
-(reported 18 October 2026). Moving the small activation helper into the
-resident OS image fixed repeated cold starts on that unit; the module itself
-still runs from RAM. The mechanism is not known: it does not show a defect
-in RAM execution, the loader or the cache. Keep startup gates and activation
-helpers resident where you can, publish a callback only once its runtime is
-ready, and qualify a startup change after a sustained power-off as well as
-a quick restart. The emulator models neither cache, reset settling nor RAM
-retention.
-
-**A card-write completion interrupt can run before the bookkeeping it
-reads.** Stock's first-sector PIO write lowers the interrupt mask before it
-sends the 256 data words and advances the buffer pointer and sector count.
-Preempted after the last word, the completion interrupt sees the old count
-and spins for ever. Seen only as emulator hangs (15 October, 1-4 November
-2026); real card timing is not measured. When a hang follows card writes,
-ask what an interrupt handler reads while the producer is mid-update.
+Cold-start stalls, card-write interrupts and every path that writes the card: [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md).
 
 ## Octabam's register
 
@@ -755,14 +747,11 @@ What `ot_emu` does not show:
   unless given `--card-rw`. Hold remote keys for unit ticks, not wall time:
   under `--dsp` it runs far slower than the clock.
 
-**Keep one link open and drive it by name.** [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md)
-covers the persistent session, named panel steps, state reads and screenshots;
-use screenshots only for what the state reads cannot show.
+**Keep one link open and drive it by name** ([OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md)).
 
 Tools that work on this Mac:
-- Development bases (`build_core.py --dev`): `npm run device -- key`,
-  `enc`, `fader`, `state`, `screen [--png FILE]`, `loader`, `report`,
-  `probe`, plus USB audio (MAIN and CUE).
+- Development bases (`build_core.py --dev`): the device steps, plus USB
+  audio (MAIN and CUE).
 - Recording: the repaired `rec.swift` (`sdk/machines/octatrack/hw/prepare_tools.py`,
   then `swiftc -O rec.swift -o rec; rec SECONDS OUT.wav Octatrack`).
 - `dsp_asm` for `--dsp-loader` builds: build `source/dsp_host/dsp_asm` from

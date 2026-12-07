@@ -179,7 +179,7 @@ const octatrack: FaqSection[] = [
         title: 'Where do I get the original OS file?',
         keywords: 'download base original stock official elektron os 1.40c bin syx zip extract',
         answer: <>
-          <p>From Elektron. Download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink>, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> when the install guide asks for it. Choose the .bin, not the ZIP or the .syx.</p>
+          <p>From Elektron. Download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink>, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> when the install guide asks for it. Choose the .bin, not the ZIP or the .syx. When the guide says Modwerk’s prebuilt base is ready, you need no OS file at all.</p>
           <p>It has to be exactly this version, even if Elektron releases a newer one. Modwerk verifies the file: a renamed, modified or different OS can’t be used. Don’t take a firmware file from another person.</p>
         </>,
       },
@@ -212,10 +212,10 @@ const octatrack: FaqSection[] = [
       {
         id: 'module-sets',
         title: 'What is a module set?',
-        keywords: 'module set configuration list several new starting points import json export saved browser',
+        keywords: 'module set configuration list several new import json export saved browser',
         answer: <>
           <p>A module set is your list of modules for the Octatrack. A sync makes the Octatrack match it. You can keep several, for example one for the studio and one for playing live, and switch between them with a sync.</p>
-          <p>Sets are saved in this browser. <strong>New module set</strong> starts an empty one, <strong>Starting points</strong> offers ready-made ones, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
+          <p>Sets are saved in this browser. <strong>+</strong> starts an empty one, and a set’s <strong>⋯</strong> menu exports it as JSON for another computer.</p>
         </>,
       },
       {
@@ -239,7 +239,7 @@ const octatrack: FaqSection[] = [
           <p>An Octatrack on the Modwerk base reads its modules from one file on the card. That works from any browser and without the Octatrack at the computer.</p>
           <ol>
             <li>Add modules to your module set.</li>
-            <li>On <a href="#octatrack/setup">Setup</a>, choose <strong>Load from the card</strong> to download <code>{CARD_SET_FILE}</code>.</li>
+            <li>On <a href="#octatrack/setup">Setup</a>, choose <strong>Load from the card</strong>. If the card holds <code>MODWERK1.SET</code>, select it when prompted so the download takes priority and the other slot stays available for recovery.</li>
             <li>Copy it to the top folder of the card, outside every folder.</li>
             <li>Switch the Octatrack off and on. It starts with your modules.</li>
           </ol>
@@ -321,7 +321,8 @@ const octatrack: FaqSection[] = [
           <ul>
             <li><strong>Skipped at startup:</strong> PROJ or FUNC was held while it started. The modules load at the next start.</li>
             <li><strong>Held at startup:</strong> the last start crashed or froze while loading your modules. They load at the next start.</li>
-            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: this happens after a base change. Sync your modules again.</li>
+            <li><strong>Not all loaded at startup</strong> after a base update: a few modules are built for one exact base (Analog BD, Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, USB Audio). The others load by themselves. Sync your modules to put those back.</li>
+            <li><strong>Saved by another base,</strong> or the saved modules couldn’t be read: on a base before 0.8.4 this happens after every base change. Sync your modules again.</li>
           </ul>
         </>,
       },
@@ -562,6 +563,21 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
             <p className="faq-source"><OfficialLink href={SYSEX_GUIDE}>Elektron’s SysEx and startup-menu update instructions</OfficialLink></p>
           </>,
         },
+        ...(rytm ? [] : [{
+          id: 'cycles-recovery',
+          title: 'How do I recover a Model:Cycles that will not boot?',
+          keywords: 'model cycles recovery restore stock startup menu midi trs jack sysex transfer usb failed boot brick func trig 4',
+          answer: <>
+            <p>While an update is running, keep the power on. If it has finished and the Model:Cycles doesn’t start, install Elektron’s original OS from the startup menu:</p>
+            <ol>
+              <li>Connect a MIDI interface to the Model:Cycles’ MIDI IN, its 3.5 mm TRS jack (a DIN interface through a TRS-to-DIN adapter). USB can’t carry this update: the startup menu never appears over USB.</li>
+              <li>Hold <strong>FUNC</strong> while you switch the Model:Cycles on and choose <strong>OS UPGRADE</strong> (<strong>TRIG 4</strong>).</li>
+              <li>In Elektron Transfer, open <strong>SYSEX TRANSFER</strong>, choose <strong>OS upgrade via device startup menu</strong> and send the original .syx.</li>
+            </ol>
+            <p>Recovery is not guaranteed. If the startup menu doesn’t appear or the original OS won’t install, contact <OfficialLink href={ELEKTRON_SUPPORT}>Elektron support</OfficialLink>.</p>
+            <p className="faq-source"><OfficialLink href={SYSEX_GUIDE}>Elektron’s SysEx and startup-menu update instructions</OfficialLink></p>
+          </>,
+        }]),
         {
           id: 'return-to-stock',
           title: 'How do I go back to the original Elektron OS?',

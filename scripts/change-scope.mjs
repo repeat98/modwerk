@@ -56,7 +56,9 @@ export function isVersionNeutralChange(change) {
   const strip = text => {
     const document = withoutDocumentation(json(text))
     return { ...document, name: null, author: { ...document.author, name: null, credits: null },
-      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null } }
+      license: document.license && { ...document.license, declaration: null }, compatibility: { ...document.compatibility, conflicts: null },
+      // 'elemod' is the format's former name: a manifest that only adopts the current spelling links nothing new.
+      platform: document.platform && { ...document.platform, kind: document.platform.kind === 'elemod' ? 'modwerk' : document.platform.kind } }
   }
   return canonical(strip(before)) === canonical(strip(after))
 }
@@ -85,12 +87,18 @@ function nativeChange(change, machine) {
   }
   const common = /^sdk\/(build|runtime)\//.test(path)
   if (machine === 'octatrack') return common || /^sdk\/octatrack\/modules\//.test(path) || /^sdk\/octabam\/(platform|tools|dsp|licenses)\//.test(path)
+    || /^sdk\/(?:machines\/octatrack|firmware_codec)\//.test(path) || /^public\/octatrack-modules\//.test(path)
+    || ['sdk/tests/test_base_bound.py', 'scripts/test-base-bound.sh', 'scripts/mirror-octatrack-modules.mjs'].includes(path)
     || path === 'sdk/catalog.json' || /^src\/engine\/assets\/(?!elemod\/)/.test(path)
     || /^scripts\/(build-module-packages\.py|build-utility-packages\.py|build-usb-audio-packages\.py|build-modules-isolated\.sh|import-module-build\.mjs|module-source\.mjs)$/.test(path)
   return common || new RegExp(`^sdk\\/(${ELEMOD}|elemod|machines)\\/`).test(path) || /^vendor\/elekloader\/(catalog\/|elekloader\.lock\.json$|upstream-catalog\.json$)/.test(path) || /^sdk\/imports\/elekloader-[^/]+\.json$/.test(path)
     || /^sdk\/octabam\/(scripts\/vendor\.sh|tools\/patches\/|tools\/harness\/dsp_host)/.test(path)
     || /^scripts\/(build-elemod[^/]*|elemod-elf\.mjs|verify-elemod-source-parity\.mjs|package-elemod-recipe\.mjs|verify-elemod-release-exports\.mjs)$/.test(path)
-    || /^src\/engine\/assets\/elemod\//.test(path)
+    || /^src\/engine\/(assets\/elemod|elektron)\//.test(path) || /^vendor\/elekloader\/kit\//.test(path)
+    || /^sdk\/imports\/packages\/.*\.elemod$/.test(path)
+    || /^src\/catalog\/(?:module-contract(?:-v3)?|module-folder|module-authors|versions|zoom-effect-ids|elemod-site-recipe)\.ts$/.test(path)
+    || /^src\/devices\/(?:machine-contract\.ts|machines\.generated\.json)$/.test(path)
+    || /^scripts\/(?:elemod-audio-stack|elemod-compiler-flags|elemod-dependencies|machine-folders|python)\.mjs$/.test(path)
 }
 function compilerJob(text, name) {
   const lines = text?.split('\n') ?? [], start = lines.indexOf('  ' + name + ':')
@@ -108,7 +116,7 @@ function workerCatalog(value) {
 // Whole trees the Worker compiles from: a test checks that every file worker.ts imports falls under these, so a new
 // import cannot silently miss the deploy. A few frontend-only files here only cause a harmless extra deploy.
 const workerTrees = /^(server|migrations|src\/(community|catalog|devices|config|legal))\//
-const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'sdk/catalog.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json']
+const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'sdk/catalog.json', 'sdk/approvals/zoom-release-waivers.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json', 'sdk/machines/octatrack/base-versions.json']
 function workerChange({ path, before, after }) {
   if (catalogs.has(path) && before !== null && after !== null) return canonical(workerCatalog(json(before))) !== canonical(workerCatalog(json(after)))
   // The Worker bundles the generated (uncommitted) list of every machine's modules but the Octatrack's
@@ -141,11 +149,14 @@ export function classifyChanges(changes) {
 // Site, Worker and release-note paths the SDK suite (sdk:check) never reads: no test, builder or script it runs names
 // them (change-scope.test.mjs enforces it), and an audited run (26 Oct 2026) opened none. Everything else reaches it,
 // src/engine, src/catalog and src/config included. Keep the list short and certain; a path left off only costs time.
-const outsideSdkSuite = /^(?:src\/(?:components|hooks|devices|projects|legal|overview|storage)\/|src\/community\/(?!module-|ot-log|octatrack-diagnostics)|src\/[^/]+\.(?:tsx|css|test\.ts)$|server\/|worker\.ts$|changelog\/|docs\/.+\.md$)/
+const outsideSdkSuite = /^(?:src\/(?:components|hooks|projects|legal|overview|storage)\/|src\/community\/(?!module-|ot-log|octatrack-diagnostics)|src\/(?:devices\/)?[^/]+\.(?:tsx|css|test\.ts)$|server\/|worker\.ts$|changelog\/|docs\/.+\.md$)/
 export const reachesSdkSuite = path => !outsideSdkSuite.test(path)
+/** Whether a changed path can alter the own-builder parity tests (sdk/tests/test_own_builder_*.py): they judge sdk/firmware_builder
+ * alone, and with the owner's stock files take over fifteen minutes, so npm run check leaves them out of sdk:check otherwise. */
+export const reachesOwnBuilder = path => /^sdk\/(?:firmware_builder\/|tests\/test_own_builder_)/.test(path)
 
 /** Compare exact Git trees; local checks also include unstaged and untracked edits. */
-export function readChangeScope({ root, base, head = null }) {
+export function readChangeScope({ root, base, head = null, includeFiles = false }) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 32 * 1024 * 1024 })
   const commit = git('rev-parse', '--verify', base + '^{commit}').trim()
   if (head) git('rev-parse', '--verify', head + '^{commit}')
@@ -160,19 +171,32 @@ export function readChangeScope({ root, base, head = null }) {
     if (!entry) return { text: null, regular: true }
     return { text: git('show', ref + ':' + path), regular: entry.startsWith('100644 ') || entry.startsWith('100755 ') }
   }
+  const files = [...new Set(names)]
+  let wide = false
+  if (includeFiles) {
+    // Include both sides of renames and changes of file type. An import graph for the
+    // new checkout cannot recover all consumers of a deleted source or linked tree.
+    const raw = git('diff', '--raw', '--no-renames', '-z', commit, ...(head ? [head] : []), '--').split('\0')
+    wide = raw.some((item, i) => i % 2 === 0 && /^:(?:120000|160000) |^:\d+ (?:120000|160000) | D$/.test(item))
+    if (!head && !wide) wide = files.some(path => { try { return !lstatSync(resolve(root, path)).isFile() } catch { return true } })
+  }
   const sdk = names.length === 0 || names.some(reachesSdkSuite)
-  return { ...classifyChanges([...new Set(names)].map(path => {
+  return { ...classifyChanges(files.map(path => {
     // Only manifests/catalogs/workflows need their contents; never dump image or firmware bytes.
-    const inspect = manifest.test(path) || catalogs.has(path) || path === 'sdk/catalog.json' || /^\.github\/workflows\/(module-pr|pages)\.yml$/.test(path)
+    const inspect = manifest.test(path) || digiManifest.test(path) || catalogs.has(path) || path === 'sdk/catalog.json' || /^\.github\/workflows\/(module-pr|pages)\.yml$/.test(path)
     if (!inspect) return { path, before: '', after: '', regular: true }
     const before = read(commit, path), after = read(head, path)
     return { path, before: before.text, after: after.text, regular: before.regular && after.regular }
-  })), sdk, base: names.some(touchesBaseSize) }
+  })), sdk, base: names.some(touchesBaseSize), ...(includeFiles ? { files, wide } : {}) }
+}
+
+export function scopeFromArgs(args, includeFiles = false) {
+  const get = flag => args[args.indexOf(flag) + 1]
+  if (!args.includes('--base') || !get('--base')) throw new Error('Pass --base <commit> [--head <commit>]')
+  const root = fileURLToPath(new URL('..', import.meta.url))
+  return readChangeScope({ root, base: get('--base'), head: args.includes('--head') ? get('--head') : null, includeFiles })
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), get = flag => args[args.indexOf(flag) + 1]
-  if (!args.includes('--base') || !get('--base')) throw new Error('Usage: change-scope.mjs --base <commit> [--head <commit>]')
-  const scope = readChangeScope({ root: resolve(fileURLToPath(new URL('..', import.meta.url))), base: get('--base'), head: args.includes('--head') ? get('--head') : null })
-  for (const [key, value] of Object.entries(scope)) console.log(key + '=' + value)
+  for (const [key, value] of Object.entries(scopeFromArgs(process.argv.slice(2)))) console.log(key + '=' + value)
 }

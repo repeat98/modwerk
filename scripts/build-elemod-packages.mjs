@@ -2,6 +2,7 @@
 // Run inside the source-only container. The output is a recipe; stock-dependent
 // patches and FAST AUDIO fixups are materialized by the local browser engine.
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
@@ -12,10 +13,12 @@ import { parseMachineProfile } from '../src/devices/machine-contract.ts'
 import { parseModwerkModule, parseElemodBuild } from '../src/catalog/module-contract-v3.ts'
 import { resolveModuleFile } from '../src/catalog/module-folder.ts'
 import { LINK_DEVICES, parseElemod } from '../src/engine/elektron/elemod.ts'
+import { assembleSharc } from '../src/engine/elektron/sharc-asm.ts'
 import { elfToElemod } from './elemod-elf.mjs'
 import { loadElemodDependencies } from './elemod-dependencies.mjs'
 import { validateCompilerFlags } from './elemod-compiler-flags.mjs'
 import { buildCoreProbes } from './build-elemod-cores.mjs'
+import { AUDIO_STACK_FLAGS, checkAudioStack, fieldOffsets, loadAudioStack } from './elemod-audio-stack.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2), outputIndex = args.indexOf('--output'), commitIndex = args.indexOf('--source-commit')
@@ -78,6 +81,8 @@ for (const machine of machines.filter(item => item.sdk?.platform === 'elemod')) 
   if (!(await Promise.all(roots.map(listing))).flat().some(entry => entry.isDirectory() && !entry.name.startsWith('_'))) continue
   const device = LINK_DEVICES.find(item => item.machine === machine.id)
   if (!device) throw new Error('No linker profile for ' + machine.id)
+  const audioStack = loadAudioStack(root, machine.id)
+  let audioOffsets = null
   const dependencies = await loadElemodDependencies(root, machine)
   const inputs = [...dependencies.values()]
   for (const moduleRoot of roots) for (const entry of (await listing(moduleRoot)).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -109,14 +114,25 @@ for (const machine of machines.filter(item => item.sdk?.platform === 'elemod')) 
       const includes = ['-I', resolve(folder, 'src'), '-I', resolve(root, 'sdk/machines', machine.id, 'include')]
       for (const [index, source] of build.sources.entries()) {
         const path = await resolveModuleFile(folder, source), object = resolve(work, index + '.o')
-        if (source.endsWith('.c')) run('gcc', [...cflags, ...extraFlags, ...includes, '-c', path, '-o', object])
+        // The stack flags write .su and .ci files beside the object and leave the object itself unchanged.
+        if (source.endsWith('.c')) run('gcc', [...cflags, ...extraFlags, ...(audioStack ? AUDIO_STACK_FLAGS : []), ...includes, '-c', path, '-o', object])
         else if (source.endsWith('.S')) run('gcc', [...cflags, ...extraFlags, '-Wa,-mcpu=54455', ...defines.filter((_, i) => i % 2).map(define => '-Wa,--defsym,' + define), ...includes, '-c', path, '-o', object])
         else run('as', ['-mcpu=54455', '-I', resolve(folder, 'src'), ...defines, '-o', object, path])
         inputs.push(object)
       }
       // GCC 16.2's late-combine miscompile: refuse any C object that steps a register its destination reuses.
       const compiled = inputs.filter((_, index) => build.sources[index].endsWith('.c'))
-      if (compiled.length) execFileSync('python3', ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' })
+      if (compiled.length) {
+        const python = pythonCommand() // outside the try: its catch blames the compiler
+        try { execFileSync(python, ['-B', resolve(root, 'sdk/runtime/m68k_codegen.py'), '--objdump', cross + 'objdump', ...compiled], { stdio: 'inherit' }) }
+        catch { throw new Error(selectedId + ' ' + release + ': see the ColdFire check above. fix: add -fno-late-combine-instructions to the module\'s build.json cflags') }
+      }
+      if (audioStack) {
+        audioOffsets ??= fieldOffsets(audioStack, { run, work, includes: ['-I', resolve(root, 'sdk/machines', machine.id, 'include')], cflags })
+        const objects = await Promise.all(build.sources.map(async (source, index) => ({ source: await resolveModuleFile(folder, source), object: resolve(work, index + '.o'), callgraph: resolve(work, index + '.ci'), c: source.endsWith('.c') })))
+        const results = checkAudioStack({ config: audioStack, offsets: audioOffsets, build, objects, label: selectedId })
+        if (process.env.MODWERK_AUDIO_STACK_REPORT) for (const r of results) console.log('audio stack ' + selectedId + ' ' + r.what + ': ' + r.bytes + ' B (' + r.chain.join(' -> ') + ')' + (r.unknown.length ? ' + not counted: ' + r.unknown.join(', ') : ''))
+      }
       const generated = []
       if (build.derive) {
         if (build.derive.kind !== 'fast_audio') throw new Error('Unsupported local derivation: ' + build.derive.kind)
@@ -137,6 +153,17 @@ for (const machine of machines.filter(item => item.sdk?.platform === 'elemod')) 
       const sites = port.sites
       for (const target of sites.flatMap(site => 'target' in site ? [site.target] : (site.relocs ?? []).map(reloc => reloc.target))) if (!Object.hasOwn(module.symbols, target) && !module.imports.includes(target)) module.imports.push(target)
       module.imports.sort()
+      if (build.sharc) {
+        // A Digitakt II machine module's sound-chip player, assembled from its source; the site composes it into section 7.
+        if (machine.id !== 'digitakt-ii') throw new Error('Only Digitakt II modules carry a sound-chip player: ' + document.id)
+        const program = assembleSharc(await readFile(await resolveModuleFile(folder, build.sharc.source), 'utf8'))
+        const players = build.sharc.players.map(player => {
+          const entry = program.symbols.get(player.entry)
+          if (entry === undefined) throw new Error(document.id + ': no label ' + player.entry + ' in ' + build.sharc.source)
+          return { type: player.type, entry }
+        })
+        module.build = { ...module.build, dt2_sharc: { version: 2, allocations: program.blocks.map(block => ({ address: block.address, data: Buffer.from(block.bytes).toString('base64'), code: block.code })), players } }
+      }
       parseElemod(module)
       const plan = { schemaVersion: 1, machine: machine.id, id: document.id, version: document.version, release, module, sites, derive: build.derive,
         provenance: { sourceCommit, sourceTreeSha256, sources, compiler, cflags: [...cflags, ...extraFlags], generatedSha256: generated.map(sha), elfSha256: sha(await readFile(object)) } }

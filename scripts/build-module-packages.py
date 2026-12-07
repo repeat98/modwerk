@@ -8,10 +8,10 @@ from pathlib import Path
 import argparse, hashlib, importlib.util, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 APP = Path(__file__).resolve().parents[1]
-ORDER = ['miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', 'bbd', 'lofi2', 'ring-sc', 'vibrato']
+ORDER = ['miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', 'bbd', 'lofi2', 'ring-sc', 'vibrato', 'resonator', 'mackity', 'midiverb', 'ringbank', 'void', 'fuzzbox', 'glitchbox', 'loopbox', 'scat-johnson', 'shred', 'grainbox']
 # DSP code that stock code reaches through hooks. Output Matrix has no FX menu entry and is also a requested ColdFire module.
 HOOKED = ['sidechain-compressor', 'output-matrix']
-REQUESTED = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector', 'playmodes', 'mute-modes', 'recorder-loop-fix', 'poly8', 'output-matrix', 'quantize-live-rec-toggle', 'apply-scene', 'direct-jump-kyoti', 'dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'slow-lfo', 'bar-led', 'stem-rec']
+REQUESTED = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector', 'playmodes', 'mute-modes', 'recorder-loop-fix', 'poly8', 'output-matrix', 'quantize-live-rec-toggle', 'apply-scene', 'direct-jump-kyoti', 'dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'scope', 'slow-lfo', 'bar-led', 'stem-rec', 'songbook', 'arr-rows', 'smart-reload', 'defrost', 'bounce']
 UTILITIES = ['previewvol', 'cc-map']
 ASSET_NAMES = ['dsp-packages.json', 'coldfire-packages.json', 'resident-dsp.json', 'rom-packages.json',
                'bootstrap-package.json', 'menu-recipes.json', 'descriptor-recipes.json', 'platform-writes.json', 'requested-packages.json', 'utility-packages.json', 'usb-audio-packages.json']
@@ -101,22 +101,30 @@ def requested_release_scope(buildable):
 
 def retain_pending_requested(compiled, baseline, ids):
     """Keep inactive, previously verified objects unchanged; never compile their pending source."""
+    def row_key(field, row):
+        return (row['moduleId'], row['label']) if field == 'objects' else row['moduleId']
+
     pending = set(REQUESTED) - set(ids)
-    if pending & set(baseline['moduleVersions']):
+    if pending & set(json_file(APP / 'src/engine/assets/module-build.json')['moduleVersions']):
         raise ValueError('Pending modules must be absent from verified version pins')
-    for field, key in [('objects', 'label'), ('groups', 'moduleId')]:
-        actual = {row[key]: row for row in compiled[field]}
-        expected = {row[key] for row in baseline[field] if row['moduleId'] not in pending}
-        previous = {row[key] for row in baseline[field]}
-        new = {row[key] for row in compiled[field] if row[key] not in previous and row['moduleId'] in ids}
+    for field in ('objects', 'groups'):
+        actual = {row_key(field, row): row for row in compiled[field]}
+        expected = {row_key(field, row) for row in baseline[field] if row['moduleId'] not in pending}
+        previous = {row_key(field, row) for row in baseline[field]}
+        new = {row_key(field, row) for row in compiled[field] if row_key(field, row) not in previous and row['moduleId'] in ids}
         if len(actual) != len(compiled[field]) or set(actual) != expected | new:
             raise ValueError('Compiled requested package scope differs from the verified baseline')
-        compiled[field] = [row if row['moduleId'] in pending else actual[row[key]] for row in baseline[field]] + [actual[k] for k in actual if k in new]
+        compiled[field] = [row if row['moduleId'] in pending else actual[row_key(field, row)] for row in baseline[field]] + [actual[k] for k in actual if k in new]
     return compiled
 
 
-def compile_requested(root, known, documents, versions, revision, provenance, native, sources, assembler, disassembler, ids):
+def compile_requested(root, known, documents, versions, revision, native, sources, assembler, disassembler, ids):
     """Authored objects and runtime recipes only; inherited USB spans are masked."""
+    def workdir(module_id, label):
+        path = root / 'requested' / f'{module_id}__{label}'
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
     byid = {m.name: m for m in known.values()}
     selected = [byid[id] for id in ids + (['repitch'] if 'poly8' in ids else [])] + [known['USB MIDI']]
     selection = {m.key: m for m in selected}
@@ -126,7 +134,7 @@ def compile_requested(root, known, documents, versions, revision, provenance, na
     for m in selected:
         author = documents[m.name]['author']['github'] if m.name in documents else 'markandrus'
         for u in m.linked:
-            work = root / 'requested' / u.label; work.mkdir(parents=True)
+            work = workdir(m.name, u.label)
             text = (root / u.source).read_text(); validate_source(text.replace('.include "remix.inc"', ''))
             extra = []
             if u.include:
@@ -157,8 +165,8 @@ def compile_requested(root, known, documents, versions, revision, provenance, na
         if m.name in ('repitch', 'mute-modes'):
             for unit in m.linked:
                 if unit.label not in ('repitch','mm_softmute'): continue
-                work = root / 'requested' / unit.label
-                pkg = next(row for row in objects if row['label'] == unit.label)
+                work = workdir(m.name, unit.label)
+                pkg = next(row for row in objects if row['moduleId'] == m.name and row['label'] == unit.label)
                 for sidechain in ([False,True] if m.name=='mute-modes' else [False]):
                     extra=[]
                     if unit.include:
@@ -178,8 +186,8 @@ def compile_requested(root, known, documents, versions, revision, provenance, na
             for unit in m.linked:
                 exports=recipe.get('runtimeExports',{}).get(unit.label,{})
                 if not exports: continue
-                pkg=next(row for row in objects if row['label']==unit.label)
-                work=root/'requested'/unit.label;obj=work/'poly8-exported.o'
+                pkg=next(row for row in objects if row['moduleId']==m.name and row['label']==unit.label)
+                work=workdir(m.name, unit.label);obj=work/'poly8-exported.o'
                 obj.write_bytes(bytes.fromhex(pkg['code']))
                 from remix.platform_build import promote_symbols
                 promote_symbols(obj,exports['symbols'])
@@ -187,12 +195,12 @@ def compile_requested(root, known, documents, versions, revision, provenance, na
                 pkg['variants'].append(dict(whenModules=['poly8'],withoutModules=[],bytes=len(raw),code=raw.hex(),sha256=HASH(raw)))
         if m.name == 'mute-modes':
             unit = next(u for u in m.linked if u.label == 'mm_softmute')
-            work = root / 'requested' / unit.label
+            work = workdir(m.name, unit.label)
             (work / 'remix.inc').write_text(unit.include({**selection, 'SIDECHAIN_COMPRESSOR': known['SIDECHAIN_COMPRESSOR']}))
             obj = work / 'sidechain.o'
             run(['m68k-elf-as', '-mcpu=' + unit.cpu, '-I', work, '-o', obj, root / unit.source], root)
             raw = obj.read_bytes()
-            pkg = next(row for row in objects if row['label'] == unit.label)
+            pkg = next(row for row in objects if row['moduleId'] == m.name and row['label'] == unit.label)
             pkg['variants'].append(dict(whenModules=['sidechain-compressor'],withoutModules=['poly8'],bytes=len(raw),code=raw.hex(),sha256=HASH(raw)))
         for index, patch in enumerate(m.cf_patches if m.name == 'recorder-loop-fix' else ()):
             label = 'recorder_cave_' + str(index)
@@ -240,7 +248,7 @@ def compile_requested(root, known, documents, versions, revision, provenance, na
     obj=work/'loader.o';run(['m68k-elf-as','-mcpu=5475','-I',work,'--defsym','PREBOOT=1','-o',obj,work/'loader.S'],root)
     raw=obj.read_bytes(); bootstrap=dict(bytes=len(raw),code=raw.hex(),sha256=HASH(raw))
     print(f'Compiled {len(objects)} requested ColdFire objects, both Analog BD engines and stock-free pre-boot skeleton.',flush=True)
-    return dict(schema=1,revision=revision,**provenance,objects=objects,groups=groups,composition=composition,analog=analog,bootstrap=bootstrap)
+    return dict(schema=1,revision=revision,objects=objects,groups=groups,composition=composition,analog=analog,bootstrap=bootstrap)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -268,6 +276,8 @@ def main():
     usb_only = cardless_modules(json_file(APP / 'src/engine/assets/octatrack-module-packages.json'))
     sources = source_hashes(sdk, usb_only)
     baseline = {name: json_file(APP / 'src/engine/assets' / name) for name in ASSET_NAMES}
+    # Build provenance lives once, in module-build.json, so two module releases never rewrite the same package-file lines.
+    for doc in baseline.values(): doc.pop('sourceCommit', None); doc.pop('moduleVersions', None)
     catalog = json_file(APP / 'sdk/catalog.json')
     catalog_documents = {module['id']: json_file(sdk / 'modules' / module['id'] / 'octamod.module.json') for module in catalog['modules']}
     for module in catalog['modules']:
@@ -299,7 +309,6 @@ def main():
     revision = catalog['sourceRevision']
     utility_ids = [id for id in UTILITIES if id in versions]
     documents = {id: json_file(sdk / 'modules' / id / 'octamod.module.json') for id in ORDER + REQUESTED + utility_ids + hooked_ids}
-    provenance = {'sourceCommit': args.source_commit, 'moduleVersions': versions}
     products = {}
     with tempfile.TemporaryDirectory(prefix='octamod-source-build.') as temporary:
         root = Path(temporary)
@@ -407,7 +416,7 @@ def main():
                     'words':len(words),'code':code.hex(),'sha256':HASH(code),'relocations':relocations,
                     'init':hooks[0]['entry'],'proc':hooks[1]['entry'],'hooks':hooks,'proofs':proofs})
 
-        products['dsp-packages.json'] = {'schema': 1, 'revision': revision, 'license': '/licenses/octabam.txt', **provenance,
+        products['dsp-packages.json'] = {'schema': 1, 'revision': revision, 'license': '/licenses/octabam.txt',
             'packages': packages}
         print('Compiled loadable DSP modules with four-origin relocation proofs.', flush=True)
 
@@ -438,7 +447,7 @@ def main():
             if variant['sha256'] == old['sha256'] and copy['adjustments'] == old['stockCopy']['adjustments']:
                 variant['completeSha256'] = old['completeSha256']; copy['sha256'] = old['stockCopy']['sha256']
             variants.append(variant)
-        products['resident-dsp.json'] = dict(baseline['resident-dsp.json'], **provenance, variants=variants,
+        products['resident-dsp.json'] = dict(baseline['resident-dsp.json'], variants=variants,
             receiverSource=receiver_source, receiverSourceSha256=sources[receiver_source])
         print('Compiled two stock-free receiver templates.', flush=True)
 
@@ -473,7 +482,7 @@ def main():
                 compiled_cf.append({'label': unit.label, 'moduleId': name, 'version': versions.get(name),
                     'key': module.key, 'author': module.author, 'cpu': '54455', 'dram': True, 'joinRuntime': True, 'source': unit.source,
                     'sources': hashes(unit.source, manifest, rule), 'bytes': len(data), 'code': data.hex(), 'sha256': HASH(data)})
-        products['coldfire-packages.json'] = dict(baseline['coldfire-packages.json'], **provenance, packages=compiled_cf)
+        products['coldfire-packages.json'] = dict(baseline['coldfire-packages.json'], packages=compiled_cf)
 
         rom = []
         for old in baseline['rom-packages.json']['packages']:
@@ -493,12 +502,12 @@ def main():
                 proofs.append(dict(proof, bytes=len(raw), sha256=HASH(raw), exports=exported_symbols(elf, root)))
             rom.append(dict(old, version=versions.get(old['moduleId']), key=module.key if module else old['key'],
                 author=module.author if module else old['author'], sourceSha256=sources[source], bytes=len(data), code=data.hex(), sha256=HASH(data), proofs=proofs))
-        products['rom-packages.json'] = dict(baseline['rom-packages.json'], **provenance, packages=rom)
+        products['rom-packages.json'] = dict(baseline['rom-packages.json'], packages=rom)
         (root / 'table.inc').write_text('        .long 1\n        .long blob0,0,0,0,0,0,0,0\n        .align 4\nblob0:\n')
         obj = root / 'bootstrap.o'
         run(['m68k-elf-as', '-mcpu=5475', '-I', root, '-o', obj, root / 'tools/remix/loader.S'], root)
         data = obj.read_bytes()
-        products['bootstrap-package.json'] = dict(baseline['bootstrap-package.json'], **provenance,
+        products['bootstrap-package.json'] = dict(baseline['bootstrap-package.json'],
             sourceSha256=sources['tools/remix/loader.S'], bytes=len(data), code=data.hex(), sha256=HASH(data))
         print('Compiled eleven ColdFire runtime objects, four ROM units and the authored bootstrap.', flush=True)
 
@@ -527,7 +536,7 @@ def main():
         for poke in repitch.pokes:
             length, sha = fingerprint(poke.expect, poke.addr)
             patches.append({'address': poke.addr, 'guardLength': length, 'guardSha256': sha, 'kind': 'poke', 'code': poke.write.hex(), 'note': poke.note})
-        products['menu-recipes.json'] = dict(baseline['menu-recipes.json'], **provenance, recipes=recipes, repitchPatches=patches)
+        products['menu-recipes.json'] = dict(baseline['menu-recipes.json'], recipes=recipes, repitchPatches=patches)
 
         descriptors = []
         descriptor_guards = list(baseline['descriptor-recipes.json']['recipes'])
@@ -572,6 +581,92 @@ def main():
                 donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
                 fx2Slot=0x400d6008,
                 slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'resonator' for row in descriptor_guards):
+            # The same DARK REV donor and stock NONE at unused FX2 id 0x07, as the effects above;
+            # the build checks both hashes against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='resonator', key='RESONATOR', author='repeat98',
+                fxId=0x07, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d5ff8,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'ringbank' for row in descriptor_guards):
+            # DARK REV donor and stock NONE at FX2 id 0x20 (not Vibrato's 0x0b; past stock slots).
+            descriptor_guards.append(dict(id='ringbank', key='RINGBANK', author='ilia-murzinov',
+                fxId=0x20, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d605c,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'void' for row in descriptor_guards):
+            # DARK REV donor and stock NONE at FX2 id 0x21 (USB-preferred; past stock slots).
+            descriptor_guards.append(dict(id='void', key='VOID', author='ilia-murzinov',
+                fxId=0x21, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6060,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'mackity' for row in descriptor_guards):
+            # The same DARK REV donor and stock NONE at unused FX2 id 0x1a, as the effects above;
+            # the build checks both hashes against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='mackity', key='MACKITY', author='repeat98',
+                fxId=0x1a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6044,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'midiverb' for row in descriptor_guards):
+            # The same DARK REV donor and stock NONE at unused FX2 id 0x0a (checked against the private OS 1.40C,
+            # 25 Nov 2026, hashes only). Never retain stock bytes. On USB the base gives it an id of its own.
+            descriptor_guards.append(dict(id='midiverb', key='MIDIVERB', author='repeat98',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'fuzzbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='fuzzbox', key='FUZZBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'glitchbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='glitchbox', key='GLITCHBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'loopbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='loopbox', key='LOOPBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'grainbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='grainbox', key='GRAINBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'scat-johnson' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='scat-johnson', key='SCAT JOHNSON', author='repeat98',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'shred' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='shred', key='SHRED', author='GnocchiBalboa',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
         for old in descriptor_guards:
             module = byid[old['id']]
             if module.menu.donor_desc + 0x38 != old['donorAddress'] or module.menu.fx2_id != old['fxId']:
@@ -614,7 +709,7 @@ def main():
                     rows.append({'address': detour.site, 'guardLength': length, 'guardSha256': sha, 'unit': detour.unit, 'symbol': detour.symbol, 'kind': detour.kind, 'bytes': detour.pad_to or 6, 'note': detour.note})
                 extra['detours'] = rows
             descriptors.append(dict(old, sourceSha256=sources[f'modules/{module.name}/manifest.py'], integers=integers, strings=strings, **extra))
-        products['descriptor-recipes.json'] = dict(baseline['descriptor-recipes.json'], **provenance, recipes=descriptors)
+        products['descriptor-recipes.json'] = dict(baseline['descriptor-recipes.json'], recipes=descriptors)
         groups = []
         if not any(row['moduleId'] == 'bbd' for row in baseline['platform-writes.json']['groups']):
             baseline['platform-writes.json']['groups'].append(dict(moduleId='bbd', key='BBD', author='JamCones'))  # its stop kill (0.1.1)
@@ -627,9 +722,9 @@ def main():
                              'symbol': detour.symbol, 'kind': detour.kind, 'writeLength': detour.pad_to or 6})
             manifest = f'platform/{module.name}/manifest.py' if module.name in registry.PLATFORM_NAMES else f'modules/{module.name}/manifest.py'
             groups.append(dict(old, source=manifest, sourceSha256=sources[manifest], detours=rows))
-        products['platform-writes.json'] = dict(baseline['platform-writes.json'], **provenance, groups=groups)
+        products['platform-writes.json'] = dict(baseline['platform-writes.json'], groups=groups)
         if include_requested:
-            requested = compile_requested(root, known, documents, versions, revision, provenance, native, sources, assembler, disassembler, requested_ids)
+            requested = compile_requested(root, known, documents, versions, revision, native, sources, assembler, disassembler, requested_ids)
             products['requested-packages.json'] = retain_pending_requested(requested, baseline['requested-packages.json'], requested_ids + (['repitch'] if 'poly8' in requested_ids else [])) if not args.include_requested else requested
         if stock_guard._cache is not None: raise RuntimeError('Stock must never be read during source compilation')
         if native._SCRATCH is not None: shutil.rmtree(native._SCRATCH, ignore_errors=True)
@@ -651,8 +746,7 @@ def main():
             if strip_source(products[name][field]) != strip_source(baseline[name][field]): raise ValueError(name + ': native declarations differ')
         if [row['proofs'] for row in products['rom-packages.json']['packages']] != [row['proofs'] for row in baseline['rom-packages.json']['packages']]: raise ValueError('ROM relocation proofs differ')
         if include_requested:
-            clean = lambda doc: {key: value for key, value in doc.items() if key not in ('sourceCommit', 'moduleVersions')}
-            if clean(products['requested-packages.json']) != clean(baseline['requested-packages.json']): raise ValueError('Requested authored packages or placement recipes differ from the verified baseline')
+            if products['requested-packages.json'] != baseline['requested-packages.json']: raise ValueError('Requested authored packages or placement recipes differ from the verified baseline')
         print('Every authored compiled package and receiver matches the existing browser/native baseline.', flush=True)
 
     regions = [dict(moduleId=m.name, symbol=r.symbol, size=r.size, align=r.align)
@@ -672,10 +766,10 @@ def main():
     if utility_ids:
         spec = importlib.util.spec_from_file_location('octamod_utility_compiler', APP / 'scripts/build-utility-packages.py')
         compiler = importlib.util.module_from_spec(spec); spec.loader.exec_module(compiler)
-        products['utility-packages.json'] = compiler.compile_packages(APP, provenance=provenance)
+        products['utility-packages.json'] = compiler.compile_packages(APP)
     spec = importlib.util.spec_from_file_location('modwerk_usb_compiler', APP / 'scripts/build-usb-audio-packages.py')
     usb_compiler = importlib.util.module_from_spec(spec); spec.loader.exec_module(usb_compiler)
-    products['usb-audio-packages.json'] = dict(usb_compiler.build(), **provenance)
+    products['usb-audio-packages.json'] = usb_compiler.build()
     destination.mkdir(parents=True)
     files = {}
     notice_name = 'THIRD_PARTY_NOTICES.txt'

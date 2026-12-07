@@ -13,7 +13,7 @@ This is the Octatrack's stack ([machine recipe](../../../docs/MACHINE_RECIPE.md)
 | Piece | State | Where to look |
 | --- | --- | --- |
 | Machine steps | Format, rebuild and boot done: modified OS 1.12 builds (toonst's core-dn2 0.3) booted on two units, and stock 1.12 restored them | [OS research](../../../docs/DIGITONE_II_OS_RESEARCH.md#step-3-on-a-unit) |
-| Build path | Not started. Neither the site's builder (`LINK_DEVICES`) nor the pinned Elekloader kit that `npm run machine:base` runs on knows the Digitone II | [`elemod.ts`](../../../src/engine/elektron/elemod.ts), [`machine-base.py`](../../../scripts/machine-base.py) |
+| Build path | Started: Modwerk's linker (`LINK_DEVICES`, `ELE3_DEVICES`) knows OS 1.12 and links core-dn2 0.3 and 0.4, alone and with elekloader's examples, to the same main OS as elekloader, byte for byte. It takes the core's DSP bridge and refuses mods with DSP code. The pinned Elekloader kit stays as it is (owner, 19 November 2026): Modwerk's builder carries the device ([`device.json`](elekloader/device.json)), which `npm run machine:base` registers with the kit's Python SDK and the site with the browser kit; both read stock 1.12 and rewrite it, sealed, byte for byte. What is left is the base itself | [`elemod.ts`](../../../src/engine/elektron/elemod.ts), [`machine-base.py`](../../../scripts/machine-base.py), [`carried-devices.ts`](../../../src/engine/elekloader/carried-devices.ts) |
 | Base | Not started | the Rytm MKI's [`base.json`](../analog-rytm-mki/elekloader/base.json) is the model |
 | Flashing from the site | Not started. Today the owner sends a `.syx` with Elektron Transfer | the MS-70CDR's [`ZoomBaseDialog.tsx`](../../../src/components/ZoomBaseDialog.tsx) in [`BaseDialogFrame.tsx`](../../../src/components/BaseDialogFrame.tsx) |
 | USB link and diagnostics | Not started | the Rytm's [link](../analog-rytm-mkii/LINK.md), the Octatrack's [`diag.c`](../octatrack/elekloader/diag.c) and [`device-log.ts`](../../../src/engine/elekloader/device-log.ts) |
@@ -35,11 +35,11 @@ When a piece moves, update this table, the [recipe's table](../../../docs/MACHIN
 
 ## Rules that matter most here
 
-- **Only your own code.** Nothing derived from digikit or another AGPL project comes in. Ideas and findings are welcome: write the code yourself and describe it in its own terms.
+- **Only your own code.** Nothing derived from an AGPL project comes in.
 - **One base for the platform.** Change the Digitakt II base's shared files in a way both machines build, and run the Digitakt II's checks too.
 - **Only a unit qualifies a build.** Record the image's SHA-256 and what you saw. Emulator runs are for iteration only.
 - **Firmware stays on your computer.** Never commit the OS file, extracted stock code or built images.
-- **One piece per pull request**, each reviewed by the owner, never inside a module release.
+- **Owner review.** Add base work directly to the cumulative draft from `base/digitone-ii-next`. Review other shared SDK work in its own pull request before a module uses it.
 
 ## Recovery
 

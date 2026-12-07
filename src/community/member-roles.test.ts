@@ -93,18 +93,22 @@ describe('member roles', () => {
   }))
 
   it('shows Owner and Developer beside posts, including developers by confirmed module claim', async () => {
-    const f = await fixture(), maker = await f.member('maker'), owner = await f.member('ownername'), plain = await f.member('plain')
+    expect(contributionRoles([42],new Set([42]),[{ id:'digitone',deviceReviewers:[42] }])).toEqual({roles:['device-reviewer','maintainer'],reviewDevices:['digitone']})
+    const f = await fixture(), maker = await f.member('maker'), owner = await f.member('ownername'), plain = await f.member('plain'), linked = await f.member('linked')
     f.db.prepare("UPDATE users SET role='owner' WHERE id=?").run(owner.id)
     const author = communityModule('miniverb')!.author
     f.db.prepare("INSERT INTO users(id,display_name,github_id,github_login) VALUES('dev-identity',?,'4242',?)").run(author, author)
     f.db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES('gh','4242','github',?,0,0)").run(maker.id)
     f.db.prepare("INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES('miniverb','dev-identity',?)").run(author)
     const created = await (await f.call('/forum/threads', 'POST', { title: 'Roles', body: 'Hello', category: 'general' }, plain.session)).json() as { id: string }
-    for (const who of [maker, owner]) expect((await f.call('/forum/threads/' + created.id + '/replies', 'POST', { body: 'Hi' }, who.session)).status).toBe(201)
-    expect(await f.badges(created.id)).toEqual({ plain: 'user', maker: 'developer', ownername: 'owner' })
+    for (const who of [maker, owner, linked]) expect((await f.call('/forum/threads/' + created.id + '/replies', 'POST', { body: 'Hi' }, who.session)).status).toBe(201)
+    expect(await f.badges(created.id)).toEqual({ plain: 'user', maker: 'developer', ownername: 'owner', linked: 'user' })
+    // A member who verified the developer identity while signed in with email or Google is linked to it (#2546).
+    f.db.prepare("INSERT INTO developer_member_links(developer_id,member_id) VALUES('dev-identity',?)").run(linked.id)
+    expect((await f.badges(created.id)).linked).toBe('developer')
     // A revoked claim no longer makes a developer.
     f.db.exec('UPDATE module_maintainers SET revoked=1')
-    expect((await f.badges(created.id)).maker).toBe('user')
+    expect(await f.badges(created.id)).toMatchObject({ maker: 'user', linked: 'user' })
   })
 
   it('puts the role, public bug reports and likes from others on the profile', async () => {
@@ -118,7 +122,15 @@ describe('member roles', () => {
     const profile = async (name: string) => (await (await f.call('/forum/profiles/' + name)).json()) as { role: string; threads: number; likesReceived: number; reports: number }
     expect(await profile('alice')).toMatchObject({ role: 'user', threads: 1, likesReceived: 1, reports: 1 })
     expect((await profile('ownername')).role).toBe('owner')
+    expect(await profile('alice')).toMatchObject({ contributions:{roles:['contributor'],reviewDevices:[]} })
+    f.db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES('authorLink','67785539','github',?,0,0)").run(alice.id)
+    expect(await profile('alice')).toMatchObject({ contributions:{roles:['modder'],reviewDevices:[]} })
+    // A registered author's developer identity, linked when they verified while signed in with email or Google (#2546).
+    f.db.prepare("INSERT INTO users(id,display_name,github_id,github_login) VALUES('owner-identity','@repeat98','67785539','repeat98')").run()
+    f.db.prepare("INSERT INTO developer_member_links(developer_id,member_id) VALUES('owner-identity',?)").run(fan.id)
+    expect(await profile('fanone')).toMatchObject({ contributions:{roles:['modder'],reviewDevices:[]} })
     expect((await f.call('/admin/forum/roles/alice', 'PUT', { role: 'developer', reason: 'Builds modules' }, '', await f.admin())).status).toBe(200)
     expect((await profile('alice')).role).toBe('developer')
   })
 })
+import { contributionRoles } from '../../server/contribution-roles'

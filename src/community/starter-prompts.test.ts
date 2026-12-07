@@ -108,10 +108,11 @@ describe('starter prompts', () => {
     expect(create).toContain('never patches a stock site another module or the base patches')
     expect(create).toContain('on their unit (recommended')
     expect(create).toContain('#your-development-setup')
-    expect(create).toContain('a maintainer of its machine or the owner reviews its first release')
+    expect(create).toContain('a device reviewer or repository maintainer reviews and merges its first release')
     expect(readFileSync('docs/DEVELOPER_WORKFLOW.md', 'utf8')).toContain('### Who reviews a first release')
-    expect(readFileSync('AGENTS.md', 'utf8')).toContain('[Machine maintainers](docs/DEVELOPER_WORKFLOW.md#who-reviews-a-first-release) or the owner merge')
-    expect(readFileSync('docs/DEVELOPER_WORKFLOW.md', 'utf8')).toContain('Only the owner names or removes one')
+    // The rule, not its sentence: AGENTS.md sends a first release to its reviewers' section, and someone approves it there.
+    expect(readFileSync('AGENTS.md', 'utf8')).toMatch(/\[Device reviewers\]\(docs\/DEVELOPER_WORKFLOW\.md#who-reviews-a-first-release\)[^.]*\bapprove/)
+    expect(readFileSync('docs/DEVELOPER_WORKFLOW.md', 'utf8')).toContain('deviceReviewers')
     expect(create).toContain('verify the live version and a saved download')
     for (const skill of [create, update]) expect(skill).toMatch(/Record only (what was observed|the results they report)/)
     expect(update).toContain('ask-the-author-first')
@@ -136,6 +137,7 @@ describe('starter prompts', () => {
     expect(workflow).toContain('## Make it mergeable')
     expect(workflow).toContain('### Fixes and improvements')
     expect(readFileSync('.github/workflows/pr-flags.yml', 'utf8')).toContain('Improvement:*) label=enhancement')
+    expect(readFileSync('.github/workflows/pr-flags.yml', 'utf8')).toContain('Workflow:*) label=workflow')
     expect(readFileSync('.github/pull_request_template.md', 'utf8')).toContain('**What was wrong or hard:**')
     expect(agents).toContain('npm run pr:ready')
     expect(agents).toContain('what the guides lacked or got wrong')
@@ -208,6 +210,14 @@ describe('starter prompts', () => {
     expect(zd2).not.toContain('docs/ZDL_MODULE_CONTRACT.md')
     expect(zd2).not.toContain('MIDISTOMP (MIT)')
     expect(zd2).toContain('no stock Zoom code')
+    expect(zd2).toContain('which runs on this pedal')
+    // The clean-room route is shown on the G1 FOUR only; the other ZD2 pedals say it is unproven there.
+    for (const id of ['zoom-ms-200d-plus', 'zoom-g5n'] as const) {
+      const other = starterPrompt(id, startersFor(id)[0])
+      expect(other).toContain('unproven on this pedal')
+      expect(other).not.toContain('which runs on this pedal')
+      expect(starterReading(id, startersFor(id)[0])).toContain('docs/ZOOM_PATCH_PROTOCOL.md')
+    }
     expect(readFileSync('docs/ZOOM_ZD2.md', 'utf8')).toContain('## Next steps')
     expect(starterPrompt('lxr-02', startersFor('lxr-02')[0])).not.toContain('Ziddle')
   })
@@ -297,7 +307,7 @@ describe('start developing page', () => {
     expect(html).not.toContain('Build, test, release')
   })
 
-  it.each(['miniverb', 'digitakt-digihealth', 'digitone-digihealth'])('prefills the correct update path for %s', moduleId => {
+  it.each(['miniverb', 'digitakt-digiperform', 'digitone-kitbank'])('prefills the correct update path for %s', moduleId => {
     const html = renderToStaticMarkup(createElement(SubmissionPage, { moduleId }))
     expect(html).toContain('Describe the change')
     expect(html).toContain('Fix, test, release')

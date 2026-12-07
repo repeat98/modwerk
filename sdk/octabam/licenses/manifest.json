@@ -20,7 +20,7 @@
     },
     {
       "id": "airwindows",
-      "name": "Airwindows Chorus",
+      "name": "Airwindows Chorus and Mackity",
       "spdx": "MIT",
       "noticeFile": "airwindows.txt",
       "sources": [
@@ -31,7 +31,8 @@
         }
       ],
       "usedIn": [
-        "modules/airwindows-chorus: Chorus"
+        "modules/airwindows-chorus: Chorus",
+        "modules/mackity: Mackity"
       ]
     },
     {
@@ -290,6 +291,38 @@
       "usedIn": [
         "modules/tuner"
       ]
+    },
+    {
+      "id": "model-tg",
+      "name": "Model-TG (granular engine)",
+      "spdx": "MIT",
+      "noticeFile": "model-tg.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/TinyGregAudio/Model-TG/70b39dd6787770ebefc7a2d78dea1678ec012679/LICENSE",
+          "revision": "70b39dd6787770ebefc7a2d78dea1678ec012679",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/grain: the granular engine (window and table formulas, grain scheduling)"
+      ]
+    },
+    {
+      "id": "void",
+      "name": "VOID (ilia-murzinov)",
+      "spdx": "MIT",
+      "noticeFile": "void.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/8302560f08625bcf2d86f9cb3c4fd38d11e45cf5/LICENSE",
+          "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/void: VOID"
+      ]
     }
   ],
   "moduleComponents": {
@@ -312,6 +345,9 @@
     "airwindows-chorus": [
       "airwindows"
     ],
+    "mackity": [
+      "airwindows"
+    ],
     "lofi2": [
       "lofi2"
     ],
@@ -329,6 +365,9 @@
     ],
     "tuner": [
       "tim-hastie-tuner"
+    ],
+    "grain": [
+      "model-tg"
     ]
   }
 }

@@ -265,9 +265,23 @@ int main(void)
     third.module = 72; CHECK(FULL_OR_40(third));
     third = other; third.id = 26; CHECK(modwerk_machine_dsp_admit(&other, &third) == RUNTIME_OK && third.id == 27);
     modwerk_machine_dsp_switch(&other, &none);
+    /* IN USE (ep0.c) before anything is sent: nothing runs it, so no slot, and the admission agrees. */
+    CHECK(!modwerk_dsp_in_use(&fx) && !modwerk_dsp_in_use(&none) && modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK);
     /* A track running it, or the manager mid-transaction, keeps it: removal and replacement wait. */
     modwerk_test_live_fx[13] = 26;
     CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE && modwerk_machine_dsp_admit(&fx, &fx) == RUNTIME_IN_USE);
+    CHECK(in_use_slot == 14u); /* T6's FX2 runs it: the record names that slot (selftest.h; test_selftest.c reads it) */
+    /* IN USE names every slot the admission refuses for: T6 FX2, then also T3 FX1 and T8 FX2; the record's slot stays
+     * the lowest. Another module's slots are not its. */
+    CHECK(modwerk_dsp_in_use(&fx) == 1u << 13);
+    modwerk_test_live_fx[2] = 26, modwerk_test_live_fx[15] = 26, modwerk_test_live_fx[7] = 27;
+    CHECK(modwerk_dsp_in_use(&fx) == (1u << 2 | 1u << 13 | 1u << 15));
+    CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE && in_use_slot == 3u);
+    other.id = 27;
+    CHECK(!modwerk_dsp_in_use(&other)); /* 71 let go of 27 above: no handle, nothing it runs */
+    /* While a restore switches it is parked, not refused: IN USE says nothing either. */
+    restoring = 1; CHECK(!modwerk_dsp_in_use(&fx)); restoring = 0;
+    modwerk_test_live_fx[2] = modwerk_test_live_fx[15] = modwerk_test_live_fx[7] = 0;
     /* An Undo puts it back as it was (beta finding 66): the track goes dry (NONE) and the removal is admitted. */
     modwerk_test_live_fx[5] = 26, restoring = 1;
     CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK && !modwerk_test_live_fx[13] && !modwerk_test_live_fx[5]);
@@ -456,6 +470,32 @@ int main(void)
     third.id = 27; CHECK(modwerk_machine_dsp_admit(&none, &third) == RUNTIME_FULL);   /* 27 is held */
     third.module = 0x873d83ccu; third.id = 26; CHECK(modwerk_machine_dsp_admit(&none, &third) == RUNTIME_FULL); /* the map has it at 27 */
     third.pinned = 0;
+    { /* #1720 (MKII, 18 November 2026): Tape Echo, pinned to 15, ran on T1 FX2 and was saved; after a power cycle the restore
+       * and every re-add were refused FULL. A project load had left its handle unnamed while it stayed live, so the save
+       * wrote no line for it, and the next load made the handle an unknown module's. E-Verb, pinned to its catalogue
+       * handle 27, stands in. */
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
+        memset(modwerk_test_live_fx, 0, sizeof modwerk_test_live_fx);
+        struct runtime_dsp echo = fx;
+        echo.module = 0x873d83ccu, echo.id = 27, echo.pinned = 1;
+        CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id == 27);
+        modwerk_machine_dsp_switch(&none, &echo);
+        modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:00000047:2:Mod G", 0); modwerk_fxmap_loaded(0); /* without it */
+        for (unsigned i = 0; i < 8u; ++i) rebind_tick();
+        CHECK(owner[27] == 0x873d83ccu && !rebinding && modwerk_fxmap_handle(0x873d83ccu) == 27); /* stays, and is named */
+        modwerk_test_live_fx[8] = 27;                                     /* T1 FX2 picks it; the project is saved */
+        written[0] = 0; modwerk_fxmap_write(7);
+        CHECK(strstr(written, "#MODWERK_FX=27:873d83cc:1:Test FX\r\n") != 0);
+        /* A file saved before the fix lacks that line: after the power cycle the catalogue's module takes its handle. */
+        for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) release(k);
+        modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:00000047:2:Mod G", 0); modwerk_fxmap_loaded(0);
+        CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id == 27);
+        echo.pinned = 0;                       /* unpinned too: before the fix it went elsewhere, and T1 ran dry */
+        CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id == 27);
+        echo.module = 0x4cu;                                              /* another module never takes it */
+        CHECK(modwerk_machine_dsp_admit(&none, &echo) == RUNTIME_OK && echo.id != 27);
+        modwerk_test_live_fx[8] = 0;
+    }
     { /* The MISSING popup names what the loaded project's map names (MKII, 21 October 2026: "MISSING SPECTRUM" when a
        * project came back whose map gave Spectrum's catalogue handle to RINGMOD SC, which was installed). */
         char text[24];

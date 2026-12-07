@@ -683,6 +683,994 @@
           "sha256": "03d924967bad03a1e25e7ccc96f618614b187a8be1452522cf421c8bc81fe55e"
         }
       ]
+    },
+    {
+      "id": "resonator",
+      "key": "RESONATOR",
+      "author": "repeat98",
+      "slot": 1,
+      "name": "CHRD",
+      "labels": [
+        "OCT",
+        "5TH",
+        "SUS2",
+        "SUS4",
+        "MAJ",
+        "MIN",
+        "MAJ7",
+        "MIN7",
+        "DOM7",
+        "DIM",
+        "AUG",
+        "ADD9",
+        "5THS",
+        "4THS"
+      ],
+      "renames": {},
+      "wideMaximum": 13,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 132,
+          "sha256": "cfd9c4657bf1234bd5666bbef9227d81dc6e51641e42722fd797c22594e601da"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 132,
+          "sha256": "cfd9c4657bf1234bd5666bbef9227d81dc6e51641e42722fd797c22594e601da"
+        }
+      ]
+    },
+    {
+      "id": "resonator",
+      "key": "RESONATOR",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "COLUN",
+      "labels": [
+        "NOTE",
+        "COLUN"
+      ],
+      "renames": {
+        "0": {
+          "0": "PTCH",
+          "6": "NOTE"
+        },
+        "1": {
+          "0": "DEG",
+          "6": "COLUN"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 158,
+          "sha256": "03af2ba7be5a9fde189e94daaaa9443935daf30328eb66ee7becfeb6c9b31c18"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 158,
+          "sha256": "b4c833c1f8c4ddbd28a0085e37721421bca2f7e87d81da173d7dd8e3e3793258"
+        }
+      ]
+    },
+    {
+      "id": "resonator",
+      "key": "RESONATOR",
+      "author": "repeat98",
+      "slot": 7,
+      "name": "TYPE",
+      "labels": [
+        "PURE",
+        "STRNG",
+        "TUBE",
+        "BAR",
+        "PLATE",
+        "DRUM",
+        "BELL"
+      ],
+      "renames": {},
+      "wideMaximum": 6,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 90,
+          "sha256": "9ba6f8c00ee73866ad19cd3fdde2f332d6b903457f5b0b320b25e97f328f3687"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 90,
+          "sha256": "9ba6f8c00ee73866ad19cd3fdde2f332d6b903457f5b0b320b25e97f328f3687"
+        }
+      ]
+    },
+    {
+      "id": "resonator",
+      "key": "RESONATOR",
+      "author": "repeat98",
+      "slot": 8,
+      "name": "VOIC",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "42b8e4b97537e9fb9bd871e971c457ab16ecf1cc84f45c61d6c59c83d30db8cd"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "42b8e4b97537e9fb9bd871e971c457ab16ecf1cc84f45c61d6c59c83d30db8cd"
+        }
+      ]
+    },
+    {
+      "id": "resonator",
+      "key": "RESONATOR",
+      "author": "repeat98",
+      "slot": 9,
+      "name": "SCALE",
+      "labels": [
+        "OFF",
+        "CMAJ",
+        "CMIN",
+        "CDOR",
+        "CPHR",
+        "CLYD",
+        "CMIX",
+        "CHMI",
+        "CMMI",
+        "CPMA",
+        "CPMI",
+        "C#MAJ",
+        "C#MIN",
+        "C#DOR",
+        "C#PHR",
+        "C#LYD",
+        "C#MIX",
+        "C#HMI",
+        "C#MMI",
+        "C#PMA",
+        "C#PMI",
+        "DMAJ",
+        "DMIN",
+        "DDOR",
+        "DPHR",
+        "DLYD",
+        "DMIX",
+        "DHMI",
+        "DMMI",
+        "DPMA",
+        "DPMI",
+        "D#MAJ",
+        "D#MIN",
+        "D#DOR",
+        "D#PHR",
+        "D#LYD",
+        "D#MIX",
+        "D#HMI",
+        "D#MMI",
+        "D#PMA",
+        "D#PMI",
+        "EMAJ",
+        "EMIN",
+        "EDOR",
+        "EPHR",
+        "ELYD",
+        "EMIX",
+        "EHMI",
+        "EMMI",
+        "EPMA",
+        "EPMI",
+        "FMAJ",
+        "FMIN",
+        "FDOR",
+        "FPHR",
+        "FLYD",
+        "FMIX",
+        "FHMI",
+        "FMMI",
+        "FPMA",
+        "FPMI",
+        "F#MAJ",
+        "F#MIN",
+        "F#DOR",
+        "F#PHR",
+        "F#LYD",
+        "F#MIX",
+        "F#HMI",
+        "F#MMI",
+        "F#PMA",
+        "F#PMI",
+        "GMAJ",
+        "GMIN",
+        "GDOR",
+        "GPHR",
+        "GLYD",
+        "GMIX",
+        "GHMI",
+        "GMMI",
+        "GPMA",
+        "GPMI",
+        "G#MAJ",
+        "G#MIN",
+        "G#DOR",
+        "G#PHR",
+        "G#LYD",
+        "G#MIX",
+        "G#HMI",
+        "G#MMI",
+        "G#PMA",
+        "G#PMI",
+        "AMAJ",
+        "AMIN",
+        "ADOR",
+        "APHR",
+        "ALYD",
+        "AMIX",
+        "AHMI",
+        "AMMI",
+        "APMA",
+        "APMI",
+        "A#MAJ",
+        "A#MIN",
+        "A#DOR",
+        "A#PHR",
+        "A#LYD",
+        "A#MIX",
+        "A#HMI",
+        "A#MMI",
+        "A#PMA",
+        "A#PMI",
+        "BMAJ",
+        "BMIN",
+        "BDOR",
+        "BPHR",
+        "BLYD",
+        "BMIX",
+        "BHMI",
+        "BMMI",
+        "BPMA",
+        "BPMI"
+      ],
+      "renames": {},
+      "wideMaximum": 120,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 936,
+          "sha256": "a6052af87719be821d84b3b0939a3286a2a7604d617723142663570c8e300096"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 936,
+          "sha256": "a6052af87719be821d84b3b0939a3286a2a7604d617723142663570c8e300096"
+        }
+      ]
+    },
+    {
+      "id": "midiverb",
+      "key": "MIDIVERB",
+      "author": "repeat98",
+      "slot": 0,
+      "name": "PROG",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41",
+        "42",
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65",
+        "66",
+        "67",
+        "68",
+        "69",
+        "70",
+        "71",
+        "72",
+        "73",
+        "74",
+        "75",
+        "76",
+        "77",
+        "78",
+        "79",
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88",
+        "89",
+        "90",
+        "91",
+        "92",
+        "93",
+        "94",
+        "95",
+        "96",
+        "97",
+        "98",
+        "99",
+        "100",
+        "101",
+        "102"
+      ],
+      "renames": {},
+      "wideMaximum": 101,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 544,
+          "sha256": "3184f8a4d899cdeb117c349a1b1c7d0592fde10a889a2d68809ee9ea2fcd666f"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 544,
+          "sha256": "3184f8a4d899cdeb117c349a1b1c7d0592fde10a889a2d68809ee9ea2fcd666f"
+        }
+      ]
+    },
+    {
+      "id": "midiverb",
+      "key": "MIDIVERB",
+      "author": "repeat98",
+      "slot": 3,
+      "name": "BANK",
+      "labels": [
+        "MV1",
+        "MV2",
+        "FEX"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 58,
+          "sha256": "eaee12001a3e60851b12fedf36e3e9c8eddce57e78aab82c9c694c56f7defe58"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 58,
+          "sha256": "eaee12001a3e60851b12fedf36e3e9c8eddce57e78aab82c9c694c56f7defe58"
+        }
+      ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "1",
+        "2",
+        "3"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "5d3b9170f7959465f1574fb1324c3e250627596cc76fa7c79e58306c0c37bc4d"
+        }
+      ]
+    },
+    {
+      "id": "void",
+      "key": "VOID",
+      "author": "ilia-murzinov",
+      "slot": 9,
+      "name": "SRC",
+      "labels": [
+        "LFO",
+        "TRCK"
+      ],
+      "renames": {
+        "0": {
+          "1": "RATE",
+          "6": "MODE"
+        },
+        "1": {
+          "1": "REL",
+          "6": "MODE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 156,
+          "sha256": "ca0bb4125e9ba779565c5c6500fd8ef43a35ee0c4566bca1d76db0b6b9930c8e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 156,
+          "sha256": "056c4c117d0d2212bba34e0d77fbd33fa4d1fd6bfe6f542feeaa18ad52cc0846"
+        }
+      ]
+    },
+    {
+      "id": "fuzzbox",
+      "key": "FUZZBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "SUST",
+        "VINT",
+        "CLIP",
+        "OCTV"
+      ],
+      "renames": {
+        "0": {
+          "6": "SUST"
+        },
+        "1": {
+          "6": "VINT"
+        },
+        "2": {
+          "6": "CLIP"
+        },
+        "3": {
+          "6": "OCTV"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "ff851ded2f3fd655f3433102c15ebf24cf3a62593f5c49aa2cbc6a41fe5f9017"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "623b90eeaf4d97e490cc81e292dc763089d980aa1e9daea9301c361743f4eeaa"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "CHOP",
+        "STUT",
+        "ARPG"
+      ],
+      "renames": {
+        "0": {
+          "6": "CHOP"
+        },
+        "1": {
+          "6": "STUT"
+        },
+        "2": {
+          "6": "ARPG"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "a02a96dfb847a8d2c35c2d0c7f4ccd06115497ef49d80bf3a27ba9426ad906e3"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "5744a9416a3940dc09563242af7b3a9a98eb8db2b280065b329b1891b8c80220"
+        }
+      ]
+    },
+    {
+      "id": "glitchbox",
+      "key": "GLITCHBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "LAYER",
+        "DUB",
+        "SLIDE"
+      ],
+      "renames": {
+        "0": {
+          "6": "LAYER"
+        },
+        "1": {
+          "6": "DUB"
+        },
+        "2": {
+          "6": "SLIDE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "17dc25ac9ebeb75a16f0534020201013cb8481d7bfefbe09fc935e32f0237b4e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "25b80ffcbf4d8083b2c80e5c4e2f8880cce5b2963c6ccb94c55d0c644972cbce"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 2,
+      "name": "SIZE",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/24",
+        "1/16",
+        "1/8",
+        "1/4"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "a92b3ab8b7e19964995408a55dc7565bb947c1e640f7197e5a2a3755cf05ffeb"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "a92b3ab8b7e19964995408a55dc7565bb947c1e640f7197e5a2a3755cf05ffeb"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 3,
+      "name": "LEN",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 74,
+          "sha256": "9917a2bfec239a793ea94221700c7d01c0d8c2b8eb11840197500c277331258f"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 74,
+          "sha256": "9917a2bfec239a793ea94221700c7d01c0d8c2b8eb11840197500c277331258f"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ],
+      "renames": {
+        "0": {
+          "6": "EVEN"
+        },
+        "1": {
+          "6": "RAND"
+        },
+        "2": {
+          "6": "FILL"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "12175c7c08b69a962e44bcb60c21e0bc478650c57049f586b89151fbe42b19f6"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "CLOUD",
+        "ORBIT",
+        "SPARK"
+      ],
+      "renames": {
+        "0": {
+          "6": "CLOUD"
+        },
+        "1": {
+          "6": "ORBIT"
+        },
+        "2": {
+          "6": "SPARK"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 168,
+          "sha256": "900312db7731b899eb1cd90b22de2b183043ed06d4e131164a24d5ab7cc0f6e8"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 168,
+          "sha256": "f14180beb275c140ef1c79ffadb409d09d45798a00e23ab55acbf4b412fc9a6f"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
     }
   ],
   "repitchPatches": [
@@ -1020,42 +2008,5 @@
       "overflowCursor": 1074603216,
       "caveLimit": 1074625596
     }
-  ],
-  "sourceCommit": "5e12d5de0dad10badeb996db3e90c76b967e335c",
-  "moduleVersions": {
-    "miniverb": "0.2.3-experimental",
-    "tapeecho": "0.1.6-experimental",
-    "euclid": "0.1.5-experimental",
-    "repitch": "0.2.1-experimental",
-    "tapehead": "0.1.2-experimental",
-    "airwindows-chorus": "0.1.3-experimental",
-    "everb": "0.1.2-experimental",
-    "bbd": "0.1.2-experimental",
-    "lofi2": "0.1.1-experimental",
-    "ring-sc": "0.2.1-experimental",
-    "vibrato": "0.1.0-experimental",
-    "analog-bassdrum": "0.1.7-experimental",
-    "usb-audio-out-tracks-main-cue": "0.2.0-experimental",
-    "quantizer": "0.1.4-experimental",
-    "synth": "0.1.4-experimental",
-    "previewvol": "0.1.2-experimental",
-    "cc-map": "0.1.2-experimental",
-    "sidechain-compressor": "0.2.2-experimental",
-    "vector": "0.3.2-experimental",
-    "playmodes": "0.2.0-experimental",
-    "mute-modes": "0.2.2-experimental",
-    "recorder-loop-fix": "0.1.0-experimental",
-    "poly8": "0.3.3-experimental",
-    "output-matrix": "0.1.1-experimental",
-    "quantize-live-rec-toggle": "0.1.1-experimental",
-    "apply-scene": "0.2.0-experimental",
-    "direct-jump-kyoti": "0.1.2-experimental",
-    "dejavu": "0.1.0-experimental",
-    "arp-key-locks": "0.1.0-experimental",
-    "temp-save": "0.1.1-experimental",
-    "tuner": "0.1.0-experimental",
-    "slow-lfo": "0.1.0-experimental",
-    "bar-led": "0.1.0-experimental",
-    "stem-rec": "0.1.0-experimental"
-  }
+  ]
 }

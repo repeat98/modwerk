@@ -63,7 +63,7 @@ export function DigiIssueReport({ id, openRequest = 0, embedded = false, workspa
       <ReportMoreDetails embedded={embedded}>
       {attachedDevice && <details className="issue-report-more"><summary>Device details <span>Already attached</span></summary>{deviceFields}</details>}
       <details className="issue-report-more"><summary>Steps to reproduce <span>Optional</span></summary>
-        <label>Steps to reproduce<textarea name="steps" maxLength={3000} rows={3} placeholder={'1. Load a project with …\n2. Select …\n3. Turn …'} /></label>
+        <label><span className="sr-only">Steps to reproduce</span><textarea name="steps" maxLength={3000} rows={3} placeholder={'1. Load a project with …\n2. Select …\n3. Turn …'} /></label>
         <label>Expected result<textarea name="expected" maxLength={1000} rows={2} /></label>
         <label>Module version<input name="moduleVersion" maxLength={80} defaultValue={kept.moduleVersion} /></label>
       </details>

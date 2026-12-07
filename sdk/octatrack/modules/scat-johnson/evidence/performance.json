@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "scat-johnson",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "ef6a77eb3973aa900dd5d160a4de54215d05b2de170042d7ba94cd670bdd86b3",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 98,
+    "measured": 151.8,
+    "instancesPerCore": 4,
+    "method": "static: perf.py, by the rule tools/build/cycle_count.py prices straight-line code (one cycle a word): the per-sample loop while a repeat plays, between `do n7,>sjpl` and sjpl, 98 words (16 in the listening loop, sjll); neither has a branch, bsr, nested do or rep. The per-call setup (knob decode, the step grid, the seeded decisions and a new repeat's cards) runs once a call and is not in this floor. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of noise at 120 and 300 BPM: the defaults, the dearest setting for each MODE (DENS, GATE, MIX, VARY, PTCH, REV, SWAP 127, SIZE 1/64, LEN 16, FILT full low-pass) and a moving pattern (every slot swept, SIZE, LEN and MODE stepped, all jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 160 cases. Unsplit 126.2 to 139.8; worst 151.8 for the moving pattern at 300 BPM with a split of 1 frame, where the per-call setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled."
+  },
+  "stock": {
+    "comparator": "SPRING REV",
+    "comparatorWorst": 314.19,
+    "dearestWorst": 330.94,
+    "baseline": "E-Verb's record (perf.py bench on the original image), as Glitchbox cites it: SPRING REV, the cost target for new FX, worst 314.19 with trig splits (257.50 unsplit); DJ EQ, the dearest stock effect, 330.94 (293.38 unsplit), through fixed, moving and trig-split-1-15 cases. Not re-run for Scat Johnson; its own cases match those.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "No stock effect replays a captured ring in seeded slices; SPRING REV is the cost target for a new FX and, like Scat Johnson, reads and writes a delay buffer every sample. Scat Johnson's worst, 151.8, is 0.48x SPRING REV's 314.19 and 0.46x DJ EQ's 330.94; unsplit 139.8 against 257.50 and 293.38. While a repeat plays it writes the mono sum into a 15,870-word ring, reads it at a pitched and possibly reversed rate with an interpolated step, runs a one-pole filter, a gate envelope and MIX, every sample; while it listens it only writes the ring (16 words a sample). Not measured on a unit."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "perf.py --stress: the load is driven straight into dsp_host on verify.py's synthetic image with both cores: eight Scat Johnson instances, four a core, each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through -paramfile (every slot swept by triangles with a random jump every 37 blocks, SIZE, LEN and MODE stepped); a tempo word on each, 120 to 260 BPM; trig splits of 1, 3, 7, 8, 12 and 15 frames on six instances; -guard 0x4000 -guard-shared, -dirty 0x5a. dsp_host hands every instance the same allocator entry, so the eight rings overlap here (on a unit each slot has its own buffer). Result: host exit 0, no hang; 0 stray write regions and 0 clobbers; per-core peaks 559.9 and 544.9 executed instructions/sample with four instances each. The instance at core 1 position 2 is where dsp_host writes its own word a block. It exercises the DSP side only: the firmware's LFO and lock delivery, Part switches and the ColdFire side are not in it."
+  }
+}

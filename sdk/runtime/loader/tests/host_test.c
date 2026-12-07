@@ -10,9 +10,37 @@
 #include "../loader.c"
 #include "../../upload/sha256.c"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+/* A 64-bit host can load the pool across a 4 GB line. The loader keeps 32-bit addresses, as its machines do, where no
+ * pool reaches the top of the address space; on the host an extent across the line ends below where it starts, and
+ * reclaim does not see a paused task's address inside it. That is one start in about 16,000 for the default pool and
+ * one in 5,500 for the largest, and sdk:check failed on it now and then (a paused task's module was freed: "free ==
+ * RUNTIME_POOL_BYTES - old->size - small"). Start again for another layout, a few times at most. */
+#if !defined(_WIN32) && UINTPTR_MAX > 0xffffffffu
+extern int execv(const char *path, char *const argv[]);
+extern int setenv(const char *name, const char *value, int overwrite);
+__attribute__((constructor)) static void start_off_the_4gb_line(int argc, char **argv)
+{
+    const char *counted = getenv("MODWERK_HOST_RESTARTS");
+    int restarts = counted ? atoi(counted) : 0;
+    if ((uint32_t)(uintptr_t)pool <= UINT32_MAX - RUNTIME_POOL_BYTES) return;
+    if (argc > 0 && restarts < 8) {
+        char next[12];
+        snprintf(next, sizeof next, "%d", restarts + 1);
+        setenv("MODWERK_HOST_RESTARTS", next, 1);
+        execv(argv[0], argv);
+    }
+    fprintf(stderr, "host_test: the pool is across a 4 GB line after %d restarts; its address checks can fail\n", restarts);
+}
+#endif
+
+#ifdef MODWERK_HOST_OVERLAP_STOCK
+#define STOCK ((uint32_t)(uintptr_t)pool)
+#else
 #define STOCK 0x1000u
+#endif
 static unsigned failures;
 #define CHECK(x) do { if (!(x)) { failures++; fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
 static uint8_t stock[256], original[256], paused[64], saved_registers[64];
@@ -34,8 +62,13 @@ uint8_t *modwerk_machine_code(uint32_t a) { CHECK(locked); return stock + (a - S
 void modwerk_machine_flush_data(uint32_t a, uint32_t n)
 {
     flushed++;
-    if (!in_pool(a, n)) { CHECK(masked); return; }
-    CHECK(!push_pending && !locked && !masked && !(a & 15u) && !(n & 15u)); /* whole lines, off-line: nothing runs there yet */
+    /* A host pool address truncated to 32 bits can overlap our fake stock addresses. A stock flush
+     * covers one patch site. A pool flush includes at least the much larger runtime_module header. */
+    if (n <= RUNTIME_SITE_BYTES) {
+        CHECK(masked && n && a - STOCK <= sizeof stock - n);
+        return;
+    }
+    CHECK(in_pool(a, n) && !push_pending && !locked && !masked && !(a & 15u) && !(n & 15u));
     ++pool_flushes, pushed_at = a, pushed_bytes = n, push_pending = 1;
 }
 #ifdef MODWERK_CACHED_MODULES
@@ -292,7 +325,7 @@ int main(void)
     uint8_t capabilities[14]; memset(capabilities, 0xa5, sizeof capabilities);
     CHECK(modwerk_runtime_capabilities(capabilities) == 12u);
     CHECK(!memcmp(capabilities, "MWCP", 4) && capabilities[4] == 1 && capabilities[5] == 10);
-    CHECK(be16(capabilities + 6) == (7u | SET_CAPABILITY) && be16(capabilities + 8) == 128 && be16(capabilities + 10) == 128);
+    CHECK(be16(capabilities + 6) == (7u | SET_CAPABILITY | COSTS_CAPABILITY) && be16(capabilities + 8) == 128 && be16(capabilities + 10) == 128);
     CHECK(capabilities[12] == 0xa5 && capabilities[13] == 0xa5);
 
     struct runtime_module alias_group; memset(&alias_group, 0, sizeof alias_group);
@@ -433,6 +466,10 @@ int main(void)
     const uint32_t one_size = one->size;
     CHECK(modwerk_runtime_active() == 2 && one->id == 1 && two->id == 2 && stock[32] == 0x4e && stock[64] == 0x4e);
     CHECK(word(STOCK + 34) == (uint32_t)(uintptr_t)one->hook[RUNTIME_TICK] && word(STOCK + 66) == (uint32_t)(uintptr_t)two->hook[RUNTIME_TICK]);
+    unsigned next = 0;
+    CHECK(modwerk_runtime_next_hook(RUNTIME_TICK, &next) == one->hook[RUNTIME_TICK] && next == 1);
+    CHECK(modwerk_runtime_next_hook(RUNTIME_TICK, &next) == two->hook[RUNTIME_TICK] && next == 2);
+    CHECK(!modwerk_runtime_next_hook(RUNTIME_TICK, &next));
     /* A third patching bytes module 1 patches is refused before anything changes. */
     id = 3; begin(8, 0, 0, 0, 0, 1, 0xd3); site(STOCK + 34, 6);
     free = modwerk_runtime_free(0);
@@ -443,10 +480,14 @@ int main(void)
     CHECK(b->prepare(0, p, n) && b->publish(0) == MU_APPLIED);
     CHECK(bytes_at(STOCK + 32, original + 32, 2) && stock[34] == 0x4e && modwerk_runtime_module(1) == two && stock[64] == 0x4e);
     CHECK(b->restore(0) && modwerk_runtime_module(0) == one && stock[32] == 0x4e && bytes_at(STOCK + 38, original + 38, 2));
+    next = 0;
+    CHECK(modwerk_runtime_next_hook(RUNTIME_TICK, &next) == one->hook[RUNTIME_TICK]);
     /* Removing module 1 leaves module 2 live; a new module takes the free position. */
     begin(0, 0, RUNTIME_NONE, 0, 0, 0, 0);
     CHECK(b->prepare(0, p, n) && b->publish(0) == MU_APPLIED && b->retire(0));
     CHECK(!modwerk_runtime_module(0) && modwerk_runtime_module(1) == two && bytes_at(STOCK + 30, original + 30, 10) && stock[64] == 0x4e);
+    next = 0;
+    CHECK(modwerk_runtime_next_hook(RUNTIME_TICK, &next) == two->hook[RUNTIME_TICK] && next == 2);
     uint32_t largest;
     CHECK(modwerk_runtime_free(&largest) == RUNTIME_POOL_BYTES - two->size && largest == RUNTIME_POOL_BYTES - two->size - one_size); /* module 1 left a hole below 2 */
     id = 4; begin(8, 0, 0, 0, 0, 0, 0xd5);
@@ -466,6 +507,7 @@ int main(void)
         ++fitted;
     }
     CHECK(fitted > 0 && modwerk_runtime_refusal() == RUNTIME_MEMORY && modwerk_runtime_active() == 2 + fitted);
+    CHECK(modwerk_runtime_refused_check() == RUNTIME_CHECK_POOL); /* the pool itself is full */
     CHECK(modwerk_runtime_module(1) == two && stock[64] == 0x4e);
     /* Small modules fill every position; one more is refused. */
     for (; id < 1000 && modwerk_runtime_active() < RUNTIME_MODULES; ++id) {
@@ -742,6 +784,7 @@ int main(void)
     id = 94; begin9(4, 0); claim9(1, 1, RUNTIME_CLAIM_READ, 0x2840, 4); dsp_words9(4);
     unsigned seen = claims_seen;
     CHECK(!b->prepare(0, p, n) && modwerk_runtime_refusal() == RUNTIME_MEMORY && modwerk_runtime_free(0) == free && claims_seen == seen + 1);
+    CHECK(modwerk_runtime_refused_check() == RUNTIME_CHECK_CLAIMS); /* the same code, told apart from a full pool */
     claims_why = 0;
     for (id = 90; id <= 92; ++id) {
         begin(0, 0, RUNTIME_NONE, 0, 0, 0, 0);

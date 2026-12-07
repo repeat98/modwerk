@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "bounce",
+  "version": "0.4.0-experimental",
+  "sourceSha256": "d76a262ef326504c4920439e996880888c5afbae9082e4be9aa2aeb444649b84",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 2447620,
+    "budget": 26600000,
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, package ad2b4cfe (the release candidate, with UNDO's copy taken at the take's end), 4 December 2026. Key presses (core_key 0x40061dc8 to 0x40061dce): RESET TRACK's YES 247,832 (the dearest press: it snapshots the Part bytes and the 2,330-byte pattern record and writes a fresh track), UNDO of a bounce 138,506 and of a reset 145,079, YES arming a merge 67,320, DOWN+REC 427, a merge tap 253. The take's end is not a key press but one bounded edit in the UI tick (core_tick 0x40061e94 to 0x40061e9a): the dearest tick of a two-track bounce while playing, UNDO's copy, the Flex conversion and the start of stock's save, 2,447,620; a tick otherwise about 6,000 to 10,000. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
+  },
+  "stress": {
+    "events": 40,
+    "playing": true,
+    "hangs": 0,
+    "method": "ot_emu, the same build and package ad2b4cfe, 4 December 2026: with A01 playing, ten times RESET TRACK (FUNC+PART > BOUNCE > RESET TRACK, YES, YES) and UNDO (FUNC+PART > BOUNCE > UNDO, YES) on T1 in Part 1; then STOP, PLAY and a Part change to Part 2 (PART held, RIGHT); then ten more pairs on Part 2. The trial's readout showed 20 resets and 20 undos (its undo bit rising and falling), the transport on throughout but for the STOP, the UI tick count rising steadily (to 7,182), the slot running. After the run the screen read UNDONE and T1 was FLEX again, as before it."
+  }
+}

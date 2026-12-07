@@ -6,8 +6,9 @@
 import { sha256Hex } from './hash.ts'
 import { PCREL, decodeColdFire, readerAt, wholeInstructions } from './coldfire-isa.ts'
 import type { ElemodMachine } from './ele3.ts'
-import * as store from '../../../vendor/elekloader/kit/src/store.ts'
-import { ModError as KitModError } from '../../../vendor/elekloader/kit/src/elemod.ts'
+import * as store from './store.ts'
+import { ModError as KitModError, cmpVersions } from './module-package.ts'
+import { ANALOG_RYTM_MK2 } from './devices.ts'
 
 export class ModError extends Error {}
 
@@ -17,9 +18,13 @@ export type LinkDevice = {
   areas: Record<string, [number, number]>; ddr: [number, number]; sramCode: [number, number]; fastTable: string; protected: [number, number, string][]
   /** Stock routines no mod may reference (an absolute symbol or relocation) or copy, such as boot-flash writers. */
   noLink?: [number, number, string][]
+  /** [core version, area]: from that core on, the area in place of ddr, whatever the set's size (devices.ts's coreDdr,
+   * as the package linker reads it). Take a device's table from its profile there. */
+  coreDdr?: readonly (readonly [string, readonly [number, number]])[]
   /** Larger areas for a set that does not fit ddr, smallest first: the set takes the first it fits, so a set that fits
    * ddr links exactly as before. unless: a linker symbol; a mod that imports or references it cannot use that area (it
-   * assumes ddr's end). Only this linker reads it: the site builds through elekloader's kit, which has ddr alone. */
+   * assumes ddr's end). Only this linker reads it, and only for a core older than every coreDdr entry: the site's package
+   * linker has no such choice, so the site cannot build these sets. */
   ddrMore?: { area: [number, number]; unless?: string }[]
 }
 
@@ -42,7 +47,8 @@ export const LINK_DEVICES: LinkDevice[] = [
       { version: '1.43', syxSha256: 'c5a54cc05b921f2e4bd814834c5365c2a5aa01d7772a9a2961fac1c3095bf9aa', mainSha256: '3831a477a2a22befb23c42e47e782853da49566ef5d0a1767fcf6c30e6767414', mainLength: 2732208 },
       { version: '1.44', syxSha256: 'd4f200d04484333d82822db7744e6484d0def8f2db8ddf55ee2b780cc13c9659', mainSha256: 'fce648a97c6c5d93b961732e8f8db6b02e0820c6d344c7e2131fa05a4b3168e4', mainLength: 2736304 },
     ],
-    areas: { ddr: [0x47be0000, 0x47c00000] },
+    // bulk: the DDR a mod's large buffers may claim as regions (core-dn1 3.2 and newer; devices.ts's profile)
+    areas: { ddr: [0x47be0000, 0x47c00000], bulk: [0x44000000, 0x47be0000] },
     ddr: [0x47be0000, 0x47c00000], sramCode: [0, 0], fastTable: '', protected: [],
   },
   {
@@ -54,6 +60,16 @@ export const LINK_DEVICES: LinkDevice[] = [
     ddr: [0x47f00000, 0x47f40000], sramCode: [0x8000f100, 0x80010000], fastTable: 'core_fast', protected: [],
   },
   {
+    // The Digitakt II's platform on OS 1.12 (docs/DIGITONE_II_OS_RESEARCH.md): mods run in the same 256 KB of DDR, which
+    // nothing in the OS names and a canary fill kept intact. SRAM is not qualified for code, so there is no .fast area.
+    key: 'digitone-mk2', machine: 'digitone-ii', name: 'Digitone II', sysexId: 0x15, mainLoad: 0x40000400,
+    releases: [
+      { version: '1.12', syxSha256: '7e5b8a733d4ab1fdf7e5d22757f7d8eddaa3cbf71d0858874a791844c02ceb35', mainSha256: 'a098f620019b2ad38fd7e0397df39501fb1cf6bc26d0283915f34c49446fdf1a', mainLength: 3196288 },
+    ],
+    areas: { ddr: [0x47f00000, 0x47f40000] },
+    ddr: [0x47f00000, 0x47f40000], sramCode: [0, 0], fastTable: '', protected: [],
+  },
+  {
     key: 'analog-rytm-mk2', machine: 'analog-rytm-mkii', name: 'Analog Rytm MKII', sysexId: 0x0c, mainLoad: 0x40000400,
     releases: [
       { version: '1.74', syxSha256: 'cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123', mainSha256: '34cd0c4da8e4b810d1b25284475a99ea53821e2ab7d30a978bf15dc578251f3b', mainLength: 3005432 },
@@ -62,8 +78,11 @@ export const LINK_DEVICES: LinkDevice[] = [
     ddr: [0x47be0000, 0x47c00000], sramCode: [0, 0], fastTable: '', protected: [],
     // OS 1.74's last use of the RAM under ddr ends at 0x47b47480 (a DMA list) and its boot stack runs down from
     // 0x48000000; fills of 0x47b48000-0x47be0000 and 0x47c00000-0x47ff0000 read back intact on a unit
-    // (sdk/machines/analog-rytm-mkii/README.md, "Shared mod memory"). The send-bus base ends its effects' work area at
-    // ddr's end (sendbus.c's MODS_END), so a set on it stays below that.
+    // (sdk/machines/analog-rytm-mkii/README.md, "Shared mod memory"). Base 0.7.1 on links every set in the larger
+    // area (devices.ts's coreDdr), where its send bus ends its effects' work area (sendbus.c's MODS_END).
+    coreDdr: ANALOG_RYTM_MK2.coreDdr,
+    // A 0.7 base (a development image from before 0.7.1): its send bus ends the work area at ddr's end, so a set on
+    // it stays below that.
     ddrMore: [{ area: [0x47b50000, 0x47c00000] }, { area: [0x47b50000, 0x47f00000], unless: '__bss_end' }],
   },
   {
@@ -73,6 +92,15 @@ export const LINK_DEVICES: LinkDevice[] = [
     ],
     areas: { ddr: [0x47be0000, 0x47c00000] },
     ddr: [0x47be0000, 0x47c00000], sramCode: [0, 0], fastTable: '', protected: [],
+  },
+  {
+    // The Modwerk Model:Cycles base has no .fast copy table, so mods get the 256 KB of DDR alone.
+    key: 'model-cycles', machine: 'model-cycles', name: 'Model:Cycles', sysexId: 0x11, mainLoad: 0x40000400,
+    releases: [
+      { version: '1.13', syxSha256: '44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c', mainSha256: 'cc99d4f0175d34d1e91d046e6ec85a5e8ab58ab9edbb3c24406acd48cb99ee98', mainLength: 1744192 },
+    ],
+    areas: { ddr: [0x47e00000, 0x47e40000] },
+    ddr: [0x47e00000, 0x47e40000], sramCode: [0, 0], fastTable: '', protected: [],
   },
 ]
 
@@ -93,6 +121,9 @@ export type ParsedMod = {
   sections: Partial<Record<SectionName, Section>>; symbols: Map<string, [SectionName | 'abs', number]>; exports: string[]; imports: string[]; weak: Set<string>
   relocs: (Reloc & { section: SectionName })[]; collections: Map<string, number>; contribute: Contribution[]; copied: [number, number, number][]
   storage: [string, string, number][]   // mod storage fields: [symbol, scope, bits] (elekloader's store.ts)
+  // Digitone II: the DSP payload a format-2 mod declares for the SHARC program (section 7): its ABI. Only the core's
+  // bridge is accepted, and only while no other mod brings DSP code: this linker writes the main OS alone.
+  sharc: string | null
 }
 
 const COMMON = ['elemod', 'dtmod', 'id', 'version', 'title', 'description', 'category', 'author', 'license', 'target', 'sites', 'resources', 'requires', 'conflicts', 'build', 'signature', 'notes']
@@ -173,7 +204,7 @@ function parseResources(doc: Record<string, unknown>, name: string, device: Link
 export function parseElemod(doc: Record<string, unknown>, name = '<mod>', devices: readonly LinkDevice[] = LINK_DEVICES): ParsedMod {
   const format = (doc.elemod ?? doc.dtmod) as number
   if (format !== 1 && format !== 2) throw new ModError(name + ': not a .elemod file')
-  const allowed = format === 1 ? [...COMMON, 'ele3_version', 'blob'] : [...COMMON, 'sections', 'symbols', 'exports', 'imports', 'weak', 'relocs', 'collections', 'contribute', 'copied', 'storage']
+  const allowed = format === 1 ? [...COMMON, 'ele3_version', 'blob'] : [...COMMON, 'sections', 'symbols', 'exports', 'imports', 'weak', 'relocs', 'collections', 'contribute', 'copied', 'storage', 'sharc']
   const extra = Object.keys(doc).filter(key => !allowed.includes(key))
   if (extra.length) throw new ModError(name + ': unknown fields ' + extra.sort().join(', '))
   for (const key of format === 1 ? ['id', 'version', 'target', 'sites'] : ['id', 'version', 'target', 'sections']) if (!(key in doc)) throw new ModError(name + ': no "' + key + '"')
@@ -181,7 +212,7 @@ export function parseElemod(doc: Record<string, unknown>, name = '<mod>', device
   const mod: ParsedMod = {
     format, id: String(doc.id), version: String(doc.version), device, release, sites: [], ...parseResources(doc, name, device),
     requires: ((doc.requires as unknown[]) ?? []).map(String), conflicts: ((doc.conflicts as unknown[]) ?? []).map(String),
-    blob: null, shownVersion: null, sections: {}, symbols: new Map(), exports: [], imports: [], weak: new Set(), relocs: [], collections: new Map(), contribute: [], copied: [], storage: [],
+    blob: null, shownVersion: null, sections: {}, symbols: new Map(), exports: [], imports: [], weak: new Set(), relocs: [], collections: new Map(), contribute: [], copied: [], storage: [], sharc: null,
   }
   if (format === 1) {
     mod.sites = parseSites(doc, name, device, release, false)
@@ -198,6 +229,12 @@ export function parseElemod(doc: Record<string, unknown>, name = '<mod>', device
       mod.blob = { load, length, sha256: String(blob.sha256 ?? '').toLowerCase(), parts }
     }
     return mod
+  }
+  if (doc.sharc !== undefined) {
+    const payload = doc.sharc as Record<string, unknown> | null
+    if (device.machine !== 'digitone-ii') throw new ModError(name + ': a SHARC payload is only for the Digitone II')
+    if (!payload || typeof payload !== 'object' || typeof payload.abi !== 'string' || !payload.abi) throw new ModError(name + ': sharc needs its abi')
+    mod.sharc = payload.abi
   }
   for (const [section, value] of Object.entries(doc.sections as Record<string, Record<string, unknown>>)) {
     if (!SECTIONS.includes(section as SectionName)) throw new ModError(name + ': unknown section ' + section)
@@ -347,6 +384,9 @@ export async function linkMods(mods: ParsedMod[], image: Uint8Array, lock: store
   if (problems.length) throw new ModError('the mods do not combine:\n  ' + problems.join('\n  '))
   const end = imageEnd(mods[0]), [fastBase, fastEnd] = device.sramCode
   const core = mods.find(mod => mod.sections['.boot'])!
+  // The core's DSP bridge goes into section 7 only for a mod with DSP code, and this linker writes the main OS alone.
+  const dsp = mods.filter(mod => mod !== core && mod.sharc).map(label)
+  if (dsp.length) throw new ModError(dsp.join(', ') + ' bring' + (dsp.length === 1 ? 's' : '') + ' DSP code for the ' + device.name + "'s SHARC program, which this linker does not write yet")
   const order = [core, ...mods.filter(mod => mod !== core).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))]
   const tables = new Map<string, [ParsedMod, number]>()
   for (const mod of order) for (const [table, entry] of mod.collections) tables.set(table, [mod, entry])
@@ -393,16 +433,23 @@ export async function linkMods(mods: ParsedMod[], image: Uint8Array, lock: store
     for (const mod of order) if (sizeOf(mod.sections['.bss'])) { at = align(at, Math.max(4, mod.sections['.bss']!.align)); base.set(key(mod, '.bss'), at); at += sizeOf(mod.sections['.bss']) }
     return [runEnd, fastAt, align(at, 4)]
   }
-  let [ddrBase, ddrEnd] = device.ddr, [runEnd, fastAt, bssEnd] = place(ddrBase), barred = ''
-  // A set too big for ddr takes the first larger area it fits and may use; every other set stays where it was.
-  for (const { area, unless } of device.ddrMore ?? []) {
+  // The core's version picks the area, as package-linker.ts's ddrFor does: the last coreDdr entry it is new enough for, else ddr.
+  const cored = (device.coreDdr ?? []).reduce<readonly [number, number] | undefined>((area, [version, at]) => cmpVersions(core.version, version) >= 0 ? at : area, undefined)
+  let [ddrBase, ddrEnd] = cored ?? device.ddr, [runEnd, fastAt, bssEnd] = place(ddrBase), barred = ''
+  // On a core older than every coreDdr entry, a set too big for ddr takes the first larger area it fits and may use;
+  // every other set stays where it was.
+  for (const { area, unless } of cored ? [] : device.ddrMore ?? []) {
     if (bssEnd <= ddrEnd) break
     const names = (mod: ParsedMod) => [...mod.relocs, ...mod.sites.flatMap(site => site.relocs), ...mod.contribute.flatMap(entry => entry.relocs)].some(reloc => reloc.target === 'sym:' + unless)
     const user = unless && order.find(mod => mod.imports.includes(unless) || names(mod))
     if (user) { barred = '; ' + label(user) + ' cannot use the ' + (area[1] - area[0]) + ' bytes at ' + hex32(area[0]) + '-' + hex32(area[1]); continue }
     ;[ddrBase, ddrEnd] = area; [runEnd, fastAt, bssEnd] = place(ddrBase)
   }
-  if (bssEnd > ddrEnd) throw new ModError('the mods need RAM to ' + hex32(bssEnd) + ', past ' + hex32(ddrEnd) + ' (' + (bssEnd - ddrEnd) + ' bytes over)' + barred)
+  if (bssEnd > ddrEnd) {
+    const newer = (device.coreDdr ?? []).find(([, area]) => area[1] - area[0] >= bssEnd - ddrBase)
+    throw new ModError('the mods need RAM to ' + hex32(bssEnd) + ', past ' + hex32(ddrEnd) + ' (' + (bssEnd - ddrEnd) + ' bytes over)' + barred
+      + (newer ? '; core ' + newer[0] + ' or newer gives them ' + (newer[1][1] - newer[1][0]) + ' bytes' : ''))
+  }
   if (fastAt > fastEnd) throw new ModError('.fast code needs SRAM to ' + hex32(fastAt) + ', past ' + hex32(fastEnd))
   const runLoad = align(end + bootLength, 16)
 

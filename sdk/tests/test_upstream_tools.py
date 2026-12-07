@@ -5,6 +5,7 @@ import pathlib
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -76,6 +77,18 @@ class UpstreamCheckouts(unittest.TestCase):
             (path / item).write_bytes(original)
         self.sync()
 
+    def test_a_checkout_with_superseded_repairs_is_repaired_again(self):
+        path = self.sync()
+        spec = tools.adapter.TOOLS["usb_probe.py"]
+        text = (IMPORTED / "usb_probe.py").read_text()
+        for old, new in spec["edits"][:4]:  # the repairs before 28 Nov 2026
+            text = text.replace(old, new)
+        tool = path / "tools/hw/usb_probe.py"
+        tool.write_bytes(text.encode())
+        self.assertIn(tools.sha(tool.read_bytes()), spec["superseded"])
+        self.sync()
+        self.assertEqual(tools.sha(tool.read_bytes()), spec["output"])
+
     def test_update_moves_a_plain_pin_and_keeps_it_unedited(self):
         self.pins.write_text(json.dumps({"rytm-emu": {"repository": self.url, "commit": self.first, "updated": "x"}}))
         tools.sync("rytm-emu", self.url, self.first, self.base, False)
@@ -101,12 +114,32 @@ class UpstreamCheckouts(unittest.TestCase):
         self.sync()
         with self.assertRaisesRegex(ValueError, "does not track"):
             tools.sync("octabam", self.url + "-other", self.first, self.base, True)
-        # A plain upstream (Elekloader) may carry no edits at all.
+        # A plain upstream (rytm-emu) may carry no edits at all.
         path = tools.sync("plain", self.url, self.first, self.base, False)
         self.assertEqual(tools.edits(path), set())
         (path / "tools/hw/rec.swift").write_text("// mine\n")
         with self.assertRaisesRegex(ValueError, "local edits"):
             tools.sync("plain", self.url, self.first, self.base, False)
+
+
+class InstrumentSetup(unittest.TestCase):
+    def test_fetches_only_the_selected_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            (base / 'octabam/tools/hw').mkdir(parents=True)
+            for selection, repos, archive in [
+                    (['--for', 'octatrack'], ['octabam'], False),
+                    (['--for', 'rytm'], ['rytm-emu'], False),
+                    (['--for', 'zoom'], [], True),
+                    ([], ['octabam', 'rytm-emu'], True)]:
+                with self.subTest(selection=selection), \
+                     mock.patch.object(sys, 'argv', ['upstream:tools', '--dir', tmp, *selection]), \
+                     mock.patch.object(tools, 'sync', side_effect=lambda name, *_: base / name) as sync, \
+                     mock.patch.object(tools, 'fetch_archive', return_value=base / 'ziddle') as fetch, \
+                     mock.patch('builtins.print'):
+                    tools.main()
+                    self.assertEqual([call.args[0] for call in sync.call_args_list], repos)
+                    self.assertEqual(fetch.call_count, int(archive))
 
 
 class ArchivePin(unittest.TestCase):
@@ -136,6 +169,12 @@ class ArchivePin(unittest.TestCase):
     def test_an_archive_other_than_the_pinned_one_is_refused_unwritten(self):
         with self.assertRaisesRegex(ValueError, "does not match its pin"):
             tools.fetch_archive(dict(self.entry, sha256="0" * 64), self.base)
+        self.assertEqual(list(self.base.iterdir()), [])
+
+    def test_a_missing_archive_names_its_address(self):
+        gone = (self.temp / "ziddle-0.zip").as_uri()
+        with self.assertRaisesRegex(ValueError, "Cannot fetch " + gone):
+            tools.fetch_archive(dict(self.entry, archive=gone), self.base)
         self.assertEqual(list(self.base.iterdir()), [])
 
     def test_the_ziddle_pin_is_berbasofts_source_archive(self):
