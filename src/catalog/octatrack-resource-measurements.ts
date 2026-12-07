@@ -63,6 +63,11 @@ const frameCostRecords = import.meta.glob<FrameCostRecord>(
   '../../sdk/octatrack/modules/*/evidence/frame-cost.json',
   { eager: true, import: 'default' },
 )
+type PerformanceRecord = { module?: string; version?: string; load?: { stockIdlePercent?: number | null; moduleIdlePercent?: number | null; method?: string } }
+const performanceRecords = import.meta.glob<PerformanceRecord>(
+  '../../sdk/octatrack/modules/*/evidence/performance.json',
+  { eager: true, import: 'default' },
+)
 const modulePoolReadings = new Map(modulePoolEvidence.measurements.map(record => [record.module, record]))
 const activeLoadReadings = new Map<string, ActiveRecord>(activeLoadEvidence.measurements.map(record => [record.module, record]))
 const stackedCpuReadings = new Map(stackedCpuEvidence.measurements.map(record => [record.module, record]))
@@ -133,6 +138,17 @@ export function measuredActiveCpu(document: ModuleDocument) {
       source: 'sdk/octatrack/modules/amiga/TESTING.md',
     }
   }
+}
+
+/** The CPU meter points the module takes while it works (evidence/performance.json: stock idle minus idle with the module under
+ * its own load), the top of the CPU gauge's range: a price read at rest says nothing about a stream or a full pattern. Only for this version. */
+export function measuredInUseCpu(document: ModuleDocument) {
+  const path = 'sdk/octatrack/modules/' + document.id + '/evidence/performance.json'
+  const record = performanceRecords['../../' + path]
+  const { stockIdlePercent: stock, moduleIdlePercent: module } = record?.load ?? {}
+  if (record?.module !== document.id || record.version !== document.version || typeof stock !== 'number' || typeof module !== 'number'
+    || ![stock, module].every(value => Number.isFinite(value) && value >= 0 && value <= 100)) return
+  return { points: Math.round((stock - module) * 10) / 10, method: record.load?.method ?? '', source: path }
 }
 
 /** What the base charges a pick of the module (frame-costs.json, generated from its instance curve: `first` for its first

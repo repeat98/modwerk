@@ -68,7 +68,7 @@ export function readEvidence({ folder, procedure, packagePath }) {
     frameCost: readJson(join(folder, FRAME_COST_RECORD)), capture: readJson(join(folder, CAPTURE_RECORD)), procedure: null, price: null, package: null }
   if (procedure) {
     evidence.procedure = readJson(join(procedure, 'procedure.json'))
-    if (!evidence.procedure) throw new Error(join(procedure, 'procedure.json') + ' is missing: name the folder npm run test:procedure -- --out wrote')
+    if (!evidence.procedure) throw new Error(join(procedure, 'procedure.json') + ' is missing: name the folder npm run test:procedure -- --out wrote. Steps run by hand write none: run the whole procedure again')
     evidence.price = readJson(join(procedure, 'price.json'))
   }
   const named = packagePath ?? evidence.procedure?.build?.package?.path
@@ -104,6 +104,8 @@ export function draftRecord({ document: original, evidence, options = {} }) {
   if (result) {
     const base = options.base ?? price.base
     if (priceRec?.measuredAt === price.measuredAt && priceRec?.version === version) notes.push(CPU_PRICE_RECORD + ' already holds this run (' + price.measuredAt + '): kept as it is')
+    // A price measured again after the procedure (device:price --write) is the later word on the same version: keep it.
+    else if (priceRec?.version === version && priceRec?.measuredAt && price.measuredAt && priceRec.measuredAt > price.measuredAt) notes.push(CPU_PRICE_RECORD + ' holds a later reading (' + priceRec.measuredAt + ') than the procedure run (' + price.measuredAt + '): kept as it is')
     else if (!base) notes.push('the CPU price and the curve in price.json are not written: name the base the unit ran with --base TEXT (as device:price --base takes it: "development twin 8fd6d456 of base 0.8.1, the owner\'s MKII, OS 1.40C")')
     else {
       const made = priceRecord({ document, result, base, scene: price.scene, seconds: price.seconds, measuredAt: price.measuredAt, readings: price.readings ?? 1, inputs: price.inputs })
@@ -157,7 +159,7 @@ export function draftRecord({ document: original, evidence, options = {} }) {
   const failed = steps.filter(step => step.status === 'failed'), unitPassed = unitSteps.filter(step => step.status === 'passed')
   const revision = procedure?.build?.revision
   let q = oldQ ? structuredClone(oldQ) : null
-  if (procedure && failed.length) notes.push('the procedure failed at ' + failed.map(step => step.title).join(', ') + ': no hardware record is drafted from it')
+  if (procedure && failed.length) notes.push('the procedure failed at ' + failed.map(step => step.title).join(', ') + ': no hardware record is drafted from it. Fix the cause and run the whole procedure again: steps run by hand leave no procedure.json')
   else if (procedure && !unitPassed.length) notes.push('no unit step passed in the procedure (' + (unitSteps[0]?.reason ?? 'not run') + '): no hardware record is drafted from it')
   else if (procedure && !/^[a-f0-9]{40}$/.test(revision ?? '')) notes.push('the procedure names no source commit (' + revision + '): no hardware record is drafted from it')
   else if (procedure) {

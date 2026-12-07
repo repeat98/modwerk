@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism, setPriority } from 'node:os'
 import { performance } from 'node:perf_hooks'
@@ -13,7 +14,7 @@ import { m68kToolchainProblem } from './m68k-preflight.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // octabam's tools read the untracked mirror of sdk/octatrack/modules; make it current first.
 mirrorOctatrackModules(root)
-const python = process.platform === 'win32' ? 'python' : 'python3'
+const python = pythonCommand()
 // Repository text is UTF-8, including on Windows hosts with an ANSI locale.
 const unittest = { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' }
 // One unittest process per test file, up to four at once: in one process, the suite took minutes.

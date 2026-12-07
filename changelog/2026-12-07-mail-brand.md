@@ -1,0 +1,1 @@
+Fix: emails now show the real Modwerk logo and its wordmark in the site's Host Grotesk, headings in Host Grotesk where the mail app loads web fonts, Modwerk's mark beside official items, and the GitHub profile picture of whoever acted on GitHub instead of a letter.

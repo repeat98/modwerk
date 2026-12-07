@@ -9,8 +9,8 @@ steady one); a dropout is 5 ms near silence between louder stretches. With --gri
 period's beat (the first click's phase) are the pattern's own onsets (trigs restarting a sample), and only the
 others count. Prints each with its time and a summary
 line; a sustained, looped sample shows clicks that a drum would hide. A take under a second, one whose length is off
---expect by more than 1 % (at least 0.1 s), or one of only zeros fails before anything is counted: no clicks in it
-proves nothing."""
+--expect by more than 1 % (at least 0.1 s), one of only zeros, or a checked channel with no sound (a track that plays no
+sample: a trig on it makes no sound) fails before anything is counted: no clicks in it proves nothing."""
 import argparse, struct, sys
 import numpy as np
 
@@ -49,6 +49,17 @@ def incomplete(x, rate, expect=None):
     return None
 
 
+SILENT = 1e-4  # a channel's peak under -80 dBFS: nothing played into it
+
+
+def silent(x, channels):
+    """Why the checked channels cannot be judged, or None: one holds no sound, so it shows no click and no dropout."""
+    quiet = [ch for ch in channels if np.max(np.abs(x[:, ch])) < SILENT]
+    if not quiet: return None
+    return ('channel %s holds no sound: the track recorded there plays no sample (a trig on a track without one makes no '
+            'sound). Record a track that plays a sample' % ','.join(map(str, quiet)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('take')
@@ -57,10 +68,11 @@ def main():
     ap.add_argument('--expect', type=float, help='seconds the take was recorded for')
     args = ap.parse_args()
     x, rate = read(args.take)
-    why = incomplete(x, rate, args.expect)
+    channels = list(map(int, args.channels.split(',')))
+    why = incomplete(x, rate, args.expect) or silent(x, channels)
     if why: raise SystemExit('%s: %s' % (args.take, why))
     total = 0
-    for ch in map(int, args.channels.split(',')):
+    for ch in channels:
         s = x[:, ch]
         rms = float(np.sqrt(np.mean(s ** 2))) or 1e-12
         d2 = np.abs(s[2:] - 2 * s[1:-1] + s[:-2])

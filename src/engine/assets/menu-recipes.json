@@ -1329,6 +1329,388 @@
           "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
         }
       ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "LAYER",
+        "DUB",
+        "SLIDE"
+      ],
+      "renames": {
+        "0": {
+          "6": "LAYER"
+        },
+        "1": {
+          "6": "DUB"
+        },
+        "2": {
+          "6": "SLIDE"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "17dc25ac9ebeb75a16f0534020201013cb8481d7bfefbe09fc935e32f0237b4e"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "25b80ffcbf4d8083b2c80e5c4e2f8880cce5b2963c6ccb94c55d0c644972cbce"
+        }
+      ]
+    },
+    {
+      "id": "loopbox",
+      "key": "LOOPBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 2,
+      "name": "SIZE",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/24",
+        "1/16",
+        "1/8",
+        "1/4"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "a92b3ab8b7e19964995408a55dc7565bb947c1e640f7197e5a2a3755cf05ffeb"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "a92b3ab8b7e19964995408a55dc7565bb947c1e640f7197e5a2a3755cf05ffeb"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 3,
+      "name": "LEN",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "8",
+        "12",
+        "16"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 74,
+          "sha256": "9917a2bfec239a793ea94221700c7d01c0d8c2b8eb11840197500c277331258f"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 74,
+          "sha256": "9917a2bfec239a793ea94221700c7d01c0d8c2b8eb11840197500c277331258f"
+        }
+      ]
+    },
+    {
+      "id": "scat-johnson",
+      "key": "SCAT JOHNSON",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "EVEN",
+        "RAND",
+        "FILL"
+      ],
+      "renames": {
+        "0": {
+          "6": "EVEN"
+        },
+        "1": {
+          "6": "RAND"
+        },
+        "2": {
+          "6": "FILL"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "12175c7c08b69a962e44bcb60c21e0bc478650c57049f586b89151fbe42b19f6"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "CLOUD",
+        "ORBIT",
+        "SPARK"
+      ],
+      "renames": {
+        "0": {
+          "6": "CLOUD"
+        },
+        "1": {
+          "6": "ORBIT"
+        },
+        "2": {
+          "6": "SPARK"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 168,
+          "sha256": "900312db7731b899eb1cd90b22de2b183043ed06d4e131164a24d5ab7cc0f6e8"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 168,
+          "sha256": "f14180beb275c140ef1c79ffadb409d09d45798a00e23ab55acbf4b412fc9a6f"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
+    },
+    {
+      "id": "cassettebox",
+      "key": "CASSETTEBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "DECK",
+      "labels": [
+        "HIFI",
+        "HOME",
+        "POCKT",
+        "VHS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HIFI"
+        },
+        "1": {
+          "6": "HOME"
+        },
+        "2": {
+          "6": "POCKT"
+        },
+        "3": {
+          "6": "VHS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "3cac50c14d86321ac9979499c7a8f4cb7cdf4f6fbacc29ea763402de080e4501"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "5ab6fcba9e90e75e3b526d221ad8182a6140ca705a861b5c96ec309e4655a66a"
+        }
+      ]
     }
   ],
   "repitchPatches": [

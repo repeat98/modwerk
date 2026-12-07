@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "First release for Model:Cycles OS 1.13: a machine of seven detuned sawtooths with a sub, after CHORD in the MACHINES list, with its own icon.",
+      "COLOR spreads the sawtooths, SHAPE mixes them in, SWEEP moves a high-pass against the note and CONTOUR brings in the sub.",
+      "Hold MACHINES and press PUNCH to move the sub from one octave below the note to two.",
+      "Hold MACHINES and turn CONTOUR for Phase: at 0 every note starts the same, with a hard attack. MIDI CC 23 sets it."
+    ]
+  }
+]

@@ -55,6 +55,7 @@ import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
 import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
+import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
@@ -336,10 +337,15 @@ async function pick(track, slot, wanted) {
   let id = typeof wanted === 'number' ? wanted : -1 // a number: that effect id, through its chooser row (pickid)
   if (id < 0) { // a name: the chooser's own, or shortened there to its 12 letters (chooser-name.mjs)
     const names = []
-    for (let i = 0; i < tables.count; i++) names.push(ids[i] ? Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '') : null)
+    for (let i = 0; i < tables.count; i++) {
+      if (!ids[i]) { names.push(null); continue }
+      if (ids[i] + 22 > 0x40d00000) { names.push(null); continue } // the development MEM window ends at 0x40cfffff
+      try { names.push(Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '')) }
+      catch { names.push(null) } // names outside the twin's MEM window cannot identify a pick; numeric inventory picks still work
+    }
     id = chooserIndex(names, wanted)
   }
-  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
+  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && id !== 0 && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
   // NO first: right after a pick on another track the next FUNC+FX can be lost, and the LEVEL turn below then changes that
   // track's level in the Part instead of scrolling (owner's MKII, 20 October 2026)
   await run(`NO w300 T${track + 1} FX${slot} FUNC+FX${slot} w150`)
@@ -683,6 +689,13 @@ async function retried(step) {
 /** The verdict comes from the unit's log before the trial and again before it is kept or undone (src/dev/trial-verdict.ts): a trial
  * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
 async function trial(session, pkg) {
+  try { return await trialOn(session, pkg) } catch (error) {
+    // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
+    if (!session.connectionTrusted) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
+    throw error
+  }
+}
+async function trialOn(session, pkg) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
@@ -925,10 +938,7 @@ if (command === 'serve') {
     console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }))))
   }
   if (command === 'recover') {
-    const phase = session.status.phase
-    if (phase === 'receiving' || phase === 'verified') { session.adopt(); await session.cancel() }
-    else if (['pending', 'trial', 'recovery', 'publishing'].includes(phase)) { session.adopt(); if (phase === 'trial') await stopping(() => session.holdTrial()); await stopping(() => session.rollback()) }
-    if (phase !== 'normal') await session.leaveUploadMode()
+    const phase = await recover(session, stopping)
     console.log(phase === 'normal' ? 'nothing to recover' : 'recovered from ' + phase, '\n' + state(session.status))
   }
   if (command === 'set') {

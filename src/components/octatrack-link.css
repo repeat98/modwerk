@@ -1,4 +1,4 @@
-.status-dot.is-live { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.status-dot.is-live { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .link-hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-hint { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-update .usb-identity { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--muted); font: 12px/1.5 var(--mono); }
@@ -12,7 +12,7 @@
 .instrument-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instrument-dot { position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border: 2px solid var(--surface-raised); border-radius: 50%; background: #8b8b8b; }
 .instrument-dot.is-connected { background: var(--grade-in-use); }
-.instrument-dot.is-busy { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.instrument-dot.is-busy { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .instrument-dot.is-stock { background: var(--warn); }
 /* A base update over USB: red and blinking until it is done, so nobody unplugs the cable. */
 .instrument-dot.is-updating, .status-dot.is-updating { background: #ef6b61; animation: link-pulse .8s ease-in-out infinite; }
@@ -52,6 +52,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .module-tile-state.is-on i { background: var(--grade-in-use); }
 .module-tile-state.is-load i { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .module-tile-state.is-leaving i { background: #e8868e; }
+.module-tile-state.is-update { color: var(--accent); font-weight: 600; }
+.module-tile-state.is-update i { background: var(--accent); }
 .module-tile-state.is-off { color: var(--muted); }
 .module-tile-state.is-off i { box-shadow: inset 0 0 0 1.5px var(--faint); }
 .module-tile-state.is-set i { display: none; }
@@ -64,7 +66,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .module-tile:has(> .module-tile-controls) .module-tile-open > :is(strong, small) { margin-right: 44px; }
 .module-tile:has(> .module-tile-controls > .text-button) .module-tile-open > :is(strong, small) { margin-right: 66px; }
 .module-tile-open small .module-tile-state { position: static; display: inline-flex; margin-right: 6px; padding: 0; background: none; font-size: inherit; vertical-align: baseline; }
-.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
+.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving, > .module-tile.is-update)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
 .module-tile-action.icon-button, .module-tile-action.text-button { min-width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--surface); color: var(--text-secondary); }
 .module-tile-action.icon-button { background: none; color: var(--muted); }
 .module-tile-action.text-button { padding-inline: 10px; border-radius: 16px; }
@@ -161,6 +163,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 /* The card's next step (connect, install, retry), joined to its foot. */
 .instrument-item.is-unit:has(+ .instrument-action) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .instrument-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; margin-bottom: 2px; padding: 0 10px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface-raised); color: var(--accent); font: inherit; font-size: 12px; font-weight: 550; text-align: left; cursor: pointer; transition: background .15s; }
+.instrument-action:has(+ .instrument-action) { margin-bottom: 0; border-radius: 0; }
 .instrument-action:hover { background: var(--surface-hover); }
 .instrument-action:disabled { color: var(--muted); cursor: wait; }
 /* A base the site no longer syncs to: the one next step that blocks everything else, so it is filled. */

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sleeveProblems, unitNameProblem } from './module-doctor.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
@@ -119,7 +121,7 @@ describe('module doctor', () => {
       expect(manifest.source).toEqual({ repository: 'https://github.com/airwindows/airwindows', revision, path: 'plugins/LinuxVST/src/Fakeity' })
       for (const file of ['reference.py', 'test_reference.py', 'verify.py', 'perf.py', 'engine.asm']) expect(existsSync(join(draft, file)), file).toBe(true)
       expect(readFileSync(join(draft, 'verify.py'), 'utf8')).toContain('import dsp_gate as G')
-      const host = spawnSync('python3', ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
+      const host = spawnSync(pythonCommand(), ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
       expect(host.status).not.toBe(0)
       expect(host.stderr).toContain('set PORTED = True')
       const result = doctor('--draft', id)
@@ -167,4 +169,14 @@ describe('module doctor', () => {
     // Every elemod machine's folder is searched, the Digitakt II's too (it was missing until 13 November 2026).
     for (const folder of ['sdk/digitakt/modules', 'sdk/digitakt-ii/modules', 'sdk/analog-four-mkii/modules']) expect(result.stderr).toContain(folder)
   }, moduleCheckTimeout + 5000)
+  it('validates sleeve SVGs against the recipe and flags >15-char display names without unitName', () => {
+    const valid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250"><rect fill="#cfc6b5"/><circle fill="#1e1c1a"/><path fill="#e3a428"/><feTurbulence baseFrequency="0.75"/></svg>'
+    expect(sleeveProblems(valid, 'playback')).toEqual([])
+    expect(sleeveProblems(valid.replace('viewBox="-200 -39 700 250"', 'viewBox="-130 -14 560 200"'), 'playback')).toEqual(['missing viewBox="-200 -39 700 250"'])
+    expect(sleeveProblems(valid.replace('#1e1c1a', '#123456'), 'playback')[0]).toContain('uses disallowed colour #123456')
+    expect(sleeveProblems(valid + '<text>hi</text>', 'playback')[0]).toContain('contains disallowed text')
+    expect(unitNameProblem('Short Name', {})).toBeNull()
+    expect(unitNameProblem('Pickup Free-Loop', {})).toContain('>15-char .mwrm cap')
+    expect(unitNameProblem('Pickup Free-Loop', { unitName: 'Pickup FreeLoop' })).toBeNull()
+  })
 })

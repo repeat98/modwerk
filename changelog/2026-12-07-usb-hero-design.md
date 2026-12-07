@@ -1,0 +1,1 @@
+Site: the picture of this page and the Octatrack on a USB cable, at the top of the USB install guide and the beta prompts, is drawn in the current design: graphite and cream like the instrument drawings, the library's cards as sleeves, and the logo's red only on the module being sent, the cable carrying it and the trig that plays.

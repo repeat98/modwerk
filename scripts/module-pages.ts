@@ -11,10 +11,10 @@ import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
 import { digiContent, octatrackContent } from './seo-content.ts'
 
-/** A module's sleeve (public/module-sleeves, by library id) as a 1200 × 630 sharing card; the sleeve bleeds to fill it. */
+/** A module's sleeve (public/module-sleeves, by library id) as a 1200 × 630 sharing card; the sleeve bleeds to fill it, cropped to its drawing without the card's extra paper. */
 export async function sleeveThumbnail(key: string): Promise<Buffer> {
   const sleeve = readFileSync(new URL(`../public/module-sleeves/${key}.svg`, import.meta.url), 'utf8')
-  return sharp(Buffer.from(sleeve.replace('<svg ', '<svg width="1200" height="630" '))).jpeg({ quality: 90 }).toBuffer()
+  return sharp(Buffer.from(sleeve.replace('<svg ', '<svg width="1200" height="630" ').replace(/viewBox="[^"]*"/, 'viewBox="-130 -14 560 200"'))).jpeg({ quality: 90 }).toBuffer()
 }
 
 /** The public site URL from the built page's own Open Graph tags, under the Pages project path when there is one. */
