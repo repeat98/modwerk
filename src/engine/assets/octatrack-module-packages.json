@@ -937,7 +937,7 @@
     {
       "id": "glitchbox",
       "slots": "fx2",
-      "cycles": 232,
+      "cycles": 183,
       "cyclesKind": "executed",
       "state": 96,
       "buffer": 15870,
