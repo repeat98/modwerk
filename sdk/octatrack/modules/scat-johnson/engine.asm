@@ -40,7 +40,7 @@
 ;   $19 the gate's release sample   $1a g   $1b cA   $1c cB   $1d lp
 ;   $1e gate env   $1f its step   $20 event env   $21 its step   $22 a unit waits for the gate   $23 the event's hash
 ;   $24 ticks a unit   $25 ticks into the unit   $26/$27 the frame's L/R   $28 w   $29 y
-;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0
+;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $36 stopped last call   $37 armed for step 0   $38 a hit ran the clock under the flag
 ;   $3b the read anchor (Y)
 ;   $3c-$43 marks (ring index at the last eight ticks)   $44 marks held   $45 next mark
 ;   $46-$55 one-pole g, 120 Hz to 16 kHz   $56 the live unit   $57 half a step
@@ -339,7 +339,10 @@ sjx0:
         move    b1,x:(r7+$36)
         move    b1,x:(r7+$0e)
         tst     b
-        beq     sjx2
+        bne     sjxa
+        move    b1,x:(r7+$38)
+        bra     sjx2
+sjxa:
         tst     a
         bne     sjx1
         move    x:(r7+$0f),a
@@ -348,6 +351,9 @@ sjx0:
         bsr     sjee
 sjx1:
         move    x:(r7+$0f),a
+        tst     a
+        bne     sjx2
+        move    x:(r7+$38),a
         tst     a
         bne     sjx2
         clr     a
@@ -389,6 +395,17 @@ sjx2:
         cmp     x0,a
         blt     sjtb
 sjtr:
+; PLAY (armed): the same start however long the stop or its silence, and no SWAP from before it; a hit ahead
+; of the stream's flag runs the clock ($38), so the flag's fall is no second step 0
+        move    x:(r7+$37),b
+        tst     b
+        beq     sjtp
+        clr     b
+        move    b,x:(r7+$0c)
+        move    b,x:(r7+$44)
+        move    x:(r7+$0e),x0
+        move    x0,x:(r7+$38)
+sjtp:
         clr     b
         move    b,x:(r7+$37)
         move    #>$1,x0
@@ -406,6 +423,8 @@ sjnt:
         move    a,x:(r7+$37)
         move    a,x:(r7+$06)
         move    a,x:(r7+$08)
+        move    a,x:(r7+$0c)
+        move    a,x:(r7+$44)
         move    #>$1,x0
         move    x0,x:(r7+$5e)
         bra     sjtb

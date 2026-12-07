@@ -213,7 +213,9 @@ class Model:
             self.end_event()
         x[0x36] = st
         x[0x0e] = st
-        if st and not x[0x0f]:
+        if not st:
+            x[0x38] = 0
+        if st and not x[0x0f] and not x[0x38]:
             x[0x06] = 0
             x[0x08] = 0
             x[0x09] = CYCLE - 1
@@ -227,9 +229,15 @@ class Model:
             x[0x08] = 0
             if into >= x[0x57] or x[0x0c] >= SILENT_STOP or x[0x37]:   # the first hit after a stop is step 0
                 boundary = True
+                if x[0x37]:                             # PLAY: the same start however long the stop or its silence,
+                    x[0x0c] = 0                         # and no SWAP from before it; a hit ahead of the stream's
+                    x[0x44] = 0                         # flag runs the clock, the flag's fall is no second step 0
+                    x[0x38] = st
                 x[0x37] = 0
         elif x[0x37] and not st:                        # the transport runs again before any hit: step 0 now
             x[0x37] = 0
+            x[0x0c] = 0
+            x[0x44] = 0
             x[0x06] = 0
             x[0x08] = 0
             boundary = True

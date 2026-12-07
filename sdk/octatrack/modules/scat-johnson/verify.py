@@ -162,6 +162,11 @@ def main():
         for trig, how in ((False, "no trigs: the cycle starts as the transport runs"),
                           (True, "a trig word every frame: the first hit after STOP is step 0")):
             same_stream(f"2 the stream, STOP and PLAY twice, {how}", twice, knobs(dense, mode=1), trig)
+        hush = flagged([0 if 1.5 * G.FS <= i < 2.9 * G.FS else v for i, v in enumerate(sl)],
+                       lambda b: 1.5 * bps <= b < 2.9 * bps)
+        for trig, how in ((False, "no trigs"), (True, "a trig word every frame")):
+            same_stream(f"2 the stream, a silent 1.4 s stop then PLAY with SWAP, {how}", hush,
+                        knobs(dense, mode=1, swap=127), trig)
         same_stream("2 the stream running all along gives what no lane gives", flagged(sl, lambda b: 0),
                     knobs(dense, mode=1), False, stream=False)
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
@@ -248,6 +253,25 @@ def main():
                                       stopped=int(k < lag))
                 outs.append(out)
             gate(f"3 STOP then PLAY, {name}: the same output after PLAY wherever the cycle stood at STOP",
+                 outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
+
+        # 3g. PLAY gives the same output however long the stop and its silence lasted (under 1 s, over 1 s, over
+        # 4 s: the silence rules), with SWAP on, the first hit 3 frames before, with, or 3 frames after the flag
+        row = knobs(dense, mode=1, swap=127)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        for lag in (-3, 0, 3):
+            outs = []
+            for stop in (G.FS * 3 // 10, G.FS * 3 // 2, G.FS * 5):
+                model = R.Model()
+                for b in range(0, G.FS, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=0)
+                for b in range(0, stop + max(0, -lag) * 16, 16):
+                    model.call([(0, 0)] * 16, quiet, stopped=int(b < stop))
+                out = []
+                for k, b in enumerate(range(0, G.FS * 2, 16)):
+                    out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), quiet if k else hit, stopped=int(k < lag))
+                outs.append(out)
+            gate(f"3 PLAY after a silent stop of 0.3, 1.5 and 5 s, the first hit {lag:+d} frames from the flag: the same output",
                  outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
 
         # 3e. a repeat starts only with its gate closed: a unit's end lands up to a call after the release was
