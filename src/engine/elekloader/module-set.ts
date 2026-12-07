@@ -466,8 +466,16 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       return { changes, updates, needsSync: needsSync || error instanceof BaseLayoutRequired, problem: error }
     }
   }
+  /** The modules on the unit (running or switched off) that a sync of the same modules would replace with a newer
+   * package; USB Audio, whose package follows the set's routing, is left out. [] when the site can't tell. */
+  function updates(current: Inventory) {
+    const strip = (ids: string[] = []) => ids.filter(id => id !== USB_AUDIO_MODULE)
+    // A record this browser kept lists the switched-off ones among the modules too (rememberInventory).
+    const unit: Inventory = { ...current, moduleIds: strip(current.moduleIds).filter(id => !current.offIds?.includes(id)), offIds: strip(current.offIds), usbAudioLayout: undefined }
+    try { return plan({ name: '', moduleIds: [...new Set([...unit.moduleIds, ...unit.offIds!])], removedStockFx: unit.removedStockFx }, unit).updates } catch { return [] }
+  }
   return {
-    ids, inventory, review, audioPackages, installPresets: !!audio.configurable?.installPresets,
+    ids, inventory, review, updates, audioPackages, installPresets: !!audio.configurable?.installPresets,
     problem: (target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) => review(target, current, capabilities, base).problem,
     async prepare(full: InventoryTarget, current: Inventory, load = fetchPackage, capabilities?: RuntimeCapabilities, base?: string): Promise<{ name: string; changes: SetChange[] }> {
       const target = packagedTarget(full), { steps } = plan(target, current); requireBase(steps, capabilities, base); requireLayout(full, base)
@@ -550,6 +558,7 @@ const catalogue = createRuntimeCatalogue(manifest)
 export const USB_MODULE_IDS = catalogue.ids
 export const inventoryFrom = catalogue.inventory
 export const moduleSetProblem = catalogue.problem
+export const moduleUpdates = catalogue.updates
 /** The site's review of a sync: the catalogue's, and a set over the module limit that needs a sync cannot have one. */
 export function moduleSetReview(target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) {
   const review = catalogue.review(target, current, capabilities, base), limit = overLimitMessage(target.moduleIds, 'sync')
