@@ -319,6 +319,8 @@ void msaw_host_phases(uint32_t seed, int n, uint32_t *ph)
 #else
 /* --- the machine (mw_machines: the voice loop's contract, include/mc/machine.h) ------------------------------- */
 #include "../../../../machines/model-cycles/include/mc/machine.h"
+#include "../../../../machines/model-cycles/include/mc/voice.h"       /* struct mw_bitmap */
+#include "maxsaw_pictures.h"                                       /* gen_pictures.py: the icon and the track icon */
 
 #define P_PHASE     3                               /* Phase is P4 (MACHINES + CONTOUR), k 26 */
 #define SLOT        6                               /* claimed as machine:6: a sound stores this number */
@@ -441,8 +443,9 @@ static void maxsaw_render(int32_t *out, char *v)
 const struct mw_machine maxsaw_machine = {
 	.abi = MW_MACHINE_ABI,
 	.slot = SLOT,
-	.image = 5,                                     /* CHORD's picture */
+	.image = 5,                                     /* CHORD's card; the icons are its own */
 	.name = "MAXSAW",
+	.pictures = (const void *const *)MAXSAW_PICTURES,
 	.knobs = { { "MaxSaw Detune", "DET", 64, { 0 } }, { "MaxSaw Mix", "MIX", 95, { 0 } },
 	           { "MaxSaw Tone", "TONE", 32, { 0 } }, { "MaxSaw Sub", "SUB", 0, { 0 } } },
 	.decay = 80,

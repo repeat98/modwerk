@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "machine": "model-cycles",
+  "moduleId": "maxsaw",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.13",
+  "capturedAt": "2026-12-07T11:29:23Z",
+  "imageSha256": "1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b",
+  "stockSha256": "44fe586269631a0ca7da25a3383fc6733c314809505fc3cc52f1e0ed9800640c",
+  "packageSha256": "3024d8f879aa66a83ba79b3f3bf6839281aa2884c83c39c92bd5994c99f99ede",
+  "build": "elekloader patch: the owner's stock OS 1.13 + modwerk-base-model-cycles-6ecdd4b9.elemod, maxsaw-0.1.0-experimental-os1.13.elemod, attack-0.1.0-experimental-os1.13.elemod and control-all-config-0.1.0-experimental-os1.13.elemod, --version MX05.",
+  "hardware": {
+    "device": "Model:Cycles",
+    "source": "the unit's answer to Elektron's screenshot request over USB MIDI (F0 00 20 3C 10 00 ... cmd 0x04), decoded column by column; on the Model:Cycles a set bit is a dark pixel"
+  },
+  "conditions": "Each frame was requested over USB while the display showed the page named in its plan. The MACHINES list shows the module's own icon; the card on the left is CHORD's, which MAXSAW borrows.",
+  "captures": [
+    {
+      "path": "media/maxsaw-list.png",
+      "frame": "mx05-list.syx",
+      "plan": "MACHINES list open, MAXSAW selected",
+      "sha256": "b5071cfd2473018535a13fe56ea8726f1f619b5bf575d3c823daa6cae7e8bd00"
+    },
+    {
+      "path": "media/maxsaw-sub.png",
+      "frame": "mx05-sub.syx",
+      "plan": "a MAXSAW track, CONTOUR turned",
+      "sha256": "c60a6f0fbfeaac1483a9236fd4d91d127656e88abb9b100109f164a25adb1beb"
+    },
+    {
+      "path": "media/maxsaw-phase.png",
+      "frame": "mx05-phase.syx",
+      "plan": "a MAXSAW track, MACHINES held and CONTOUR turned",
+      "sha256": "e3d1b710de918a83d32e8ea3009a7c36aceded5168ede04e90b8c62daab3102e"
+    }
+  ]
+}
