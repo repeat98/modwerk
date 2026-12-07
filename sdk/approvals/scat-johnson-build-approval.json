@@ -1,0 +1,13 @@
+{
+  "kind": "owner-approved-update",
+  "id": "scat-johnson",
+  "version": "0.1.2-experimental",
+  "approvedBy": "repeat98",
+  "approvedOn": "2026-12-07",
+  "waived": [
+    "current-build-hardware"
+  ],
+  "sourceSha256": "a33f0fea06b16e8b351f33d184963392d3b5fdd63af662f8e7dad97fb814d3b1",
+  "ownerStatement": "ok fixed, bring it live ASAP. No more testing, let's bring it live: without an additional test procedure, let's take it live now. Owner waiver.",
+  "reason": "0.1.2 reads the transport through the base's stream channel so that STOP ends a repeat and PLAY starts the cycle at step 0, and holds a repeat until its gate has closed. The owner tried the exact package (ca5ae03d) on his MKII, development twin 17abd3e0 with the stream channel in RAM, on his bank A pattern with Scat Johnson on T4 FX2, and reported it fixed. The stream lane was granted and filled every frame on T6 (core 0) and T4 (core 1) with no loader stall or error. The test procedure (scripted pass, soak, CPU price and curve) ran on the earlier 0.1.2 package 2a526e68, without the stream read and the ColdFire fill, and was not run again on ca5ae03d. verify.py (64 gates, bit for bit with the model) and perf.py (worst 155.4 executed instructions a sample, stamped) ran on this source in dsp_host."
+}
