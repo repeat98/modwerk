@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
-import { costsCovered, useKofiCoverage, type KofiCoverage } from './SupportDialog'
+import { GoalDiamond, costsCovered, goalState, monthElapsed, useKofiCoverage, type KofiCoverage } from './SupportDialog'
 import { countSupportPrompt, trackUsage } from '../community/usage'
 import { answerSupportPrompt } from '../community/support-prompt'
 import { COMMUNITY_MODULES } from '../community/modules'
@@ -33,8 +33,10 @@ function readMaintainers(value: unknown): Maintainers | null {
 /** This month's tips against a goal: the amount raised, the goal, a bar and the month. Without a goal, the amount alone. */
 function Meter({ raised, goal, currency, month, goalLabel = 'goal' }: { raised: number; goal: number | null; currency: string; month: string; goalLabel?: string }) {
   const amount = money(raised, currency), target = goal ? money(goal, currency) : '', name = monthName(month)
-  return <div className="support-meter">
-    <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span></p>
+  // The same colours as the sidebar's chip: red behind the month, ochre on pace, green covered, a rainbow from 150%.
+  const state = goal ? goalState(Math.floor(raised / goal * 100), monthElapsed(month)) : undefined
+  return <div className="support-meter" data-state={state}>
+    <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span>{state === 'rainbow' && <> <GoalDiamond size={14} /></>}</p>
     {goal ? <div className="support-meter-bar" role="img" aria-label={`${amount} of ${target} ${goalLabel} in ${name}`}><span style={{ width: Math.min(100, Math.round(raised / goal * 100)) + '%' }} /></div> : null}
     <p className="support-meter-month">{name}{goal ? ' · ' + (raised < goal ? `${money(Math.ceil(goal - raised), currency)} still needed` : raised - goal >= 1 ? `${money(Math.floor(raised - goal), currency)} over the ${goalLabel}` : 'covered') : null}</p>
   </div>

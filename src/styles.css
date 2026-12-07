@@ -133,13 +133,20 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 /* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
 .sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
-/* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs. */
-.support-goal-chip { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.support-goal-track { display: block; width: 22px; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--brand) 28%, transparent); }
-.support-goal-track span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--brand); }
-.support-goal-chip.is-met { background: var(--brand); color: var(--brand-ink); }
-.support-goal-chip.is-met .support-goal-track { background: color-mix(in srgb, var(--brand-ink) 35%, transparent); }
-.support-goal-chip.is-met .support-goal-track span { background: var(--brand-ink); }
+/* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs, coloured by
+ * pace (goalState in SupportDialog.tsx): red behind the month, ochre on pace, green covered, from 150% a moving rainbow and a diamond. */
+.support-goal-chip { --goal: var(--brand); --goal-ink: var(--text); margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--goal) 16%, transparent); color: var(--goal-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.support-goal-chip[data-state="on-pace"] { --goal: var(--warn); }
+.support-goal-chip[data-state="covered"] { --goal: #6fae86; --goal-ink: #10261a; background: var(--goal); }
+.support-goal-track { display: block; width: 22px; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--goal) 30%, transparent); }
+.support-goal-track span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--goal); }
+.support-goal-chip[data-state="covered"] .support-goal-track { background: color-mix(in srgb, var(--goal-ink) 25%, transparent); }
+.support-goal-chip[data-state="covered"] .support-goal-track span { background: var(--goal-ink); }
+.support-goal-chip[data-state="rainbow"] { --goal-ink: #1b1320; background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; box-shadow: 0 0 10px color-mix(in srgb, #f3d27a 45%, transparent); }
+.support-goal-diamond { flex: none; animation: support-goal-twinkle 2.4s ease-in-out infinite; }
+@keyframes support-goal-rainbow { from { background-position: 0 0; } to { background-position: 200% 0; } }
+@keyframes support-goal-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .support-goal-chip, .support-goal-diamond { animation: none; } }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
