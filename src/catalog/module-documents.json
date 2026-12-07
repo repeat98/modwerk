@@ -7761,7 +7761,7 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit (package 534be9f6).",
+          "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit (package ab55aa03).",
           "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
         ]
       },
@@ -7773,7 +7773,7 @@
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "After the 6 December 2026 cost pass: 1,229 program words on each DSP core it runs on in the USB package 716461fc, ABI 6 (1,408 before, in 534be9f6); 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "conditions": "1,235 program words on each DSP core it runs on in the USB package ab55aa03, ABI 6 (1,229 after the 6 December 2026 cost pass in 716461fc, 1,408 before it in 534be9f6); 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -7802,7 +7802,7 @@
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "1,229 program words once a core, 112 state words and 1,024 words of the slot's own delay buffer per instance, 908 bytes of ColdFire code and data.",
+            "rationale": "1,235 program words once a core, 112 state words and 1,024 words of the slot's own delay buffer per instance, 908 bytes of ColdFire code and data.",
             "source": "TESTING.md"
           }
         },
@@ -7818,7 +7818,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package 716461fc (the conservative cost pass) passed steps 1-11: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. The author kept 716461fc on the flashed base (no crash, stall, freeze or skipped track). Step 11 by hand and the author's listen, Part reload and power cycle on 716461fc are still to do. On the earlier package 534be9f6 (before the cost pass), steps 1-11 passed and the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
+        "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 7 December 2026: npm run test:procedure on package ab55aa03 (the 6 December hiss and synthwave rework) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. Step 11 by hand passed on ab55aa03: HISS 0 to 127 raised MAIN's quietest moments by 3 to 5 dB on T1 FX2, T6 FX2 (core 0) and T1 FX1, and DECK stepped through every voice while the pattern played with no gap or stall. Step 12, as reported by the author: kept ab55aa03 on the flashed base, listened, saved the Part with it and power-cycled: \"Sounds great, everything survived\". The earlier packages 716461fc (the cost pass) and 534be9f6 each passed steps 1-11 and the author's stage. perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
         "hardwareStatus": "reported",
         "evidenceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
         "gates": [
