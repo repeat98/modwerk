@@ -105,6 +105,16 @@ it('drafts a draft\'s whole release record from Mackity\'s evidence, its price a
   expect(problems.map(problem => problem.detail)).toEqual([expect.stringMatching(/fields are still marked as drafted by module:qualify/)])
 })
 
+it('keeps a price measured again after the procedure instead of the procedure\'s own reading', async () => {
+  // A procedure's price was read while a saved Part drove the module; device:price --write measured it again later.
+  const { folder, procedure, document } = layout()
+  const later = { ...fixture('cpu-price.json'), measuredAt: '2099-01-01T00:00:00.000Z' }
+  writeFileSync(join(folder, 'evidence', 'cpu-price.json'), JSON.stringify(later, null, 2) + '\n')
+  const { files, notes } = draftRecord({ document, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
+  expect(files['evidence/cpu-price.json']).toBeUndefined()
+  expect(notes).toEqual(expect.arrayContaining([expect.stringMatching(/holds a later reading \(2099-01-01/)]))
+})
+
 it('keeps Mackity\'s hand-written record as it is: only sourceSha256 follows the folder', async () => {
   const { folder, procedure, document } = layout()
   const { document: drafted, files, notes, reads, changedLevels } = draftRecord({ document, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
