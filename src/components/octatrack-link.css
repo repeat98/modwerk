@@ -161,6 +161,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 /* The card's next step (connect, install, retry), joined to its foot. */
 .instrument-item.is-unit:has(+ .instrument-action) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .instrument-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; margin-bottom: 2px; padding: 0 10px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface-raised); color: var(--accent); font: inherit; font-size: 12px; font-weight: 550; text-align: left; cursor: pointer; transition: background .15s; }
+.instrument-action:has(+ .instrument-action) { margin-bottom: 0; border-radius: 0; }
 .instrument-action:hover { background: var(--surface-hover); }
 .instrument-action:disabled { color: var(--muted); cursor: wait; }
 /* A base the site no longer syncs to: the one next step that blocks everything else, so it is filled. */

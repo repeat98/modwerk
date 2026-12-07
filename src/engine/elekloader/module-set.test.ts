@@ -408,6 +408,10 @@ describe('machine groups over USB', () => {
     // every member is one it updates in place, refused only while one of its pages is open.
     expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
+    // The sidebar's count: what the unit has that a newer package replaces, whichever set is open.
+    expect(catalogue.updates(inventory(14))).toEqual(['vector', 'synth'])
+    expect(catalogue.updates({ ...inventory(14), moduleIds: [], offIds: ['vector', 'synth'] })).toEqual([])
+    expect(catalogue.updates(inventory(29))).toEqual([])
   })
   it('names only the members a machine package takes out as what a Part may hold, and the rest as updated', async () => {
     const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['synth'], 29)
