@@ -188,6 +188,19 @@ Evidence:
 [`evidence/otemu-cycles-mop255-2026-11-25.md`](evidence/otemu-cycles-mop255-2026-11-25.md),
 [`evidence/performance.json`](evidence/performance.json).
 
+### Performance re-measured on the current source (7 Dec 2026)
+
+The MOP-255 figures above were taken on the single-destination code. TSND and TMPO changed the code, so the three measurements ran again in `ot_emu` on `unit.s` at `582bf3bf8` (emulator results, not the chip), and `npm run perf:audit -- check sdk/octatrack/modules/tempo-lfo/evidence/performance.json --stamp` judged and stamped them:
+
+| Check | Result |
+| --- | --- |
+| record | coldfire record for tempo-lfo@0.1.0-experimental |
+| cycles | worst event 768 of 4790 cycles (16%): TMPO 48 instructions on its first store, 47 after, 38 with the tempo unchanged; TSND 32 (512); out of range 9 (144) on both |
+| stock benchmark | under the same flood the longest frame interrupt grows by 0.0 us (287.8 us on both images) and idle time falls by 0.0 points |
+| stress | 3000.1 messages/s at 240 BPM for 62 s, no stuck note, no hang, 0 dropped |
+
+How: the private `test/tempo-lfo` remix (BUILD=T5) under `ot_emu --watch-pc` over all 66 instructions of the unit, a trampoline calling each after_store with the word's high byte at 0, 64 and 127 and with an out-of-range pointer; `test/cfmeter-port` against `test/cfmeter-tempo-lfo` under the mop179 `load.midi` flood (`--watch-mem 0x80000a40,6`); and a 62 s `stress.midi` run. The upstream compose has no LFO destination table, so the flood never calls the code: the load row shows the linked image adds nothing, and the cycle row is the store's own cost.
+
 ### MOP-256 qualification tip honesty (25 Nov 2026)
 
 Tip-docs only. No place of `tests.qualification`. No catalog pin.

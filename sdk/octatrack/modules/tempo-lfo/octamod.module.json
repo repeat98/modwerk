@@ -86,11 +86,11 @@
     },
     "processing": {
       "label": "ColdFire, per after_store when PMTR=TEMPO",
-      "display": "624 cycles/event measured (= static)",
-      "value": 624,
+      "display": "768 cycles/event measured (TMPO worst; TSND 512)",
+      "value": 768,
       "unit": "cycles/event",
       "method": "emulator",
-      "conditions": "Static + measured 39 authored \u00d716 V4 = 624 (mop213/mop255). Budget 4790 peer cite. Emulator \u2260 chip.",
+      "conditions": "Re-measured 2026-12-07 on the current source: TMPO 48 instructions x16 = 768 (static 49 = 784), TSND 32 = 512, out-of-range 9 = 144. Budget 4790 = 10% of a frame. Emulator \u2260 chip.",
       "source": "evidence/performance.json"
     },
     "impact": {
@@ -98,7 +98,7 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "Contribute after_store map/publish only (measured 39 authored / 624 envelope matches static). No per-sample DSP work.",
+        "rationale": "after_store only, per LFO store to TSND or TMPO: at most 768 cycles measured (16% of the 4790 budget). No per-sample DSP work.",
         "source": "TESTING.md"
       },
       "dsp": {

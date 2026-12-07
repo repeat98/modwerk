@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "tempo-lfo",
   "version": "0.1.0-experimental",
-  "sourceSha256": "54e5a8de3509499afe8ddb98f3597f3e1a189065bf4c5ffa1b385166ae3b4cd9",
+  "sourceSha256": "cfbfe589fdf1d821832d530e9dfe187679fdcbf8ab366a98c981f0c45da40ed6",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
-    "static": 624,
-    "measured": 624,
+    "static": 784,
+    "measured": 768,
     "budget": 4790,
-    "method": "Static (MOP-213): 39 authored ×16 V4 = 624. Measured (MOP-255): private test/tempo-lfo remix BUILD=T5 under ot_emu --watch-pc on linked tm_on_store + tm_map_bpm24 (43 PCs); trampoline callAsMain at 0x40a98000 with high-byte 0/64/127 into tm_bpm_w[0] — 8/8 segments authored 39 → 624 cycles (matches static). OOR pointer (tm_bpm_w-2) early exit authored 9 → 144. Emulator instruction counts ≠ chip timing. Budget 4790 = 10% of 362.8 µs frame at 132 MHz (peer cite envelope; not a hard ceiling)."
+    "method": "Re-measured 2026-12-07 on the current unit.s (TSND 39 + TMPO 40). Static: worst authored path 49 instructions (TMPO: bounds, take swing, centre retake, swing with one clamp, the five tempo words) x16 = 784; TSND 33 x16 = 528. Measured: private test/tempo-lfo remix BUILD=T5 under ot_emu --watch-pc over the whole unit (66 PCs); trampoline at 0x40a98000 calls each after_store with the word's high byte 0/64/127: TMPO 48 instructions on its first store (centre taken) and 47 after = 768 cycles, 38 when the tempo is unchanged; TSND 32 = 512; out-of-range pointer 9 = 144 on both. Emulator instruction counts are not chip timing. Budget 4790 = 10% of a 362.8 us frame at 132 MHz."
   },
   "load": {
     "frameUs": 362.8,
@@ -17,7 +17,7 @@
     "moduleLongestUs": 287.8,
     "stockIdlePercent": 0,
     "moduleIdlePercent": 0,
-    "method": "MOP-255 cfmeter.py shape: ot_emu --dsp --watch-mem 0x80000a40,6; stock test/cfmeter-port vs module test/cfmeter-tempo-lfo (BUILD=T5) under identical mop179 load.midi flood on CFMLOAD card; page-2 publisher decode (N/REF/k). Longest ISR slot (k=4) 287.8 µs both images — TEMPO is LFO-store-driven and did not add measurable frame-ISR under this flood. Idle median 0.0 under dense flood (same CFMLOAD saturation shape as mop179). Emulator ≠ chip."
+    "method": "Re-measured 2026-12-07 on the current unit.s: cfmeter.py shape, ot_emu --dsp --watch-mem 0x80000a40,6; stock test/cfmeter-port vs module test/cfmeter-tempo-lfo (BUILD=T5) under the same mop179 load.midi flood on the CFMLOAD card; page-2 publisher decode (N/REF/k). Longest ISR slot 287.8 us on both images, idle median 0.0 under the dense flood. The upstream compose links the code without the base's LFO destination table, so the flood does not call it: this shows the linked image adds nothing, and the store cost is the cycle figure above. Emulator, not chip."
   },
   "stress": {
     "floodMessagesPerSecond": 3000.1,
@@ -26,6 +26,6 @@
     "stuckNotes": 0,
     "hangs": 0,
     "dropped": 0,
-    "droppedExplanation": "MOP-255: ≥60 s ot_emu --dsp on cfmeter-tempo-lfo BUILD=T5; mop179 stress.midi (186008 three-byte + 5952 clocks); frames 170887 REACHED; midi queue 0 at end; no ILLEGAL; no Part callAsMain. stuckNotes not scored (no note-on accounting in this flood). Catalog SHUT."
+    "droppedExplanation": "Re-measured 2026-12-07 on the current unit.s: 62 s ot_emu --dsp on cfmeter-tempo-lfo BUILD=T5 with the mop179 stress.midi (186008 three-byte messages + 5952 clocks, 3000.1 a second, clock 240 BPM); 170887 frames REACHED, MIDI queue 0 at the end, no ILLEGAL. stuckNotes not scored (no note-on accounting in this flood)."
   }
 }
