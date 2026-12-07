@@ -167,6 +167,14 @@ def main():
         for trig, how in ((False, "no trigs"), (True, "a trig word every frame")):
             same_stream(f"2 the stream, a silent 1.4 s stop then PLAY with SWAP, {how}", hush,
                         knobs(dense, mode=1, swap=127), trig)
+        long = G.noise(G.FS * 8, 0.6, 8)
+        hush5 = flagged([0 if 1.5 * G.FS <= i < 6.2 * G.FS else v for i, v in enumerate(long)],
+                        lambda b: 1.5 * bps <= b < 6.2 * bps)
+        for trig, how in ((False, "no trigs"), (True, "a trig word every frame")):
+            w = words(120, trig=trig)
+            r = G.run(asm, [G.Instance(hush5, long, knobs=knobs(dense, mode=1, swap=127))], image=lane, pwords=w["pwords"], tag="lane")
+            gate.same(f"2 the stream, a silent 4.7 s stop (past the 4 s rule) then PLAY, {how}", r.outputs[0],
+                      R.render(hush5, long, {0: knobs(dense, mode=1, swap=127)}, raw=w["raw"], stream=True)[:2])
         same_stream("2 the stream running all along gives what no lane gives", flagged(sl, lambda b: 0),
                     knobs(dense, mode=1), False, stream=False)
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
