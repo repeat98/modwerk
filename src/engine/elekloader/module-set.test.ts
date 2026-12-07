@@ -8,7 +8,7 @@ import { publishedBinding as baseBinding } from './published-octatrack.fixture'
 import { removal } from '../../dev/octatrack-usb-lifecycle'
 import { RuntimeFeature } from './upload-usb'
 import { MODULES } from '../../catalog/modules'
-import { BASE_DSP_FEATURES, BaseUpdateRequired, PROGRAM_AREAS, ProgramAreasBaseRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
+import { BASE_DSP_FEATURES, BaseUpdateRequired, PROGRAM_AREAS, ProgramAreasBaseRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, setDigest, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
 
 const file = (path: string) => new Uint8Array(readFileSync(new URL('../../../public/' + path, import.meta.url)))
 const load = async (entry: { path: string }) => file(entry.path)
@@ -44,13 +44,23 @@ describe('the site’s runtime packages', () => {
   })
 })
 
+describe('the running set’s digest', () => {
+  it('is the base’s runtime_journal_set_digest: MWS1, the count, then id and SHA-256 in rising id order', () => {
+    const a = '00000002', b = '00000001', sumA = 'aa'.repeat(32), sumB = 'bb'.repeat(32)
+    const bytes = Buffer.concat([Buffer.from('MWS1\x00\x00\x00\x02', 'latin1'), Buffer.from(b + sumB, 'hex'), Buffer.from(a + sumA, 'hex')])
+    expect(setDigest(new Map([[a, sumA], [b, sumB]]))).toBe(sha(new Uint8Array(bytes)))
+  })
+})
+
 describe('a single module at an older release on the unit', () => {
   it('is found by its package’s SHA-256 and replaced in place by the next sync', async () => {
     const entry = manifest.packages[0], catalogue = createRuntimeCatalogue({ packages: [entry] }), fetched = vi.fn(load)
     const unit = { ...empty, moduleIds: [entry.id] }, target = { name: 'Set', moduleIds: [entry.id] }
-    expect(catalogue.outdated(unit, new Map([[runtimeId(entry.id), 'f'.repeat(64)]]))).toEqual([entry.id])
-    expect(catalogue.outdated(unit, new Map([[runtimeId(entry.id), entry.sha256]]))).toEqual([])
-    expect(catalogue.outdated(unit, new Map())).toEqual([]) // not on the card: unknown, never guessed
+    // The unit names its running set by a digest of each package (journal.h): the published one gives that digest.
+    const sums = await catalogue.packageShas([{ handle: 255, layout: 0, module: runtimeId(entry.id), name: 'x' }])
+    expect(sums).toEqual(new Map([[runtimeId(entry.id), entry.sha256]]))
+    expect(await catalogue.packageShas([{ handle: 255, layout: 0, module: '0000002a', name: 'private' }])).toBeUndefined()
+    expect(catalogue.singles([entry.id, 'usb-audio'])).toEqual([entry.id])
     expect(catalogue.review(target, unit)).toMatchObject({ needsSync: false, updates: [] })
     const old = { ...unit, outdated: [entry.id] }
     expect(catalogue.review(target, old)).toMatchObject({ needsSync: true, updates: [entry.id], changes: { add: [], remove: [] }, problem: undefined })

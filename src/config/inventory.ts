@@ -16,8 +16,8 @@ export interface Inventory {
    * USB Audio is a module package; absent while it comes with the base, or for a number the site does not know. */
   usbAudioInstallPreset?: number
   usbAudioLayout?: UsbAudioPackageKind
-  /** Running modules whose package on the unit isn't the one the site publishes now, read from the card's set file:
-   * a sync replaces them. Absent when the site couldn't read it. */
+  /** Running single modules whose package on the unit isn't the one the site publishes now (module-set.ts
+   * outdatedOnUnit): a sync replaces them. Absent when there are none or the site couldn't tell. */
   outdated?: string[]
 }
 /** What a load makes the unit match: a module set, or the device page's edits. `usbAudio` holds the set's USB Audio
@@ -139,4 +139,14 @@ export function modulesToPutBack(base: string, saved: number | undefined, invent
 export function listboxMove(key: string, index: number, count: number): number | undefined {
   if (!count) return undefined
   return key === 'ArrowDown' ? Math.min(count - 1, index + 1) : key === 'ArrowUp' ? Math.max(0, index - 1) : key === 'Home' ? 0 : key === 'End' ? count - 1 : undefined
+}
+
+/** The package SHA-256s (by module id, 8 hex digits) this browser last confirmed running on each base, against the unit's
+ * own digest: they name which module is older once a release changes the published one. */
+const CONFIRMED = 'modwerk.octatrack.confirmed-packages'
+export function rememberPackages(base: string, sums: ReadonlyMap<string, string>) {
+  try { const all = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}'); localStorage.setItem(CONFIRMED, JSON.stringify({ ...all && typeof all === 'object' ? all : {}, [base]: Object.fromEntries(sums) })) } catch { /* storage is optional */ }
+}
+export function rememberedPackages(base: string): Record<string, string> {
+  try { const value = JSON.parse(localStorage.getItem(CONFIRMED) ?? '{}')?.[base]; return value && typeof value === 'object' && Object.values(value).every(sum => typeof sum === 'string' && /^[0-9a-f]{64}$/.test(sum)) ? value : {} } catch { return {} }
 }
