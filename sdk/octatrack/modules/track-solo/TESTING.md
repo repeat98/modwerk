@@ -73,6 +73,43 @@ playing.
 Not tested on hardware: an MKI (the reporter offered a trial), the soft Mute
 Modes with 0.2.6, a Keep and power cycle of 0.2.6.
 
+### Cost on the unit — development twin, developer's MKII
+
+`npm run device:price -- --write` on package `fe875874…`, development twin
+`117eb07f…` of flashed base `ddb56b72…` RAM-booted from branch commit
+`6bb3b2c09`, the developer's current bank and pattern (T1-T3 with trigs),
+3 readings of 8 s a state: frame interrupt 38.7 % before, 38.9 % installed and
+used nowhere (+0.2, limit 0.2); CPU meter 60.3 % before, 60.5 % (+0.2, limit 2).
+0.2.5 read +0.3 on another scene and base. The unit then went back to its
+flashed base by the developer's power cycle.
+
+### Test procedure: track-solo 0.2.6-experimental, 2026-12-07
+
+Build: revision `af1f48951`, package `public/octatrack-modules/track-solo/0.2.6-experimental.mwrm`
+(SHA-256 `fe8758744e70e944…`). `MODWERK_EVIDENCE_PENDING=1 npm run test:procedure -- track-solo --package public/octatrack-modules/track-solo/0.2.6-experimental.mwrm --no-unit --no-emulator`, 21 s.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | **failed** only on the performance rows (stock benchmark, stress): the owner's waiver of both is bound to 0.2.5 and awaits renewal for 0.2.6 |
+| 2 | Beside every other module | not run by the runner (stopped at step 1); run by hand: `npm run modules:compat -- track-solo`, 65 modules, 0 problems |
+| 3 | Name the build | the shipped package above, byte-identical to the one the unit ran (`octatrack:module-packages -- --check`: identical) |
+| 4 | DSP cost model | not run by the runner; run by hand: `node scripts/cycle-scan.mjs check`, 10 records current (Track Solo has no DSP code) |
+| 5 | Emulator rehearsal | not run by the runner (`--no-emulator`); the emulator runs above (ux_test, panel_test, emulator_test, cycle_count) cover it |
+| 6-10 | Unit steps (read, scripted pass, soak, price, put back) | not run: no test bank on the developer's unit and step 1 waits for the owner. The trials, the price and the put-back above ran on the unit by hand |
+| 11 | Agent by hand | partly: the flashed base refused screen and key reads (agent stage above) |
+| 12 | Submitter's own stage | the tester table above |
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| MASTER TRACK on, hold one track | the changed path (#2534) | emulator ux_test master case; tester at the panel | pass on 0.2.6, fails on 0.2.5 |
+| MASTER TRACK on, join and release | T8 bit added beside a group | tester: T3 joined while holding T2, released T2 | as intended (reported) |
+| MASTER TRACK off | the old path must not change | emulator MAIN levels identical to 0.2.5; tester with TRACK 8 = NORMAL | pass |
+| MKI | the report's model | ot_emu booted as MKI, before and after | reproduced on 0.2.5, fixed on 0.2.6; not on an MKI unit |
+| Soft Mute Modes | T8 has no voice there | not run on 0.2.6 | not tested |
+| Keep and power cycle | persistence | not run | not tested |
+
+Not tested on a unit: the procedure's unit steps 6-10 (no test bank; step 1 waits for the owner's waiver).
+
 ## 0.2.5 — 13 November 2026
 
 **What changed.** TRACK SOLO starts at HOLD on boot, installation and package
