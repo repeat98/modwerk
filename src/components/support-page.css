@@ -37,6 +37,14 @@
 .support-meter-bar { height: 6px; overflow: hidden; border-radius: 3px; background: #ffffff14; }
 .support-meter-bar span { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--support-pink); }
 .support-meter-month { color: var(--faint); font-size: var(--text-sm); }
+/* Coloured like the sidebar's chip (goalState in SupportDialog.tsx). */
+.support-meter[data-state="behind"] .support-meter-bar span { background: var(--brand); }
+.support-meter[data-state="on-pace"] .support-meter-bar span { background: var(--warn); }
+.support-meter[data-state="covered"] .support-meter-bar span { background: #6fae86; }
+.support-meter[data-state="rainbow"] .support-meter-bar { box-shadow: 0 0 10px color-mix(in srgb, #f3d27a 35%, transparent); }
+.support-meter[data-state="rainbow"] .support-meter-bar span { background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; }
+.support-meter-figures .support-goal-diamond { vertical-align: -2px; color: #f3d27a; }
+@media (prefers-reduced-motion: reduce) { .support-meter-bar span { animation: none; } }
 
 .support-kofi { gap: 7px; }
 .support-kofi svg { flex: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
