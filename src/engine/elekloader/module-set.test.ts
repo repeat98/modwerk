@@ -44,6 +44,25 @@ describe('the site’s runtime packages', () => {
   })
 })
 
+describe('a single module at an older release on the unit', () => {
+  it('is found by its package’s SHA-256 and replaced in place by the next sync', async () => {
+    const entry = manifest.packages[0], catalogue = createRuntimeCatalogue({ packages: [entry] }), fetched = vi.fn(load)
+    const unit = { ...empty, moduleIds: [entry.id] }, target = { name: 'Set', moduleIds: [entry.id] }
+    expect(catalogue.outdated(unit, new Map([[runtimeId(entry.id), 'f'.repeat(64)]]))).toEqual([entry.id])
+    expect(catalogue.outdated(unit, new Map([[runtimeId(entry.id), entry.sha256]]))).toEqual([])
+    expect(catalogue.outdated(unit, new Map())).toEqual([]) // not on the card: unknown, never guessed
+    expect(catalogue.review(target, unit)).toMatchObject({ needsSync: false, updates: [] })
+    const old = { ...unit, outdated: [entry.id] }
+    expect(catalogue.review(target, old)).toMatchObject({ needsSync: true, updates: [entry.id], changes: { add: [], remove: [] }, problem: undefined })
+    expect(catalogue.updates(old)).toEqual([entry.id])
+    const [change] = (await catalogue.prepare(target, old, fetched)).changes
+    expect(change).toMatchObject({ data: file(entry.path), replaces: true })
+    // A set that drops it removes it as before; one switched off on the unit stays as it is.
+    expect((await catalogue.prepare({ name: 'Set', moduleIds: [] }, old, fetched)).changes[0]).toMatchObject({ removes: true })
+    expect(catalogue.review(target, { ...empty, offIds: [entry.id], outdated: [entry.id] })).toMatchObject({ needsSync: false })
+  })
+})
+
 describe('preparing a module set', () => {
   it('requires exact observed base identity before fetching a bound forward or Undo package', async () => {
     const requiredBase = 'a'.repeat(64), entry = { ...manifest.packages[0], requiredBase }

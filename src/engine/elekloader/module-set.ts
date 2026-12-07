@@ -12,7 +12,7 @@ import type { OctatrackLink, SetChange } from './octatrack-link.ts'
 import { RuntimeFeature, type MissingModule, type RuntimeCapabilities } from './upload-usb.ts'
 import { USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED, isConfigurable, usbAudioInstallPreset, usbAudioLayout, type UsbAudioPackageKind } from '../../config/usb-audio.ts'
 import { baseLayout, isPublishedBase, layoutIdentity, layoutName, MEMBER_LAYOUT, type BaseLayout } from './base-variants.ts'
-import { cardSetGeneration, encodeCardSet } from './card-set.ts'
+import { cardSetGeneration, cardSetPackages, encodeCardSet } from './card-set.ts'
 import { SET_MAX_ABI } from './set-package.ts'
 import { overLimitMessage } from '../../catalog/set-limit.ts'
 
@@ -400,11 +400,15 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     }
     const audioOut = (id: string) => !audioPackages || id !== USB_AUDIO_MODULE
     const added = changes.add.filter(id => !members.has(id) && audioOut(id))
+    // A running module whose package is an older release: the new one replaces it in the same transaction.
+    const replaced = (current.outdated ?? []).filter(id => target.moduleIds.includes(id) && current.moduleIds.includes(id) && published.has(id) && !members.has(id) && audioOut(id))
+    updates.push(...replaced)
     return { updates, steps: [
       ...[...new Set(removals)].filter(audioOut).map(id => ({ id, name: name(id), undo: published.get(id) })),
       ...audioSteps.filter(step => !step.add),
       ...steps.filter(step => !step.add),
       ...steps.filter(step => step.add),
+      ...replaced.map(id => ({ id, name: name(id), add: published.get(id), undo: published.get(id) })),
       ...added.map(id => ({ id, name: name(id), add: published.get(id) })),
       ...audioSteps.filter(step => step.add),
     ] as Step[] }
@@ -474,8 +478,14 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     const unit: Inventory = { ...current, moduleIds: strip(current.moduleIds).filter(id => !current.offIds?.includes(id)), offIds: strip(current.offIds), usbAudioLayout: undefined }
     try { return plan({ name: '', moduleIds: [...new Set([...unit.moduleIds, ...unit.offIds!])], removedStockFx: unit.removedStockFx }, unit).updates } catch { return [] }
   }
+  /** The running single-module packages on the unit that differ from the published ones, given the unit's installed
+   * packages (module id → SHA-256, from its card set file). Machine packages go by their layout, USB Audio by its routing. */
+  function outdated(current: Inventory, installed: ReadonlyMap<string, string>) {
+    return current.moduleIds.filter(id => { const entry = published.get(id), sha256 = installed.get(runtimeId(id))
+      return !!entry && !members.has(id) && id !== USB_AUDIO_MODULE && !!sha256 && sha256 !== entry.sha256 })
+  }
   return {
-    ids, inventory, review, updates, audioPackages, installPresets: !!audio.configurable?.installPresets,
+    ids, inventory, review, updates, outdated, audioPackages, installPresets: !!audio.configurable?.installPresets,
     problem: (target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) => review(target, current, capabilities, base).problem,
     async prepare(full: InventoryTarget, current: Inventory, load = fetchPackage, capabilities?: RuntimeCapabilities, base?: string): Promise<{ name: string; changes: SetChange[] }> {
       const target = packagedTarget(full), { steps } = plan(target, current); requireBase(steps, capabilities, base); requireLayout(full, base)
@@ -579,6 +589,15 @@ export async function prepareCardSet(target: InventoryTarget, load = fetchPackag
   return { base, layout, modules: changes.map(change => change.module), file: encodeCardSet(base, changes.map(change => change.data), cardSetGeneration(now)) }
 }
 
+/** The packages installed on the unit, from the card's set file for the running base (the newer of its two): module id →
+ * SHA-256. Undefined when the base can't export it or neither file is readable. */
+async function installedPackages(link: OctatrackLink) {
+  const base = link.getState().identity?.base, snapshots = await link.savedBackup()
+  const sets = (snapshots ?? []).flatMap(snapshot => snapshot.status === 'ready' && snapshot.fileBase === base ? [cardSetPackages(snapshot.data)] : [])
+    .filter(set => !!set).sort((a, b) => b.generation - a.generation)
+  return sets[0]?.packages
+}
+
 /** The link's builder and inventory for the site's checkout card. */
 export function moduleSetKit(link: OctatrackLink) {
   const readInventory = async () => {
@@ -588,6 +607,8 @@ export function moduleSetKit(link: OctatrackLink) {
     // Undefined from a base before PROJ > MODWERK > MODULES, and when the list can't be read where the modules could
     // (a remote read-only session's scope has no OFF request): the unit's modules are still known, the off ones are not.
     const inventory: Inventory = inventoryFrom(modules, await link.off().catch(() => undefined))
+    const outdated = await installedPackages(link).then(installed => installed ? catalogue.outdated(inventory, installed) : [], () => [])
+    if (outdated.length) inventory.outdated = outdated
     if (isConfigurable(inventory.usbAudioLayout) && inventory.moduleIds.includes(USB_AUDIO_MODULE)) {
       if (catalogue.installPresets) {
         for (let attempt = 0; attempt < 4; ++attempt) {

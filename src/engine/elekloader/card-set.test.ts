@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { cardSetGeneration, encodeCardSet, forCardImport } from './card-set'
+import { cardSetGeneration, cardSetPackages, encodeCardSet, forCardImport } from './card-set'
 import { prepareCardSet } from './module-set'
 import { SAVED_SET_CAPACITY } from './upload-wire'
 import { layoutIdentity } from './base-variants'
@@ -19,6 +19,12 @@ const HOST_BASE = '010203' + '00'.repeat(29), FIXTURE = new URL('../../../sdk/te
 const fixture = () => encodeCardSet(HOST_BASE, [pkg(0x873d83cc), pkg(0x3cbedc9c, 41)], 1700000000)
 
 describe('the module set file for the card', () => {
+  it('reads back each package’s SHA-256 by module id, and nothing from a damaged file', () => {
+    const file = fixture(), sum = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
+    expect(cardSetPackages(file)).toEqual({ generation: 1700000000, packages: new Map([['873d83cc', sum(pkg(0x873d83cc))], ['3cbedc9c', sum(pkg(0x3cbedc9c, 41))]]) })
+    const damaged = Uint8Array.from(file); damaged[100] ^= 1
+    expect(cardSetPackages(damaged)).toBeUndefined()
+  })
   it('is the base’s MWST v1: header, base identity, SHA-256 of the packages, each padded to 4, in whole sectors', () => {
     const file = fixture(), view = new DataView(file.buffer), used = 84 + 8 + 48 + 8 + 44
     expect(hex(file.subarray(0, 4))).toBe('4d575354'); expect(view.getUint32(4)).toBe(1); expect(view.getUint32(8)).toBe(1700000000)

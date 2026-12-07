@@ -61,3 +61,21 @@ export function encodeCardSet(base: string, packages: readonly Uint8Array[], gen
   file.set(sha256(file.subarray(HEADER, bytes)), 52)
   return file
 }
+
+/** The packages in a set file the base wrote (MWST v1), by module id (8 hex digits) to the SHA-256 of each package's
+ * bytes; undefined for a file that isn't an intact set. `generation` orders the card's two files. */
+export function cardSetPackages(file: Uint8Array): { generation: number; packages: Map<string, string> } | undefined {
+  if (file.length < HEADER) return undefined
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength), used = view.getUint32(16), count = view.getUint32(12)
+  if (view.getUint32(0) !== 0x4d575354 || view.getUint32(4) !== 1 || used < HEADER || used > file.length ||
+      !sha256(file.subarray(HEADER, used)).every((byte, i) => byte === file[52 + i])) return undefined
+  const packages = new Map<string, string>()
+  for (let at = HEADER, i = 0; i < count; i++) {
+    if (at + 8 > used) return undefined
+    const id = view.getUint32(at).toString(16).padStart(8, '0'), length = view.getUint32(at + 4)
+    if (at + 8 + length > used) return undefined
+    packages.set(id, [...sha256(file.subarray(at + 8, at + 8 + length))].map(byte => byte.toString(16).padStart(2, '0')).join(''))
+    at += 8 + padded(length)
+  }
+  return { generation: view.getUint32(8), packages }
+}

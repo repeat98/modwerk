@@ -52,6 +52,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .module-tile-state.is-on i { background: var(--grade-in-use); }
 .module-tile-state.is-load i { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .module-tile-state.is-leaving i { background: #e8868e; }
+.module-tile-state.is-update { color: var(--accent); font-weight: 600; }
+.module-tile-state.is-update i { background: var(--accent); }
 .module-tile-state.is-off { color: var(--muted); }
 .module-tile-state.is-off i { box-shadow: inset 0 0 0 1.5px var(--faint); }
 .module-tile-state.is-set i { display: none; }
@@ -64,7 +66,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .module-tile:has(> .module-tile-controls) .module-tile-open > :is(strong, small) { margin-right: 44px; }
 .module-tile:has(> .module-tile-controls > .text-button) .module-tile-open > :is(strong, small) { margin-right: 66px; }
 .module-tile-open small .module-tile-state { position: static; display: inline-flex; margin-right: 6px; padding: 0; background: none; font-size: inherit; vertical-align: baseline; }
-.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
+.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving, > .module-tile.is-update)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
 .module-tile-action.icon-button, .module-tile-action.text-button { min-width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--surface); color: var(--text-secondary); }
 .module-tile-action.icon-button { background: none; color: var(--muted); }
 .module-tile-action.text-button { padding-inline: 10px; border-radius: 16px; }
