@@ -21219,7 +21219,7 @@
             "tutorial": {
               "title": "Quick tutorial",
               "steps": [
-                "Include Seq Pos in a configuration (catalog-listed MOP-248). Put a pattern with distinct steps on an audio track (different locks or samples per step help).",
+                "Include Seq Pos in a configuration. Put a pattern with distinct steps on an audio track (different locks or samples per step help).",
                 "Hold FUNC and the track’s TRACK key, turn LEVEL. The toast reads `Tn SPOS nn` and address mode turns on; you should hear the addressed step instead of the marching playhead.",
                 "Hold FUNC and press LFO. Set PMTR to SPOS, raise DEP, pick a WAVE. The LFO now sweeps which step plays. Hold FUNC + TRACK and press NO (`Tn SPOS OFF`) to follow the stock playhead again."
               ]
