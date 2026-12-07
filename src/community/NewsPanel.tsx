@@ -29,12 +29,12 @@ export function NewsPanel() {
   }
   const clear = () => { setEditing(null); setSubject(''); setBody(''); setPreview(false); setBetaInvitation(false) }
   function queue() {
-    if (!overview || !window.confirm(`Queue this news mail for the ${overview.optIns} members who opted in? It is sent over the coming hours within the daily budget and cannot be edited once queued.`)) return
+    if (!overview || !window.confirm(`Queue this news mail for the ${overview.optIns} members who opted in? It is sent over the coming hours within the daily budget, cannot be edited once queued${betaInvitation ? '' : ' and appears on the public News page'}.`)) return
     void run(async () => { const id = await save(); await post('/admin/news/' + id + '/queue', {}); clear() }, 'Queued. The hourly sender works through the recipients within the daily budget.')
   }
   return <section className="configuration-section">
     <h2>{editing ? 'Edit draft' : 'Compose news email'}</h2>
-    <p className="service-note">An occasional email to the members who opted in to Modwerk news. Markdown, rendered like a forum post. The sender keeps within {overview?.dailyLimit ?? '…'} messages a day beside account mail, so a campaign to more members is sent over several days. Every message carries a one-click unsubscribe and a link to account settings.</p>
+    <p className="service-note">An occasional email to the members who opted in to Modwerk news. Markdown, rendered like a forum post. The sender keeps within {overview?.dailyLimit ?? '…'} messages a day beside account mail, so a campaign to more members is sent over several days. Every message carries a one-click unsubscribe and a link to account settings. Once queued, it is also public on the <a href="#news">News page</a>; a beta invitation is not.</p>
     {overview && <p className="service-note"><strong>{overview.optIns}</strong> {overview.optIns === 1 ? 'member has' : 'members have'} current news consent.{!overview.emailAvailable && ' Email is not connected on this backend, so nothing can be sent yet.'}</p>}
     <form className="community-form news-composer" onSubmit={event => { event.preventDefault(); void run(save, editing ? 'Draft updated.' : 'Draft saved.') }}>
       <details className="admin-help"><summary>Start from a template</summary><div className="review-actions">
@@ -43,7 +43,7 @@ export function NewsPanel() {
       </div></details>
       <label>Subject<input value={subject} maxLength={150} required minLength={3} onChange={event => setSubject(event.target.value)} placeholder="What landed on Modwerk in October" /></label>
       <label>Message (markdown){preview
-        ? <div className="news-preview"><ForumPostBody body={(betaInvitation ? body.replaceAll(BETA_INVITATION_PLACEHOLDER, 'https://modwerk.app/#' + betaInvitationRoute(editing ?? '0'.repeat(32))) : body) || '_Nothing to preview yet._'} /></div>
+        ? <div className="news-preview"><ForumPostBody body={(betaInvitation ? body.replaceAll(BETA_INVITATION_PLACEHOLDER, 'https://modwerk.app/#' + betaInvitationRoute(editing ?? '0'.repeat(32))) : body) || '_Nothing to preview yet._'} sitePictures /></div>
         : <textarea value={body} maxLength={20000} required rows={14} onChange={event => setBody(event.target.value)} placeholder={'Hi,\n\nHere’s what landed on Modwerk this month.\n\n## New and updated modules\n\n- [Mini Verb](https://modwerk.app/#module/miniverb) — new'} />}</label>
       {betaInvitation && <p className="service-note">Beta invitation · a styled Join the beta button opens the site’s risk reminder. Each recipient must accept before getting access, within the 50-person pool. Keep the {BETA_INVITATION_PLACEHOLDER} link. Saving this draft sends nothing.</p>}
       <div className="review-actions">
