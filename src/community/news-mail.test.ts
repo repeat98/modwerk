@@ -270,3 +270,24 @@ describe('news mail campaigns', () => {
     expect(rendered.text).toContain('- Wide (https://modwerk.app/#module/a/) Octatrack · by one\n  Wide copy.\n- Second (https://modwerk.app/#module/b/) Digitakt\n\nMORE\n\n- Row (https://modwerk.app/#module/c/) by two\n  Row copy.')
   })
 })
+
+describe('public news page', () => {
+  it('lists a news mail once it is queued, never drafts, cancelled campaigns or beta invitations, and nothing about recipients', async () => {
+    const { call, db, member, news, act } = await fixture()
+    await member('readerone')
+    const queued = await news(campaign), draft = await news({ ...campaign, subject: 'Still a draft' })
+    expect((await act(queued.id, 'queue')).status).toBe(200)
+    const insert = db.prepare("INSERT INTO news_campaigns(id,subject,body,template_version,created_by,status,scheduled_at,beta_invitation) VALUES(?,?,?,?,?,?,?,?)")
+    insert.run('c'.repeat(32), 'Pulled before it went out', 'Body', NEWS_EMAIL_VERSION, 'admin', 'cancelled', '2026-11-01 10:00:00', 0)
+    insert.run('b'.repeat(32), 'Join the beta', 'Body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-02 10:00:00', 1)
+    insert.run('a'.repeat(32), 'Last month on Modwerk', 'Older body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-03 10:00:00', 0)
+    const result = await call('/news', 'GET')
+    expect(result.status).toBe(200)
+    const { mails, announcements } = await result.json() as { mails: Record<string, unknown>[]; announcements: unknown[] }
+    expect(mails.map(mail => mail.subject)).toEqual([campaign.subject, 'Last month on Modwerk'])
+    expect(mails.map(mail => mail.id)).not.toContain(draft.id)
+    expect(Object.keys(mails[0]).sort()).toEqual(['body', 'id', 'sent_at', 'subject'])
+    expect(mails[0].body).toBe(campaign.body)
+    expect(announcements).toEqual([])
+  })
+})

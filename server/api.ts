@@ -32,7 +32,7 @@ import { adminAccounts } from './admin-accounts'
 import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
-import { adminNews, newsUnsubscribe } from './news-mail'
+import { adminNews, newsUnsubscribe, publicNewsMails } from './news-mail'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
 import recipes from '../src/catalog/module-sets.json'
 import type { Database, Env, Media, User } from './platform'
@@ -112,6 +112,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
+    if (path === '/api/news' && request.method === 'GET') { const [mails, announcements] = await Promise.all([publicNewsMails(db), publicAnnouncementItems(db, undefined, 50)]); return response({ mails, announcements }) }
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)

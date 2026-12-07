@@ -138,6 +138,13 @@ export async function suggestNewsDigest(db: Database, env: Env, now = new Date()
   return { subject: `This week on Modwerk · ${week}`, body }
 }
 
+/** The public News page (src/news/NewsPage.tsx): every news mail from the moment it is queued, newest first. A cancelled
+ * campaign stays off it, and so does a beta invitation, whose link is each recipient's own. Nothing about recipients. */
+export async function publicNewsMails(db: Database) {
+  return (await db.prepare(`SELECT id,subject,body,COALESCE(scheduled_at,created_at) AS sent_at FROM news_campaigns
+    WHERE status IN ('sending','sent') AND beta_invitation=0 ORDER BY sent_at DESC,rowid DESC LIMIT ${LISTED}`).all<{ id: string; subject: string; body: string; sent_at: string }>()).results
+}
+
 const campaignRow = 'SELECT c.id,c.subject,c.body,c.status,c.beta_invitation,c.template_version,c.created_by,c.created_at,c.scheduled_at,c.recipient_count,' +
   ["sent", "failed", "skipped", "queued"].map(status => `(SELECT COUNT(*) FROM news_deliveries d WHERE d.campaign_id=c.id AND d.status='${status}') AS ${status}`).join(',') + ' FROM news_campaigns c'
 /** Operator-only: compose, test, queue and cancel news campaigns. Nothing here returns an address. */
