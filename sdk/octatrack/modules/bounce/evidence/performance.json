@@ -2,15 +2,15 @@
   "schema": 1,
   "module": "bounce",
   "version": "0.5.0-experimental",
-  "sourceSha256": "b4f60b8ec1cf8fcf246b42abee2bf3214620f3f15d865ddb789156722f0397cc",
+  "sourceSha256": "afb2251f671f58f88439d62ecaafeaedfe2a1b7458d47802494a716841d6d2cf",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 3563102,
+    "measured": 1468398,
     "budget": 26600000,
-    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, package 4d6723e5 (0.5.0, with the wait for the take's length and the engine gate), 6 December 2026, in one trial with A01 playing: bounce T1 to FLEX, T2 to STATIC, UNDO, CLEAN BOUNCES. Key presses (core_key 0x40061dc8 to 0x40061dce), 65 of them: CLEAN BOUNCES' YES 1,605,660, with 10 unused files on the card to check against every slot and project.strd (724,894 with fewer files on 4 December: it grows with the files), then 151,178, 92,505, the window's keys at most 73,311, median 311. UI ticks (core_tick 0x40061e94 to 0x40061e9a), 750 of them: the dearest 3,563,102, then 1,460,873 and 1,364,218 (the take's end: UNDO's copy, the conversion, the slot choice that scans every bank's Parts and sample locks, the start of stock's save and load; and CLEAN's deletes, one file a tick); median 6,053. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
+    "method": "Executed instructions between the base's call sites and their returns, read with ot_emu's watch/hits (octabam f7d72906, --dsp --frame, MKII panel) on the development twin 4813a3e5 of base 0.8.5, the 0.5.0 code with the CHROMATIC lamp fix (trial package 9da15c83), 7 December 2026, in one trial with A01 playing: bounce T1 to FLEX, T2 to STATIC, UNDO, CLEAN BOUNCES. Key presses (core_key 0x40061dc8 to 0x40061dce), 68 of them: the dearest 1,468,398 and 1,448,879 (CLEAN BOUNCES' YES, which checks every unused file against every slot and project.strd and grows with the files), then 69,092, 59,104, median 271. UI ticks (core_tick 0x40061e94 to 0x40061e9a), 744 of them: the dearest 1,326,908, then 1,018,860 and 914,532 (the take's end: UNDO's copy, the conversion, the slot choice that scans every bank's Parts and sample locks, the start of stock's save and load; and CLEAN's deletes, one file a tick); median 8,010. The same run on the code before the lamp fix (package 4d6723e5, 6 December 2026, more files on the card) gave 3,563,102 at a take's end, the dearest seen. The lamps add at most 16 level calls when BOUNCE opens or closes, and none while the levels hold. Every count includes the stock code and interrupts that ran inside the call. Instructions, not cycles: at a few cycles each, still several times under the budget."
   },
   "stress": {
     "events": 40,
