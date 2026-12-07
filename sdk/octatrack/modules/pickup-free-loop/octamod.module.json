@@ -174,10 +174,9 @@
         "tester": "bgeorge77",
         "sourceRevision": "bd89b1c0b7016470ffc618326c1a7150a1318557",
         "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
-        "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, shipped package 4be4aca004c9 passed device:test (selftest passed, 12/12 Part switches, 0 failures), device:price (+0.0% frame interrupt at rest), and 20 playing toggle/Part-switch cycles (`gap` 383-418 us, 0 crashes/stalls), while identical-code test:procedure package 6096ae94 passed ot_emu rehearsal and 2,400-op MIDI soak. Musical audio, ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
+        "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, shipped package 4be4aca004c9 passed device:test (selftest passed, 12/12 Part switches, 0 failures), device:price (+0.0% frame interrupt at rest), and 20 playing toggle/Part-switch cycles (`gap` 383-418 us, 0 crashes/stalls), while identical-code test:procedure package 6096ae94 passed ot_emu rehearsal and 2,400-op MIDI soak. Musical audio, ONE/ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
         "limitations": [
           "Octatrack MKI: Not tested.",
-          "Stock OP = ONE Pickup trigger mode: Not tested on hardware (ONE2 and HOLD were verified).",
           "Overdub unity-pitch (PTCH != 0.0) abort check: Not explicitly triggered in isolated test (preserves stock guard jump to 0x40006ca8 by inspection).",
           "Automated MAIN/CUE USB audio capture for sustained-sound dropouts: Not run on packaged build (overnight musical playing was verified by bgeorge77 on pre-rename MKII build v0.4.1).",
           "Keep + physical power-cycle on the final listed release build stays with the submitter/device verification step once listed."

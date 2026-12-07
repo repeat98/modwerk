@@ -13,10 +13,9 @@ Record only observed results with exact build, machine, and test conditions.
   - Identical 296-byte ColdFire image and 11 stock-code sites as shipped package `4be4aca004c900e9` (differing only in the 15-character header name `"Pickup Free-Loo"` vs `"Pickup FreeLoop"`): passed steps `1`, `3`, `4`, `5` (adapted `ot_emu`, 12/12 Part switches), `6` (read unit B01 Part 1), `7` (`device:test`), `8` (MIDI soak: `2,400` operations in `122 s`, `19.7/s`, median `12 ms`, p95 `13 ms`, max `39 ms`, CPU max `41.3%`, `0` crashes/stalls/freezes), `9` (`device:price` `+0.0%` frame), and `10` (put back: inventory `[]`, Part 1 `working = saved`).
 - **Pre-packaging functional MKII runs (OS 1.40C, identical 11-site ColdFire implementation prior to rename from `pickup-tempo`):**
   - Prototype `v0.4` (`ae06f7df3cf1283a854d66c996275a20a812543046bda7e2a24ab76c3cb78005` on base `34fe3dd966ef8c41…`): verified `TMPO = OFF` leaves project BPM untouched, `TSTR = OFF` plays unstretched and overdubs cleanly without `P%d DUB ABORTED`, plus TEMPO/nudge, `LEN`, `DIR`/`GAIN`, `QREC`/`QPL`/`RLEN`, `OP` (`ONE2`, `HOLD`), `PLAY`/`STOP`, and `TMPO = GRAB` stock parity (`0` refusals).
-  - Prototype `v0.4.1` (`7edecf222c229b17bf2e78cef599f61f718c6822356fbd082038a3b7ba45cecd`): verified selector widget `0x40046F10` (`TMPO GRAB/OFF`), `Keep --accept` on base `ddb56b72d1ac0b60…`, overnight play session, and power-cycle persistence by `bgeorge77`.
+  - Prototype `v0.4.1` (`7edecf222c229b17bf2e78cef599f61f718c6822356fbd082038a3b7ba45cecd`): verified selector widget `0x40046F10` (`TMPO GRAB/OFF`), `OP = ONE` Pickup trigger mode, `Keep --accept` on base `ddb56b72d1ac0b60…`, overnight play session, and power-cycle persistence by `bgeorge77`.
 - **Not tested:**
   - **Octatrack MKI:** Not tested.
-  - **`OP = ONE` mode:** Not tested on hardware (`ONE2` and `HOLD` verified).
   - **Unity-pitch (`PTCH != 0.0`) overdub abort edge check:** Not explicitly triggered in isolated test (stock guard jump to `0x40006ca8` preserved by inspection).
   - **Sustained MAIN/CUE USB audio dropout recording (`rec`):** Not run.
 
@@ -24,8 +23,7 @@ Record only observed results with exact build, machine, and test conditions.
 
 Compared on MKII against stock Pickup behaviour (`TMPO = GRAB`, `TSTR = AUTO`):
 
-- Recording, overdub, `PLAY`/`STOP`, `LEN`, `DIR`, `GAIN`, `QREC`, `QPL`, `RLEN`, and `OP` (`ONE2` and `HOLD`) match stock behaviour when `TMPO = GRAB`.
-- `OP = ONE`: Not tested.
+- Recording, overdub, `PLAY`/`STOP`, `LEN`, `DIR`, `GAIN`, `QREC`, `QPL`, `RLEN`, and `OP` (`ONE2` and `HOLD` on `v0.4`; `ONE` on `v0.4.1`) match stock behaviour when `TMPO = GRAB`.
 
 ## Performance
 
@@ -72,6 +70,6 @@ Build: revision `d85b0e3e7861` with uncommitted changes, package `pickup-free-lo
 | `TMPO = GRAB` stock parity (`ONE2`, `HOLD`, `LEN`, `DIR`, `GAIN`, `QREC`/`QPL`, `RLEN`) | Detours wrap `recorder_finish_tempo` and `pickup_sync_tempo` | By-hand Pickup sessions on MKII (`v0.4` pre-rename build) | not run on packaged build (verified on pre-rename MKII prototype v0.4) |
 | `TMPO = OFF` + `TSTR = OFF` overdub across BPM / nudge changes | Bypassing `set_tempo24` and tempo-sync checks must avoid `P%d DUB ABORTED` | By-hand Pickup overdub sessions on MKII (`v0.4` / `v0.4.1` pre-rename builds) | not run on packaged build (verified on pre-rename MKII prototypes v0.4 & v0.4.1) |
 | `TSTR = OFF` overdub with `PTCH != 0.0` | `pt_dub_check` jumps to `0x40006ca8` to keep stock pitch guard | By-hand check with pitch shifted | not run: stock unity-pitch guard jump preserved by inspection |
-| `OP = ONE` Pickup trigger mode | Alternate Pickup recording mode was skipped during prototype runs | By-hand MKII `OP = ONE` test | not run: untested on hardware |
+| `OP = ONE` Pickup trigger mode | Alternate Pickup trigger mode shares Pickup recording/finish paths | By-hand MKII `OP = ONE` test on pre-rename prototype `v0.4.1` (`7edecf22`) by `bgeorge77` | not run on packaged build (verified working on pre-rename MKII prototype `v0.4.1`) |
 | Octatrack MKI | Only MKII unit was tested | MKI hardware | not run: no MKI available |
 | `Keep` and power-cycle persistence on listed package | Card-set restore must preserve Pickup settings across power cycles | `Keep` + physical power cycle on flashed release base | not run on listed package (verified on pre-rename MKII prototype v0.4.1 on base `ddb56b72d1ac0b60`) |

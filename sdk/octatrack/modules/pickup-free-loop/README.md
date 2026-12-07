@@ -34,7 +34,6 @@ Existing Pickup tracks keep stock defaults (`TMPO = GRAB`, `TSTR = AUTO`), so pr
 
 - Claims **PICKUP Page 2 slot A (`TMPO`)** and **PICKUP Page 2 slot E (`TSTR = OFF`)** (`11` stock-code sites: `3` detours, `1` symbol reference, `7` pokes).
 - **MKI:** Not tested. Tested only on Octatrack MKII running OS 1.40C.
-- **OP = ONE:** Not tested on hardware; `ONE2` and `HOLD` were tested and verified.
 - Overdub with effective `TSTR = OFF` skips tempo-nudge and `bpm24 == tempo24` checks, while preserving the unity pitch (`PTCH = 0.0`) guard.
 
 ## Tests and measurements
