@@ -17,7 +17,8 @@ function readCoverage(value: unknown): KofiCoverage | null {
   const data = value as Partial<KofiCoverage> | null
   return data && typeof data.month === 'string' && /^\d{4}-\d{2}$/.test(data.month) && (data.euros === null || typeof data.euros === 'number' && Number.isFinite(data.euros) && data.euros >= 0) ? { month: data.month, euros: data.euros } : null
 }
-/** Asked once per page, when the support page or a thank-you with the costs first opens. Sends nothing but the request. */
+/** Asked once per page load, for the sidebar's goal chip, and shared with the support page and the thank-you. Sends nothing
+ * but the request; the reply may be cached for five minutes. */
 export function useKofiCoverage() {
   const [coverage, setCoverage] = useState<KofiCoverage | null>(null)
   useEffect(() => {
@@ -41,6 +42,35 @@ export function costsCovered(costs: Costs, coverage: KofiCoverage | null) {
   const covered = live ? live.euros! + extra : costs.month && costs.covered !== undefined ? extra : null
   return covered !== null && month ? { covered, month } : null
 }
+
+/** This month's tips against the running costs: the share in whole percent (rounded down, so 100 means covered and it
+ * keeps counting past 100), and what is still needed or over, in euros. Null without running costs or a total. */
+export function costsProgress(costs: Costs, coverage: KofiCoverage | null) {
+  const current = costs.monthly > 0 ? costsCovered(costs, coverage) : null
+  if (!current) return null
+  const { covered, month } = current, goal = costs.monthly
+  return { covered, month, goal, percent: Math.floor(covered / goal * 100), needed: Math.max(0, Math.ceil(goal - covered)), over: Math.max(0, Math.floor(covered - goal)) }
+}
+
+/** The month's progress as a short line: what is still needed, or how much tips went over the running costs. */
+export function progressDetail(progress: NonNullable<ReturnType<typeof costsProgress>>) {
+  const { covered, goal, month, needed, over } = progress
+  return `${euro(covered)} of ${euro(goal)} running costs in ${monthName(month)}: ` + (needed > 0 ? `${euro(needed)} still needed` : over > 0 ? `${euro(over)} over, thank you!` : 'covered, thank you!')
+}
+
+/** The sidebar's chip next to Support Modwerk: a mini bar and the month's share of the running costs, 0% to 100% and past it. */
+export function SupportGoalChip({ costs = SUPPORT_COSTS, coverage }: { costs?: Costs; coverage: KofiCoverage | null }) {
+  const progress = costsProgress(costs, coverage)
+  if (!progress) return null
+  const detail = progressDetail(progress)
+  return <span className={'support-goal-chip' + (progress.percent >= 100 ? ' is-met' : '')} title={detail}>
+    <span className="support-goal-track" aria-hidden="true"><span style={{ width: Math.min(100, progress.percent) + '%' }} /></span>
+    <span aria-hidden="true">{progress.percent}%</span>
+    <span className="sr-only">{detail}</span>
+  </span>
+}
+/** The chip with this month's live total. */
+export function LiveSupportGoalChip() { return <SupportGoalChip coverage={useKofiCoverage()} /> }
 
 export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
   if (!(costs.monthly > 0)) return null
