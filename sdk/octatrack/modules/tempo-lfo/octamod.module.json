@@ -186,7 +186,6 @@
           "Not run: the emulator rehearsal (left out with --no-emulator).",
           "TSND was not reached by the agent's script (the SETUP knob step from TMPO did not register); the developer confirmed TSND by ear on this run and by hand on twin bbd2db24 earlier the same day, with the same unit.s.",
           "Not run: the Keep and a power cycle with a saved project. A power cycle leaves the RAM twin, and the flashed base on this unit (ddb56b72) has no #2751, so Tempo LFO cannot load there; persistence waits for a base with #2751.",
-          "Not run: TMPO while the TEMPO page is on PTN (the module writes nothing then, by its code).",
           "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The procedure's first price reading (+1.3) was taken in that state.",
           "Not recorded: MAIN and CUE over USB for dropouts, and screenshots of every control against the README. The module has no screen of its own beyond the two SETUP labels.",
           "MIDI, scenes and recording with it, and other modules installed beside it, were not tried by hand; step 2 (modules:compat) passed against every active module."
