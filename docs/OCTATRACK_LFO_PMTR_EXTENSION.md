@@ -58,12 +58,12 @@ reads up to four in a run (Tempo LFO: TSND 39, TMPO 40).
 
 ## The word an LFO writes
 
-Stock's LFO pass adds depth × wave onto the destination word and clamps it to
-0…0x7F00 (`0x4000d05a`–`0x4000d07a`); it does not write a fresh value. A
-destination that maps the word to an absolute value integrates it up to a
-limit. An `after_store` that wants the LFO's swing reads the word, puts it back
-to its centre (0x4000) and uses the difference (Tempo LFO, 6 December 2026: an
-absolute mapping slammed the tempo between 30 and 300 BPM).
+For a contributed index the base's pick points the LFO at `words[track]` and
+puts it back to 0x4000 first, then stock's LFO pass adds depth × wave and
+clamps to 0…0x7F00 (`0x4000d05a`–`0x4000d07a`). So the word an `after_store`
+reads is the centre plus one LFO's swing: map it as a swing around something
+the musician set, not across a whole range (Tempo LFO, 6 December 2026: a build
+that mapped 0…0x7F00 onto 30…300 BPM threw the tempo between the two).
 
 ## Provenance
 
