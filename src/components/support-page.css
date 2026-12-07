@@ -1,11 +1,14 @@
 /* The support page (#support). Colours reuse the app tokens; the tiles take the overview's machine panel (a faint
    top-lit surface, a hairline edge, a soft halo behind the instrument) so a maintainer's device looks the way it does
-   everywhere else on the site. The support pink is .support-heart's. */
-.support-page { --support-pink: #c58a9c; width: 100%; max-width: 1240px; margin: 0 auto; }
+   everywhere else on the site. The support colour is the brand red, as on .support-heart. */
+.support-page { --support-pink: var(--brand); width: 100%; max-width: 1240px; margin: 0 auto; }
 
 .support-heading { margin-bottom: 36px; }
 .support-heading > div { max-width: 720px; }
-.support-heading h1 { display: flex; align-items: center; gap: 12px; text-wrap: balance; }
+.support-heading h1 { text-wrap: balance; }
+/* The tip jar from the page's link preview, printed like a module sleeve; it carries the page's one red. */
+.support-jar { flex-shrink: 0; width: 200px; aspect-ratio: 26 / 27; border-radius: 14px; }
+@media (max-width: 600px) { .support-jar { display: none; } }
 .support-heading p { margin-top: 10px; font-size: 14px; line-height: var(--reading-line-height); text-wrap: pretty; }
 
 .support-page h2 { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -.2px; }
@@ -13,6 +16,7 @@
 .support-section-heading p { max-width: 62ch; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
 
 /* Help out: three ways in a row, each a link and one line, no boxes */
+.support-ways-section { margin-bottom: 52px; }
 .support-ways-section h2 { margin-bottom: 14px; }
 .support-ways-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin: 0; padding: 0; list-style: none; }
 .support-ways-list li { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -21,7 +25,7 @@
 .support-ways-list span { color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
 
 /* The site: one wide panel with its copy, the month's meter and the site's Ko-fi */
-.support-site { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr) auto; align-items: center; gap: 20px 36px; margin: 44px 0 52px; padding: 24px 26px; border: 1px solid #ffffff0d; border-radius: 14px; background: linear-gradient(180deg, #ffffff09, #ffffff02 70%); box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #00000080; }
+.support-site { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr) auto; align-items: center; gap: 20px 36px; margin: 0 0 44px; padding: 24px 26px; border: 1px solid #ffffff0d; border-radius: 14px; background: linear-gradient(180deg, #ffffff09, #ffffff02 70%); box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #00000080; }
 .support-site-copy p { max-width: 60ch; margin-top: 8px; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); text-wrap: pretty; }
 .support-site-copy strong { color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -97,9 +101,22 @@
   .support-heading { margin-bottom: 28px; }
   .support-ways-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .support-ways-list li { padding: 12px 0; }
-  .support-site { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 32px 0 40px; padding: 20px 18px; }
+  .support-site { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0 0 32px; padding: 20px 18px; }
+  .support-ways-section { margin-bottom: 40px; }
   .support-site .button, .support-tile-action .button { min-height: 44px; }
   .support-site .button { width: 100%; }
+}
+/* Phones: a short heading, the Ko-fi card in the first screen, the help rows as bare 44px links (their titles say enough) */
+@media (max-width: 600px) {
+  .support-heading { margin-bottom: 18px; }
+  .support-heading p { margin-top: 6px; }
+  .support-site { gap: 14px; margin-bottom: 28px; padding: 16px; }
+  .support-site-copy p { margin-top: 6px; }
+  .support-ways-section { margin-bottom: 32px; }
+  .support-ways-section h2 { margin-bottom: 4px; }
+  .support-ways-list li { padding: 0; }
+  .support-ways-list a { display: flex; align-items: center; width: 100%; min-height: 44px; }
+  .support-ways-list li > span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .support-tile, .support-tile-art::before, .support-open-tile, .support-open-art::before, .support-open-art > *, .support-open-cta svg { transition: none; }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { testServer } from './test-server'
 import { sendActivityDigests } from '../../server/activity-mail'
+import { renderActivityEmail } from '../../server/activity-email-template'
 import { handleCommunity } from '../../server/transport'
 import { mentionedUsernames } from '../../server/notifications'
 import type { NotificationItem } from './notification-contract'
@@ -142,6 +143,22 @@ describe('activity notifications', () => {
     await call('/forum/threads/' + id + '/replies', 'POST', { body: 'Muted topic.' }, other.session)
     expect((await digests(60 * 21)).sent).toBe(0)
     expect(db.prepare('SELECT COUNT(*) AS count FROM notifications WHERE emailed=0').get()).toEqual({ count: 0 })
+  })
+
+  it('shows each actor’s public picture in the digest, or a disc with their first letter', async () => {
+    const { call, db, member, digests } = await fixture(), author = await member('authorone'), pictured = await member('othertwo'), plain = await member('thirdone')
+    const avatar = '0123abcd-0123-4abc-8def-0123456789ab'
+    db.prepare('UPDATE users SET avatar_id=?,avatar_mime=? WHERE id=?').run(avatar, 'image/png', pictured.id)
+    const { id } = await (await call('/forum/threads', 'POST', thread, author.session)).json()
+    await call('/forum/threads/' + id + '/replies', 'POST', { body: 'With a picture.' }, pictured.session)
+    await call('/forum/threads/' + id + '/replies', 'POST', { body: 'Without one.' }, plain.session)
+    await digests()
+    const mail = sent.find(message => message.to[0] === author.email)!
+    expect(mail.html).toContain(`<img src="https://api.example.test/api/forum/avatars/${avatar}" width="32" height="32" alt=""`)
+    expect(mail.html.match(/<img /g)).toHaveLength(1)
+    expect(mail.html).toMatch(/bgcolor="#[0-9a-f]{6}"[^>]*>T<\/td>/)
+    expect(mail.text).not.toContain('avatars')
+    expect(renderActivityEmail([{ ...(await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], actor: '<x>' }], { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }).html).toMatch(/>&lt;<\/td>/)
   })
 
   it('stops at the activity quota and retries failed deliveries later', async () => {

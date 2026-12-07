@@ -1,0 +1,158 @@
+{
+  "id": "core",
+  "sites": [
+    {
+      "addr": "0x4000052c",
+      "len": 8,
+      "stock_sha256": "5880e46db520311a258ed2b990a1fa89bd4e7a65c18d550c30e88fa9c81ecd11",
+      "new": "4eb9000000004e71",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:boot",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400075f0",
+      "len": 6,
+      "stock_sha256": "905f211dc8443c388043cf38112866e76f0b2c25d4cab9c01b93cb427e43713a",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_tick",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000765c",
+      "len": 6,
+      "stock_sha256": "51f1819c6c3a0c516407638048ba448ed727f193756e252f5b573605a285fc63",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_draw",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x4000817a",
+      "len": 6,
+      "stock_sha256": "b1f232778dac92307182d0f8b57841c85d248d460700f04c5c3b5b55fbe9e314",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_key",
+          0
+        ]
+      ]
+    },
+    {
+      "addr": "0x400081ce",
+      "len": 6,
+      "stock_sha256": "2e675b2b0cf71462c7a39e74041eb2d05b3e06035d762e50e83baa9c332ca844",
+      "new": "4eb900000000",
+      "kind": "code",
+      "relocs": [
+        [
+          2,
+          "abs32",
+          "sym:core_enc",
+          0
+        ]
+      ]
+    }
+  ],
+  "exports": [
+    "boot",
+    "core_boot_init",
+    "core_draw",
+    "core_enc",
+    "core_key",
+    "core_tick",
+    "core_zero",
+    "fw_fill",
+    "fw_font_drop",
+    "fw_font_make",
+    "fw_font_medium",
+    "fw_font_small",
+    "fw_fs_entry",
+    "fw_fs_find_id",
+    "fw_fs_ids",
+    "fw_fs_lock",
+    "fw_fs_lock_word",
+    "fw_fs_mounted",
+    "fw_fs_read",
+    "fw_fs_unlock",
+    "fw_key_held",
+    "fw_kits",
+    "fw_play_kit",
+    "fw_project",
+    "fw_project_tracks",
+    "fw_running_task",
+    "fw_selection_active",
+    "fw_text",
+    "fw_trig_held",
+    "fw_ui_states",
+    "fw_value_shown",
+    "fw_view_redraw"
+  ],
+  "imports": [
+    "__bss_start",
+    "__bss_words",
+    "__run_load",
+    "__run_start",
+    "__run_words",
+    "ev_boot",
+    "ev_draw",
+    "ev_enc",
+    "ev_key",
+    "ev_tick"
+  ],
+  "weak": [],
+  "contribute": [],
+  "collections": {
+    "ev_tick": {
+      "entry": 4
+    },
+    "ev_draw": {
+      "entry": 4
+    },
+    "ev_key": {
+      "entry": 4
+    },
+    "ev_enc": {
+      "entry": 4
+    },
+    "ev_boot": {
+      "entry": 4
+    }
+  },
+  "requires": [],
+  "conflicts": [],
+  "sections": {
+    ".boot": {
+      "size": 76
+    },
+    ".run": {
+      "size": 180
+    },
+    ".bss": {
+      "size": 16
+    }
+  }
+}
