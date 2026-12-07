@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
+// Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import octatrackReleaseDays from '../../sdk/machines/octatrack/base-releases.json' with { type: 'json' }
 
 /** The base firmware releases the Base firmware page's changelog and the News page show, newest first per machine. */

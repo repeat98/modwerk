@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
+// Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import type { BaseMachineId, BaseRelease } from '../components/base-releases'
 
 /** The forum thread ids of the News page's posts (server/news-threads.ts creates them): letters, digits and dashes only,
