@@ -59,6 +59,39 @@ passed: the sound, the knobs' display, clean trigs with Phase at 127 and 0 and w
 sub on without dropouts, beside Attack, and a project saved, the unit switched off and on, and the project loaded again
 from the list.
 
+### Test procedure: maxsaw 0.1.0-experimental, 2026-12-07
+
+Build: revision `3fecdffac233` (this record not yet in it), package `MX05-base-6ecdd4b9-maxsaw-icons-attack-control-all.syx` SHA-256 `1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b`. `npm run test:procedure -- model-cycles:maxsaw --package ../images/aktuell/maxsaw/MX05-base-6ecdd4b9-maxsaw-icons-attack-control-all.syx --no-unit --out $TMPDIR/proc-maxsaw`, 10 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- maxsaw` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Model:Cycles has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: Model:Cycles has no scripted emulator rehearsal yet |  |  |
+| 6 | Read the unit | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 7 | Scripted unit pass | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 8 | Soak | unit | not run: no soak for Model:Cycles yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | not run: no price on the unit for Model:Cycles yet (device:price reads the Octatrack's frame interrupt) |  |  |
+| 10 | Put back | unit | not run: Model:Cycles has no USB link the procedure drives yet: the machine recipe's next piece (docs/MACHINE_RECIPE.md#where-each-machine-stands) |  |  |
+| 11 | Agent by hand | unit | not run: no USB link the procedure drives; the display and the sound are checked by hand in stage 12 |  |  |
+| 12 | Submitter's own stage | unit | done: images MX05 and MX03, the Hardware tables above, as reported |  |  |
+
+Modwerk's own image writer does not seal the Model:Cycles OS yet, so the image is linked with the kit-pinned Elekloader
+patcher and named with `--package`.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A project with MAXSAW tracks on the base without the module | the track names a machine that is gone | CC02 (the base alone), the project loaded and played | pass: the unit starts, the tracks read "----" and stay silent |
+| The module back after that | the tracks must find their machine again | MX03 flashed again, the project loaded | pass: all six tracks play MAXSAW as before |
+| The sub's octave and Phase through a power cycle | both live in the track's sound and must be saved | MX03: project saved, off and on, loaded | pass: as before the power cycle |
+| Six MAXSAW tracks with the sub | the most load the machine can take | MX03: trigs on all six tracks | pass: no dropouts, no clicks |
+| The module's own icons in the base's picture tables | a wrong bitmap could break other screens | MX05: MACHINES list with MAXSAW, KICK, TONE, CHORD; the preset dialog opened and closed | pass: its icons where they belong, the others unchanged, no glitches |
+
+
 ## Load and memory
 
 9,996 bytes of code, tables, icons and record and 868 bytes of state in the base's shared DDR area.
