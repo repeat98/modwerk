@@ -86,9 +86,9 @@ Choose the engine per sound, then shape the sample on TRANSIENT's page while a p
 - The settings cannot be p-locked or reached over MIDI: they live outside the sound's parameters.
 - A change reaches a voice that is playing within about 50 ms.
 - TRANSIENT runs in the audio interrupt for each voice whose track uses it, about 1.6 % of the audio block a voice at peak; SAMPLER, or TRANSIENT with every control neutral, costs nothing. With TRANSIENT on 7 tracks of a busy pattern the load reached 93 % and the Rytm's screen and keys grew slow: keep it to the tracks that need it.
-- STRETCH replaces stock's sample render with its own grains on each voice that plays them: two grains a voice between trigs, up to four at a trig. It never skips a grain: when the audio block's load passes 86 % a voice keeps to two, so a trig's new grains take over the old ones. Its load was not measured. A neutral trig (LEN x1.0, PIT 0, the sample's own note) costs nothing.
+- STRETCH replaces stock's sample render with its own grains on each voice that plays them: two grains a voice between trigs, up to four at a trig. It never skips a grain: when the audio block's load passes 86 % a voice keeps to two, so a trig's new grains take over the old ones, and past 92 % it starts one a window. Its load is ELASTIC's. A neutral trig (LEN x1.0, PIT 0, the sample's own note) costs nothing.
 - STRETCH's grains replace stock's playback, so FIN, BR and stock's loop apply only to a neutral trig. Its pitch is rounded to semitones.
-- ELASTIC uses STRETCH's grains, always: its load is STRETCH's and was not measured. The author heard it strain a little with a full pattern playing. Its pitch is rounded to semitones and it plays at most 4 times the loop's own speed.
+- ELASTIC uses STRETCH's grains, always: about 9 points of the audio block a voice, measured on the author's unit (TRANSIENT takes 1.6). On a project already near the top of the load meter one ELASTIC or STRETCH voice can make the Rytm's screen and keys slow: keep them to one or two tracks. Past 92 % of the block they start one grain at a time, which sounds rougher but costs half. Its pitch is rounded to semitones and it plays at most 4 times the loop's own speed.
 
 ### Mod storage
 
@@ -102,7 +102,7 @@ STRETCH and ELASTIC are engines 2 and 3, the numbers 0.1.0 already played as SAM
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md): host tests of the render, and the author's unit for builds SL03 to SL29 and, for STRETCH, SX01 to SX04, for ELASTIC SY01 to SY09. TRANSIENT's audio load was measured on the author's unit with 0.1.0: about 1.6 % of the audio block a voice at peak. STRETCH's and ELASTIC's are in TESTING.md. The tables in `src/tables.h` are written by `python3 tools/tables.py > src/tables.h`.
+See [TESTING.md](TESTING.md): host tests of the render, and the author's unit for builds SL03 to SL29 and, for STRETCH, SX01 to SX04, for ELASTIC SY01 to SY11. TRANSIENT's audio load was measured on the author's unit with 0.1.0: about 1.6 % of the audio block a voice at peak. STRETCH's and ELASTIC's are in TESTING.md. The tables in `src/tables.h` are written by `python3 tools/tables.py > src/tables.h`.
 
 ## Authorship and licences
 

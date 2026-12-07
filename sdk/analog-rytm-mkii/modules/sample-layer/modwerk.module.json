@@ -207,7 +207,7 @@
       "testedOn": "2026-12-06",
       "tester": "chevyone",
       "durationMinutes": null,
-      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the plain development base 73a7737e. STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY09) played by the author by ear and reported working; ELASTIC's GATE reported on SY06. SY09 is this source: its pages and the scrolling engine list captured by the agent, and ELASTIC's engine and GATE seen to survive a kit save and power cycle. TRANSIENT and SAMPLER are unchanged from 0.1.0 (SL03 to SL29).",
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, RAM-booted over the development link on the plain development base 73a7737e. STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY11) played by the author by ear and reported working; GATE reported on SY06 and at 2x and 1/2x on SY2R. SY09's pages and list captured, ELASTIC kept through a kit save and power cycle (SY09); a 0.1.0 kit reloaded as TRANSIENT (SY10); load measured and LFO RND beside it (SY2R, SY2L). SY11 is this source. TRANSIENT and SAMPLER are unchanged from 0.1.0 (SL03 to SL29).",
       "limitations": [
         "Ran from RAM on a development base with a USB test link, not the published base.",
         "Not run: STRETCH's and ELASTIC's audio load (ELASTIC was reported to strain a little under a full pattern), a power cycle with STRETCH, beside other Rytm modules, rytm-emu."
@@ -217,7 +217,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host: TRANSIENT's render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch. Unit, author's MKII, RAM boot: 0.1.0's list and TRANSIENT (SL03 to SL29), reported working, kit save and power cycle included. 0.2.0's STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY09) reported working by the author; SY09's pages captured; ELASTIC kept through a kit save and power cycle. Not yet: their load.",
+    "summary": "Host: TRANSIENT's render bit for bit as stock when neutral, SHF's delays, PUNCH's pitch. Unit, author's MKII, RAM boot: 0.1.0's list and TRANSIENT (SL03 to SL29), reported working, kit save and power cycle included. 0.2.0's STRETCH (SX01 to SX04) and ELASTIC (SY01 to SY11) reported working by the author; SY09's pages captured; ELASTIC kept through a kit save and power cycle; a 0.1.0 kit reloaded; about 9 points of load a voice; beside LFO RND.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial",
