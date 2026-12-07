@@ -1,6 +1,6 @@
 {
   "module": "scat-johnson",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "base": "development twin 5ac74d6943c7ff7c of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C",
   "scene": "the owner's project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty",
   "inputs": {
@@ -11,7 +11,7 @@
   "measuredAt": "2026-12-07T16:43:27.881Z",
   "result": {
     "id": "scat-johnson",
-    "version": "0.1.2-experimental",
+    "version": "0.1.3-experimental",
     "packageSha256": "2a526e68189d4c7daf87710d7d6162471da6ed6d8bb38798d47fa9f6213864fb",
     "before": {
       "frame": 35.3,

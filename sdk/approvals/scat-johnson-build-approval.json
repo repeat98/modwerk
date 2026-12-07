@@ -1,13 +1,13 @@
 {
   "kind": "owner-approved-update",
   "id": "scat-johnson",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "approvedBy": "repeat98",
   "approvedOn": "2026-12-07",
   "waived": [
     "current-build-hardware"
   ],
-  "sourceSha256": "1c11274bced83850378b8cb98c299c4c6606b25f86bba8ebc3762cbf953da9af",
-  "ownerStatement": "Release it. No, let's not rerun cost model. Let's release. (Earlier the same day, on the test procedure: no more testing, without an additional test procedure, owner waiver.)",
-  "reason": "0.1.2 reads the transport through the base's stream channel so that STOP ends a repeat and PLAY starts the cycle at step 0, holds a repeat until its gate has closed, and starts the same after PLAY however long the stop was silent. Package c9cb34ac was measured on the owner's MKII (development twin 17abd3e0 with the stream channel in RAM, his pattern, T4 FX2): ten scripted PLAYs after stops of 0.3 to 9 s and the owner's own PLAYs, double stops included, gave the same output at unchanged knobs (10 ms envelopes within 0.00 to 0.025; stock alone 0.002), with no loader stall or error. Waived: the test procedure (scripted pass, soak, price and curve) on this exact package, which ran on the earlier 0.1.2 package 2a526e68; the cost model (perf.py) was not rerun after the last change, which adds about ten instructions on the call that follows PLAY."
+  "sourceSha256": "c1dfcf816d353a4410bb0c14cd84987cdc6934126cdda549388119347424c5ba",
+  "ownerStatement": "Yes, release 0.1.3.",
+  "reason": "0.1.3 makes a hit under the stopped flag count as PLAY's only for 8 calls (about 3 ms), so a track played by hand while stopped no longer keeps the next PLAY from starting at step 0. Package 55391fe6 was measured on the owner's MKII (development twin 17abd3e0 with the stream channel in RAM, T4 FX2, MAIN over USB): nine PLAYs after stops of 1.3 to 3.7 s, two of them after TRACK+PLAY 1.5 s and 2.5 s before PLAY, had every gate edge of the first 300 ms at the same time; and seven PLAYs after stops of 0.6 to 5 s at the owner's knobs, on a slot that got the module by an install, gave the same pattern. Waived: the test procedure (scripted pass, soak, price and curve) on this exact package; the cost model (perf.py) was not rerun, the change is a decrement and a compare on calls while stopped."
 }

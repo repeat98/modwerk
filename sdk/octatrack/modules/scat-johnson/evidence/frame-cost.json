@@ -1,6 +1,6 @@
 {
   "module": "scat-johnson",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "base": "development twin 5ac74d6943c7ff7c of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C",
   "scene": "the owner's project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty",
   "seconds": 8,

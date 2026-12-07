@@ -211,6 +211,13 @@ class Model:
         st = 1 if stopped else 0
         if st and not x[0x36] and x[0x0f]:
             self.end_event()
+        if st and x[0x38]:                              # a hit under the flag counts as PLAY's for 8 calls only:
+            x[0x38] -= 1                                # the flag falling later (a hit played while stopped) is
+        if not st and x[0x36] and not x[0x38]:          # PLAY all the same, step 0
+            if x[0x0f]:
+                self.end_event()
+            x[0x37] = 1
+            x[0x09] = CYCLE - 1
         x[0x36] = st
         x[0x0e] = st
         if not st:
@@ -232,7 +239,7 @@ class Model:
                 if x[0x37]:                             # PLAY: the same start however long the stop or its silence,
                     x[0x0c] = 0                         # and no SWAP from before it; a hit ahead of the stream's
                     x[0x44] = 0                         # flag runs the clock, the flag's fall is no second step 0
-                    x[0x38] = st
+                    x[0x38] = 8 if st else 0
                 x[0x37] = 0
         elif x[0x37] and not st:                        # the transport runs again before any hit: step 0 now
             x[0x37] = 0
