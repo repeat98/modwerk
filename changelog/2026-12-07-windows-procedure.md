@@ -1,0 +1,1 @@
+Workflow: on Windows, `module:doctor` no longer reports a false cross-compatibility clash from a code-page error, and the unit scripts say to set `MODWERK_DEV_SOCKET` to a TCP port instead of stopping on a missing Unix socket.
