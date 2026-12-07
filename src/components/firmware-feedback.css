@@ -1,40 +1,43 @@
 .app-dialog.firmware-feedback-dialog { width: min(1160px, calc(100% - 64px)); height: min(820px, calc(100dvh - 64px)); max-height: calc(100dvh - 64px); padding: 0; overflow: hidden; background: var(--surface); color: var(--text); }
 .firmware-feedback-dialog[open], .firmware-feedback-inline { display: flex; flex-direction: column; }
 .firmware-feedback-dialog::backdrop { background: #0009; }
-.firmware-feedback-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 28px 20px; flex-shrink: 0; }
-.firmware-feedback-dialog .firmware-feedback-header h2 { font-size: var(--text-lg); line-height: 1.2; letter-spacing: -.2px; margin: 0 0 7px; }
-.firmware-feedback-dialog .firmware-feedback-intro { color: var(--muted); font-size: 14px; line-height: 1.5; }
-.firmware-feedback-dialog .firmware-feedback-build { margin-top: 7px; color: var(--muted); font-size: 12px; }
-.firmware-feedback-dialog .firmware-feedback-header-help { color: var(--muted); font-size: 13px; padding-right: 48px; }
+.firmware-feedback-header { position: relative; padding: 28px 80px 18px 32px; flex-shrink: 0; }
+.firmware-feedback-dialog [tabindex="-1"]:focus { outline: none; }
+.firmware-feedback-dialog .firmware-feedback-header h2 { font-size: 24px; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; margin: 0; }
+.firmware-feedback-dialog .firmware-feedback-build { margin-top: 8px; color: var(--muted); font-size: 13px; }
+.firmware-feedback-build .module-stage-badge { vertical-align: baseline; }
 .firmware-feedback-close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; }
 .firmware-feedback-body { display: grid; grid-template-columns: 285px minmax(0, 1fr); flex: 1; min-height: 0; overflow: hidden; padding: 0 28px; }
-.firmware-feedback-library { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 8px 16px 18px 0; border-right: 1px solid var(--line); }
-.firmware-feedback-library h3, .firmware-feedback-quick-test h4 { margin: 0 0 16px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
-.firmware-feedback-library h3 { padding-left: 12px; }
+.firmware-feedback-library { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 16px 18px 0; border-right: 1px solid var(--line); }
+.firmware-feedback-quick-test h4 { margin: 0 0 16px; color: var(--text); font-size: 15px; font-weight: 600; }
 .firmware-feedback-library ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.firmware-feedback-choice { position: relative; width: 100%; display: flex; gap: 12px; align-items: flex-start; border: 1px solid transparent; border-radius: var(--radius-md); padding: 12px 10px; text-align: left; background: transparent; color: inherit; }
+.firmware-feedback-choice { position: relative; width: 100%; display: flex; gap: 12px; align-items: center; border: 1px solid transparent; border-radius: var(--radius-md); padding: 8px; text-align: left; background: transparent; color: inherit; }
 .firmware-feedback-choice:hover { background: var(--surface-hover); }
-.firmware-feedback-choice.is-active { background: var(--accent-soft); color: var(--text); }
+.firmware-feedback-choice-copy strong { color: var(--text-secondary); }
+/* The selected module: the site's cream selection wash and a hairline, in neutral ink. */
+.firmware-feedback-choice.is-active { background: var(--accent-soft); border-color: var(--accent-line); }
+.firmware-feedback-choice.is-active strong { color: var(--text); }
 .firmware-feedback-choice-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.firmware-feedback-choice-copy strong, .firmware-feedback-choice-copy small, .firmware-feedback-choice-copy > span { display: block; }
-.firmware-feedback-choice-copy strong { font-size: 14px; font-weight: 600; line-height: 1.3; }
-.firmware-feedback-choice-copy small { margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.4; }
-.firmware-feedback-choice-copy > span { margin-top: 7px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.firmware-feedback-choice-copy strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.firmware-feedback-choice-copy .module-stage-badge { margin-top: 4px; }
 .firmware-feedback-thumbnail { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); min-width: 0; }
 .firmware-feedback-thumbnail > img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.firmware-feedback-choice .firmware-feedback-thumbnail { flex: 0 0 70px; height: 56px; }
+.firmware-feedback-choice .firmware-feedback-thumbnail { flex: 0 0 60px; height: 46px; }
 .firmware-feedback-thumbnail .module-preview { height: 100%; }
-.firmware-feedback-choice .module-preview .preview-label { padding: 7px 7px 0; height: 15px; font-size: 4px; letter-spacing: .2px; }
+.firmware-feedback-choice .module-preview .preview-label { display: none; }
 .firmware-feedback-choice .module-preview .preview-led, .firmware-feedback-thumbnail .preview-controls { display: none; }
 .firmware-feedback-choice .module-preview .signal-art { height: 100%; }
 .firmware-feedback-no-thumbnail { display: grid; place-items: center; width: 70px; height: 60px; color: var(--muted); flex-shrink: 0; }
-.firmware-feedback-choice-copy > .firmware-feedback-result { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: 11px; }
+.firmware-feedback-result { display: flex; align-items: center; gap: 5px; margin-top: 6px; color: var(--text-secondary); font-size: 12px; }
 .firmware-feedback-result svg { flex: none; color: var(--issue-confirmed); }
 .firmware-feedback-result.is-working svg { color: var(--grade-in-use); }
-.firmware-feedback-guide { min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 0 24px 24px; overscroll-behavior: contain; }
-.firmware-feedback-guide h3 { margin: 0 0 6px; font-size: var(--text-lg); font-weight: 600; letter-spacing: -.2px; }
-.firmware-feedback-dialog .firmware-feedback-summary { color: var(--muted); font-size: 14px; line-height: 1.5; }
-.firmware-feedback-carousel { margin-top: 16px; }
+.firmware-feedback-guide { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 0 0 28px; overscroll-behavior: contain; }
+.firmware-feedback-module-guide, .firmware-feedback-guide > .firmware-feedback-unavailable { flex: 1 0 auto; }
+.firmware-feedback-guide h3 { margin: 0; font-size: 28px; font-weight: 650; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.firmware-feedback-dialog .firmware-feedback-guide-meta { display: flex; align-items: baseline; gap: 14px; margin-top: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.firmware-feedback-guide-meta .module-stage-badge { color: var(--text); font-size: 13px; }
+.firmware-feedback-dialog .firmware-feedback-summary { max-width: 60ch; margin-top: 16px; color: var(--text-secondary); font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.firmware-feedback-carousel { margin-top: 24px; }
 .firmware-feedback-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
 .firmware-feedback-media.is-single { grid-template-columns: 1fr; }
 .firmware-feedback-media figure { min-width: 0; margin: 0; }
@@ -45,7 +48,8 @@
 .firmware-feedback-zoom { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: #252525e6; color: var(--text-secondary); }
 .firmware-feedback-media figcaption { display: flex; align-items: baseline; gap: 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; margin-top: 8px; }
 .firmware-feedback-screen-number { flex-shrink: 0; color: var(--text); font-variant-numeric: tabular-nums; }
-.firmware-feedback-carousel-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.firmware-feedback-carousel-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; }
+.firmware-feedback-carousel-toolbar:not(:has(.firmware-feedback-screen-paging)) { display: none; }
 .firmware-feedback-dialog .firmware-feedback-carousel-toolbar p { color: var(--text-secondary); font-size: 12px; }
 .firmware-feedback-screen-paging { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .firmware-feedback-screen-paging button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font-size: 12px; }
@@ -55,34 +59,45 @@
 .firmware-feedback-dialog .firmware-feedback-screen-caption { color: var(--faint); font-size: 12px; line-height: 1.6; margin-top: 12px; }
 .firmware-feedback-no-screen { display: flex; align-items: flex-start; gap: 12px; padding: 18px 0; color: var(--muted); }
 .firmware-feedback-dialog .firmware-feedback-no-screen p, .firmware-feedback-dialog .firmware-feedback-image-error { font-size: 13px; }
-.firmware-feedback-quick-test { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px; }
-.firmware-feedback-quick-test ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.firmware-feedback-quick-test li { display: flex; align-items: flex-start; gap: 12px; }
-.firmware-feedback-step-number { width: 2ch; flex-shrink: 0; color: var(--muted); font-size: var(--text-base); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.firmware-feedback-quick-test { margin-top: 32px; }
+.firmware-feedback-quick-test ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; max-width: 64ch; }
+.firmware-feedback-quick-test li { display: flex; align-items: flex-start; gap: 14px; }
+/* Filled apricot numbers, as on Start developing: the steps are what the pane is for. */
+.firmware-feedback-step-number { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-top: -1px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .firmware-feedback-quick-test strong { display: block; font-size: 14px; line-height: 1.4; margin-bottom: 3px; font-weight: 600; }
-.firmware-feedback-dialog .firmware-feedback-quick-test p { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.firmware-feedback-details { color: var(--muted); font-size: 12px; line-height: 1.65; margin-top: 14px; }
+.firmware-feedback-dialog .firmware-feedback-quick-test p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.firmware-feedback-details { color: var(--muted); font-size: 13px; line-height: 1.65; margin-top: 16px; max-width: 64ch; }
+.firmware-feedback-details summary:hover { color: var(--text); }
 .firmware-feedback-details summary { cursor: pointer; width: fit-content; padding-block: 5px; }
 .firmware-feedback-details summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .firmware-feedback-details p + p { margin-top: 10px; }
 .firmware-feedback-details ol { display: grid; gap: 10px; padding-left: 22px; }
+.firmware-feedback-dialog .firmware-feedback-details-label { margin: 12px 0 8px; color: var(--text-secondary); font-weight: 600; }
 .firmware-feedback-capture-details { font-size: 11px; }
 .firmware-feedback-dialog .firmware-feedback-capture-details p { font-size: 11px; margin: 8px 0; }
-.firmware-feedback-test-actions { margin-top: 16px; }
-.firmware-feedback-module-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.firmware-feedback-module-actions .button { min-height: 44px; font-size: var(--text-sm); padding: 8px 10px; }
-.firmware-feedback-dialog .firmware-feedback-help { color: var(--faint); font-size: 11px; margin-top: 8px; }
-.firmware-feedback-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; flex-shrink: 0; padding: 12px 28px; border-top: 1px solid var(--line); }
-.firmware-feedback-footer-actions { display: flex; align-items: center; gap: 20px; }
+.firmware-feedback-verdict { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 28px; padding: 14px 0 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.firmware-feedback-verdict .file-error { flex-basis: 100%; }
+.firmware-feedback-report-set.text-button { color: var(--muted); font-size: 13px; }
+.firmware-feedback-report-set.text-button:hover { color: var(--text); }
+.firmware-feedback-module-actions { display: flex; gap: 10px; }
+.firmware-feedback-module-actions .button[aria-disabled="true"] { cursor: default; }
+/* As on the module page's feedback panel (styles.css .detail-hero-with-resources .detail-intro .button). */
+.firmware-feedback-module-actions .button { min-width: 0; min-height: 44px; height: auto; font-size: 13px; padding: 10px 12px; }
+.firmware-feedback-module-actions .module-works-reported[aria-disabled="true"] { opacity: 1; }
+.firmware-feedback-footer { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 12px 20px; flex-shrink: 0; padding: 12px 32px; border-top: 1px solid var(--line); }
+.firmware-feedback-flash-toggle { margin-right: auto; }
 .firmware-feedback-footer .text-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
-.firmware-feedback-flash-toggle > svg:last-child { transform: rotate(90deg); }
-.firmware-feedback-footer .firmware-feedback-later { font-size: 11px; color: var(--faint); }
 .firmware-feedback-next { min-height: 44px; font-size: 14px; }
 .firmware-feedback-install > p { margin-top: 14px; }
 .firmware-feedback-install ol { display: grid; gap: 24px; padding-left: 22px; margin-top: 26px; }
 .firmware-feedback-install li { padding-left: 6px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .firmware-feedback-install li strong, .firmware-feedback-install li span { display: block; }
 .firmware-feedback-install li strong { color: var(--text); margin-bottom: 5px; }
+.firmware-feedback-install { max-width: 68ch; padding-bottom: 28px; }
+.firmware-feedback-install > p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.firmware-feedback-dialog .firmware-feedback-install-back { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+.firmware-feedback-install-back strong { color: var(--text); }
+.firmware-feedback-install-done { margin-top: 22px; min-height: 44px; }
 .firmware-feedback-module-guide.is-enlarged .firmware-feedback-screen img { max-height: 540px; }
 .firmware-feedback-collapse { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; color: var(--accent); font-size: 13px; }
 .firmware-feedback-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; padding: 18px; border: 1px dashed var(--control-border); border-radius: var(--radius-md); }
@@ -96,50 +111,35 @@
 .firmware-feedback-inline .firmware-feedback-library { border-right: 0; overflow: visible; padding-right: 0; }
 .firmware-feedback-inline .firmware-feedback-library ul { display: flex; overflow-x: auto; }
 .firmware-feedback-inline .firmware-feedback-choice { width: 210px; }
-.firmware-feedback-inline .firmware-feedback-choice-copy > span { display: none; }
+
 .firmware-feedback-inline .firmware-feedback-guide { overflow: visible; padding-left: 0; }
-@media (max-width: 1050px) {
-  .firmware-feedback-body { grid-template-columns: 285px minmax(0, 1fr); padding-inline: 28px; }
-  .firmware-feedback-header { padding: 28px; }
-  .firmware-feedback-header-help { display: none; }
-  .firmware-feedback-library { padding-right: 16px; }
-  .firmware-feedback-choice { gap: 12px; padding: 14px 10px; }
-  .firmware-feedback-choice .firmware-feedback-thumbnail { flex-basis: 72px; height: 58px; }
-  .firmware-feedback-guide { padding-left: 24px; }
-  .firmware-feedback-footer { padding-inline: 28px; }
-  .firmware-feedback-footer-actions { gap: 14px; }
 }
 @media (max-width: 720px) {
   .app-dialog.firmware-feedback-dialog { width: calc(100% - 20px); height: calc(100dvh - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius-lg); }
-  .firmware-feedback-header { padding: 24px 20px 20px; }
+  .firmware-feedback-header { padding: 22px 64px 14px 20px; }
   .firmware-feedback-close { top: 12px; right: 12px; }
   .firmware-feedback-dialog .firmware-feedback-header h2 { padding-right: 32px; }
-  .firmware-feedback-dialog .firmware-feedback-intro { font-size: 13px; }
-  .firmware-feedback-dialog .firmware-feedback-build { font-size: 11px; }
+  .firmware-feedback-dialog .firmware-feedback-header h2 { font-size: 20px; }
   .firmware-feedback-body { grid-template-columns: 1fr; overflow-y: auto; padding: 0 20px; }
   .firmware-feedback-library { overflow: visible; border: 0; padding: 0 0 18px; }
-  .firmware-feedback-library h3 { padding: 0; margin-bottom: 10px; }
   .firmware-feedback-library ul { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
   .firmware-feedback-library li { flex: 0 0 224px; scroll-snap-align: start; }
-  .firmware-feedback-choice { padding: 12px 10px; min-height: 80px; }
-  .firmware-feedback-choice-copy > span:not(.firmware-feedback-result) { display: none; }
+  .firmware-feedback-choice { min-height: 64px; }
+  .firmware-feedback-guide h3 { font-size: 22px; }
   .firmware-feedback-choice-copy strong { font-size: 13px; }
-  .firmware-feedback-choice-copy small { font-size: 11px; }
-  .firmware-feedback-guide { overflow: visible; padding: 8px 0 24px; }
-  .firmware-feedback-dialog .firmware-feedback-summary { font-size: 13px; }
+  .firmware-feedback-guide { overflow: visible; padding: 8px 0 0; }
+  .firmware-feedback-verdict { padding-bottom: 12px; }
+  .firmware-feedback-module-actions { flex-basis: 100%; }
+  .firmware-feedback-module-actions .button { flex: 1; justify-content: center; padding-inline: 8px; }
+  .firmware-feedback-dialog .firmware-feedback-summary { font-size: 15px; }
   .firmware-feedback-carousel { margin-top: 18px; }
   .firmware-feedback-carousel-toolbar { flex-wrap: wrap; }
   .firmware-feedback-quick-test li { gap: 12px; }
-  .firmware-feedback-dialog .firmware-feedback-quick-test p { font-size: 13px; }
+
   .firmware-feedback-details summary { min-height: 44px; align-content: center; padding-block: 0; }
-  .firmware-feedback-footer { padding: 10px 20px max(14px, env(safe-area-inset-bottom)); gap: 8px; }
-  .firmware-feedback-footer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; width: 100%; }
-  .firmware-feedback-next { grid-column: 1 / -1; justify-content: center; }
-  .firmware-feedback-footer-actions .text-button { justify-content: center; }
+  .firmware-feedback-footer { flex-wrap: nowrap; padding: 8px 20px max(10px, env(safe-area-inset-bottom)); }
   .firmware-feedback-footer .text-button { min-height: 44px; }
-  .firmware-feedback-footer .firmware-feedback-later { font-size: var(--text-sm); color: var(--muted); }
   .firmware-feedback-module-actions { gap: 8px; }
-  .firmware-feedback-module-actions .button { font-size: var(--text-sm); padding-inline: 6px; }
 }
 .downloaded-module-overview { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .downloaded-module-overview .button { flex-shrink: 0; }
@@ -150,13 +150,14 @@
 @media (min-width: 721px) and (max-height: 800px) {
   .firmware-feedback-header { padding-top: 12px; padding-bottom: 12px; }
   .firmware-feedback-dialog .firmware-feedback-header h2 { margin-bottom: 5px; }
-  .firmware-feedback-dialog .firmware-feedback-intro { font-size: 13px; }
-  .firmware-feedback-dialog .firmware-feedback-build { font-size: 11px; margin-top: 5px; }
+  .firmware-feedback-dialog .firmware-feedback-build { margin-top: 5px; }
   .firmware-feedback-carousel { margin-top: 12px; }
   .firmware-feedback-screen img { max-height: 150px; }
   .firmware-feedback-choice { padding-block: 12px; }
-  .firmware-feedback-choice-copy > span:not(.firmware-feedback-result) { display: none; }
-  .firmware-feedback-quick-test { padding-top: 12px; margin-top: 12px; }
+
+  .firmware-feedback-quick-test { margin-top: 20px; }
   .firmware-feedback-quick-test h4 { margin-bottom: 10px; }
   .firmware-feedback-quick-test ol { gap: 10px; }
 }
+.firmware-feedback-preview-paths { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 16px; }
+.firmware-feedback-preview-paths [aria-current="page"] { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
