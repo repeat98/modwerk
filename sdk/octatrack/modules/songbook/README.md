@@ -5,6 +5,12 @@
 
 ## Overview
 
+Songbook has two modes. In **book mode** the arranger plays the open book's arrangements as stock does. In **setlist
+mode** it plays a setlist's songs, from any book, one after another. A setlist starts from the SETLSTS page and ends
+when you open ARR > BOOKS with the transport stopped; while it is on, the Part box on the main screen shows the
+setlist's name instead of the Part. The arranger menu's title shows which mode is on: `ARR B2:3:NAME` is book 2,
+arrangement 3 and its name; `STL:GIG:2:NAME` is the setlist GIG, its song 2 and that song's name.
+
 Stock keeps 8 arrangements per project, in `arr01.work` to `arr08.work`. Songbook makes them book 1 of 16
 books of 8: book 2 is `arr09` to `arr16`, book 3 `arr17` to `arr24`, and so on up to book 16, `arr121` to `arr128`.
 In ARR > BOOKS (stock's CHANGE, renamed), with the transport stopped, LEFT and RIGHT step to the book before or after,

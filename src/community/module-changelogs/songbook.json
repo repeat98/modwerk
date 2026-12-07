@@ -3,7 +3,8 @@
     "version": "0.2.1-experimental",
     "date": "2026-12-07",
     "changes": [
-      "A project saved in pattern mode comes back from LOAD or RELOAD with every track playing and its own tempo; on a book other than 1 all tracks but a THRU fell silent until a power cycle."
+      "Fixed: after LOAD or RELOAD, a project saved in pattern mode with a book other than 1 open could come back with tracks muted and the tempo changed.",
+      "Both came from that book's arrangement. Arranger mode off and on cleared the mutes but not the tempo; a power cycle cleared both. The project now comes back as saved."
     ]
   },
   {
