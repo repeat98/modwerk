@@ -35,6 +35,14 @@ pick (`0x4000d046`) and store (`0x4000d07a`) sites for every LFO on every track.
 Which of the two costs what is not separated yet; the fix belongs in the base
 (#2751), not this module.
 
+**Again on the fixed base** (7 December 2026, twin `bbd2db2431942e77`: #2751 at
+`a88e9d9f8`, the pick and store with their stock path first), same scene and
+package: frame interrupt 36.6 % before and **36.6 % at rest (+0)**, CPU meter +0,
+spread 0. `resources.cpuPrice` is this reading. In a hand trial on the same twin,
+TMPO moved the setting 56–166 BPM and TSND the running tempo 30–248 with the
+setting still (tester: "both as expected"); rolled back, count 30, no new crash
+or stall record.
+
 Not yet run on the final package: the full test procedure (it waits for #2751).
 
 ## 6 December 2026: TEMPO alone on the PMTR dial
