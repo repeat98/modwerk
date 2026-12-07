@@ -5,6 +5,9 @@ import type { DatabaseSync } from 'node:sqlite'
 import { testServer } from './test-server'
 import { handleCommunity } from '../../server/transport'
 import { SupportCosts } from '../components/SupportDialog'
+import { SupporterBoard } from '../components/SupportPage'
+import { sleeveAvatar } from './ForumIdentity'
+import { supporterName } from '../../server/kofi'
 
 const TOKEN = 'kofi-test-token-0123456789'
 const databases: DatabaseSync[] = []
@@ -60,6 +63,54 @@ describe('Ko-fi webhook', () => {
     const { post, coverage } = await fixture()
     await post(payment({ timestamp: '2025-01-15T10:00:00Z', amount: '50.00' }))
     expect((await coverage()).euros).toBe(0)
+  })
+})
+
+describe('the supporters wall', () => {
+  const wall = async (env: Record<string, unknown>) => {
+    const reply = await handleCommunity(new Request('https://api.example.test/api/support/supporters', { headers: { Origin: 'https://octamod.test' } }), env as never)
+    return { cache: reply.headers.get('Cache-Control'), body: await reply.json() as { month: string; thisMonth: string[]; allTime: string[] } }
+  }
+  let tx = 0
+  const at = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString()
+  const tip = (fields: Record<string, unknown> = {}) => payment({ kofi_transaction_id: 'tx-' + (++tx), ...fields })
+
+  it('names only public counted tips, newest first and unranked, with no amount stored or shown', async () => {
+    const { post, db, env } = await fixture()
+    await post(tip({ from_name: 'Anna', amount: '50.00', timestamp: at(30) }))
+    await post(tip({ from_name: 'Ben', amount: '1.00', timestamp: at(20) }))
+    await post(tip({ from_name: 'anna ', amount: '2.00', timestamp: at(10) })) // the same supporter again, spelled differently
+    await post(tip({ from_name: 'Cleo', amount: '100.00', is_public: false })) // marked private on Ko-fi
+    await post(tip({ from_name: 'Dan', type: 'Shop Order' }))
+    await post(tip({ from_name: 'Eve', email: 'jo@example.com' })) // Ko-fi's Send test
+    await post(tip({ from_name: 'Fay', timestamp: '2025-01-15T10:00:00Z' })) // an earlier month
+    const repeat = tip({ from_name: 'Gus', timestamp: at(40) }); await post(repeat); await post({ ...repeat, message_id: '00000000-0000-4000-8000-999999999999' }) // one transaction, two deliveries
+    const { cache, body } = await wall(env)
+    expect(cache).toBe('public, max-age=300')
+    // Newest first: Anna's big tip does not lift her above Ben; her latest tip (and spelling) decides her place.
+    expect(body).toEqual({ month: new Date().toISOString().slice(0, 7), thisMonth: ['anna', 'Ben', 'Gus'], allTime: ['anna', 'Ben', 'Gus', 'Fay'] })
+    expect((db.prepare('PRAGMA table_info(kofi_supporters)').all() as { name: string }[]).map(column => column.name)).toEqual(['transaction_id', 'name', 'month', 'tipped_at'])
+    expect(db.prepare("SELECT count(*) AS n FROM kofi_supporters WHERE name='Gus'").get()).toEqual({ n: 1 })
+    const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_supporters').all())
+    for (const personal of ['Thanks for Modwerk', 'person@mail.test', 'Cleo', 'Dan', 'Eve', '50.00', '5000']) expect(stored).not.toContain(personal)
+  })
+
+  it('tidies names and draws everyone alike, with an open spot that leads to Ko-fi', () => {
+    expect(supporterName('  Jo\u0000  \u200bBloggs\n ')).toBe('Jo Bloggs')
+    expect(supporterName('x'.repeat(60))).toHaveLength(40)
+    expect(supporterName(42)).toBe('')
+    const html = renderToStaticMarkup(createElement(SupporterBoard, { initial: { month: '2026-12', thisMonth: ['Octa Fan', 'Ben'], allTime: ['Octa Fan'] } }))
+    expect(html).toContain('December 2026')
+    // The forum's default avatar, seeded by the name, so a supporter looks like a member without a picture.
+    expect(html).toContain('forum-avatar')
+    expect(html).toContain(sleeveAvatar('Octa Fan').slice(4, 80).replace(/"/g, '&quot;'))
+    expect(html).toContain('>Octa Fan<')
+    expect(html).not.toMatch(/rank|1st|support-goal-diamond/)
+    expect(html.match(/Your name here/g)).toHaveLength(1)
+    expect(html).toContain('href="https://ko-fi.com/')
+    const empty = renderToStaticMarkup(createElement(SupporterBoard, { initial: { month: '2026-12', thisMonth: [], allTime: [] } }))
+    expect(empty).toContain('No public supporters yet this month.')
+    expect(empty).toContain('Your name here')
   })
 })
 
