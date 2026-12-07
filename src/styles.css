@@ -234,8 +234,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .bookmarks-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
 .bookmarks-empty-art { position: relative; width: 190px; height: 118px; margin-bottom: 28px; }
 .bookmarks-empty-card { position: absolute; left: 50%; top: 10px; width: 108px; height: 96px; margin-left: -54px; border: 1px solid var(--line); border-radius: var(--radius-md); background: linear-gradient(var(--sleeve-paper) 0 62%, var(--surface-raised) 62%); box-shadow: 0 8px 20px rgb(0 0 0 / 22%); overflow: hidden; }
-.bookmarks-empty-card:nth-child(1) { transform: translateX(-46px) rotate(-9deg); opacity: .55; }
-.bookmarks-empty-card:nth-child(2) { transform: translateX(46px) rotate(8deg); opacity: .75; }
+/* The back two sit 6px lower so their inner top corners stay behind the front card instead of poking out above its edge. */
+.bookmarks-empty-card:nth-child(1) { transform: translate(-46px, 6px) rotate(-9deg); opacity: .55; }
+.bookmarks-empty-card:nth-child(2) { transform: translate(46px, 6px) rotate(8deg); opacity: .75; }
 .bookmarks-empty-card:nth-child(3) { transform: translateY(-4px); }
 .bookmarks-empty-ribbon { position: absolute; top: 0; right: 12px; width: 15px; height: 22px; background: #e0543a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); animation: bookmarks-ribbon-drop .5s cubic-bezier(.2, .8, .2, 1) .15s both; }
 @keyframes bookmarks-ribbon-drop { from { transform: translateY(-100%); } to { transform: none; } }

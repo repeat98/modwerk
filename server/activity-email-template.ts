@@ -7,7 +7,7 @@ import { memberHash, SPOTS } from '../src/community/member-hash'
 
 type ActivityEmailItem = NotificationItem & { releaseNotes?: ReleaseNotes }
 const KIND_LABELS: Record<string, string> = { reply: 'Reply', mention: 'Mention', post_like: 'Like', module_like: 'Like', message: 'Message', bug_report: 'Bug report',
-  module_comment: 'Comment', request_status: 'Feature request', module_update: 'Update', module_rating: 'Rating', announcement: 'News' }
+  module_comment: 'Comment', request_status: 'Feature request', module_update: 'Update', module_rating: 'Rating', module_milestone: 'Milestone', announcement: 'News' }
 const kindLabel = (kind: string) => KIND_LABELS[kind] ?? (kind.startsWith('issue_') ? 'Report' : 'Activity')
 
 const disc = (fill: string, ink: string, letter: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="${fill}" style="width:32px;height:32px;border-radius:16px;background-color:${fill};color:${ink};font-size:14px;line-height:32px;font-weight:bold;">${letter}</td></tr></table>`
