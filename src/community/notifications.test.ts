@@ -175,10 +175,16 @@ describe('activity notifications', () => {
     await digests()
     const mail = sent.find(message => message.to[0] === author.email)!
     expect(mail.html).toContain(`<img src="https://api.example.test/api/forum/avatars/${avatar}" width="32" height="32" alt=""`)
-    expect(mail.html.match(/<img /g)).toHaveLength(1)
+    // The shell's logo, then the one member picture.
+    expect(mail.html.match(/<img /g)).toHaveLength(2)
     expect(mail.html).toMatch(/bgcolor="#[0-9a-f]{6}"[^>]*>T<\/td>/)
     expect(mail.text).not.toContain('avatars')
     expect(renderActivityEmail([{ ...(await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], actor: '<x>' }], { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }).html).toMatch(/>&lt;<\/td>/)
+    // Activity on GitHub shows the actor's GitHub picture (a login only, never other text); Modwerk's own items its mark.
+    const first = (await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], urls = { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }
+    expect(renderActivityEmail([{ ...first, actor: null, actorAvatar: null, github_actor: 'repeat98' }], urls).html).toContain('<img src="https://github.com/repeat98.png?size=64" width="32" height="32"')
+    expect(renderActivityEmail([{ ...first, actor: null, actorAvatar: null, github_actor: 'x"onload' }], urls).html).not.toContain('github.com')
+    expect(renderActivityEmail([{ ...first, actorOfficial: true }], urls).html).toContain('<img src="https://modwerk.app/email/modwerk-avatar.png"')
   })
 
   it('stops at the activity quota and retries failed deliveries later', async () => {

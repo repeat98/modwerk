@@ -5,7 +5,11 @@ import { COMMUNITY_RULES_VERSION } from '../legal/policy'
 import { digest } from '../../server/security'
 import { sendNewsMail } from '../../server/news-mail'
 import { NEWS_EMAIL_VERSION, renderNewsEmail } from '../../server/news-email-template'
+import { FONT_FACE, LOGO_SRC } from '../../server/email-layout'
 import worker from '../../worker'
+
+/** The shell's own logo picture and web font, so a check for other pictures and remote loads can look past them. */
+const withoutShell = (html: string) => html.replace(FONT_FACE, '').replace(new RegExp(`<img src="${LOGO_SRC.replace(/\./g, '\\.')}"[^>]*>`), '')
 
 type Sent = { to: string[]; subject: string; text: string; html: string; headers?: Record<string, string> }
 const databases: DatabaseSync[] = [], messages: Sent[] = [], keys: string[] = [], password = 'a long original test passphrase'
@@ -92,7 +96,7 @@ describe('news mail campaigns', () => {
     expect(message.html).toContain('<a href="https://modwerk.app/#module/miniverb"')
     expect(message.html).toContain('<li style="margin:0 0 8px;">')
     expect(message.html).toContain('href="https://octamod.test/?utm_source=mail-news#account/notifications"')
-    expect(message.html).not.toMatch(/<script|<img|<iframe|<form/i)
+    expect(withoutShell(message.html)).not.toMatch(/<script|<img|<iframe|<form/i)
     expect(message.text).toContain('Mini Verb (https://modwerk.app/#module/miniverb)')
     expect(message.text).toContain('https://octamod.test/?utm_source=mail-news#account/notifications')
     expect((await overview()).campaigns[0]).toMatchObject({ status: 'sent', recipient_count: 4, sent: 2, skipped: 2, failed: 0, queued: 0 })
@@ -257,7 +261,7 @@ describe('news mail campaigns', () => {
       + '## More\n\n- ![](/news/c.png) **[Row](https://modwerk.app/#module/c/)** by two\\\n  Row copy.\n\nBetween.\n\n- ![](https://elsewhere.example/x.png) **Offsite**\n\n![](/news/d.png)'
     const rendered = renderNewsEmail({ subject: 'Cards', body }, { app: 'https://modwerk.app/', settings: 'https://modwerk.app/#account/notifications' })
     expect(NEWS_EMAIL_VERSION).toBe('modwerk-news-004')
-    expect(rendered.html.match(/<img [^>]*>/g)?.map(tag => tag.match(/src="([^"]+)"/)![1])).toEqual(['a', 'b', 'c', 'd'].map(name => `https://modwerk.app/news/${name}.png`))
+    expect(withoutShell(rendered.html).match(/<img [^>]*>/g)?.map(tag => tag.match(/src="([^"]+)"/)![1])).toEqual(['a', 'b', 'c', 'd'].map(name => `https://modwerk.app/news/${name}.png`))
     // Two grid cards and one compact row, each picture linking to its module like the title does.
     expect(rendered.html.match(/max-width:234px/g)).toHaveLength(2)
     expect(rendered.html).toContain('<a href="https://modwerk.app/#module/c/" style="display:block;text-decoration:none;"><img src="https://modwerk.app/news/c.png"')
