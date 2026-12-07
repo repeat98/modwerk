@@ -1033,15 +1033,17 @@
       ],
       "version": "0.1.2-experimental",
       "path": "octatrack-modules/scat-johnson/0.1.2-experimental.mwrm",
-      "abi": 6,
-      "features": 0,
+      "abi": 9,
+      "features": 128,
       "sites": 0,
       "copies": 0,
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 6696,
-      "sha256": "2a526e68189d4c7daf87710d7d6162471da6ed6d8bb38798d47fa9f6213864fb"
+      "bytes": 7336,
+      "sha256": "ca5ae03d3e6ed2a503af8ae8132518f85821e770fc9d1966d05bf05a60d73f85",
+      "requires": 256,
+      "claims": 0
     },
     {
       "id": "shred",
