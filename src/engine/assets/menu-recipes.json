@@ -1671,6 +1671,46 @@
           "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
         }
       ]
+    },
+    {
+      "id": "cassettebox",
+      "key": "CASSETTEBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "DECK",
+      "labels": [
+        "HIFI",
+        "HOME",
+        "POCKT",
+        "VHS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HIFI"
+        },
+        "1": {
+          "6": "HOME"
+        },
+        "2": {
+          "6": "POCKT"
+        },
+        "3": {
+          "6": "VHS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "3cac50c14d86321ac9979499c7a8f4cb7cdf4f6fbacc29ea763402de080e4501"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "5ab6fcba9e90e75e3b526d221ad8182a6140ca705a861b5c96ec309e4655a66a"
+        }
+      ]
     }
   ],
   "repitchPatches": [
