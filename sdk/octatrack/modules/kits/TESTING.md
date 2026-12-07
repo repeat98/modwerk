@@ -1,5 +1,47 @@
 # Kits testing
 
+## Kits 0.1.2-experimental: the edit pool kept with the project, owner's MKII, 7 December 2026
+
+**What was wrong (0.1.1 and octabam's module).** When all four Part slots of a bank hold unsaved edits and a fifth Kit
+plays, Kits moves one slot's edits into its edit pool and brings them back when that Kit plays again. The pool lived
+in RAM only and `kinit` emptied it at every project load, power-up, new project and install, so those edits were lost
+without a message (#2605, reported in #2439).
+
+**Fix.** The pool is written to `kitsedit.work` in the project folder (header with two CRC-32s, the 64 entry keys, the
+64 records: 405,712 bytes) by `write_if_dirty` when it changed, beside `kits.work`; `read_project` reads it back after
+a good `kits.work`. SAVE PROJECT writes it and copies it to `kitsedit.strd`; RELOAD PROJECT copies that back and reads
+it (no `kitsedit.strd`: an empty pool, written). A missing or refused file leaves the pool empty. `kits.work` is
+unchanged.
+
+**Build.** Base twin `17abd3e0…` (development twin of base 0.8.5, booted from RAM; the flashed base `34fe3dd9…`, 0.8.4,
+stays in flash) on the owner's MKII, OS 1.40C, project LIVE/Dev17, bank C, transport stopped unless named. Kits
+0.1.1 `c1cb63e5…` kept for the reproduction; this build `d8fae968…` (`npm run module:dev -- kits --build-only`,
+source as this commit) kept for the fix. Agent's runs, read over USB (`mem`, `png`).
+
+Reproduction on 0.1.1, before the fix:
+
+| Step | Result |
+| --- | --- |
+| C04 (Kit 009) with new T5 trigs and a T1 pitch edit, PTN+FUNC+RIGHT | C05 is an exact copy of C04 but its Part byte; plays the new Kit 065 |
+| More trigs and a pitch edit on C05, then C04, C05, C04 | every trig and both unsaved edits unchanged |
+| The same from C05 to C06 while playing | the same |
+| Five Kits with unsaved edits in bank C (C04, C05, C06, C08, C09), the fifth played | one slot's edits went to the pool and came back byte for byte when its Kit played again |
+| PROJECT > CHANGE > Dev17 (the same project) with C05's edits in the pool | the four slots' edits, all trigs and Part bytes kept; **C05 came back as its saved Kit (T1 pitch 0x3d instead of 0x4f)** |
+
+With this build:
+
+| Step | Result |
+| --- | --- |
+| Unsaved T1 pitch edits on C09, C04, C05, C06, then C08 (C09's edits to the pool), PROJECT > CHANGE > Dev17 | all five Kits' working Parts equal the edited ones byte for byte, C09's from the pool included; trigs unchanged |
+| New edits (C09's in the pool), PROJECT > SAVE, new edits on all five (C09's in the pool), PROJECT > RELOAD | all five equal the state at SAVE, byte for byte, C09's pooled edit included; trigs unchanged |
+
+The emulator (`ot_emu`, a base 0.8 twin, card project MODWERK/DRUMS) showed the same PTN+FUNC+RIGHT result: the copy
+equals the source but its Part byte.
+
+Not tested: a power cycle (the pool should come back as after a project load: `read_project` runs at the power-up's
+load), a project saved before 0.1.2 reloaded, SAVE TO NEW, a full card (write refused: the pool stays in RAM and
+`CNT_IOERR` counts it), the MKI, a pool with more than one entry across a load.
+
 ## Kits 0.1.2-experimental: the stale PTN+FUNC+TRIG undo, emulator only, 30 November 2026
 
 **What was wrong (0.1.1 and octabam's module).** A PTN+FUNC+TRIG paste or clear repeated on the same pattern is an

@@ -122,6 +122,9 @@
         .set    IMG_LEN,    O_LIB+NKITS*REC | 1,622,944 bytes at KBASE
         .set    ED_LEN,     NEDIT*REC       | 405,632 bytes at EDBASE = KBASE + IMG_LEN
         .set    PAGES,      (IMG_LEN+ED_LEN+6143)/6144 | ot_sample_memory pages: 331
+        .set    EMAGIC,     0x4b454454      | 'KEDT': kitsedit.work, the edit pool
+        .set    EVERSION,   1
+        .set    EHDR_LEN,   16              | EMAGIC, EVERSION, CRC of EDK, CRC of the records
         .set    MAGIC,      0x4b495453      | 'KITS'
         .set    LROWS,      NUSE+1         | LOAD KIT: UNDO KIT, the Kits
         .set    CLIPBUF,    0x460c8122      | stock's clipboard
@@ -289,8 +292,11 @@ kits_st_bankw_post:
 1:      rts
 
 | pstore_pre / pstore_post: the project store (.work -> .strd). kits.work
-| first, then its .strd copy.
+| and kitsedit.work first (the pool always, so the .strd copy is current),
+| then their .strd copies.
 kits_st_pstore_pre:
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
         bra.w   write_if_dirty
 
 kits_st_pstore_post:
@@ -309,9 +315,15 @@ kits_st_pstore_post:
         pea     PSRC
         jsr     F_COPY
         lea     %sp@(12),%sp
+        tstl    EDIRTY                  | kitsedit.work not written: no copy
+        bne.s   1f
+        lea     FMT_ESTRD,%a0
+        lea     FMT_EWORK,%a1
+        bsr.w   edits_copy
 1:      rts
 
-| preload_post: the project reload (.strd -> .work): kits.strd back, read.
+| preload_post: the project reload (.strd -> .work): kits.strd back, read,
+| then the pool from kitsedit.strd (none saved: an empty pool, written).
 kits_st_preload_post:
         tstl    READY
         beq.s   1f
@@ -332,6 +344,17 @@ kits_st_preload_post:
         tstl    %d0
         bne.s   1f
         clrl    KDIRTY
+        lea     FMT_EWORK,%a0
+        lea     FMT_ESTRD,%a1
+        bsr.w   edits_copy
+        tstl    %d0
+        bmi.s   2f
+        bsr.w   read_edits
+        bra.w   cs1_save
+2:      bsr.w   ed_clear
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
+        bsr.w   write_if_dirty
         bra.w   cs1_save
 1:      rts
 
@@ -2097,8 +2120,11 @@ keep_unassigned:
 | slot's edits into the pool under its Kit (st_spill) and stages there;
 | when that Kit is staged again its edits come back as the slot's working
 | Part, unsaved (ed_restore). The library Kit changes only on SAVE KIT, as
-| in Em's Octakit (runtime/manager.S, gk_reserve's spill). The pool is RAM
-| only: cleared at every project load, dropped for a Kit that is written,
+| in Em's Octakit (runtime/manager.S, gk_reserve's spill). The pool is
+| written to kitsedit.work beside kits.work when it changed (write_if_dirty),
+| read back at a project load and a power-up (read_project), and copied to
+| and from kitsedit.strd with SAVE PROJECT and RELOAD PROJECT, as stock
+| keeps unsaved Parts. An entry is dropped for a Kit that is written,
 | cleared or loaded with LOAD KIT. A full pool counts CNT_NOSLOT, as before.
 
 | st_spill: kits_stage's d4 = bank, d7 = the pattern's slot -> d3 = a slot
@@ -2202,7 +2228,17 @@ ed_drop:
         bmi.s   9f
         lea     EDK,%a0
         clrb    %a0@(0,%d0:l)
+        bsr.s   ed_dirty
 9:      rts
+
+| ed_dirty: the pool changed: kitsedit.work is behind it. Keeps every
+| register (the condition codes are those of d0).
+ed_dirty:
+        movel   %d0,%sp@-
+        moveq   #1,%d0
+        movel   %d0,EDIRTY
+        movel   %sp@+,%d0
+        rts
 
 | ed_spill: d4 = bank, d1 = slot -> d0 = 1 when the slot's working Part
 | is in the pool under the Kit RESID
@@ -2250,6 +2286,7 @@ ed_spill:
         pea     %a3@(R_PAY)
         jsr     MEMCPY
         lea     %sp@(12),%sp
+        bsr.w   ed_dirty
         moveq   #1,%d0
 9:      movem.l %sp@,%d1-%d2/%a1/%a3
         lea     %sp@(16),%sp
@@ -2267,6 +2304,7 @@ ed_restore:
         bmi.w   9f
         lea     EDK,%a1
         clrb    %a1@(0,%d0:l)
+        bsr.w   ed_dirty
         moveal  %a0,%a3                 | a3 = the entry's record
         movel   %d4,%d0
         bsr.w   bank_at
@@ -2796,19 +2834,150 @@ fclose: pea     FOBJ
         addql   #4,%sp
         rts
 
-| write_if_dirty: kits.work when READY, KDIRTY and the file may be written.
+| write_if_dirty: when READY and the files may be written, kits.work when
+| KDIRTY and kitsedit.work when EDIRTY.
 write_if_dirty:
         tstl    READY
-        beq.s   1f
+        beq.s   9f
+        tstl    NOWRITE
+        bne.s   9f
         tstl    KDIRTY
         beq.s   1f
-        tstl    NOWRITE
-        bne.s   1f
         bsr.w   write_kits
         tstl    %d0
         bne.s   1f
         clrl    KDIRTY
-1:      rts
+1:      tstl    EDIRTY
+        beq.s   9f
+        bsr.w   write_edits
+        tstl    %d0
+        bne.s   9f
+        clrl    EDIRTY
+9:      rts
+
+| write_edits -> d0 = 0 when kitsedit.work holds the pool: the header, EDK
+| and every record (ED_LEN). Keeps d2-d7/a2-a6.
+write_edits:
+        movel   %d2,%sp@-
+        lea     EDHDR,%a1
+        movel   #EMAGIC,%d0
+        movel   %d0,%a1@
+        moveq   #EVERSION,%d0
+        movel   %d0,%a1@(4)
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        bsr.w   crc32
+        movel   %d0,EDHDR+8
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        bsr.w   crc32
+        movel   %d0,EDHDR+12
+        lea     FMT_EWORK,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_W,%a1
+        bsr.w   fopen
+        tstl    %d0
+        bmi.s   8f
+        lea     EDHDR,%a0
+        moveq   #EHDR_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+        bne.s   7f
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+        bne.s   7f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        lea     F_WRITE,%a1
+        bsr.w   fio
+        movel   %d0,%d2
+        subql   #1,%d2
+7:      bsr.w   fclose
+        tstl    %d2
+        bne.s   8f
+        moveq   #0,%d0
+        bra.s   9f
+8:      addql   #1,CNT_IOERR
+        moveq   #-1,%d0
+9:      movel   %sp@+,%d2
+        rts
+
+| read_edits: the pool from kitsedit.work; a missing or refused file leaves
+| it empty. EDIRTY clear afterwards. Keeps d2-d7/a2-a6.
+read_edits:
+        bsr.w   ed_clear
+        clrl    EDIRTY
+        lea     FMT_EWORK,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        lea     PATH,%a0
+        lea     MODE_R,%a1
+        bsr.w   fopen
+        tstl    %d0
+        bmi.w   9f
+        lea     EDHDR,%a0
+        moveq   #EHDR_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        movel   EDHDR,%d0
+        cmpil   #EMAGIC,%d0
+        bne.w   7f
+        moveq   #EVERSION,%d0
+        cmpl    EDHDR+4,%d0
+        bne.w   7f
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        lea     F_READ,%a1
+        bsr.w   fio
+        subql   #1,%d0
+        bne.w   7f
+        bsr.w   fclose
+        lea     EDK,%a0
+        moveq   #NEDIT,%d0
+        bsr.w   crc32
+        cmpl    EDHDR+8,%d0
+        bne.w   6f
+        moveal  EDBASE,%a0
+        movel   #ED_LEN,%d0
+        bsr.w   crc32
+        cmpl    EDHDR+12,%d0
+        bne.w   6f
+        rts
+7:      bsr.w   fclose
+6:      bsr.w   ed_clear                | refused: no edits rather than wrong ones
+9:      rts
+
+| edits_copy: a0 = the destination's format, a1 = the source's ->
+| d0 (< 0: failed). Clobbers d0/d1/a0/a1.
+edits_copy:
+        movel   %a1,%sp@-
+        lea     PSRC,%a1
+        bsr.w   path
+        movel   %sp@+,%a0
+        lea     PATH,%a1
+        bsr.w   path
+        clrl    %sp@-
+        pea     PATH
+        pea     PSRC
+        jsr     F_COPY
+        lea     %sp@(12),%sp
+        rts
 
 | write_kits -> d0 = 0 when kits.work holds the image. Keeps d2-d7/a2-a6.
 write_kits:
@@ -2909,7 +3078,7 @@ read_project:
         clrl    KDIRTY
         bsr.w   read_kits
         tstl    %d0
-        beq.s   9f
+        beq.w   read_edits              | the pool belongs to this kits.work
         subql   #1,%d0
         beq.s   1f
         bsr.w   lib_empty
@@ -3746,6 +3915,8 @@ kits_ready:
 | ============================================================ data =========
 FMT_WORK:  .asciz  "%s/kits.work"
 FMT_STRD:  .asciz  "%s/kits.strd"
+FMT_EWORK: .asciz  "%s/kitsedit.work"
+FMT_ESTRD: .asciz  "%s/kitsedit.strd"
 FMT_V3A:   .asciz  "%s/kits3a.work"
 FMT_V3B:   .asciz  "%s/kits3b.work"
 MODE_R:    .asciz  "r"
@@ -3845,6 +4016,7 @@ PUNDO_OP:  .long   0
 PUNDO_T:   .long   -1              | bank * 16 + pattern
 PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
+EDIRTY:    .long   0               | kitsedit.work behind the pool
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
 UNDOKIT:   .byte   0xff
@@ -3872,6 +4044,7 @@ V3GEN:  .space  NKITS*4
 V3HAVE: .space  32
 V3K256: .space  32                      | patterns her manifest gives Kit 256
 FOBJ:   .space  24
+EDHDR:  .space  EHDR_LEN                | kitsedit.work's header
 PATH:   .space  260
 PSRC:   .space  260
         .align  4
