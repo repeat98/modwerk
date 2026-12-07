@@ -140,6 +140,30 @@ def main():
         gap = [v if i < G.FS or i >= G.FS * 6 else 0 for i, v in enumerate(G.noise(G.FS * 8, 0.6, 5))]
         same("2 a trig word every frame through 5 s of silence and back (the cycle restarts on the first hit)",
              G.Instance(gap, gap, knobs=knobs(dense, mode=1)), split=5, **words(120, trig=True))
+        # the transport through the base's stream (ot_dsp_effects): the gate's lane names the block's first input
+        # word as the in-block (host bank X:$207 = 0, every slot's record), so the input's bit 0 is the stopped
+        # flag, block by block (no split: the one call reads the block as the host wrote it)
+        lane = asm.image(x={0x207: 0, **{0x7fb1 + 4 * k: 0x80 for k in range(16)}}, name="stream")
+        sl, sr = G.noise(G.FS * 5, 0.6, 6), G.noise(G.FS * 5, 0.6, 7)
+
+        def flagged(sig, stopped):
+            out = list(sig)
+            for b in range(0, len(out), 16):
+                out[b] = (out[b] & ~1) | int(stopped(b // 16))
+            return out
+
+        def same_stream(name, left, row, trig, stream=True):
+            w = words(120, trig=trig)
+            r = G.run(asm, [G.Instance(left, sr, knobs=row)], image=lane, pwords=w["pwords"], tag="lane")
+            gate.same(name, r.outputs[0], R.render(left, sr, {0: row}, raw=w["raw"], stream=stream)[:2])
+
+        bps = G.FS / 16
+        twice = flagged(sl, lambda b: 1.5 * bps <= b < 2.2 * bps or 3.7 * bps <= b < 3.76 * bps)
+        for trig, how in ((False, "no trigs: the cycle starts as the transport runs"),
+                          (True, "a trig word every frame: the first hit after STOP is step 0")):
+            same_stream(f"2 the stream, STOP and PLAY twice, {how}", twice, knobs(dense, mode=1), trig)
+        same_stream("2 the stream running all along gives what no lane gives", flagged(sl, lambda b: 0),
+                    knobs(dense, mode=1), False, stream=False)
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
              image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000, **words(120))
 
@@ -203,6 +227,28 @@ def main():
             if model.x[0x09] != 0:
                 late.append((wait, model.x[0x09]))
         gate("3 after 4 s of silence the first hit starts the cycle at step 0, at every phase of the grid", not late, str(late))
+
+        # 3f. STOP then PLAY starts the cycle again (the stream): the output after PLAY is the same wherever the
+        # cycle stood at STOP, with no trigs, and with a trig every step whose first hit lands while the stream
+        # still says stopped (it runs about three frames behind)
+        row = knobs(dense, mode=1, swap=0)
+        quiet, hit = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+        step = 5512                                  # a 1/16 at 120 BPM, whole blocks of 16 frames apart
+        for trigs, lag, name in ((False, 0, "no trigs"), (True, 3, "a trig every step, the stream 3 frames late")):
+            outs = []
+            for played in (G.FS, G.FS * 137 // 100, G.FS * 181 // 100):
+                model = R.Model()
+                for b in range(0, played // 16 * 16, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), hit if trigs and b % step < 16 else quiet, stopped=0)
+                for b in range(0, G.FS // 2, 16):
+                    model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), quiet, stopped=1)
+                out = []
+                for k, b in enumerate(range(0, G.FS * 2, 16)):
+                    out += model.call(list(zip(tl[b:b + 16], nl[b:b + 16])), hit if trigs and b % step < 16 else quiet,
+                                      stopped=int(k < lag))
+                outs.append(out)
+            gate(f"3 STOP then PLAY, {name}: the same output after PLAY wherever the cycle stood at STOP",
+                 outs[0] == outs[1] == outs[2], str([sum(a != b for a, b in zip(outs[0], o)) for o in outs[1:]]))
 
         # 3e. a repeat starts only with its gate closed: a unit's end lands up to a call after the release was
         # due, and a trig (swing, micro timing) can end a step early, so the head jumped with the gate up to a

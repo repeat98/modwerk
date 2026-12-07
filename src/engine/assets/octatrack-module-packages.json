@@ -1027,6 +1027,10 @@
       "cyclesKind": "modeled",
       "state": 96,
       "buffer": 15870,
+      "octabam": true,
+      "requiresFeatures": [
+        "programs"
+      ],
       "version": "0.1.2-experimental",
       "path": "octatrack-modules/scat-johnson/0.1.2-experimental.mwrm",
       "abi": 6,

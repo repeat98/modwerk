@@ -26,7 +26,7 @@ R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$
 LMAX = R - 48           # a capture: the writer freezes here, 48 words short of lapping its own start
 HEAD_WRAP = R - 128     # the read head moves by R once past this: a 16-frame call at twice the speed stays in reach
 STEP_DIVIDEND = (1, 0xe47f40)   # 2 x samples a 1/16 x tempo24 (63,504,000 / 4 x 2): floor(N / 2D) gives samples a step
-CYCLE = 16              # the seeded pattern repeats every 16 steps (the base's step clock will give the pattern's length)
+CYCLE = 16              # the seeded pattern repeats every 16 steps
 MARKS = 8
 RATE_UP = (0x300000, 0x400000)      # Q21: a fifth up (1.5) and an octave up (2)
 RATE_DOWN = (0x180000, 0x100000)    # a fourth down (0.75) and an octave down (0.5)
@@ -152,7 +152,8 @@ class Model:
         return self.hash(self.x[0x23] ^ ((j << 16) | (salt << 8)))
 
     # -- the call
-    def call(self, frames, p, a=1):
+    def call(self, frames, p, a=1, stopped=None):
+        """stopped: the transport word the base's stream carries this call (1 stopped), None without a lane."""
         x = self.x
         if x[0x01] == 0:
             return list(frames)
@@ -204,6 +205,19 @@ class Model:
             if x[0x0f]:
                 self.end_event()
             x[0x09] = CYCLE - 1
+        # the transport (the base's stream; no lane reads as running): a stop ends the event, and while stopped with
+        # no event the clock waits at the cycle's end, armed, so the cycle starts at step 0 on the first hit or as
+        # the transport runs again
+        st = 1 if stopped else 0
+        if st and not x[0x36] and x[0x0f]:
+            self.end_event()
+        x[0x36] = st
+        x[0x0e] = st
+        if st and not x[0x0f]:
+            x[0x06] = 0
+            x[0x08] = 0
+            x[0x09] = CYCLE - 1
+            x[0x37] = 1
         # the trig: this call starts at the track's own hit (a = 1 after the dispatcher's split)
         trig = s24(p.get(0x12, 0)) < 0
         boundary = False
@@ -211,8 +225,14 @@ class Model:
             into = x[0x08] * x[0x0a] + x[0x06]
             x[0x06] = 0
             x[0x08] = 0
-            if into >= x[0x57] or x[0x0c] >= SILENT_STOP:   # the first hit after a silent restart is step 0
+            if into >= x[0x57] or x[0x0c] >= SILENT_STOP or x[0x37]:   # the first hit after a stop is step 0
                 boundary = True
+                x[0x37] = 0
+        elif x[0x37] and not st:                        # the transport runs again before any hit: step 0 now
+            x[0x37] = 0
+            x[0x06] = 0
+            x[0x08] = 0
+            boundary = True
         elif x[0x06] >= x[0x0a]:
             x[0x06] -= x[0x0a]
             if x[0x06] >= x[0x0a]:
@@ -444,8 +464,10 @@ def pblock(values, raw=None):
     return p
 
 
-def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16):
-    """What dsp_host renders: rows {block: knobs} from that block on, a trig split every block, raw words every call."""
+def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16, stream=False):
+    """What dsp_host renders: rows {block: knobs} from that block on, a trig split every block, raw words every call.
+    stream: the gate's lane, whose in-block is the block's first left input word: its bit 0 is the transport's
+    stopped flag (no split, so the one call reads the block as the host wrote it)."""
     model = Model(base)
     n = len(left)
     outl, outr = [], []
@@ -460,7 +482,7 @@ def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16):
             rest = model.call(list(zip(lb[split:], rb[split:])), p, a=1)
             out = first + rest
         else:
-            out = model.call(list(zip(lb, rb)), p, a=1)
+            out = model.call(list(zip(lb, rb)), p, a=1, stopped=(lb[0] & 1) if stream else None)
         outl += [o[0] for o in out]
         outr += [o[1] for o in out]
     return outl, outr

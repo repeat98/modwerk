@@ -3,10 +3,10 @@
     "version": "0.1.2-experimental",
     "date": "2026-12-07",
     "changes": [
+      "Fixed: the pattern changed every time you stopped and pressed PLAY again. STOP now ends a repeat, and PLAY starts the pattern from its first step every time.",
       "Fixed: clicks when a repeat started again while its gate was still open, most often with GATE high, swing or a trig every step.",
-      "Fixed: after a stop of more than four seconds, the first hit now always starts the pattern at its first step; before, it could start one step late.",
       "LEN now starts at 1 when you pick the effect: one repeat of the slice per event. Saved projects keep their LEN.",
-      "Known issue: stopping and pressing PLAY again within four seconds still continues the cycle where it was, until the base gives effects the sequencer's step."
+      "Needs the current Modwerk base: the site asks for a base update first if the unit runs an older one."
     ]
   },
   {
