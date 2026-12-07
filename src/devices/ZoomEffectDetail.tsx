@@ -3,6 +3,7 @@
 import type { CatalogBrowse } from '../catalog/catalog-browse'
 import { moduleStability } from '../catalog/module-stability'
 import { Icon } from '../components/Icon'
+import { BookmarkButton } from '../components/BookmarkButton'
 import { ModuleAuthors } from '../components/ModuleAuthors'
 import { AddButton, CardFacts, CardProof, CardStats } from '../components/ModuleCard'
 import { ModuleDetailLayout } from '../components/ModuleDetailLayout'
@@ -41,6 +42,7 @@ export function ZoomEffectCard({ effect, selected, onToggle, statistics, compare
   const stability = moduleStability(statistics, { hardware: tested(effect).length ? 'Tested on ' + tested(effect).join(', ') + '.' : '' })
   return <article className={'module-card ' + (selected ? 'is-selected' : '')} data-category={effect.category}>
     <a href={href} onClick={onBrowse} onAuxClick={onBrowse} className="module-cover" aria-label={'View ' + effect.name}><ZoomEffectPreview effect={effect} /><div className="hover-info"><span>{effect.presentation.summary}</span><strong>Explore effect <Icon name="arrow" size={15} /></strong></div></a>
+    <BookmarkButton id={effect.machine + '-' + effect.id} name={effect.name} />
     <div className="module-card-body">
       <div className="module-card-title"><div className="module-card-heading"><a href={href} onClick={onBrowse} onAuxClick={onBrowse}>{effect.name}</a><div className="card-release"><span className="card-version">v{effect.version}</span>{hardwareUntested(effect) && <span className="card-version">Hardware untested</span>}</div></div><AddButton name={effect.name} selected={selected} onToggle={onToggle} /></div>
       <CardFacts name={zoomEffectAuthor(effect)} url={zoomEffectRepository(effect)} contributors={effect.author.contributors} category={effect.category} type={effect.type} />
