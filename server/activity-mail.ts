@@ -32,14 +32,20 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
   const settled = hoursBefore(now, 1 / 6)
   // Releases collect for a day from the oldest unsent one, so the day's releases arrive together, and never within a day of the last module digest.
   // An approved catch-up needs no new collection day, but still respects any previous digest and the chosen interval.
-  const candidates = (await db.prepare(`WITH members AS (SELECT a.id,a.email,COALESCE(p.replies,1) AS replies,COALESCE(p.likes,1) AS likes,COALESCE(p.modules,1) AS modules,COALESCE(p.bugs,1) AS bugs,COALESCE(p.updates,1) AS updates,COALESCE(p.messages,1) AS messages,p.last_digest_at,p.frequency,
-    COALESCE(p.last_module_digest_at,'')<=? AND (SELECT CASE WHEN MAX(n.excerpt=?)=1 THEN ? ELSE MIN(n.created_at) END FROM notifications n WHERE n.kind='module_update' AND n.emailed=0 AND n.seen=0
-      AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))<=? AS updates_due
+  // The unsent notifications and the member_developers view are read once, then matched to members. Correlated per member,
+  // the view (a UNION SQLite cannot filter into) was rebuilt for every member: 5.1 million rows and 16 s for 2,276 members,
+  // and from 6 December 2026 the hourly run sent no digest.
+  const candidates = (await db.prepare(`WITH pending AS MATERIALIZED (SELECT user_id,kind,seen,excerpt,created_at FROM notifications WHERE emailed=0),
+    links AS MATERIALIZED (SELECT member_id,developer_id FROM member_developers),
+    owned AS MATERIALIZED (SELECT user_id AS member_id,kind,seen,excerpt,created_at FROM pending
+      UNION ALL SELECT l.member_id,p.kind,p.seen,p.excerpt,p.created_at FROM pending p JOIN links l ON l.developer_id=p.user_id),
+    members AS (SELECT a.id,a.email,COALESCE(p.replies,1) AS replies,COALESCE(p.likes,1) AS likes,COALESCE(p.modules,1) AS modules,COALESCE(p.bugs,1) AS bugs,COALESCE(p.updates,1) AS updates,COALESCE(p.messages,1) AS messages,p.last_digest_at,p.frequency,
+    COALESCE(p.last_module_digest_at,'')<=? AND (SELECT CASE WHEN MAX(o.excerpt=?)=1 THEN ? ELSE MIN(o.created_at) END FROM owned o WHERE o.member_id=a.id AND o.kind='module_update' AND o.seen=0)<=? AS updates_due
     FROM auth_users a JOIN users u ON u.id=a.id LEFT JOIN notification_preferences p ON p.user_id=a.id
-    WHERE a.emailVerified=1 AND u.suspended=0 AND u.username IS NOT NULL AND COALESCE(p.email_enabled,1)=1
+    WHERE a.id IN (SELECT member_id FROM owned) AND a.emailVerified=1 AND u.suspended=0 AND u.username IS NOT NULL AND COALESCE(p.email_enabled,1)=1
     AND NOT EXISTS(SELECT 1 FROM social_pending_accounts s WHERE s.user_id=a.id)
     ) SELECT * FROM members a WHERE (a.last_digest_at IS NULL OR a.last_digest_at<=CASE COALESCE(a.frequency,'hours') WHEN 'daily' THEN ? ELSE ? END)
-    AND EXISTS(SELECT 1 FROM notifications n WHERE n.emailed=0 AND n.created_at<=? AND (n.kind<>'module_update' OR a.updates_due=1 OR a.updates=0) AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))
+    AND EXISTS(SELECT 1 FROM owned o WHERE o.member_id=a.id AND o.created_at<=? AND (o.kind<>'module_update' OR a.updates_due=1 OR a.updates=0))
     ORDER BY a.last_digest_at IS NOT NULL,a.last_digest_at LIMIT ?`).bind(hoursBefore(now, DIGEST_HOURS.daily), MODULE_UPDATE_CATCHUP, hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.hours), settled, MEMBERS_PER_RUN).all<Candidate>()).results
   const app = new URL(env.APP_URL)
   let sent = 0, requested = false

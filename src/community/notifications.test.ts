@@ -113,6 +113,26 @@ describe('activity notifications', () => {
     expect((await items(fan.session)).items).toMatchObject([{kind:'reply',thread_id:'module-miniverb',excerpt:'Thanks!'}])
   })
 
+  it('mails activity on a developer identity to the member it is linked to, by GitHub sign-in or by name', async () => {
+    const { call, db, member, digests } = await fixture(), signIn = await member('signinmaint'), named = await member('namedmaint'), fan = await member('fanthree'), idle = await member('idleone')
+    const author = (await import('./modules')).communityModule('miniverb')!.author, viaGithub = crypto.randomUUID(), viaName = crypto.randomUUID()
+    db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(viaGithub, '@' + author, '4242', author)
+    db.prepare('INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES(?,?,?)').run('miniverb', viaGithub, author)
+    db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES(?,?,'github',?,?,?)").run(crypto.randomUUID(), '4242', signIn.id, new Date().toISOString(), new Date().toISOString())
+    const second = (await import('./modules')).communityModule('tapeecho')!.author
+    db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(viaName, '@' + second, '4343', second)
+    db.prepare('INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES(?,?,?)').run('tapeecho', viaName, second)
+    db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?)').run(viaName, named.id)
+    expect((await call('/modules/miniverb/comments', 'POST', { body: 'Lovely on pads.' }, fan.session)).status).toBe(200)
+    expect((await call('/modules/tapeecho/comments', 'POST', { body: 'Warm repeats.' }, fan.session)).status).toBe(200)
+    // Both notifications are addressed to the developer identities, none to the members themselves.
+    expect(db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id IN (?,?)').get(signIn.id, named.id)!.n).toBe(0)
+    expect((await digests()).sent).toBe(2)
+    expect(sent.map(mail => mail.to[0]).sort()).toEqual([named.email, signIn.email].sort())
+    expect(sent.some(mail => mail.to[0] === idle.email || mail.to[0] === fan.email)).toBe(false)
+    expect((await digests()).sent).toBe(0)
+  })
+
   it('emails one escaped digest per interval, skipping what was read, turned off or hidden', async () => {
     const { call, db, member, digests } = await fixture(), author = await member('authorone'), other = await member('othertwo')
     const { id } = await (await call('/forum/threads', 'POST', { ...thread, title: 'Reverb <script>alert(1)</script>' }, author.session)).json()
