@@ -4,13 +4,13 @@
 // Nothing leaves the computer: `npm run session -- review` prints this for the agent that is about to finish.
 // A transcript holds no processor time, so every figure is the wall time between a tool call and its result,
 // which includes waiting for the developer to allow it (a Codex call that asks to leave the sandbox is reported apart).
-import { describeTool } from '../src/community/agent-sessions.ts'
+import { antigravityPrompt, antigravityToolCall, describeTool } from '../src/community/agent-sessions.ts'
 
 const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
 const str = value => typeof value === 'string' ? value : ''
 const time = value => { const at = Date.parse(str(value)); return Number.isFinite(at) ? at : null }
 /** Tools that wait for the developer's answer: their time is the developer's, not the tool's. */
-const QUESTIONS = new Set(['AskUserQuestion', 'ExitPlanMode', 'request_user_input'])
+const QUESTIONS = new Set(['AskUserQuestion', 'ExitPlanMode', 'request_user_input', 'ask_question', 'exit_plan_mode'])
 /** A Codex call outside the sandbox waits for the developer to allow it; that wait is theirs, like a question's. */
 const CODEX_ESCALATED = /\bsandbox_permissions\b["']?\s*:\s*["']require_escalated/
 const CODEX_CMD = /\bcmd\s*:\s*"((?:[^"\\]|\\.)*)"/
@@ -56,8 +56,8 @@ function nextCursorUserAt(lines, index) {
 /** Every tool call of one transcript in order: `{ tool, label, start, seconds, failed }`, `seconds` null while it has no
  * result. Subagent turns are left out, as in a shared session. */
 export function readCalls(lines, agent = 'claude-code') {
-  const calls = [], open = new Map(), said = []
-  let prompts = 0, interrupts = 0, first = null, last = null
+  const calls = [], open = new Map(), said = [], antigravityOpen = []
+  let prompts = 0, interrupts = 0, first = null, last = null, antigravitySeq = 0
   const begin = (id, tool, input, at) => { const call = { tool, label: describeTool(tool, input), start: at, seconds: null, failed: false }; calls.push(call); open.set(id, call) }
   const end = (id, at, failed, denied = false) => {
     const call = open.get(id)
@@ -73,6 +73,34 @@ export function readCalls(lines, agent = 'claude-code') {
     try { row = JSON.parse(line) } catch { continue }
     if (!record(row)) continue
     const at = time(row.timestamp)
+    if (agent === 'antigravity') {
+      const agAt = time(row.created_at)
+      if (agAt !== null) { first ??= agAt; last = agAt }
+      if (row.type === 'USER_INPUT') {
+        const prompt = antigravityPrompt(str(row.content))
+        if (prompt) human(prompt, agAt)
+      } else if (row.type === 'PLANNER_RESPONSE') {
+        const blocks = Array.isArray(row.tool_calls) ? row.tool_calls.filter(record) : []
+        for (const block of blocks) {
+          const { tool, input } = antigravityToolCall(str(block.name), block.args ?? block.arguments)
+          const id = 'ag-' + (++antigravitySeq)
+          begin(id, tool, input, agAt)
+          antigravityOpen.push(id)
+        }
+      } else if (row.type === 'GENERIC') {
+        const id = antigravityOpen.shift()
+        if (id) {
+          const body = str(row.content)
+          const created = body.match(/^Created At:\s*(.+)$/m), completed = body.match(/^Completed At:\s*(.+)$/m)
+          const call = open.get(id)
+          if (call && created) { const cAt = time(created[1].trim()); if (cAt !== null) call.start = cAt }
+          const endAt = (completed ? time(completed[1].trim()) : null) ?? agAt
+          if (endAt !== null) last = last === null ? endAt : Math.max(last, endAt)
+          end(id, endAt, /Command exited with code [1-9]|Encountered error in tool execution/.test(body))
+        }
+      }
+      continue
+    }
     if (agent === 'codex') {
       const item = row.payload
       if (row.type !== 'response_item' || !record(item)) continue
