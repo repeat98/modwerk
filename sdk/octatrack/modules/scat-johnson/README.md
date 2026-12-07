@@ -40,14 +40,14 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.
 - Mono capture: the repeats are the track's mono sum on both sides.
 - The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.
-- Not run on a unit yet (the owner waived it for this version): results are from dsp_host and the octemu emulator.
+- Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.
 - Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
 - The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats.
 
 ## Tests and measurements
 
-verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit. Frame cost, measured in the octemu emulator, not on a unit: 3.1 % of a frame on T1 FX2 and 0.8 installed and used nowhere on a medium pattern (the emulator's scatter: the module has no ColdFire hooks), an instance curve booked at 3.4 points for each instance; readings in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
+verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step: scripted pass, soak, CPU price 0.1 % of a frame, curve first 0.8, each 0. By hand: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall. Prices and curve in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -63,7 +63,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ![FX2 main page of Scat Johnson with SEED, DENS, SIZE, LEN, GATE and MIX.](media/ot-controls.png)
 
-**Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), captured from the LCD in the octemu emulator (not a unit), provenance in [capture.json](media/capture.json).
+**Audio preview.** [Listen](media/audio-preview.mp3). Fifteen two-bar phrases at 124 BPM from ten rhythm, tone and texture loops: eighth-note stutters, RAND with pitched and reversed repeats or octave drops, gated chops, and FILL with a closing low-pass and swaps or a rising high-pass. Each phrase is level-matched. It is an offline render on a computer through the module's own DSP code, not a recording of an Octatrack. The loops, settings and method are in [audio-preview.json](media/audio-preview.json); rights are in [media rights](media/LICENSE.md). **Screens.** [FX2 SETUP](media/ot-setup.png) and [the FX2 page](media/ot-controls.png), read from the LCD of an MKII running 0.1.1 over USB, provenance in [capture.json](media/capture.json).
 
 ## Files
 

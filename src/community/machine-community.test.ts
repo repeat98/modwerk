@@ -116,6 +116,19 @@ describe('GitHub developer claims and private report access',()=>{
     expect((await call('/developer/modules','GET',undefined,pretender.token)).status).toBe(401)
     expect((await call('/developer/issues','GET',undefined,pretender.token)).status).toBe(401)
   })
+  it('claims every module the catalog declares for the handle at sign-in, keeping a revoked claim revoked',async()=>{
+    const {call,githubLogin,db}=await fixture(),handle=COMMUNITY_MODULES.find(module=>module.id==='miniverb')!.author
+    const declared=COMMUNITY_MODULES.filter(module=>module.maintainers.some(login=>login.toLowerCase()===handle.toLowerCase())).map(module=>module.id).sort()
+    expect(declared.length).toBeGreaterThan(1)
+    // An earlier identity's revoked claim on one module belongs to the administrator, not to a new sign-in.
+    db.prepare("INSERT INTO users(id,display_name,github_id,github_login,suspended) VALUES('old',?,'7',?,1)").run('@'+handle,handle)
+    db.prepare("INSERT INTO module_maintainers(module_id,user_id,github_login,revoked) VALUES(?,'old',?,1)").run(declared[0],handle)
+    const login=await githubLogin(handle)
+    const listed=await(await call('/developer/modules','GET',undefined,'',login.token)).json() as {id:string;claimed:boolean}[]
+    expect(listed.filter(module=>module.claimed).map(module=>module.id).sort()).toEqual(declared.slice(1))
+    expect(db.prepare("SELECT COUNT(*) AS count FROM developer_events WHERE action='module-claimed' AND note='automatic'").get()!.count).toBe(declared.length-1)
+    expect(db.prepare("SELECT revoked FROM module_maintainers WHERE module_id=? AND user_id='old'").get(declared[0])).toEqual({revoked:1})
+  })
   it('matches catalog handles without case sensitivity and rechecks both pending handoffs and existing sessions',async()=>{
     const {call,githubLogin,db}=await fixture(),login=await githubLogin('ROMSETS')
     expect((await(await call('/developer/auth/session','GET',undefined,'',login.token)).json()).user).toEqual({login:'romsets',linked:false,member:null})
