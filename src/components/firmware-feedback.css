@@ -111,9 +111,7 @@
 .firmware-feedback-inline .firmware-feedback-library { border-right: 0; overflow: visible; padding-right: 0; }
 .firmware-feedback-inline .firmware-feedback-library ul { display: flex; overflow-x: auto; }
 .firmware-feedback-inline .firmware-feedback-choice { width: 210px; }
-
 .firmware-feedback-inline .firmware-feedback-guide { overflow: visible; padding-left: 0; }
-}
 @media (max-width: 720px) {
   .app-dialog.firmware-feedback-dialog { width: calc(100% - 20px); height: calc(100dvh - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius-lg); }
   .firmware-feedback-header { padding: 22px 64px 14px 20px; }
