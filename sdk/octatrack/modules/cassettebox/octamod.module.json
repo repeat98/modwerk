@@ -132,10 +132,10 @@
     "effectId": 10
   },
   "resources": {
-    "recorded": "2026-12-06",
+    "recorded": "2026-12-07",
     "storage": {
       "label": "DSP program / state",
-      "display": "1229 words / 112-word state",
+      "display": "1235 words / 112-word state",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -156,8 +156,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-06",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 55.1 % before, 55 % installed and used nowhere, 54.6 % on T1 FX2; CPU meter 72.3 % before, 71.9 % at rest, 71.5 % in use.",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 51.2 % before, 51.1 % installed and used nowhere, 51.1 % on T1 FX2; CPU meter 67.8 % before, 68 % at rest, 68.2 % in use.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -186,7 +186,7 @@
     "report": "TESTING.md",
     "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 6 December 2026: npm run test:procedure on package 716461fc (the conservative cost pass) passed steps 1-11: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. The author kept 716461fc on the flashed base (no crash, stall, freeze or skipped track). Step 11 by hand and the author's listen, Part reload and power cycle on 716461fc are still to do. On the earlier package 534be9f6 (before the cost pass), steps 1-11 passed and the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
     "hardwareStatus": "reported",
-    "evidenceRevision": "6b2029909062d7a2d1767fdfaecfbdf67c6e1f05",
+    "evidenceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -194,7 +194,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "d3856f7b59360cc9afebf83933aec99a00f0fa88543e9c57682c37fe04ebb5cc",
+      "sourceSha256": "476addf49c4e9338ee77d165663ae23fb911768d98ee6f14ee24cd993d4e4fb0",
       "cycles": [
         {
           "processor": "dsp",
@@ -219,9 +219,9 @@
           {
             "name": "DSP program, the package's effect on each core it runs on",
             "space": "dsp-p",
-            "words": 1229,
+            "words": 1235,
             "wordBits": 24,
-            "bytes": 3687,
+            "bytes": 3705,
             "scope": "shared"
           },
           {
@@ -250,29 +250,31 @@
           }
         ],
         "perInstanceBytes": 3408,
-        "sharedBytes": 4595,
+        "sharedBytes": 4613,
         "maxInstances": 8,
-        "totalBytes": 31859,
-        "conditions": "From the header of the USB package 716461fc (ABI 6), checked against the source: the effect uses its own r7 block for its 112 state words and 1,024 words of its slot's stock delay buffer for the tape (r5 with m5 = $3ff), on FX1 or FX2; verify.py runs it at FX1 bases $1c00 and $3400. No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
+        "totalBytes": 31877,
+        "conditions": "From the header of the USB package ab55aa03 (ABI 6), checked against the source: the effect uses its own r7 block for its 112 state words and 1,024 words of its slot's stock delay buffer for the tape (r5 with m5 = $3ff), on FX1 or FX2; verify.py runs it at FX1 bases $1c00 and $3400. No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
         "report": "TESTING.md"
       },
-      "imageSha256": "716461fc6b7d825222588e06f31256694e557a46a000141f8b62dddd2cccc128",
+      "imageSha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-06",
+        "testedOn": "2026-12-07",
         "tester": "jrs1717",
-        "sourceRevision": "6b2029909062d7a2d1767fdfaecfbdf67c6e1f05",
-        "imageSha256": "716461fc6b7d825222588e06f31256694e557a46a000141f8b62dddd2cccc128",
-        "summary": "On the author's Octatrack MKII, OS 1.40C, 6 December 2026: npm run test:procedure on package 716461fc built from 6b202990 (the conservative cost pass), on development twin 117eb07f of base ddb56b72 with the test bank, passed the software checks, the DSP cost model, reading the unit, the scripted pass (self-test, both DSP cores, six instances at once while playing with two refused for budget, 12 of 12 Part switches), a 120 s soak with MIDI programs and AUTO changes, the price (the curve played on T1, T3, T6, T7: first 0, each 0; empty and medium patterns admitted, longest frame 88.4 %, 0 dropped) and the put-back. The author then kept 716461fc on the flashed base ddb56b72 (no crash, stall, freeze or skipped track; Cassettebox replaced in place).",
+        "sourceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
+        "imageSha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921",
+        "summary": "On the author's Octatrack MKII, OS 1.40C, 7 December 2026: npm run test:procedure on package ab55aa03 built from bf2dc934 (the hiss and synthwave rework), on development twin 117eb07f of base ddb56b72 with the test bank, passed the software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (six instances at once on both DSP cores while playing), the soak, the cost on the unit (0 % of a frame at rest, instance curve first 0 and each 0, admitted on the empty and the medium pattern) and the put-back. By hand on the same build: HISS 0 to 127 on T1 alone raised the quietest moments by about 3 dB, as the new hiss floor predicts. The author kept it on the flashed base, played it, saved the Part and power-cycled: \"Sounds great, everything survived\".",
         "limitations": [
-          "Not run: beside every other module on the unit; module:doctor judges its compatibility with every module.",
-          "Not run: an emulator rehearsal.",
-          "Done on 716461fc (step 11, 6 December 2026): every control by hand on four instances at once (T1, T2, T5 FX2, T3 FX1), every knob at its end, Part switches; MAIN recorded over USB without gaps; CUE not judged, as nothing in the test Part is sent to it.",
-          "Done on 716461fc (step 12), as reported by the author: kept, a short listen, Part saved and reloaded, power cycle: \"everything sounds good and survived\"; on 534be9f6 the author kept it, played it, reloaded the Part and power-cycled: \"everything survived!\". The cost pass changes the output only in the first right-channel hiss sample after a pick and by one LSB in the level follower (reference.py and the engine together).",
-          "Not tested: MIDI, scenes and recording with it, beyond the soak's program changes.",
-          "Not tested on the unit: two instances with different settings on both FX slots on 716461fc (done on 534be9f6: T1 FX1, T2 FX2, T5 FX1 at once)."
+          "Not run: emulator rehearsal (no emulator session).",
+          "Every control and screen was checked by hand with screenshots on the cost pass's package 716461fc (6 December 2026); the rework changed only constants and defaults (no control, count or screen) and that check was not repeated on ab55aa03.",
+          "MAIN recorded on ab55aa03 with T1 alone (the hiss check), and on 716461fc for 45 s with every knob moving (no gap); CUE not judged (nothing in the test Part is sent to it).",
+          "How it sounds is the author's judgement (\"Sounds great\"), not measured.",
+          "Not tested: MIDI, scenes and recording with it.",
+          "Beside other modules: kept with 18 other modules on the author's card and the static check beside every module passed; no other custom effect ran beside it in this run.",
+          "Several instances: six at once on both DSP cores with the same settings (step 7); different settings per instance not tested on this build.",
+          "Persistence: the author's Part save, Part reload and power cycle survived; a project save and reload not tested."
         ],
         "report": "TESTING.md"
       },
