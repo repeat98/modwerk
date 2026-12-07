@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "cb2df64e1b9dbb4f021dbbe1054d1f19d22171e3",
+  "sourceCommit": "4b6ca0aa748ca5aa75b397b8f2a54c555f86711f",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "f35ef6325971f1a4b098040f3db684f326b668faa181a16fad4d6d62558aee5b",
+  "sourceTreeSha256": "6384149fe320d179431c295fa76f5bc1861fbfaaa54ca9f32cd2100d6ccdbbfe",
   "compilerSha256": "4ab5ab177f34ee414d778899e1bb20c290b98e4d8c3d7c3919e60e421e6ebed4",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -25,7 +25,7 @@
     "fuzzbox": "0.2.0-experimental",
     "glitchbox": "0.1.0-experimental",
     "loopbox": "0.1.1-experimental",
-    "scat-johnson": "0.1.0-experimental",
+    "scat-johnson": "0.1.1-experimental",
     "shred": "0.1.0-experimental",
     "grainbox": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
@@ -60,8 +60,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 164258,
-      "sha256": "d285f967f416f0266587b7f8559f16f6081f488e74fc354404a736a7603b187b"
+      "bytes": 164384,
+      "sha256": "16ead4a092dd67b4fd859d25ec3fc17872466bfaee124ec5a3d07827f6ea035e"
     },
     "resident-dsp.json": {
       "bytes": 6981,
