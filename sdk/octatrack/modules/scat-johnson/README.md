@@ -40,14 +40,14 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 - FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.
 - Mono capture: the repeats are the track's mono sum on both sides.
 - The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.
-- Run on a unit only in timed trials: 0.1.1 on an MKII (a development twin of the base, rolled back; no Keep, Part save or power cycle). The rest is from dsp_host and the octemu emulator.
+- Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.
 - Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
 - The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats.
 
 ## Tests and measurements
 
-verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). On an MKII (development twin, timed trials): six instances at SIZE 1/4, DENS 127, PTCH +63, REV 127 played at 125, 80 and 60 BPM through loader picks with no DSP stall, for 0.1.0 and 0.1.1. Frame cost, measured in the octemu emulator, not on a unit: 3.1 % of a frame on T1 FX2 and 0.8 installed and used nowhere on a medium pattern (the emulator's scatter: the module has no ColdFire hooks), an instance curve booked at 3.4 points for each instance; readings in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
+verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step: scripted pass, soak, CPU price 0.1 % of a frame, curve first 0.8, each 0. By hand: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall. Prices and curve in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

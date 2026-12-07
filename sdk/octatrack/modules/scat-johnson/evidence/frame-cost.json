@@ -2,9 +2,9 @@
   "module": "scat-johnson",
   "version": "0.1.1-experimental",
   "base": "development twin 17abd3e0dc9f9dbb of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C",
-  "scene": "bank C test bank, C04 medium (trigs on T1-T4, T6, T7; samples on T2, T4) / C02 empty, both played on Part 2 for this run (Part 2 = Part 1's saved copy), stopped, 125 BPM",
+  "scene": "bank C test bank, C01-C04 played on Part 2 for this run (Part 2 = Part 1's saved copy), stopped, 125 BPM",
   "seconds": 8,
-  "measuredAt": "2026-12-07T08:39:51.042Z",
+  "measuredAt": "2026-12-07T08:50:27.282Z",
   "tracks": [
     "T1",
     "T5",
@@ -12,20 +12,20 @@
     "T7"
   ],
   "rest": 0,
-  "first": 0,
+  "first": 0.8,
   "each": 0,
   "points": [
-    88.8,
-    87.1,
-    88.2,
-    87.4,
-    87.1
+    87.8,
+    88.6,
+    88.1,
+    88.1,
+    87.9
   ],
   "adds": [
-    -1.7,
-    -0.6,
-    -1.4,
-    -1.7
+    0.8,
+    0.3,
+    0.3,
+    0.1
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 36.6,
-      "frame": 27.6,
+      "frameMax": 37.2,
+      "frame": 28,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 86.8,
-      "frame": 37.9,
+      "frameMax": 90,
+      "frame": 38.6,
       "dropped": 0,
       "stalls": 0
     }

@@ -17,8 +17,59 @@ Record what you ran, on which build and which unit, and what you saw. Emulator a
 **On the unit** (7 December 2026, the owner's MKII, OS 1.40C; flashed base 0.8.4 `34fe3dd9`; a development twin of main's base, `build_core.py` with the beta flags but the controller rows and the sample editor (which did not fit a flash slot with `--dev`), plus `--dev`, RAM-booted as `17abd3e0`; the owner's project on bank C pattern 04, 125 BPM, Part 2, which matched its saved copy; T2 and T4 play samples, T1 a kick, muted at the mixer):
 - 0.1.0 (the published package, `4f834c3e`), timed trial: picked on T2 FX2 (SIZE 1/16, defaults) and played 10 s; SIZE 1/4 for 20 s; DENS 127, PTCH +63, REV 40 for 16 s; the same on T4 and T1, REV 127, 40 s; then on T5, T6 and T7 too (T3 and T8 were refused: the base keeps those blocks) with five loader picks; at 80 BPM 30 s and four stock picks on T3; at 60 BPM 24 s and two picks. `health` every 2 s: DSP frames advancing, 0 loader stalls, 0 errors, no new stall or crash record. **The reported DSP STOPPED did not happen on this unit**: the cause above is a defect in the code, not a reproduced failure.
 - 0.1.1 (`2dc763f8`), timed trial of 240 s: T2, T4 and T1 at SIZE 1/4, DENS 127, PTCH +63, REV 127, played 24 s at 60 BPM, two stock picks on T3, 16 s at 125 BPM. Verdict: "no crash, stall, freeze or skipped track logged during the trial"; rolled back. A second 150 s trial took the screenshots (`media/capture.json`); same verdict.
-- Not tested: an MKI (the report's), the reporter's set (Tape Echo 0.1.9, Euclid 0.1.5, USB Audio Out 0.4.3, Direct Jump Kyoti 0.2.0), a Keep, a Part reload or power cycle with it saved, the CPU price and the frame curve of 0.1.1 (the octemu readings of 0.1.0 stand; the change adds DSP code only), listening (nobody listened during the trials).
+- Then the full test procedure on the same unit and the shipped package (below): steps 1-4 and 6-10 passed, step 9 priced it at 0.1 % of a frame at rest (CPU meter -0.2), the curve first 0.8, each 0, admitted on the empty and the medium pattern (C04 medium on this project, longest frame 90 %). An earlier standalone `device:price` read 0 at rest and a curve of 0/0 (C04/C02, T1 T5 T6 T7); a first try on C01 was refused, since C01 is no medium pattern here (stock alone 39.7 %).
+- Not tested: an MKI (the report's), the reporter's set (Tape Echo 0.1.9, Euclid 0.1.5, USB Audio Out 0.4.3, Direct Jump Kyoti 0.2.0), a Keep, a Part save or reload or a power cycle with it saved, listening (nobody listened during the trials), recording over USB.
+- During this session a hand-navigated FUNC+PART menu saved Part 2 of bank C once by mistake (the popup kept its cursor); it was put back from Part 3, byte-identical, and saved again: the Part hashes equal those read at the start. The `reload` step avoids this.
 
+### Test procedure: scat-johnson 0.1.1-experimental, 2026-12-07
+
+Build: revision `63896f710be1`, package `0.1.1-experimental.mwrm` SHA-256 `2dc763f81cae4984b3be2286575437e3ae4249777a24da5f7c24b3a867e1e73d`. `npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.1-experimental.mwrm --no-emulator --share /tmp/modwerk-share.sock --scene 'bank C test bank, C01-C04 played on Part 2 for this run (Part 2 = Part 1'\''s saved copy), stopped, 125 BPM' --measure-pattern 4 --pick-pattern 2 --price-tracks T1,T5,T6,T7 --price-base 'development twin 17abd3e0dc9f9dbb of main'\''s base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C' --out ~/.cache/modwerk-local/ot/scat-2756/procedure`, 550 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- scat-johnson` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- scat-johnson` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 2 on C01: working = saved, saved once so that RELOAD works at the end; T1, T5, T7, T8 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/ot/scat-2756/procedure/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-local/ot/scat-2756/procedure/device-test.md ~/modwerk/.wrangler/fix-scat-2756/public/octatrack-modules/scat-johnson/0.1.1-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 2 on C01: Part 2 on C01 reloaded, mutes back to T1, T5, T7, T8; working = saved | `node scripts/device.mjs try ~/modwerk/.wrangler/fix-scat-2756/public/octatrack-modules/scat-johnson/0.1.1-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --log ~/.cache/modwerk-local/ot/scat-2756/procedure/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/ot/scat-2756/procedure/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/ot/scat-2756/procedure/price.json --scene 'bank C test bank, C01-C04 played on Part 2 for this run (Part 2 = Part 1'\''s saved copy), stopped, 125 BPM' --write --base 'development twin 17abd3e0dc9f9dbb of main'\''s base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C' --curve T1,T5,T6,T7 --pick-pattern 2 --measure-pattern 4 ~/modwerk/.wrangler/fix-scat-2756/public/octatrack-modules/scat-johnson/0.1.1-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 2 on C01: back on C01 from C04; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/ot/scat-2756/procedure/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| SIZE 1/4, pitched up and reversed, at 60 and 125 BPM | the head's wrap is the change; these settings take it furthest past the ring | 0.1.1 timed trial, T1, T2, T4 at DENS 127, PTCH +63, REV 127, played 24 s at 60 BPM and 16 s at 125 | no DSP stall, verdict clean |
+| Loader picks while repeats play | DSP STOPPED is reported when a host transfer to a core never completes | two stock picks on T3 FX2 during the 60 BPM run; step 7's picks | every pick ran within 120 ms, 0 loader stalls |
+| Both DSP cores, several instances | the wrap runs per instance on either core | T1, T2, T4 by hand; T1, T5, T6, T7 in step 9's curve | admitted, nothing dropped |
+| A low FX2 block (Y:$4000) with the head far behind | before the fix a reversed head could wrap below address 0 | verify.py gate 3 in dsp_host (the model's reach), and the 60 BPM run above on the unit | within 15,766 of 15,870 words; no stall |
+| Saved in a Part, Part reload, project reload, power cycle | unchanged by this fix (no state or ColdFire change) | not run: every trial rolled back | not tested |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 2dc763f81cae, MKII, OS 1.40C, test:procedure steps 6, 7, 8, 9, 10; the developer's stage not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 ## 0.1.0-experimental
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
