@@ -1,5 +1,16 @@
 # Analog Drums testing
 
+## 0.1.0-experimental (the drum models)
+
+- **Assembly:** `src/player.sharc` assembles with `assembleSharc`: a 4,544-byte code block from L2 `0x200e0000` and the 2,816-byte recipe table from `0x200e4000`; working words from `0x200e6000` (not loaded), all inside the claimed range.
+- **Simulation (local, not hardware evidence):** a source-level simulation of the player's SHARC subset (float32 arithmetic, an 8-bit RECIPS seed, ALU-only flags, FIX both rounding and truncating), outside the repository, ran every instrument in all four models for 1.5 s at TUNE 0, TONE half, DEC full, ATK 0, plus TONE, DEC and ATK at their ends and the pitch at 1/8 and 8 times. Each case: no NaN or infinity; every register the stock player keeps came back unchanged; the second voice of the pair copied the first; output within the clean models' peak of about 0.36 (0.4 is a full-scale sample) and the D models' 0.4. Kick 808 measured 50 Hz, toms 113 to 275 Hz while sweeping, hats' and cymbals' centroids 7 to 13 kHz. The simulation found two bugs before any unit did (a loop counter shared with a filter register; `R0 = FIX F0` overwriting the float it rounds), both fixed.
+- **Cost (simulated instruction count, one voice, worst block):** about 3,800 for kick and toms, 4,500 for snare and rim, 3,000 for the clap, 5,200 for hats, cymbal and cowbell; the odd voice of a pair copies (about 100). A stock SAMPLE voice measured about 3,500 in the emulator, and the block has 666,667. Not measured on a unit.
+- **Assumption to check on the unit:** the pitch reads the step as Morpha's player does (a step of 0.25 plays C4). If the drums sound an octave off, that constant is wrong.
+- **Hardware:** not tested.
+- **Emulator:** not tested.
+
+## 0.1.0-experimental (first prototype: a silent player)
+
 ## 0.1.0-experimental (first prototype: a silent player)
 
 - **Assembly:** `src/player.sharc` assembles with Modwerk's SHARC assembler (`assembleSharc`): one 72-byte code block from L2 `0x200e0000`, player entry at program counter `0xbf0000`.
@@ -14,5 +25,6 @@
   - Everything else behaved normally.
   - Save, then reload: the track kept AnDrums.
 - **Emulator:** not tested.
+- **Stock 1.17 (author's report, 7 December 2026):** with the stock OS flashed back, SETTINGS had no "1T3 Voice" row, so that row comes from the Modwerk base.
 
 Every item in docs/module-guides/machines.md (Digitakt and Digitone section) and docs/TEST_PROCEDURE.md is not tested. Firmware, dumps and build outputs stay out of this folder.
