@@ -1,9 +1,9 @@
 import type { MissingModule } from '../engine/elekloader/upload-usb'
 import { ident, readLoaderStatus, type LinkLine } from '../engine/elektron/dn2-link'
 import { readTrialInventory, type ElektronTrialClient, type TrialCapabilities, type TrialHello, type TrialReading } from '../engine/elektron/elektron-trial-client'
-import { mockDn2LoaderLine } from './dn2-loader-mock'
+import { mockDn2LoaderLine, type MockIdentReply } from './dn2-loader-mock'
 
-export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore' | 'drop-new-session' | 'drop-no-reply'
+export type UndoScenario = 'standard' | 'drop-before-restore' | 'drop-after-restore' | 'drop-new-session' | 'drop-no-reply' | 'drop-short-ident'
 
 export const UNDO_SCENARIOS: ReadonlyArray<{ value: UndoScenario; label: string }> = [
   { value: 'standard', label: 'Standard trial' },
@@ -11,6 +11,7 @@ export const UNDO_SCENARIOS: ReadonlyArray<{ value: UndoScenario; label: string 
   { value: 'drop-after-restore', label: 'USB drops after restore' },
   { value: 'drop-new-session', label: 'USB drops and a new session starts' },
   { value: 'drop-no-reply', label: 'USB drops and the first reconnect gets no reply' },
+  { value: 'drop-short-ident', label: 'USB drops and the first reconnect gets a short IDENT reply' },
 ]
 
 const BASE = '7f31c2a0'.repeat(8)
@@ -107,7 +108,7 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
   let trial = false
   let session = SESSION
   let sessionNumber = 0
-  let missIdentReply = false
+  let nextIdentReply: MockIdentReply = 'complete'
 
   async function request() {
     await wait()
@@ -138,14 +139,14 @@ export function createMockDt2Device(wait: () => Promise<void> = () => new Promis
       // The box may restore the set before the link loses the reply.
       connected = scenario === 'standard'
       if (scenario === 'drop-new-session') session = (++sessionNumber).toString(16).padStart(64, '0')
-      missIdentReply = scenario === 'drop-no-reply'
+      nextIdentReply = scenario === 'drop-no-reply' ? 'missing' : scenario === 'drop-short-ident' ? 'short' : 'complete'
       return connected
     },
     reconnect(): LinkLine {
       connected = true
-      const missReply = missIdentReply
-      missIdentReply = false
-      return mockDn2LoaderLine(device.checkLink, () => device.hello(), missReply)
+      const identReply = nextIdentReply
+      nextIdentReply = 'complete'
+      return mockDn2LoaderLine(device.checkLink, () => device.hello(), identReply)
     },
   }
   return device

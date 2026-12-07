@@ -24,9 +24,11 @@ function helloResponse(status: TrialHello) {
   return bytes
 }
 
+export type MockIdentReply = 'complete' | 'missing' | 'short'
+
 /** A simulated Digitone II line for IDENT and loader HELLO. The mock inventory is separate. */
 export function mockDn2LoaderLine(checkLink: () => Promise<void>, readHello: () => Promise<TrialHello>,
-  missIdentReply: boolean): LinkLine {
+  identReply: MockIdentReply): LinkLine {
   const ident = [1, 0, 0, 0].flatMap(u32) // Link version, received, dropped, ticks.
   const hello = encodeUploadRequest({ command: 'hello' })
   const reply = (seq: number, command: number, payload: number[]) =>
@@ -42,7 +44,9 @@ export function mockDn2LoaderLine(checkLink: () => Promise<void>, readHello: () 
       if (command === LINK_COMMANDS.ident) {
         if (frame.length !== LINK_HEADER.length + 3) throw new Error('Expected IDENT without a payload')
         await checkLink()
-        return missIdentReply ? null : reply(seq, command, ident)
+        if (identReply === 'missing') return null
+        // Keep the valid frame and status, but omit the last five-byte counter.
+        return reply(seq, command, identReply === 'short' ? ident.slice(0, -5) : ident)
       }
       if (command !== LINK_COMMANDS.upload) throw new Error('Unexpected mock loader command')
       const body = unpack7(frame.subarray(8, -1))

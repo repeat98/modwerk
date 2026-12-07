@@ -48,6 +48,7 @@ it.each([
   ['drop-after-restore', ['Track Names'], 'Previous set restored', 'Reconnected to the same session.'],
   ['drop-new-session', ['Track Names'], 'Box checked', 'New session detected.'],
   ['drop-no-reply', ['Track Names', 'Chord Arp'], 'Undo result unknown', 'Reconnect reply unconfirmed.'],
+  ['drop-short-ident', ['Track Names', 'Chord Arp'], 'Undo result unknown', 'Reconnect reply unconfirmed.'],
 ] as const)('shows the reconnect result after %s on the routed beta unit page', async (scenario, expected, result, session) => {
   beta.allowed = true
   await act(() => root.render(createElement(App)))
@@ -69,9 +70,17 @@ it.each([
   await act(() => button('Reconnect')!.click())
   await vi.waitFor(() => expect(status()?.textContent).toContain(session))
   expect(status()?.textContent).toContain(result)
-  expect(status()?.textContent).toContain(scenario === 'drop-no-reply' ? 'Last confirmed set' : 'On the box')
+  const reconnectUnconfirmed = result === 'Undo result unknown'
+  expect(status()?.textContent).toContain(reconnectUnconfirmed ? 'Last confirmed set' : 'On the box')
   expect([...status()!.querySelectorAll('.hub-unit-modules strong')].map(item => item.textContent)).toEqual(expected)
   expect(button('Keep')?.disabled).toBe(true)
+  if (reconnectUnconfirmed) {
+    expect(button('Reconnect')?.disabled).toBe(false)
+    await act(() => button('Reconnect')!.click())
+    await vi.waitFor(() => expect(status()?.textContent).toContain('Previous set restored'))
+    expect(status()?.textContent).toContain('On the box')
+    expect([...status()!.querySelectorAll('.hub-unit-modules strong')].map(item => item.textContent)).toEqual(['Track Names'])
+  }
   expect(beta.createUsbKit).not.toHaveBeenCalled()
 })
 

@@ -47,7 +47,7 @@ async function open(actions?: TrialCapabilities) {
   const tryInRam = vi.spyOn(device, 'tryInRam')
   const sent: Uint8Array[] = []
   const openLine = device.reconnect
-  const openReconnectLine = vi.spyOn(device, 'reconnect').mockImplementation(() => {
+  vi.spyOn(device, 'reconnect').mockImplementation(() => {
     const line = openLine()
     const send = line.send
     line.send = frame => { sent.push(frame); send(frame) }
@@ -61,7 +61,7 @@ async function open(actions?: TrialCapabilities) {
   expect(text()).toContain('Reading the box')
   expect(button('Try').disabled).toBe(true)
   await settle()
-  return { device, checkLink, hello, inventory, undo, tryInRam, reconnect, openReconnectLine, readPart, sent }
+  return { device, checkLink, hello, inventory, undo, tryInRam, reconnect, readPart, sent }
 }
 
 function expectReconnectReads(sent: Uint8Array[], reads: readonly ('ident' | 'hello')[]) {
@@ -169,34 +169,22 @@ describe('Digitakt II beta Status page', () => {
   })
 
   it.each([
-    ['missing', 'drop-no-reply'],
-    ['truncated', 'drop-after-restore'],
-  ] as const)('stops at a %s IDENT reply and lets Reconnect try again', async (failure, scenario) => {
-    const { hello, inventory, undo, tryInRam, openReconnectLine, sent } = await open()
+    ['missing', 'drop-no-reply', 'ident: no answer'],
+    ['short', 'drop-short-ident', 'ident: incomplete reply'],
+  ] as const)('stops at a %s IDENT reply and lets Reconnect try again', async (_failure, scenario, error) => {
+    const { hello, inventory, undo, tryInRam, reconnect, sent } = await open()
     await click('Try')
     await settle()
     await setScenario(scenario)
     await click('Undo')
     await settle()
 
-    if (failure === 'truncated') {
-      const openLine = openReconnectLine.getMockImplementation()!
-      openReconnectLine.mockImplementationOnce(() => {
-        const line = openLine()
-        const next = line.next
-        line.next = async ms => {
-          const reply = await next(ms)
-          // Keep the matching SysEx header and success status, but omit the IDENT counters.
-          return reply?.[7] === (LINK_COMMANDS.ident | 0x40) ? Uint8Array.of(...reply.subarray(0, 9), 0xf7) : reply
-        }
-        return line
-      })
-    }
     hello.mockClear()
     inventory.mockClear()
     await click('Reconnect')
     await settle()
     expectReconnectReads(sent, ['ident'])
+    await expect(reconnect.mock.results[0].value).rejects.toThrow(error)
     expect(hello).not.toHaveBeenCalled()
     expect(inventory).not.toHaveBeenCalled()
     expect(text()).toContain('Device state unconfirmed')
