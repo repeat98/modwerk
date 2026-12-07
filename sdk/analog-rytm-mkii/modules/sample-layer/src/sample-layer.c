@@ -1872,7 +1872,7 @@ void sample_layer_draw(void *bmp, void *ctrl)
     if (page_seen && !window_open())     // under the list too, as stock's page stays under SRC's
         draw_band();
 #ifdef SL_LOAD_READOUT
-    if ((page_seen || st_seen) && !list_open) {   // test builds: the block's peak load over the last second
+    if ((page_seen || st_seen || sy_seen) && !list_open) {   // test builds: the block's peak load over the last second
         char b[12] = "CPU ";
         int k;
 
