@@ -1,7 +1,7 @@
 {
   "firmware": "1.40C",
   "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-  "packageSha256": "d8fae968f80e423ae07d1e26ca2f1417272188ccd91897ae578d39d0d99ce54c",
+  "packageSha256": "206aea063a0ac2228e9bc69b181fe8f98679409b700e9db36b76a13c585a557b",
   "capturedOn": "2026-12-07",
   "method": "hardware",
   "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 in packageSha256), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot.",
@@ -21,6 +21,6 @@
   "files": {
     "ot-status-kit.png": "376b95175fdcb914cf9dddae5d6698ecefbb6a501f650ceda0eeabb60761b59e",
     "ot-load-kit.png": "93845c9481f9c1d01e2cad672e7d88906e3ff6aa14faf12767a5ea9ae618b89c",
-    "ot-part-edit-kits.png": "c63d18b0ae2fc5f122c2c7603255dbcbb8f5c5873c2e2943fd9945a0ab7dc641"
+    "ot-part-edit-kits.png": "1cc3846bfdb0b3e7cc638d6a302ab63663fd91053b07e984c5fb77b6a5ff0d01"
   }
 }

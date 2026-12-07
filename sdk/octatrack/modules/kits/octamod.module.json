@@ -174,7 +174,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.2-experimental",
         "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 d8fae968…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16, stopped."
+        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16, stopped."
       }
     },
     {
@@ -191,14 +191,14 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.2-experimental",
         "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 d8fae968…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16 playing; PART, then DOWN."
+        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C16 playing; PART, then DOWN."
       }
     },
     {
       "path": "media/ot-part-edit-kits.png",
       "captureType": "hardware",
       "caption": "Press FUNC + PART: the Part Edit window holds Kits' actions in PART's place. SAVE KIT saves the current Part into a Kit, RELOAD KIT brings the pattern's Kit back as saved, RENAME KIT renames it.",
-      "alt": "Part Edit popup over the pattern screen: SAVE KIT (selected), RELOAD KIT, RENAME KIT.",
+      "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT, RENAME KIT (selected).",
       "credit": "Modwerk contributors (capture on the owner's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
@@ -208,7 +208,7 @@
         "firmware": "1.40C",
         "moduleVersion": "0.1.2-experimental",
         "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
-        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 d8fae968…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
+        "setup": "The owner's MKII over USB, 7 December 2026: a development twin of Modwerk base 0.8.5 (MAIN SHA-256 in imageSha256) booted from RAM, Kits 0.1.2-experimental kept alone (package SHA-256 206aea06…), project LIVE/Dev17, bank C. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. Pattern C02, stopped; FUNC+PART, the window reopened on the row used last. NO closed it."
       }
     }
   ]

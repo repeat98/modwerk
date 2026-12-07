@@ -74,6 +74,10 @@
         .set    TRK_BANK,   0x8000182a
         .set    TRK_PART,   0x80001832
         .set    SCHED,      0x800065b8      | long: 1 while the sequencer queues
+        .set    POST_WRITE, 0x40022cd4      | (0): SYNC TO CARD's job posted; < 0 refused (-7 no project)
+        .set    MESSAGE_UP, 0x460d1e70      | long: stock's message box, 0 while none is open
+        .set    MESSAGE_CLOSE, 0x40056bec   | (): closes it
+        .set    SYNC_QUIET, 300             | UI ticks (5 s) without a key or a turn before Kits writes them
         .set    Q_BANK,     0x800065bf
         .set    Q_PTN,      0x800065c0
         .set    P_BANK,     0x800065bd      | the playing pattern
@@ -155,7 +159,7 @@
         .globl  kits_ev_banks_load, kits_ev_banks_loaded, kits_ev_bank_load, kits_ev_bank_loaded
         .globl  kits_ev_project_new, kits_ev_bank_written, kits_ev_project_store, kits_ev_project_stored
         .globl  kits_ev_project_reloaded, kits_ev_part_saved, kits_ev_part_clear, kits_ev_modules_ready
-        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level
+        .globl  kits_partkey, kits_savekey, kits_mkisave, kits_level, kits_tick, kits_key
         .globl  kits_lcopy, kits_lpaste, kits_lclear, kits_pcopy, kits_psnap, kits_pstore_ptn
         .globl  kits_fright, kits_ptrig, kits_status, kits_freload
         .globl  kits_pages, kits_part_menu, KSTATE
@@ -595,12 +599,74 @@ kits_mkisave:
         movel   %sp@(12),%d3
         jmp     0x40058a6c
 
+| module_tick (api): every UI tick. kits.work and kitsedit.work are written
+| only when stock's bank writer runs (kits_st_bankw_post), and stock runs
+| it only for a project job: a SAVE KIT, a rename or a pool change would
+| otherwise wait for the next one and be lost at a power-off. So once the
+| files are behind and SYNC_QUIET ticks have passed with the transport
+| stopped, no message or list open and no key pressed or knob turned, Kits posts stock's SYNC TO CARD job (as Songbook does);
+| its bank writer then writes them, and the job's NOW SAFE TO EJECT! is
+| closed as it opens. Nothing else runs here: two flags are read.
+kits_tick:
+        tstl    SYNC_HUSH
+        bne.w   5f
+        tstl    KDIRTY
+        bne.s   1f
+        tstl    EDIRTY
+        bne.s   1f
+        clrl    SYNC_WAIT
+        rts
+1:      tstl    READY
+        beq.w   8f
+        tstl    NOWRITE
+        bne.w   8f
+        tstl    SCHED                   | playing: after the stop
+        bne.w   8f
+        tstl    MESSAGE_UP              | a message (KIT SAVED, a prompt) first
+        bne.w   8f
+        tstl    M_OBJ                   | a list (LOAD KIT, SAVE KIT) closed first
+        bne.w   8f
+        addql   #1,SYNC_WAIT
+        movel   SYNC_WAIT,%d0
+        cmpil   #SYNC_QUIET,%d0
+        bcs.w   9f
+        clrl    SYNC_WAIT
+        clrl    %sp@-
+        jsr     POST_WRITE
+        addql   #4,%sp
+        tstl    %d0
+        bmi.w   9f                      | refused (busy, or no project): tried again later
+        moveq   #1,%d0
+        movel   %d0,SYNC_HUSH
+        rts
+5:      tstl    MESSAGE_UP              | the job's NOW SAFE TO EJECT!
+        beq.s   6f
+        jsr     MESSAGE_CLOSE
+        clrl    SYNC_HUSH
+        rts
+6:      addql   #1,SYNC_HUSH            | stock's part of the job can take seconds
+        movel   SYNC_HUSH,%d0
+        cmpil   #600,%d0
+        bcs.w   9f
+        clrl    SYNC_HUSH
+        rts
+8:      clrl    SYNC_WAIT
+9:      rts
+
+| module_key (code, pressed) -> 0: every key passes on. A key restarts the
+| quiet count, so Kits' write never lands under a musician's hands.
+kits_key:
+        clrl    SYNC_WAIT
+        moveq   #0,%d0
+        rts
+
 | module_enc (encoder, delta) -> d0 nonzero takes the turn: the core's
 | encoder event at the call of stock's dispatch 0x40061e00, which octabam's
 | STORE patched (runtime.json). With a KITS list open, LEVEL (encoder 6)
 | moves its cursor a row per detent (Octakit's LEVEL scroll); else 0, and
 | the turn goes on to the next module and stock's dispatch.
 kits_level:
+        clrl    SYNC_WAIT               | a turn restarts the quiet count
         moveq   #6,%d0
         cmpl    %sp@(4),%d0
         bne.s   9f
@@ -4017,6 +4083,8 @@ PUNDO_T:   .long   -1              | bank * 16 + pattern
 PUNDO_SUM: .long   0               | CRC-32 of stock's undo buffer after the snapshot
 SAVEK:     .long   0
 EDIRTY:    .long   0               | kitsedit.work behind the pool
+SYNC_WAIT: .long   0               | ticks the files have been behind, stopped, no message
+SYNC_HUSH: .long   0               | a SYNC job of Kits' own is running: its message is closed
 V3MGEN:    .long   0
 V3MHAVE:   .long   0
 UNDOKIT:   .byte   0xff

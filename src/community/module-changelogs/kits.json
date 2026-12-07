@@ -4,6 +4,7 @@
     "date": "2026-12-07",
     "changes": [
       "Unsaved Kit edits set aside when all four Part slots were busy are kept with the project: they come back after a project load, and SAVE and RELOAD PROJECT keep them.",
+      "Kit names, SAVE KIT and set-aside edits now survive a power-off: Kits writes its files 5 s after you stop touching the stopped Octatrack (SYNCING PROJECT shows briefly).",
       "Fixes a repeated PTN+FUNC+TRIG paste or clear filling the pattern with another pattern's trigs and Part after a stock copy, paste or clear in between.",
       "Repeating the same paste or clear right away still undoes it. After another edit in between, the repeat pastes or clears again.",
       "A new pattern copy means the next paste pastes, as on a stock Octatrack."

@@ -1,6 +1,6 @@
 # Kits testing
 
-## Kits 0.1.2-experimental: the edit pool kept with the project, owner's MKII, 7 December 2026
+## Kits 0.1.2-experimental: the edit pool kept with the project, and Kits' files written without a project job, owner's MKII, 7 December 2026
 
 **What was wrong (0.1.1 and octabam's module).** When all four Part slots of a bank hold unsaved edits and a fifth Kit
 plays, Kits moves one slot's edits into its edit pool and brings them back when that Kit plays again. The pool lived
@@ -13,10 +13,23 @@ a good `kits.work`. SAVE PROJECT writes it and copies it to `kitsedit.strd`; REL
 it (no `kitsedit.strd`: an empty pool, written). A missing or refused file leaves the pool empty. `kits.work` is
 unchanged.
 
+**Second cause, found from a tester's report (Kit names gone after a power-off unless the project was saved).** Stock
+runs its bank writer (`0x400917c8`, after which Kits writes its files) only from project jobs: its five calls are in
+the project task (`0x40084dc2`, `0x4008505c`, `0x400851e0`, `0x40085534`, and `0x40091a9c` inside `0x400919e4`, called
+only from `0x40084xxx`). So a SAVE KIT, a rename, a LOAD KIT or a pool change stayed in RAM until the next CHANGE, SAVE
+or SYNC TO CARD, and a power-off lost it; the slots' sound came back from battery RAM, the library's names and saved
+Kits did not. Fix: `kits_tick` (module_tick) posts stock's SYNC TO CARD job (`0x40022cd4(0)`, as Songbook does) once
+the files are behind, the transport is stopped (`0x800065b8`), no message (`0x460d1e70`) or Kits list (`M_OBJ`) is open
+and 300 UI ticks (5 s) passed without a key (`kits_key`, module_key, passes every key) or a turn (`kits_level`); it
+closes the job's NOW SAFE TO EJECT! (`0x40056bec`) when it opens. A first build that waited 2 s from the change alone
+posted the job between two scripted pattern changes and the second PATTERN press was lost under SYNCING PROJECT: hence
+the key and turn count.
+
 **Build.** Base twin `17abd3e0…` (development twin of base 0.8.5, booted from RAM; the flashed base `34fe3dd9…`, 0.8.4,
 stays in flash) on the owner's MKII, OS 1.40C, project LIVE/Dev17, bank C, transport stopped unless named. Kits
-0.1.1 `c1cb63e5…` kept for the reproduction; this build `d8fae968…` (`npm run module:dev -- kits --build-only`,
-source as this commit) kept for the fix. Agent's runs, read over USB (`mem`, `png`).
+0.1.1 `c1cb63e5…` kept for the reproduction; `d8fae968…` (the pool file, no tick) for the project-load and
+SAVE/RELOAD runs; this release's build `206aea06…` (`npm run module:dev -- kits --build-only`, source as this commit)
+for the write and power-cycle runs. Agent's runs, read over USB (`mem`, `png`); the power cycle by the owner.
 
 Reproduction on 0.1.1, before the fix:
 
@@ -34,13 +47,17 @@ With this build:
 | --- | --- |
 | Unsaved T1 pitch edits on C09, C04, C05, C06, then C08 (C09's edits to the pool), PROJECT > CHANGE > Dev17 | all five Kits' working Parts equal the edited ones byte for byte, C09's from the pool included; trigs unchanged |
 | New edits (C09's in the pool), PROJECT > SAVE, new edits on all five (C09's in the pool), PROJECT > RELOAD | all five equal the state at SAVE, byte for byte, C09's pooled edit included; trigs unchanged |
+| `206aea06`: RENAME KIT on C04's Kit (ONE to ONE1), YES, hands off | KIT RENAMED, then SYNCING PROJECT for about a second about 5 s after the last key; NOW SAFE TO EJECT! never showed |
+| `206aea06`: new edits on five Kits, C09 played last (C06's edits to the pool), hands off | SYNCING PROJECT about 5 s after the last key, then the pattern screen |
+| Owner's power cycle; the flashed base 0.8.4 `34fe3dd9…` restored Kits; then the twin booted from RAM | C04's Kit reads `009 ONE1`; all five Kits' working Parts equal the edited ones byte for byte, C06's from the pool included; trigs unchanged |
 
 The emulator (`ot_emu`, a base 0.8 twin, card project MODWERK/DRUMS) showed the same PTN+FUNC+RIGHT result: the copy
 equals the source but its Part byte.
 
-Not tested: a power cycle (the pool should come back as after a project load: `read_project` runs at the power-up's
-load), a project saved before 0.1.2 reloaded, SAVE TO NEW, a full card (write refused: the pool stays in RAM and
-`CNT_IOERR` counts it), the MKI, a pool with more than one entry across a load.
+Not tested: a project saved before 0.1.2 reloaded, SAVE TO NEW, a full card (write refused: the pool stays in RAM and
+`CNT_IOERR` counts it), the MKI, a pool with more than one entry across a load, the write while another module's
+window or a stock menu is open (only stock's message box and Kits' lists hold it back), the write right after STOP
+while a recorder is armed.
 
 ## Kits 0.1.2-experimental: the stale PTN+FUNC+TRIG undo, emulator only, 30 November 2026
 
