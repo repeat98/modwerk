@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="576" viewBox="0 0 320 192" class="signal-art" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Pickup Free-Loop — independent tempo and unstretched playback</title>
+<desc id="description">A Pickup loop timeline running independently of the project clock grid, showing TMPO OFF decoupling project tempo and TSTR OFF disabling timestretch.</desc>
+<style>.signal-art{ width: 100%; height: calc(100% - 55px); overflow: visible; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.signal-grid{ stroke: #ffffff; opacity: .035; stroke-width: .7; }
+.signal-main{ stroke: #83c7bc; stroke-width: 2.7; }
+.signal-secondary{ stroke: #83c7bc; opacity: .65; stroke-width: 1.7; }
+.signal-ghost{ stroke: #83c7bc; opacity: .22; stroke-width: 1.3; }
+.signal-dot{ fill: #83c7bc; }
+.signal-art text{ fill: #83c7bc; opacity: .82; font: 10px monospace; letter-spacing: .7px; stroke: none; }</style>
+<rect width="320" height="192" fill="#1c1c22"/>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
+<g>
+  <path class="signal-ghost" d="M64 38V68"/><path class="signal-ghost" d="M128 38V68"/><path class="signal-ghost" d="M192 38V68"/><path class="signal-ghost" d="M256 38V68"/>
+  <path class="signal-secondary" d="M40 53H280"/>
+  <path class="signal-main" d="M74 108C74 88 92 78 112 78H208C228 78 246 88 246 108C246 128 228 138 208 138H112C92 138 74 128 74 108Z"/>
+  <path class="signal-secondary" d="M148 70L160 78L148 86" stroke-width="2"/>
+  <circle class="signal-dot" cx="112" cy="108" r="4"/>
+  <circle class="signal-dot" cx="208" cy="108" r="4"/>
+  <text x="40" y="34">PROJECT CLOCK (BPM)</text>
+  <text x="108" y="101">FREE LOOP</text>
+  <text x="40" y="172">TMPO: OFF</text>
+  <text x="208" y="172">TSTR: OFF</text>
+</g>
+</svg>

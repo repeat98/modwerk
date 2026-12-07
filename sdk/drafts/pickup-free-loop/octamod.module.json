@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "id": "pickup-free-loop",
+  "key": "PICKUP FREE LOOP",
+  "name": "Pickup Free-Loop",
+  "version": "0.1.0-experimental",
+  "category": "playback",
+  "author": {
+    "github": "bgeorge77",
+    "name": "bgmw",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PICKUP",
+    "family": "Playback",
+    "summary": "Stop Pickup machines from grabbing the project tempo and let them play back unstretched with TSTR = OFF.",
+    "overview": "Stock Pickup machines automatically overwrite the project BPM to match a recorded loop and lock TSTR to AUTO/NORM/BEAT. Pickup Free-Loop adds a TMPO (GRAB / OFF) switch and unlocks TSTR = OFF on PICKUP Page 2 (SRC SETUP), so each Pickup track can keep playing free of the project clock and timestretch.",
+    "highlights": [
+      "TMPO = OFF keeps the project BPM untouched when recording or syncing a Pickup track.",
+      "Unlocks TSTR = OFF on PICKUP Page 2 for raw, unstretched playback independently of TMPO.",
+      "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (tested on MKII for ONE2 and HOLD; OP = ONE not tested)."
+    ],
+    "usage": [
+      "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A) to OFF to stop Pickup from hijacking project BPM.",
+      "Set TSTR (encoder E) to OFF for unstretched Pickup playback and overdub without tempo-sync abort."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TMPO",
+      "default": 0,
+      "count": 2,
+      "doc": "PICKUP SRC SETUP (Page 2, slot A). GRAB keeps stock Pickup tempo-grab; OFF stops Pickup from modifying project BPM and aligns loop BPMx24 to project BPMx24.",
+      "labels": ["GRAB", "OFF"]
+    },
+    {
+      "name": "TSTR",
+      "default": 1,
+      "count": 4,
+      "doc": "PICKUP SRC SETUP (Page 2, slot E). Adds OFF below AUTO; when effective TSTR is OFF, Pickup plays unstretched and skips tempo-nudge and bpm24==tempo24 overdub aborts.",
+      "labels": ["OFF", "AUTO", "NORM", "BEAT"]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
+      "Stock OP = ONE mode was not tested on hardware (ONE2 and HOLD verified).",
+      "Overdub when effective TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "296 B code/data (0 B bss, ROM-resident)",
+      "value": 296,
+      "unit": "bytes",
+      "method": "static",
+      "conditions": "Linked ColdFire unit pickup_free_loop.s (0 relocations, 0 hooks, 11 stock-code sites).",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "device:price frame-interrupt benchmark has not been run yet.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Pre-packaging MKII hardware verification completed on prototype builds v0.4 and v0.4.1 (including Keep and power-cycle persistence); formal test:procedure, device:qualify, and device:price on the packaged pickup-free-loop build are still pending.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "59949f628a83b4770d22d746af49e97f12ae55d2",
+    "gates": [
+      "Host manifest, site-alignment, and ColdFire MCF54455 ISA checks pass (test_pickup_free_loop.py)",
+      "Formal test:procedure, device:qualify, and device:price on the packaged pickup-free-loop build",
+      "Headless UI capture screenshots (scripts/capture-module-ui.py)"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original ColdFire assembly and documentation authored by bgeorge77 under the MIT License; contains no Elektron firmware code or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "PICKUP track -> SRC SETUP (FUNC + SRC)",
+    "steps": [
+      "Assign a track to a PICKUP machine.",
+      "Hold FUNC and press SRC to open PICKUP SRC SETUP (Page 2).",
+      "Turn encoder A (TMPO) between GRAB (stock default) and OFF (ignore project tempo).",
+      "Turn encoder E (TSTR) to OFF, AUTO, NORM, or BEAT."
+    ],
+    "screenshots": []
+  }
+}
