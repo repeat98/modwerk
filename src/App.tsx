@@ -96,6 +96,7 @@ import { SupportMilestone, SupportMilestonePreview } from './components/SupportD
 import { SupportPage } from './components/SupportPage'
 import { NewsPage } from './news/NewsPage'
 import { NEWS_DESCRIPTION } from './news/news-feed'
+import { useNewsUnread } from './news/news-unread'
 import { OverviewPage } from './overview/OverviewPage'
 import { DevelopCard } from './overview/DevelopCard'
 import { developHighlight, machineOverview } from './overview/overview'
@@ -186,6 +187,7 @@ export default function App() {
   useEffect(() => { if (drawerRef.current?.open) drawerRef.current.close() }, [route, layout])
   const mobileWorkspace = useMobileWorkspace()
   const presence = useMembersOnline(), online = presence?.online ?? null
+  const newsUnread = useNewsUnread()
   const { session, loading: sessionLoading, developer, catalog } = useCommunity()
   const betaAccess = hasBetaAccess(session), accessibleModules = listedModules(betaAccess), betaUi = hasBetaUi(session)
   const detailModule = moduleRoute.startsWith('module/') ? accessibleModules.find((module) => module.id === moduleRoute.slice(7)) : undefined
@@ -649,7 +651,7 @@ export default function App() {
               <summary>Resources</summary>
               <nav className="sidebar-nav" aria-label="Resources">
                 <div className="sidebar-nav-row"><a href="#forum" className={forumRoute ? 'active' : ''} aria-current={route === 'forum' ? 'page' : forumRoute ? 'location' : undefined}><Icon name="message" /><span>Forum</span></a><MembersOnlineChip presence={presence} /></div>
-                <a href="#news" aria-current={route === 'news' ? 'page' : undefined}><Icon name="news" /><span>News</span><span className="sidebar-feature-new">New</span></a>
+                <a href="#news" aria-current={route === 'news' ? 'page' : undefined}><Icon name="news" /><span>News</span>{newsUnread && route !== 'news' && <span className="sidebar-unread-dot" role="img" aria-label="New posts" />}</a>
                 <a href="#projects" aria-current={projectsRoute ? 'page' : undefined}><Icon name="external" /><span>Other projects</span></a>
                 {!DEVELOP_HIGHLIGHT && <a href="#submit" aria-current={route.startsWith('submit') ? 'page' : undefined}><Icon name="plus" /><span>Start developing</span></a>}
                 <a href="#base" aria-current={route === 'base' ? 'page' : undefined}><Icon name="shield" /><span>Base firmware</span></a>

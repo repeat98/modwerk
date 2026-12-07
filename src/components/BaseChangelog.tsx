@@ -23,7 +23,7 @@ function ArchivedRelease({ machine, release }: { machine: BaseMachineId; release
 export function ReleaseChanges({ release }: { release: BaseRelease }) {
   const repository = issueRepository()
   return <>
-    <dl className="base-release-changes">{release.changes.map(change => <div key={change.area}>
+    <dl className="base-release-changes">{release.changes.map(change => <div key={change.area + change.detail}>
       <dt>{change.area}</dt>
       <dd>
         <p>{change.detail}</p>

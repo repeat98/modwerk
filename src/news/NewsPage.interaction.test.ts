@@ -12,6 +12,7 @@ const news: NewsResponse = {
     { id: 'announcement-a1', title: 'Support Modwerk', excerpt: 'Each device has a maintainer.', url: '#support', module_id: null, created_at: '2026-12-02 12:00:00' },
     { id: 'announcement-a2', title: 'Grainbox is now available', excerpt: 'Open the module.', url: '#module/grainbox', module_id: 'grainbox', created_at: '2026-12-03 12:00:00' },
   ],
+  threads: { 'news-mail-m1': { replies: 2, likes: 3, voted: false } },
 }
 let root: Root, container: HTMLDivElement
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
@@ -31,10 +32,19 @@ it('shows news mails, announcements and base releases newest first, filtered by 
   expect(container.querySelector('.news-post.is-announcement h2 a')?.getAttribute('href')).toBe('#support')
   await show('News mail')
   expect(titles()).toEqual(['This week on Modwerk · 30 Nov'])
-  // A long mail folds until opened.
+  // The mail's thread: its counts, the link to its comments, and a visitor's heart leads to sign-in.
+  const footer = container.querySelector('.news-post.is-mail .news-post-footer')!
+  expect(footer.querySelector('.news-comments')?.textContent).toContain('2')
+  expect(footer.querySelector('.news-comments')?.getAttribute('href')).toBe('/forum/thread/news-mail-m1/')
+  expect(footer.querySelector('.news-comment')?.getAttribute('href')).toBe('/forum/thread/news-mail-m1/?reply=1')
+  expect(footer.querySelector('a.news-like')?.textContent).toContain('3')
+  expect(footer.querySelector('a.news-like')?.getAttribute('href')).toContain('#account/login')
+  // A mail taller than the fold (measured; jsdom has no layout, so the height is given) folds until opened.
   const long = 'x'.repeat(700), longNews = { ...news, mails: [{ ...news.mails[0], body: long }] }
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(longNews)))
+  const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(2000)
   await act(async () => root.render(createElement(NewsPage, { key: 'long' })))
+  height.mockRestore()
   const toggle = container.querySelector<HTMLButtonElement>('.news-post.is-mail button[aria-expanded]')!
   expect(container.querySelector('.news-mail-body')?.classList.contains('is-folded')).toBe(true)
   await act(() => { toggle.click() })
@@ -50,6 +60,7 @@ it('shows news mails, announcements and base releases newest first, filtered by 
 it('still lists the base releases when news cannot be loaded', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 503 })))
   await act(async () => root.render(createElement(NewsPage)))
-  expect(container.querySelector('[role="status"]')?.textContent).toContain('could not be loaded')
+  // The API client retries a read once before giving up.
+  await vi.waitFor(() => expect(container.querySelector('[role="status"]')?.textContent).toContain('could not be loaded'), { timeout: 8000 })
   expect(container.querySelectorAll('.news-post.is-base').length).toBe(Object.values(BASE_RELEASES).flat().length)
 })
