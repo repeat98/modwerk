@@ -2,20 +2,20 @@
   "schema": 1,
   "module": "songbook",
   "version": "0.2.1-experimental",
-  "sourceSha256": "0abfd39980a500d5e9f47918fca0ca6450258aa6b6a3d4b5b415fe09ed2e729e",
+  "sourceSha256": "af5fc19bf19f7a911167931639bc229e747eb83d7da0d94953935cc20add7bec",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 13963370,
+    "measured": 14000145,
     "budget": 26600000,
-    "method": "Measured under ot_emu (the adapted emulator, MKI panel, development twin 46c30886 of base 0.8.2, package b1f58a84 over the emulated USB; emulator, not hardware), executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return (0x40091a76) during the dearest press, RIGHT in ARR > BOOKS from book 1 to 2 (stock saves arr01-08, the module writes book 1's backup, reads book 2's 8 files and fingerprints the slots): 13,950,460, interrupts and other tasks in the window included; book 2 to 1: 7,817,335. 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task (cost at rest 0 on the unit, evidence/cpu-price.json). The switch runs inside stock's SYNC TO CARD job on the card task, outside the audio frame; the module refuses it while playing."
+    "method": "Measured under ot_emu (the adapted emulator, MKI panel, development twin 46c30886 of base 0.8.2, package 47745c2a over the emulated USB; emulator, not hardware), executed ColdFire instructions, not chip cycles: the PC watch on stock's arrangement writer's entry (0x400915ac, the module's jmp) and its return (0x40091a76) during the dearest press, RIGHT in ARR > BOOKS from book 1 to 2 (stock saves arr01-08, the module writes book 1's backup, reads book 2's 8 files and fingerprints the slots): 14,000,145, interrupts and other tasks in the window included; book 2 to 1: 7,967,323. 0.2.0's setlists add no card work of their own beyond this path, and their per-tick follow-up runs on the UI task (cost at rest 0 on the unit, evidence/cpu-price.json). The switch runs inside stock's SYNC TO CARD job on the card task, outside the audio frame; the module refuses it while playing."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "ot_emu, the same twin and package, 6 December 2026 (package b1f58a84): 20 cycles of PLAY, RIGHT or LEFT in ARR > BOOKS while playing (refused: STOP TO CHANGE BOOK), STOP twice, then the book switch, alternately RIGHT and LEFT, stopped. The writer ran twice per cycle (the switch and a write of stock's own), 40 times in all; ColdFire instructions kept advancing to the end and the arranger menu answered NO, no hang. "
+    "method": "ot_emu, the same twin and package, 7 December 2026 (package 47745c2a): 20 cycles of PLAY, RIGHT or LEFT in ARR > BOOKS while playing (refused: STOP TO CHANGE BOOK), STOP twice, then the book switch, alternately RIGHT and LEFT, stopped. The writer ran twice per cycle (the switch and a write of stock's own), 40 times in all; ColdFire instructions kept advancing to the end and the arranger menu answered NO, no hang. "
   }
 }
