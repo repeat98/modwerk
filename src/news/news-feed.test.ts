@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { newsFeed, newsMonths, type NewsResponse } from './news-feed'
+import { newsFeed, type NewsResponse } from './news-feed'
 import { BASE_RELEASES, baseReleaseDays, type BaseRelease } from '../components/base-releases'
 
 const release = (version: string, note: string): BaseRelease => ({ version, title: 'Base ' + version, note, changes: [{ area: 'CPU', detail: 'Faster.' }] })
 const news: NewsResponse = {
   mails: [{ id: 'm1', subject: 'This week on Modwerk', body: 'Hi', sent_at: '2026-11-30 09:00:00' }, { id: 'm2', subject: 'October', body: 'Hi', sent_at: '2026-10-31 18:00:00' }],
-  announcements: [{ id: 'announcement-a1', title: 'Forum is open', excerpt: 'Come say hi.', url: null, module_id: 'miniverb', created_at: '2026-11-15 12:00:00' }],
+  announcements: [
+    { id: 'announcement-a1', title: 'Support Modwerk', excerpt: 'Each device has a maintainer.', url: '#support', module_id: null, created_at: '2026-11-15 12:00:00' },
+    { id: 'announcement-a2', title: 'Mini Verb is now available', excerpt: 'Open the module.', url: '#module/miniverb', module_id: 'miniverb', created_at: '2026-11-16 12:00:00' },
+    { id: 'announcement-a3', title: 'Dice Lock is now available', excerpt: 'Open the module.', url: '#analog-rytm-mkii/module/dice-lock', module_id: null, created_at: '2026-11-17 12:00:00' },
+  ],
 }
 
 describe('news feed', () => {
-  it('merges news mails, announcements and every machine’s base releases, newest first', () => {
+  it('merges news mails, announcements and every machine’s base releases, newest first, leaving single module releases to the library', () => {
     const items = newsFeed(news, { octatrack: [release('0.8.5', '2026-11-29-a'), release('0.8.4', '2026-11-27-b')], rytm: [{ title: 'Voices', note: '2026-11-11-rytm', changes: [] }], zoom: [] })
     expect(items.map(item => item.id)).toEqual(['base-octatrack-0.8.5', 'mail-m1', 'base-octatrack-0.8.4', 'announcement-a1', 'base-rytm-2026-11-11-rytm', 'mail-m2'])
     // The Octatrack's recorded release day wins over the day its note was written.
     expect(items[0].day).toBe('2026-11-30')
-    expect(items.find(item => item.kind === 'announcement')).toMatchObject({ href: '#module/miniverb', body: 'Come say hi.' })
+    expect(items.find(item => item.kind === 'announcement')).toMatchObject({ href: '#support', body: 'Each device has a maintainer.' })
   })
 
   it('still lists the base releases when news could not be loaded', () => {
@@ -31,10 +35,5 @@ describe('news feed', () => {
     expect(days['0.7.8']).toBe('2026-11-17')
     expect(days['0.7.5']).toBe(days['0.7.4'])
     expect(Object.values(days)).toEqual([...Object.values(days)].sort().reverse())
-  })
-
-  it('groups the feed by month', () => {
-    const months = newsMonths(newsFeed(news, { octatrack: [], rytm: [], zoom: [] }))
-    expect(months.map(month => [month.label, month.items.length])).toEqual([['November 2026', 2], ['October 2026', 1]])
   })
 })

@@ -112,7 +112,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
-    if (path === '/api/news' && request.method === 'GET') { const [mails, announcements] = await Promise.all([publicNewsMails(db), publicAnnouncementItems(db, undefined, 50)]); return response({ mails, announcements }) }
+    if (path === '/api/news' && request.method === 'GET') { const [mails, announcements] = await Promise.all([publicNewsMails(db), publicAnnouncementItems(db, undefined, 100)]); return response({ mails, announcements: announcements.filter(item => !item.module_id && !/^#(?:[a-z0-9-]+\/)?module\//.test(item.url ?? '')) }) }
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)

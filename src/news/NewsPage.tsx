@@ -1,61 +1,73 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { apiUrl } from '../hosting'
-import { Icon, type IconName } from '../components/Icon'
-import { ReleaseChanges } from '../components/BaseChangelog'
+import { Icon } from '../components/Icon'
+import { ForumAvatar } from '../community/ForumIdentity'
 import { ForumPostBody } from '../community/ForumPostBody'
 import { useCommunity } from '../community/context'
 import { accountHref } from '../community/member-access'
-import { NEWS_KINDS, newsFeed, newsMonths, type NewsItem, type NewsKind, type NewsResponse } from './news-feed'
-import '../components/base-page.css'
+import { issueRepository } from '../community/report-context'
+import { NEWS_KINDS, newsFeed, type NewsItem, type NewsKind, type NewsResponse } from './news-feed'
 import './news-page.css'
 
-const formatDay = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const KIND: Record<NewsKind, { icon: IconName; label: string }> = { mail: { icon: 'mail', label: 'News mail' }, base: { icon: 'shield', label: 'Base firmware' }, announcement: { icon: 'bell', label: 'Announcement' } }
+const KIND: Record<NewsKind, string> = { mail: 'News mail', base: 'Base firmware', announcement: 'Announcement' }
+const sameYear = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' }), otherYear = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+/** "5 Dec", or with the year once it is not this year, as the forum dates its posts. */
+function postDay(day: string, today = new Date()) {
+  const date = new Date(day + 'T00:00:00Z')
+  return (date.getUTCFullYear() === today.getUTCFullYear() ? sameYear : otherYear).format(date)
+}
 
-function EntryMeta({ item }: { item: NewsItem }) {
-  const kind = KIND[item.kind]
-  return <p className="news-meta">
-    <span className={'news-kind news-kind-' + item.kind}><Icon name={kind.icon} size={14} />{kind.label}{item.kind === 'base' && <> · {item.machineName}</>}</span>
-    <time dateTime={item.day}>{formatDay.format(new Date(item.day + 'T00:00:00Z'))}</time>
+/** The line above every post, as a feed names a post's community: Modwerk's mark, what the post is, which machine, and when. */
+function Source({ item, detail }: { item: NewsItem; detail?: string }) {
+  return <p className="news-source">
+    <ForumAvatar username={null} official />
+    <span className="news-source-text"><strong>{KIND[item.kind]}</strong>{detail && <> · {detail}</>}</span>
+    <span aria-hidden="true">·</span>
+    <time dateTime={item.day}>{postDay(item.day)}</time>
   </p>
 }
 
-/** A news mail as it went out, folded to its first screen when it is long. */
-function MailEntry({ item }: { item: Extract<NewsItem, { kind: 'mail' }> }) {
-  const body = useRef<HTMLDivElement>(null), [long, setLong] = useState(false), [open, setOpen] = useState(false)
-  useLayoutEffect(() => { const element = body.current; if (element) setLong(element.scrollHeight > element.clientHeight + 8) }, [])
-  return <article className="news-entry news-entry-mail" aria-labelledby={item.id + '-title'}>
-    <EntryMeta item={item} />
-    <h3 id={item.id + '-title'}>{item.title}</h3>
-    <div ref={body} id={item.id + '-body'} className={'news-mail-body' + (open ? '' : ' news-mail-folded')}><ForumPostBody body={item.body} sitePictures /></div>
-    {long && <button type="button" className="text-button news-more" aria-expanded={open} aria-controls={item.id + '-body'} onClick={() => setOpen(value => !value)}>
-      {open ? 'Show less' : 'Read the whole mail'}
-    </button>}
+/** A mail longer than a short note folds to its first screen until opened; the limit is by text, so it does not depend on layout. */
+const SHORT_MAIL = 600
+/** A news mail as it went out, folded to its first screen until opened. */
+function MailPost({ item }: { item: Extract<NewsItem, { kind: 'mail' }> }) {
+  const long = item.body.length > SHORT_MAIL, [open, setOpen] = useState(false)
+  return <article className="news-post is-mail" aria-labelledby={item.id + '-title'}>
+    <Source item={item} />
+    <h2 id={item.id + '-title'}>{item.title}</h2>
+    <div id={item.id + '-body'} className={'news-mail-body' + (long && !open ? ' is-folded' : '')}><ForumPostBody body={item.body} sitePictures /></div>
+    {long && <div className="news-post-actions"><button type="button" className="news-action" aria-expanded={open} aria-controls={item.id + '-body'} onClick={() => setOpen(value => !value)}>
+      {open ? 'Show less' : 'Read more'}
+    </button></div>}
   </article>
 }
 
-function BaseEntry({ item }: { item: Extract<NewsItem, { kind: 'base' }> }) {
-  const count = item.release.changes.length
-  return <article className="news-entry news-entry-base" aria-labelledby={item.id + '-title'}>
-    <EntryMeta item={item} />
-    <h3 id={item.id + '-title'}>{item.release.version && <span className="base-release-version">{item.release.version}</span>} {item.release.title}</h3>
-    <details className="news-changes">
-      <summary>{count === 1 ? 'What changed' : `What changed (${count})`}</summary>
-      <ReleaseChanges release={item.release} />
-    </details>
+const SHOWN_CHANGES = 3
+function BasePost({ item }: { item: Extract<NewsItem, { kind: 'base' }> }) {
+  const { release } = item, [open, setOpen] = useState(false), repository = issueRepository()
+  const changes = open ? release.changes : release.changes.slice(0, SHOWN_CHANGES), more = release.changes.length - SHOWN_CHANGES
+  return <article className="news-post is-base" aria-labelledby={item.id + '-title'}>
+    <Source item={item} detail={item.machineName} />
+    <h2 id={item.id + '-title'}>{release.version && <span className="news-version">{release.version}</span>}{release.title}</h2>
+    <dl className="news-changes" id={item.id + '-changes'}>{changes.map(change => <div key={change.area + change.detail}><dt>{change.area}</dt><dd>{change.detail}</dd></div>)}</dl>
+    <div className="news-post-actions">
+      {more > 0 && <button type="button" className="news-action" aria-expanded={open} aria-controls={item.id + '-changes'} onClick={() => setOpen(value => !value)}>{open ? 'Show less' : `${more} more ${more === 1 ? 'change' : 'changes'}`}</button>}
+      <a className="news-action" href={repository + '/blob/main/changelog/' + release.note + '.md'}>{release.noteLabel ?? 'Release note'}<span className="sr-only"> for {release.version ?? release.title}</span></a>
+    </div>
   </article>
 }
 
-function AnnouncementEntry({ item }: { item: Extract<NewsItem, { kind: 'announcement' }> }) {
-  return <article className="news-entry news-entry-announcement" aria-labelledby={item.id + '-title'}>
-    <EntryMeta item={item} />
-    <h3 id={item.id + '-title'}>{item.title}</h3>
-    <p className="news-announcement-body">{item.body}</p>
-    {item.href && <a className="news-link" href={item.href}>Open <Icon name="arrow" size={14} /><span className="sr-only"> {item.title}</span></a>}
+/** An announcement that is not a module's release: its title, its sentence and where it points. */
+function AnnouncementPost({ item }: { item: Extract<NewsItem, { kind: 'announcement' }> }) {
+  return <article className="news-post is-announcement" aria-labelledby={item.id + '-title'}>
+    <Source item={item} />
+    <h2 id={item.id + '-title'}>{item.href ? <a href={item.href}>{item.title}</a> : item.title}</h2>
+    <p className="news-excerpt">{item.body}</p>
+    {item.href && <div className="news-post-actions"><a className="news-action" href={item.href}>Open<Icon name="arrow" size={13} /><span className="sr-only"> {item.title}</span></a></div>}
   </article>
 }
 
-/** #news: every news mail once it is queued, each machine's base firmware releases and public announcements, newest first. */
+/** #news: every news mail once it is queued, each machine's base firmware releases and the announcements that are not one module's release, one feed, newest first. */
 export function NewsPage() {
   const { session } = useCommunity()
   const [news, setNews] = useState<NewsResponse | null>(null), [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
@@ -74,20 +86,17 @@ export function NewsPage() {
     <header className="news-heading">
       <div>
         <h1>News</h1>
-        <p>News mails, base firmware releases and announcements, newest first.{' '}
-          {session.user ? <a href="#account/notifications">Get the news mail by email</a> : <a href={accountHref('register', 'news')}>Sign up to get the news mail</a>}
+        <p>Every news mail and base firmware release, newest first.{' '}
+          {session.user ? <a href="#account/notifications">Get the news mail</a> : <a href={accountHref('register', 'news')}>Get the news mail</a>}
         </p>
       </div>
-      <div className="faq-machines" role="group" aria-label="Show">{NEWS_KINDS.map(item =>
+      <div className="faq-machines news-filter" role="group" aria-label="Show">{NEWS_KINDS.map(item =>
         <button type="button" key={item.id} aria-pressed={item.id === kind} onClick={() => setKind(item.id)}>{item.label}</button>)}</div>
     </header>
-    {state === 'loading' && kind !== 'base' && <p className="news-status" role="status">Loading news mails and announcements…</p>}
-    {state === 'failed' && kind !== 'base' && <p className="news-status" role="status">News mails and announcements could not be loaded right now. Base firmware releases are below.</p>}
-    {shown.length ? newsMonths(shown).map(month => <section key={month.month} className="news-month" aria-labelledby={'news-' + month.month}>
-      <h2 id={'news-' + month.month}>{month.label}</h2>
-      <ol className="news-list">{month.items.map(item => <li key={item.id}>
-        {item.kind === 'mail' ? <MailEntry item={item} /> : item.kind === 'base' ? <BaseEntry item={item} /> : <AnnouncementEntry item={item} />}
-      </li>)}</ol>
-    </section>) : state !== 'loading' && <p className="news-status">{kind === 'all' ? 'Nothing here yet.' : `No ${label.toLowerCase()} yet.`}</p>}
+    {state === 'loading' && kind !== 'base' && <p className="news-status" role="status">Loading…</p>}
+    {state === 'failed' && kind !== 'base' && <p className="news-status" role="status">News mails could not be loaded right now. Base firmware releases are below.</p>}
+    {shown.length ? <ol className="news-feed" aria-label={kind === 'all' ? 'News' : label}>{shown.map(item => <li key={item.id}>
+      {item.kind === 'mail' ? <MailPost item={item} /> : item.kind === 'base' ? <BasePost item={item} /> : <AnnouncementPost item={item} />}
+    </li>)}</ol> : state !== 'loading' && <p className="news-status">{kind === 'all' ? 'Nothing here yet.' : `No ${label.toLowerCase()} yet.`}</p>}
   </div>
 }
