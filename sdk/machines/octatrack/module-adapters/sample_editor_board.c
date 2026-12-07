@@ -115,7 +115,7 @@ static int source_stable(const struct mw_sample_capture *before,uint32_t setting
     if(!source_not_recording(v->kind,v->slot) || READ_PACKED(0x460d17d2u) || READ(0x460e6bccu))return 0;
     uint32_t controls=(v->kind?0x46c922c4u:0x46c90a78u)+44u*v->slot;
     for(uint32_t i=0;i<11u;++i)if(READ(controls+4u*i)!=before->controls[i])return 0;
-    return READ(settings+276u)==v->sample_bpm24 && READ(0x80001814u)==v->project_bpm24 &&
+    return READ(settings+276u)==v->sample_bpm24 && (before->tempo_free || READ(0x80001814u)==v->project_bpm24) &&
         READ(settings+300u)==v->trim_start && READ(settings+304u)==v->trim_end && READ(settings+308u)==v->loop;
 }
 static int ready(void *unused)

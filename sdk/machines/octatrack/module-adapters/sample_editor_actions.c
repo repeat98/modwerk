@@ -14,7 +14,7 @@ int mw_sample_action_decode(const uint8_t *image,uint32_t bytes,uint32_t at,
     for(unsigned i=0;i<sizeof record;++i)record[i]=image[at+i];
     uint32_t entry=word(record+16),action=word(record+8);
     if(word(record)!=MODWERK_SAMPLE_EDITOR_ABI || word(record+4)!=sizeof record ||
-       !action || word(record+12) || word(record+52) || word(record+56) || word(record+60))return 0;
+       !action || (word(record+12)&~MODWERK_SAMPLE_ACTION_FLAGS) || word(record+52) || word(record+56) || word(record+60))return 0;
     if(!encoded){if(entry<address)return 0;entry-=address;}
     if((entry&1u) || entry>bytes || bytes-entry<2u ||
        (entry<at+sizeof record && entry+2u>at))return 0;
@@ -25,7 +25,7 @@ int mw_sample_action_decode(const uint8_t *image,uint32_t bytes,uint32_t at,
     }
     if(!end || end==32u)return 0;
     for(unsigned i=end;i<32u;++i)if(record[20u+i])return 0;
-    out->action=action;out->entry_offset=entry;
+    out->action=action;out->entry_offset=entry;out->flags=word(record+12);
     for(unsigned i=0;i<32u;++i)out->label[i]=(char)record[20u+i];
     return 1;
 }

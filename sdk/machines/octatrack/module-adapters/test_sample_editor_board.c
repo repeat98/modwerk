@@ -180,6 +180,28 @@ int main(void)
         }
         CHECK(!masked && !locked && !bad && metadata_reads && frame_services);
     }
+    /* The board's own checks: with TEMPO_FREE a project tempo move (0x80001814,
+     * which an LFO or external clock rewrites) neither ends the opening nor
+     * stops YES from publishing; without it the same move ends it, and a trim
+     * change ends either. */
+    for(unsigned tempo_free=0;tempo_free<2;++tempo_free)for(unsigned trim=0;trim<2;++trim) {
+        uint32_t settings=setup(1,0);
+        CHECK(mw_sample_editor_begin_flags(&mw_sample_editor,&owner,&token,
+              tempo_free?MODWERK_SAMPLE_ACTION_TEMPO_FREE:0u)==MODWERK_SAMPLE_OK);
+        put(0x80001814,3000);
+        if(trim)put(settings+300,4);
+        unsigned open=tempo_free && !trim;
+        CHECK(mw_sample_editor_api.copy(token,view)==(open?MODWERK_SAMPLE_OK:MODWERK_SAMPLE_STALE));
+        if(open) {
+            CHECK(view->project_bpm24==2880);
+            grid->count=2;grid->starts[0]=0;grid->starts[1]=44100;
+            CHECK(mw_sample_editor_api.replace(token,grid)==MODWERK_SAMPLE_CONFIRMING && !writes);
+            put(0x80001814,3120);
+            CHECK(mw_sample_editor_answer(&mw_sample_editor,token,1)==MODWERK_SAMPLE_APPLIED);
+            CHECK(get(settings+1092)==2 && get(settings+312)==0 && get(settings+324)==44100);
+        } else CHECK(!writes && get(settings+1092)==0);
+        CHECK(!masked && !locked && !bad);
+    }
     /* Replacement uses the real board API buffer checks and writer. NO and
      * transient busy preserve a complete nonempty table; YES may reduce it. */
     for(unsigned kind=0;kind<2;++kind)for(unsigned slot=0;slot<128;slot+=127) {

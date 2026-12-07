@@ -17,6 +17,8 @@ struct mw_sample_capture {
     struct modwerk_sample_view view;
     uint32_t controls[11];
     uint32_t channels;
+    /* Set on the opening's capture only: the action ignores project tempo. */
+    uint32_t tempo_free;
 };
 struct mw_sample_edit {
     uint32_t count;
@@ -65,6 +67,8 @@ struct mw_sample_editor {
  * Never reset for project/module/source changes or restore an old serial. */
 int mw_sample_editor_init(struct mw_sample_editor *, const struct mw_sample_backend *);
 unsigned mw_sample_editor_begin(struct mw_sample_editor *, const struct runtime_owner *, uint32_t *token);
+/* begin for an action whose record carries flags (MODWERK_SAMPLE_ACTION_*). */
+unsigned mw_sample_editor_begin_flags(struct mw_sample_editor *, const struct runtime_owner *, uint32_t *token, uint32_t flags);
 unsigned mw_sample_editor_copy(struct mw_sample_editor *, uint32_t token, struct modwerk_sample_view *);
 unsigned mw_sample_editor_confirm(struct mw_sample_editor *, uint32_t token, const struct modwerk_sample_grid *);
 unsigned mw_sample_editor_replace(struct mw_sample_editor *, uint32_t token, const struct modwerk_sample_grid *);

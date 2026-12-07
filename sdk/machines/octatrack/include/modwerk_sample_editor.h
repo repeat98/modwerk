@@ -98,6 +98,13 @@ typedef char modwerk_sample_read_follows_options[
  * be the package's own copies. It receives only a fresh token and the immutable base API. Existing runtime
  * tick/draw/key/encoder hooks drive the module's own dialog afterwards.
  */
+/* flags. TEMPO_FREE: the action's proposal does not depend on the project
+ * tempo (it places slices from the audio, not from a beat grid). The base then
+ * keeps the action open when the project tempo changes, for example under an
+ * LFO or external clock; the view keeps the tempo seen at opening. Every other
+ * source change still ends the action. Unknown bits refuse the record. */
+#define MODWERK_SAMPLE_ACTION_TEMPO_FREE 1u
+#define MODWERK_SAMPLE_ACTION_FLAGS MODWERK_SAMPLE_ACTION_TEMPO_FREE
 struct modwerk_sample_action {
     uint32_t abi, bytes, action, flags;
     void (*open)(uint32_t token, const struct modwerk_sample_editor_api *);

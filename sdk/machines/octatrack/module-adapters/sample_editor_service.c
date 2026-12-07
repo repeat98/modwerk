@@ -33,7 +33,8 @@ static int capture_equal(const struct mw_sample_capture *a,const struct mw_sampl
     const struct modwerk_sample_view *x=&a->view,*y=&b->view;
     if(x->kind!=y->kind || x->slot!=y->slot || x->frames!=y->frames || x->frame_rate!=y->frame_rate ||
        x->trim_start!=y->trim_start || x->trim_end!=y->trim_end || x->loop!=y->loop ||
-       x->sample_bpm24!=y->sample_bpm24 || x->project_bpm24!=y->project_bpm24 || x->count!=y->count)return 0;
+       x->sample_bpm24!=y->sample_bpm24 || x->count!=y->count ||
+       (!a->tempo_free && x->project_bpm24!=y->project_bpm24))return 0;
     for(uint32_t i=0;i<MODWERK_SAMPLE_EDITOR_SLICES;++i)
         if(x->records[i].start!=y->records[i].start || x->records[i].end!=y->records[i].end ||
            x->records[i].loop!=y->records[i].loop)return 0;
@@ -121,6 +122,8 @@ static unsigned current(struct mw_sample_editor *e,uint32_t token)
         MODWERK_SAMPLE_OK:MODWERK_SAMPLE_STALE;
 }
 unsigned mw_sample_editor_begin(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token)
+{return mw_sample_editor_begin_flags(e,owner,token,0);}
+unsigned mw_sample_editor_begin_flags(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token,uint32_t flags)
 {
     if(!binding(e) || !owner || !token)return MODWERK_SAMPLE_UNSUPPORTED;
     const struct mw_sample_backend *b=e->backend;
@@ -137,7 +140,7 @@ unsigned mw_sample_editor_begin(struct mw_sample_editor *e,const struct runtime_
         if(why==MODWERK_SAMPLE_OK) {
             owner_copy(&e->owner,owner);view_copy(&e->before.view,&e->observed.view);
             for(unsigned i=0;i<11u;++i)e->before.controls[i]=e->observed.controls[i];
-            e->before.channels=e->observed.channels;e->options=0;e->completion=MODWERK_SAMPLE_NO_CHANGE;
+            e->before.channels=e->observed.channels;e->before.tempo_free=(flags&MODWERK_SAMPLE_ACTION_TEMPO_FREE)!=0;e->options=0;e->completion=MODWERK_SAMPLE_NO_CHANGE;
             e->opened_revision=e->revision;++e->serial;e->state=MW_SAMPLE_OPEN;*token=e->serial;
         }
     }

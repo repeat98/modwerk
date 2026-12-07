@@ -29,8 +29,12 @@ static unsigned capture(void *context,struct mw_sample_capture *out)
 {if(context!=&editor || !held)bad=1;bytes(out,&source,sizeof source);return MODWERK_SAMPLE_OK;}
 static unsigned publish(void *context,const struct mw_sample_capture *before,const struct mw_sample_edit *edit)
 {
+    /* A tempo-free opening keeps the tempo it saw; the rest must match. */
+    static struct mw_sample_capture seen;
+    bytes(&seen,before,sizeof seen);
+    if(seen.tempo_free){seen.tempo_free=source.tempo_free;seen.view.project_bpm24=source.view.project_bpm24;}
     if(context!=&editor || !held || editor.state!=MW_SAMPLE_CLOSED ||
-       !equal(before,&source,sizeof source))bad=1;
+       !equal(&seen,&source,sizeof source))bad=1;
     ++publishes;
     if(publish_reply==MODWERK_SAMPLE_APPLIED) {
         source.view.count=edit->count;bytes(source.view.records,edit->records,sizeof edit->records);
@@ -114,6 +118,40 @@ uint32_t mw_sample_editor_service_test(void)
         CHECK(mw_sample_editor_answer(&editor,token,1)!=MODWERK_SAMPLE_APPLIED);
         CHECK(!publishes && equal(&before,&source,sizeof source) && !bad && !held);
     }
+    /* A tempo-free action (TEMPO_FREE in its record) stays open while the
+     * project tempo moves, as under an LFO or external clock, reads, and
+     * publishes. A plain action is ended by the same move, and any other
+     * change still ends a tempo-free one. */
+    for(uint32_t tempo_free=0;tempo_free<2u;++tempo_free)for(uint32_t trim=0;trim<2u;++trim) {
+        static struct modwerk_sample_grid moved;
+        static int32_t tf_peaks[4];
+        static uint32_t tf_got;
+        reset(1,0,0);source.view.trim_end=130;
+        CHECK(mw_sample_editor_begin_flags(&editor,&owner,&token,tempo_free?MODWERK_SAMPLE_ACTION_TEMPO_FREE:0u)==MODWERK_SAMPLE_OK);
+        CHECK(editor.before.tempo_free==tempo_free);
+        source.view.project_bpm24+=37;
+        if(trim)++source.view.trim_start;
+        uint32_t open=tempo_free && !trim;
+        CHECK(mw_sample_editor_copy(&editor,token,&out)==(open?MODWERK_SAMPLE_OK:MODWERK_SAMPLE_STALE));
+        if(!open){CHECK(editor.state==MW_SAMPLE_CLOSED && !publishes);continue;}
+        CHECK(out.project_bpm24==2160); /* the view keeps the opening's tempo */
+        CHECK(mw_sample_editor_read(&editor,token,0,2,50,0,tf_peaks,4,&tf_got)==MODWERK_SAMPLE_BUSY);
+        source.view.project_bpm24+=11;
+        CHECK(mw_sample_editor_peak_step(&editor)==MODWERK_SAMPLE_ANALYZING || editor.peak.ready);
+        while(!editor.peak.ready)CHECK(mw_sample_editor_peak_step(&editor)!=MODWERK_SAMPLE_STALE);
+        CHECK(mw_sample_editor_read(&editor,token,0,2,50,0,tf_peaks,4,&tf_got)==MODWERK_SAMPLE_OK && tf_got==2);
+        moved.count=2;moved.starts[0]=0;moved.starts[1]=64;
+        CHECK(mw_sample_editor_replace(&editor,token,&moved)==MODWERK_SAMPLE_CONFIRMING);
+        source.view.project_bpm24+=5;
+        CHECK(mw_sample_editor_answer(&editor,token,1)==MODWERK_SAMPLE_APPLIED && publishes==1);
+        CHECK(!bad && !held);
+    }
+    /* The next opening without the flag compares the tempo again. */
+    reset(1,0,0);
+    CHECK(mw_sample_editor_begin_flags(&editor,&owner,&token,MODWERK_SAMPLE_ACTION_TEMPO_FREE)==MODWERK_SAMPLE_OK);
+    CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK && !editor.before.tempo_free);
+    ++source.view.project_bpm24;
+    CHECK(mw_sample_editor_copy(&editor,token,&out)==MODWERK_SAMPLE_STALE);
     reset(0,127,0);CHECK(mw_sample_editor_begin(&editor,&owner,&token)==MODWERK_SAMPLE_OK);
     bytes(&sentinel,&source.view,sizeof sentinel);
     CHECK(mw_sample_editor_copy(&editor,token+1,&out)==MODWERK_SAMPLE_STALE);

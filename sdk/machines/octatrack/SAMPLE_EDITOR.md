@@ -204,6 +204,21 @@ A stale source publishes nothing; a failed read keeps only the windows it
 finished. On a MKII, one pair read per UI round trip scanned a drum loop at
 about 1% every 3 s (6 December 2026), which is why reads take windows.
 
+## Actions that ignore the tempo
+
+The base ends an action when its source changes, and the project tempo counts
+as part of the source, because a beat grid is placed from it. An LFO on the
+tempo (Tempo LFO's TMPO) or an external clock rewrites the project tempo every
+frame, so a scan by such an action never finished: on a MKII, Threshold Slices'
+page closed within a second while TMPO moved the tempo, and scanned in about
+7 s with the LFO's depth at 0 (7 December 2026). An action whose proposal comes
+from the audio, not a grid, sets `MODWERK_SAMPLE_ACTION_TEMPO_FREE` in its
+record's `flags`. The base then leaves the project tempo out of every check for
+that opening, at reads and again before YES publishes; any other change still
+ends it, and the view keeps the tempo seen at opening. A grid action leaves
+`flags` 0. A base without this flag refuses a record that sets it, so such an
+action needs this base.
+
 From stock SLICE GRID, FUNC+AED selects the first registered action. Further
 FUNC+AED presses advance through actions in registration order; from the last
 action the chord returns to stock SLICE GRID. With no registered action, the

@@ -34,11 +34,22 @@ int main(void)
     CHECK(!mw_sample_action_decode(image,at+63,at,base,0,&out));
     /* Every reserved byte, nonzero label padding and missing terminator. */
     for(unsigned i=0;i<64;++i) {
-        if(!((i>=12 && i<16) || i>=52 || (i>=32 && i<52)))continue;
+        if(!((i>=12 && i<15) || i>=52 || (i>=32 && i<52)))continue;
         image[at+i]=1;
         CHECK(!mw_sample_action_decode(image,sizeof image,at,base,0,&out));
         image[at+i]=0;
     }
+    /* flags: TEMPO_FREE is carried to the opening; any other bit refuses. */
+    image[at+15]=MODWERK_SAMPLE_ACTION_TEMPO_FREE;
+    CHECK(mw_sample_action_decode(image,sizeof image,at,base,0,&out) && out.flags==MODWERK_SAMPLE_ACTION_TEMPO_FREE);
+    sentinel=out;
+    for(unsigned bit=1;bit<32;++bit) {
+        word(image+at+12,MODWERK_SAMPLE_ACTION_TEMPO_FREE|1u<<bit);
+        CHECK(!mw_sample_action_decode(image,sizeof image,at,base,0,&out));
+        CHECK(!memcmp(&out,&sentinel,sizeof out));
+    }
+    word(image+at+12,0);
+    CHECK(mw_sample_action_decode(image,sizeof image,at,base,0,&out) && !out.flags);
     memset(image+at+20,'A',32);
     CHECK(!mw_sample_action_decode(image,sizeof image,at,base,0,&out));
     memset(image+at+20,0,32);

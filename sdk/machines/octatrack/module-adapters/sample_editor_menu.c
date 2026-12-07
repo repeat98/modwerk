@@ -407,7 +407,7 @@ void mw_sample_ui_tick(void)
         unsigned why=MODWERK_SAMPLE_STALE;
         if(read32(0x46c8d1a0u)==pending_kind && read32(0x46c8d19cu)==pending_slot &&
            read32(control+20u)==pending_generation)
-            why=mw_sample_editor_begin(&mw_sample_editor,&pending.owner,&token);
+            why=mw_sample_editor_begin_flags(&mw_sample_editor,&pending.owner,&token,pending.action.flags);
         if(why==MODWERK_SAMPLE_BUSY && (uint32_t)(modwerk_runtime_ticks-pending_at)<180u) {
             modwerk_machine_unlock(saved);return;
         }
