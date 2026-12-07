@@ -31,10 +31,10 @@
         .equ    BPM24_MIN,      720
         .equ    BPM24_MAX,      7200
 
-| ---- the swing: stock's LFO pass adds depth x wave onto the stored word and
-| clamps it to 0..0x7f00 (0x4000d05a-0x4000d07a). These words start at the
-| centre, 0x4000, and go back to it after every store, so each store carries one
-| LFO's swing, never a sum of past ones. d1 = swing, -0x4000..0x3f00.
+| ---- the swing: the base's pick puts the word to its centre, 0x4000, and
+| stock's LFO pass adds depth x wave and clamps it to 0..0x7f00
+| (0x4000d05a-0x4000d07a). Read it as a swing around the centre, and put it
+| back there too. d1 = swing, -0x4000..0x3f00.
 tm_take_swing:
         move.w  (%a0),%d1
         ext.l   %d1

@@ -16,7 +16,7 @@ for reference hashes only — this tip does **not** Detour lea/store.
 | --- | --- |
 | TSND (39) | after_store `tm_on_store`: `PROJECT_BPM24` (`0x8000181c`, the running tempo) = setting ± swing |
 | TMPO (40) | after_store `tm_on_set_store`: the setting `0x80000020` (BPM × 24, what the TEMPO page shows), its saved copy `0x100b1480`, stock's targets `0x80001814`/`0x80001818` and `PROJECT_BPM24`, written with interrupts masked |
-| Swing | stock's LFO pass adds depth × wave onto the stored word and clamps it to 0…0x7F00 (`0x4000d05a`–`0x4000d07a`), so each word is reset to 0x4000 after every store; swing = word − 0x4000; tempo = centre + centre × swing / 32768, clamped to 720…7200 |
+| Swing | the base's pick puts the word to 0x4000, then stock's LFO pass adds depth × wave and clamps it to 0…0x7F00 (`0x4000d05a`–`0x4000d07a`); swing = word − 0x4000 (the module also puts it back after reading); tempo = centre + centre × swing / 32768, clamped to 720…7200. The first TMPO build mapped the whole word onto 30…300 BPM and threw the tempo between the two |
 | TMPO centre | the setting when TMPO first moves it; taken again whenever the setting differs from what TMPO last wrote (a hand turn) |
 | PTN | byte `0x80000024` non-zero: TMPO writes nothing |
 | Manual edit | Stock **TEMPO** key / LEVEL |

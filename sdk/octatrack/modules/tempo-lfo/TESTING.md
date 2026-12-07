@@ -24,8 +24,18 @@ USB once a second: setting `0x80000020`, running `0x8000181c`, PTN `0x80000024`.
 | The tester's verdict | `19150b87…` | "all as expected" |
 | Health | both | frames advancing; crash record still 8 and stall 17, the same as before the runs |
 
-Not yet run on the final package (the same routines with dead code removed):
-the cost on the unit and the full test procedure.
+**Cost on the unit, final package `ae4f5465…`** (7 December 2026, `npm run
+device:price -- --write`, twin `1ae43910`, Part 1 playing, stock FILTER/DELAY on
+T1–T7, empty inventory, three readings of 8 s a state, rolled back): frame
+interrupt 38.2 % before, **39.6 % installed and used nowhere (+1.4)**, CPU meter
++1. The readings agreed (spread 0). That is over the 0.2-point limit for a module
+at rest. The November package read 0 on a base whose destination site never ran;
+on this base, installing any destination module turns on the base's per-LFO
+pick (`0x4000d046`) and store (`0x4000d07a`) sites for every LFO on every track.
+Which of the two costs what is not separated yet; the fix belongs in the base
+(#2751), not this module.
+
+Not yet run on the final package: the full test procedure (it waits for #2751).
 
 ## 6 December 2026: TEMPO alone on the PMTR dial
 

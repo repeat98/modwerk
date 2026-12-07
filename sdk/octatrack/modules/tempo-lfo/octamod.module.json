@@ -115,12 +115,12 @@
       }
     },
     "cpuPrice": {
-      "value": 0,
+      "value": 1.4,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-11-26",
-      "conditions": "Octatrack MKII, after tip24 Keep PC, Part 1, transport playing, stock FILTER/DELAY companions, empty twin inventory, Undo-only trial; base dce64a781f8581b4 (development twin, Base draft index 63 + guard, after tip24 Keep PC); 3 readings of 8 s a state. Frame interrupt 52.1 % before, 52.1 % installed and used nowhere; CPU meter 62 % before, 62 % at rest.",
+      "date": "2026-12-07",
+      "conditions": "Octatrack MKII, Part 1, transport playing, stock FILTER/DELAY companions on T1-T7, empty twin inventory, Undo-only trial; base 1ae43910d9fc6bac (development twin of base/octatrack-next with #2751 at b91922988); 3 readings of 8 s a state. Frame interrupt 38.2 % before, 39.6 % installed and used nowhere; CPU meter 54.6 % before, 55.6 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },

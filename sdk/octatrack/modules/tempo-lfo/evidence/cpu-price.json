@@ -1,67 +1,67 @@
 {
   "module": "tempo-lfo",
   "version": "0.1.0-experimental",
-  "base": "dce64a781f8581b4 (development twin, Base draft index 63 + guard, after tip24 Keep PC)",
-  "scene": "Octatrack MKII, after tip24 Keep PC, Part 1, transport playing, stock FILTER/DELAY companions, empty twin inventory, Undo-only trial",
+  "base": "1ae43910d9fc6bac (development twin of base/octatrack-next with #2751 at b91922988)",
+  "scene": "Octatrack MKII, Part 1, transport playing, stock FILTER/DELAY companions on T1-T7, empty twin inventory, Undo-only trial",
   "inputs": {
     "transport": "playing"
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-11-26T16:26:06.892Z",
+  "measuredAt": "2026-12-07T00:21:50.866Z",
   "result": {
     "id": "tempo-lfo",
     "version": "0.1.0-experimental",
-    "packageSha256": "654530b1accbaa058768f36cc17f1e541680d31d0187d4f46191de2eb8751c96",
+    "packageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
     "before": {
-      "frame": 52.1,
-      "frameMax": 88.7,
-      "frames": 68407,
+      "frame": 38.2,
+      "frameMax": 81.6,
+      "frames": 67564,
       "skipped": 0,
-      "cpu": 62,
-      "dsp1to4": 41.1,
-      "dsp5to8": 53.9,
-      "dsp1to4Peak": 42.5,
-      "dsp5to8Peak": 55.1,
+      "cpu": 54.6,
+      "dsp1to4": 37,
+      "dsp5to8": 34.6,
+      "dsp1to4Peak": 38.3,
+      "dsp5to8Peak": 36.5,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.6,
-        "dsp1to4": 0.5,
-        "dsp5to8": 0.4,
-        "frameMax": 1.7,
+        "cpu": 0.2,
+        "dsp1to4": 0.2,
+        "dsp5to8": 0,
+        "frameMax": 6.6,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.6
+        "dsp5to8Peak": 1.8
       }
     },
     "atRest": {
-      "frame": 52.1,
-      "frameMax": 87.7,
-      "frames": 68360,
+      "frame": 39.6,
+      "frameMax": 82.3,
+      "frames": 67567,
       "skipped": 0,
-      "cpu": 62,
-      "dsp1to4": 41.4,
-      "dsp5to8": 53.6,
-      "dsp1to4Peak": 42.5,
-      "dsp5to8Peak": 55.2,
+      "cpu": 55.6,
+      "dsp1to4": 37.3,
+      "dsp5to8": 34.6,
+      "dsp1to4Peak": 38.4,
+      "dsp5to8Peak": 36.5,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 1,
-        "dsp1to4": 0.3,
-        "dsp5to8": 0.4,
-        "frameMax": 2.1,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.5,
         "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.8
+        "dsp5to8Peak": 1.8
       }
     },
     "atRestAdds": {
-      "frame": 0,
-      "cpu": 0,
+      "frame": 1.4,
+      "cpu": 1,
       "dsp1to4": 0.3,
-      "dsp5to8": -0.3,
-      "dsp1to4Peak": 0,
-      "dsp5to8Peak": 0.1
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0
     },
     "rolledBack": true
   }
