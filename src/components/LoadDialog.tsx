@@ -93,7 +93,7 @@ export function LoadDialog({ link, set, putBack = false, comesBackOn = [], inven
     const failure = error || (notice?.tone === 'error' ? notice.text : '')
     if (!failure && !keeping.current) return
     logged.current = true
-    if (!failure) followDownloads(installing.current, installedOnOctatrack(installing.current))
+    if (!failure) followDownloads(installing.current, installedOnOctatrack(installing.current, 'usb'))
     recordSync({ name: set.name, modules: set.moduleIds.length, outcome: failure ? 'failed' : 'kept', ...(failure ? { message: failure.slice(0, 300) } : {}) })
   }, [step, started, error, notice, set]) // eslint-disable-line react-hooks/exhaustive-deps -- followDownloads is a new function each render
 
