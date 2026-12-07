@@ -274,3 +274,62 @@ describe('news mail campaigns', () => {
     expect(rendered.text).toContain('- Wide (https://modwerk.app/#module/a/) Octatrack · by one\n  Wide copy.\n- Second (https://modwerk.app/#module/b/) Digitakt\n\nMORE\n\n- Row (https://modwerk.app/#module/c/) by two\n  Row copy.')
   })
 })
+
+describe('public news page', () => {
+  it('lists a news mail once it is queued, never drafts, cancelled campaigns or beta invitations, and nothing about recipients', async () => {
+    const { call, db, member, news, act } = await fixture()
+    await member('readerone')
+    const queued = await news(campaign), draft = await news({ ...campaign, subject: 'Still a draft' })
+    expect((await act(queued.id, 'queue')).status).toBe(200)
+    const insert = db.prepare("INSERT INTO news_campaigns(id,subject,body,template_version,created_by,status,scheduled_at,beta_invitation) VALUES(?,?,?,?,?,?,?,?)")
+    insert.run('c'.repeat(32), 'Pulled before it went out', 'Body', NEWS_EMAIL_VERSION, 'admin', 'cancelled', '2026-11-01 10:00:00', 0)
+    insert.run('b'.repeat(32), 'Join the beta', 'Body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-02 10:00:00', 1)
+    insert.run('a'.repeat(32), 'Last month on Modwerk', 'Older body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-03 10:00:00', 0)
+    // Public announcements come along, except a single module's release, which is the library's news; signed-in ones never.
+    const announce = db.prepare("INSERT INTO announcements(id,slug,title,body,url,module_id,created_by,visibility,created_at) VALUES(?,?,?,?,?,?,'administrator',?,?)")
+    announce.run('1'.repeat(32), 'support-page', 'Support Modwerk', 'Each device has a maintainer.', '#support', null, 'public', '2026-11-30 09:00:00')
+    announce.run('2'.repeat(32), 'miniverb-release', 'Mini Verb is now available', 'Open the module.', '#module/miniverb', 'miniverb', 'public', '2026-11-30 10:00:00')
+    announce.run('3'.repeat(32), 'dice-lock-release', 'Dice Lock is now available', 'Open the module.', '#analog-rytm-mkii/module/dice-lock', null, 'public', '2026-11-30 11:00:00')
+    announce.run('4'.repeat(32), 'members-only', 'For members', 'Signed-in only.', null, null, 'signed-in', '2026-11-30 12:00:00')
+    const result = await call('/news', 'GET')
+    expect(result.status).toBe(200)
+    const { mails, announcements } = await result.json() as { mails: Record<string, unknown>[]; announcements: { title: string }[] }
+    expect(mails.map(mail => mail.subject)).toEqual([campaign.subject, 'Last month on Modwerk'])
+    expect(mails.map(mail => mail.id)).not.toContain(draft.id)
+    expect(Object.keys(mails[0]).sort()).toEqual(['body', 'id', 'sent_at', 'subject'])
+    expect(mails[0].body).toBe(campaign.body)
+    expect(announcements.map(item => item.title)).toEqual(['Support Modwerk'])
+  })
+})
+
+describe('news discussions', () => {
+  it('gives every public post an official thread when the page is read, counts its likes and comments, and reports the latest activity', async () => {
+    const { call, db, member, news, act } = await fixture()
+    const reader = await member('readerone')
+    const queued = await news(campaign)
+    expect((await act(queued.id, 'queue')).status).toBe(200)
+    expect((await call('/news/latest', 'GET')).status).toBe(200)
+    const first = await (await call('/news', 'GET')).json() as { threads: Record<string, { replies: number; likes: number; voted: boolean }> }
+    const mailThread = 'news-mail-' + queued.id
+    expect(first.threads[mailThread]).toEqual({ replies: 0, likes: 0, voted: false })
+    // One thread per base release too, opened by Modwerk with the release's changes.
+    const base = Object.keys(first.threads).filter(id => id.startsWith('news-base-'))
+    expect(base.length).toBeGreaterThan(10)
+    const opened = await (await call('/forum/threads/' + base[0], 'GET')).json() as { thread: { title: string; official: number | boolean }; posts: { body: string }[] }
+    expect(opened.thread.title).toMatch(/base/)
+    expect(opened.posts[0].body).toContain('Full release note')
+    // The mail's thread opens with the mail itself; a reader likes and comments on it.
+    const mail = await (await call('/forum/threads/' + mailThread, 'GET')).json() as { thread: { title: string }; posts: { body: string }[] }
+    expect(mail.thread.title).toBe(campaign.subject)
+    expect(mail.posts[0].body).toBe(campaign.body)
+    expect((await call('/forum/threads/' + mailThread + '/vote', 'POST', { enabled: true }, reader.session)).status).toBe(200)
+    expect((await call('/forum/threads/' + mailThread + '/replies', 'POST', { body: 'Looking forward to it.' }, reader.session)).status).toBe(201)
+    const again = await (await call('/news', 'GET', undefined, reader.session)).json() as { threads: Record<string, { replies: number; likes: number; voted: boolean }> }
+    expect(again.threads[mailThread]).toEqual({ replies: 1, likes: 1, voted: true })
+    expect((await (await call('/news', 'GET')).json() as typeof again).threads[mailThread].voted).toBe(false)
+    const reply = db.prepare("SELECT created_at FROM forum_posts WHERE thread_id=? ORDER BY created_at DESC LIMIT 1").get(mailThread) as { created_at: string }
+    expect(await (await call('/news/latest', 'GET')).json()).toEqual({ latest: reply.created_at })
+    // Reading again creates nothing twice.
+    expect(db.prepare("SELECT COUNT(*) AS n FROM forum_threads WHERE id=?").get(mailThread)).toEqual({ n: 1 })
+  })
+})
