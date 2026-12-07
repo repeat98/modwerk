@@ -1,6 +1,6 @@
 # Track Solo
 
-Version `0.2.5-experimental` · author `twwwy`.
+Version `0.2.6-experimental` · author `twwwy`.
 
 **Evidence:** 0.2.2 and 0.2.3 were tested by the author on a real Octatrack over
 USB on 6 November 2026: the setting, the hold, join and leave, audio, lamps and
@@ -102,10 +102,11 @@ The proposed shared PERSONALIZE table is not a dependency.
   Part/pattern/bank transitions. The later exact-package emulator runs passed
   Neighbor and Pickup playback and six T8 Master anchor/group cases; Pickup
   recording/source routing, active arranger rows and other routing cases remain
-  open. With T8 configured as master, include it with the source tracks in the
-  group; T8 alone has no source audio. This follows native solo routing.
-  There is no custom chain or master processing; the stock level builder still
-  runs.
+  open. With MASTER TRACK on, the audition keeps T8 soloed beside the group, as
+  stock's own solo does (a MIDI solo of T2 reads `0x82`), so MAIN carries the
+  group; 0.2.5 and earlier left T8 out and MAIN went silent (#2534). T8's lamp
+  still shows only whether T8 was added to the group. There is no custom chain
+  or master processing; the stock level builder still runs.
 - Track Solo does not select or replace a Mute Mode. With unchanged Mute Modes,
   OT should cut excluded tracks, OTFX/OTFX-T should retain FX tails, and DT-T
   should let already sounding voices finish while suppressing new trigs. A

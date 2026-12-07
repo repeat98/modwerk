@@ -3,7 +3,7 @@
   "id": "track-solo",
   "key": "TRACK SOLO",
   "name": "Track Solo",
-  "version": "0.2.5-experimental",
+  "version": "0.2.6-experimental",
   "category": "system",
   "author": {
     "github": "twwwy",

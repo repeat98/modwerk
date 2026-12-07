@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.6-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "With MASTER TRACK on, holding a track now solos it on MAIN instead of silencing everything: T8, the master, keeps playing as with the stock solo.",
+      "Without MASTER TRACK nothing changes."
+    ]
+  },
+  {
     "version": "0.2.5-experimental",
     "date": "2026-11-13",
     "changes": [
