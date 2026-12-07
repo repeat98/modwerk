@@ -20,11 +20,11 @@ Setup page (FUNC + FX2): MODE (EVEN, RAND, FILL), VARY (how far the cards stray)
 
 Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.
 
-Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.
+Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more.
 
 ## Quick tutorial
 
-1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.
+1. Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.
 2. Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.
 3. Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.
 4. Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched.

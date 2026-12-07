@@ -6,6 +6,8 @@ Two fixes, both reported by the owner on the unit (7 December 2026): the pattern
 
 **The defects.** (1) After 4 s of silence the cycle is set to step 15, and the first hit only became step 0 when it landed in the second half of a step of the free-running grid; otherwise it played as step 15 and the pattern started a step late. (2) A unit's gate release (64 samples) is checked once a call, and a trig can end a step early (swing, micro timing), so the next pass often started with the gate still open: the read head jumped mid-sound. In `reference.py`, a 90 Hz sine at the defaults with a trig every step: 32 of 49 restarts with the gate 12 to 30 % open.
 
+**The default.** LEN starts at 1 (was 4) when the effect is picked, at the owner's request; saved projects keep their LEN.
+
 **The fixes.** (1) The first trig while the silence count is past 4 s is always a step boundary. (2) A unit due while its gate is open closes the gate and waits (x:$22); it starts once the gate reads 0, at most about 1.5 ms late. An event's end clears the wait.
 
 **In dsp_host** (7 December 2026, macOS, `dsp_gate.py` 4c33a6ac):

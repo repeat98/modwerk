@@ -14,7 +14,7 @@ FULL = 0x7fffff
 
 KNOBS = ("SEED", "DENS", "SIZE", "LEN", "GATE", "MIX", "MODE", "VARY", "PTCH", "REV", "FILT", "SWAP")
 MODE_SLOT = 6
-DEFAULTS = (0, 32, 3, 3, 127, 127, 0, 32, 64, 0, 64, 0)
+DEFAULTS = (0, 32, 3, 0, 127, 127, 0, 32, 64, 0, 64, 0)
 DEAREST = (0, 127, 0, 7, 127, 127, 1, 127, 127, 127, 0, 127)
 MODE_NAMES = ("EVEN", "RAND", "FILL")
 SIZE_LABELS = ("1/64", "1/32", "1/24", "1/16", "1/8", "1/4")

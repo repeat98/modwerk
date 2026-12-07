@@ -48,7 +48,7 @@ MODULE = Module(
               doc="how many of the 16 steps start a repeat: 0 none, 127 nearly all"),
         Param(b"SIZE", 3, 6, active=True, formatter=W, labels=_ref.SIZE_LABELS,
               doc="slice length at the tempo, 1/64 to 1/4: what one repeat replays"),
-        Param(b"LEN", 3, 8, active=True, formatter=W, labels=_ref.LEN_LABELS,
+        Param(b"LEN", 0, 8, active=True, formatter=W, labels=_ref.LEN_LABELS,
               doc="how many steps an event lasts, 1 to 16, at least two slices; the slice repeats until it ends"),
         Param(b"GATE", 127, 128, active=True, formatter=P,
               doc="how much of each repeat sounds: 127 the whole slice, lower chops it short"),

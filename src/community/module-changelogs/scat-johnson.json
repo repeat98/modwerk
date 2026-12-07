@@ -5,6 +5,7 @@
     "changes": [
       "Fixed: clicks when a repeat started again while its gate was still open, most often with GATE high, swing or a trig every step.",
       "Fixed: after a stop of more than four seconds, the first hit now always starts the pattern at its first step; before, it could start one step late.",
+      "LEN now starts at 1 when you pick the effect: one repeat of the slice per event. Saved projects keep their LEN.",
       "Known issue: stopping and pressing PLAY again within four seconds still continues the cycle where it was, until the base gives effects the sequencer's step."
     ]
   },
