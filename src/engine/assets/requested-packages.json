@@ -1590,6 +1590,29 @@
       "placement": "linked",
       "poolBaseLiterals": 0,
       "variants": []
+    },
+    {
+      "label": "pickup_free_loop",
+      "moduleId": "pickup-free-loop",
+      "version": "0.1.0-experimental",
+      "key": "PICKUP FREE LOOP",
+      "author": "bgeorge77",
+      "nativeAuthor": "bgeorge77",
+      "cpu": "5407",
+      "dram": false,
+      "caveAddress": null,
+      "source": "modules/pickup-free-loop/pickup_free_loop.s",
+      "sources": {
+        "modules/pickup-free-loop/pickup_free_loop.s": "939401feb0497306198deaa0953fa182ca878081e5954d820f50096b6c3df5c1",
+        "modules/pickup-free-loop/manifest.py": "01b037e829e8e31aa9980759db42c64d21c7e7df564e029a97d16baa78c83365"
+      },
+      "bytes": 1336,
+      "code": "7f454c460102010000000000000000000001000400000001000000000000000000000420000000140034000000000028000700064feffff448d701067207b0816258207946c8245622080c814000000065480c8147f00000644073b9100b14cf028100000003243c000018b24c021000d1c1d1fc0008ed8073b008227404b28266182200741e4c021000d1fc000001f24a30180067047001600270004cd701064fef000c4e75202f00140480000000806100ff824a806710203980001814254001144ef940095f864a84670c2f6a011400144ef940095f784ef940095f8620096100ff524a806712203980001814254001142f004ef9400052842f2a01144eb94009c7084ef940005284d3fc800049fe71ad001c4a806714538066064aab0110670a4a51660c4ef940006c9c4ef940006ca84ef940006cb2202f000841fa00144a80670441fa00112f4800084ef940013a0847524142004f46460000000000000000000000000000000000000000000000000000000000000300000100000000000000000000000003000002000000000000000000000000030000030000000146c82456000000000000fff10000000a100b14cf000000000000fff1000000130008ed80000000000000fff10000001c000018b2000000000000fff10000002880001814000000000000fff1000000304009c708000000000000fff10000003a40013a08000000000000fff1000000420000000000000000000000010000004c000000660000000000000001000000530000006800000000000000010000005b00000094000000000000000100000066000000a4000000000000000100000070000000c600000000000000010000007c000000f8000000000000000100000089000000ee000000000000000100000093000000fe00000000000000010000009d0000011e0000000000000001000000a5000001140000000000000001000000af000001230000000000000001000000b6000001040000000010000001000000bf000000720000000010000001000000cc000000aa0000000010000001000000da000000d60000000010000001004355525f42414e4b004355525f5041525400504152545f4f464600504152545f5354524944450054454d504f3234005345545f54454d504f00535052494e54460070745f69735f6f6666002e706f5f6e6f002e706f5f6f7574002e7265635f73746f636b002e7265635f646f6e65002e73796e635f73746f636b002e64635f747374725f6f6666002e64635f73746f636b002e64635f61626f7274002e6c5f67726162002e74665f7072696e74002e6c5f6f666600746d706f5f666d740070745f7265635f74656d706f0070745f73796e635f74656d706f0070745f6475625f636865636b00002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e6273730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000340000012800000000000000000000000400000000000000210000000100000003000000000000015c0000000000000000000000000000000400000000000000270000000800000003000000000000015c0000000000000000000000000000000400000000000000010000000200000000000000000000015c000001b000000005000000170000000400000010000000090000000300000000000000000000030c000000e70000000000000000000000010000000000000011000000030000000000000000000003f30000002c00000000000000000000000100000000",
+      "sha256": "7b2f7ae0c59980d256c203b1714a6af2330ee5c6ee98532e1a9b80f619a2406f",
+      "stockCopies": [],
+      "placement": "linked",
+      "poolBaseLiterals": 0,
+      "variants": []
     }
   ],
   "groups": [
@@ -6122,6 +6145,111 @@
       "detours": [],
       "refs": [],
       "pokes": [],
+      "tables": []
+    },
+    {
+      "moduleId": "pickup-free-loop",
+      "key": "PICKUP FREE LOOP",
+      "author": "bgeorge77",
+      "nativeAuthor": "bgeorge77",
+      "activeWith": null,
+      "detours": [
+        {
+          "address": 1074356078,
+          "guardLength": 10,
+          "guardSha256": "0bdfcb746dcbca86da79673df0b426ed9f52a048b28efc463c0189d06d3218e8",
+          "unit": "pickup_free_loop",
+          "symbol": "pt_rec_tempo",
+          "target": null,
+          "kind": "jmp",
+          "writeLength": 10,
+          "note": "recorder_finish_tempo: skip project set_tempo24 and match BPMx24 when TMPO=OFF"
+        },
+        {
+          "address": 1073762938,
+          "guardLength": 10,
+          "guardSha256": "aba0171a891360d4562ce62a8c39b7ed9b16a765ee5f1a9317065926e4f6638d",
+          "unit": "pickup_free_loop",
+          "symbol": "pt_sync_tempo",
+          "target": null,
+          "kind": "jmp",
+          "writeLength": 10,
+          "note": "pickup_sync_tempo: skip project set_tempo24 and match BPMx24 when TMPO=OFF"
+        },
+        {
+          "address": 1073769618,
+          "guardLength": 10,
+          "guardSha256": "c7eeb667b12fdedef19baa9b75a1b234cc7bdacfd8f068dc7e61061c0fe6d5d1",
+          "unit": "pickup_free_loop",
+          "symbol": "pt_dub_check",
+          "target": null,
+          "kind": "jmp",
+          "writeLength": 10,
+          "note": "Pickup overdub check: skip nudge and bpm24==tempo24 abort when effective TSTR=OFF"
+        }
+      ],
+      "refs": [
+        {
+          "address": 1074607942,
+          "guardLength": 4,
+          "guardSha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+          "unit": "pickup_free_loop",
+          "symbol": "tmpo_fmt",
+          "addend": 0,
+          "note": "PICKUP Page 2 slot A formatter (GRAB / OFF)"
+        }
+      ],
+      "pokes": [
+        {
+          "address": 1074607774,
+          "guardLength": 6,
+          "guardSha256": "4f75f404caaa58887ea49f275e1ea9f465aa7e4552093539ee878ec5377343c0",
+          "code": "544d504f0000",
+          "note": "PICKUP Page 2 slot A label: TMPO"
+        },
+        {
+          "address": 1074607894,
+          "guardLength": 4,
+          "guardSha256": "6d58692645c9d1cfaf13541cbd258f86193ef63c2f1d38f6bbca9617372d7bd6",
+          "code": "00000002",
+          "note": "PICKUP Page 2 slot A position count: 2 (GRAB / OFF)"
+        },
+        {
+          "address": 1074607990,
+          "guardLength": 4,
+          "guardSha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+          "code": "40046f10",
+          "note": "PICKUP Page 2 slot A widget: stock 2-position selector (MODWERK_PAGE_SWITCH)"
+        },
+        {
+          "address": 1074608114,
+          "guardLength": 4,
+          "guardSha256": "7ed331cb36cc9eba05e77875f524a67e5a24e3fe567f91d79302eb94957f680b",
+          "code": "01110111",
+          "note": "PICKUP Page 2 default row: slot A = 0 (GRAB), slot E = 1 (AUTO)"
+        },
+        {
+          "address": 1074607862,
+          "guardLength": 4,
+          "guardSha256": "b40711a88c7039756fb8a73827eabe2c0fe5a0346ca7e0a104adc0fc764f528d",
+          "code": "00000000",
+          "note": "PICKUP Page 2 slot E TSTR minimum: 1 (AUTO) -> 0 (OFF)"
+        },
+        {
+          "address": 1074607910,
+          "guardLength": 4,
+          "guardSha256": "88185d128d9922e0e6bcd32b07b6c7f20f27968eab447a1d8d1cdf250f79f7d3",
+          "code": "00000004",
+          "note": "PICKUP Page 2 slot E TSTR count: 3 -> 4 (OFF / AUTO / NORM / BEAT)"
+        },
+        {
+          "address": 1073773980,
+          "guardLength": 12,
+          "guardSha256": "0f3d65c1e01a9ca475f3f80136688ca16ca6f9c3b131fa4a3e225cf9fa6e2dc1",
+          "code": "4e714e714e714e714e714e71",
+          "note": "Pickup renderer: allow TSTR=OFF by nop-ing PICKUP AUTO clamp"
+        }
+      ],
       "tables": []
     }
   ],
