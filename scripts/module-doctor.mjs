@@ -86,7 +86,9 @@ const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Erro
 // Cross-compatibility of every active Octatrack module with every other and the base (scripts/module-compat.py): run once.
 // A single run also compares the module asked about when the catalogue does not list it yet (a draft, a new folder) or pauses it.
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
-const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId], { cwd: root, encoding: 'utf8' })
+const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId],
+  // UTF-8 mode: octabam's composition ledger reads module sources with the default encoding, the ANSI code page on Windows.
+  { cwd: root, encoding: 'utf8', env: { PYTHONUTF8: '1', ...process.env } })
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
