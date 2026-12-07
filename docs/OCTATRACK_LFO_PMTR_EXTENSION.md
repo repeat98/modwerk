@@ -49,6 +49,13 @@ a saved Part holds from another module set, shows `--`. Its LFO writes land
 in a base-owned sink word, never at stock's `2 * index` past the track's
 64-byte block, which for 32 and up is the next track's (#2268).
 
+## More than one destination in a module
+
+The package builder takes one contribution per table, so a module with several
+destinations lays its records out one after another and sets
+`MODWERK_LFO_PMTR_MORE` in the flags of every record but the last. The base
+reads up to four in a run (Tempo LFO: TSND 39, TMPO 40).
+
 ## Provenance
 
 Port of fork scaffold `141322f42` through after_store ABI 2, remapped to
