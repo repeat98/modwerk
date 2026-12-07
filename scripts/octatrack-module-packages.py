@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Portable host entry point for the qualified Octatrack package builder."""
+import hashlib
 import importlib.util
 import json
 import os
@@ -12,10 +13,30 @@ import tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
+PROGRAM_AREAS = 0x100  # sdk/runtime/loader/abi9.py UNLEDGERED['programs'], module-set.ts PROGRAM_AREAS
 
 
 def preparing_ports():
     return any(arg.partition('=')[0] == '--prepare-ports' for arg in sys.argv[1:])
+
+
+def write_base_package_urls():
+    """Publish the digest URLs used by octatrack-publication.ts for rebound versions."""
+    assets = APP / 'src/engine/assets'
+    linked = json.loads((assets / 'linked-audio-0.7.11/linked-base-packages.json').read_text())
+    previous = {(row['id'], row['version']): row['sha256'] for row in linked}
+    public = APP / 'public'
+    for row in json.loads((assets / 'octatrack-module-packages.json').read_text())['packages']:
+        old_digest = previous.get((row['id'], row['version']))
+        if old_digest is None or old_digest == row['sha256']:
+            continue
+        data = (public / row['path']).read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != row['sha256']:
+            raise ValueError(f"{row['path']} differs from its package manifest")
+        destination = public / 'octatrack-base-packages' / (digest + '.mwrm')
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
 
 
 def lag_guard(builder, check):
@@ -80,7 +101,7 @@ def check_packages(builder):
         if entry.get('standalone'):
             recipe = standalone_runtime.reviewed(APP, name)
             current = standalone_runtime.sources(APP, upstream, name)
-            has_upstream = (upstream / 'elekloader/sdk/octabam.py').is_file()
+            has_upstream = True  # the builder's files are in the repository
             for detail in recipe_differences(recipe['sources'], current, has_upstream):
                 print(f'{name} standalone recipe: {detail}', file=sys.stderr)
         if not available:
@@ -138,18 +159,18 @@ def keep_published(builder, action):
 
 
 def only_key_bus(capabilities):
-    """An ABI 9 package may require only the key bus: the one base feature the site accepts in a manifest
-    (src/engine/elekloader/module-set.ts, BASE_DSP_FEATURES), so a package needing any other bit would make the whole
-    published list inconsistent there and stop every USB sync. Checked here, not in the builder, whose source is a
-    base input."""
+    """An ABI 9 package may require only the key bus and program areas: the base features the site accepts in a
+    manifest (src/engine/elekloader/module-set.ts, BASE_DSP_FEATURES and PROGRAM_AREAS), so a package needing any other
+    bit would make the whole published list inconsistent there and stop every USB sync. Checked here, not in the
+    builder, whose source is a base input."""
     def checked(data):
         found = capabilities(data)
         if not found.get('requires'):
             return found
         registry = json.loads((APP / 'sdk/machines/octatrack/dsp-sites.json').read_text())
-        keybus = next(f['bit'] for f in registry['features'] if f['name'] == 'keybus')
-        if found['requires'] & ~keybus:
-            raise ValueError('A published package may require only the key bus (requires %#x).' % found['requires'])
+        allowed = next(f['bit'] for f in registry['features'] if f['name'] == 'keybus') | PROGRAM_AREAS
+        if found['requires'] & ~allowed:
+            raise ValueError('A published package may require only the key bus and program areas (requires %#x).' % found['requires'])
         return found
     return checked
 
@@ -209,6 +230,38 @@ def titled(data, name):
         words.pop()
     return runtime.package(data[at:at + image], bss, words, list(struct.unpack_from('>%dI' % count, data, at + image)),
                            name=name, abi=8, hashed=True, title=name[:15])
+
+
+REST_FLAG = 0x80  # loader.h RUNTIME_SITE_RESTS: bit 7 of an ABI 7 site's length byte
+
+
+def resting_references(data, addresses):
+    """A row's "restingReferences": 0x addresses of 4-byte data sites (symbol references: stock pointers the module
+    rewrites, such as a renderer table entry) that rest with the module as the detours its runtime.json "rests" names
+    do. The loader puts back any resting site the same way, masked and a whole aligned word at a time, then calls
+    modwerk_machine_site_restored, which retargets what stock copied from a renderer entry; the pinned builder flags
+    detours only. So these get the flag here, in a package that already rests (a site the builder flagged).
+    Here, not in the builder, whose source the base pins."""
+    abi = struct.unpack_from('>H', data, 4)[0]
+    if data[:4] != b'MWRM' or abi not in (7, 8):
+        raise ValueError('restingReferences: an ABI 7 or 8 package only.')
+    image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
+    at = (72 if abi == 7 else 76) + 4 * hooks + image + 4 * count  # the first site record (build.py package())
+    wanted, out, rests = {int(a, 16): a for a in addresses}, bytearray(data), 0
+    if len(wanted) != len(addresses):
+        raise ValueError('restingReferences: each address once.')
+    for _ in range(sites):
+        address, length, relocations = struct.unpack_from('>I', data, at)[0], data[at + 4], data[at + 7]
+        rests |= length & REST_FLAG
+        if wanted.pop(address, None) is not None:
+            if length & ~REST_FLAG != 4 or address & 3:
+                raise ValueError('restingReferences: %#x is no aligned 4-byte data site.' % address)
+            out[at + 4] |= REST_FLAG
+        at += 40 + (length & ~REST_FLAG) + 2 * relocations
+    if wanted or not rests:
+        raise ValueError('restingReferences: ' + (', '.join(wanted.values()) + ' is no site of the package' if wanted else
+                                                  'the package rests nothing of its own (no runtime.json "rests")'))
+    return bytes(out)
 
 
 def main():
@@ -295,6 +348,17 @@ def main():
         return data
     if ordinary:
         builder.build = reconstructed_build
+    # A row's "restingReferences" (resting_references()): last, on the package as built.
+    built = getattr(builder, 'build', None)
+    def resting_build(entry, out, *args, **kwargs):
+        data = built(entry, out, *args, **kwargs)
+        if not entry.get('restingReferences'):
+            return data
+        data = resting_references(data, entry['restingReferences'])
+        out.write_bytes(data)
+        return data
+    if built:
+        builder.build = resting_build
     # The qualified builder's JSON:KEY syntax predates Windows drive letters.
     # Use its documented relative-path form, without altering any base input.
     builder.DSP = builder.DSP.relative_to(APP)
@@ -354,3 +418,5 @@ if __name__ == '__main__':
         release = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(release)
         release.generate(args.check, args.stock, args.upstream)
+        if not args.check:
+            write_base_package_urls()

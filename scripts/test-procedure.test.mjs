@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { context, LAYER, plan, reading, record, recordMarkdown, runProcedure, STEPS, suggestEdgeCases } from './test-procedure.mjs'
+import { context, LAYER, largeSet, packageRunsDsp, plan, preflightCommand, priceTracks, reading, record, recordMarkdown, rehearsal, runProcedure, STEPS, suggestEdgeCases, unitSteps } from './test-procedure.mjs'
 import { bodyProblems } from './pr-body.mjs'
 
 const INVENTORY = '[{"name":"KITS","version":"0.2.0"}]'
@@ -12,7 +12,7 @@ const moduleCtx = (extra = {}) => ({ kind: 'module', id: 'vibrato', version: '0.
   unit: { available: true }, files: [], manifest: { category: 'effects', compatibility: { effectId: 9, uiClaims: [] } }, ...extra })
 
 /** Fake tools: every command passes and device.mjs's inventory prints the same set, unless `fail` or `inventories` say otherwise. */
-function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['link: 1\nlabel: FLSH', 'link: 1\nlabel: FLSH'], files = {}, trialOutput = 'trial: 1234… running\nrolled back (pass --accept to keep it)' } = {}) {
+function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['link: 1\nlabel: FLSH', 'link: 1\nlabel: FLSH'], files = {}, said = {}, trialOutput = 'trial: 1234… running\nrolled back (pass --accept to keep it)' } = {}) {
   const ran = [], started = [], envs = []
   let clock = 0, inventory = 0, ident = 0
   return {
@@ -27,7 +27,8 @@ function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['
       envs.push(env)
       if (argv[2] === 'unit' && files.onQueue) files.onQueue(argv)
       const code = fail.some(part => line.includes(part)) ? 1 : 0
-      return { code, output: line.endsWith('do inventory --socket /tmp/share.sock') ? inventories[inventory++] : line.endsWith('rytm_link.py ident') ? idents[ident++] : 'ok' }
+      const output = Object.entries(said).find(([part]) => line.includes(part))?.[1]
+      return { code, output: output ?? (line.endsWith('do inventory --socket /tmp/share.sock') ? inventories[inventory++] : line.endsWith('rytm_link.py ident') ? idents[ident++] : 'ok') }
     },
     start: argv => {
       started.push(argv.join(' '))
@@ -36,6 +37,23 @@ function fakeDeps({ fail = [], inventories = [INVENTORY, INVENTORY], idents = ['
   }
 }
 const statuses = steps => Object.fromEntries(steps.map(step => [step.id, step.status]))
+const PREFLIGHT = 'python3 -B scripts/octatrack-preflight.py --pick-pattern 2'
+
+describe('a unit off USB for a moment', () => {
+  it('asks a reading again while the unit is away, never a step that presses keys', async () => {
+    const deps = fakeDeps(), exec = deps.exec
+    let away = 2, waited = 0
+    deps.wait = async () => { waited++ }
+    deps.exec = async (argv, log, env) => {
+      if (argv.join(' ').endsWith('do inventory --socket /tmp/share.sock') && away > 0) { away--; deps.ran.push(argv.join(' ')); return { code: 1, output: 'Error: Bench: err the unit is away' } }
+      return exec(argv, log, env)
+    }
+    const steps = await runProcedure(moduleCtx(), deps)
+    expect(waited).toBe(2)
+    expect(statuses(steps)['unit-read']).toBe('passed')
+    expect(deps.ran.filter(line => line.startsWith('npm run device:test')).length).toBe(1)
+  })
+})
 
 describe('the steps', () => {
   it('runs in the fixed order, the unit steps after the software, emulator and build steps', () => {
@@ -43,18 +61,33 @@ describe('the steps', () => {
     expect(STEPS.filter(step => step.unit).map(step => step.id)).toEqual(['unit-read', 'unit-pass', 'soak', 'cost-unit', 'restore'])
   })
 
+  it('asks device:price for no curve when the package has no instances (USB Audio, a utility), and for one otherwise', async () => {
+    const price = async instances => {
+      const deps = { ...fakeDeps(), instances: () => instances }
+      await runProcedure(moduleCtx(), deps)
+      return deps.ran.find(line => line.startsWith('npm run device:price'))
+    }
+    expect(await price(false)).not.toContain('--curve')
+    expect(await price(false)).toMatch(/ \/out\/vibrato\.mwrm$/)
+    expect(await price(true)).toContain('--curve T1,T3,T6,T7')
+  })
+
   it('calls the existing tools: module:doctor, modules:compat, module:dev, device:test, device:price', async () => {
     const deps = fakeDeps()
     const steps = await runProcedure(moduleCtx(), deps)
     expect(deps.ran).toEqual([
+      PREFLIGHT, // before step 1, and again as the unit steps start
       'npm run module:doctor -- vibrato',
       'npm run modules:compat -- vibrato',
       'npm run module:dev -- vibrato --build-only --out /out/vibrato.mwrm',
+      PREFLIGHT,
       'node scripts/device.mjs status --socket /tmp/share.sock',
+      'node scripts/octatrack-part-state.mjs read --socket /tmp/share.sock --out /out/part-start.json',
       'node scripts/device.mjs do inventory --socket /tmp/share.sock',
       'npm run device:test -- --share /tmp/share.sock --testing-entry /out/device-test.md --soak 120 /out/vibrato.mwrm',
-      expect.stringMatching(/^npm run device:price -- --share \/tmp\/share.sock --out \/out\/price.json --scene .+ \/out\/vibrato.mwrm$/),
+      expect.stringMatching(/^npm run device:price -- --share \/tmp\/share.sock --out \/out\/price.json --scene .+ --curve T1,T3,T6,T7 \/out\/vibrato.mwrm$/), // the curve and the admission run
       'node scripts/device.mjs do inventory --socket /tmp/share.sock',
+      'node scripts/octatrack-part-state.mjs restore --socket /tmp/share.sock --start /out/part-start.json',
     ])
     expect(statuses(steps)).toEqual({ software: 'passed', compat: 'passed', build: 'passed', 'cost-model': 'not run', emulator: 'not run', 'unit-read': 'passed',
       'unit-pass': 'passed', soak: 'passed', 'cost-unit': 'passed', restore: 'passed', 'by-hand': 'to do', developer: 'to do' })
@@ -62,10 +95,32 @@ describe('the steps', () => {
     expect(steps.find(step => step.id === 'cost-model').reason).toMatch(/cycle-scan.mjs\) is not in this checkout/)
   })
 
+  it('keeps the normal curve and carries an explicit single-owner scope through the unit queue', async () => {
+    expect(priceTracks()).toBe('T1,T3,T6,T7')
+    expect(priceTracks(' t1 ')).toBe('T1')
+    expect(priceTracks('T8,T2')).toBe('T8,T2')
+    for (const invalid of ['', 'T0', 'T9', 'T1,T1', 'T1,,T2', '1']) expect(() => priceTracks(invalid)).toThrow(/price-tracks/)
+    const direct = fakeDeps()
+    await runProcedure(moduleCtx({ curveTracks: 'T1' }), direct)
+    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--curve T1 /out/vibrato.mwrm')
+    const queued = fakeDeps()
+    await runProcedure(moduleCtx({ curveTracks: 'T1', tools: { unitQueue: true } }), queued)
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--price-tracks T1')
+  })
+
+  it('forwards the empty pick and medium measure patterns to direct and queued pricing', async () => {
+    const direct = fakeDeps()
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1' }), direct)
+    expect(direct.ran.find(line => line.includes('device:price'))).toContain('--pick-pattern 16 --measure-pattern 1 /out/vibrato.mwrm')
+    const queued = fakeDeps()
+    await runProcedure(moduleCtx({ pickPattern: '16', measurePattern: '1', tools: { unitQueue: true } }), queued)
+    expect(queued.ran.find(line => line.startsWith('npm run unit'))).toContain('--pick-pattern 16 --measure-pattern 1')
+  })
+
   it('stops at the first failure and records every later step as not run, with the step that stopped it', async () => {
     const deps = fakeDeps({ fail: ['modules:compat'] })
     const steps = await runProcedure(moduleCtx(), deps)
-    expect(deps.ran).toEqual(['npm run module:doctor -- vibrato', 'npm run modules:compat -- vibrato'])
+    expect(deps.ran).toEqual([PREFLIGHT, 'npm run module:doctor -- vibrato', 'npm run modules:compat -- vibrato'])
     expect(statuses(steps)).toMatchObject({ software: 'passed', compat: 'failed', build: 'not run', 'unit-pass': 'not run', 'by-hand': 'not run', developer: 'not run' })
     expect(steps.find(step => step.id === 'build').reason).toBe('stopped: step 2 (Beside every other module) failed')
     expect(steps.find(step => step.id === 'compat').reason).toBe('exit 1: npm run modules:compat -- vibrato')
@@ -86,6 +141,56 @@ describe('the steps', () => {
   it('fails the put-back step when the inventory at the end differs from the one read first', async () => {
     const steps = await runProcedure(moduleCtx(), fakeDeps({ inventories: [INVENTORY, '[]'] }))
     expect(steps.find(step => step.id === 'restore')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/inventory differs/) })
+  })
+
+  const START = JSON.stringify({ part: { bank: 2, pattern: 0, part: 0, stopped: true, saved: true, banks: { 2: [] }, summary: 'Part 1 on C01: working = saved, saved once so that RELOAD works at the end' } })
+  const READ = 'octatrack-part-state.mjs read', RESTORE = 'octatrack-part-state.mjs restore'
+
+  it('reads the Part at step 6, keeps the soak in that bank, and puts the bank, pattern and Part back after the soak and at step 10', async () => {
+    const tools = { cycleScan: false, soak: true, unitQueue: false }
+    const back = JSON.stringify({ part: { ok: true, summary: 'Part 1 on C01: transport stopped, back on C01 from C03, Part 1 on C01 reloaded; working = saved' } })
+    const deps = fakeDeps({ said: { [READ]: START, [RESTORE]: back } }), ctx = moduleCtx({ tools })
+    const steps = await runProcedure(ctx, deps)
+    const unit = deps.ran.slice(deps.ran.indexOf('node scripts/device.mjs status --socket /tmp/share.sock'))
+    expect(unit).toEqual([
+      'node scripts/device.mjs status --socket /tmp/share.sock',
+      'node scripts/octatrack-part-state.mjs read --socket /tmp/share.sock --out /out/part-start.json',
+      'node scripts/device.mjs do inventory --socket /tmp/share.sock',
+      'npm run device:test -- --share /tmp/share.sock --testing-entry /out/device-test.md /out/vibrato.mwrm',
+      'node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --log /out/soak.json', // bank C's patterns 1-4, not the owner's bank A
+      'node scripts/octatrack-part-state.mjs restore --socket /tmp/share.sock --start /out/part-start.json', // before step 9 prices the scene
+      expect.stringMatching(/^npm run device:price /),
+      'node scripts/device.mjs do inventory --socket /tmp/share.sock',
+      'node scripts/octatrack-part-state.mjs restore --socket /tmp/share.sock --start /out/part-start.json',
+    ])
+    expect(steps.find(step => step.id === 'unit-read')).toMatchObject({ status: 'passed', part: 'Part 1 on C01: working = saved, saved once so that RELOAD works at the end' })
+    expect(steps.find(step => step.id === 'restore')).toMatchObject({ status: 'passed', part: expect.stringMatching(/reloaded; working = saved$/) })
+    const md = recordMarkdown(record(ctx, steps, { started: 0, finished: 1000, command: 'npm run test:procedure -- vibrato' }))
+    expect(md).toContain('| 10 | Put back | unit | passed: Part 1 on C01: transport stopped, back on C01 from C03, Part 1 on C01 reloaded; working = saved |')
+    // Programs given on the command line stay as given, and the read covers their banks too.
+    const given = fakeDeps({ said: { [READ]: START } })
+    await runProcedure(moduleCtx({ tools, soak: { programs: '0-3' } }), given)
+    expect(given.ran).toContain('node scripts/octatrack-part-state.mjs read --socket /tmp/share.sock --out /out/part-start.json --programs 0-3')
+    expect(given.ran).toContain('node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --log /out/soak.json')
+  })
+
+  it('fails the put-back loudly, with the fix, when the Part cannot be reloaded, and still compares the inventory', async () => {
+    const refused = 'not put back: RELOAD did not bring Part 1 on C01 back: put it back by hand (docs/OCTATRACK_DRIVING.md#the-rules)'
+    const steps = await runProcedure(moduleCtx(), fakeDeps({ said: { [READ]: START, [RESTORE]: refused }, fail: [RESTORE], inventories: [INVENTORY, '[]'] }))
+    expect(steps.find(step => step.id === 'restore')).toMatchObject({ status: 'failed', reason: refused + '; and the inventory differs from the one read first: [{"name":"KITS","version":"0.2.0"}] then []' })
+  })
+
+  it('puts back after a failed soak, but not when the unit was never read', async () => {
+    const tools = { cycleScan: false, soak: true, unitQueue: false }
+    const deps = fakeDeps({ said: { [READ]: START }, fail: ['octatrack-soak.mjs'] })
+    const steps = await runProcedure(moduleCtx({ tools }), deps)
+    expect(statuses(steps)).toMatchObject({ soak: 'failed', 'cost-unit': 'not run', restore: 'passed', 'by-hand': 'not run' })
+    expect(deps.ran.at(-1)).toBe('node scripts/octatrack-part-state.mjs restore --socket /tmp/share.sock --start /out/part-start.json')
+    const unread = fakeDeps({ said: { [READ]: 'not read: The unit did not answer the position read' }, fail: [READ] })
+    const none = await runProcedure(moduleCtx(), unread)
+    expect(none.find(step => step.id === 'unit-read')).toMatchObject({ status: 'failed', reason: 'not read: The unit did not answer the position read' })
+    expect(none.find(step => step.id === 'restore')).toMatchObject({ status: 'not run', reason: 'stopped: step 6 (Read the unit) failed' })
+    expect(unread.ran.some(line => line.includes(RESTORE))).toBe(false)
   })
 
   it('uses a package it is given instead of building one, and names it by its SHA-256', async () => {
@@ -111,6 +216,9 @@ describe('the steps', () => {
     expect(deps.ran.find(line => line.startsWith('npm run device:test'))).not.toContain('--soak')
     expect(deps.started).toEqual(['node scripts/device.mjs try /out/vibrato.mwrm --seconds 420 --socket /tmp/share.sock'])
     expect(statuses(steps)).toMatchObject({ 'cost-model': 'passed', soak: 'passed' })
+    const elsewhere = fakeDeps()
+    await runProcedure(moduleCtx({ tools, soak: { programs: '32-35', pcChannel: '11' } }), elsewhere)
+    expect(elsewhere.ran).toContain('node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --pc-channel 11 --log /out/soak.json')
     const kept = await runProcedure(moduleCtx({ tools }), fakeDeps({ trialOutput: 'trial: 12… running\naccepted' }))
     expect(kept.find(step => step.id === 'soak')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/kept/) })
   })
@@ -119,20 +227,35 @@ describe('the steps', () => {
     const deps = fakeDeps()
     const ctx = moduleCtx({ kind: 'base', id: undefined, machine: 'octatrack', version: '0.7', pkg: '/r/octatrack-base.elemod', setPackages: ['/p/a.mwrm', '/p/b.mwrm'] })
     const steps = await runProcedure(ctx, deps)
-    expect(deps.ran.slice(0, 2)).toEqual(['npm run sdk:check', 'npm run modules:compat'])
-    expect(deps.ran).toContain('node scripts/device.mjs set /p/a.mwrm,/p/b.mwrm --seconds 30 --socket /tmp/share.sock')
+    expect(deps.ran.slice(0, 3)).toEqual(['python3 -B scripts/octatrack-preflight.py', 'npm run sdk:check', 'npm run modules:compat']) // a base picks nothing
+    expect(deps.ran).toContain('node scripts/device.mjs set /p/a.mwrm,/p/b.mwrm --seconds 30 --split --socket /tmp/share.sock')
     expect(deps.ran.find(line => line.startsWith('npm run device:price'))).toMatch(/--scene .+[^m]$/) // no package named: every USB package
     expect(steps.find(step => step.id === 'unit-pass').title).toBe('Large set and Undo')
     expect(steps.find(step => step.id === 'soak')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/#1770/) })
+  })
+
+  it('takes the large set without declared conflicts, either way, and without base-bound packages', () => {
+    const conflicts = { kits: ['pattern-sample-locks'], synth: ['analog-bassdrum', 'quantizer'], vector: ['analog-bassdrum', 'synth'] }
+    const rows = ['kits', 'pattern-sample-locks', 'synth', 'quantizer', 'vector', 'tuner'].map(id => ({ id }))
+    expect(largeSet([...rows, { id: 'analog-bassdrum', requiredBase: 'ab' }], id => conflicts[id] ?? []).map(row => row.id)).toEqual(['kits', 'synth', 'tuner'])
+  })
+
+  it('fails the large set when the unit refuses it, although device.mjs exits 0', async () => {
+    const refusal = 'set: 3 changes, 9 bytes\nrefused: Device refused verify: rejected. (loader refusal 3 RUNTIME_CONFLICT: …)\ninstalled: none'
+    const deps = fakeDeps({ said: { 'device.mjs set': refusal } })
+    const steps = await runProcedure(moduleCtx({ kind: 'base', id: undefined, version: '0.8.1', pkg: '/r/octatrack-base.elemod', setPackages: ['/p/a.mwrm'] }), deps)
+    expect(steps.find(step => step.id === 'unit-pass')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/^refused: .*RUNTIME_CONFLICT/) })
   })
 
   it('runs the unit steps as one turn of the unit queue when the repository has one', async () => {
     const files = {}
     files.onQueue = () => { files['/out/unit-steps.json'] = JSON.stringify([{ id: 'unit-read', title: 'Read the unit', unit: true, status: 'passed', commands: [], seconds: 3 }]) }
     const deps = fakeDeps({ files })
-    const steps = await runProcedure(moduleCtx({ tools: { unitQueue: true } }), deps)
+    const steps = await runProcedure(moduleCtx({ tools: { unitQueue: true }, soak: { programs: '32-35', pcChannel: '11', autoChannel: '11' }, priceBase: 'base 0.8.3, MKII', priceModules: ['/p/a.mwrm', '/p/b.mwrm'] }), deps)
     const queued = deps.ran.find(line => line.startsWith('npm run unit'))
-    expect(queued).toMatch(/^npm run unit -- run --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
+    expect(queued).toContain('--soak-seconds 120 --soak-programs 32-35 --soak-pc-channel 11 --soak-auto-channel 11')
+    expect(queued).toContain('--price-base base 0.8.3, MKII --price-modules /p/a.mwrm,/p/b.mwrm') // step 9 writes the price in there
+    expect(queued).toMatch(/^npm run unit -- run --unit octatrack --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
     expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false) // the inner run does that
     expect(steps.find(step => step.id === 'unit-read').status).toBe('passed')
   })
@@ -143,6 +266,51 @@ describe('the steps', () => {
     expect(steps.find(step => step.id === 'unit-pass').reason).toMatch(/unit queue run ended without a result \(exit 1\)/)
   })
 
+})
+
+describe('the preflight', () => {
+  // What failed unit runs minutes in on 25 November 2026, as octatrack-preflight.py prints it.
+  const NOT_READY = 'preflight: Part 1 of bank C differs from its saved copy, …\npreflight: no MIDI bridge on 127.0.0.1:50124 (…): start …'
+
+  it('checks what the unit steps will need: the pick pattern for a module, the MIDI bridge when the soak runs', () => {
+    expect(preflightCommand(moduleCtx())).toEqual(['python3', '-B', 'scripts/octatrack-preflight.py', '--pick-pattern', '2'])
+    expect(preflightCommand(moduleCtx({ pickPattern: '5', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 5 --midi 127.0.0.1:50124 --soak-bank')
+    // Soak programs given: the soak leaves the unit's own bank alone, so any bank will do (Songbook on bank J, 6 December 2026).
+    expect(preflightCommand(moduleCtx({ tools: { soak: true }, soak: { programs: '16-19' } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124')
+    expect(preflightCommand(moduleCtx({ kind: 'base', id: undefined, tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --midi 127.0.0.1:50124 --soak-bank')
+    expect(preflightCommand(moduleCtx({ target: 'emulator', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py')
+    expect(preflightCommand(moduleCtx({ unit: { available: false, reason: 'none' } }))).toBeNull()
+    expect(preflightCommand(moduleCtx({ machine: 'analog-rytm-mkii' }))).toBeNull()
+  })
+
+  it('fails step 6 before step 1 with each problem, and builds, boots and installs nothing', async () => {
+    const deps = fakeDeps({ fail: ['octatrack-preflight'], said: { 'octatrack-preflight': '> state\n' + NOT_READY } })
+    const ctx = moduleCtx({ tools: { soak: true } }), steps = await runProcedure(ctx, deps)
+    expect(deps.ran).toEqual(['python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124 --soak-bank'])
+    expect(deps.started).toEqual([])
+    expect(steps.find(step => step.id === 'unit-read')).toMatchObject({ status: 'failed', log: 'logs/00-preflight.log',
+      reason: 'the unit is not ready: Part 1 of bank C differs from its saved copy, …; no MIDI bridge on 127.0.0.1:50124 (…): start …' })
+    expect(steps.filter(step => step.id !== 'unit-read').every(step => step.status === 'not run' && /not ready \(step 6\), before step 1/.test(step.reason))).toBe(true)
+    expect(steps.find(step => step.id === 'unit-pass').commands[0]).toMatch(/^npm run device:test/) // still named
+    expect(recordMarkdown(record(ctx, steps, { started: 0, finished: 1000, command: 'x' }))).toMatch(/^Not tested on a unit: the unit is not ready: Part 1 of bank C/m)
+  })
+
+  it('reads the unit again as the turn starts, and installs nothing when it is no longer ready', async () => {
+    const deps = fakeDeps({ fail: ['octatrack-preflight'], said: { 'octatrack-preflight': NOT_READY } })
+    const steps = await unitSteps(moduleCtx(), deps)
+    expect(deps.ran).toEqual([PREFLIGHT])
+    expect(statuses(steps)).toEqual({ 'unit-read': 'failed', 'unit-pass': 'not run', soak: 'not run', 'cost-unit': 'not run', restore: 'not run' })
+    expect(steps.find(step => step.id === 'unit-pass').reason).toBe('stopped: the preflight found the unit not ready (step 6)')
+    expect(steps.find(step => step.id === 'unit-read').log).toBe('logs/06-preflight.log')
+  })
+
+  it('leaves the first reading to this run\'s own turn while another session holds the unit', async () => {
+    const deps = fakeDeps({ fail: ['npm run unit'] })
+    deps.unitBusy = async () => 'The unit is in use: other-worktree (fix/x) has it since 10:00 (4m).'
+    await runProcedure(moduleCtx({ tools: { unitQueue: true } }), deps)
+    expect(deps.ran[0]).toBe('npm run module:doctor -- vibrato')
+    expect(deps.ran.some(line => line.includes('octatrack-preflight'))).toBe(false) // the inner run, in the turn, reads it
+  })
 })
 
 describe('every machine', () => {
@@ -178,6 +346,19 @@ describe('every machine', () => {
     const noCases = rytm({ cases: [] }), read = await runProcedure(noCases, fakeDeps())
     expect(read.find(step => step.id === 'unit-pass')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/no cases: write them in .*cases\/improved-performance\//) })
     expect(recordMarkdown(record(noCases, read, { started: 0, finished: 1000, command: 'x' }))).toMatch(/^Not tested on a unit:/m)
+  })
+
+  it('runs step 1 of a listed module update with --procedure, since this run writes its new qualification record', () => {
+    const manifest = (version, tested) => ({ version, tests: { qualification: { moduleVersion: tested } } })
+    expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.2.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ draft: true, manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--draft', 'vibrato']])
+  })
+
+  it('runs step 1 with --procedure for a listed first release whose code changed after its qualification', () => {
+    const manifest = { version: '0.1.0-experimental', tests: { qualification: { moduleVersion: '0.1.0-experimental' } } }
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: true })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: false })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
   })
 
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
@@ -243,6 +424,7 @@ describe('the record', () => {
 
   it('suggests edge cases from what the change touches', () => {
     expect(suggestEdgeCases({ kind: 'module', manifest: { category: 'system', compatibility: { effectId: null, uiClaims: ['key:FUNC+YES'] } } }).map(s => s.touches)).toEqual(['a key gesture', 'persistence'])
+    expect(suggestEdgeCases({ kind: 'module', manifest: { compatibility: { uiClaims: ['key:FUNC+YES'] } } })[0].ask).toMatch(/FUNC, SCENE A, SCENE B, a held trig\) held before the window opens/)
     expect(suggestEdgeCases({ kind: 'base', files: ['sdk/runtime/loader/loader.c', 'sdk/machines/octatrack/status.c'] }).map(s => s.touches)).toEqual(['the loader', 'load and admission', 'every installed module'])
   })
 
@@ -262,6 +444,9 @@ describe('the record', () => {
     const listed = context(root, { out, share: '/nonexistent.sock' }, ['vibrato'], {})
     expect(listed).toMatchObject({ kind: 'module', id: 'vibrato', source: true, draft: false, machine: 'octatrack', unit: { available: false } })
     expect(listed.unit.reason).toMatch(/no unit session on \/nonexistent.sock/)
+    expect(listed.curveTracks).toBe('T1,T3,T6,T7')
+    expect(context(root, { out, 'no-unit': true, 'price-tracks': ' t1 ' }, ['vibrato'], {}).curveTracks).toBe('T1')
+    expect(() => context(root, { out, 'price-tracks': 'T1,T1' }, ['vibrato'], {})).toThrow(/price-tracks/)
     const published = context(root, { out, published: true, 'no-unit': true }, ['vibrato'], {})
     expect(published.pkg).toMatch(/public\/octatrack-modules\/vibrato\/.+\.mwrm$/)
     expect(published.unit.reason).toMatch(/--no-unit/)
@@ -334,5 +519,122 @@ describe('the real unit queue', () => {
     expect(ctx.env.MODWERK_UNIT).toBe('emulator')
     const { takeUnitTurn } = await import('./unit-queue.mjs')
     expect(await takeUnitTurn({ env: { MODWERK_UNIT: 'emulator' } })).toBeNull()
+  })
+})
+
+describe('the emulator rehearsal (step 5)', () => {
+  const twin = { emulator: '/emu/ot_emu', image: '/twins/t1/MAIN.raw', identity: '8fd6d456abf3865b', dir: '/tmp/mw-emu-1' }
+  /** fakeDeps with a fake session: what it was asked to start, and whether it was stopped. */
+  const withSession = (deps, { fails } = {}) => {
+    deps.sessions = []
+    deps.session = async spec => {
+      if (fails) throw new Error(fails)
+      const session = { spec, stopped: false, ended: new Promise(() => {}), stop: async () => { session.stopped = true } }
+      deps.sessions.push(session)
+      return session
+    }
+    return deps
+  }
+
+  it('starts its own session when an ot_emu and a twin are there, and runs the unit\'s cases in it before the unit', async () => {
+    const deps = withSession(fakeDeps()), ctx = moduleCtx({ rehearsal: twin })
+    const steps = await runProcedure(ctx, deps)
+    expect(deps.sessions).toHaveLength(1)
+    expect(deps.sessions[0].spec).toEqual({ emulator: '/emu/ot_emu', image: '/twins/t1/MAIN.raw', dir: '/tmp/mw-emu-1', dsp: undefined, package: '/out/vibrato.mwrm' })
+    expect(deps.sessions[0].stopped).toBe(true)
+    // Step 6, 7 and 10's commands on the session's sockets, in its environment, then the same on the unit.
+    expect(deps.ran.slice(4, 10)).toEqual([
+      'node scripts/device.mjs status --socket /tmp/mw-emu-1/share.sock',
+      'node scripts/octatrack-part-state.mjs read --socket /tmp/mw-emu-1/share.sock --out /out/emulator/part-start.json',
+      'node scripts/device.mjs do inventory --socket /tmp/mw-emu-1/share.sock',
+      'npm run device:test -- --share /tmp/mw-emu-1/share.sock --testing-entry /out/emulator/device-test.md --soak 120 /out/vibrato.mwrm',
+      'node scripts/device.mjs do inventory --socket /tmp/mw-emu-1/share.sock',
+      'node scripts/octatrack-part-state.mjs restore --socket /tmp/mw-emu-1/share.sock --start /out/emulator/part-start.json',
+    ])
+    expect(deps.envs.slice(4, 10).every(env => env.MODWERK_UNIT === 'emulator' && env.MODWERK_DEV_SOCKET === '/tmp/mw-emu-1/dev.sock')).toBe(true)
+    expect(deps.ran[11]).toBe('node scripts/device.mjs status --socket /tmp/share.sock')
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'passed', emulator: true, reason: expect.stringContaining('twin 8fd6d456abf3865b in ot_emu, not hardware evidence') })
+    const md = recordMarkdown(record(ctx, steps, { started: 0, finished: 1000, command: 'npm run test:procedure -- vibrato' }))
+    expect(md).toMatch(/\| 5 \| Emulator rehearsal \(emulator\) \| emulator \| passed: the development twin 8fd6d456abf3865b/)
+    expect(md).toMatch(/^Tested on a unit: package/m) // the unit's own pass makes that line; the rehearsal never does
+  })
+
+  it('stops before the unit when the rehearsal fails, and stops the session', async () => {
+    const deps = withSession(fakeDeps({ fail: ['device:test -- --share /tmp/mw-emu-1'] }))
+    const steps = await runProcedure(moduleCtx({ rehearsal: twin }), deps)
+    expect(statuses(steps)).toMatchObject({ emulator: 'failed', 'unit-read': 'not run', 'unit-pass': 'not run' })
+    expect(steps.find(step => step.id === 'emulator').reason).toMatch(/^exit 1: npm run device:test .* \(the development twin 8fd6d456abf3865b in ot_emu/)
+    expect(steps.find(step => step.id === 'unit-read').reason).toBe('stopped: step 5 (Emulator rehearsal) failed')
+    expect(deps.ran.some(line => line.includes('/tmp/share.sock'))).toBe(false)
+    expect(deps.sessions[0].stopped).toBe(true)
+  })
+
+  it('fails when the emulator\'s inventory at the end differs from the one it read first', async () => {
+    const deps = withSession(fakeDeps()), exec = deps.exec, inventories = [INVENTORY, '[]']
+    deps.exec = async (argv, ...rest) => {
+      const run = await exec(argv, ...rest)
+      return argv.join(' ').endsWith('do inventory --socket /tmp/mw-emu-1/share.sock') ? { code: 0, output: inventories.shift() } : run
+    }
+    const steps = await runProcedure(moduleCtx({ rehearsal: twin }), deps)
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/^the inventory differs from the one read first/) })
+  })
+
+  it('reports an emulator that died during the run with the failure', async () => {
+    const deps = withSession(fakeDeps({ fail: ['device:test -- --share /tmp/mw-emu-1'] }))
+    const session = deps.session
+    deps.session = async spec => ({ ...(await session(spec)), ended: Promise.resolve('ot_emu exited (139)') })
+    const steps = await runProcedure(moduleCtx({ rehearsal: twin }), deps)
+    expect(steps.find(step => step.id === 'emulator').reason).toMatch(/; ot_emu exited \(139\) \(the development twin/)
+  })
+
+  it('leaves the step not run, and the unit steps running, when the session does not start', async () => {
+    const deps = withSession(fakeDeps(), { fails: 'ot_emu ended before the session was ready (exit 1)' })
+    const steps = await runProcedure(moduleCtx({ rehearsal: twin }), deps)
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/^the emulator session did not start: ot_emu ended/) })
+    expect(statuses(steps)).toMatchObject({ 'unit-read': 'passed', 'unit-pass': 'passed', restore: 'passed' })
+  })
+
+  it('says what is missing and how to get it, and leaves the step out on request', async () => {
+    const none = rehearsal({}, {}, () => false)
+    expect(none.missing).toMatch(/no adapted ot_emu: .*MODWERK_OT_EMU.*--emulator OT_EMU; no development twin: .*MODWERK_OT_TWIN.*--twin DIR/)
+    expect(rehearsal({}, { MODWERK_OT_EMU: '/e/ot_emu', MODWERK_OT_TWIN: '/t' }, path => path === '/e/ot_emu').missing)
+      .toBe('no MAIN.raw at /t/MAIN.raw (MODWERK_OT_TWIN or --twin names a development twin\'s build folder)')
+    expect(rehearsal({ 'no-emulator': true }, { MODWERK_OT_EMU: '/e', MODWERK_OT_TWIN: '/t' }).missing).toBe('left out with --no-emulator')
+    // A build folder names its twin by its configuration, a bare MAIN.raw by its path. The arguments win over the environment.
+    expect(rehearsal({ twin: '/t' }, { MODWERK_OT_EMU: '/e/ot_emu', MODWERK_OT_TWIN: '/other' }, () => true, () => '{"configurationHash":"8fd6d456abf3865b0011"}'))
+      .toEqual({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', identity: '8fd6d456abf3865b' })
+    expect(rehearsal({ emulator: '/e/ot_emu', twin: '/t/MAIN.raw' }, {}, () => true, () => { throw new Error('no proofs') }))
+      .toEqual({ emulator: '/e/ot_emu', image: '/t/MAIN.raw', identity: undefined })
+    const steps = await runProcedure(moduleCtx({ rehearsal: none, unit: { available: false, reason: 'none' } }), withSession(fakeDeps()))
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'not run', reason: expect.stringMatching(/^no emulator session: no adapted ot_emu/) })
+  })
+
+  it('rehearses a base\'s large set with the DSPs running, and fails a refusal there', async () => {
+    const ctx = moduleCtx({ kind: 'base', id: undefined, pkg: '/b/base.elemod', setPackages: ['/p/a.mwrm', '/p/b.mwrm'], rehearsal: twin, unit: { available: false, reason: 'none' } })
+    const deps = withSession(fakeDeps({ said: { 'set /p/a.mwrm,/p/b.mwrm --seconds 30 --split --socket /tmp/mw-emu-1/share.sock': 'refused: module pool full' } }))
+    const steps = await runProcedure(ctx, deps)
+    expect(deps.sessions[0].spec.dsp).toBe(true)
+    expect(steps.find(step => step.id === 'emulator')).toMatchObject({ status: 'failed', reason: expect.stringMatching(/^refused: module pool full/) })
+  })
+
+  it('runs ot_emu with --dsp only for a package that carries DSP code', () => {
+    const header = dsp => { const bytes = Buffer.alloc(64); bytes.write('MWRM'); bytes.writeUInt32BE(dsp, 32); return bytes }
+    expect(packageRunsDsp(header(120))).toBe(true)
+    expect(packageRunsDsp(header(0))).toBe(false)
+    expect(packageRunsDsp(Buffer.alloc(8))).toBe(false)
+  })
+
+  it('reads the ot_emu and the twin from the environment, and plans the session in a short folder of its own', () => {
+    const root = join(import.meta.dirname, '..'), dir = mkdtempSync(join(tmpdir(), 'twin-'))
+    writeFileSync(join(dir, 'MAIN.raw'), '')
+    writeFileSync(join(dir, 'proofs.json'), '{"configurationHash":"0123456789abcdef99"}')
+    writeFileSync(join(dir, 'ot_emu'), '')
+    const ctx = context(root, { out: mkdtempSync(join(tmpdir(), 'procedure-')) }, ['vibrato'], { MODWERK_OT_EMU: join(dir, 'ot_emu'), MODWERK_OT_TWIN: dir })
+    expect(ctx.rehearsal).toMatchObject({ emulator: join(dir, 'ot_emu'), image: join(dir, 'MAIN.raw'), identity: '0123456789abcdef' })
+    expect(join(ctx.rehearsal.dir, 'share.sock').length).toBeLessThan(104) // a Unix socket path holds about 104 characters on macOS
+    const p = plan(STEPS.find(step => step.id === 'emulator'), ctx)
+    expect(p.commands.map(argv => argv.join(' '))).toContain('node scripts/device.mjs status --socket ' + join(ctx.rehearsal.dir, 'share.sock'))
+    // Inside an emulator session (device:emulator) the unit steps are the rehearsal, and step 5 is not run again.
+    expect(plan(STEPS.find(step => step.id === 'emulator'), { ...ctx, target: 'emulator' }).skip).toMatch(/--target emulator/)
   })
 })

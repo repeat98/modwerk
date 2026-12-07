@@ -225,8 +225,9 @@ static void view_close(uintptr_t fp, const View *v)
 }
 #define POOL_WINDOW 0x460e70e0u
 /* The pool's audition (FUNC + YES) starts the track's voice with this flag; a sequencer trig never sets it (MKII,
- * 21 November 2026: 0xe0 against 0xc0). Only that voice plays as a plain Flex, until the track's next trig: opening the
- * pool leaves Grain playing. */
+ * 21 November 2026: 0xe0 against 0xc0). Every manual trig sets it too (trig keys, CHROMATIC keys, MIDI notes: stock's
+ * 0x40005030 with 0x1d), so only one with the pool window open on the selected track is the audition. That voice plays
+ * as a plain Flex, until the track's next trig: opening the pool leaves Grain playing. */
 #define AUDITION 0x20u
 static uint8_t audition; /* a bit a track */
 static inline int auditioning(unsigned track) { return audition >> track & 1u; }
@@ -245,10 +246,36 @@ static void plain_view(uintptr_t fp, View *v)
     U16(fp + 28u) = U8(FLEX_DEFAULTS + 11u);   /* TSTR OFF (byte 28), TSNS from the factory values */
 }
 #define BANK 0x46c82456u
+/* Los octavos de un p-lock de POS: en la casilla 17 del paso (la del XVOL, que stock no deja bloquear ni valida), como
+ * 119 + octavo (119..126). 127 es el XVOL de fabrica y 0xff, sin bloqueo. Stock la aplica a la via (+17) en su paso y
+ * vuelve a 127 en el siguiente sin bloqueo. El crossfader y la Part no cambian. */
+#define FINE_LOCK 17u
+#define FINE_BASE 119u
+#define LIVE_LANE(t) (0x80000810u + (t) * 72u)
+#define CS1_PATTERNS 0x1001614eu
+static int fine_of(unsigned v) { return v >= FINE_BASE && v < FINE_BASE + 8u ? (int)(v - FINE_BASE) : -1; }
+/* El desplazamiento, dentro del banco, de los 32 octetos del paso s de la pista t en el patron que se edita */
+static uint32_t lock_at(unsigned t, unsigned s)
+{
+    return (U8(0x100b14d0u) & 15u) * 0x8ed8u + t * 0x91au + 0x59u + (s & 63u) * 32u;
+}
+static void lock_put(unsigned at, uint8_t v)
+{
+    uintptr_t b = U32(BANK);
+    U8(b + at) = v;
+    U8(CS1_PATTERNS + at) = v;               /* la copia con pila, como el editor de locks de stock */
+    U32(b + 0x9b332u) = 1; U32(0x100f8598u) = 1;
+}
+static uint32_t first_step(void)
+{
+    uint32_t first = U32(0x460d174cu);
+    if (first > 48u) first = U16(0x460d174cu);
+    return first;
+}
 static int bank_ok(void);
 static volatile uint8_t *part_at(unsigned i);
 /* Lo que GRAIN guarda en la Part pasa por si solo la comprobacion de stock (regla de Modwerk, docs/ADD_A_MODULE.md):
- * PTCH como el de FLEX (64 = 0, 40..88 para +-24); SHAP (0..3) y MODE (0..1) en LOOP y RATE; los octavos de POS en
+ * PTCH como el de FLEX (64 = 0, 4..124, 5 por semitono); SHAP (0..3) y MODE (0..1) en LOOP y RATE; los octavos de POS en
  * TSNS (0..127); DIR y PAN, que necesitan 0..127, en el bloque NEIGHBOR de la pista (sin uso; como VECTOR y FM Synth):
  * tras la firma GR 1 (60 + 30 t), DIR en 63 + 30 t y PAN en 64 + 30 t. Sus casillas FLEX (SLIC, LEN) quedan en 0. */
 #define NB_DIR(t) (63u + 30u * (t))
@@ -261,30 +288,37 @@ static inline int scan_steps(unsigned v)
     return v > 127u ? 0 : v == 127u ? 64 : (int)v - 64;
 }
 
-/* PTCH (palabra, 0x4000 = 0, 0x100 por semitono ?) -> paso de lectura Q32.32: 2^(st/12) */
+/* PTCH (word, 0x4000 = 0) -> read step Q32.32. Flex's units: 60 a octave, 5 a semitone, the knob 4..124 (-12..+12).
+ * CHROMATIC keys (5 * key + 4) and MIDI notes (5 * note - 100) lock PTCH in these units (OS 1.40C 0x4004fc58, 0x4000e74c),
+ * so Grain plays them in tune. At whole semitones the ratios are the original Model-TG coefficients, as in 0.1.2. */
 static void pitch_step(uint16_t ptch, int32_t *whole, uint32_t *frac)
 {
-    /* The original 12 Q31 semitone coefficients expanded across -24..+24. */
-    static const uint8_t integer[49] = {
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3,
-        4,
+    static const uint32_t fraction[128] = {
+        0x7a383febu, 0x7ba3cd37u, 0x7d1393eeu, 0x7e87a09fu, 0x80000000u, 0x817cbeeeu,
+        0x82fdea6bu, 0x84838f9fu, 0x860dbbdbu, 0x879c7c97u, 0x892fdf71u, 0x8ac7f233u,
+        0x8c64c2cdu, 0x8e065f5au, 0x8facd5eeu, 0x9158358au, 0x93088c36u, 0x94bde8e8u,
+        0x96785a92u, 0x9837f052u, 0x99fcb971u, 0x9bc6c569u, 0x9d9623e0u, 0x9f6ae4aau,
+        0xa14517ccu, 0xa324cd7au, 0xa50a1616u, 0xa6f50235u, 0xa8e5a29eu, 0xaadc080fu,
+        0xacd8445cu, 0xaeda683au, 0xb0e28571u, 0xb2f0adc6u, 0xb504f334u, 0xb71f67eau,
+        0xb9401e4eu, 0xbb6728fbu, 0xbd949ac7u, 0xbfc886deu, 0xc203001eu, 0xc4441a6bu,
+        0xc68be95cu, 0xc8da80e1u, 0xcb2ff23au, 0xcd8c5a9fu, 0xcfefc5e6u, 0xd25a4be5u,
+        0xd4cc01bbu, 0xd744ee43u, 0xd9c552b4u, 0xdc4d1957u, 0xdedc66d7u, 0xe1735196u,
+        0xe411c762u, 0xe6b859aeu, 0xe966a51fu, 0xec1cea00u, 0xeedb4009u, 0xf1a16c61u,
+        0xf4707fd6u, 0xf7479a6fu, 0xfa2727dbu, 0xfd0f413du, 0x00000000u, 0x02f97ddcu,
+        0x05fbd4d6u, 0x09071f3fu, 0x0c1b77b7u, 0x0f38f92eu, 0x125fbee2u, 0x158fe465u,
+        0x18c98599u, 0x1c0cbeb3u, 0x1f59abdcu, 0x22b06b13u, 0x2611186cu, 0x297bd1d0u,
+        0x2cf0b524u, 0x306fe0a4u, 0x33f972e2u, 0x378d8ad2u, 0x3b2c47c0u, 0x3ed5c955u,
+        0x428a2f98u, 0x46499af3u, 0x4a142c2bu, 0x4dea046au, 0x51cb453cu, 0x55b8101eu,
+        0x59b088b9u, 0x5db4d074u, 0x61c50ae1u, 0x65e15b8cu, 0x6a09e668u, 0x6e3ecfd4u,
+        0x72803c9bu, 0x76ce51f7u, 0x7b29358du, 0x7f910dbcu, 0x8406003bu, 0x888834d6u,
+        0x8d17d2b7u, 0x91b501c3u, 0x965fe474u, 0x9b18b53eu, 0x9fdf8bcdu, 0xa4b497c9u,
+        0xa9980376u, 0xae89dc86u, 0xb38aa568u, 0xb89a32afu, 0xbdb8cdaeu, 0xc2e6a32cu,
+        0xc8238ec4u, 0xcd70b35du, 0xd2cd4a3fu, 0xd839d400u, 0xddb68011u, 0xe342d8c2u,
+        0xe8e0ffabu, 0xee8f34deu, 0xf44e4fb7u, 0xfa1e827au, 0x00000000u, 0x05f2fbb8u,
+        0x0bf7a9abu, 0x120e3e7du,
     };
-    static const uint32_t fraction[49] = {
-        0x40000000u, 0x43ce3e4bu, 0x47d66af7u, 0x4c1bf829u, 0x50a28be6u, 0x556e0407u,
-        0x5a82799au, 0x5fe4436fu, 0x6597f91du, 0x6ba27721u, 0x7208e3b1u, 0x78d0b630u,
-        0x80000000u, 0x879c7c97u, 0x8facd5eeu, 0x9837f052u, 0xa14517ccu, 0xaadc080fu,
-        0xb504f334u, 0xbfc886deu, 0xcb2ff23au, 0xd744ee43u, 0xe411c762u, 0xf1a16c61u,
-        0x00000000u, 0x0f38f92eu, 0x1f59abdcu, 0x306fe0a4u, 0x428a2f98u, 0x55b8101eu,
-        0x6a09e668u, 0x7f910dbcu, 0x965fe474u, 0xae89dc86u, 0xc8238ec4u, 0xe342d8c2u,
-        0x00000000u, 0x1e71f25cu, 0x3eb357b8u, 0x60dfc148u, 0x85145f30u, 0xab70203cu,
-        0xd413ccd0u, 0xff221b78u, 0x2cbfc8e8u, 0x5d13b90cu, 0x90471d88u, 0xc685b184u,
-        0x00000000u,
-    };
-    unsigned word = ptch >> 8;
-    unsigned note = word < 40u ? 0u : word > 88u ? 48u : word - 40u;
-    *whole = integer[note]; *frac = fraction[note];
+    unsigned r = (unsigned)ptch >> 8 & 127u;
+    *whole = r >= 124u ? 2 : r >= 64u ? 1 : 0; *frac = fraction[r];
 }
 
 /* The waveform reads the last effective SRC words after slides, locks and scenes. */
@@ -310,7 +344,9 @@ static Prepared *prepare_frame(unsigned track, const View *v, const GranSample *
         const volatile uint8_t *row = (const volatile uint8_t *)(bank + 0x8ed80u +
                 (U8(0x80000003u) & 3u) * 6322u + track * 30u);
         unsigned fine = v->setup[5] & 7u;
-        if (fine && !(pos & 255u) && (pos >> 8) == row[0x31u]) pos += fine << 5;
+        int locked = fine_of(U8(LIVE_LANE(track) + FINE_LOCK));
+        if (locked >= 0) { if (!(pos & 255u)) pos += (unsigned)locked << 5; }
+        else if (fine && !(pos & 255u) && (pos >> 8) == row[0x31u]) pos += fine << 5;
         dir = row[NB_DIR(0)] & 127u;
         pan = row[NB_PAN(0)] & 127u;
     }
@@ -322,6 +358,8 @@ static Prepared *prepare_frame(unsigned track, const View *v, const GranSample *
     live_at[track] = live_tick;
     p->dir = dir;
     p->pan = pan;
+    /* EDGE: SETUP E (TSTR, 0..3 pasa la comprobacion de stock). Fuera de 0..3 (una Part antigua) vale CLMP. */
+    gran_set_edge(&eng, track, v->setup[4]);
     unsigned sync = v->setup[3];
     uint32_t tempo = sync ? U32(TEMPO24) : 0u;
     if (sample && c->count == sample->count && c->tempo24 == tempo &&
@@ -357,7 +395,7 @@ int grain_start(unsigned track, unsigned sample, unsigned flags)
     uintptr_t fp = lane(track);
     if (!fp) return 0;
     View v;
-    if (flags & AUDITION) audition |= (uint8_t)(1u << track);
+    if ((flags & AUDITION) && U32(POOL_WINDOW) && track == U8(0x100b14ccu)) audition |= (uint8_t)(1u << track);
     else audition &= (uint8_t)~(1u << track);
     if (auditioning(track)) {
         plain_view(fp, &v);
@@ -371,6 +409,17 @@ int grain_start(unsigned track, unsigned sample, unsigned flags)
     gran_trigger(&eng, track);
     return result;
 }
+
+/* La copia del PCM del lector FLEX (0x400041c4: jsr 0x40007960 y su limpieza de pila, 8 octetos). Grain la sobrescribe entera,
+ * asi que durante su propio render FLEX no se hace: el resto del lector (posicion, bucle, cabecera del paquete) corre igual.
+ * Argumentos en la pila: destino, ping, pista, fuentes, frames, bandera. El mismo punto que envuelve POLY8 (Jannik, MIT):
+ * los dos modulos no pueden instalarse juntos mientras la base no tenga un evento para el. */
+volatile uint8_t grain_skip[8];
+__asm__(".text\n\t.even\n\t.globl grain_copy\ngrain_copy:\n\t"
+        "move.l 8(%sp),%d0\n\tmoveq #7,%d1\n\tcmp.l %d1,%d0\n\tbhi.s 1f\n\t"
+        "lea grain_skip,%a0\n\ttst.b (0,%a0,%d0.l)\n\tbne.s 2f\n"
+        "1:\tjsr 0x40007960\n"
+        "2:\tlea 24(%sp),%sp\n\tjmp 0x400041cc\n");
 
 /* La interrupcion de frame, dos veces por frame por pista nuestra: hasta 16 frames de salida por llamada. */
 int grain_render(unsigned track, unsigned ping, unsigned start, unsigned end)
@@ -386,7 +435,10 @@ int grain_render(unsigned track, unsigned ping, unsigned start, unsigned end)
         return plain;
     }
     view_open(fp, &v);
+    unsigned filled = 0;
+    grain_skip[track & 7u] = 1;
     int result = FLEX_RENDER(track, ping, start, end);
+    grain_skip[track & 7u] = 0;
     if (U8(voice)) {
         int32_t *pcm = 0;
         unsigned sources = packet(fp, before, &pcm);
@@ -397,7 +449,13 @@ int grain_render(unsigned track, unsigned ping, unsigned start, unsigned end)
                 gran_render(&eng, track, &c->params, sample, c->whole, c->frac, pcm, sources);
             } else
                 for (unsigned i = 0; i < 2u * sources; ++i) pcm[i] = 0;   /* sample ilegible: silencio */
+            filled = 1;
         }
+    }
+    if (!filled) {   /* nadie ha escrito el PCM (voz recien terminada, paquete raro): silencio, nunca restos del buffer */
+        uint32_t made = U32(CURSOR) - before, n = made >= 16u ? U32(before) & 255u : 0u;
+        if (made >= 16u + 8u * n && made <= 336u)
+            for (unsigned i = 0; i < 2u * n; ++i) ((int32_t *)(before + 16u))[i] = 0;
     }
     view_close(fp, &v);
     return result;
@@ -414,6 +472,7 @@ static void number(char *out, unsigned n)
 static void word(char *out, const char *text) { while ((*out++ = *text++)) {} }
 static void shape_text(char *out, int v) { word(out, v <= 0 ? "NORM" : v == 1 ? "TRI" : v == 2 ? "PERC" : "SQR"); }
 static void mode_text(char *out, int v) { word(out, v <= 0 ? "RAND" : "SYNC"); }
+static void edge_text(char *out, int v) { word(out, v <= 0 ? "CLMP" : v == 1 ? "WRAP" : v == 2 ? "STOP" : "BNCE"); }
 static void pan_text(char *out, int v) { if (v <= 0) word(out, "OFF"); else number(out, (unsigned)v); }
 /* SCAN: valor del mando - 64, en 1/32: "-2.00" .. "+2.00" (1.00 = la velocidad del sample, 2.00 = el doble). Con 0..127 el
  * ultimo paso quedaba en 63/32 = 1.96; el tope (127) vale ahora +2.00 exacto y el resto no cambia. */
@@ -424,21 +483,21 @@ static void scan_text(char *out, int v)
     *out++ = (char)('0' + c / 100u); *out++ = '.'; *out++ = (char)('0' + c / 10u % 10u); *out++ = (char)('0' + c % 10u); *out = 0;
 }
 static void blank_text(char *out, int v) { (void)v; *out = 0; }
+/* PTCH in semitones, 5 units each: "+7", or "-2.4" between them (an LFO, an older Grain's value). */
 static void ptch_text(char *out, int v)
 {
-    int st = v - 64;
-    if (st > 24) st = 24;
-    if (st < -24) st = -24;
-    if (st < 0) { *out++ = '-'; st = -st; } else if (st > 0) *out++ = '+';
-    number(out, (unsigned)st);
+    int tenths = (v - 64) * 2;
+    if (tenths < 0) { *out++ = '-'; tenths = -tenths; } else if (tenths > 0) *out++ = '+';
+    number(out, (unsigned)tenths / 10u);
+    if (tenths % 10) { while (*out) ++out; *out++ = '.'; *out++ = (char)('0' + tenths % 10); *out = 0; }
 }
 #define KNOBS 12u
 static const struct { uint8_t slot, start, count; char name[6]; void (*text)(char *, int); } knobs[KNOBS] = {
-    {0, 64, 49, "PTCH", ptch_text},          /* 40..88 (minimo puesto aparte): -24..+24 */
+    {0, 64, 125, "PTCH", ptch_text},         /* 4..124 (minimo puesto aparte): -12..+12, como FLEX */
     {1, 0, 128, "POS", 0}, {2, 64, 128, "SIZE", 0}, {3, 64, 128, "DENS", 0}, {4, 0, 128, "SPRY", 0},
     {5, 64, 128, "SCAN", scan_text},
     {6, 0, 4, "SHAP", shape_text}, {7, 0, 128, "DIR", 0}, {8, 0, 128, "PAN", pan_text}, {9, 0, 2, "MODE", mode_text},
-    {10, 0, 1, "", blank_text}, {11, 0, 1, "", blank_text}};
+    {10, 0, 4, "EDGE", edge_text}, {11, 0, 1, "", blank_text}};
 static uint8_t defaults[12];
 static uint8_t page[MODWERK_PAGE_BYTES] __attribute__((aligned(4)));
 static uint32_t page_built;
@@ -458,18 +517,17 @@ static uint32_t grain_page(const volatile uint8_t *slot)
  * Part lo que devuelve (ev_knob_store, 0x40055170; octabam lo usa para el cuantizador de PTCH). La parte entera es el
  * octeto de POS de siempre; los octavos (0..7) van en SETUP F (Part + 0x1e0 + 30 t + 5), oculto, cuyo rango de FLEX
  * (TSNS, 0..127) pasa el validador de stock. Despacio (un detent) avanza un octavo; deprisa, numeros enteros.
- * Girando con un trig pulsado (p-lock) no pasa por aqui: el p-lock es entero. */
+ * Girando con un trig pulsado o grabando en vivo (p-lock) tambien pasa por aqui, y lo que devuelve es el bloqueo: ahi un
+ * detent es una unidad entera y no se toca la Part (0.2.0 y anteriores escribian los octavos en la Part y el bloqueo solo
+ * avanzaba cada 8 detents lentos). */
+#define HELD_TRIGS U16(0x460d174au)   /* un bit por trig pulsado en grabacion de rejilla (octabam STEP_LOCKS.md) */
+#define LIVE_REC U32(0x460d172au)     /* distinto de 0 grabando en vivo */
 static int bank_ok(void);
 static volatile uint8_t *part_at(unsigned i);
 static int ours(const volatile uint8_t *p, unsigned t);
-static int pos_step(int slot, int detents, int value)
+/* e octavos mas un giro: el paso de siempre de POS (calibrado), para la Part y para el p-lock */
+static int turn_eighths(int slot, int detents, int e)
 {
-    unsigned t = U8(0x100b14ccu) & 7u, pi = U8(0x100b14cfu) & 3u;
-    volatile uint8_t *part = part_at(pi);
-    /* POS (slot 1): octavos en SETUP F (indice 5); SIZE (slot 2): en SETUP E (indice 4), tambien oculto (author, 19/11) */
-    if (slot != 1 || !bank_ok() || !ours(part, t)) return value + detents;
-    unsigned ix = slot == 1 ? 5u : 4u, at = 0x1e0u + 30u * t + ix;
-    int e = value * 8 + (part[at] & 7);
     /* con el mando pulsado, como el paso de serie (0x4003240c): cada detent vale 7 numeros enteros; el estado de la tecla
      * del mando (0x38 + slot) esta en 0x46c7d8ee + 24 * (slot + 56) */
     if (U32(0x46c7d8eeu + 24u * (unsigned)(slot + 56))) e += detents * 7 * 8;
@@ -489,6 +547,49 @@ static int pos_step(int slot, int detents, int value)
     }
     if (e < 0) e = 0;
     if (e > 127 * 8 + 7) e = 127 * 8 + 7;
+    return e;
+}
+static int pos_step(int slot, int detents, int value)
+{
+    unsigned t = U8(0x100b14ccu) & 7u, pi = U8(0x100b14cfu) & 3u;
+    volatile uint8_t *part = part_at(pi);
+    /* POS (slot 1): octavos en SETUP F (indice 5); SIZE (slot 2): en SETUP E (indice 4), tambien oculto (author, 19/11) */
+    if (slot != 1 || !bank_ok() || !ours(part, t)) return value + detents;
+    if (HELD_TRIGS && !LIVE_REC && first_step() <= 48u) {
+        /* p-lock en rejilla: los mismos pasos que sin trig; el entero lo guarda stock y el octavo, la casilla 17.
+         * Stock llama una vez por cada paso pulsado, seguidas y con el valor de ese paso: aqui se reconoce el paso y las
+         * llamadas de un mismo giro (menos de 3 ms) se mueven lo mismo, sin contar como giro rapido. */
+        static uint32_t burst_at;
+        static unsigned done;
+        static int moved;
+        unsigned mask = HELD_TRIGS;
+        uint32_t now = U32(0xfc07c00cu), first = first_step();
+        if (now - burst_at > 3u * 132000u || !(mask & ~done)) done = 0;
+        burst_at = now;
+        int pick = -1;
+        for (int k = 15; k >= 0; --k) {
+            if (!((mask & ~done) >> k & 1u)) continue;
+            uint8_t v = U8(U32(BANK) + lock_at(t, first + (unsigned)k) + 1u);
+            if ((v == 0xffu ? part[0x30u + 30u * t + 1u] : v) == value) pick = k;
+        }
+        for (int k = 15; pick < 0 && k >= 0; --k) if ((mask & ~done) >> k & 1u) pick = k;
+        if (pick < 0) return value;
+        uint32_t at = lock_at(t, first + (unsigned)pick);
+        int f = fine_of(U8(U32(BANK) + at + FINE_LOCK));
+        if (f < 0) f = U8(U32(BANK) + at + 1u) == 0xffu ? part[0x1e0u + 30u * t + 5u] & 7 : 0;
+        int e = value * 8 + f;
+        if (!done) { int to = turn_eighths(slot, detents, e); moved = to - e; e = to; }
+        else { e += moved; e = e < 0 ? 0 : e > 127 * 8 + 7 ? 127 * 8 + 7 : e; }
+        done |= 1u << pick;
+        lock_put(at + FINE_LOCK, (uint8_t)(FINE_BASE + (e & 7)));
+        return e >> 3;
+    }
+    if (HELD_TRIGS || LIVE_REC) {           /* grabando en vivo: un entero por detent (7 con el mando pulsado) */
+        int v = value + detents * (U32(0x46c7d8eeu + 24u * (unsigned)(slot + 56)) ? 7 : 1);
+        return v < 0 ? 0 : v > 127 ? 127 : v;
+    }
+    unsigned ix = slot == 1 ? 5u : 4u, at = 0x1e0u + 30u * t + ix;
+    int e = turn_eighths(slot, detents, value * 8 + (part[at] & 7));
     uint8_t fine = (uint8_t)(e & 7);
     part[at] = fine;
     U8(0x100a4eceu + pi * 6322u + at) = fine;      /* la copia de la Part en SRAM, como put12 */
@@ -496,23 +597,23 @@ static int pos_step(int slot, int detents, int value)
     return e >> 3;
 }
 
-/* PTCH (slot 0, Part 40..88 con 64 = 0 semitonos). El paso de serie de la base acumulaba y aceleraba los detents: en el
- * emulador 3 detents subian 1, 10 subian 4 y 30 bajaban 11, y con FUNC los valores saltaban sin llegar a 0 (author, 22/11).
- * Aqui: un semitono por detent. Con FUNC, de octava en octava (-24, -12, 0, +12, +24): FUNC + girar lleva siempre a 0
- * exacto. Con el mando pulsado, como el paso de serie, de 7 en 7. Girando con un trig pulsado (p-lock) no pasa por aqui. */
+/* PTCH (slot 0, Part 4..124 con 64 = 0, 5 por semitono, como FLEX). El paso de serie de la base acumulaba y aceleraba los
+ * detents: en el emulador 3 detents subian 1, 10 subian 4 y 30 bajaban 11, y con FUNC los valores saltaban sin llegar a 0
+ * (author, 22/11). Aqui: un semitono (5) por detent, sobre la rejilla de las notas (64 + 5 n). Con FUNC, de octava en octava
+ * (-12, 0, +12): FUNC + girar lleva siempre a 0 exacto. Con el mando pulsado, de 7 semitonos en 7. Girando con un trig
+ * pulsado (p-lock) no pasa por aqui. */
 static int ptch_step(int slot, int detents, int value)
 {
     int v = value;
     if (slot != 0) return value + detents;
     if (KEY_HELD(K_FUNC)) {
-        if (detents > 0) v = v < 52 ? 52 : v < 64 ? 64 : v < 76 ? 76 : 88;
-        else if (detents < 0) v = v > 76 ? 76 : v > 64 ? 64 : v > 52 ? 52 : 40;
-    } else if (U32(0x46c7d8eeu + 24u * 56u)) {
-        v += detents * 7;
+        if (detents > 0) v = v < 64 ? 64 : 124;
+        else if (detents < 0) v = v > 64 ? 64 : 4;
     } else {
-        v += detents;
+        int st = v >= 64 ? (v - 64 + 2) / 5 : -((64 - v + 2) / 5);   /* the nearest semitone */
+        v = 64 + 5 * (st + detents * (U32(0x46c7d8eeu + 24u * 56u) ? 7 : 1));
     }
-    return v < 40 ? 40 : v > 88 ? 88 : v;
+    return v < 4 ? 4 : v > 124 ? 124 : v;
 }
 
 /* Las ruedas de DIR y PAN (casillas 1 y 2 de la pagina 2): las dibuja la propia Octatrack con su rutina de ruedas
@@ -552,7 +653,7 @@ static uint32_t grain_page_any(void)
             modwerk_page_control(page, knobs[k].slot, knobs[k].name, knobs[k].start, knobs[k].count, knobs[k].text);
         /* SETUP E y F vacios: su cifra en la palabra de dibujo de p8..p11 (P+0x18a, p8 en el nibble bajo) a 0, como las
          * casillas «---» de THRU/NEIGHBOR (octabam docs/firmware/PARAM_PAGES.md; FLEX = 0x00001751: LEN 1 RATE 5 TSTR 7 TSNS 1) */
-        page[0x38 + 0x18a + 2] = 0;
+        page[0x38 + 0x18a + 2] = 0x05;   /* EDGE (p10) como MODE (p9, la cifra 5: un texto a elegir); p11 sigue vacio */
         /* sin el lacito de las escenas (bit 2 de la cifra de dibujo: une el mando con el de su izquierda; en FLEX, STRT/LEN y
          * RTRG/RTIM). P+0x18e = 0x55311311 (p0 en el nibble bajo): p2 (SIZE) y p5 (SCAN) pasan de 3 a 1 (author, 19/11) */
         page[0x38 + 0x18e + 1] = 0x11; page[0x38 + 0x18e + 2] = 0x11;
@@ -566,7 +667,7 @@ static uint32_t grain_page_any(void)
             uint32_t f = (uint32_t)(uintptr_t)ptch_step;
             for (unsigned i = 0; i < 4; ++i) page[0x38 + 0x12a + i] = (uint8_t)(f >> (24 - 8 * i));
         }
-        modwerk_page_put32(page, 0xa2u, 40u);    /* PTCH: minimo 40 (stock FLEX: 4..124, 64 = 0) */
+        modwerk_page_put32(page, 0xa2u, 4u);     /* PTCH: minimo 4, como stock FLEX (4..124, 64 = 0) */
         /* la rutina de dibujo de DIR y PAN (casillas 7 y 8; matriz de dibujo B, P + 0xfa + 4 * casilla) */
         modwerk_page_put32(page + 0x38, 0xfau + 4u * 7u, (uint32_t)(uintptr_t)grain_dial);
         modwerk_page_put32(page + 0x38, 0xfau + 4u * 8u, (uint32_t)(uintptr_t)grain_dial);
@@ -665,9 +766,9 @@ static void grain_pool_left(unsigned key, unsigned edge)
     ((void (*)(unsigned, unsigned))(uintptr_t)0x4007893cu)(key, edge);
 }
 static volatile uint8_t want_src_page;      /* ui_tick: volver a la pagina SRC (tras FUNC + PLAYBACK) */
-/* Partes guardadas con la 0.3.14 o antes: DIR y PAN estaban en SLIC y LEN (0..127, que stock no admite) y PTCH en 0..48
- * con 24 = 0. Se pasan a su sitio nuevo en las cuatro Parts del banco y su copia de SRAM. Un PTCH entre 40 y 48 ya no se
- * distingue (se toma como nuevo). */
+/* Partes guardadas con la 0.3.14 o antes: DIR y PAN estaban en SLIC y LEN (0..127, que stock no admite). Se pasan a su
+ * sitio nuevo en las cuatro Parts del banco y su copia de SRAM. Su PTCH (0..48, 24 = 0) ya no se migra: desde la 0.1.3 PTCH
+ * va en las unidades de FLEX (4..124), donde todo valor por debajo de 40 es valido. */
 static void grain_migrate(void)
 {
     if (!bank_ok()) return;
@@ -680,10 +781,6 @@ static void grain_migrate(void)
                 part[NB_DIR(t)] = mirror[NB_DIR(t)] = part[s + 1] & 127u;
                 part[NB_PAN(t)] = mirror[NB_PAN(t)] = part[s + 2] & 127u;
                 part[s + 1] = mirror[s + 1] = 0; part[s + 2] = mirror[s + 2] = 0;
-            }
-            if (part[0x30u + 30u * t] < 40u) {
-                uint8_t v = (uint8_t)(part[0x30u + 30u * t] + 40u);
-                part[0x30u + 30u * t] = mirror[0x30u + 30u * t] = v;
             }
         }
     }
@@ -756,6 +853,14 @@ static unsigned slen(const char *s) { unsigned n = 0; while (s[n]) ++n; return n
 /* la forma de la onda del sample (pico por columna), calculada una vez por sample */
 static uint8_t env_l[8][COLS], env_r[8][COLS];
 static uint32_t env_slot[8] = { 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0xffffffffu };
+/* Quiet parts draw thin: below -25 dB of the peak a line, from -13 dB up as before, a ramp between. The index is the
+ * square-root height (0..60). */
+static const uint8_t quiet[61] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+    2, 4, 5, 7, 9, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30,
+    32, 34, 36, 38, 41, 43, 45, 47, 50, 52, 55, 57, 59
+};
 static void envelope(unsigned t)
 {
     GranSample *s = &dsmp[t];
@@ -794,7 +899,7 @@ static void envelope(unsigned t)
             uint8_t *e = ch ? &env_r[t][c] : &env_l[t][c];
             unsigned q = (unsigned)*e * 16129u / peak, r = 0;   /* 127^2 * v / pico; su raiz entera */
             while ((r + 1u) * (r + 1u) <= q) ++r;
-            *e = (uint8_t)r;
+            *e = (uint8_t)(r <= 60u ? quiet[r] : r);
         }
 }
 
@@ -841,11 +946,46 @@ static unsigned part_pos(volatile uint8_t *part, unsigned t)
     unsigned w = ((unsigned)part[0x30u + 30u * t + 1] << 8) + 32u * (part[0x1e0u + 30u * t + 5u] & 7u);
     return w > 0x7fffu ? 0x7fffu : w;
 }
-/* SIZE de la Part con sus octavos (SETUP E), en 1/256 */
+/* SIZE de la Part, en 1/256 (SETUP E guarda EDGE, no octavos de SIZE) */
 static unsigned part_size(volatile uint8_t *part, unsigned t)
 {
-    unsigned w = ((unsigned)part[0x30u + 30u * t + 2] << 8) + 32u * (part[0x1e0u + 30u * t + 4u] & 7u);
+    unsigned w = (unsigned)part[0x30u + 30u * t + 2] << 8;
     return w > 0x7fffu ? 0x7fffu : w;
+}
+
+/* El paso del trig pulsado en grabacion de rejilla (el mas alto si hay varios), o -1. 0x460d174c: el primer paso de la
+ * pagina de pasos a la vista. */
+static int held_step(void)
+{
+    unsigned mask = HELD_TRIGS, bit = 15;
+    if (!mask) return -1;
+    while (!(mask >> bit & 1u)) --bit;
+    uint32_t first = U32(0x460d174cu);
+    if (first > 48u) first = U16(0x460d174cu);
+    return first > 48u ? -1 : (int)(first + bit);
+}
+/* El valor que ensena la pantalla para el mando k (0..5, pagina PLAYBACK): con un trig pulsado, su p-lock si lo tiene
+ * (patron + t * 0x91a + 0x59 + paso * 32 + k; 0xff = sin bloqueo); si no, el de la Part. */
+static uint8_t shown_value(unsigned t, volatile uint8_t *part, unsigned k)
+{
+    int step = held_step();
+    if (step >= 0 && bank_ok()) {
+        uint8_t v = U8(U32(BANK) + (U8(0x80000004u) & 15u) * 0x8ed8u + t * 0x91au + 0x59u + (unsigned)step * 32u + k);
+        if (v != 0xffu) return v;
+    }
+    return part[0x30u + 30u * t + k];
+}
+/* The POS shown, in 1/256: with a trig held its lock (or the Part), else the Part. */
+static unsigned shown_pos(unsigned t, volatile uint8_t *part)
+{
+    if (held_step() >= 0) {
+        uint8_t v = shown_value(t, part, 1);
+        int step = held_step(), f = bank_ok() ? fine_of(U8(U32(BANK) + lock_at(t, (unsigned)step) + FINE_LOCK)) : -1;
+        unsigned w = f >= 0 ? ((unsigned)v << 8) + 32u * (unsigned)f :
+            v == part[0x30u + 30u * t + 1] ? part_pos(part, t) : (unsigned)v << 8;
+        return w > 0x7fffu ? 0x7fffu : w;
+    }
+    return part_pos(part, t);               /* the line stays on the knob, as on the Tonverk: an LFO moves only the grains */
 }
 
 /* La onda del sample de la pista con la linea de POS y los granos vivos, en las columnas x0..x1 y las filas top..bot:
@@ -875,8 +1015,8 @@ static void wave_area(unsigned t, volatile uint8_t *part, int x0, int x1, int to
         if (st) vfill(x, mr - hr, mr + hr, 1);
     }
     /* POS: linea de puntos y triangulito, FIJA donde esta POS; con SCAN son los granos los que corren (author, 18/11).
-     * POS de lo que suena (con escenas y LFOs) mientras suena; si no, el de la Part; misma cuenta que el motor */
-    uint32_t step = s->count / (uint32_t)width + 1u, pw = live ? live_w[t].w[1] : part_pos(part, t);
+     * The knob or the held trig, never what plays; the same arithmetic as the engine */
+    uint32_t step = s->count / (uint32_t)width + 1u, pw = shown_pos(t, part);
     uint32_t at = gran_position(s->count, pw > 0x7fffu ? 0x7fffu : pw);
     int px = x0 + (int)(at / step);
     for (int y = top + 3; y <= bot; y += 2)          /* en inverso: se ve tambien encima de la onda */
@@ -894,12 +1034,12 @@ static void wave_area(unsigned t, volatile uint8_t *part, int x0, int x1, int to
     }
 }
 
-/* El valor de un mando para la pantalla: POS con sus octavos (lo que suena, si suena), el resto con value_text */
+/* El valor de un mando para la pantalla: POS con sus octavos, el resto con value_text */
 static void knob_value(char *buf, unsigned t, volatile uint8_t *part, unsigned k)
 {
-    if (k == 1) pos_text(buf, live_at[t] + 8u > live_tick ? live_w[t].w[1] : part_pos(part, t));
-    else if (k == 2) number(buf, part[0x30u + 30u * t + 2]);   /* SIZE 0..127, entera como la lee el motor (author, 19/11) */
-    else value_text(buf, k, part[0x30u + 30u * t + k]);
+    if (k == 1) pos_text(buf, shown_pos(t, part));
+    else if (k == 2) number(buf, shown_value(t, part, 2));   /* SIZE 0..127, entera como la lee el motor (author, 19/11) */
+    else value_text(buf, k, shown_value(t, part, k));
 }
 
 /* ---- la pantalla completa (maqueta A, elegida el 19/11) ----
@@ -1022,16 +1162,40 @@ void grain_draw(unsigned char *frame)
     if (!U32(POOL_WINDOW)) pool_direct = 0;                                 /* la pagina SRC a la vista: el pool, cerrado */
     /* valores de los mandos (los de la Part): el que cambia se muestra un segundo */
     static uint8_t known[8];   /* la primera lectura de una pista no cuenta como giro (salia «0.00» al entrar) */
+    static int last_step = -1;
+    int step_now = held_step(), same_step = step_now == last_step;   /* pulsar o soltar un trig no es girar un mando */
+    {   /* un paso pulsado que pierde su lock de POS pierde tambien el octavo */
+        static unsigned had;
+        unsigned mask = HELD_TRIGS;
+        uint32_t first = first_step();
+        if (!mask || first > 48u || !bank_ok()) had = 0;
+        else for (unsigned k = 0; k < 16u; ++k) {
+            if (!(mask >> k & 1u)) continue;
+            uint32_t at = lock_at(t, first + k);
+            if (U8(U32(BANK) + at + 1u) != 0xffu) had |= 1u << k;
+            else if (had >> k & 1u) {
+                had &= ~(1u << k);
+                if (fine_of(U8(U32(BANK) + at + FINE_LOCK)) >= 0) lock_put(at + FINE_LOCK, 0xffu);
+            }
+        }
+    }
+    last_step = step_now;
+    if (!same_step) show_until = 0;
     for (unsigned k = 0; k < 6; ++k) {
-        uint8_t v = part[0x30u + 30u * t + k];
+        uint8_t v = shown_value(t, part, k);
         if (v != last_val[t][k]) {
             last_val[t][k] = v;
-            if (known[t]) { show_k = (uint8_t)k; show_t = (uint8_t)t; show_until = draws + 60u; }
+            if (known[t] && same_step) { show_k = (uint8_t)k; show_t = (uint8_t)t; show_until = draws + 60u; }
         }
     }
     {   /* un octavo de POS tambien es un giro de POS */
         static uint8_t last_fine[8];
         uint8_t f = part[0x1e0u + 30u * t + 5u] & 7u;
+        if (step_now >= 0 && bank_ok()) {
+            int lf = fine_of(U8(U32(BANK) + lock_at(t, (unsigned)step_now) + FINE_LOCK));
+            if (lf >= 0) f = (uint8_t)lf;
+        }
+        if (!same_step) last_fine[t] = f;
         if (f != last_fine[t]) { last_fine[t] = f; if (known[t]) { show_k = 1; show_t = (uint8_t)t; show_until = draws + 60u; } }
     }
     known[t] = 1;

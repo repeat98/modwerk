@@ -1,0 +1,1 @@
+`npm run check` names every module whose TESTING.md lacks its test procedure record, or does not name its new version, in one run, instead of the first one only, so a branch that brings several new versions (a cumulative base draft marked ready) learns them all at once.

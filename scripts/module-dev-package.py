@@ -9,12 +9,12 @@ No firmware, no Docker, no catalogue entry. It runs the same package builder the
 (sdk/runtime/loader/build.py), unchanged:
 - a DSP effect: its DSP package from its source, as dsp_packages.py builds the catalogue's (ELEKLOADER_DSP_ASM), and
   an FX page recipe derived from its manifest as scripts/build-module-packages.py derives a listed module's. A listed
-  module's recipe comes from the committed assets; a draft has none, so this derives it. Stepped knobs get their
-  stock widget but no label formatter until the module is listed: they show numbers.
+  module's recipe comes from the committed assets; a draft has none, so this derives it, label formatters included:
+  its selects print their words and its MODE and name selects rename the knobs around them, as when it is listed.
 - ColdFire code (units, detours, pokes, runtime.json): build.py --octabam, the runtime package of a catalogue module.
 The DSP figures are what the base budgets the effect by. The defaults are generous (the most state words, a high cycle
 figure); give measured ones as soon as you have them. A development package is for your own unit: never publish it."""
-import argparse, importlib.util, json, os, shutil, subprocess, sys, tempfile
+import argparse, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -52,15 +52,62 @@ def penable(active, linked=()):
     return lo, hi
 
 
+def differing(a, b, delta):
+    """scripts/octatrack-module-page.mjs's differing(): the offsets of the words that hold a base, from two links
+    `delta` apart. Any other difference is refused."""
+    if len(a) != len(b) or len(a) % 2:
+        raise ValueError('A formatter links to different sizes.')
+    at, i = [], 0
+    while i < len(a):
+        if a[i:i + 2] != b[i:i + 2]:
+            if i + 4 > len(a) or (int.from_bytes(b[i:i + 4], 'big') - int.from_bytes(a[i:i + 4], 'big')) % (1 << 32) != delta:
+                raise ValueError('A formatter word moves by something other than its base.')
+            at.append(i)
+            i += 2
+        i += 2
+    return at
+
+
+def draft_formatters(m):
+    """The label formatters a listed module's page carries, made as scripts/build-module-packages.py makes its menu
+    recipes (the same emitters, tools/build/label_fmt.py and mode_names.py) and as scripts/octatrack-module-page.mjs
+    turns them into page formatters: code, and the offsets of the names-table address the base fixes up."""
+    sys.path.insert(0, str(SDK / 'tools/build'))
+    import label_fmt, mode_names
+    out = []
+    for slot, param in enumerate(m.params):
+        if not param.prints_labels:
+            continue
+        views = m.name_views_for(slot)
+        names = mode_names.complete(m, slot, views) if views else {}
+        if slot == m.mode_slot:
+            names = mode_names.with_selfname(names, slot, param.labels)
+        emit = (lambda base: mode_names.emit(param.labels, base + P_PARAM_NAMES, names)) if names else \
+            (lambda base: label_fmt.emit(param.labels))
+        at0, moved = emit(0), emit(0x10000)
+        out.append(dict(slot=slot, code=at0.hex(), relocations=[], fixups=differing(at0, moved, 0x10000), clearWidget=False,
+                        wideMaximum=param.count - 1 if slot in m.wide_stepped_slots else None))
+    return out
+
+
+def donor_hashes(recipes_text, build_text):
+    """Every verified donor descriptor hash by address: the committed recipes', then the guards added by hand to
+    scripts/build-module-packages.py (a new donor's, hashed on the developer's own OS 1.40C), as module-list.mjs reads them."""
+    known = {row['donorAddress']: row['donorSha256'] for row in json.loads(recipes_text)['recipes']}
+    for address, sha in re.findall(r"donorAddress=(0x[0-9a-fA-F]+),\s*donorSha256='([0-9a-f]{64})'", build_text):
+        known.setdefault(int(address, 16), sha)
+    return known
+
+
 def draft_page(m, Formatter):
     """The FX page recipe of a module the committed assets do not know yet, as scripts/build-module-packages.py derives a
-    listed one's (integers and strings over its donor descriptor), without label formatters. (page, notes)."""
+    listed one's (integers and strings over its donor descriptor, and its label formatters). (page, notes)."""
     if m.menu.stock_dsp:
         raise ValueError(m.name + ' replaces a stock effect in place; its page needs the base, not a development package.')
     donor = m.menu.donor_desc + 0x38
-    known = json.loads((APP / 'src/engine/assets/descriptor-recipes.json').read_text())['recipes']
-    guard = next((row for row in known if row['donorAddress'] == donor), None)
-    if not guard:
+    donor_sha = donor_hashes((APP / 'src/engine/assets/descriptor-recipes.json').read_text(),
+                             (APP / 'scripts/build-module-packages.py').read_text()).get(donor)
+    if not donor_sha:
         raise ValueError('%s clones the stock descriptor at %#x, which no listed effect clones: its guard needs a local check '
                          'against your OS first (scripts/build-module-packages.py, descriptor_guards).' % (m.name, m.menu.donor_desc))
     integers, strings, notes = [], [], []
@@ -89,10 +136,27 @@ def draft_page(m, Formatter):
             elif value is not None: notes.append('knob %d draws with a unit renderer (%s), which needs the listed module\'s page' % (slot, value[1]))
     lo, hi = penable(m.active_params, m.linked_params)
     integer(P_PENABLE_LO, 4, lo); integer(P_PENABLE_HI, 4, hi)
-    if m.stepped_slots:
-        notes.append('stepped knobs %s show numbers, not their labels, until the module is listed' % ', '.join(map(str, m.stepped_slots)))
-    return dict(id=m.name, donor=donor, donorSha256=guard['donorSha256'], inheritedEnable=list(m.inherited_enable),
-                integers=integers, strings=strings, formatters=[]), notes
+    formatters = draft_formatters(m)
+    unlabelled = sorted(set(m.stepped_slots) - {f['slot'] for f in formatters})
+    if unlabelled:
+        notes.append('stepped knobs %s have no labels, so they show numbers' % ', '.join(map(str, unlabelled)))
+    return dict(id=m.name, donor=donor, donorSha256=donor_sha, inheritedEnable=list(m.inherited_enable),
+                integers=integers, strings=strings, formatters=formatters), notes
+
+
+def committed_page(module_id):
+    """A listed effect's committed page recipe (src/engine/assets/descriptor-recipes.json), as scripts/octatrack-module-page.mjs reads it."""
+    return json.loads(subprocess.run(['node', str(PAGE), module_id], capture_output=True, text=True, check=True).stdout)
+
+
+def recipe_matches(derived, page):
+    """The derived recipe against a committed one: integers, strings, donor and label formatters. A ROM unit's formatter
+    (Tape Echo's TIME, Spectrum's SHPE) comes from the base's units, so the derived page never has it."""
+    same = lambda key: sorted(map(json.dumps, derived[key])) == sorted(map(json.dumps, page[key]))
+    labelled = {f['slot'] for f in derived['formatters']}
+    key = lambda f: json.dumps(dict(f, wideMaximum=f.get('wideMaximum')), sort_keys=True)
+    formatters = sorted(map(key, derived['formatters'])) == sorted(key(f) for f in page['formatters'] if f['slot'] in labelled)
+    return same('integers') and same('strings') and derived['donor'] == page['donor'] and formatters
 
 
 def pack_page(build, page):
@@ -136,14 +200,13 @@ def main():
     os.environ.setdefault('ELEKLOADER_DSP_ASM', str(DEFAULT_ASM))
     os.environ.setdefault('ELEKLOADER_UPSTREAM', str(a.upstream))
     build = load('modwerk_build', BUILD)
-    if a.check_page:  # the packing against build.py, and the derived recipe against the committed one (formatters aside)
-        page = json.loads(subprocess.run(['node', str(PAGE), a.check_page], capture_output=True, text=True, check=True).stdout)
+    if a.check_page:  # the packing against build.py, and the derived recipe against the committed one
+        page = committed_page(a.check_page)
         dsp_packages = load('modwerk_dsp_packages', DSP_PACKAGES)
         m = dsp_packages.Octabam(str(SDK)).modules[a.check_page]
         derived, _ = draft_page(m, sys.modules['remix.schema'].Formatter)
-        same = lambda key: sorted(map(json.dumps, derived[key])) == sorted(map(json.dumps, page[key]))
         print('packing ' + ('identical' if pack_page(build, page) == build.page_section(a.check_page) else 'differs'),
-              'recipe ' + ('identical' if all(map(same, ('integers', 'strings'))) and derived['donor'] == page['donor'] else 'differs'))
+              'recipe ' + ('identical' if recipe_matches(derived, page) else 'differs'))
         return
     folder = SDK / 'modules' / a.id
     if not (folder / 'manifest.py').exists():
@@ -178,8 +241,6 @@ def main():
         if missing:
             sys.exit('ColdFire code needs m68k-elf binutils on PATH; missing: ' + ', '.join('m68k-elf-' + t for t in missing) +
                      ' (docs/ADD_A_MODULE.md, The fast loop).')
-        if not (a.upstream / 'elekloader').is_dir():
-            sys.exit('No Elekloader checkout at %s: run npm run upstream:tools, or give --upstream.' % a.upstream)
         args += ['--octabam', a.id, '--upstream', str(a.upstream)] + (['--pinned'] if published.get('pinned') else [])
     with tempfile.TemporaryDirectory(prefix='modwerk-dev.') as work:
         if m.dsp:
@@ -191,8 +252,18 @@ def main():
             packages.write_text(json.dumps(dict(packages=[package])))
             args += ['--dsp', '%s:%s' % (packages, a.id), '--slots', slots, '--cycles', str(cycles),
                      '--cycles-kind', kind, '--state', str(state), '--buffer', str(buffer)]
-            if not listed_page:
+            try:
                 page, notes = draft_page(m, Formatter)
+            except ValueError:
+                if not listed_page: raise
+                page = None  # a listed page the manifest alone cannot make (a stock effect replaced in place): the committed one
+            # A listed effect whose manifest changed a control (Midiverb 0.2.0: PROG 59 -> 102 values) has a stale committed
+            # recipe until the release rebuilds the assets; its old count stopped PROG at 58 on the owner's MKII (27 Nov 2026).
+            stale = page is not None and listed_page and not recipe_matches(page, committed_page(a.id))
+            if stale:
+                print('Page: the committed recipe (src/engine/assets/descriptor-recipes.json) is stale for %s; built with the page from '
+                      'its manifest. The release refreshes it (bash scripts/build-modules-isolated.sh, docs/DEVELOPER_WORKFLOW.md).' % a.id)
+            if page is not None and (stale or not listed_page):
                 committed = build.page_section
                 build.page_section = lambda module_id: pack_page(build, page) if module_id == a.id else committed(module_id)
                 for note in notes:

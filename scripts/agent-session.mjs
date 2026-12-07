@@ -4,10 +4,12 @@
 // Share this coding-agent session with the owner (docs/AGENT_SESSIONS.md), so they see where contributing gets in the way.
 //   npm run session -- status                 # whether to ask the developer: ask (the default), always or never
 //   npm run session -- prefer ask|always|never
-//   npm run session -- preview [--skip 3,7]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
-//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex]
+//   npm run session -- preview [--skip 3,7] [--new]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
+//                                             # --new: leave out what your earlier shares hold, as share does (needs the board sign-in)
+//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex|cursor]
+//                                             # leaves out what your earlier shares of this session already hold
 //   npm run session -- list | get <id> | delete <id>
-//   npm run session -- review [--file <transcript>]   # where this session spent its time; printed here, nothing is sent
+//   npm run session -- review [--file <transcript or pulled session>]   # where it spent its time; printed here, nothing is sent
 //   npm run session -- pull                   # the owner: every shared session into ~/.cache/modwerk-local/sessions/,
 //                                             # signed in with the owner's site account (prompt, or MODWERK_EMAIL/PASSWORD)
 // Only the conversation is sent: the developer's prompts, the agent's replies and which tools ran and whether they failed.
@@ -20,8 +22,8 @@ import { gzipSync } from 'node:zlib'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { boardRequest, readToken, BoardError, BoardUnavailable } from './agent-board.mjs'
-import { formatReview, readCalls, reviewSession } from './agent-session-review.mjs'
-import { claudeProjectFolder, firmwareFindings, prepareSession, readClaudeTranscript, readCodexRollout, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
+import { formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
+import { claudeProjectFolder, firmwareFindings, prepareSession, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
 
 const PREFERENCES = ['ask', 'always', 'never']
 export const preferenceFile = () => process.env.MODWERK_SESSION_FILE ?? join(homedir(), '.config', 'modwerk', 'session-sharing.json')
@@ -36,7 +38,7 @@ async function writePrivate(file, text) {
 }
 
 /** What the agent does before its final message, whatever the developer chose about sharing (pr:ready prints it). */
-export const reviewLine = 'Session review: before your final message, run npm run session -- review, add what its figures cannot show, and tell the developer at most three things that cost time, each with its fix. A concrete fix goes in its own "Workflow: …" pull request (docs/AGENT_SESSIONS.md#review-the-session-first).'
+export const reviewLine = 'Session review: before your final message, run /modwerk-post-eval: npm run session -- review, add what its figures cannot show, and tell the developer at most three things that cost time, each with its fix. A concrete fix goes in its own "Workflow: …" pull request (docs/AGENT_SESSIONS.md#review-the-session-first).'
 
 /** What the agent should do about sharing at the end of a task, in one line (pr:ready prints it too). */
 export function sharingLine(preference) {
@@ -81,6 +83,19 @@ async function codexCandidates() {
   }
   return files
 }
+async function cursorCandidates() {
+  const root = join(process.env.CURSOR_HOME ?? join(homedir(), '.cursor'), 'projects'), files = []
+  for (const place of places()) {
+    const transcripts = join(root, claudeProjectFolder(place), 'agent-transcripts')
+    let dirs
+    try { dirs = await readdir(transcripts) } catch { continue }
+    for (const id of dirs) {
+      const file = join(transcripts, id, id + '.jsonl')
+      try { if ((await stat(file)).isFile()) files.push(file) } catch { /* no transcript */ }
+    }
+  }
+  return files
+}
 /** Claude Code names the running session to the commands it starts; its transcript may sit under any project folder. */
 async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) return null
@@ -92,22 +107,56 @@ async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
 }
 /** The transcript of the session running now: Claude Code's by its session id, otherwise the most recently written one
  * for this checkout. */
-export async function findTranscript({ file, agent } = {}) {
-  if (file) return { file, agent: agent ?? (/[\\/]\.codex[\\/]|rollout-/.test(file) ? 'codex' : 'claude-code') }
-  const current = agent === 'codex' ? null : await claudeSessionFile()
-  if (current) return { file: current, agent: 'claude-code' }
-  const claude = agent === 'codex' ? null : await newest(await claudeCandidates())
-  const codex = agent === 'claude-code' ? null : await newest(await codexCandidates())
-  const pick = claude && (!codex || claude.mtimeMs >= codex.mtimeMs) ? { file: claude.file, agent: 'claude-code' } : codex ? { file: codex.file, agent: 'codex' } : null
-  if (!pick) throw new Error('No Claude Code or Codex transcript found for this checkout. Name it with --file <path>.')
-  return pick
+export function agentFromTranscriptPath(file) {
+  if (!file) return null
+  if (/[\\/]\.codex[\\/]|rollout-/.test(file)) return 'codex'
+  if (/[\\/]agent-transcripts[\\/].*\.jsonl$/i.test(file)) return 'cursor'
+  return null
 }
 
-export async function buildSession({ file, agent, note = '', skip = [] }) {
+export async function findTranscript({ file, agent } = {}) {
+  if (file) return { file, agent: agent ?? agentFromTranscriptPath(file) ?? 'claude-code' }
+  const current = agent === 'codex' || agent === 'cursor' ? null : await claudeSessionFile()
+  if (current) return { file: current, agent: 'claude-code' }
+  const claude = agent === 'codex' || agent === 'cursor' ? null : await newest(await claudeCandidates())
+  const codex = agent === 'claude-code' || agent === 'cursor' ? null : await newest(await codexCandidates())
+  const cursor = agent === 'claude-code' || agent === 'codex' ? null : await newest(await cursorCandidates())
+  const pick = [claude && { ...claude, agent: 'claude-code' }, codex && { ...codex, agent: 'codex' }, cursor && { ...cursor, agent: 'cursor' }]
+    .filter(Boolean)
+    .sort((left, right) => right.mtimeMs - left.mtimeMs)[0]
+  if (!pick) throw new Error('No Claude Code, Codex or Cursor transcript found for this checkout. Name it with --file <path>.')
+  return { file: pick.file, agent: pick.agent }
+}
+
+/** The entries the developer's own earlier shares already hold, as "who at" keys. Only shares made since `since` (when
+ * this transcript started) can hold any of it, so older ones are not fetched. */
+export async function sharedMoments(get, since = '') {
+  const { sessions } = await get('/agent-sessions'), keys = new Set(), ids = []
+  for (const item of sessions) {
+    if (since && item.createdAt < since) continue
+    const shared = await get('/agent-sessions/' + encodeURIComponent(item.id))
+    for (const entry of shared.session?.entries ?? []) if (entry.at) keys.add(entry.who + ' ' + entry.at)
+    ids.push(item.id.slice(0, 8))
+  }
+  return { keys, ids }
+}
+/** Indexes of the transcript entries an earlier share already sent. */
+export const alreadyShared = (entries, keys) => entries.flatMap((entry, index) => entry.at && keys.has(entry.who + ' ' + entry.at) ? [index] : [])
+
+export async function buildSession({ file, agent, note = '', skip = [], shared }) {
   const info = await lstat(file)
   if (!info.isFile()) throw new Error(file + ' is not a transcript file.')
   const lines = (await readFile(file, 'utf8')).split('\n').filter(Boolean)
-  const read = agent === 'codex' ? readCodexRollout(lines) : readClaudeTranscript(lines)
+  const read = agent === 'codex' ? readCodexRollout(lines)
+    : agent === 'cursor' ? readCursorTranscript(lines)
+      : readClaudeTranscript(lines)
+  // What an earlier share of this session sent stays out, the way --skip leaves entries out.
+  if (shared) {
+    const { keys, ids } = await shared(read.startedAt ?? '')
+    const left = alreadyShared(read.entries, keys)
+    if (ids.length) console.log(`Leaving out ${left.length} entries already in your earlier shares (${ids.join(', ')}).`)
+    skip = [...skip, ...left]
+  }
   let user = ''
   try { user = userInfo().username } catch { /* none */ }
   return prepareSession(read, note, { user, host: hostname().split('.')[0], home: homedir(), names: developerNames() }, skip)
@@ -117,7 +166,7 @@ export async function buildSession({ file, agent, note = '', skip = [] }) {
 export const placeholderNote = note => !/[\p{L}\p{N}]/u.test(note ?? '')
 
 // Parts of an email address that are roles or services, not a person: never scrubbed as names.
-const NOT_NAMES = new Set(['info', 'mail', 'email', 'contact', 'hello', 'admin', 'office', 'studio', 'music', 'noreply', 'users', 'github', 'dev'])
+const NOT_NAMES = new Set(['info', 'mail', 'email', 'contact', 'hello', 'admin', 'office', 'studio', 'music', 'noreply', 'users', 'github', 'dev', 'the', 'and', 'off', 'now', 'new', 'one', 'not', 'for', 'you', 'all', 'out', 'official'])
 /** The developer's names as git knows them: user.name in full and in parts, and the parts of user.email before the @. */
 export function developerNames(read = key => execFileSync('git', ['config', '--get', key], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()) {
   const value = key => { try { return read(key) } catch { return '' } }
@@ -142,6 +191,22 @@ async function token() {
   const value = await readToken()
   if (!value) throw new BoardError('Sign in for the board first: npm run board -- login', 401)
   return value
+}
+
+/** POST a scrubbed session; fall back to claude-code when the live Worker has not shipped cursor yet. */
+export async function uploadSession(session, devToken) {
+  const pack = body => {
+    const data = gzipSync(JSON.stringify(body))
+    if (data.length > SESSION_GZIP_LIMIT) throw new BoardError('The session is too large to share even trimmed. Leave entries out with --skip.', 400)
+    return data.toString('base64')
+  }
+  const post = async body => boardRequest('/agent-sessions', { method: 'POST', token: devToken, body: { consent: SESSION_CONSENT_VERSION, data: pack(body) } })
+  try { return await post(session) } catch (error) {
+    if (session.agent !== 'cursor' || !(error instanceof BoardError) || (error.status !== 400 && error.status !== 422) || !/Name the agent/i.test(error.message)) throw error
+    const tagged = { ...session, agent: 'claude-code', note: `[Cursor transcript] ${session.note}`.slice(0, SESSION_NOTE_LIMIT) }
+    console.log('The site does not accept cursor sessions yet; uploading as claude-code (entries unchanged, note tagged).')
+    return await post(tagged)
+  }
 }
 
 // The same Worker and site the board client uses (scripts/agent-board.mjs).
@@ -204,13 +269,20 @@ export async function pullSessions(folder, get) {
 }
 
 export async function main(argv = process.argv.slice(2)) {
-  const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { note: { type: 'string' }, skip: { type: 'string' }, file: { type: 'string' }, agent: { type: 'string' } } })
+  const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { note: { type: 'string' }, skip: { type: 'string' }, file: { type: 'string' }, agent: { type: 'string' }, new: { type: 'boolean' } } })
   const [command = 'help', arg] = positionals
   const skip = (values.skip ?? '').split(',').filter(Boolean).map(Number).filter(Number.isInteger)
   if (command === 'status') { console.log(sharingLine(await readPreference())); return 0 }
   if (command === 'review') {
-    const found = await findTranscript({ file: values.file, agent: values.agent })
-    for (const line of formatReview(reviewSession(readCalls((await readFile(found.file, 'utf8')).split('\n').filter(Boolean), found.agent)))) console.log(line)
+    const found = await findTranscript({ file: values.file, agent: values.agent }), text = await readFile(found.file, 'utf8')
+    // A session pulled into ~/.cache/modwerk-local/sessions/ is one JSON object; a transcript is one JSON row per line.
+    let shared = null
+    try { shared = JSON.parse(text).session.entries } catch { /* a transcript */ }
+    let processes = []
+    // A shared session ran on the developer's computer: this one's processes say nothing about it.
+    if (!Array.isArray(shared)) try { processes = heavyProcesses(execFileSync('ps', ['-Ao', 'pid=,pcpu=,time=,etime=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })) } catch { /* no ps (Windows): the review goes on without it */ }
+    const read = Array.isArray(shared) ? readShared(shared) : readCalls(text.split('\n').filter(Boolean), found.agent)
+    for (const line of formatReview(reviewSession(read), processes)) console.log(line)
     return 0
   }
   if (command === 'prefer') {
@@ -223,7 +295,10 @@ export async function main(argv = process.argv.slice(2)) {
     // The note is what the owner reads first; an agent once sent the instructions' "…" placeholder as it was.
     if (command === 'share' && placeholderNote(values.note)) { console.error('Write the note: a few sentences on what got in the way in this session (--note "The board refused … until …").'); return 2 }
     const found = await findTranscript({ file: values.file, agent: values.agent })
-    const session = await buildSession({ ...found, note: values.note ?? '', skip })
+    // share always leaves out earlier shares: sent again in full, they repeat and count toward the shares a developer keeps.
+    // --new is still accepted, so older instructions work; on preview it shows the same.
+    const shared = command === 'share' || values.new ? async since => sharedMoments(async path => boardRequest(path, { token: await token() }), since) : undefined
+    const session = await buildSession({ ...found, note: values.note ?? '', skip, shared })
     await writePrivate(previewFile(), JSON.stringify(session, null, 2) + '\n')
     console.log(summary(session, found.file))
     console.log(`What would be sent: ${previewFile()}`)
@@ -233,10 +308,9 @@ export async function main(argv = process.argv.slice(2)) {
       return 1
     }
     if (command === 'preview') return 0
-    if (!session.entries.length) { console.error('This session has no conversation to share yet.'); return 1 }
-    const data = gzipSync(JSON.stringify(session))
-    if (data.length > SESSION_GZIP_LIMIT) { console.error('The session is too large to share even trimmed. Leave entries out with --skip.'); return 1 }
-    const result = await boardRequest('/agent-sessions', { method: 'POST', token: await token(), body: { consent: SESSION_CONSENT_VERSION, data: data.toString('base64') } })
+    if (!session.entries.length) { console.error('Nothing to share: this session has no conversation yet, or your earlier shares already hold all of it.'); return 1 }
+    const devToken = await token()
+    const result = await uploadSession(session, devToken)
     console.log(`Shared with the owner as ${result.id}, kept until ${result.expiresAt.slice(0, 10)}. Delete it any time: npm run session -- delete ${result.id}`)
     return 0
   }
@@ -266,7 +340,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(`${count} shared sessions in ${folder} (INDEX.md lists them).`)
     return 0
   }
-  console.log('npm run session -- review | status | prefer ask|always|never | preview | share --note "…" [--skip 3,7] [--file <transcript>] | list | get <id> | delete <id> | pull')
+  console.log('npm run session -- review | status | prefer ask|always|never | preview [--new] | share --note "…" [--skip 3,7] [--file <transcript>] | list | get <id> | delete <id> | pull')
   return command === 'help' ? 0 : 2
 }
 

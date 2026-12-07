@@ -15,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   approval:
+    # Only Modwerk publishes; every later job needs this one, so a fork that syncs main skips them all and mails no one.
+    if: github.repository == 'repeat98/modwerk'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -155,8 +157,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OCTAMOD_APPROVER_ID: ${{ vars.MODULE_APPROVER_GITHUB_ID }}
-      # The pull request already ran lint and every test (module-pr.yml). A release re-verifies what must hold at release
-      # time (generated files, licences, machine and module records; source integrity in sdk-check), then type-checks and bundles.
+      # The pull request ran lint and the tests its change selects (module-pr.yml); full-tests runs every test. A release
+      # re-verifies what must hold at release time (generated files, licences, machine and module records; source integrity
+      # in sdk-check), then type-checks and bundles.
       - run: npm run licenses:check && npm run machines:check && npm run modules:check && npm run elekloader:check
       - run: npm run build
         env:
@@ -195,6 +198,32 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run sdk:check
+  # Pull requests run only the tests their change selects, so every test runs once more on main. A red test shows on the
+  # commit that broke it; the deploy does not wait for it.
+  full-tests:
+    needs: approval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['test:1/2', 'test:2/2']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # No --base: the whole scope.
+      - name: Run one shard of every test
+        env:
+          PART: ${{ matrix.part }}
+        run: npm run check -- --part "$PART"
   deploy:
     needs: [frontend, sdk-check]
     if: ${{ !cancelled() && needs.frontend.result == 'success' && needs.sdk-check.result == 'success' }}

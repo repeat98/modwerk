@@ -1,7 +1,11 @@
 import type { Database, Env, User } from './platform'
-import { throttle } from './auth'
+import { currentUser, throttle } from './auth'
 import { cookie, digest, getCookie, HttpError, jsonBody, response, token } from './security'
 import { developerModules } from '../src/community/modules'
+import { maintainedDevices } from '../src/community/device-support'
+
+/** Module authors and maintainers, and device maintainers (machine.json `deviceMaintainer`), use the developer sign-in. */
+export const creatorLogin = (login: string | null | undefined) => developerModules(login).length > 0 || maintainedDevices(login).length > 0
 
 function configuration(env:Env) {
   if (!env.GITHUB_OAUTH_CLIENT_ID || !env.GITHUB_OAUTH_CLIENT_SECRET || !env.GITHUB_OAUTH_CALLBACK_URL) return null
@@ -15,7 +19,7 @@ export async function developerUser(request:Request,env:Env,db:Database):Promise
   const value=request.headers.get('X-Modwerk-Developer')??''
   if (!configuration(env) || !/^[a-f0-9]{64}$/.test(value)) return null
   const user=await db.prepare('SELECT u.id,u.display_name,u.github_id,u.github_login,u.suspended FROM users u JOIN developer_sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.client_hash=? AND s.expires>? AND s.purpose=\'developer\' AND u.suspended=0 AND u.github_id IS NOT NULL').bind(await digest(value),await clientHash(env),Math.floor(Date.now()/1000)).first<User>()
-  return user && developerModules(user.github_login).length ? user : null
+  return user && creatorLogin(user.github_login) ? user : null
 }
 async function github<T>(url:string,options:RequestInit):Promise<T> {
   try {
@@ -34,8 +38,28 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
   const url=new URL(request.url),path=url.pathname
   if(!path.startsWith('/api/developer/auth/'))return null
   if(path==='/api/developer/auth/session'&&request.method==='GET'){
+    const user=await developerUser(request,env,db),member=user?await currentUser(request,db,env):null
+    // Whether the signed-in member acts as this developer identity, and the member account it is linked to, so the page
+    // can offer to link it, say which account holds it, and unlink it.
+    const linked=!!member&&!!await db.prepare('SELECT 1 FROM member_developers WHERE member_id=? AND developer_id=?').bind(member.id,user!.id).first()
+    const holder=user?await db.prepare('SELECT u.username FROM developer_member_links l JOIN users u ON u.id=l.member_id WHERE l.developer_id=?').bind(user.id).first<{username:string|null}>():null
+    return response({available:!!configuration(env),user:user?{login:user.github_login,linked,member:holder?.username??null}:null})
+  }
+  // Linking is its own step, confirmed on the page by the member's name (#2546): a verification finished in a browser
+  // signed in to someone else's account then links nothing by itself. Both sides are proven on this request: the GitHub
+  // account by its developer session, the member by theirs. Linking from another member account moves the link.
+  if(path==='/api/developer/auth/link'&&(request.method==='POST'||request.method==='DELETE')){
     const user=await developerUser(request,env,db)
-    return response({available:!!configuration(env),user:user?{login:user.github_login}:null})
+    if(!user)throw new HttpError(401,'Verify your developer account with GitHub first.')
+    if(request.method==='DELETE'){
+      await db.prepare('DELETE FROM developer_member_links WHERE developer_id=?').bind(user.id).run()
+      return response({ok:true})
+    }
+    const body=await jsonBody(request),member=await currentUser(request,db,env)
+    if(!member?.username||!member.email_verified||member.suspended||member.id===user.id)throw new HttpError(401,'Sign in to your Modwerk account to link it.')
+    if(body.member!==member.username)throw new HttpError(409,'You are signed in as @'+member.username+'. Reload the page and confirm that account.')
+    await db.prepare('INSERT INTO developer_member_links(developer_id,member_id) VALUES(?,?) ON CONFLICT(developer_id) DO UPDATE SET member_id=excluded.member_id,created_at=CURRENT_TIMESTAMP').bind(user.id,member.id).run()
+    return response({ok:true})
   }
   if(path==='/api/developer/auth/session'&&request.method==='DELETE'){
     await db.prepare('DELETE FROM developer_sessions WHERE token_hash=?').bind(await digest(request.headers.get('X-Modwerk-Developer')??'')).run()
@@ -76,7 +100,7 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
     if(profile.errors||!viewer||!Number.isSafeInteger(viewer.databaseId)||(viewer.databaseId ?? 0) <= 0||typeof viewer.login!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$/.test(viewer.login))throw new HttpError(502,'GitHub identity could not be verified.')
     const githubId=String(viewer.databaseId),login=viewer.login.toLowerCase()
     // Any GitHub account may claim on the board; the creator routes stay with listed authors and maintainers.
-    if(!terminal&&!developerModules(login).length){home.hash='account/developer/unlisted';return redirect(home.href,env,'')}
+    if(!terminal&&!creatorLogin(login)){home.hash='account/developer/unlisted';return redirect(home.href,env,'')}
     // Stable GitHub ID owns the developer identity; names/emails never claim community accounts.
     const user=await db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?) ON CONFLICT(github_id) DO UPDATE SET github_login=excluded.github_login RETURNING id,suspended').bind(crypto.randomUUID(),'@'+login,githubId,login).first<{id:string;suspended:number}>()
     if(!user||user.suspended)throw new HttpError(403,'Developer access is suspended.')
@@ -93,7 +117,7 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
     const link=await db.prepare('DELETE FROM developer_auth_codes WHERE code_hash=? AND browser_challenge=? AND expires>? AND EXISTS(SELECT 1 FROM users WHERE id=developer_auth_codes.user_id AND suspended=0) RETURNING user_id,purpose').bind(await digest(body.code),await digest(body.verifier),now).first<{user_id:string;purpose:'developer'|'board'}>()
     if(!link)throw new HttpError(400,'GitHub sign-in expired or was already used. Start again.')
     const user=await db.prepare('SELECT github_login FROM users WHERE id=?').bind(link.user_id).first<{github_login:string|null}>()
-    if(link.purpose==='developer'&&!developerModules(user?.github_login).length)throw new HttpError(403,'Your GitHub account is not listed as a module author or maintainer.')
+    if(link.purpose==='developer'&&!creatorLogin(user?.github_login))throw new HttpError(403,'Your GitHub account is not listed as a module author or maintainer, or as a device maintainer.')
     const session=token()
     // A board session lasts 30 days, so agents are not sent back to the browser every week; it opens only the board.
     await db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose).run()

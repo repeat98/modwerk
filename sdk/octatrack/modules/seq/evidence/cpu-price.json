@@ -1,0 +1,68 @@
+{
+  "module": "seq",
+  "version": "0.1.2-experimental",
+  "base": "Octatrack release base eb6679620d0c9ed7, RAM-booted twin 43ac24652a89f28b, MKII, OS 1.40C",
+  "scene": "author's project, bank A pattern 2, Part 1, stopped (release base eb667962 via RAM twin)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-04T12:50:50.695Z",
+  "result": {
+    "id": "seq",
+    "version": "0.1.2-experimental",
+    "packageSha256": "45a64db073e500d840e69fa2197196d1bdc9c2f14f9c03fdd3ac45e10e625d31",
+    "before": {
+      "frame": 24.1,
+      "frameMax": 32.9,
+      "frames": 67137,
+      "skipped": 0,
+      "cpu": 35.9,
+      "dsp1to4": 32.6,
+      "dsp5to8": 41.6,
+      "dsp1to4Peak": 33.6,
+      "dsp5to8Peak": 43.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.2,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 1.8
+      }
+    },
+    "atRest": {
+      "frame": 24.1,
+      "frameMax": 32.9,
+      "frames": 67151,
+      "skipped": 0,
+      "cpu": 36,
+      "dsp1to4": 32.6,
+      "dsp5to8": 41.6,
+      "dsp1to4Peak": 33.6,
+      "dsp5to8Peak": 42.7,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 1
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0.1,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": -0.8
+    },
+    "rolledBack": true
+  }
+}

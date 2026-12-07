@@ -21,18 +21,36 @@ sys.path.append(str(APP / 'sdk'))  # firmware_codec
 import firmware_codec  # noqa: E402
 _spec = importlib.util.spec_from_file_location('modwerk_usb_post', HERE / 'usb_post.py')
 usb_post = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(usb_post)
-VERSION = '0.3.1-modwerk-dev.1'
+VERSION = '1.0.0-modwerk-dev.1'
+# The update name the resident bootloader shows while flashing (the ELEK header's ten-character field, right-justified);
+# src/engine/elekloader/octatrack-base.ts writes the same.
+UPDATE_NAME = 'MODWERK'
+
+
+def update_name(identity):
+    """The ten-cell name the Octatrack shows at boot: MW and the base's version (base-versions.json), as
+    octatrack-base.ts names it; UPDATE_NAME for a base without a released version."""
+    for base in json.loads((HERE.parent/'base-versions.json').read_text())['bases']:
+        if identity in base['identities']:
+            name = 'MW ' + base['version']
+            if len(name) > 10:
+                raise ValueError('The boot name holds ten characters: ' + name)
+            return name
+    return UPDATE_NAME
 # Resident controller trust: association, the scoped write lease, its resolver and the board-compiled policy table.
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
                              'controller_write_lease.c', 'controller_write_lease.h', 'controller_write_policy.c',
                              'controller_transport.c', 'controller_transport.h', 'controller_board.c', 'controller_board.h')
-# Built for size (RAM boot keeps MAIN under 1.25 MiB): engine-task and boot-only units, never reached from the USB
-# or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3, not by instruction counts, so it
-# can only draw fewer frames in its 3.5 s. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
-# the saved-set session/export and modset export-idle seam) and units holding or called under a mask
-# (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers and controller association/write leases)
-# stay at the kit's -O2.
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c')
+# Built for size (RAM boot keeps MAIN under 1.25 MiB, the packed base inside its flash slot): task and boot-only
+# units, never reached from the USB or frame interrupts or with interrupts masked. boot_anim.c is paced by DTIM3,
+# not by instruction counts, so it can only draw fewer frames in its 3.5 s. part_menu.c and midi_generators.c run
+# on the UI task only (their stock sites, ev_key/ev_enc/ev_tick/ev_draw, the UI tick's mw_ui_tick and their key
+# layers); their one masked stretch is a copy of a table of at most 7 or 16 rows (pm_entries, mg_generators), a
+# loop no longer at -Os than at -O2. Units an interrupt reaches (ep0, vendor, transfer, manager, selection,
+# settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
+# mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
+# LFO PMTR table and controller association/write leases) stay at the kit's -O2.
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
@@ -41,7 +59,7 @@ MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',
     'table_admission.c', 'table_admission.h', 'table_declarations.c', 'table_declarations.h',
     'machine_contributors.c', 'machine_contributors.h',
     'sample_editor_actions.c', 'sample_editor_actions.h')
-SAMPLE_EDITOR_SOURCES = ('sample_editor_service.c', 'sample_editor_service.h',
+SAMPLE_EDITOR_SOURCES = ('sample_editor_service.c', 'sample_editor_service.h', 'sample_editor_snap.h',
     'sample_editor_board.c', 'sample_editor_board.h', 'sample_editor_menu.c', 'sample_editor_hooks.s')
 RETIREMENT_SOURCES = tuple('analog-bd-parts/' + n for n in ('analog_bd_part_restore.c', 'analog_bd_part_restore.h',
                                                           'analog_bd_part_board.c', 'analog_bd_part_board.h'))
@@ -94,36 +112,29 @@ def check_saved_set_storage(mapping, layout):
                 snapshotCapacity=RUNTIME_POOL_BYTES + 0x1000, initializedAtBoot=True, hardware=False)
 
 
-# core-ot.s's .bss clear, through the uncached alias, steps over the logger's 8192 retained bytes (retained.s).
-BOOT_CLEAR_SKIP = '''3:      cmpa.l  #modwerk_retained_start + UNCACHED, %a1
-        bne.s   5f
-        lea     8192(%a1), %a1
-        sub.l   #2048, %d0
-        beq.s   4f
-5:      clr.l   (%a1)+'''
-# core-ot.s's word copy of .run: MAIN stores .run packed (run_pack.py), and run_unpack.s decodes it in its place.
-BOOT_RUN_COPY = '''        lea     __run_load, %a0         | where the RAM image was unpacked
-        movea.l #__run_start + UNCACHED, %a1
-        move.l  #__run_words, %d0
-        beq.s   2f                      | nothing to copy (core alone)
-1:      move.l  (%a0)+, (%a1)+
-        subq.l  #1, %d0
-        bne.s   1b'''
-# core-ot.s once .run is unpacked and .bss cleared: flash.c's digest of the packed .run, which stock's start then
-# overwrites. d1 is the only register the C call may change that .boot does not save.
-BOOT_FLASH_SEAM = '        move.b  %d0, core_up'
-BOOT_FLASH_SNAPSHOT = BOOT_FLASH_SEAM + '''
-        move.l  %d1, -(%sp)
-        jsr     modwerk_flash_snapshot  | flash.c: the packed .run's digest, for the USB base update
-        move.l  (%sp)+, %d1'''
+# The core's build switches (core/core.s): the base always places .run packed (run_pack.py, run_unpack.s), skips the
+# logger's 8192 retained bytes (retained.s) in the boot's .bss clear, and takes flash.c's boot snapshot of the packed
+# .run; MW_PREBOOT is added with --resident-stock-hooks. Each switch's code carries one marker line.
+CORE_SWITCHES = ('MW_RUN_PACKED', 'MW_RETAINED_SKIP', 'MW_FLASH_SNAPSHOT')
+CORE_SEAMS = {'MW_PREBOOT': 'preboot', 'MW_RUN_PACKED': 'run-packed', 'MW_RETAINED_SKIP': 'retained-skip',
+              'MW_FLASH_SNAPSHOT': 'flash-snapshot'}
+BOOT_CLEAR_START = 'movea.l #__bss_start + UNCACHED, %a0'
 
 
-def check_zero_state(elf, moved, layout, mapping, bootstrap):
+def core_switch(recipe, bootstrap, name):
+    """Turn on one of the core's build switches, after checking its code is there exactly once."""
+    if bootstrap.count('.ifdef  %s\n| MODWERK-SEAM: %s\n' % (name, CORE_SEAMS[name])) != 1:
+        raise ValueError('The core has no single %s switch; review core/core.s.' % name)
+    recipe.setdefault('defsym', {})[name] = '1'
+
+
+def check_zero_state(elf, moved, layout, mapping, bootstrap, switches):
     """Prove every object zero_state moved out of .data lies, in the final link, inside the uncached boot
     clear and outside its retained skip. Locals are found by their unit's FILE symbol, globals by name."""
     bss, base = layout.get('bss'), layout.get('sections', {}).get('core .bss')
     keep = mapping.get('modwerk_retained_start'), mapping.get('modwerk_retained_end')
-    if (bootstrap.count('movea.l #__bss_start + UNCACHED, %a1') != 1 or bootstrap.count(BOOT_CLEAR_SKIP) != 1 or
+    if (bootstrap.count(BOOT_CLEAR_START) != 1 or bootstrap.count('| MODWERK-SEAM: retained-skip\n') != 1 or
+            switches.get('MW_RETAINED_SKIP') != '1' or
             not isinstance(bss, list) or len(bss) != 2 or
             any(type(v) is not int for v in (*bss, base, *keep, mapping.get('__bss_words'))) or
             mapping.get('__bss_start') != bss[0] or bss[0] + 4 * mapping['__bss_words'] != bss[1] or
@@ -206,9 +217,17 @@ DYNLOAD_HOOKS = (
     (0x4008540e, 6, 'c607734f7f97b4a13e2047f38d5e2feace1aa3018ec9f19742f612139e7ac0bd', 'mw_project_end'),
     # Modwerk's: the shared wide dial for module pages' controls with more than five labels (fxpage.s).
     (0x40047a3c, 6, '9b2c003ba4d776237ad71bef15451bfea4447f2acca77ef6922dcea6ac52ca78', 'mw_wide_dial'),
+    # Modwerk's: MODE renames follow the track being drawn (fxpage.s, issue #2042): the main page drawer right after
+    # it resolved an audio track's page, and both FX SETUP drawers before their six slots.
+    (0x4004e4d2, 6, '43fb8971d058934152f99193cacc35348c6d8adede3bc870c64a201d67413995', 'mw_names_main'),
+    (0x40037b8c, 8, '7011c8e9e3666bd3caebbb2a519ace70b675a1c5000be08263a69a681271dc93', 'mw_names_fx1_setup'),
+    (0x400377f0, 8, '7011c8e9e3666bd3caebbb2a519ace70b675a1c5000be08263a69a681271dc93', 'mw_names_fx2_setup'),
     # Modwerk's: main's idle spin counts the ColdFire's idle time (status.s, status.c). Its last init call only:
     # stock's spin stays, where ot_emu parks main again after a bench call.
     (0x4001fc96, 6, '2edb8c17ea73bf5ecd097ec929f3bfd6f8a74c81b11080d0d74efd55bec6b416', 'mw_idle'),
+    # Modwerk's: main's init call of the power-up's battery restore (jsr 0x40025770): the bank comes back with what
+    # stock's checks fix, as a file load of it would, instead of being refused whole (diag.c modwerk_boot_restore, #2201).
+    (0x4001fb78, 6, '86a7b4d8a1b4360fc43dc5b4ccf3a2b44b0cfcc5a40bd598e7972de366e8c2f7', 'mw_boot_restore'),
     # Modwerk's: the time-stretch helper task skips a track whose TSTR is OFF (status.s).
     (0x40098b2c, 8, 'e3b2889593533c76e33bdee43526078d47b0b1c53b99a6d93d9ff1118e752203', 'mw_ts_gate'),
     # Modwerk's: the delay routine leaves out the ring transfers, the filter and the mix of a track whose ring and
@@ -216,7 +235,10 @@ DYNLOAD_HOOKS = (
     # filter, beside Tape Echo's at 0x4000361a, which ends where it starts.
     (0x4000332a, 6, '35712ed931e7b9f14e5721c866bf66a4ccded8e9b4626aadc3adc68d33f729fd', 'mw_delay_read0'),
     (0x400035ba, 8, 'dc58231763e0149114fe595c44a7495bb4b761d125428723426785e031a9ac67', 'mw_delay_read'),
-    (0x4000362a, 6, '6fe3fe068b6c0068ddd69d19f2d916d6bcb80ffb2ba78d2268618e6f7dcf82e3', 'mw_delay_idle'))
+    (0x4000362a, 6, '6fe3fe068b6c0068ddd69d19f2d916d6bcb80ffb2ba78d2268618e6f7dcf82e3', 'mw_delay_idle'),
+    # Modwerk's: the recorder's control-record update writes its two CS1 fields only when they change (status.s); the
+    # base's copy replaces the whole routine (0x4000432c..0x400043f2), which nothing else patches.
+    (0x4000432c, 8, 'f537d32566bd64115d10ae86f44d24d947ff5cf58a554cf0b67ab60a34ad6e4d', 'mw_rec_update'))
 # --dsp-loader: the knob routine of an audio track's main pages (0x40055008) names the default stepper 0x4003240c by
 # `lea 0x4003240c,%aN` for a live turn; the base repoints that operand at fxpage.s's mw_knob_step, which restages a
 # module page's turned knob before it (a select then steps as stock's do from the first visit). Address, the lea's
@@ -231,11 +253,23 @@ EVENTS = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(EVENTS
 # before packaging (sdk/runtime/m68k_codegen.py).
 _spec = importlib.util.spec_from_file_location('modwerk_m68k_codegen', APP / 'sdk/runtime/m68k_codegen.py')
 CODEGEN = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(CODEGEN)
+# The stock OS fixes every base carries (stock-fixes/README.md): their sources and guarded stock sites.
+_spec = importlib.util.spec_from_file_location('modwerk_stock_fixes', HERE / 'stock-fixes/stock_fixes.py')
+STOCK_FIXES = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(STOCK_FIXES)
+# module-adapters/stream_probe.py sets itself here for its probe builds (development twins only); --stream-channel imports it.
+STREAM_PROBE = None
 # Catalogue modules allowed to patch what this base owns, and why (docs/OCTATRACK_ELEKLOADER_MIGRATION.md).
 BASE_OWNS = {'usb-audio-out-tracks-main-cue': 'the base owns the USB configuration',
              'midi-scenes': 'its writes meet Elekloader\'s own sites; it needs a port',
              'output-matrix': 'resident bases own its CUE CFG project-load clamp and CS1 power-up widening (cue_cfg.s); '
                               'its controller package leaves those sites out'}
+# Modwerk's: the frame interrupt's per-track call 0x400068e4 (twice a track, 16 times a frame, from 0x4000d340 and
+# 0x4000d36c) reads the current Part from CS1 (0x100b14cf) on entry. Stock keeps the same byte in on-chip SRAM at
+# 0x80000003 and writes the two together everywhere it writes either (0x40062142/8, 0x400621e2/8, 0x40087ea6/ac: SRAM
+# first, the next instruction CS1; the boot's 0x4001fa76 and the reset's 0x40025aaa set CS1 and copy it to SRAM). So the
+# base reads SRAM there: the same `mvzb`, the same flags, one CS1 read fewer per call. (Address, length, the stock
+# instruction's SHA-256, its replacement.) The ISR's other read of the byte (0x4000d212) is a rare branch and stays.
+PART_READ = (0x400068f0, 6, 'd0ec7e0980705bdda9e9859f3b6caa119d97dab71385585f3a78e9e893f81d5d', '71b980000003')
 # resident-runtime/cue_cfg.s: (address, guard bytes, guard SHA-256 = Output Matrix's manifest guard, the base's site).
 CUE_CFG_WIDENING = ((0x4008732a, 14, '968adf63466a054aefd6609f18536e3719bbcc144b6dc0a43de49794c3bb3718',
                      dict(op='jmp', target='modwerk_cue_cfg_clamp', length=6)),
@@ -294,15 +328,19 @@ STOCK_CYCLES = {4: 285, 5: 80, 8: 0, 12: 193, 13: 342, 16: 242, 17: 147, 18: 295
 # The dearest of them, DJ EQUALIZER (its 331 executed instructions in the emulator, stock_dsp_worst.py, run at about one a
 # cycle): what a machine's voice or engine still books each slot at, since a bank change may bring any stock effect.
 DSP_RESERVE = max(STOCK_CYCLES.values())
-# Effect ids the base handles (fxids.h MODWERK_FX_IDS; docs/OCTATRACK_MORE_EFFECT_IDS.md). 32 only to bisect.
-FX_IDS = 128
+# Effect ids the base handles, FX1 and FX2 alike (fxids.h MODWERK_FX_IDS; docs/OCTATRACK_MORE_EFFECT_IDS.md), set in
+# fx-ids.json alone: the runtime builder reads it too. 32 only to bisect.
+FX_IDS = BASE_FX_IDS = json.loads((HERE / 'fx-ids.json').read_text())['ids']  # main() may set FX_IDS to 32
 VALIDATOR_CLAMPS = (0x400023b6, 0x400023bc, 0x400023de, 0x400023e4)  # the Part validator's moveq #31, FX1 then FX2
 FX_WORDS = (FX_IDS + 31) // 32
-# Modules installed at once and their memory (loader.h; owner, 12 October 2026: up to 128 modules). About 5 KB a
-# module today; the pool is taken from sample memory at boot (core-ot's arena pages), and modset.c keeps a copy of
-# the set as staged beside it.
+# Modules installed at once and their memory (loader.h; owner, 12 October 2026: up to 128 modules; 27 November 2026:
+# the pool 2 MiB, one module's image 256 KiB and its image and bss 512 KiB, for the Quadraverb's 48 programs and
+# large sets). The pool is taken from sample memory at boot (the core's arena pages, 6,144 bytes each), and modset.c
+# keeps a copy of the set as staged beside it, so the pool's 768 KiB more take 256 more pages.
 RUNTIME_MODULES = 128
-RUNTIME_POOL_BYTES = 768 * 1024
+RUNTIME_POOL_BYTES = 2048 * 1024
+RUNTIME_IMAGE_BYTES = 256 * 1024
+RUNTIME_MODULE_BYTES = 512 * 1024
 DSP_EDITS = {
     # The FX selectors read their chooser list through these LEA operands, which the chooser composer repoints.
     'selection.c': (('static uint8_t paste[6322]={0};', 'static uint8_t paste[6322]; /* in .bss, which the core clears at boot: '
@@ -562,7 +600,11 @@ DSP_EDITS = {
     'allocator.c': (('#include "allocator.h"\n', '#include "allocator.h"\nuint32_t modwerk_dsp_source_charge(unsigned);\n'
                      '/* dsp.c\'s; harnesses without it charge each slot its own effect */\n'
                      '__attribute__((weak)) unsigned modwerk_dsp_slot_floors(const uint8_t ids[16],uint32_t least[16])\n'
-                     '{ (void)ids; for(unsigned i=0;i<16;++i) least[i]=0; return 0; }\n'),
+                     '{ (void)ids; for(unsigned i=0;i<16;++i) least[i]=0; return 0; }\n'
+                     '/* resident_engines.c\'s: `capacity` less the top words that engines of installed controllers will claim and\n'
+                     ' * have not yet (#2189); harnesses and bases without them keep the whole capacity */\n'
+                     '__attribute__((weak)) unsigned modwerk_dsp_soft_ceiling(unsigned c,unsigned capacity) { (void)c; return capacity; }\n'
+                     'static unsigned soft_off; /* place() takes the whole capacity at once: the soft ceiling made the core not fit */\n'),
                     ('    if(!token || token==a->token) return DL_ALLOC_STALE;\n',
                      '    if(!token || token==a->token) return DL_ALLOC_STALE;\n'
                      '    uint32_t least[16]; unsigned crowded=modwerk_dsp_slot_floors(ids,least); /* 1 + a core a raised floor overfills */\n'
@@ -591,21 +633,44 @@ DSP_EDITS = {
                      '        if(p==DL_NONE || a->catalog[p].resident || a->target[c][p].present) continue;'),
                     # A big package (a quarter of the arena or more) goes as high as it fits, the rest as low: a hole
                     # left under a big one could never close once the core's free words are fewer than its own (dsp.c's
-                    # compaction moves code by copying it whole).
+                    # compaction moves code by copying it whole). It tries under the soft ceiling first: the top words
+                    # an installed controller's engines (Sidechain and its key bus) take once a track uses it. Big code
+                    # in those words has to move below them first, and with two big effects on a core there was often
+                    # no room to copy it to, so COMPRESSOR stayed stock (#2189). Where it does not fit there, as before.
                     ('        uint32_t base=0,align=pkg->alignment;\n        for(;;) {',
                      '        uint32_t base=0,align=pkg->alignment;\n'
                      '        if(pkg->words*4u>=a->capacity[c]) {\n'
                      '            if(pkg->words>a->capacity[c]) return DL_ALLOC_MEMORY;\n'
-                     '            for(base=(a->capacity[c]-pkg->words)&~(align-1);;) {\n'
-                     '                unsigned moved=0;\n'
-                     '                for(unsigned j=0;j<n && !moved;++j)\n'
-                     '                    if(base<(uint32_t)used[j].offset+used[j].words && base+pkg->words>used[j].offset) {\n'
-                     '                        if(used[j].offset<pkg->words) return DL_ALLOC_MEMORY;\n'
-                     '                        base=(used[j].offset-pkg->words)&~(align-1); moved=1;\n'
-                     '                    }\n'
-                     '                if(!moved) break;\n'
+                     '            unsigned ceiling=soft_off ? a->capacity[c] : modwerk_dsp_soft_ceiling(c,a->capacity[c]),fits=0;\n'
+                     '            if(ceiling>a->capacity[c] || ceiling<pkg->words) ceiling=a->capacity[c];\n'
+                     '            for(;;) {\n'
+                     '                for(base=(ceiling-pkg->words)&~(align-1),fits=1;;) {\n'
+                     '                    unsigned moved=0;\n'
+                     '                    for(unsigned j=0;j<n && !moved && fits;++j)\n'
+                     '                        if(base<(uint32_t)used[j].offset+used[j].words && base+pkg->words>used[j].offset) {\n'
+                     '                            if(used[j].offset<pkg->words) fits=0;\n'
+                     '                            else base=(used[j].offset-pkg->words)&~(align-1), moved=1;\n'
+                     '                        }\n'
+                     '                    if(!moved) break;\n'
+                     '                }\n'
+                     '                if(fits || ceiling==a->capacity[c]) break;\n'
+                     '                ceiling=a->capacity[c];\n'
                      '            }\n'
+                     '            if(!fits) return DL_ALLOC_MEMORY;\n'
                      '        } else for(;;) {'),
+                    # A core placed under the soft ceiling that does not fit so is placed again as before, whole: the
+                    # ceiling never costs a selection the plain placement admits (#2189).
+                    ('int dl_allocator_prepare(struct dl_allocator *a,const uint8_t ids[16],uint32_t token) {',
+                     'static int place_core(struct dl_allocator *a,unsigned c,const uint8_t *ids,unsigned preserve) {\n'
+                     '    int r=place(a,c,ids,preserve);\n'
+                     '    if(r<0) { soft_off=1; r=place(a,c,ids,preserve); soft_off=0; }\n'
+                     '    return r;\n'
+                     '}\n'
+                     'int dl_allocator_prepare(struct dl_allocator *a,const uint8_t ids[16],uint32_t token) {'),
+                    ('    for(unsigned c=0;c<2;++c) if(place(a,c,ids,0)<0) return DL_ALLOC_MEMORY;\n'
+                     '    for(unsigned c=0;c<2;++c) if(place(a,c,ids,1)<0) return DL_ALLOC_TRANSITION;\n',
+                     '    for(unsigned c=0;c<2;++c) if(place_core(a,c,ids,0)<0) return DL_ALLOC_MEMORY;\n'
+                     '    for(unsigned c=0;c<2;++c) if(place_core(a,c,ids,1)<0) return DL_ALLOC_TRANSITION;\n'),
                     # Compaction without a gap (owner, 11 October 2026): one live package gets a new copy at `offset`,
                     # uploaded and bound while the old one runs, then the old is freed; never over live code.
                     ('int dl_allocator_cancel(struct dl_allocator *a,uint32_t token) {',
@@ -655,11 +720,12 @@ DSP_EDITS = {
                     '    jobs[c].proc=(uint16_t)expected; jobs[c].expected=expected&0xffffffu;\n'
                     '    publish(); jobs[c].state=1; return 1;\n}\n'
                     'int dl_job_status(unsigned c) {'),
-                   # The longest time between two frames, DTCN3 counts (132 MHz): the self-test's frame-timing check.
+                   # The longest time between two frames, DTCN3 counts (132 MHz): the self-test's frame-timing check. The first
+                   # frame after a start has none before it (it read the whole RAM boot, 32 s, on an MKII on 21 November 2026).
                    ('unsigned dl_frame(void) {\n    ++dl_frames;',
                     'volatile uint32_t dl_frame_gap=0;\nstatic uint32_t frame_at=0;\n'
                     'unsigned dl_frame(void) {\n'
-                    '    { uint32_t now=*(volatile uint32_t *)0xfc07c00cu, d=now-frame_at; frame_at=now; if(d>dl_frame_gap) dl_frame_gap=d; }\n'
+                    '    { uint32_t now=*(volatile uint32_t *)0xfc07c00cu, d=now-frame_at; if(frame_at && (int32_t)d>0 && d>dl_frame_gap) dl_frame_gap=d; frame_at=now; }\n'
                     '    ++dl_frames;'),
                    ('volatile uint16_t dl_tx[2][DL_WORDS]={{0}}, dl_rx[2][32]={{0}};',
                     'volatile uint16_t dl_tx[2][DL_WORDS] __attribute__((aligned(16)))={{0}}, '
@@ -718,7 +784,8 @@ DSP_EDITS = {
                 ('dl_rx_nbytes: .long 0\n', 'dl_rx_nbytes: .long 0\ndl_early: .long 0     | state-7 visits with channel 0 still running\n'
                  'dl_pin7: .long 0\ndl_straddle: .long 0\ndl_pin_sent: .long 0  | 4 | pin 1 when a packet started, 0 none\n'),
                 ('        jsr dl_frame\n', '        move.b 0xfc094005,%d0\n        btst #1,%d0\n        beq 1f\n        addq.l #1,dl_pin7\n'
-                 '1:\n        jsr dl_frame\n'),
+                 '1:\n        move.l %sp,modwerk_diag_frame_sp | diag.c: this interrupt\'s exception frame is 60 bytes up\n'
+                 '        jsr dl_frame\n'),
                 ('dl_complete:\n', 'dl_complete:\n        move.l dl_pin_sent,%d0\n        beq 1f\n        clr.l dl_pin_sent\n'
                  '        move.b 0xfc094005,%d1\n        andi.l #2,%d1\n        addq.l #4,%d1\n        cmp.l %d0,%d1\n        beq 1f\n'
                  '        addq.l #1,dl_straddle\n1:\n'),
@@ -1062,6 +1129,37 @@ for _name, _edits in ON_DEMAND_EDITS.items():
 # DSP FULL and DSP MEMORY FULL say why (owner, 20 October 2026: testers took the bare popup for a bug): the manager
 # notes what a refused set asked for, and dl_ui shows status.c's refusal box instead when it can. Applied after every
 # other seam but zero_state's, to the text they leave.
+# A Part or bank change while playing: stock hands each track its new Part's effects only at the track's next trig, but the
+# new Part's knobs, scenes and crossfader reach the running effect at once, so a trigless track ran the old effect on the new
+# one's values (DARK REV's settings heard as bitcrush, Discord 29 November 2026). manager.c's reinit() gives every slot the
+# new Part's id the tick the change is seen; its own loop then parks an id whose code is not bound, so init still runs first.
+# A change made while stopped is judged when playback starts: a stopped bank change leaves trigless tracks on the old bank's
+# effects too. Machines keep stock's rule. dl_part_follow counts the slots it changed. Every --dsp-loader base.
+PART_FOLLOW_EDITS = {
+    'manager.c': (
+        ('static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n',
+         'static uint32_t seen_bank=0;\n'
+         'static uint8_t seen_part=255;\n'
+         'volatile uint32_t dl_part_follow=0;\n'
+         'static void follow(volatile uint8_t *ids) {\n'
+         '    uint32_t bank=*(volatile uint32_t *)0x46c82456u;\n'
+         '    unsigned part=*(volatile uint8_t *)0x80000003u;\n'
+         '    if(!bank || part>3 || (bank==seen_bank && part==seen_part)) return;\n'
+         '    unsigned first=seen_part==255;\n'
+         '    if(!first && *(volatile uint32_t *)0x800065b8u!=1u) return; /* stopped: judged when it plays (a stopped bank change leaves trigless tracks too) */\n'
+         '    seen_bank=bank; seen_part=(uint8_t)part;\n'
+         '    if(first) return;\n'
+         '    for(unsigned i=0;i<16;++i) {\n'
+         '        unsigned bit=1u<<i,want=intended(i);\n'
+         '        if(want>=DL_PACKAGES) continue;\n'
+         '        if(parked&bit) { if(want==owed_id[i]) continue; parked&=~bit; } /* it owed the old Part\'s id */\n'
+         '        else if(ids[i]==want) continue;\n'
+         '        ids[i]=(uint8_t)want; ++dl_part_follow;\n'
+         '    }\n'
+         '}\n'
+         'static void reinit(void) {\n    volatile uint8_t *ids=(volatile uint8_t *)0x80000ec4u;\n    if(!dl_reinit_enabled) return;\n    follow(ids);\n'),
+    ),
+}
 REFUSAL_EDITS = {
     'manager.c': (
         ('static void report(int error) {',
@@ -1112,13 +1210,13 @@ REFUSAL_EDITS = {
          '            report(r==DL_ALLOC_MEMORY || r==DL_ALLOC_TRANSITION ? DL_SELECT_MEMORY :'),
         ('                dl_allocator_cancel(&allocator,current);\n                report(DL_SELECT_MEMORY); phase=0; return;',
          '                dl_allocator_cancel(&allocator,current);\n                refusal_note(3u); report(DL_SELECT_MEMORY); phase=0; return;')),
-    # A busy unit takes no further module effect (status.c, mw_cpu_hot): refused in the guard, before stock writes the
+    # A unit without frame room takes no further module effect (status.c, mw_frame_line): refused in the guard, before stock writes the
     # pick, with status.c's own box and no modal. selection.c links after the write-lease entries.
     'selection.c': (
         ('    if(++serial==0) ++serial;\n    token=serial;',
          '    if(slot<2) {\n'
-         '        extern int modwerk_status_effect_busy(unsigned slot,unsigned id); /* status.c: 1, and its CPU FULL box */\n'
-         '        if(modwerk_status_effect_busy(slot*8+request.track,request.target[slot*8+request.track])) { ++dl_selection_refused; return 0; }\n'
+         '        extern int modwerk_status_effect_busy(unsigned slot,unsigned id,unsigned old); /* status.c: 1, and its CPU FULL box */\n'
+         '        if(modwerk_status_effect_busy(slot*8+request.track,request.target[slot*8+request.track],request.before[slot*8+request.track])) { ++dl_selection_refused; return 0; }\n'
          '    }\n'
          '    if(++serial==0) ++serial;\n    token=serial;'),),
     'transfer.c': (
@@ -1313,7 +1411,7 @@ def replace_literal(parts, offset, old, new, stock_at=None):
     return out
 
 
-def fill_table_owners(document, owners, stock_at):
+def reviewed_table_owners(owners):
     """The reviewed table owners (owner decision 14 Oct 2026, module-adapters/table-owners.json): each declaration is
     validated against its exact published package (table_declarations.validate) and the records go into the base's
     fixed table-owner storage before the image is built, so the base admits those packages and no other. Returns the
@@ -1326,9 +1424,10 @@ def fill_table_owners(document, owners, stock_at):
     doc = json.loads(owners.read_text())
     if doc.get('schema') != 1 or not isinstance(doc.get('owners'), list) or not doc['owners']:
         raise ValueError('table-owners.json: {"schema": 1, "owners": [...]}.')
-    entries, read = [], {str(owners.relative_to(APP)): sha(owners.read_bytes())}
+    entries, read = [], {owners.relative_to(APP).as_posix(): sha(owners.read_bytes())}
     for owner in doc['owners']:
-        if set(owner) != {'module', 'package', 'declaration', 'recipe', 'reviewedSha256', 'approval'}:
+        keys = {'module', 'package', 'declaration', 'recipe', 'reviewedSha256', 'approval'}
+        if set(owner) not in (keys, keys | {'sourceRoot'}):
             raise ValueError('A table owner names its module, package, declaration, recipe, reviewed hash and approval.')
         files = {}
         for key in ('package', 'declaration', 'recipe'):
@@ -1337,11 +1436,26 @@ def fill_table_owners(document, owners, stock_at):
                 raise ValueError('A table owner file is missing or outside the repository: ' + owner[key])
             files[key] = path.read_bytes()
             read[owner[key]] = sha(files[key])
-        entries.append(dict(files, reviewed_sha256=owner['reviewedSha256'], source_root=APP))
+        source_root = APP
+        if 'sourceRoot' in owner:
+            source_root = (APP / owner['sourceRoot']).resolve()
+            if not source_root.is_relative_to(owners.parent / 'table-owners') or not source_root.is_dir():
+                raise ValueError('A table owner source snapshot must be inside table-owners/.')
+        entries.append(dict(files, reviewed_sha256=owner['reviewedSha256'], source_root=source_root))
     table = declarations.generate(entries)
+    # generate() verified these file hashes under their respective roots. Include each snapshot in the base inventory.
+    for entry in entries:
+        if entry['source_root'] != APP:
+            for name, digest in json.loads(entry['declaration'])['sources'].items():
+                read[(entry['source_root'].relative_to(APP) / name).as_posix()] = digest
+    return declarations.empty(), table, read
+
+
+def fill_table_owners(document, owners, stock_at):
+    empty, table, read = reviewed_table_owners(owners)
     section, offset = document['symbols']['modwerk_table_declarations']
     document['sections'][section]['parts'] = replace_literal(document['sections'][section]['parts'], offset,
-                                                             declarations.empty(), table, stock_at)
+                                                             empty, table, stock_at)
     return table, read
 
 
@@ -1527,6 +1641,12 @@ def main():
                         help='Build one USB MIDI base with a runtime audio function slot and no linked audio reserve.')
     parser.add_argument('--usb-audio-profiles', action='store_true',
                         help='Offline staging only: source-link all six outputs and off, with --usb-audio as the explicit initial profile. No host settings/recovery or catalogue admission.')
+    parser.add_argument('--usb-input', action='store_true',
+                        help='Include the optional USB input transfer for a duplex USB Audio package.')
+    parser.add_argument('--stream-channel', action='store_true',
+                        help="The stream channel (module-adapters/stream_channel.c): an FX effect's ColdFire half and its DSP "
+                             'code exchange blocks every frame (events.json ot_dsp_effects stream_in, stream_out), beside '
+                             'USB AUDIO IN; needs --resident-on-demand (the slot records) and --site-events.')
     parser.add_argument('--dsp-hook', choices=tuple(DSP_HOOK_EDITS), default='guard',
                         help="with --dsp-loader: the state-7 entry, guard (default); usbin, pretend, noflags, long: hardware bisect variants")
     parser.add_argument('--dsp-probe', choices=('A', 'B', 'S', 'W', 'M', 'X'),
@@ -1575,7 +1695,7 @@ def main():
                         help='with --dev and --dsp-loader, a development twin only: machine voices and engines are admitted '
                              'without a cycle charge, so a voice with no hardware price yet can be measured with the meters '
                              'on a Part with NONE in every FX slot (#1542). Nothing guards the DSP: never for users.')
-    parser.add_argument('--fx-ids', type=int, choices=(32, 128), default=128,
+    parser.add_argument('--fx-ids', type=int, choices=(32, BASE_FX_IDS), default=BASE_FX_IDS,
                         help='with --dsp-loader: the base\'s effect ids (fxids.h, the dispatch and chooser tables; '
                              'docs/OCTATRACK_MORE_EFFECT_IDS.md). 32, the old width, only to bisect a fault.')
     args = parser.parse_args()
@@ -1595,6 +1715,10 @@ def main():
         parser.error('--measure-voices is for a development twin: it needs --dev and --dsp-loader.')
     if args.resident_on_demand and not args.resident_stock_hooks:
         parser.error('--resident-on-demand needs --resident-stock-hooks.')
+    if args.stream_channel and (not args.dsp_loader or not args.site_events or not args.resident_on_demand
+                                or args.dsp_hook != 'guard' or args.dsp_probe or args.dsp_burn):
+        parser.error('--stream-channel needs --dsp-loader, --site-events, --resident-on-demand and the guarded transfer, '
+                     'without a DSP probe or burn.')
     if args.resident_stock_hooks and not args.resident_on_demand:
         parser.error('--resident-stock-hooks needs --resident-on-demand: Analog BD\'s engine is its package\'s (ABI 10), placed on demand.')
     if bool(args.controller_policies) != bool(args.controller_layout) or (args.controller_policies and not args.resident_stock_hooks):
@@ -1603,10 +1727,9 @@ def main():
     FX_IDS, FX_WORDS = args.fx_ids, (args.fx_ids + 31) // 32
     os.environ['ELEKLOADER_CROSS'] = args.cross
     upstream = args.upstream.resolve()
-    pin = json.loads((APP / 'vendor/elekloader/kit/kit.json').read_text())['commit']
-    if git(upstream, 'rev-parse', 'HEAD') != pin or git(upstream, 'status', '--porcelain', '--untracked-files=no'):
-        parser.error('Use the exact clean tracked Elekloader checkout pinned by Modwerk.')
     firmware_codec.use_elekloader(upstream)
+    import firmware_builder
+    builder_version = firmware_builder.__version__
     from elekloader import dsp, formats, elemod, patch
     from elekloader.sdk import build as sdk
     stock, device, release = formats.load(str(args.stock))
@@ -1634,22 +1757,13 @@ def main():
         at = guard['address'] - device.main_load
         if at < 0 or sha(image[at:at+guard['length']]) != guard['sha256']:
             raise ValueError('Logger stock ABI guard failed: ' + key)
-    original_core = upstream / 'mods/core-ot'
+    original_core = HERE / 'core'  # Modwerk's Octatrack core: boot copier, hook bus and draw gate, and its recipe
     recipe = json.loads((original_core / 'mod.json').read_text())
-    for name in ('core-ot.s', 'bus.s', 'gate.s'):
+    for name in ('core.s', 'bus.s', 'drawgate.s'):
         shutil.copyfile(original_core / name, source / name)
-    bootstrap = (source / 'core-ot.s').read_text()
-    marker = '3:      clr.l   (%a1)+'
-    if bootstrap.count(marker) != 1:
-        raise ValueError('Pinned boot clear seam changed; review before porting.')
-    bootstrap = bootstrap.replace(marker, BOOT_CLEAR_SKIP)
-    if bootstrap.count(BOOT_RUN_COPY) != 1:
-        raise ValueError('Pinned .run copy seam changed; review run_unpack.s before porting.')
-    bootstrap = bootstrap.replace(BOOT_RUN_COPY, '        jsr     mw_run_unpack           | .run is stored packed (run_unpack.s)')
-    if bootstrap.count(BOOT_FLASH_SEAM) != 1:
-        raise ValueError('Pinned core_up seam changed; review flash.c\'s boot snapshot before porting.')
-    bootstrap = bootstrap.replace(BOOT_FLASH_SEAM, BOOT_FLASH_SNAPSHOT)
-    (source / 'core-ot.s').write_text(bootstrap)
+    bootstrap = (source / 'core.s').read_text()
+    for name in CORE_SWITCHES:
+        core_switch(recipe, bootstrap, name)
     for p in logger.iterdir():  # frame_guard.c is card builds' (the base's own is machine_registry.c's)
         if p.suffix in ('.c', '.h') and p.name not in ('identity.c', 'frame_guard.c'):
             shutil.copyfile(p, source / p.name)
@@ -1666,7 +1780,7 @@ def main():
         raise ValueError('The logger read-back buffer changed; review the .bss edit.')
     adapter = adapter.replace('static uint8_t verify[512] = {0};', 'static uint8_t verify[512];')
     (source/'stock_140c.c').write_text(adapter)
-    # The recorder's zeroed buffers to .bss, which core-ot.s clears at boot: 43 KB of zeros out of the image, which a
+    # The recorder's zeroed buffers to .bss, which core.s clears at boot: 43 KB of zeros out of the image, which a
     # RAM boot must keep under 1.25 MiB (BOOT_IMAGE_BYTES), as selection.c's paste buffer (DSP_EDITS).
     recorder = (source/'octamod_log_firmware.c').read_text()
     zeroed = (('previous = {0}, snapshot = {0};', 'previous, snapshot;'), ('__attribute__((aligned(512))) = {0};', '__attribute__((aligned(512)));'))
@@ -1712,9 +1826,9 @@ def main():
             spec = importlib.util.spec_from_file_location('modwerk_usb_audio_profiles',
                 APP / 'sdk/machines/octatrack/module-adapters/usb-audio-profiles/profiles.py')
             usb_profiles = importlib.util.module_from_spec(spec); spec.loader.exec_module(usb_profiles)
-    for name in ('ep0.c', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
+    for name in ('ep0.c', 'usb_attach.h', 'usb_stock_sends.h', 'fxids.h', 'runtime.c', 'runtime.h', 'boot.c', 'boot.h', 'boot.s', 'flash.c', 'flash.h', 'slots.c', 'slots.h', 'modset.c', 'boot_anim.c', 'boot_anim.s', 'crash.c', 'crash.s', 'run_unpack.s') + (('dev.c',) if args.dev else ()) + (
             ('runtime_events.h', 'runtime_events.s', 'machine_registry.c', 'machine_registry.s', 'midi_generators.c',
-             'midi_generators.s', 'sample_memory.c') if args.site_events else ()) + (
+             'midi_generators.s', 'sample_memory.c', 'lfo_pmtr_dest.c', 'lfo_pmtr_dest.s') if args.site_events else ()) + (
             ('part_menu.c', 'part_menu.s') if args.part_menu else ()):
         shutil.copyfile(HERE / name, source / name)
     if args.site_events and args.dsp_loader:  # PROJ > MODWERK > SETTINGS (events.json ot_settings; status.c's page)
@@ -1733,12 +1847,25 @@ def main():
         sys.path.insert(0, str(APP / 'sdk/machines/octatrack/module-adapters'))
         import resident_engines as dev_engines
         (source / 'dev.c').write_text(dev_engines.dev((source / 'dev.c').read_text()))
-    if args.site_events:  # the tables' records (struct modwerk_machine, struct modwerk_sequencer_rows)
+    if args.site_events:  # the tables' records (struct modwerk_machine, struct modwerk_sequencer_rows, ot_lfo_pmtr_dest)
         shutil.copyfile(APP / 'sdk/machines/octatrack/include/modwerk_events.h', source / 'modwerk_events.h')
     # The startup (boot_anim.c) draws the art the shared startup sources describe, with this base's version.
     spec = importlib.util.spec_from_file_location('modwerk_base_art', APP / 'sdk/runtime/startup/base_art.py')
     base_art = importlib.util.module_from_spec(spec); spec.loader.exec_module(base_art)
     (source / 'boot_art.h').write_text(base_art.header(VERSION.split('-')[0]))
+    stream = STREAM_PROBE
+    if args.stream_channel and not stream:
+        sys.path.insert(0, str(APP / 'sdk/machines/octatrack/module-adapters'))
+        import stream_probe as stream
+    if stream:
+        stream.prepare(args, source)
+    usb_input = None
+    if args.usb_input:
+        if not (args.dsp_loader and args.dsp_hook == 'guard' and args.resident_stock_hooks
+                and args.packaged_usb_audio and args.site_events and args.usb_midi and not args.usb_audio):
+            parser.error('--usb-input needs the packaged USB Audio and resident DSP base with the guarded transfer.')
+        sys.path.insert(0, str(APP / 'sdk/machines/octatrack/module-adapters'))
+        import usb_audio_input as usb_input
     dsp_sites, dsp_layout, rows = [], None, None
     resident_boot_prepared, resident_boot_helper, resident_factory = None, None, None
     if args.resident_stock_hooks:
@@ -1756,9 +1883,14 @@ def main():
         resident_bundles = {}  # each core's placed block, its on-demand engine units included
 
         def resident_factory(tag, hi):
-            resident_bundles[tag] = resident_dsp.place_resident(
-                resident_ob, tag, hi, str(source), dsp_packages.assemble,
-                resident_dsp.ALLOWED[tag] if args.resident_on_demand else 0)
+            def place(end):
+                return resident_dsp.place_resident(
+                    resident_ob, tag, end, str(source), dsp_packages.assemble,
+                    resident_dsp.ALLOWED[tag] if args.resident_on_demand else 0)
+            # P:$88 is USB AUDIO IN's alone: the channel has no frame-head code, and the probes refuse --usb-input.
+            resident_bundles[tag] = (usb_input.place_receiver(place, dsp_packages.assemble, tag, hi, str(source)) if usb_input
+                                     else stream.place_receiver(args, place, dsp_packages.assemble, tag, hi, str(source)) if stream
+                                     else place(hi))
             return resident_bundles[tag]
         if args.resident_on_demand:  # the ColdFire side (docs/OCTATRACK_RESIDENT_ENGINES_ON_DEMAND.md)
             import resident_engines
@@ -1808,7 +1940,7 @@ def main():
                 text = saved_set_wiring.transfer(text, args.resident_stock_hooks)
             elif saved_set_wiring and name == 'selection.c':
                 text = saved_set_wiring.selection(text)
-            for old, new in REFUSAL_EDITS.get(name, ()):
+            for old, new in REFUSAL_EDITS.get(name, ()) + PART_FOLLOW_EDITS.get(name, ()):
                 if text.count(old) != 1:
                     raise ValueError('Octabam DSP loader refusal seam changed in %s; review the port.' % name)
                 text = text.replace(old, new)
@@ -1818,6 +1950,10 @@ def main():
                 text = resident_engines.refusal(text)
             if args.resident_stock_hooks and name in zero_state.UNITS:  # last, after every other seam
                 text = zero_state.unit(name, text, preserved_dynload)
+            if usb_input and name == 'hooks.s':
+                text = usb_input.scheduler(text)
+            if stream and name == 'hooks.s':  # after USB AUDIO IN's block, before the loader's packet
+                text = stream.scheduler(text, args, usb=bool(usb_input))
             (source / ('dsp_hooks.s' if name == 'hooks.s' else name)).write_text(text)
         if args.resident_stock_hooks:
             for name in ('stock_hooks.c', 'stock_hooks.h', 'stock_hook_driver.c', 'stock_hook_driver.h', 'stock_hook_resources.c', 'stock_hook_resources.h',
@@ -1851,8 +1987,23 @@ def main():
             shutil.copyfile(HERE / 'dsp.c', source / 'dsp.c')
         if saved_set_wiring:
             (source / 'dsp.c').write_text(saved_set_wiring.dsp((source / 'dsp.c').read_text()))
+        if usb_input:
+            dsp_file = source / 'dsp.c'
+            dsp_text = usb_input.replace(dsp_file.read_text(),
+                'DSP_SELECT = dl_c1_phase ? 1u : (uint8_t)(dl_phase - 1u);',
+                'DSP_SELECT = dl_c1_phase ? 1u : 0u; /* state 7 always targets core 0 */')
+            dsp_file.write_text(usb_input.replace(dsp_text, '    dl_phase = dl_c1_phase = 0;',
+                '    if (dl_phase >= 3u) {\n'
+                '        extern void modwerk_usb_input_dma_failed(void);\n'
+                '        modwerk_usb_input_dma_failed();\n'
+                '    }\n'
+                '    dl_phase = dl_c1_phase = 0;'))
+        if stream:
+            (source / 'dsp.c').write_text(stream.dsp_c((source / 'dsp.c').read_text(), args, usb=bool(usb_input)))
         shutil.copyfile(HERE / 'dsp_core1.s', source / 'dsp_core1.s')
-        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'diag.c', 'diag.h'):
+        if stream:
+            (source / 'dsp_core1.s').write_text(stream.core1((source / 'dsp_core1.s').read_text(), args))
+        for name in ('dsp_journal.h', 'dsp_journal_manager.h', 'fxmap.h', 'fxpage.h', 'fxmap.c', 'fxmap.s', 'fxpage.c', 'fxpage.s', 'status.c', 'status.s', 'status.h', 'load_wire.h', 'selftest.h', 'in_use.h', 'diag.c', 'diag.h'):
             shutil.copyfile(HERE / name, source / name)
         if args.resident_on_demand:
             (source / 'status.c').write_text(resident_engines.status((source / 'status.c').read_text()))
@@ -1864,18 +2015,17 @@ def main():
                                                   burn_window=args.dsp_burn_window,
                                                   **({'resident': resident_factory} if args.resident_stock_hooks else {}))
         if args.resident_stock_hooks:
-            resident_boot_prepared = resident_boot_helper.prepare(image, device, dsp, dsp_layout)
+            extra = usb_input.mailbox_initialization(image, device, dsp) if usb_input else None
+            if stream:
+                extra = stream.mailbox_initialization(image, device, dsp, args, extra)
+            resident_boot_prepared = resident_boot_helper.prepare(image, device, dsp, dsp_layout, extra=extra)
             (source / 'resident-dsp-boot.s').write_text(resident_boot_prepared['assembly'])
-            bootstrap = (source / 'core-ot.s').read_text()
-            seam = '        jsr     BOOT_CONTINUE'
-            if bootstrap.count(seam) != 1:
-                raise ValueError('Pinned pre-DSP-boot seam changed; review the private resident port.')
-            (source / 'core-ot.s').write_text(bootstrap.replace(seam, '        jsr     mw_resident_dsp_boot\n' + seam))
+            core_switch(recipe, (source / 'core.s').read_text(), 'MW_PREBOOT')
             (source / 'resident-dsp-driver.c').write_text(resident_driver.controller_c(resident_boot_prepared))
             dsp_sites += resident_boot_prepared['sites']
         if args.resident_on_demand:
             (source / 'resident-engines-data.c').write_text(resident_engines.data_c(resident_bundles))
-            for name in ('resident_engines.c', 'resident_engines.h'):
+            for name in ('resident_engines.c', 'resident_engines.h', 'project_fx.c', 'dsp_programs.c'):
                 shutil.copyfile(resident_source.RUNTIME / name, source / name)
         chooser_sites, chooser_lists = loader_dsp.choosers(image, FX_IDS)
         at, guard, stepper = KNOB_STEP
@@ -1925,39 +2075,39 @@ def main():
         (source/'remix.inc').write_text(usb.AUDIO_INC)
     # Identity describes this core-only private base. Later selections need
     # their complete module/version/chooser identities regenerated explicitly.
-    folders = (logger, upload, loader, HERE, firmware_codec.HERE) + ((DYNLOAD,) if args.dsp_loader else ())
-    inputs = {str(p.relative_to(APP)): sha(p.read_bytes()) for folder in folders
+    folders = (logger, upload, loader, HERE, HERE / 'stock-fixes', firmware_codec.HERE) + ((DYNLOAD,) if args.dsp_loader else ())
+    inputs = {p.relative_to(APP).as_posix(): sha(p.read_bytes()) for folder in folders
               for p in sorted(folder.iterdir()) if p.is_file() and p.suffix in ('.c', '.h', '.s', '.asm', '.py', '.json')}
     for path, digest in profile_inputs.items():
         if sha(path.read_bytes()) != digest:
             raise ValueError('A USB profile input changed during source preparation.')
-        inputs[str(path.relative_to(APP))] = digest
+        inputs[path.relative_to(APP).as_posix()] = digest
     inputs['sdk/runtime/m68k_codegen.py'] = sha((APP / 'sdk/runtime/m68k_codegen.py').read_bytes())  # its flag and gate
     for name in MACHINE_TRUST_SOURCES:
         path = machine_trust / name
-        inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+        inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     path = APP / 'sdk/machines/octatrack/include/modwerk_sample_editor.h'
-    inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+    inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.sample_editor:
         for name in SAMPLE_EDITOR_SOURCES:
             path = machine_trust / name
-            inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     for name in RETIREMENT_SOURCES:
         path = machine_trust / name
         if path.is_file():
-            inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if saved_set_root:
         for name in saved_set_files:
             path = saved_set_root / name
-            inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.dev:
         for path in (usb.AUDIO_SOURCE, usb.AUDIO_DESCRIPTORS):
-            inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if usb_functions:
         for path in (Path(usb_functions.__file__), descriptor_path,
                      usb.OCTABAM / 'platform/usb-midi/usbmidi.s',
                      HERE / 'usbmidi_rx.s') + ((audio_path,) if args.usb_audio else ()):
-            inputs[str(path.relative_to(APP))] = sha(path.read_bytes())
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.dsp_loader:
         for name in ('src/engine/assets/stock-dsp-metadata.json', 'src/engine/assets/chooser-metadata.json',
                      'scripts/octatrack-module-page.mjs'):
@@ -1965,37 +2115,40 @@ def main():
     if args.resident_stock_hooks:
         for name in ('resident_dsp.py', 'resident_boot.py', 'resident_driver.py', 'resident_source.py', 'resident_placement.py', 'resident_journal.py', 'resident_base.patch', 'resident_base_sources.json'):
             p = APP / 'sdk/machines/octatrack/module-adapters' / name
-            inputs[str(p.relative_to(APP))] = sha(p.read_bytes())
+            inputs[p.relative_to(APP).as_posix()] = sha(p.read_bytes())
         inputs.update({'sdk/octabam/' + p: h for p, h in resident_dsp.verify_sources(resident_ob.root).items()})
         for name in ('dsp-sites.json', 'dsp_sites.py'):  # the ledger dsp_ledger.h is generated from
             inputs['sdk/machines/octatrack/' + name] = sha((APP / 'sdk/machines/octatrack' / name).read_bytes())
         for name in ('stock_hooks.c', 'stock_hooks.h', 'stock_hook_driver.c', 'stock_hook_driver.h', 'stock_hook_resources.c', 'stock_hook_resources.h', 'dsp_ledger.h', 'cue_cfg.s'):
             p = resident_source.RUNTIME / name
-            inputs[str(p.relative_to(APP))] = sha(p.read_bytes())
+            inputs[p.relative_to(APP).as_posix()] = sha(p.read_bytes())
     if args.resident_on_demand:
         for p in (APP / 'sdk/machines/octatrack/module-adapters/resident_engines.py',
-                  resident_source.RUNTIME / 'resident_engines.c', resident_source.RUNTIME / 'resident_engines.h'):
-            inputs[str(p.relative_to(APP))] = sha(p.read_bytes())
+                  resident_source.RUNTIME / 'resident_engines.c', resident_source.RUNTIME / 'resident_engines.h',
+                  resident_source.RUNTIME / 'project_fx.c', resident_source.RUNTIME / 'dsp_programs.c'):
+            inputs[p.relative_to(APP).as_posix()] = sha(p.read_bytes())
     if args.resident_stock_hooks:
         for name in CONTROLLER_POLICY_SOURCES:
             p = APP / 'sdk/machines/octatrack/module-adapters/controller-policy' / name
-            inputs[str(p.relative_to(APP))] = sha(p.read_bytes())
+            inputs[p.relative_to(APP).as_posix()] = sha(p.read_bytes())
         if args.controller_policies:  # the committed reviewed rows by their path; a private file by its hash only
             policies = args.controller_policies.resolve()
-            inputs[str(policies.relative_to(APP)) if policies.is_relative_to(APP) else 'private:controller-policies'] = \
+            inputs[policies.relative_to(APP).as_posix() if policies.is_relative_to(APP) else 'private:controller-policies'] = \
                 sha(policies.read_bytes())
-    inputs.update({'elekloader/' + p.name: sha(p.read_bytes()) for p in original_core.iterdir() if p.is_file()})
+    inputs.update({p.relative_to(APP).as_posix(): sha(p.read_bytes()) for p in original_core.iterdir() if p.is_file()})
     artwork = APP / 'sdk/runtime/startup/artwork.json'
     inputs['sdk/runtime/startup/artwork.json'] = sha(artwork.read_bytes())
     inputs['sdk/runtime/startup/build.py'] = sha((artwork.parent/'build.py').read_bytes())
     inputs['sdk/runtime/startup/base.json'] = sha((artwork.parent/'base.json').read_bytes())
     inputs['sdk/runtime/startup/base_art.py'] = sha((artwork.parent/'base_art.py').read_bytes())
+    if usb_input:
+        for path in (Path(usb_input.__file__), *(usb_input.UPSTREAM / name for name in usb_input.SOURCES)):
+            inputs[path.relative_to(APP).as_posix()] = sha(path.read_bytes())
     if args.table_owners:  # the owners list and every package, declaration and recipe it names
-        owners = args.table_owners.resolve()
-        inputs[str(owners.relative_to(APP))] = sha(owners.read_bytes())
-        for owner in json.loads(owners.read_text()).get('owners', []):
-            for key in ('package', 'declaration', 'recipe'):
-                inputs[owner[key]] = sha((APP / owner[key]).read_bytes())
+        _, _, reviewed_inputs = reviewed_table_owners(args.table_owners.resolve())
+        inputs.update(reviewed_inputs)
+    if stream:
+        inputs.update(stream.inputs(args))
     source_hash = sha(json.dumps(inputs, sort_keys=True, separators=(',', ':')).encode())
     chooser = json.loads((APP/'src/engine/assets/chooser-metadata.json').read_text())
     configuration = dict(fx1=['NONE', *chooser['stockFx1']], fx2=['NONE', *chooser['stockFx2']],
@@ -2118,7 +2271,7 @@ modwerk_retained_end:
         path = source / name
         if path.exists():  # the saved-set reader exists only with its option
             path.write_text('#pragma GCC optimize ("Os")\n' + path.read_text())
-    recipe.update(version=VERSION, title='Modwerk base prototype', author='irpina; Modwerk contributors',
+    recipe.update(version=VERSION, title='Modwerk base prototype', author='Modwerk contributors',
                   license='GPL-3.0-or-later',
                   description='Private core-only Elekloader base with logger/startup, a USB vendor interface and a runtime module loader (hooks and stock-code sites); NOT a flash candidate.')
     recipe['sources'] += [p.name for p in sorted(source.glob('*.c'))] + ['hooks.s', 'retained.s', 'usb_base.s', 'boot.s', 'boot_anim.s', 'crash.s', 'run_unpack.s'] + (
@@ -2133,13 +2286,16 @@ modwerk_retained_end:
                         '-fno-zero-initialized-in-bss', '-fno-tree-loop-distribute-patterns',
                         '-fno-merge-constants', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables',
                         '-Wall', '-Wextra', '-Werror', '-DMODWERK_RUNTIME_METADATA_EXTERNAL', '-DMODWERK_RUNTIME_VOLATILE_JOURNAL', '-DMODWERK_FX_IDS=%du' % FX_IDS] + (['-DMODWERK_DSP_XWATCH'] if args.dsp_probe == 'X' else []) + [
-                        '-DRUNTIME_MODULES=%du' % RUNTIME_MODULES, '-DRUNTIME_POOL_BYTES=%du' % RUNTIME_POOL_BYTES] + (['-DMODWERK_DEV'] if args.dev else []) + (
+                        '-DRUNTIME_MODULES=%du' % RUNTIME_MODULES, '-DRUNTIME_POOL_BYTES=%du' % RUNTIME_POOL_BYTES,
+                        '-DRUNTIME_IMAGE_BYTES=%du' % RUNTIME_IMAGE_BYTES, '-DRUNTIME_MODULE_BYTES=%du' % RUNTIME_MODULE_BYTES] + (['-DMODWERK_DEV'] if args.dev else []) + (
         ['-DMODWERK_DSP_LOADER', '-DMODWERK_DSP_ALLOWANCE0=%d' % DSP_ALLOWANCE[0], '-DMODWERK_DSP_ALLOWANCE1=%d' % DSP_ALLOWANCE[1],
          '-DMODWERK_DSP_RESERVE=%d' % DSP_RESERVE] +
         ['-DMODWERK_DSP_%s%d=%d' % (key, n, dsp_layout[t][field]) for n, t in enumerate('AB')
          for key, field in (('TABLE', 'table'), ('WORDS', 'tableWords'), ('MISS', 'miss'), ('METER', 'meter'))] if args.dsp_loader else [])
     if args.measure_voices:  # dsp.c: voices admitted uncharged
         recipe['cflags'].append('-DMODWERK_MEASURE_VOICES')
+    if stream:
+        recipe['cflags'] += stream.cflags(args)
     if args.cached_modules:  # loader.c, runtime.c, fxpage.c, controller_board.c
         recipe['cflags'].append('-DMODWERK_CACHED_MODULES')
     if args.module_sets:
@@ -2150,6 +2306,8 @@ modwerk_retained_end:
         recipe['cflags'].append('-DMODWERK_SETTINGS')
     if usb_function_slots:  # a base with USB Audio linked in (a development twin) has the table and refuses every function
         recipe['cflags'] += ['-DMODWERK_USB_FUNCTIONS'] + (['-DMODWERK_USB_AUDIO_LINKED'] if args.usb_audio else [])
+        if usb_input:
+            recipe['cflags'].append('-DMODWERK_USB_INPUT')
     if args.saved_set_export:
         recipe['cflags'].append('-DMODWERK_SAVED_SET_EXPORT')
     if args.resident_stock_hooks:
@@ -2158,7 +2316,8 @@ modwerk_retained_end:
         recipe['cflags'].append('-DMODWERK_RESIDENT_ON_DEMAND')
     if args.site_events:  # the base owns these stock sites; packages subscribe (sdk/machines/octatrack/EVENTS.md)
         recipe['cflags'].append('-DMODWERK_RUNTIME_EVENTS')
-        recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s']
+        # .c files (machine_registry.c, midi_generators.c, lfo_pmtr_dest.c) are already pulled in by the *.c glob above.
+        recipe['sources'] += ['runtime_events.s', 'machine_registry.s', 'midi_generators.s', 'lfo_pmtr_dest.s']
         for addr, n, guard, label in EVENTS.base_sites():
             stock = image[addr - device.main_load:addr - device.main_load + n]
             if sha(stock) != guard:
@@ -2169,8 +2328,9 @@ modwerk_retained_end:
             if sha(stock) != guard:
                 raise ValueError('The frame interrupt at %#x is not stock; review the frame guard.' % addr)
             recipe['sites'].append(dict(addr=hex(addr), stock=stock.hex(), op='jmp', target=label))
-        # The tables' sites: the machine registry's and the SEQUENCER rows' (machine_registry.c/.s). 'own' sites keep
-        # their stock bytes; the registry rewrites their immediates while the table changes.
+        # The tables' sites: machine registry, SEQUENCER rows, MIDI generators, LFO PMTR
+        # (machine_registry / midi_generators / lfo_pmtr_dest). 'own' sites keep their stock bytes;
+        # readers rewrite them while the table changes.
         for s in EVENTS.owned_sites():
             if s['table']=='ot_sample_editor_actions' and not args.sample_editor:
                 continue  # knowing the staged registry entry does not enable its stock sites
@@ -2205,6 +2365,16 @@ modwerk_retained_end:
             raise ValueError('Stock bytes at %#x are not the CUE CFG clamp/check cue_cfg.s widens.' % addr)
         recipe['sites'].append(dict({k: v for k, v in site.items() if k != 'length'},
                                     addr=hex(addr), stock=stock_at(addr, site['length']).hex()))
+    # The frame interrupt reads the current Part from SRAM, not CS1 (PART_READ): every base.
+    addr, n, guard, new = PART_READ
+    if sha(stock_at(addr, n)) != guard:
+        raise ValueError('Stock bytes at %#x are not the current-Part read PART_READ names.' % addr)
+    recipe['sites'].append(dict(addr=hex(addr), stock=stock_at(addr, n).hex(), op='bytes', new=new))
+    # Stock OS fixes (stock-fixes/): every base, whatever its flags, so every layout and twin patches the same sites.
+    for name in STOCK_FIXES.SOURCES:
+        shutil.copyfile(HERE / 'stock-fixes' / name, source / name)
+    recipe['sources'] += list(STOCK_FIXES.SOURCES)
+    recipe['sites'] += STOCK_FIXES.recipe_sites(stock_at, sha)
     recipe['sites'] += (usb_profiles.sites(usb, usb_functions, stock_at, args.usb_audio) if usb_profiles else
                        usb_functions.sites(usb, stock_at, args.usb_audio, slots=usb_function_slots) if usb_functions else usb.sites(stock_at, args.dev))
     # RAM boot: the gate at the OS entry, and the DSP park in both payloads.
@@ -2225,14 +2395,16 @@ modwerk_retained_end:
                 raise ValueError('Payload %s P:%#x is not the dead vectors the park replaces.' % (tag, lo))
             recipe['sites'].append(dict(addr=hex(addr), stock=image[at:at+3*len(words)].hex(), op='bytes',
                                         new=b''.join(w.to_bytes(3, 'little') for w in words).hex(), kind='data'))
-    # The machine-neutral loader's events (sdk/runtime/loader/loader.h), from core-ot's bus.
+    # The machine-neutral loader's events (sdk/runtime/loader/loader.h), from the core's bus (core/bus.s).
     recipe.setdefault('subscribe', []).extend(dict(event='ev_' + e, fn='modwerk_runtime_' + e, order=90)
                                               for e in ('tick', 'draw', 'key', 'enc'))
     if args.sample_editor:
         recipe['cflags'].append('-DMODWERK_SAMPLE_EDITOR')
         recipe['sources'].append('sample_editor_hooks.s')
         recipe['subscribe'] += [dict(event='ev_tick', fn='mw_sample_ui_tick', order=89),
-                                dict(event='ev_key', fn='mw_sample_ui_key', order=87)]
+                                dict(event='ev_key', fn='mw_sample_ui_key', order=87),
+                                dict(event='ev_enc', fn='mw_sample_ui_enc', order=87),
+                                dict(event='ev_key', fn='mw_sample_ui_shortcut_key', order=91)]
     if args.part_menu:  # part_menu.c: the two-column Part Edit window, over the popup and the modules' drawing
         recipe['sources'].append('part_menu.s')
         recipe['subscribe'] += [dict(event='ev_key', fn='mw_part_menu_key', order=89),
@@ -2243,13 +2415,13 @@ modwerk_retained_end:
     # The host time limit counts on the same tick (ep0.c).
     recipe['subscribe'].append(dict(event='ev_tick', fn='modwerk_ep0_tick', order=91))
     recipe['subscribe'].append(dict(event='ev_tick', fn='modwerk_crash_tick', order=96))  # crash.c: restart after a crash
-    if args.dev:  # the screen as composed, modules' drawing included
-        recipe['subscribe'].append(dict(event='ev_draw', fn='modwerk_dev_draw', order=95))
     if args.dsp_loader:  # the DSP manager's UI work (its own hook was the UI tick, 0x4005221e) and its ColdFire hooks
         recipe['subscribe'].append(dict(event='ev_tick', fn='modwerk_dsp_tick', order=92))  # dsp.c's test picks
         recipe['subscribe'].append(dict(event='ev_tick', fn='dl_ui', order=93))
         if args.resident_stock_hooks:  # controller_board.c: activation and retirement of trusted controllers
             recipe['subscribe'].append(dict(event='ev_tick', fn='modwerk_controller_tick', order=95))
+        if args.resident_on_demand:  # dsp_programs.c: the program areas of effects that contribute to ot_dsp_effects
+            recipe['subscribe'].append(dict(event='ev_tick', fn='mw_programs_tick', order=98))
         # The status modal (status.c): CUE + PROJ before stock and the modules see it, drawn under the dev capture.
         recipe['subscribe'] += [dict(event='ev_key', fn='modwerk_status_key', order=89),
                                 dict(event='ev_enc', fn='modwerk_status_enc', order=89),
@@ -2264,6 +2436,8 @@ modwerk_retained_end:
             if sha(stock) != guard:
                 raise ValueError('Stock bytes at %#x are not the ones the DSP loader hooks.' % addr)
             recipe['sites'].append(dict(addr=hex(addr), stock=stock.hex(), op='jmp', target=label))
+        if stream:  # the channel's state 0 and state 1, probe B's state 0
+            recipe['sites'] += stream.sites(image, device, args)
         recipe['sites'] += [] if args.dsp_probe == 'S' else dsp_sites
         recipe['sites'] += [dict(addr=hex(ROOT_MENU), stock=image[ROOT_MENU - device.main_load:][:4].hex(), op='bytes', kind='data',
                                  new='00000005'),
@@ -2299,6 +2473,12 @@ modwerk_retained_end:
     if not CODEGEN.check_mcf54455(sorted((out/'package').glob('*.work/*.c.o')), args.cross + 'objdump'):
         raise ValueError('The base build left no C objects to check.')
     document = json.loads(Path(path).read_text())
+    # IDENTIFY's digest stays authored bytes (octatrack-base.ts baseIdentity reads it from the package). The package
+    # writer stores any run equal to stock as a stock reference, and a configuration hash can end in bytes that, with
+    # the zeros after it, match stock: base 0.7.10's tracks layout did. Make those bytes literal again.
+    section, offset = document['symbols']['modwerk_base_digest']
+    document['sections'][section]['parts'] = replace_literal(document['sections'][section]['parts'], offset,
+                                                             bytes.fromhex(identity), bytes.fromhex(identity), stock_at)
     for key in ('idle', 'job', 'transport', 'open', 'read', 'write', 'close'):
         section, offset = document['symbols']['olog_replay_' + key]
         guard = guards[key]; n = guard.get('patchLength', guard['length'])
@@ -2359,14 +2539,14 @@ modwerk_retained_end:
         (out/'base.elemod').write_text(json.dumps(strip(document, fills, recovered, image, device.main_load), indent=1)+'\n')
         (out/'base-fills.json').write_text(json.dumps(fills, indent=1)+'\n')
         # What the base's source hash covers, so a test without the stock file sees the package go stale.
-        (out/'base-sources.json').write_text(json.dumps(dict(folders=[str(f.relative_to(APP)) for f in folders], sources=inputs),
+        (out/'base-sources.json').write_text(json.dumps(dict(folders=[f.relative_to(APP).as_posix() for f in folders], sources=inputs),
                                                         indent=1, sort_keys=True)+'\n')
     mod = elemod.load_any(path)
     if set(mod.imports) - {'__run_load','__run_start','__run_words','__bss_start','__bss_words',
                       'arena_base','__arena_pages','__arena_fill','__arena_clear',
                       'ev_tick','ev_draw','ev_key','ev_enc','ev_midi','ev_frame'}:
         raise ValueError('Core has unexpected unresolved imports: ' + str(mod.imports))
-    outputs, manifest = patch.build(str(args.stock), [path], version='ELEKLOADER')
+    outputs, manifest = patch.build(str(args.stock), [path], version=update_name(identity))
     mapping = manifest.pop('_map')
     # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
     # patch.build does, so the RAM boot bound and every hash below are the packed image's.
@@ -2385,6 +2565,8 @@ modwerk_retained_end:
             raise ValueError('Saved file hash differs.')
     if args.dsp_loader and any(mapping[name] % 16 for name in ('dl_tx', 'dl_rx')):
         raise ValueError('The DSP loader packet buffers must be 16-byte aligned for eDMA channel 0.')
+    if stream:
+        stream.check_link(mapping, args)
     (out/'symbols.json').write_text(json.dumps(mapping, indent=2)+'\n')
     if args.controller_layout and json.loads(args.controller_layout.read_text()) != mapping:
         raise ValueError('Controller trust rows moved a linked symbol: their packages name the other layout.')
@@ -2404,7 +2586,8 @@ modwerk_retained_end:
     if args.resident_stock_hooks:
         from elekloader.sdk.elf import Elf
         zero_proof = check_zero_state(Elf.load(str(Path(path).parent / (recipe['id'] + '.work') / (recipe['id'] + '.o'))),
-                                      zero_state.MOVED, manifest['link']['layout'], mapping, (source / 'core-ot.s').read_text())
+                                      zero_state.MOVED, manifest['link']['layout'], mapping, (source / 'core.s').read_text(),
+                                      recipe.get('defsym', {}))
     if (int.from_bytes(main_out[:4], 'big') != OS_FIRST or len(main_out) > BOOT_IMAGE_BYTES or
             main_out[OS_VEROFF:OS_VEROFF+2] != image[OS_VEROFF:OS_VEROFF+2]):
         raise ValueError('The built MAIN image cannot be booted from RAM.')
@@ -2418,14 +2601,14 @@ modwerk_retained_end:
     print('Packed base: %d bytes, %d under what a flash slot holds' % (slot, FLASH_SLOT_BYTES - slot))
     (out/'MAIN.raw').write_bytes(main_out)
     report = dict(schema=1, kind='modwerk-elekloader-base-prototype', coreVersion=VERSION,
-                  upstream=pin, sources=inputs, configuration=configuration, configurationHash=identity,
+                  builder=builder_version, sources=inputs, configuration=configuration, configurationHash=identity,
                   dspLoader={t: {k: (hex(v) if isinstance(v, int) else v) for k, v in dsp_layout[t].items() if k not in ('words', 'shared', 'residentUploadRecords')} for t in dsp_layout} if dsp_layout else None,  # no stock words in proofs
                   residentDspBoot=resident_boot_prepared['receipt'] if resident_boot_prepared else None,
                   savedSetExport=saved_set_proof, zeroState=zero_proof, runPack=run_proof,
                   packageSha256=sha(Path(path).read_bytes()), manifest=manifest,
                   savedHashes={ext:sha(data) for ext,data in outputs.items()}, trustStorage=trust_storage,
                   productionReady=False, hardware='not tested', emulator='not tested',
-                  limitations=['Up to 128 ColdFire runtime modules at once (hooks on ev_tick, ev_draw, ev_key and ev_enc, stock-code sites that no two modules share) in a 768 KiB pool reclaimed once no task can reach a module; no data-table sites, MIDI or frame hooks, or DSP modules and DSP resource ledger yet.',
+                  limitations=['Up to 128 ColdFire runtime modules at once (hooks on ev_tick, ev_draw, ev_key and ev_enc, stock-code sites that no two modules share) in a %d KiB pool reclaimed once no task can reach a module; no data-table sites, MIDI or frame hooks, or DSP modules and DSP resource ledger yet.' % (RUNTIME_POOL_BYTES // 1024),
                                'The base owns the USB configuration: USB MIDI/Audio cannot be combined with it yet.',
                                'RAM boot (boot.s): any host on the vendor interface can boot a whole OS image without a confirmation on the unit; development only. Nothing it does writes flash; the image must carry NOR\'s bootstrap version.',
                                'Logger retention/ABI and modified bootstrap require emulator/hardware qualification.',

@@ -1,0 +1,49 @@
+{
+  "module": "grain",
+  "version": "0.2.0-experimental",
+  "base": "4c7eb79b (development base booted in RAM)",
+  "scene": "A01 at 120 BPM, 16 steps, trigs on steps 1/5/9/13 of T1-T4, T6, T7: T1 and T3 Flex with a loaded 16-bit stereo sample (0.91 MB), T2 and T4 stock samples with time stretch off, T6 and T7 no sample, T5 and T8 empty; picks on empty A02; the author's MKI; package 520215cb",
+  "seconds": 8,
+  "measuredAt": "2026-11-30T16:00:46.174Z",
+  "tracks": [
+    "T1",
+    "T3"
+  ],
+  "rest": 0.4,
+  "first": 16.1,
+  "each": 8.6,
+  "points": [
+    89.2,
+    105.3,
+    113.9
+  ],
+  "adds": [
+    16.1,
+    24.7
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 51.8,
+      "frame": 32.4,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": false,
+      "frameMax": 105.3
+    }
+  ],
+  "notes": [
+    "the Part's CPU allowance at 400 % for the curve's picks, back to 45 % for the admission runs",
+    "stopped after T3: longest frame 113.9 %, 3 renders skipped"
+  ]
+}

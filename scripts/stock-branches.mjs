@@ -10,9 +10,10 @@
 // reason each, no stock bytes).
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import * as formats from '../vendor/elekloader/kit/src/formats.ts'
+import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { inboundBranches } from '../src/engine/elektron/inbound-branches.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -38,7 +39,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!values.stock) { console.error('Give your own stock OS file: npm run stock:branches -- --stock <OCTATRACK_OS1.40C.bin>'); process.exit(2) }
   const [parsed, device] = await formats.load(new Uint8Array(readFileSync(values.stock)))
   if (device.key !== 'octatrack') { console.error('This check knows the Octatrack\'s sites only; ' + device.name + ' has no site list yet.'); process.exit(2) }
-  const sites = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', 'scripts/stock-code-sites.py'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }))
+  const sites = JSON.parse(execFileSync(pythonCommand(), ['-B', 'scripts/stock-code-sites.py'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 }))
     .filter(site => !positionals.length || positionals.some(id => site.owner.startsWith(id + ' ')))
   const entries = inboundBranches(formats.mainImage(parsed, device), device.mainLoad, sites)
   const { open, stale } = unreviewed(entries, JSON.parse(readFileSync(root + REVIEWED, 'utf8')).reviewed)

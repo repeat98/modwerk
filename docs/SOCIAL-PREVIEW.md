@@ -1,40 +1,31 @@
 # Social sharing preview
 
-## Other projects directory
+## Site cards
 
-`/projects/` has its own original Modwerk sharing artwork at
-`public/projects-social-preview-v1.jpg`: a 1200 × 630 JPEG showing “Other
-projects”, “Beyond the builder” and four conceptual drawings for mods, tools,
-emulators and developer tools. It uses the existing Modwerk mark. These drawings are
-only the directory's promotional artwork; project cards use the projects' own
-GitHub repository previews and retain their authorship.
+Every page that is shared has a 1200 × 630 link-preview card in the library's
+[sleeve](MODULE_SLEEVES.md) style: paper, ink and one red (`#e0543a`), the
+headline on the left and one large cut-paper drawing on the right. No rows of small
+icons, no second colour, and no drawing of a maker's product: instruments are
+generic.
 
-The editable source is [social-preview/projects.svg](social-preview/projects.svg).
-Re-export under Node 24 with `node scripts/render-page-preview.mjs projects`.
-The renderer inserts the current mark and uses the existing Sharp dependency.
-The static directory page sets both Open Graph and Twitter metadata to this
-image, with its own canonical URL and alt text. Client navigation uses the same
-image; other pages retain their existing cards. Change the versioned filename
-and `PROJECT_PREVIEW_IMAGE` when replacing published artwork to avoid stale
-sharing-service caches.
+| Page | Source | Image in `public/` | Image and alt text |
+|---|---|---|---|
+| Home | [home.svg](social-preview/home.svg) | `modwerk-social-preview-v3.jpg` | `index.html`, `scripts/seo.ts`, `src/page-metadata.ts` |
+| `/submit/` | [submit.svg](social-preview/submit.svg) | `submit-social-preview-v3.jpg` | `src/community/developer-guidance.ts` |
+| `/support/` | [support.svg](social-preview/support.svg) | `support-social-preview-v2.jpg` | `src/config/support.ts` |
+| `/projects/` | [projects.svg](social-preview/projects.svg) | `projects-social-preview-v3.jpg` | `src/projects/projects.ts` |
+| `/forum/` | [forum.svg](social-preview/forum.svg) | `forum-social-preview-v1.jpg` | `scripts/forum-pages.ts` |
+| A machine's page | [machine.svg](social-preview/machine.svg) | `<path>-social-preview-v1.jpg` | `machinePage` in `scripts/site-pages.ts` |
 
-## Start developing
-
-`/submit/` has its own artwork in the same layout at
-`public/submit-social-preview-v1.jpg`: “For developers”, “Make your own mod.” and
-four numbered steps from the page (plan, build, test on your unit, release) drawn
-as a chat with a check, a ninth tile sliding into the module grid, a generic
-instrument on a USB cable and a merged pull request. They are original
-explanatory drawings, not interface captures or a picture of any maker's hardware.
-The editable source is [social-preview/submit.svg](social-preview/submit.svg);
-it is set in Archivo and JetBrains Mono like the homepage card. Download their
-OFL TTFs from [google/fonts](https://github.com/google/fonts) (`ofl/archivo`,
-`ofl/jetbrainsmono`) into a folder outside the repository and re-export with
-`node scripts/render-page-preview.mjs submit --fonts <folder>`; without the folder
-the system's fallback fonts show.
-Its image and alt text are `SUBMIT_PREVIEW_IMAGE` and `SUBMIT_PREVIEW_ALT` in
-`src/community/developer-guidance.ts`; bump the filename's version when the
-artwork changes.
+Re-export under Node 24 with `node scripts/render-page-preview.mjs <page>`, and a
+machine's card with `node scripts/render-page-preview.mjs machine <path> "<Name>"`
+(the Octatrack's path is `library`). The script inserts the current mark and
+draws the card in Chrome with the site's own Host Grotesk file, so no font needs
+installing. A new machine with a public page needs its card in the same pull
+request; `scripts/site-pages.test.mjs` fails without it. Change the versioned
+filename wherever the table names it when replacing published artwork, because
+sharing services cache by URL; earlier versions stay in `public/` for links
+already shared.
 
 ## Original Octamod artwork
 
@@ -74,10 +65,11 @@ affiliated with Elektron.
 
 `public/modwerk-mark.svg` (dark backgrounds) and `public/modwerk-mark-on-light.svg`
 (light backgrounds) are the Modwerk mark: eight tiles centred in a frame that opens
-at one corner, where an apricot ninth tile, the mod, slides in. The artwork embeds
-`modwerk-mark.svg` as-is twice: to the left of the wordmark and at the branch
-junction. The mark files are unchanged from the supplied redesign branch. A change
-to the mark changes the preview on its next export. `public/favicon.svg` is the
+at one corner, where a red ninth tile, the mod, slides in: sleeve paper tiles and the
+sleeves' red (`#e0543a`) on ink. The artwork embeds `modwerk-mark.svg` as-is twice:
+to the left of the wordmark and at the branch junction. A change to the mark changes
+the preview on its next export; `node scripts/render-favicon.mjs` redraws the favicon
+and the home-screen and push icons from `modwerk-icon.svg`. `public/favicon.svg` is the
 retired Octamod mark, kept for the v1 artwork only.
 
 ### Source and export
@@ -168,8 +160,7 @@ description, canonical URL, and Open Graph/Twitter image metadata. These are
 ordinary static pages served by GitHub Pages and the Cloudflare Pages fallback;
 sharing services do not need to execute JavaScript or contact the community API.
 
-`scripts/module-pages.ts` rasterizes the existing `ModulePreview` artwork with
-its palette and signal styles from `src/styles.css` into 1200 × 630 JPEGs under
+`scripts/module-pages.ts` rasterizes each module's [sleeve](MODULE_SLEEVES.md) into 1200 × 630 JPEGs under
 `dist/module-thumbnails/`. Image filenames include a content hash so a changed
 thumbnail gets a new URL. These original illustrations are not OT UI captures
 or qualification evidence. No module sources, firmware or user files are read
@@ -196,9 +187,8 @@ and 48 pixel versions for crawlers and older browsers; its 16 pixel image comes
 from `public/modwerk-icon-16.svg`, drawn on the pixel grid without the frame,
 which blurs into the tiles at that size. After changing either SVG, run
 `node scripts/render-favicon.mjs`. The homepage Open Graph
-and Twitter cards use `https://modwerk.app/modwerk-social-preview-v2.jpg`, a
-1200 × 630 JPEG showing the mod library, firmware builder, community forum and
-developer SDK. Both assets are the unchanged redesign from
+and Twitter cards use `https://modwerk.app/modwerk-social-preview-v3.jpg` (Site cards, above).
+The mark and the earlier v2 card are the unchanged redesign from
 [PR #76](https://github.com/repeat98/octamod/pull/76), commit
 `0dad6c08a09e1c763418352ded7734609a2d265a`. Its source artwork and rendering
 workflow remain in that PR. The older Octamod image is retained as a legacy asset.
@@ -210,17 +200,15 @@ the public card changes after these files are deployed.
 
 ## Per-page cards
 
-Module pages, forum thread pages, Start developing (`submit/`) and Other projects
-(`projects/`) carry their own `og:image`. Modules use their artwork
-(`module-thumbnails/`). A forum thread uses its first picture when it has one;
+Module pages, forum thread pages and the pages under Site cards carry their own
+`og:image`. Modules use their sleeve (`module-thumbnails/`). A forum thread uses its first picture when it has one;
 otherwise the build draws a 1200 × 630 card (`forum-thumbnails/`) with the topic,
-the title (up to three lines), the author and the reply count over the Modwerk
-mark. Thread cards are rendered with Sharp at build time by
-`scripts/social-cards.ts`, so a thread's card updates on the next deploy. The two
-site pages use their drawn artwork above.
+the title (up to three lines), the author and the reply count on the sleeves' paper
+with the Modwerk mark. Thread cards are rendered with Sharp at build time by
+`scripts/social-cards.ts`, so a thread's card updates on the next deploy.
 
 To give another page a card, draw its artwork, add the page with its image and alt
 text to `SITE_PAGES` in `scripts/site-pages.ts`, pass the same image to
 `setPageMetadata` in `src/App.tsx` and make its path a route in `src/routing.ts`. Pages that are only hash routes (builder,
-forum index, SDK) cannot have their own card, because crawlers ignore the part of
+SDK) cannot have their own card, because crawlers ignore the part of
 the URL after `#`; they show the site card.

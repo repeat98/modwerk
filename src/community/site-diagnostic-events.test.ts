@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SiteDiagnosticEvent } from './octatrack-diagnostics-contract'
-import { captureSiteDiagnosticContext, collectBrowserDiagnosticEvents, emitSiteDiagnosticEvent, observeSiteDiagnosticOperation, subscribeSiteDiagnosticEvents } from './site-diagnostic-events'
+import { captureSiteDiagnosticContext, diagnosticArea, collectBrowserDiagnosticEvents, emitSiteDiagnosticEvent, observeSiteDiagnosticOperation, subscribeSiteDiagnosticEvents } from './site-diagnostic-events'
 let cleanups: (() => void)[] = []
 afterEach(() => { for (const cleanup of cleanups.reverse()) cleanup(); cleanups = [] })
 function subscribe() { const receive = vi.fn(); cleanups.push(subscribeSiteDiagnosticEvents(receive)); return receive }
@@ -63,6 +63,12 @@ describe('consent-bound fixed site diagnostics', () => {
     expect(receive.mock.calls).toEqual([[{ event: 'browser_error', phase: 'browser', area: 'library', kind: 'OtherError' }], [{ event: 'unhandled_rejection', phase: 'browser', area: 'library', kind: 'OtherError' }]])
     expect(event.defaultPrevented).toBe(false); expect(unhandled.defaultPrevented).toBe(false)
   })
+  it('tells an error without an error object (a cross-origin or extension script) from a real throw', () => {
+    const receive = subscribe(), target = new EventTarget(); cleanups.push(collectBrowserDiagnosticEvents(target))
+    target.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' })); rejection(target, Promise.resolve(), undefined)
+    target.dispatchEvent(new ErrorEvent('error', { error: new TypeError('PRIVATE') }))
+    expect(receive.mock.calls.map(([event]) => event.kind)).toEqual(['NoErrorObject', 'NoErrorObject', 'TypeError'])
+  })
   it('omits expected aborts and cancelled builds, including their unhandled fallback', async () => {
     const receive = subscribe(), target = new EventTarget(); cleanups.push(collectBrowserDiagnosticEvents(target))
     const abort = new DOMException('PRIVATE', 'AbortError')
@@ -78,5 +84,17 @@ describe('consent-bound fixed site diagnostics', () => {
     const old = subscribeSiteDiagnosticEvents(vi.fn()), current = subscribe()
     old(); emitSiteDiagnosticEvent(failed(), captureSiteDiagnosticContext())
     expect(current).toHaveBeenCalledWith(failed())
+  })
+  it('files the open set under configuration at its new address, and the unit pages under octatrack', () => {
+    expect(diagnosticArea('#octatrack/set')).toBe('configuration')
+    expect(diagnosticArea('#configuration')).toBe('configuration')
+    expect(diagnosticArea('#stability-view/' + 'A'.repeat(43))).toBe('other') // a share link's secret never leaves as an area
+    expect(diagnosticArea('#octatrack/setup')).toBe('octatrack')
+  })
+  it('reads the area from a public path when there is no hash', () => {
+    expect(diagnosticArea('/forum/')).toBe('forum')
+    expect(diagnosticArea('/library/')).toBe('library')
+    expect(diagnosticArea('/module/chorus/')).toBe('module')
+    expect(diagnosticArea('/')).toBe('library')
   })
 })
