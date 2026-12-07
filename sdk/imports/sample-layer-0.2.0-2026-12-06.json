@@ -6,12 +6,12 @@
   "changes": [
     "Two new engines on SMPL's ENGINE page. STRETCH plays a one-shot up to 128 times longer at its own pitch, in grains. ELASTIC plays a loop at the project's tempo and its own pitch, finds the loop's tempo in its name or length, picks a part in bars with LOOP and POS, and in GATE plays the part of the loop where the pattern is. The engine list scrolls."
   ],
-  "runtimeSourceSha256": "c210cd82d4adfc28e69d85cb06cee9520979ac797723f1e4077690ec995a7f94",
+  "runtimeSourceSha256": "1d1d9a890aff7fa1d9d2e901f94b88bc58999c0286dd3329f4f020ca4661dce7",
   "packages": [
     {
       "os": "1.74",
       "path": "sdk/imports/packages/sample-layer/sample-layer-0.2.0-experimental-os1.74.elemod",
-      "sha256": "a052e4f6143418f98564ac9be9e5b9391626ffd8876fa68c008af83e2332ea5a"
+      "sha256": "47c3d2500b4f05dadab13d3a211bb2fde31303472a6b674f9a9804ef2c4db4d9"
     }
   ],
   "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
