@@ -1139,6 +1139,25 @@
       "module": "65410fd4",
       "bytes": 8548,
       "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
+    },
+    {
+      "id": "cassettebox",
+      "slots": "both",
+      "cycles": 265,
+      "cyclesKind": "executed",
+      "state": 112,
+      "buffer": 1024,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/cassettebox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Cassettebox",
+      "module": "4ee6b401",
+      "bytes": 5926,
+      "sha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921"
     }
   ],
   "usbAudio": {
