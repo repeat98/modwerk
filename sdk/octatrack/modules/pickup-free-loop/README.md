@@ -25,10 +25,10 @@ Existing Pickup tracks keep stock defaults (`TMPO = GRAB`, `TSTR = AUTO`), so pr
 
 ## Quick tutorial
 
-1. Set the project tempo (for example 120 BPM) and assign Track 1 as a **PICKUP** machine.
-2. Open **FUNC + SRC** (`SRC SETUP`) and set `TMPO = OFF` and `TSTR = OFF`.
-3. Record a free-length loop at an unquantized length (`RLEN = MAX`, `OP = HOLD` or `ONE2`), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.
-4. Set `TMPO = GRAB` and `TSTR = AUTO` to return to stock Pickup behaviour.
+1. Set the project tempo (for example 120 BPM) and assign Track 1 as a PICKUP machine.
+2. Open FUNC + SRC (SRC SETUP) and set TMPO = OFF and TSTR = OFF.
+3. Record a free-length loop at an unquantized length (RLEN = MAX, OP = HOLD or ONE2), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.
+4. Set TMPO = GRAB and TSTR = AUTO to return to stock Pickup behaviour.
 
 ## Compatibility and limitations
 
@@ -47,7 +47,11 @@ Original ColdFire assembly, manifest, and documentation written by `bgeorge77` (
 
 ## Screens and audio
 
-LCD captures have not been added yet (`scripts/capture-module-ui.py`).
+![PICKUP SRC SETUP showing TMPO on GRAB in slot A and TSTR on AUTO in slot E.](media/ot-location.png)
+
+![PICKUP SRC SETUP with TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.](media/ot-controls.png)
+
+These are actual headless `ot_emu` LCD captures (2x monochrome greyscale), not hardware results. See [TESTING.md](TESTING.md), [capture provenance](media/capture.json), and [media rights](media/LICENSE.md).
 
 ## Develop
 

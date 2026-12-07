@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "Adds TMPO (GRAB or OFF, default GRAB) on PICKUP SRC SETUP (Page 2, encoder A) so Pickup loops stop changing the project tempo.",
+      "Unlocks TSTR = OFF (encoder E) for raw, unstretched Pickup playback independently of TMPO.",
+      "Skips tempo-nudge and BPM-match overdub abort checks when effective TSTR is OFF while keeping the unity-pitch check.",
+      "Known issue: tested on MKII only (MKI untested); stock OP = ONE Pickup trigger mode is untested on hardware."
+    ]
+  }
+]

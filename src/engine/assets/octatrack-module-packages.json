@@ -1047,6 +1047,22 @@
       "module": "4d6723e5",
       "bytes": 9632,
       "sha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea"
+    },
+    {
+      "id": "pickup-free-loop",
+      "octabam": true,
+      "unitName": "Pickup FreeLoop",
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/pickup-free-loop/0.1.0-experimental.mwrm",
+      "abi": 7,
+      "features": 1,
+      "sites": 11,
+      "copies": 0,
+      "fills": 0,
+      "name": "Pickup FreeLoop",
+      "module": "9b8547d4",
+      "bytes": 888,
+      "sha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733"
     }
   ],
   "usbAudio": {

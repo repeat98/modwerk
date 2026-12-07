@@ -306,6 +306,11 @@
       "id": "bounce",
       "version": "0.4.0-experimental",
       "addedAt": "2026-12-03T22:31:23Z"
+    },
+    {
+      "id": "pickup-free-loop",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-07T02:25:00Z"
     }
   ]
 }

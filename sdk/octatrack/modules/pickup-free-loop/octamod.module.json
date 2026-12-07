@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 2,
+  "id": "pickup-free-loop",
+  "key": "PICKUP FREE LOOP",
+  "name": "Pickup Free-Loop",
+  "version": "0.1.0-experimental",
+  "category": "playback",
+  "author": {
+    "github": "bgeorge77",
+    "name": "bgmw",
+    "credits": [
+      "bgeorge77"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PICKUP",
+    "family": "Playback",
+    "summary": "Stop Pickup machines from grabbing the project tempo and let them play back unstretched with TSTR = OFF.",
+    "overview": "Stock Pickup machines automatically overwrite the project BPM to match a recorded loop and lock TSTR to AUTO/NORM/BEAT. Pickup Free-Loop adds a TMPO (GRAB / OFF) switch and unlocks TSTR = OFF on PICKUP Page 2 (SRC SETUP), so each Pickup track can keep playing free of the project clock and timestretch.",
+    "highlights": [
+      "TMPO = OFF keeps the project BPM untouched when recording or syncing a Pickup track.",
+      "Unlocks TSTR = OFF on PICKUP Page 2 for raw, unstretched playback independently of TMPO.",
+      "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (tested on MKII for ONE2 and HOLD; OP = ONE not tested)."
+    ],
+    "usage": [
+      "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A) to OFF to stop Pickup from hijacking project BPM.",
+      "Set TSTR (encoder E) to OFF for unstretched Pickup playback and overdub without tempo-sync abort."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TMPO",
+      "default": 0,
+      "count": 2,
+      "doc": "PICKUP SRC SETUP (Page 2, slot A). GRAB keeps stock Pickup tempo-grab; OFF stops Pickup from modifying project BPM and aligns loop BPMx24 to project BPMx24.",
+      "labels": [
+        "GRAB",
+        "OFF"
+      ]
+    },
+    {
+      "name": "TSTR",
+      "default": 1,
+      "count": 4,
+      "doc": "PICKUP SRC SETUP (Page 2, slot E). Adds OFF below AUTO; when effective TSTR is OFF, Pickup plays unstretched and skips tempo-nudge and bpm24==tempo24 overdub aborts.",
+      "labels": [
+        "OFF",
+        "AUTO",
+        "NORM",
+        "BEAT"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
+      "Stock OP = ONE mode was not tested on hardware (ONE2 and HOLD verified).",
+      "Overdub when effective TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "296 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Linked ColdFire unit pickup_free_loop.s (0 relocations, 0 hooks, 11 stock-code sites).",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "266000 cycles/event",
+      "value": null,
+      "unit": "see display",
+      "method": "hardware",
+      "conditions": "MKII USB matched 2-token pair timing on PICKUP SRC SETUP (<=1.0 ms upper bound at 266 MHz vs 26,600,000-cycle budget); frame-interrupt delta at rest measured 0.0% via device:price.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26.8 % before, 26.8 % installed and used nowhere; CPU meter 39.1 % before, 39 % at rest.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "Measured on Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60) in B01, Part 1, stopped/playing across test:procedure and device:price.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "At-rest frame-interrupt delta measured +0.0 percentage points (26.8% before vs 26.8% installed across 3x8s readings) and CPU meter -0.1 (39.1% vs 39.0%).",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "ColdFire-only module: 0 DSP words, 0 DSP slots; dsp1to4 (34.7%) and dsp5to8 (45.6%) unchanged.",
+        "source": "evidence/cpu-price.json"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "296 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "MKII hardware test:procedure passed steps 1 and 3-10 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, 0% frame-interrupt delta at rest, 2,400 MIDI operations soak); matched UI toggle timing passed within 1% of budget.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "d85b0e3e7861ded85cf363364d941e63f3335bfa",
+    "gates": [
+      "Host manifest, site-alignment, and ColdFire MCF54455 ISA checks pass (test_pickup_free_loop.py)",
+      "MKII test:procedure, device:price, and 20-cycle playing stress pass on packaged pickup-free-loop build",
+      "Monochrome ot_emu UI captures verified (media/ot-location.png and media/ot-controls.png)"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "a7711935eca7a3962e9bafb4df9796e56433b04d7731fba213e0ea5e9aa8cfc9",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 266000,
+          "maxConfiguration": 266000,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "hardware",
+          "conditions": {
+            "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII (<=1.0 ms matched 2-token USB pair delta, 266,000 cycles upper bound at 266 MHz).",
+            "parameterModulation": "Exercised repeated encoder switching while playing across 20 cycles of PLAY/toggle/STOP/Part switch on MKII with zero errors or hangs; LFO/scene/CC modulation is not applicable because TMPO and TSTR are Setup switches.",
+            "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 399-418 us) and 12 Part switches in device:test.",
+            "maxLoad": "Measured under 2,400-operation MIDI soak in test:procedure (122 s, 19.7 ops/s, CPU peak 41.3%, 0 stalls/crashes) and while playing B01 Part 1 (26.8% frame interrupt before and at rest).",
+            "inputConditions": "Module processes no audio buffers directly (`atRest` frame delta 0.0%, `pt_dub_check` executes 9 ColdFire instructions per Pickup overdub frame check)."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 296,
+            "wordBits": 8,
+            "bytes": 296,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 296,
+        "maxInstances": 1,
+        "totalBytes": 296,
+        "conditions": "296 bytes ColdFire code and data from ABI 7 package header (`6096ae94...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack).",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "bgeorge77",
+        "sourceRevision": "d85b0e3e7861ded85cf363364d941e63f3335bfa",
+        "imageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+        "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, package 6096ae94 passed test:procedure steps 1 and 3-10 (host checks, ot_emu rehearsal, MKII device:test, 2,400-op MIDI soak, 0% at-rest frame-interrupt delta in device:price, clean Part/inventory restore) plus 20 playing toggle/Part-switch cycles (`gap` 399-418 us, 0 crashes/stalls). Musical audio, ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
+        "limitations": [
+          "Octatrack MKI: Not tested.",
+          "Stock OP = ONE Pickup trigger mode: Not tested on hardware (ONE2 and HOLD were verified).",
+          "Overdub unity-pitch (PTCH != 0.0) abort check: Not explicitly triggered in isolated test (preserves stock guard jump to 0x40006ca8 by inspection).",
+          "Automated MAIN/CUE USB audio capture for sustained-sound dropouts: Not run on packaged build (overnight musical playing was verified by bgeorge77 on pre-rename MKII build v0.4.1).",
+          "Keep + physical power-cycle on the final listed release build stays with the submitter/device verification step once listed."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Set the project tempo (for example 120 BPM) and assign Track 1 as a PICKUP machine.",
+            "Open FUNC + SRC (SRC SETUP) and set TMPO = OFF and TSTR = OFF.",
+            "Record a free-length loop at an unquantized length (RLEN = MAX, OP = HOLD or ONE2), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.",
+            "Set TMPO = GRAB and TSTR = AUTO to return to stock Pickup behaviour."
+          ]
+        },
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original ColdFire assembly and documentation authored by bgeorge77 under the MIT License; contains no Elektron firmware code or tables."
+  },
+  "media": [
+    {
+      "path": "media/ot-location.png",
+      "captureType": "emulator",
+      "caption": "Hold FUNC and press SRC on a PICKUP track to open SRC SETUP. Pickup Free-Loop adds TMPO in slot A (default GRAB) while keeping TSTR (default AUTO) in slot E.",
+      "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing MACHINE PICKUP selected on the left, TMPO set to GRAB with a 2-position switch in slot A, TSTR set to AUTO in slot E, and TSNS in slot F.",
+      "credit": "bgeorge77",
+      "license": "MIT",
+      "source": "original",
+      "otUi": {
+        "page": "PICKUP SRC SETUP",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+        "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+      }
+    },
+    {
+      "path": "media/ot-controls.png",
+      "captureType": "emulator",
+      "caption": "Turn encoder A to switch TMPO to OFF so Pickup loops stop modifying the project BPM, and turn encoder E to switch TSTR to OFF for unstretched playback and free-running overdub.",
+      "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.",
+      "credit": "bgeorge77",
+      "license": "MIT",
+      "source": "original",
+      "otUi": {
+        "page": "PICKUP SRC SETUP",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+        "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+      }
+    }
+  ],
+  "access": {
+    "location": "PICKUP track -> SRC SETUP (FUNC + SRC)",
+    "steps": [
+      "Assign a track to a PICKUP machine.",
+      "Hold FUNC and press SRC to open PICKUP SRC SETUP (Page 2).",
+      "Turn encoder A (TMPO) between GRAB (stock default) and OFF (ignore project tempo).",
+      "Turn encoder E (TSTR) to OFF, AUTO, NORM, or BEAT."
+    ],
+    "screenshots": [
+      "media/ot-location.png",
+      "media/ot-controls.png"
+    ]
+  }
+}
