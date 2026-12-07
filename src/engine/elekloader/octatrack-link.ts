@@ -1061,6 +1061,10 @@ export class OctatrackLink {
     // The six counters over the sync, then the last descriptor's status byte as it stands (#1596: a short stage or an error).
     const counts = after && usb ? [...after.counts.map((count, i) => (count - usb.counts[i]) >>> 0), after.token] : undefined
     const remaining = counts && counts[2] === 0 && counts[3] > 0 ? after?.remainingBytes : undefined
+    // A publication left unconfirmed (December 2026: sets of 11-23 modules ran out of time at `activate` on four units, while
+    // smaller sets went through) keeps the loader's last refusal, 0 for none, read before the rollback below changes it.
+    const publishing = this.step === 'activate' && error instanceof UploadUnconfirmedError ?
+      await this.transport?.selftest(false).catch(() => undefined) : undefined
     if (connection !== this.connection) return
     let clean = !session, settled = session?.connectionTrusted ? session : undefined, recovered = false
     if (session && !session.connectionTrusted && error instanceof UploadUnconfirmedError && this.transport && this.state.identity?.base) {
@@ -1075,7 +1079,7 @@ export class OctatrackLink {
     const refusedAs = error instanceof UploadDeviceError ? error.status.result : undefined
     const record = refusedAs && ['rejected', 'backend', 'unsafe'].includes(refusedAs) ?
       await this.transport?.selftest(false).catch(() => undefined) : undefined
-    const why = refusedAs === 'unsafe' ? undefined : record?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    const why = refusedAs === 'unsafe' ? undefined : record?.refusal ?? publishing?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
     if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
     // An unclassified failure names its error type (never the message), so the diagnostics can tell a bug from a refusal;

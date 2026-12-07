@@ -883,17 +883,17 @@
     {
       "id": "songbook",
       "octabam": true,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/songbook/0.1.0-experimental.mwrm",
+      "version": "0.2.1-experimental",
+      "path": "octatrack-modules/songbook/0.2.1-experimental.mwrm",
       "abi": 8,
       "features": 129,
-      "sites": 1,
+      "sites": 16,
       "copies": 0,
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 7894,
-      "sha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47"
+      "bytes": 34336,
+      "sha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c"
     },
     {
       "id": "midiverb",
@@ -1027,8 +1027,8 @@
       "cyclesKind": "modeled",
       "state": 96,
       "buffer": 15870,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/scat-johnson/0.1.0-experimental.mwrm",
+      "version": "0.1.1-experimental",
+      "path": "octatrack-modules/scat-johnson/0.1.1-experimental.mwrm",
       "abi": 6,
       "features": 0,
       "sites": 0,
@@ -1036,8 +1036,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 6492,
-      "sha256": "4f834c3e022514b63a96784ad58c5149132d1f7a2bcdbee2fcc56aa772f6665f"
+      "bytes": 6576,
+      "sha256": "2dc763f81cae4984b3be2286575437e3ae4249777a24da5f7c24b3a867e1e73d"
     },
     {
       "id": "shred",
@@ -1139,6 +1139,25 @@
       "module": "65410fd4",
       "bytes": 8548,
       "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
+    },
+    {
+      "id": "cassettebox",
+      "slots": "both",
+      "cycles": 265,
+      "cyclesKind": "executed",
+      "state": 112,
+      "buffer": 1024,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/cassettebox/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Cassettebox",
+      "module": "4ee6b401",
+      "bytes": 5926,
+      "sha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921"
     }
   ],
   "usbAudio": {

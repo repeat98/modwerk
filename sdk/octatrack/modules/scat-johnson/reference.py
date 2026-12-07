@@ -24,6 +24,7 @@ LEN_STEPS = (1, 2, 3, 4, 6, 8, 12, 16)
 
 R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$3DFD
 LMAX = R - 48           # a capture: the writer freezes here, 48 words short of lapping its own start
+HEAD_WRAP = R - 128     # the read head moves by R once past this: a 16-frame call at twice the speed stays in reach
 STEP_DIVIDEND = (1, 0xe47f40)   # 2 x samples a 1/16 x tempo24 (63,504,000 / 4 x 2): floor(N / 2D) gives samples a step
 CYCLE = 16              # the seeded pattern repeats every 16 steps (the base's step clock will give the pattern's length)
 MARKS = 8
@@ -229,6 +230,11 @@ class Model:
         if x[0x0f] and not x[0x56]:
             if x[0x13] >= x[0x19]:
                 x[0x1f] = s24(-RELEASE)
+        # the read head within one ring length of its anchor: the chip's modulo addressing wraps only once (#2756)
+        if x[0x17] >= HEAD_WRAP:
+            x[0x17] -= R
+        elif x[0x17] < -HEAD_WRAP:
+            x[0x17] += R
         listen = not x[0x0f] and x[0x20] == 0 and x[0x1e] == 0
         out = [self.sample(left, right, listen) for left, right in frames]
         x[0x06] += n

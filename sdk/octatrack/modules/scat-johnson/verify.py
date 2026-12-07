@@ -170,6 +170,24 @@ def main():
             gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM: every repeat plays its captured slice, not a 32-sample blip",
                  bool(gates) and all(src > 0 and g > 32 for src, g in gates))
 
+        # 3c. the read head stays within one ring length of its anchor: the chip's modulo addressing wraps an
+        # offset only once, so past +-R it reads outside the ring (#2756: SIZE 1/4 stopped the DSP on a unit).
+        # The output cannot show it, the gate being closed by then, so this watches the model's head.
+        for size, bpm, ptch, rev in ((5, 120, 64, 0), (5, 160, 64, 0), (5, 120, 127, 0), (5, 120, 127, 127),
+                                     (4, 60, 127, 64), (3, 30, 127, 64), (5, 120, 0, 127)):
+            model, far = R.Model(), [0]
+            sample = model.sample
+            def watch(left, right, listen, model=model, sample=sample, far=far):
+                out = sample(left, right, listen)
+                far[0] = max(far[0], abs(model.x[0x17]) + 1)
+                return out
+            model.sample = watch
+            p = R.pblock(knobs(dense, dens=127, mode=1, size=size, len=7, ptch=ptch, rev=rev), {0x13: tempo(bpm)})
+            for b in range(0, len(nl) - 16, 16):
+                model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), p)
+            gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM, PTCH {ptch}, REV {rev}: the read head stays within "
+                 f"one ring length of its anchor (furthest {far[0]} of {R.R})", far[0] <= R.R)
+
         # 4. cost
         for m, mname in enumerate(R.MODE_NAMES):
             meters["dear " + mname] = G.run(asm, [G.Instance(tl, nl, knobs=knobs(R.DEAREST, mode=m))],
