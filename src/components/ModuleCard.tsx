@@ -6,7 +6,7 @@ import { moduleBuildPending } from '../catalog/build-support'
 import { moduleHardwareEvidence } from '../catalog/module-evidence'
 import { moduleStability, type ModuleStability } from '../catalog/module-stability'
 import { LIBRARY_CATEGORY_LABELS, type FirmwareModule, type ModuleCategory } from '../catalog/modules'
-import { downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
+import { compactCount, downloadNote, downloadsIn, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { moduleHref } from '../routing'
 import { BookmarkButton } from './BookmarkButton'
@@ -65,7 +65,7 @@ export function CardStats({ statistics: stats, children }: { statistics?: Module
   return <div className="card-stats">
     {stats?.worksReports !== 0 && <ModuleWorksCount count={stats?.worksReports} compact/>}
     {stats?.likes !== 0 && <span className="card-stat"><Icon name="heart" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'like' : 'likes'}</span></span>}
-    {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : downloads.toLocaleString()}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
+    {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : compactCount(downloads)}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
     {children}
   </div>
 }
@@ -84,11 +84,11 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
   </div>
 }
 
-// Stable or Studio (module-cautions.ts moduleStage), otherwise Experimental; the reason is in the badge's title and read out
+// Stable or Studio (module-cautions.ts moduleStage), otherwise Needs testing; the reason is in the badge's title and read out
 // to screen readers.
-export const EXPERIMENTAL_DETAIL = 'Not yet marked Stable: it still needs a CPU reading and a hardware test of this version, and time in regular use with no open confirmed bug.'
+export const NEEDS_TESTING_DETAIL = 'Not yet marked Stable: it still needs a CPU reading and a hardware test of this version, and time in regular use with no open confirmed bug.'
 export function StageBadge({ id, descriptionId, statistics }: { id: string; descriptionId?: string; statistics?: ModuleStatistics }) {
-  const stage = moduleStage(id, statistics) ?? { stage: 'experimental', badge: 'Experimental', detail: EXPERIMENTAL_DETAIL }
+  const stage = moduleStage(id, statistics) ?? { stage: 'testing', badge: 'Needs testing', detail: NEEDS_TESTING_DETAIL }
   return <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span>
 }
 
