@@ -31,6 +31,6 @@ The submitter ran the exact MWT1 build and bundled probe named above over USB MI
 | Keep on the +Drive | Run `keep` for the same probe | Pass. The command returned generation 1 and 26 cumulative ticks. |
 | Restore and execute the kept probe | Restart the Syntakt and run `status` twice | Pass. Both reads showed `phase: normal`, `restore: 0` and generation 1. The counter rose from 456 to 1,022 after boot. |
 | Save and restore an empty set | Check the active probe at generation 1, run `clear`, then restart and read status twice | Pass. Clear saved generation 2 and reported 8,912 cumulative ticks before restart. Both reads after boot showed `phase: normal`, `restore: 0`, generation 2 and zero ticks. |
-| Stock project and sample playback after Clear | Reload the test project and replay the pattern and samples after Clear and restart | The submitter reported normal playback. Project, pattern and slot numbers were not provided. |
+| Stock project and sample playback after Clear | Reload the test project and replay the pattern and samples after Clear and restart | Pass as reported by the submitter. They manually confirmed normal playback from stock sample slot 64 on their Syntakt. |
 
 Hardware tests of torn writes and slot fallback were outside this run. The emulator and simulated-sector results above cover those paths.
