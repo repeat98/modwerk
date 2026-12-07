@@ -66,10 +66,10 @@ describe('downloaded module guides', () => {
   })
 })
 
-function render(modules = builtModules(['miniverb', 'tapeecho', 'euclid', 'repitch']), pendingIds?: string[]) {
+function render(modules = builtModules(['miniverb', 'tapeecho', 'euclid', 'repitch']), pendingIds?: string[], extra: Partial<Parameters<typeof FirmwareFeedbackDialog>[0]> = {}) {
   return renderToStaticMarkup(createElement(FirmwareFeedbackDialog, {
-    build: { machine: 'Octatrack', os: '1.40C', modules }, inline: true, pendingIds,
-    onConfirm: async () => {}, onReport: () => {}, onLater: () => {}, onClose: () => {},
+    build: { machine: 'Octatrack', os: '1.40C', install: 'usb', modules }, inline: true, pendingIds,
+    onConfirm: async () => {}, onReport: () => {}, onLater: () => {}, onStopReminders: () => {}, ...extra,
   }))
 }
 
@@ -77,22 +77,22 @@ describe('downloaded firmware overview', () => {
   it('keeps completed companions available and teaches the selected module in the same overlay', () => {
     const html = render(undefined, ['tapeecho'])
     for (const module of builtModules(['miniverb', 'tapeecho', 'euclid', 'repitch'])) {
-      expect(html).toContain('How to use ' + module.name)
-      expect(html).toContain(module.version)
+      expect(html).toContain('data-module="' + module.id + '"')
     }
+    expect(html).toContain(builtModules(['miniverb'])[0].version)
     expect(html).toContain('Feedback saved')
     expect(html).toContain('Mini Verb main FX2 page')
-    expect(html).toContain('Quick test')
+    expect(html).toContain('Try it')
     expect(html).toContain('Enlarge Mini Verb screenshot')
-    expect(html).toContain('Full setup steps')
+    expect(html).toContain('More steps and controls')
     expect(html).toContain('Next: Tape Echo')
-    expect(html).toContain('Flashing guide')
+    expect(html).toContain('Change or undo')
     expect(html).not.toMatch(/<a\s/)
     expect(html).not.toContain('Select all')
   })
   it('keeps feedback possible with the exact old version while explaining missing historical guidance', () => {
     const html = render([{ id: 'miniverb', name: 'Mini Verb', version: '0.1.1-experimental' }])
-    expect(html).toContain('downloaded version (0.1.1-experimental)')
+    expect(html).toContain('The guide for version 0.1.1-experimental')
     expect(html).toContain('Mini Verb: works for me')
     expect(html).toContain('Report an issue with Mini Verb')
     expect(html).not.toContain('module-media/')
@@ -122,12 +122,12 @@ describe('downloaded firmware overview', () => {
 })
 
 describe('reporting the whole downloaded set', () => {
-  const props = { inline: true, onConfirm: async () => {}, onReport: () => {}, onLater: () => {}, onClose: () => {} }
+  const props = { inline: true, onConfirm: async () => {}, onReport: () => {}, onLater: () => {}, onStopReminders: () => {} }
   const html = (modules: ReturnType<typeof builtModules>, onReportSet?: () => void) => renderToStaticMarkup(createElement(FirmwareFeedbackDialog, { ...props, build: { machine: 'Analog Rytm', os: '1.74', modules }, onReportSet }))
   it('offers it beside the per-module report when the set has more than one module', () => {
     const rytm = builtModules(['analog-rytm-mkii-analog-bd', 'analog-rytm-mkii-loop-sync'])
     expect(rytm).toHaveLength(2)
-    expect(html(rytm, () => {})).toContain('Not sure which module? Report the whole set')
+    expect(html(rytm, () => {})).toContain('aria-label="Not sure which module? Report the whole set"')
     expect(html(rytm)).not.toContain('Report the whole set')
     expect(html(rytm.slice(0, 1), () => {})).not.toContain('Report the whole set')
   })
@@ -137,5 +137,41 @@ describe('reporting the whole downloaded set', () => {
     expect(downloadedMachine({ machine: 'Octatrack', os: '1.40C', modules: builtModules(['miniverb']) })).toBe('octatrack')
     const context = downloadedReportContext(build)
     expect(catalogModules('analog-rytm-mkii', context.configurations[0].modules).map(module => [module.id, module.version])).toEqual(build.modules.map(module => [module.id, module.version]))
+  })
+})
+
+describe('what the overview says for each install path', () => {
+  const modules = builtModules(['miniverb', 'poly8'])
+  it('tells a kept USB sync it is already on the unit and never sends it to OS UPGRADE', () => {
+    const html = render(modules)
+    expect(html).toContain('On your Octatrack now')
+    expect(html).not.toContain('OS UPGRADE')
+    expect(html).not.toContain('.bin')
+    expect(html).not.toContain('OS 1.40C')
+  })
+  it('opens a fresh card file or firmware on its install steps, with the way back to stock', () => {
+    const card = render(modules, undefined, { build: { machine: 'Octatrack', os: '1.40C', install: 'card', modules }, startWithInstall: true })
+    expect(card).toContain('Put the set on your card')
+    expect(card).toContain('MODWERK0.SET')
+    expect(card).toContain('Back to stock, any time.')
+    expect(card).toContain('It’s on my Octatrack: show my modules')
+    const syx = render(builtModules(['digitakt-digistring']), undefined, { build: { machine: 'Digitakt', os: '1.54', modules: builtModules(['digitakt-digistring']) }, startWithInstall: true })
+    expect(syx).toContain('Flash your Digitakt')
+    expect(syx).toContain('OS 1.54')
+  })
+  it('marks Live and Studio modules with the reason, as the module page does', () => {
+    const statistics = modules.map(module => ({ module_id: module.id, average: null, count: 0, likes: 0, downloads: 0, downloadsStarted: null, confirmedIssues: 0 }))
+    const html = render(modules, undefined, { statistics })
+    expect(html).toContain('1 Live')
+    expect(html).toContain('1 Studio')
+    expect(html).toContain('picked for the stage')
+    // Without issue figures Live is withheld (moduleStage), Studio is not.
+    expect(render(modules)).not.toContain('1 Live')
+  })
+  it('lets the member stop reminders only while modules still wait, and ends on Done', () => {
+    expect(render(modules)).toContain('>Don’t ask again</button>')
+    expect(render(modules, [])).not.toContain('Don’t ask again')
+    expect(render(builtModules(['miniverb']))).toContain('>Done</button>')
+    expect(render(modules)).toContain('aria-label="Close, remind me tomorrow"')
   })
 })
