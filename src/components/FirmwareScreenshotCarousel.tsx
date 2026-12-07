@@ -3,6 +3,7 @@ import type { BuiltModule } from '../community/build-follow-up'
 import type { DownloadedModuleGuide } from '../community/downloaded-module-guide'
 import { assetUrl } from '../hosting'
 import { Icon } from './Icon'
+import { DeviceText } from './DeviceText'
 import { ownerCredit } from '../catalog/module-authors'
 
 const SINGLE_SCREEN = '(max-width: 1050px)'
@@ -62,8 +63,8 @@ export function FirmwareScreenshotCarousel({ module, guide, enlarged, onEnlarged
           {failed.includes(url) ? <p className="firmware-feedback-image-error" role="status">Screenshot {position + 1} could not be loaded. Follow the usage steps below.</p> : <button ref={element => { if (element) imageButtons.current.set(position, element); else imageButtons.current.delete(position) }} type="button" className="firmware-feedback-screen" aria-label={enlarged ? 'Return to quick test' : `Enlarge ${module.name} screenshot ${position + 1}: ${caption}`} onClick={() => { focusScreenshot.current = position; setIndex(position); onEnlarged(!enlarged) }}>
             <img className={screenshot.lcd ? 'ot-ui-capture' : undefined} src={url} alt={screenshot.alt} onError={() => setFailed(current => [...current, url])}/><span className="firmware-feedback-zoom" aria-hidden="true"><Icon name={enlarged ? 'close' : 'search'} size={16}/></span>
           </button>}
-          <figcaption><span className="firmware-feedback-screen-number">{position + 1}</span>{caption}</figcaption>
-          {enlarged && <p className="firmware-feedback-screen-caption">{screenshot.caption}</p>}
+          <figcaption><span className="firmware-feedback-screen-number">{position + 1}</span><span><DeviceText text={caption} /></span></figcaption>
+          {enlarged && <p className="firmware-feedback-screen-caption"><DeviceText text={screenshot.caption} /></p>}
         </figure>
       })}
     </div>
@@ -77,7 +78,7 @@ export function FirmwareScreenshotCarousel({ module, guide, enlarged, onEnlarged
     <p id={help} className="firmware-feedback-carousel-help">{enlarged ? 'Select the screenshot to return to your test.' : 'Select a screenshot to enlarge it.'}{guide.screenshots.length > count && <> Use ← / → to browse.<span className="sr-only"> Home / End jumps to the first / last screen.</span></>}</p>
   </section>
     {children}
-    {!enlarged && <details className="firmware-feedback-details"><summary>Tips for these screens</summary>{visible.map(screenshot => <p key={screenshot.path}>{screenshot.caption}</p>)}</details>}
+    {!enlarged && <details className="firmware-feedback-details"><summary>Tips for these screens</summary>{visible.map(screenshot => <p key={screenshot.path}><DeviceText text={screenshot.caption} /></p>)}</details>}
     <details className="firmware-feedback-details firmware-feedback-capture-details"><summary>Screenshot credits</summary>{visible.map(screenshot => <p key={screenshot.path}>{screenshot.captureType === 'hardware' ? 'Hardware capture' : screenshot.captureType === 'emulator' ? 'Emulator capture' : 'Image'} · {ownerCredit(screenshot.credit)} · {screenshot.license}</p>)}</details>
   </>
 }

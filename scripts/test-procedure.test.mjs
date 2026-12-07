@@ -255,7 +255,7 @@ describe('the steps', () => {
     const queued = deps.ran.find(line => line.startsWith('npm run unit'))
     expect(queued).toContain('--soak-seconds 120 --soak-programs 32-35 --soak-pc-channel 11 --soak-auto-channel 11')
     expect(queued).toContain('--price-base base 0.8.3, MKII --price-modules /p/a.mwrm,/p/b.mwrm') // step 9 writes the price in there
-    expect(queued).toMatch(/^npm run unit -- run --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
+    expect(queued).toMatch(/^npm run unit -- run --unit octatrack --note test:procedure vibrato e84798eb --expect 15m -- node scripts\/test-procedure.mjs vibrato --package \/out\/vibrato.mwrm --share \/tmp\/share.sock --out \/out .*--unit-phase \/out\/unit-steps.json$/)
     expect(deps.ran.some(line => line.startsWith('npm run device:test'))).toBe(false) // the inner run does that
     expect(steps.find(step => step.id === 'unit-read').status).toBe('passed')
   })
@@ -274,8 +274,10 @@ describe('the preflight', () => {
 
   it('checks what the unit steps will need: the pick pattern for a module, the MIDI bridge when the soak runs', () => {
     expect(preflightCommand(moduleCtx())).toEqual(['python3', '-B', 'scripts/octatrack-preflight.py', '--pick-pattern', '2'])
-    expect(preflightCommand(moduleCtx({ pickPattern: '5', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 5 --midi 127.0.0.1:50124')
-    expect(preflightCommand(moduleCtx({ kind: 'base', id: undefined, tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --midi 127.0.0.1:50124')
+    expect(preflightCommand(moduleCtx({ pickPattern: '5', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 5 --midi 127.0.0.1:50124 --soak-bank')
+    // Soak programs given: the soak leaves the unit's own bank alone, so any bank will do (Songbook on bank J, 6 December 2026).
+    expect(preflightCommand(moduleCtx({ tools: { soak: true }, soak: { programs: '16-19' } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124')
+    expect(preflightCommand(moduleCtx({ kind: 'base', id: undefined, tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py --midi 127.0.0.1:50124 --soak-bank')
     expect(preflightCommand(moduleCtx({ target: 'emulator', tools: { soak: true } })).join(' ')).toBe('python3 -B scripts/octatrack-preflight.py')
     expect(preflightCommand(moduleCtx({ unit: { available: false, reason: 'none' } }))).toBeNull()
     expect(preflightCommand(moduleCtx({ machine: 'analog-rytm-mkii' }))).toBeNull()
@@ -284,7 +286,7 @@ describe('the preflight', () => {
   it('fails step 6 before step 1 with each problem, and builds, boots and installs nothing', async () => {
     const deps = fakeDeps({ fail: ['octatrack-preflight'], said: { 'octatrack-preflight': '> state\n' + NOT_READY } })
     const ctx = moduleCtx({ tools: { soak: true } }), steps = await runProcedure(ctx, deps)
-    expect(deps.ran).toEqual(['python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124'])
+    expect(deps.ran).toEqual(['python3 -B scripts/octatrack-preflight.py --pick-pattern 2 --midi 127.0.0.1:50124 --soak-bank'])
     expect(deps.started).toEqual([])
     expect(steps.find(step => step.id === 'unit-read')).toMatchObject({ status: 'failed', log: 'logs/00-preflight.log',
       reason: 'the unit is not ready: Part 1 of bank C differs from its saved copy, …; no MIDI bridge on 127.0.0.1:50124 (…): start …' })
@@ -351,6 +353,12 @@ describe('every machine', () => {
     expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
     expect(plan(STEPS[0], moduleCtx({ manifest: manifest('0.2.0', '0.2.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
     expect(plan(STEPS[0], moduleCtx({ draft: true, manifest: manifest('0.2.0', '0.1.0') })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--draft', 'vibrato']])
+  })
+
+  it('runs step 1 with --procedure for a listed first release whose code changed after its qualification', () => {
+    const manifest = { version: '0.1.0-experimental', tests: { qualification: { moduleVersion: '0.1.0-experimental' } } }
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: true })).commands).toEqual([['npm', 'run', 'module:doctor', '--', '--procedure', 'vibrato']])
+    expect(plan(STEPS[0], moduleCtx({ manifest, recordStale: false })).commands).toEqual([['npm', 'run', 'module:doctor', '--', 'vibrato']])
   })
 
   it('names what a machine still lacks for each step it has no tool for, and what to pass for the build', () => {
