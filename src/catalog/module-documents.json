@@ -6052,7 +6052,7 @@
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf:audit record (perf.py in dsp_host): worst 182.8 executed instructions a sample at the dearest CHOP setting with a trig split of 10 frames, unsplit 204.7 to 212.1, static loop floor 198; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 7.6 to 7.9 points with it on T1 FX2.",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 182.8 executed instructions a sample at the dearest CHOP setting with a trig split of 10 frames, unsplit 160.6 to 171.9, static loop floor 136; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 7.6 to 7.9 points with it on T1 FX2.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -6066,7 +6066,7 @@
           "dsp": {
             "level": "moderate",
             "basis": "measured-comparison",
-            "rationale": "182.8 executed instructions a sample worst case (0.58 of SPRING REV's 314.19, 0.55 of DJ EQ's 330.94): a ring write, an interpolated two-word read, crush, hold and drive, two envelopes, a tail, MIX and a pan, every sample. Four a core is 928 of 3,120. On the unit one instance raised its core's load about 8 points. Chip timing is unmeasured.",
+            "rationale": "182.8 executed instructions a sample worst case (0.58 of SPRING REV's 314.19, 0.55 of DJ EQ's 330.94): a ring write, an interpolated two-word read, crush, hold and drive, two envelopes, a tail, MIX and a pan, every sample. Four a core is 732 of 3,120. On the unit one instance raised its core's load about 8 points. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
@@ -6119,17 +6119,17 @@
           "cycles": [
             {
               "processor": "dsp",
-              "worstCase": 232,
-              "maxConfiguration": 928,
+              "worstCase": 183,
+              "maxConfiguration": 732,
               "maxInstances": 8,
               "budget": 3120,
               "unit": "cycles/sample",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "183 cycles a sample covers the measured worst case in dsp_host after the 6 December 2026 cost pass, 182.8 executed instructions (the moving case with a trig split; dearest CHOP 180.8, STUT 177.1, ARPG 178.0, defaults 173.0, each worst over a split at every position), perf.py; the static floor of the sample loop is 136. The package still declares 232, its 0.1.0 figure, so it is admitted as before. Before the cost pass: worst 231.7. Executed instructions, not chip cycles.",
+                "parameterExtremes": "183 cycles a sample covers the measured worst case in dsp_host after the 6 December 2026 cost pass, 182.8 executed instructions (the moving case with a trig split; dearest CHOP 180.8, STUT 177.1, ARPG 178.0, defaults 173.0, each worst over a split at every position), perf.py; the static floor of the sample loop is 136. The package declares 183. Before the cost pass: worst 231.7, declared 232. Executed instructions, not chip cycles.",
                 "parameterModulation": "Knob words reach the DSP as value<<16 every call; MIX glides per sample, the rest are read once a call, so modulation costs nothing extra. perf.py's stress run changes every parameter word every block (every slot swept, TIME, RPT, TYPE and VAR stepped): 0 clobbers, 0 hangs. verify.py renders a knob word with an LFO's fraction bits and every knob swept while glitching bit for bit. The unit's soak sent program changes, transport, scenes, the crossfader and FX knob CCs.",
                 "modeSwitching": "TYPE and VAR are read once a call and take effect at the next repeat; their cost is inside the measured per-call setup. verify.py sweeps both while glitching bit for bit; perf.py's moving case steps them; on the unit (0.1.1) step 7's Part switches ran their own effects and the soak changed programs while it ran. There is no bypass: MIX 0 leaves the track within 1 LSB.",
-                "maxLoad": "4 instances a core, 8 on both: 4 x 232 = 928 of the 3,120 cycles a core can spend a sample (declared; measured 4 x 183). On the unit (0.1.1, step 7) five were placed at once while playing (T1-3, T5, T6; CPU 733, core 1 peak 440, core 0 peak 539 per mille).",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 183 = 732 of the 3,120 cycles a core can spend a sample. On the unit (0.1.1, step 7) five were placed at once while playing (T1-3, T5, T6; CPU 733, core 1 peak 440, core 0 peak 539 per mille).",
                 "inputConditions": "perf.py: stereo noise at 0.7 of full scale; the stress stems are decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence out for silence in, a burst's tail ending in silence, and every TYPE and VAR falling silent 4.2 s after the input stops."
               },
               "report": "evidence/performance.json"
