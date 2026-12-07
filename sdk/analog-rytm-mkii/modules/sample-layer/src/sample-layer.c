@@ -78,6 +78,7 @@
 #define VT_SAMPLE_AT 0x401e3420         // the SAMPLE view by its vtable)
 #define VIEW_INVALIDATE_AT 0x40078580   // invalidate(view): the view draws again
 #define LOAD_SPAWN 220                  // core_audio_load (256ths) above which no grain starts
+#define LOAD_ONE 236                    // above which STRETCH and ELASTIC keep one grain a voice (92 %)
 #define ID_STOCK_FRQ 47                 // FILTER FRQ: its value text
 
 // ev_key and ev_enc events, ev_tick's controller (as the other Rytm mods read them)
@@ -2610,7 +2611,7 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
     uint32_t frames, rate, inc = 0, q;
     int32_t acc[FRAMES], l0, l1, lstep, h1, h2, lo1, lo2, bp;
     int n, i, k, lev, any = 0, p, cap;
-    int sync = c->eng == ENG_SYNC;
+    int sync = c->eng == ENG_SYNC, heavy = core_audio_load > LOAD_ONE;
     uint32_t speed = c->t_speed;
 
     if (hit)
@@ -2714,7 +2715,7 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
 
         if (--sv->next > 0)
             continue;
-        sv->next += (int32_t)c->t_hop;
+        sv->next += (int32_t)(heavy ? c->t_hop << 1 : c->t_hop);   // heavy: a grain a window
         q = sv->hfrac + speed * (uint32_t)n;
         at = sv->head + (q >> 16);
         if (at >= sv->end && sync) {            // ELASTIC: round the window again, as LOOP and
@@ -2732,8 +2733,10 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
         // A grain is never skipped: a hop with none leaves a hole, heard as the sound breaking up.
         // When the block's load is high the voice keeps to two grains (what it plays between
         // trigs anyway), so a trig's new pair takes over the old pair instead of adding to it.
-        cap = core_audio_load > LOAD_SPAWN ? 2 : ST_GRAINS;
-        for (k = sv->first ? 2 : 1; k > 0; k--) {   // the trig's first: one more, at its top
+        // Past LOAD_ONE the grains come a whole window apart, one at a time: the sound grows rougher
+        // (each grain fades in and out alone) but the voice costs half, and the unit keeps its keys.
+        cap = heavy ? 1 : core_audio_load > LOAD_SPAWN ? 2 : ST_GRAINS;
+        for (k = sv->first && !heavy ? 2 : 1; k > 0; k--) {   // the trig's first: one more, at its top
             int live_n = 0;
 
             g = 0;
@@ -2769,7 +2772,34 @@ static void stretch(const struct sl_coef *c, int v, int t, int32_t *s, unsigned 
         ph = g->ph;
         step = g->inc >> 16;
         fstep = g->inc & 0xffff;
-        for (n = g->start; n < FRAMES; n++) {
+        n = g->start;
+        if (pos + 1 < frames && ph < WIN_END) {     // the frames sure to stay inside the sample
+            uint32_t left = (frames - 1 - pos) / (step + 1), last = (WIN_END - 1 - ph) / phinc + 1;
+            int end = FRAMES;
+
+            if (last < (uint32_t)(end - n))
+                end = n + (int)last;            // the window ends inside this block
+            if (left < (uint32_t)(end - n))
+                end = n;                        // near the sample's end: the checked loop below
+            if (!fstep && !frac) {              // the sample's own speed: no interpolation
+                for (; n < end; n++) {
+                    acc[n] += (d[pos] * GR_WIN[ph >> 16]) >> 3;
+                    pos += step;
+                    ph += phinc;
+                }
+            } else {
+                for (; n < end; n++) {
+                    int32_t a = d[pos], b = d[pos + 1];
+
+                    acc[n] += ((a + (((b - a) * (int32_t)(frac >> 1)) >> 15)) * GR_WIN[ph >> 16]) >> 3;
+                    frac += fstep;
+                    pos += step + (frac >> 16);
+                    frac &= 0xffff;
+                    ph += phinc;
+                }
+            }
+        }
+        for (; n < FRAMES; n++) {
             int32_t a, b;
 
             if (pos + 1 >= frames || ph >= WIN_END) {
