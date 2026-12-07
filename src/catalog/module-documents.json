@@ -19474,7 +19474,7 @@
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "At-rest frame-interrupt delta measured +0.0 percentage points (26.8% before vs 26.8% installed across 3x8s readings) and CPU meter -0.1 (39.1% vs 39.0%).",
+            "rationale": "At-rest frame-interrupt delta measured +0.0 percentage points (26.8% before vs 26.8% installed across 3x8s readings on shipped package 4be4aca0) and CPU +0.0% (39.0% vs 39.0%).",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
@@ -19496,7 +19496,7 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-07",
-          "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26.8 % before, 26.8 % installed and used nowhere; CPU meter 39.1 % before, 39 % at rest.",
+          "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26.8 % before, 26.8 % installed and used nowhere; CPU meter 39 % before, 39 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -19504,7 +19504,7 @@
         "report": "TESTING.md",
         "summary": "MKII hardware test:procedure passed steps 1 and 3-10 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, 0% frame-interrupt delta at rest, 2,400 MIDI operations soak); matched UI toggle timing passed within 1% of budget.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "d85b0e3e7861ded85cf363364d941e63f3335bfa",
+        "evidenceRevision": "bd89b1c0b7016470ffc618326c1a7150a1318557",
         "gates": [
           "Host manifest, site-alignment, and ColdFire MCF54455 ISA checks pass (test_pickup_free_loop.py)",
           "MKII test:procedure, device:price, and 20-cycle playing stress pass on packaged pickup-free-loop build",
@@ -19529,7 +19529,7 @@
           },
           "moduleVersion": "0.1.0-experimental",
           "sourceSha256": "a7711935eca7a3962e9bafb4df9796e56433b04d7731fba213e0ea5e9aa8cfc9",
-          "imageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+          "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
           "cycles": [
             {
               "processor": "coldfire",
@@ -19540,9 +19540,9 @@
               "unit": "cycles/event",
               "method": "hardware",
               "conditions": {
-                "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII (<=1.0 ms matched 2-token USB pair delta, 266,000 cycles upper bound at 266 MHz).",
+                "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII on shipped package 4be4aca0 (<=1.0 ms matched 2-token USB pair delta, 266,000 cycles upper bound at 266 MHz).",
                 "parameterModulation": "Exercised repeated encoder switching while playing across 20 cycles of PLAY/toggle/STOP/Part switch on MKII with zero errors or hangs; LFO/scene/CC modulation is not applicable because TMPO and TSTR are Setup switches.",
-                "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 399-418 us) and 12 Part switches in device:test.",
+                "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 383-418 us) and 12 Part switches in device:test on 4be4aca0.",
                 "maxLoad": "Measured under 2,400-operation MIDI soak in test:procedure (122 s, 19.7 ops/s, CPU peak 41.3%, 0 stalls/crashes) and while playing B01 Part 1 (26.8% frame interrupt before and at rest).",
                 "inputConditions": "Module processes no audio buffers directly (`atRest` frame delta 0.0%, `pt_dub_check` executes 9 ColdFire instructions per Pickup overdub frame check)."
               },
@@ -19564,7 +19564,7 @@
             "sharedBytes": 296,
             "maxInstances": 1,
             "totalBytes": 296,
-            "conditions": "296 bytes ColdFire code and data from ABI 7 package header (`6096ae94...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack).",
+            "conditions": "296 bytes ColdFire code and data from ABI 7 package header (`4be4aca004c9...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack).",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -19573,9 +19573,9 @@
             "model": "MKII",
             "testedOn": "2026-12-07",
             "tester": "bgeorge77",
-            "sourceRevision": "d85b0e3e7861ded85cf363364d941e63f3335bfa",
-            "imageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
-            "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, package 6096ae94 passed test:procedure steps 1 and 3-10 (host checks, ot_emu rehearsal, MKII device:test, 2,400-op MIDI soak, 0% at-rest frame-interrupt delta in device:price, clean Part/inventory restore) plus 20 playing toggle/Part-switch cycles (`gap` 399-418 us, 0 crashes/stalls). Musical audio, ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
+            "sourceRevision": "bd89b1c0b7016470ffc618326c1a7150a1318557",
+            "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
+            "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, shipped package 4be4aca004c9 passed device:test (selftest passed, 12/12 Part switches, 0 failures), device:price (+0.0% frame interrupt at rest), and 20 playing toggle/Part-switch cycles (`gap` 383-418 us, 0 crashes/stalls), while identical-code test:procedure package 6096ae94 passed ot_emu rehearsal and 2,400-op MIDI soak. Musical audio, ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
             "limitations": [
               "Octatrack MKI: Not tested.",
               "Stock OP = ONE Pickup trigger mode: Not tested on hardware (ONE2 and HOLD were verified).",

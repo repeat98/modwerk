@@ -8,36 +8,15 @@
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-07T02:15:49.713Z",
+  "measuredAt": "2026-12-07T02:34:36.941Z",
   "result": {
     "id": "pickup-free-loop",
-    "version": "file",
-    "packageSha256": "6096ae94b44f885cacde63aa1d05f3be97fe42d989fa4537694a0ec379b59419",
+    "version": "0.1.0-experimental",
+    "packageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
     "before": {
       "frame": 26.8,
-      "frameMax": 37.6,
-      "frames": 67201,
-      "skipped": 0,
-      "cpu": 39.1,
-      "dsp1to4": 34.7,
-      "dsp5to8": 45.6,
-      "dsp1to4Peak": 35.8,
-      "dsp5to8Peak": 46.6,
-      "readings": 3,
-      "spread": {
-        "frame": 0.1,
-        "cpu": 0.1,
-        "dsp1to4": 0,
-        "dsp5to8": 0,
-        "frameMax": 1.1,
-        "dsp1to4Peak": 0,
-        "dsp5to8Peak": 0.9
-      }
-    },
-    "atRest": {
-      "frame": 26.8,
-      "frameMax": 36.4,
-      "frames": 67266,
+      "frameMax": 37.4,
+      "frames": 67212,
       "skipped": 0,
       "cpu": 39,
       "dsp1to4": 34.7,
@@ -47,17 +26,38 @@
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.1,
+        "cpu": 0.2,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 0,
+        "frameMax": 1,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 26.8,
+      "frameMax": 37.9,
+      "frames": 67238,
+      "skipped": 0,
+      "cpu": 39,
+      "dsp1to4": 34.7,
+      "dsp5to8": 45.6,
+      "dsp1to4Peak": 35.8,
+      "dsp5to8Peak": 46.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.4,
         "dsp1to4Peak": 0,
         "dsp5to8Peak": 0.9
       }
     },
     "atRestAdds": {
       "frame": 0,
-      "cpu": -0.1,
+      "cpu": 0,
       "dsp1to4": 0,
       "dsp5to8": 0,
       "dsp1to4Peak": 0,
