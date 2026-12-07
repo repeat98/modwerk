@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
+import { MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
 import { findUnit, type MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
 import { readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
 import { RYTM_PORT, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
@@ -27,13 +27,10 @@ export type UnitStatus = {
 type MidiUnitKind = { port: string; route: string; read: (access: MidiAccessLike) => Promise<UnitStatus | null>; audio: string
   /** The unit's own log, shared with the member's diagnostics (octatrack-diagnostics.ts reportDeviceLog). */
   log?: { machine: DiagnosticLogMachine; read: (access: MidiAccessLike, stop: () => boolean) => Promise<{ log: DeviceLog | undefined } | 'unsupported' | null> } }
-type MockUnitKind = { route: string; source: 'mock' }
-export type UnitKind = MidiUnitKind | MockUnitKind
 export const MC_UNIT: MidiUnitKind = { port: 'Model:Cycles', route: MC_UNIT_ROUTE, read: access => readMcStatus(access), audio: 'the six tracks’ sound takes',
   log: { machine: 'model-cycles', read: (access, stop) => readMcLog(access, 2000, stop) } }
 export const RYTM_UNIT: MidiUnitKind = { port: RYTM_PORT, route: RYTM_UNIT_ROUTE, read: access => readRytmStatus(access), audio: 'the voices, the sample playback and the FX take',
   log: { machine: 'analog-rytm-mkii', read: (access, stop) => readRytmLog(access, 2000, stop) } }
-export const DT2_UNIT: MockUnitKind = { route: DT2_UNIT_ROUTE, source: 'mock' }
 
 const INTERVAL = 2000, HISTORY = 150
 const SERIES: { key: 'audio' | 'block'; title: string; className: string }[] = [{ key: 'audio', title: 'Audio', className: 'load-core1' }, { key: 'block', title: 'Busiest block', className: 'load-cpu' }]
@@ -94,20 +91,7 @@ export const ModelCyclesUnit = (props: UnitProps) => <ElektronUnit {...props} ki
 /** Your Analog Rytm MKII (rytm-link.ts). */
 export const RytmUnit = (props: UnitProps) => <ElektronUnit {...props} kind={RYTM_UNIT} />
 
-/**
- * Your unit: the Octatrack's Status (OctatrackHub.tsx, as ZoomHub.tsx has it) over a Modwerk base's link, USB MIDI SysEx:
- * the base it runs, its live modules and its audio load. Beta only (App.tsx).
- * The local Digitakt II preview supplies its Status view from a mock client.
- */
-export function ElektronUnit(props: (UnitProps & { kind: MidiUnitKind }) |
-  (Omit<UnitProps, 'request'> & { kind: MockUnitKind; connection: UnitConnection; children: ReactNode })) {
-  if ('connection' in props) return <UnitFrame device={props.device} header={props.header} route={props.kind.route} connection={props.connection}>
-    {props.children}
-  </UnitFrame>
-  return <MidiUnit {...props} />
-}
-
-function UnitFrame({ device, header, route, connection, children }: {
+export function UnitFrame({ device, header, route, connection, children }: {
   device: DeviceProfile; header?: ReactNode; route: string; connection: UnitConnection; children: ReactNode
 }) {
   return <div className="configuration-page octatrack-hub">
@@ -128,7 +112,7 @@ function UnitFrame({ device, header, route, connection, children }: {
   </div>
 }
 
-function MidiUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: MidiUnitKind }) {
+export function ElektronUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: MidiUnitKind }) {
   const mobile = useMobileWorkspace()
   const { status, read, points, now, error, connect, clear } = useUnit(kind, request)
   const sharing = useSyncExternalStore(subscribeDiagnosticPreference, diagnosticPreference, diagnosticPreference).enabled, privacy = browserRequestsPrivacy()

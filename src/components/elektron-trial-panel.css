@@ -1,0 +1,12 @@
+.elektron-trial-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); }
+.elektron-trial-panel .hub-cell h3 { margin: 0; font-size: 15px; }
+.elektron-trial-panel .hub-unit-modules { margin-top: 8px; }
+.elektron-trial-panel .hub-unit-modules .elektron-trial-ram,
+.elektron-trial-warning { color: var(--warn); }
+.elektron-trial-detail { margin-top: 8px; color: var(--text-secondary); font-size: 14px; line-height: 1.55; }
+.elektron-trial-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 8px; }
+.elektron-trial-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+@container hub-pane (max-width: 530px) {
+  .elektron-trial-panel { grid-template-columns: minmax(0, 1fr); }
+}

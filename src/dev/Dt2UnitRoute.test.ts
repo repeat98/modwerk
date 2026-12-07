@@ -88,5 +88,5 @@ it('does not mount the mock page when beta access is off', async () => {
   beta.allowed = false
   await act(() => root.render(createElement(App)))
   await vi.waitFor(() => expect(container.textContent).toContain('Page not found'))
-  expect(container.querySelector('.dt2-trial-panel')).toBeNull()
+  expect(container.querySelector('.elektron-trial-panel')).toBeNull()
 })
