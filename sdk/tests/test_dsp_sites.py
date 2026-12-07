@@ -28,6 +28,17 @@ class DspSites(unittest.TestCase):
         self.assertIn('#define MW_DSP_IMPLIED(f) ((f) | ((f) & 1u ? 8u : 0u))', header)
         self.assertIn('#define MW_DSP_KEYBUS 8u', header)
 
+    def test_each_cores_feature_mask_comes_from_the_ledger(self):
+        # Today's four features give the masks the board and the transport once spelled as 15 and 13.
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 13u : 15u)', dsp_sites.header(self.reg))
+        # A packaged feature past the first four lands in its cores' masks: one on both cores, one on core 0 only.
+        reg = copy.deepcopy(self.reg)
+        reg['features'] += [{'bit': 16, 'name': 'both', 'cores': ['A', 'B'], 'implies': [], 'packaged': True, 'about': 'test'},
+                            {'bit': 32, 'name': 'core-a', 'cores': ['A'], 'implies': [], 'packaged': True, 'about': 'test'}]
+        reg['regions'] += [{'feature': 16, 'space': 'x', 'cores': ['A', 'B'], 'start': '0x7c04', 'words': '0x8', 'about': 'test'},
+                           {'feature': 32, 'space': 'x', 'cores': ['A'], 'start': '0x7c0c', 'words': '0x8', 'about': 'test'}]
+        self.assertIn('#define MW_DSP_CORE_FEATURES(c) ((c) ? 29u : 63u)', dsp_sites.header(reg))
+
     def test_the_bus_sits_inside_what_sidechain_always_claimed(self):
         # Sidechain stays byte-identical: splitting the bus out must not widen what a held Sidechain owns.
         spans = dsp_sites.spans(self.reg)

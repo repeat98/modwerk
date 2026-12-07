@@ -170,6 +170,9 @@ def header(reg):
     lines.append('#define MW_DSP_FEATURES %uu  /* every feature bit */' % sum(names))
     lines.append('/* Features whose engine and initial words come from their controller\'s package (ABI 10), never from the base. */')
     lines.append('#define MW_DSP_PACKAGED %uu' % sum(f['bit'] for f in reg['features'] if f.get('packaged')))
+    core = {tag: sum(f['bit'] for f in reg['features'] if tag in f['cores']) for tag in ('A', 'B')}
+    lines.append('#define MW_DSP_CORE_FEATURES(c) ((c) ? %uu : %uu)  /* the features core c carries: core 0 runs payload A, '
+                 'core 1 payload B */' % (core['B'], core['A']))
     for f in reg['features']:
         if 'executed' in f:
             lines.append('#define MW_DSP_%s_EXECUTED %uu  /* its tap: executed instructions a sample for a core\'s four tracks, '
