@@ -137,6 +137,9 @@ def main():
         same("2 garbage state before init", G.Instance(nl, nr, rows=rows), dirty=0x5a5a5a, **words(120))
         gate.two_seeds("2 the same output from state filled with two seeds: nothing read before it is written",
                        asm, [G.Instance(nl, nr, rows=rows)], pwords=[(0, 0x13, tempo(120))])
+        gap = [v if i < G.FS or i >= G.FS * 6 else 0 for i, v in enumerate(G.noise(G.FS * 8, 0.6, 5))]
+        same("2 a trig word every frame through 5 s of silence and back (the cycle restarts on the first hit)",
+             G.Instance(gap, gap, knobs=knobs(dense, mode=1)), split=5, **words(120, trig=True))
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=knobs(dense, mode=1)),
              image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000, **words(120))
 
@@ -187,6 +190,46 @@ def main():
                 model.call(list(zip(nl[b:b + 16], nr[b:b + 16])), p)
             gate(f"3 SIZE {R.SIZE_LABELS[size]} at {bpm} BPM, PTCH {ptch}, REV {rev}: the read head stays within "
                  f"one ring length of its anchor (furthest {far[0]} of {R.R})", far[0] <= R.R)
+
+        # 3d. after four seconds of silence the first hit is step 0 of the cycle, wherever the free-running grid
+        # stood: before, a hit in the first half of a step played as step 15 (stop, wait, PLAY shifted the pattern)
+        late = []
+        for wait in range(0, 5513, 401):            # 5513 samples a 1/16 step at 120 BPM: every phase of it
+            model = R.Model()
+            quiet, hit = R.pblock(knobs(dense, mode=1), {0x13: tempo(120)}), R.pblock(knobs(dense, mode=1), {0x13: tempo(120), 0x12: TRIG})
+            for b in range(0, G.FS * 5 + wait, 16):
+                model.call([(0, 0)] * 16, quiet)
+            model.call(list(zip(nl[:16], nr[:16])), hit, a=1)
+            if model.x[0x09] != 0:
+                late.append((wait, model.x[0x09]))
+        gate("3 after 4 s of silence the first hit starts the cycle at step 0, at every phase of the grid", not late, str(late))
+
+        # 3e. a repeat starts only with its gate closed: a unit's end lands up to a call after the release was
+        # due, and a trig (swing, micro timing) can end a step early, so the head jumped with the gate up to a
+        # third open, a click on the unit (defaults: 32 of 49 restarts with a trig every step)
+        for swing in (0, 600, 1500):
+            for name, row in (("the defaults", R.DEFAULTS), ("RAND DENS 127 LEN 8", knobs(dense, dens=127, mode=1, len=5))):
+                model, open_at = R.Model(), []
+                start = model.start_unit
+                def spy(model=model, start=start, open_at=open_at):
+                    if model.x[0x0f] and model.x[0x10] >= 1 and model.x[0x1e]:
+                        open_at.append(model.x[0x1e])
+                    start()
+                model.start_unit = spy
+                step = G.FS * 60 / 120 / 4
+                trigs = sorted(int(k * step + (swing if k % 2 else 0)) for k in range(int(len(nl) / step) + 1))
+                q, t = R.pblock(row, {0x13: tempo(120)}), R.pblock(row, {0x13: tempo(120), 0x12: TRIG})
+                i = ti = 0
+                while i < len(nl):
+                    while ti < len(trigs) and trigs[ti] < i:
+                        ti += 1
+                    hit = ti < len(trigs) and trigs[ti] == i
+                    nxt = trigs[ti + hit] if ti + hit < len(trigs) else len(nl)
+                    b = min(16, nxt - i, len(nl) - i)
+                    model.call(list(zip(nl[i:i + b], nr[i:i + b])), t if hit else q, a=1)
+                    i += b
+                gate(f"3 {name}, a trig every step, swing +{swing}: every repeat starts with the gate closed",
+                     not open_at, f"{len(open_at)} open, widest {max(open_at or [0]) / 0x800000:.2f}")
 
         # 4. cost
         for m, mname in enumerate(R.MODE_NAMES):

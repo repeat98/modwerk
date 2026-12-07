@@ -43,11 +43,11 @@ Octatrack OS 1.40C, FX2. Not offered together with: analog-bassdrum.
 - Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.
 - Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.
 - A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.
-- The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats.
+- The 16-step cycle is not tied to PLAY or the pattern: its first step is the first hit after 4 s of silence, and it keeps the track's trigs. Stop and press PLAY again within 4 s and the cycle goes on where it was, so the same SEED gives the same order of events, not always the same beats, until the base gives effects the sequencer's step.
 
 ## Tests and measurements
 
-verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step: scripted pass, soak, CPU price 0.1 % of a frame, curve first 0.8, each 0. By hand: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall. Prices and curve in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
+verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756); the first hit after 4 s of silence is step 0 at every phase of the grid; with a trig every step, swung or not, every repeat starts with its gate closed. npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step: scripted pass, soak, CPU price 0.1 % of a frame, curve first 0.8, each 0. By hand: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall. Prices and curve in [evidence/cpu-price.json](evidence/cpu-price.json) and [evidence/frame-cost.json](evidence/frame-cost.json). What ran where is in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -55,7 +55,7 @@ Original code by @repeat98 under the MIT licence in [LICENSE](LICENSE). Beat-rep
 
 ## How it works
 
-`reference.py` is the bit-exact model, `engine.asm` the DSP56300 engine, `verify.py` the gate that holds them together in dsp_host. The ring is the FX2 slot's own 16K Y instance buffer (15,870 words, stopping short of Sidechain Compressor's key window); on FX1 the effect passes dry. The grid comes from the tempo word; a trig word in the first half of a step snaps the grid to it, later it counts as the next step. Swing and the pattern's own position wait for the base step clock (issue #2491).
+`reference.py` is the bit-exact model, `engine.asm` the DSP56300 engine, `verify.py` the gate that holds them together in dsp_host. The ring is the FX2 slot's own 16K Y instance buffer (15,870 words, stopping short of Sidechain Compressor's key window); on FX1 the effect passes dry. The grid comes from the tempo word; a trig word in the first half of a step snaps the grid to it, later it counts as the next step, and the first one after 4 s of silence always starts step 0. A repeat's next pass waits until its gate has closed (at most about 1.5 ms), so the read head never jumps while the repeat sounds. Swing and the pattern's own position wait for the base step clock (issue #2491).
 
 ## Screens and audio
 

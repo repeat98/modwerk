@@ -1,5 +1,21 @@
 # Scat Johnson testing
 
+## 0.1.2-experimental
+
+Two fixes, both reported by the owner on the unit (7 December 2026): the pattern changed after stop and PLAY, and the gate clicked often.
+
+**The defects.** (1) After 4 s of silence the cycle is set to step 15, and the first hit only became step 0 when it landed in the second half of a step of the free-running grid; otherwise it played as step 15 and the pattern started a step late. (2) A unit's gate release (64 samples) is checked once a call, and a trig can end a step early (swing, micro timing), so the next pass often started with the gate still open: the read head jumped mid-sound. In `reference.py`, a 90 Hz sine at the defaults with a trig every step: 32 of 49 restarts with the gate 12 to 30 % open.
+
+**The fixes.** (1) The first trig while the silence count is past 4 s is always a step boundary. (2) A unit due while its gate is open closes the gate and waits (x:$22); it starts once the gate reads 0, at most about 1.5 ms late. An event's end clears the wait.
+
+**In dsp_host** (7 December 2026, macOS, `dsp_gate.py` 4c33a6ac):
+- `python3 -B verify.py`: all 59 gates passed, bit for bit with the model. New: a trig word every frame through 5 s of silence and back; gate 3, the first hit after 4 s of silence is step 0 at 14 phases of the grid (failed on 0.1.1 at 7 of them: step 15); gate 3, with a trig every step and swing +0, +600 and +1,500 samples, the defaults and RAND DENS 127 LEN 8, every repeat starts with the gate closed.
+- `python3 -B perf.py`: worst 153.1 executed instructions a sample (152.7 in 0.1.1), unsplit 127.0 to 140.4; stress 8 instances, core peaks 565.5 and 549.2, exit 0, 0 clobbers, 0 stray writes. `npm run perf:audit -- check … --stamp` passed.
+
+**The package.** `npm run module:dev -- scat-johnson --build-only --cycles 160 --cycles-kind modeled --state 96 --slots fx2 --buffer 15870`: DSP 1,362 words, no hooks, no stock-code sites.
+
+**On the unit:** not tested yet. The owner's MKII runs main's base 0.8.5 as an unconfirmed update in slot B, so a RAM boot of a development twin would spend one of its two starts; the run waits for a power cycle that confirms it.
+
 ## 0.1.1-experimental (#2756)
 
 Record what you ran, on which build and which unit, and what you saw. Emulator and dsp_host results are kept apart from hardware ones.

@@ -211,7 +211,7 @@ class Model:
             into = x[0x08] * x[0x0a] + x[0x06]
             x[0x06] = 0
             x[0x08] = 0
-            if into >= x[0x57]:
+            if into >= x[0x57] or x[0x0c] >= SILENT_STOP:   # the first hit after a silent restart is step 0
                 boundary = True
         elif x[0x06] >= x[0x0a]:
             x[0x06] -= x[0x0a]
@@ -226,6 +226,10 @@ class Model:
         if boundary:
             x[0x09] = (x[0x09] + 1) & (CYCLE - 1)
             self.tick(step=True)
+        # a unit held back until the gate closed starts now: the head never jumps while the gate is open
+        if x[0x22] and x[0x1e] == 0:
+            x[0x22] = 0
+            self.start_unit()
         # the gate: release once the unit has played its share
         if x[0x0f] and not x[0x56]:
             if x[0x13] >= x[0x19]:
@@ -260,6 +264,9 @@ class Model:
                 x[0x10] += 1
                 if x[0x10] >= x[0x11]:
                     self.end_event()
+                elif x[0x1e]:                           # the gate still open: close it, the unit waits for it
+                    x[0x1f] = s24(-RELEASE)
+                    x[0x22] = 1
                 else:
                     self.start_unit()
         if step and not x[0x0f] and x[0x0c] < SILENT:
@@ -382,6 +389,7 @@ class Model:
         x = self.x
         x[0x0f] = 0
         x[0x56] = 0
+        x[0x22] = 0
         x[0x1f] = s24(-RELEASE)
         x[0x21] = s24(-RELEASE)
         x[0x03] = 1

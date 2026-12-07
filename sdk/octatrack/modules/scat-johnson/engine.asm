@@ -36,7 +36,7 @@
 ;   $10 the unit   $11 units in the event   $12 a unit (samples)   $13 samples into the unit
 ;   $14 capture start   $15 source length   $16 rate (Q21)   $17/$18 position hi/lo
 ;   $19 the gate's release sample   $1a g   $1b cA   $1c cB   $1d lp
-;   $1e gate env   $1f its step   $20 event env   $21 its step   $23 the event's hash
+;   $1e gate env   $1f its step   $20 event env   $21 its step   $22 a unit waits for the gate   $23 the event's hash
 ;   $24 ticks a unit   $25 ticks into the unit   $26/$27 the frame's L/R   $28 w   $29 y
 ;   $2a-$35 SEED DENS SIZE LEN GATE MIX MODE VARY PTCH REV FILT SWAP   $3b the read anchor (Y)
 ;   $3c-$43 marks (ring index at the last eight ticks)   $44 marks held   $45 next mark
@@ -309,7 +309,8 @@ sjs1:
         move    #>15,x0
         move    x0,x:(r7+$09)
 sjss:
-; the trig (the call that carries it): snap the grid to it, a step boundary if half a step has passed
+; the trig (the call that carries it): snap the grid to it, a step boundary if half a step has passed,
+; or always as the first hit after four seconds of silence, so the cycle restarts at step 0 on it
         clr     b
         move    b,x:(r7+$5e)
         move    x:(r7+$04),a
@@ -328,9 +329,14 @@ sjss:
         clr     b
         move    b,x:(r7+$06)
         move    b,x:(r7+$08)
+        move    x:(r7+$0c),b
+        move    #>176400,x0
+        cmp     x0,b
+        bge     sjtr
         move    x:(r7+$57),x0
         cmp     x0,a
         blt     sjtb
+sjtr:
         move    #>$1,x0
         move    x0,x:(r7+$5e)
         bra     sjtb
@@ -372,6 +378,16 @@ sjtb:
         move    x0,x:(r7+$5f)
         bsr     sjtk
 sjgt:
+; a unit held back until the gate closed starts now
+        move    x:(r7+$22),a
+        tst     a
+        beq     sjgp
+        move    x:(r7+$1e),a
+        tst     a
+        bne     sjgp
+        move    a,x:(r7+$22)
+        bsr     sjsu
+sjgp:
 ; the gate: release once the unit has played its share
         move    x:(r7+$0f),a
         tst     a
@@ -623,6 +639,16 @@ sjtm:
         bsr     sjee
         bra     sjtq
 sjtu:
+; the gate still open: close it, and the unit waits for it (x:$22) so the head never jumps mid-sound
+        move    x:(r7+$1e),a
+        tst     a
+        beq     sjtv
+        move    #>$fe0000,x0
+        move    x0,x:(r7+$1f)
+        move    #>$1,x0
+        move    x0,x:(r7+$22)
+        bra     sjtq
+sjtv:
         bsr     sjsu
 sjtq:
         move    x:(r7+$5f),a
@@ -1114,6 +1140,7 @@ sjgg:
 sjee:
         clr     a
         move    a,x:(r7+$0f)
+        move    a,x:(r7+$22)
         move    a,x:(r7+$56)
         move    #>$fe0000,x0
         move    x0,x:(r7+$1f)
