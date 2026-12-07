@@ -1,6 +1,17 @@
 {
   "version": "0.1.1-usb-dev",
   "label": "MWU1",
+  "moduleProbe": {
+    "version": "0.1.2-module-dev",
+    "label": "MWT1",
+    "tailBudget": 32768,
+    "bindings": {
+      "mw_stock_transport": "0x4008b838",
+      "mw_stock_current_task": "0x454e49a8",
+      "memcpy": "0x4011613c",
+      "memset": "0x40116184"
+    }
+  },
   "sites": [
     { "addr": "0x40104cae", "len": 8, "stockSha256": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0", "target": "mw_syntakt_router", "op": "jmp" },
     { "addr": "0x4000a220", "len": 6, "stockSha256": "d9bc03331ce11cb823a5fcdc5a2aa6b7b25c8fccf2f55803bca6b2cc4dc446a0", "target": "mw_syntakt_tick_hook", "op": "jsr" }

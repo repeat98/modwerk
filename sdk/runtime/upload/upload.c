@@ -198,6 +198,7 @@ enum mu_result mu_rollback(struct mu_context *c, uint32_t tx)
     if (!token(c, tx)) return MU_STALE;
     if (c->outcome == OUTCOME_ROLLBACK && (c->phase == MU_READY || c->phase == MU_NORMAL)) return MU_OK;
     if (c->phase != MU_PENDING && c->phase != MU_RECOVERY && c->phase != MU_PUBLISHING) return MU_STATE;
+    if (c->rollback_allowed && !c->rollback_allowed(c->backend.user)) return MU_BACKEND;
     if (!safe(c)) return MU_UNSAFE;
     if (!c->publication_started) return discard(c);
     if (c->backend.restore(c->backend.user) != 1) {
@@ -222,6 +223,7 @@ int mu_disconnecting;
 enum mu_result mu_disconnect(struct mu_context *c)
 {
     if (!live(c)) return MU_STATE;
+    if (c->rollback_allowed && !c->rollback_allowed(c->backend.user)) return MU_BACKEND;
     c->disconnecting = 1;
     enum mu_result result = MU_OK;
     if (c->phase == MU_TRIAL) {
