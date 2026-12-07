@@ -7,6 +7,26 @@ index 63). Undo-only `device:price` = 0 on that digest (2026-11-26).
 Keep/reboot/audible cites remain fork tip `643b46c3…` unless re-Accept on
 the shipped image.
 
+## 6–7 December 2026: TMPO and TSND on a base with #2751
+
+MKII, OS 1.40C, development twin `1ae43910d9fc6bac` (RAM-booted; #2751 at
+`b91922988`: the dial reaches the highest contributed index, chained records),
+Tempo LFO as a trial only, A01, Part 1. Every trial rolled back. Words read over
+USB once a second: setting `0x80000020`, running `0x8000181c`, PTN `0x80000024`.
+
+| Check | Build | Result |
+| --- | --- | --- |
+| Count word `0x400d38a8` | both | 30 before, **41** in the trial, 30 after the rollback |
+| PMTR dial | both | ends on TSND then TMPO (tester's report) |
+| TMPO, first mapping (absolute, words not reset) | `9b4cb5fc…` | setting and running tempo slammed between 30 and 300 BPM at any depth: **FAIL**, the reason for the swing below |
+| TMPO, swing around the setting | `19150b87…` | at 166 BPM the setting and the TEMPO page swung between **83 and 248** BPM (half either way) and stayed where the LFO stopped; after a hand turn to 111 BPM it swung 56–166. One stretch also reached 30 and 300 while depth and tempo were changed by hand; the log does not separate which LFO wrote then |
+| TSND, swing around the setting | `19150b87…` | setting stayed at 166 while the running tempo swung 83–248; at 56 BPM the running tempo stopped at 30 (the floor) |
+| The tester's verdict | `19150b87…` | "all as expected" |
+| Health | both | frames advancing; crash record still 8 and stall 17, the same as before the runs |
+
+Not yet run on the final package (the same routines with dead code removed):
+the cost on the unit and the full test procedure.
+
 ## 6 December 2026: TEMPO alone on the PMTR dial
 
 MKII, OS 1.40C, development twin `dce64a781f8581b4` (RAM-booted; base

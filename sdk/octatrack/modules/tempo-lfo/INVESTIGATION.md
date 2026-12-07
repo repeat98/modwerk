@@ -14,16 +14,16 @@ for reference hashes only — this tip does **not** Detour lea/store.
 
 | Piece | Mechanism |
 | --- | --- |
-| Project tempo | Stock longword `PROJECT_BPM24` at `0x8000181c` (BPM × 24; 720…7200) |
-| LFO mapping | PMTR index **39** = **TEMPO**; engine store writes `tm_bpm_w[t]` |
-| Publish | After store: high byte → BPM 30…300 → `× 24` → `PROJECT_BPM24` |
-| Sync | When `tm_dirty[t]` is clear, shadow ← map from `PROJECT_BPM24` |
-| Defaults | Follow the project’s existing tempo; no new DRAM base editor |
+| TSND (39) | after_store `tm_on_store`: `PROJECT_BPM24` (`0x8000181c`, the running tempo) = setting ± swing |
+| TMPO (40) | after_store `tm_on_set_store`: the setting `0x80000020` (BPM × 24, what the TEMPO page shows), its saved copy `0x100b1480`, stock's targets `0x80001814`/`0x80001818` and `PROJECT_BPM24`, written with interrupts masked |
+| Swing | stock's LFO pass adds depth × wave onto the stored word and clamps it to 0…0x7F00 (`0x4000d05a`–`0x4000d07a`), so each word is reset to 0x4000 after every store; swing = word − 0x4000; tempo = centre + centre × swing / 32768, clamped to 720…7200 |
+| TMPO centre | the setting when TMPO first moves it; taken again whenever the setting differs from what TMPO last wrote (a hand turn) |
+| PTN | byte `0x80000024` non-zero: TMPO writes nothing |
 | Manual edit | Stock **TEMPO** key / LEVEL |
 
-Live amount is the high byte of `tm_bpm_w[t]` (bits 8–15), the same form
-stock LFO stores into destination words. Publish is **global** (last
-writer wins); this tip does not own per-track scale (**TSPD**).
+Stock's own setter (`0x4009c708`) is not called: it ends by posting to a UI
+queue with no room check, which is not safe from the audio path. Publish is
+**global** (last writer wins); this module does not own per-track scale (**TSPD**).
 
 ## PMTR index assignment (coordinated map)
 
@@ -38,7 +38,8 @@ writer wins); this tip does not own per-track scale (**TSPD**).
 | 36 | PHAS | Track Phase Offset |
 | 37 | SPOS | Seq Pos |
 | 38 | TSTR | Time Stretch |
-| **39** | **TEMPO** | **Tempo LFO (this)** |
+| **39** | **TSND** | **Tempo LFO (this)** |
+| **40** | **TMPO** | **Tempo LFO (this)** |
 
 Index **39** is the next clear unused slot after the nine parked peers
 (loader room 16). Confirm against the Project store allocation lock
@@ -56,10 +57,10 @@ Index **39** is the next clear unused slot after the nine parked peers
 
 | what | address | note |
 | --- | --- | --- |
-| destination lea+cmpi | `0x4000d042` (pad_to=8) | base `mw_lfo_pmtr_dest` — **do not Detour** |
-| dest store | `0x4000d07a` (6 B) | base `mw_lfo_pmtr_store` + contribute `after_store` → `tm_on_store` |
+| destination pick | `0x4000d046` (6 B) | base `mw_lfo_pmtr_pick` (#2751) — **do not Detour** |
+| dest store | `0x4000d07a` (6 B) | base `mw_lfo_pmtr_store` + contribute `after_store` → `tm_on_store` / `tm_on_set_store` |
 | PMTR count (audio) | `0x400d38a8` | base-owned |
-| PMTR formatter | `0x4003bf64` | base-owned; prints **TEMPO** from contribute label |
+| PMTR formatter | `0x4003bf64` | base-owned; prints **TSND** / **TMPO** from the contribute labels |
 
 ## Project tempo record
 

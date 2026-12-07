@@ -3,11 +3,11 @@
     "version": "0.1.0-experimental",
     "date": "2026-11-25",
     "changes": [
-      "First release: LFO SETUP gains TEMPO, so an LFO can move the project's tempo (30–300 BPM).",
-      "The TEMPO key still sets the tempo by hand.",
+      "First release: LFO SETUP gains TMPO, which swings the tempo you see and save, and TSND, which swings the running tempo only.",
+      "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it.",
       "Uses no effect slot and adds no page or key gesture.",
-      "Known issue: when LFOs on several tracks target TEMPO, the last one to write wins.",
-      "Known issue: the TEMPO destination may not show its name on every screen yet."
+      "Known issue: TMPO does nothing while the TEMPO page is on PTN.",
+      "Known issue: the dial reaches TMPO and TSND only on a base with the LFO reach fix."
     ]
   }
 ]

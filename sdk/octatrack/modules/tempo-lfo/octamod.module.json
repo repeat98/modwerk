@@ -15,25 +15,25 @@
   "presentation": {
     "label": "TEMPO",
     "family": "Sequencer",
-    "summary": "Adds TEMPO as an LFO destination, so an LFO can move the project's tempo.",
-    "overview": "Tempo LFO adds TEMPO to the PMTR list of LFO SETUP on audio tracks. An LFO set to TEMPO writes the project tempo as it moves, with the stock LFO's wave, speed, depth, locks and scenes, across 30 to 300 BPM. The TEMPO key still sets the tempo by hand.",
+    "summary": "Adds TMPO and TSND as LFO destinations, so an LFO can swing the project's tempo.",
+    "overview": "Tempo LFO adds two destinations to the PMTR list of LFO SETUP on audio tracks. TMPO swings the tempo setting itself, the one the TEMPO page shows and the project saves, and leaves it where the LFO stops. TSND swings the running tempo around the setting you see, which stays put. Full depth swings half the tempo either way, within 30 to 300 BPM, with the stock LFO's wave, speed, depth, locks and scenes. The TEMPO key still sets the tempo by hand.",
     "highlights": [
-      "TEMPO as an LFO SETUP destination on audio tracks",
-      "The LFO's range spans 30 to 300 BPM",
-      "The TEMPO key still sets the tempo by hand",
+      "TMPO: an LFO swings the shown and saved tempo setting",
+      "TSND: an LFO swings the running tempo, the setting stays",
+      "Full depth swings half the tempo either way, within 30 to 300 BPM",
       "No effect slot, page or key gesture"
     ],
     "usage": [
       "Set a tempo you know so the changes are easy to hear.",
-      "In LFO SETUP set PMTR to TEMPO, then raise DEP on the LFO page."
+      "In LFO SETUP set PMTR to TMPO (or TSND), then raise DEP on the LFO page."
     ]
   },
   "access": {
-    "location": "LFO SETUP (FUNC+LFO) on an audio track: PMTR = TEMPO",
+    "location": "LFO SETUP (FUNC+LFO) on an audio track: PMTR = TMPO or TSND",
     "steps": [
       "Play a pattern with a steady beat at a tempo you know, for example 120 BPM.",
-      "On an audio track press FUNC+LFO and turn knob A (PMTR) to TEMPO.",
-      "Press LFO and raise DEP a little: the tempo starts to move."
+      "On an audio track press FUNC+LFO and turn knob A (PMTR) to its end: TSND, then TMPO.",
+      "Press LFO and raise DEP a little: the tempo starts to swing."
     ],
     "screenshots": [
       "media/ot-setup-pmtr-tempo.png",
@@ -43,10 +43,17 @@
   },
   "controls": [
     {
-      "name": "TEMPO",
+      "name": "TSND",
       "default": 42,
       "count": 128,
-      "doc": "The project tempo as an LFO destination. The LFO's full range spans 30 to 300 BPM. The TEMPO key still sets the tempo by hand; while an LFO writes TEMPO, the LFO wins.",
+      "doc": "The running tempo as an LFO destination (index 39). It swings around the tempo setting, which stays as you set it. Full depth swings half the tempo either way, within 30 to 300 BPM.",
+      "labels": null
+    },
+    {
+      "name": "TMPO",
+      "default": 42,
+      "count": 128,
+      "doc": "The tempo setting as an LFO destination (index 40): the TEMPO page shows it moving and the project saves where it stops. It swings around the tempo it found, or the one you last set by hand. Full depth swings half the tempo either way, within 30 to 300 BPM. Does nothing while the TEMPO page is on PTN.",
       "labels": null
     }
   ],
@@ -57,10 +64,12 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "On its own, TEMPO does not show on the PMTR dial yet: the dial ends one entry after stock's last, which reads \u2039A\u203a and does nothing. A fix is being agreed in pull request #2268.",
-      "An LFO left on TEMPO stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination first.",
-      "When LFOs on several tracks write TEMPO, the track that wrote last sets the tempo.",
-      "Audio-track LFOs only: MIDI-track LFOs do not offer TEMPO.",
+      "The PMTR dial reaches TMPO and TSND only on a base with the LFO destination reach fix (pull request #2751). Before it, the dial ends one entry after stock's last, which reads \u2039A\u203a and does nothing.",
+      "TMPO leaves the tempo setting where the LFO stops, and the project saves it. Set the tempo again with the TEMPO key if you want the old one back.",
+      "TMPO does nothing while the TEMPO page is on PTN (pattern tempo).",
+      "An LFO left on TMPO or TSND stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination first.",
+      "When LFOs on several tracks write the tempo, the track that wrote last sets it.",
+      "Audio-track LFOs only: MIDI-track LFOs do not offer TMPO or TSND.",
       "Does not change track speed, swing or step order."
     ]
   },
@@ -68,11 +77,11 @@
     "recorded": "25 November 2026; static MOP-213; measured MOP-255; qual place + catalog pin MOP-257",
     "storage": {
       "label": "DRAM unit and per-track state",
-      "display": "Authored 24 B .bss (package unmeasured)",
-      "value": 24,
+      "display": "Authored 40 B (.data 32 B + .bss 8 B; package unmeasured)",
+      "value": 40,
       "unit": "bytes",
       "method": "static",
-      "conditions": "Authored .bss tm_bpm_w[8] halfwords + tm_dirty[8] bytes = 24. Package/flash totals unmeasured on tip. No DSP memory.",
+      "conditions": "Authored .data tm_bpm_w[8] + tm_set_w[8] halfwords = 32, .bss tm_center + tm_last = 8. Package/flash totals unmeasured. No DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -101,7 +110,7 @@
       "memory": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "Authored .bss 24 bytes plus small contribute record and TEMPO label; package totals unmeasured.",
+        "rationale": "Authored 40 bytes (two LFO words per track, centre and last tempo) plus two contribute records and labels; package totals unmeasured.",
         "source": "TESTING.md"
       }
     },
@@ -188,9 +197,10 @@
           "title": "Quick tutorial",
           "steps": [
             "Set a tempo you know (for example 120 BPM) and play a pattern with a steady beat.",
-            "On an audio track press FUNC+LFO for LFO SETUP. Turn knob A (PMTR) to TEMPO and choose a slow wave.",
-            "Press LFO and raise DEP a little: the tempo starts to move. Raise SPD for faster swings.",
-            "To stop, set DEP to 0 or turn PMTR away from TEMPO, then set the tempo again with the TEMPO key."
+            "On an audio track press FUNC+LFO for LFO SETUP. Turn knob A (PMTR) to TMPO and choose a slow wave.",
+            "Press LFO and raise DEP a little: the tempo on the TEMPO page starts to swing. Raise SPD for faster swings.",
+            "To stop, set DEP to 0 or turn PMTR away. The tempo stays where the LFO left it; set it again with the TEMPO key.",
+            "For a swing that leaves the setting alone, pick TSND instead of TMPO."
           ]
         },
         "screenshots": [
