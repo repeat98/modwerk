@@ -5,11 +5,12 @@ import type { BellItem } from './notification-contract'
 import { threadPath } from './forum-links'
 import { milestoneText } from './module-milestones'
 
-export type NotificationLine = { kind: BellItem['kind']; text: string; excerpt: string | null; href: string; ids: string[]; seen: boolean; created_at: string; actor: string | null; official: boolean; avatar: string | null }
-/** Who to show beside the line: the acting member's picture, Modwerk for official and system entries, initials otherwise. */
+export type NotificationLine = { kind: BellItem['kind']; text: string; excerpt: string | null; href: string; ids: string[]; seen: boolean; created_at: string; actor: string | null; official: boolean; avatar: string | null; github?: string | null }
+/** Who to show beside the line: the acting member's picture, Modwerk for official and system entries, the GitHub login
+ * for activity on GitHub (whose own picture the email shows), initials otherwise. */
 function who(item: BellItem) {
   const official = item.actorOfficial || item.kind === 'announcement' || item.kind === 'module_update' || item.kind === 'module_milestone'
-  return { actor: official ? null : item.actor ?? item.github_actor ?? null, official, avatar: official ? null : item.actorAvatar ?? null }
+  return { actor: official ? null : item.actor ?? item.github_actor ?? null, official, avatar: official ? null : item.actorAvatar ?? null, github: official ? null : item.github_actor ?? null }
 }
 const quote = (value: string | null) => '“' + (value ?? 'a discussion') + '”'
 function people(items: BellItem[]) {

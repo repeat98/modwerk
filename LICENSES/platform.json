@@ -50,6 +50,7 @@
     "src/community/support-report.ts",
     "src/community/usage-contract.ts",
     "src/community/usage-pages.ts",
+    "src/components/base-releases.ts",
     "src/config/beta-invitation.ts",
     "src/config/development-discord.ts",
     "src/config/octatrack-base.ts",
@@ -59,6 +60,7 @@
     "src/devices/registry.ts",
     "src/hosting.ts",
     "src/legal/policy.ts",
+    "src/news/news-threads.ts",
     "src/support.ts"
   ],
   "pipelineFiles": [
@@ -90,6 +92,7 @@
     "docs/news/008-beta-invitation.draft.json",
     "sdk/approvals/zoom-release-waivers.json",
     "sdk/catalog.json",
+    "sdk/machines/octatrack/base-releases.json",
     "sdk/machines/octatrack/base-versions.json",
     "src/catalog/machine-modules.json",
     "src/catalog/module-documents.json",

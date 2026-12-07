@@ -33,6 +33,7 @@ import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
 import { adminNews, newsUnsubscribe } from './news-mail'
+import { ensureNewsThreads, latestNewsActivity, newsThreadCounts } from './news-threads'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
 import recipes from '../src/catalog/module-sets.json'
 import type { Database, Env, Media, User } from './platform'
@@ -112,6 +113,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
+    if (path === '/api/news/latest' && request.method === 'GET') return response({ latest: await latestNewsActivity(db) })
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)
@@ -121,6 +123,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     const publicReply = request.method === 'POST' ? await publicIssueReplies(request,env,db,user) : null
     if (publicReply) return publicReply
     if (path === '/api/working-reports') return await workingReportRoute(request,db,user)
+    // Public, with the member's own likes when signed in. Reading the page creates the discussion thread of any new post.
+    if (path === '/api/news' && request.method === 'GET') {
+      const { mails } = await ensureNewsThreads(db)
+      const [announcements, threads] = await Promise.all([publicAnnouncementItems(db, undefined, 100), newsThreadCounts(db, user?.id)])
+      return response({ mails, announcements: announcements.filter(item => !item.module_id && !/^#(?:[a-z0-9-]+\/)?module\//.test(item.url ?? '')), threads })
+    }
     const announcements = await publicAnnouncementRoutes(request,db,user)
     if(announcements)return announcements
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
