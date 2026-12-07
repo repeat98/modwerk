@@ -283,5 +283,7 @@ On the submitter's Model:Cycles, as reported (all steps "passt"):
 - Image `27da2f66…` (`--version SM03`, the base with a test machine that is not in this repository: a sample machine on
   slot 13 whose P1 picks a file of the +Drive's index): a sample plays from its start on each trig, PITCH +12 plays it
   an octave up and half as long, the project plays the same sample after a save, a power cycle and a load without
-  choosing it again, a track changed to TONE and back keeps it, and P1 at 0 leaves it silent.
+  choosing it again, a track changed to TONE and back keeps it, and P1 at 0 leaves it silent. Track 1 copied with
+  TRACK + REC and pasted onto track 2 (which had a trig) plays the same sample there, and the pattern copied into an
+  empty one plays it on both tracks.
 - Not run on a unit: a stereo file, a full pool, a file moved on the +Drive, more than one sample machine.
