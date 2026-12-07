@@ -120,10 +120,10 @@ describe('preparing a module set', () => {
     const changes = await compose(USB_MODULE_IDS, events)
     expect(changes.map(change => change.module).sort()).toEqual([...manifest.packages.map(entry => entry.name), ...extraNames].sort())
     expect(changes.every(change => change.undo?.length === 32)).toBe(true)
-    // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Analog BD's engine package),
+    // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Scat Johnson, Analog BD's engine package),
     // which ask for the base update.
     const abi9 = manifest.packages.filter(entry => ((entry as { abi?: number }).abi ?? 0) >= 9).map(entry => entry.id)
-    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc'])
+    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc', 'scat-johnson'])
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
     const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
     expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())

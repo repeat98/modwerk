@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "Fixed: the pattern changed every time you stopped and pressed PLAY again. STOP now ends a repeat, and PLAY starts the pattern from its first step every time.",
+      "Fixed: clicks when a repeat started again while its gate was still open, most often with GATE high, swing or a trig every step.",
+      "LEN now starts at 1 when you pick the effect: one repeat of the slice per event. Saved projects keep their LEN.",
+      "Needs the current Modwerk base: the site asks for a base update first if the unit runs an older one."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-12-07",
     "changes": [

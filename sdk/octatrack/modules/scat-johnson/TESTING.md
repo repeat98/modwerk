@@ -1,5 +1,90 @@
 # Scat Johnson testing
 
+## 0.1.2-experimental
+
+Two fixes, both reported by the owner on the unit (7 December 2026): the pattern changed after stop and PLAY, and the gate clicked often.
+
+**The defects.** (1) After 4 s of silence the cycle is set to step 15, and the first hit only became step 0 when it landed in the second half of a step of the free-running grid; otherwise it played as step 15 and the pattern started a step late. (2) A unit's gate release (64 samples) is checked once a call, and a trig can end a step early (swing, micro timing), so the next pass often started with the gate still open: the read head jumped mid-sound. In `reference.py`, a 90 Hz sine at the defaults with a trig every step: 32 of 49 restarts with the gate 12 to 30 % open.
+
+**The default.** LEN starts at 1 (was 4) when the effect is picked, at the owner's request; saved projects keep their LEN.
+
+**The fixes.** (1) The first trig while the silence count is past 4 s is always a step boundary. (2) A unit due while its gate is open closes the gate and waits (x:$22); it starts once the gate reads 0, at most about 1.5 ms late. An event's end clears the wait.
+
+**The stream fix (package `ca5ae03d`).** The owner's trial of package 2a526e68 still changed the pattern after a STOP shorter than 4 s: the cycle kept running while stopped. 0.1.2 now learns of the transport through the base's stream channel, as Euclid reads it on the ColdFire: `stream.s` contributes an `ot_dsp_effects` record whose `fill()` writes a halfword every frame, 1 while the transport word 0x800065b8 says stopped. STOP ends a repeat, and PLAY starts the cycle at step 0 on the first hit, or as the transport runs. The package requires the base's program areas (ABI 9) and so installs over USB only.
+
+**The PLAY fix (package `c9cb34ac`, 7 December 2026).** With `ca5ae03d` the owner still heard another pattern on every PLAY. Cause: the first step after PLAY depended on how long the input had been silent (under 1 s, 1 to 4 s, over 4 s: three patterns), and a hit ahead of the stream's flag gave a second step 0. PLAY now clears the silence count and SWAP's marks, and such a hit runs the clock.
+
+- `python3 -B verify.py`: all 69 lines passed, bit for bit with the model. New: a silent 1.4 s stop then PLAY with SWAP (no trigs; a trig word every frame); the same output after silent stops of 0.3, 1.5 and 5 s with the first hit 3 frames before, with and 3 frames after the flag.
+- On the unit (the owner's MKII, OS 1.40C, twin `17abd3e0`, bank A pattern 01, T4 FX2, MAIN recorded over USB, 10 ms envelopes): `ca5ae03d` gave two groups 0.80 to 0.98 apart (stops of 1.2 s against 6 and 9 s); `c9cb34ac` gave six PLAYs after stops of 0.3, 1.5, 6, 2.5 and 9 s within 0.002 to 0.025 (stock alone 0.002), and with another sample and the owner's settings four 9 s PLAYs within 0.01. No loader stall or error.
+- The owner's own PLAYs (90 s recorded, plain and double stops): four at DENS 47 and two at DENS 20 within 0.00 to 0.01; the PLAYs that differed followed a turn of DENS or SEED. He then said "Release it".
+- Not run on `c9cb34ac`: the test procedure (owner waiver, as for `ca5ae03d`), `perf.py` ("let's not rerun cost model": the record below is `ca5ae03d`'s, stamped on this source; the change adds about ten instructions on the call after PLAY), PLAY-pause-PLAY, PLAY on a track with no trig on its first step (model only).
+- The repeats start on the sequencer's 16ths (within 0.02 of a step). A break whose own hits sit off the grid is cut between its hits.
+
+**In dsp_host for `ca5ae03d`** (7 December 2026): `python3 -B verify.py`: all 64 gates passed, bit for bit with the model. New: STOP and PLAY twice with no trigs and with a trig word every frame; the output after PLAY is the same at three stop points (1.0, 1.37, 1.81 s), with no trigs and with a trig every step and a stream 3 frames late (without the stream the same case differs in about 70,000 of 88,200 samples). `python3 -B perf.py`: worst 155.4 executed instructions a sample (moving pattern at 300 BPM, split 1), unsplit 129.6 to 141.6; the stress run's figures are in evidence/performance.json.
+
+**On the unit for `ca5ae03d`** (7 December 2026, the owner's MKII, OS 1.40C, a development twin of main's base with the stream channel and `--dev`, without the sample editor, RAM-booted as `17abd3e0`): picked on T6 FX2 (core 0) and on T4 FX2 (core 1), each pick was given a stream lane, and the base filled it every frame (`mw_stream_sent` rising with the frame count, nothing refused, lost or skipped); `health` read no loader stall or error. Five PLAYs after runs of 3.3 to 5.6 s and stops of 1.2 s, recorded over USB on T4 with its drum loop: with 0.1.1 the 10 ms envelope after each PLAY differed from the next by 0.45 to 0.80 (the owner's report), against 0.002 for stock alone. The same take was not run on `ca5ae03d`: the owner asked to stop testing. Takes on T6 showed nothing, because T6 had no sample in that pattern.
+
+**The owner's trial of `ca5ae03d`** (bank A, his pattern, T4 FX2, the package in RAM on the twin), as he reported it: "ok fixed". The owner then waived the test procedure on this exact package (`sdk/approvals/scat-johnson-build-approval.json`). The procedure's record below ran on the earlier package 2a526e68; the stream read and the ColdFire fill were not in it.
+
+**In dsp_host for 2a526e68** (7 December 2026, macOS, `dsp_gate.py` 4c33a6ac):
+- `python3 -B verify.py`: all 59 gates passed, bit for bit with the model. New: a trig word every frame through 5 s of silence and back; gate 3, the first hit after 4 s of silence is step 0 at 14 phases of the grid (failed on 0.1.1 at 7 of them: step 15); gate 3, with a trig every step and swing +0, +600 and +1,500 samples, the defaults and RAND DENS 127 LEN 8, every repeat starts with the gate closed.
+- `python3 -B perf.py`: worst 153.1 executed instructions a sample (152.7 in 0.1.1), unsplit 127.0 to 140.4; stress 8 instances, core peaks 565.5 and 549.2, exit 0, 0 clobbers, 0 stray writes. `npm run perf:audit -- check … --stamp` passed.
+
+**The package.** `npm run module:dev -- scat-johnson --build-only --cycles 160 --cycles-kind modeled --state 96 --slots fx2 --buffer 15870`: DSP 1,362 words, no hooks, no stock-code sites.
+
+**On the unit** (7 December 2026, the owner's MKII, OS 1.40C; after a power cycle confirmed the flashed base 0.8.5 `ddb56b72`, a development twin of main's base (`build_core.py` with the beta flags but the controller rows, the sample editor and the stream channel, plus `--dev`) RAM-booted as `5ac74d69`; the owner's project, bank C, Part 1, 150 BPM). The project had no medium pattern (C01, C02 and C04 read 34 to 35 % of a frame with stock alone), so one was built on the empty C05 by grid recording: T1-T6 a trig on steps 1, 5, 9 and 13, 78.1 % with stock alone, left unsaved.
+
+The LCD captures were taken in a trial of the package (T2 FX2 picked by keys: the twin cannot read chooser names above its MEM window), removed afterwards.
+
+The procedure's record:
+
+### Test procedure: scat-johnson 0.1.2-experimental, 2026-12-07
+
+Build: revision `b2ea0d63592a`, package `0.1.2-experimental.mwrm` SHA-256 `2a526e68189d4c7daf87710d7d6162471da6ed6d8bb38798d47fa9f6213864fb`. `npm run test:procedure -- scat-johnson --package public/octatrack-modules/scat-johnson/0.1.2-experimental.mwrm --no-emulator --share /tmp/modwerk-share.sock --scene 'the owner'\''s project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty' --measure-pattern 5 --pick-pattern 2 --price-tracks T1,T5,T6,T7 --price-base 'development twin 5ac74d6943c7ff7c of main'\''s base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C' --out ~/.cache/modwerk-local/ot/scat-012/procedure`, 551 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure scat-johnson` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- scat-johnson` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on C01: working = saved, saved once so that RELOAD works at the end; T3 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/ot/scat-012/procedure/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-local/ot/scat-012/procedure/device-test.md public/octatrack-modules/scat-johnson/0.1.2-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on C01: Part 1 on C01 reloaded, mutes back to T3, T6 focused again; working = saved | `node scripts/device.mjs try public/octatrack-modules/scat-johnson/0.1.2-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --log ~/.cache/modwerk-local/ot/scat-012/procedure/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/ot/scat-012/procedure/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/ot/scat-012/procedure/price.json --scene 'the owner'\''s project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty' --write --base 'development twin 5ac74d6943c7ff7c of main'\''s base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C' --curve T1,T5,T6,T7 --pick-pattern 2 --measure-pattern 5 public/octatrack-modules/scat-johnson/0.1.2-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on C01: back on C01 from C05, T6 focused again; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/ot/scat-012/procedure/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: both pages captured from the LCD in a trial of the package (T2 FX2, picked by keys), LEN at its new minimum default; the trial was removed. MAIN and CUE over USB not recorded |  |  |
+| 12 | Submitter's own stage | unit | the owner's hands-on trial on his bank A, T4 FX2 (package installed in RAM on the twin): see below |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| The first hit after 4 s of silence is step 0 | the change moves where the cycle starts | dsp_host: verify.py gate at 14 phases of the grid, bit for bit with the model; on the unit: the owner's trial (stop more than 4 s, PLAY, the same beats each time) | dsp_host passed; unit: see the owner's trial |
+| A repeat starts only with its gate closed | the change holds a unit until its gate reads 0 | dsp_host: verify.py gate with a trig every step, swing +0, +600, +1,500 samples; on the unit: the procedure's soak (picks, Part changes, program changes while playing) and the owner's trial at GATE 127 by ear | dsp_host passed; soak passed with no stall or drop; by ear: see the owner's trial |
+| LEN defaults to 1 | a pick sets the knobs | the LCD capture after a pick: LEN at its minimum | passed |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 2a526e68189d, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 ## 0.1.1-experimental (#2756)
 
 Record what you ran, on which build and which unit, and what you saw. Emulator and dsp_host results are kept apart from hardware ones.
