@@ -84,11 +84,11 @@ export function CardProof({ stability, statistics, name, compared, canCompare, o
   </div>
 }
 
-// Stable or Studio (module-cautions.ts moduleStage), otherwise Needs testing; the reason is in the badge's title and read out
+// Stable or Studio (module-cautions.ts moduleStage), otherwise Try at home; the reason is in the badge's title and read out
 // to screen readers.
-export const NEEDS_TESTING_DETAIL = 'Not yet marked Stable: it still needs a CPU reading and a hardware test of this version, and time in regular use with no open confirmed bug.'
+export const TRY_AT_HOME_DETAIL = 'Play your set with it at home before you take it on stage. It is not marked Stable yet: that needs a CPU reading and a hardware test of this version, and time in regular use with no open confirmed bug.'
 export function StageBadge({ id, descriptionId, statistics }: { id: string; descriptionId?: string; statistics?: ModuleStatistics }) {
-  const stage = moduleStage(id, statistics) ?? { stage: 'testing', badge: 'Needs testing', detail: NEEDS_TESTING_DETAIL }
+  const stage = moduleStage(id, statistics) ?? { stage: 'home', badge: 'Try at home', detail: TRY_AT_HOME_DETAIL }
   return <span id={descriptionId} className="module-stage-badge" data-stage={stage.stage} title={stage.detail}>{stage.badge}<span className="sr-only">. {stage.detail}</span></span>
 }
 

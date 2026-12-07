@@ -1,1 +1,1 @@
-Site: module cards say Stable where they said Live, cards with neither Stable nor Studio say Needs testing, and the three-bar stability meter is gone from the card footer. The library filter and the module page say Stable too. Download counts from a thousand up read 1.7k, 12k, 1.2M.
+Site: module cards say Stable where they said Live, cards with neither Stable nor Studio say Try at home, and the three-bar stability meter is gone from the card footer. The library filter and the module page say Stable too. Download counts from a thousand up read 1.7k, 12k, 1.2M.
