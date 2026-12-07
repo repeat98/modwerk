@@ -3,7 +3,8 @@
     "version": "0.2.1-experimental",
     "date": "2026-12-07",
     "changes": [
-      "Fixed: after LOAD or RELOAD, a project saved in pattern mode with a book other than 1 open could come back with tracks muted and the tempo changed (taken from that book's arrangement), until a power cycle. It now comes back as saved."
+      "Fixed: after LOAD or RELOAD, a project saved in pattern mode with a book other than 1 open could come back with tracks muted and the tempo changed, until a power cycle.",
+      "The mutes and tempo came from that book's arrangement; the project now comes back as saved."
     ]
   },
   {
