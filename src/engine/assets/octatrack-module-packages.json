@@ -1040,8 +1040,8 @@
       "fills": 0,
       "name": "Scat Johnson",
       "module": "8dc4268c",
-      "bytes": 7336,
-      "sha256": "ca5ae03d3e6ed2a503af8ae8132518f85821e770fc9d1966d05bf05a60d73f85",
+      "bytes": 7416,
+      "sha256": "c9cb34ac6bb527736386158ced6233b9311bb98d3b83caefd07d22e11702d6de",
       "requires": 256,
       "claims": 0
     },
