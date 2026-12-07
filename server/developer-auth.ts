@@ -3,6 +3,7 @@ import { currentUser, throttle } from './auth'
 import { cookie, digest, getCookie, HttpError, jsonBody, response, token } from './security'
 import { developerModules } from '../src/community/modules'
 import { maintainedDevices } from '../src/community/device-support'
+import { claimDeclaredModules } from './module-claims'
 
 /** Module authors and maintainers, and device maintainers (machine.json `deviceMaintainer`), use the developer sign-in. */
 export const creatorLogin = (login: string | null | undefined) => developerModules(login).length > 0 || maintainedDevices(login).length > 0
@@ -121,6 +122,8 @@ export async function developerAuthentication(request:Request,env:Env,db:Databas
     const session=token()
     // A board session lasts 30 days, so agents are not sent back to the browser every week; it opens only the board.
     await db.prepare('INSERT INTO developer_sessions(token_hash,user_id,client_hash,expires,purpose) VALUES(?,?,?,?,?)').bind(await digest(session),link.user_id,await clientHash(env),now+(link.purpose==='board'?30:7)*86400,link.purpose).run()
+    // The page then lists the modules as claimed; the hourly job catches the ones published later.
+    if(link.purpose==='developer')await claimDeclaredModules(db,link.user_id)
     const result=response({ok:true});result.headers.set('X-Modwerk-Developer',session);return result
   }
   throw new HttpError(404,'Developer sign-in route not found.')

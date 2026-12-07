@@ -35,6 +35,7 @@
     "src/community/member-standing.ts",
     "src/community/module-changelogs.ts",
     "src/community/module-downloads.ts",
+    "src/community/module-milestones.ts",
     "src/community/module-release-contract.ts",
     "src/community/module-release-notes.ts",
     "src/community/modules.ts",
