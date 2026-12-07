@@ -44,7 +44,7 @@
       "key:RIGHT@BOUNCE"
     ],
     "limitations": [
-      "Experimental: 0.5.0 has run in the emulator only so far. 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), and its developer's own test, as reported.",
+      "Experimental: 0.5.0 passed the test procedure on one MKII (a development twin in RAM), and its developer's own trials on the same unit, as reported. Not yet run on an MKI.",
       "The WAV is saved and loaded into a slot at once, but the project names it only after you save the project (as stock's own SAVE THIS RECORDING).",
       "A full card, no free slot or full Flex memory: BOUNCE says why and the take stays in the recorder buffer; save it from the Audio Editor.",
       "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES. Other projects are not checked: a take another project loaded from this folder is deleted too.",

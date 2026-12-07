@@ -1,6 +1,6 @@
 # Bounce In Place
 
-Version 0.5.0 · by @seniorspiz · experimental: 0.5.0 has run in the emulator only so far; 0.4.0 passed the test procedure's unit steps on one MKII in RAM, and its developer's own test on the same unit, as reported ([TESTING.md](TESTING.md)).
+Version 0.5.0 · by @seniorspiz · experimental: 0.5.0 passed the test procedure on one MKII in RAM, and its developer's own trials on the same unit, as reported; not yet run on an MKI ([TESTING.md](TESTING.md)).
 
 ## Overview
 
@@ -25,7 +25,7 @@ Category: **system**. It rewrites a track's Part and pattern when the musician a
 | FUNC+PART > BOUNCE > CLEAN BOUNCES | Counts Bounce's own files (`B-T…` and `B…` WAVs and their `.ot` files) in the project's `BOUNCES` folder that no Flex or Static slot holds, that the saved project does not name and that UNDO does not need, and asks DELETE *n* FILES, YES: DELETE NO: KEEP. Nothing else on the card is touched. Save the project first: an unsaved project has no folder of its own. Other projects are not checked: a take that another project of the set loaded from this folder counts as unused and is deleted. |
 | FUNC+PART > BOUNCE > SECURE BOUNCES | For projects bounced with 0.4.0, whose tracks play a recorder buffer (R*n* in the slot list) that every bank shares: counts the buffers holding a Bounce WAV that a Part of the current bank (working or saved) plays, asks, then loads each WAV into a Flex slot (one that already holds it, else the first free) and points those Parts at it. Run it in each bank, then save the project. |
 
-BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on) until the take ends, then PRESS PLAY, WAIT or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
+BOUNCE shows the merge as inverted track names and on trig keys 1-8 (the active track red, merged tracks green, every other track you can tap yellow; T8 dark while MASTER TRACK is on, keys 9-16 dark, at full brightness in CHROMATIC too) until the take ends, then PRESS PLAY, WAIT or RECORDING ONE PASS, and at the end BOUNCED, SAVED AS with the file's name, or the reason it refused. While stock writes the WAV, its own screens show.
 
 ## Usage
 
