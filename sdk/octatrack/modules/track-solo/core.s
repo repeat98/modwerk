@@ -513,6 +513,10 @@ ts_effective_word:
 	move.l 4(%sp),%d0
 	tst.l %d1
 	jeq .L99
+	tst.l 8(%sp)
+	jeq .L100
+	bset #7,%d1
+.L100:
 	and.l #-65536,%d0
 	or.l %d1,%d0
 .L99:

@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['cc','-std=c99','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',
                     '-DTS_HOST',str(HERE/'track_solo.c'),'-o',str(shared)],check=True)
     lib=ct.CDLL(str(shared))
-    lib.ts_effective_word.argtypes=[ct.c_uint32];lib.ts_effective_word.restype=ct.c_uint32
+    lib.ts_effective_word.argtypes=[ct.c_uint32,ct.c_uint32];lib.ts_effective_word.restype=ct.c_uint32
     lib.ts_led_row.argtypes=[ct.c_uint32,ct.c_uint32];lib.ts_led_row.restype=ct.c_uint32
     group=ct.c_uint32.in_dll(lib,'ts_overlay')
     context=ct.c_uint32.in_dll(lib,'ts_host_context')
@@ -44,9 +44,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert group.value==selection
             assert lib.ts_stock_row(2)==0
             for canonical in (0x5aa50000,0x5aa58142,0x5aa5ffff):
-                assert lib.ts_effective_word(canonical)==0x5aa50000|selection
+                assert lib.ts_effective_word(canonical,0)==0x5aa50000|selection
+                # MASTER TRACK on: T8 carries MAIN, so it stays soloed as in stock (#2534).
+                assert lib.ts_effective_word(canonical,1)==0x5aa50080|selection
             assert track(anchor,False)==1;assert group.value==0
-            assert lib.ts_effective_word(0x5aa58142)==0x5aa58142
+            assert lib.ts_effective_word(0x5aa58142,0)==0x5aa58142
+            assert lib.ts_effective_word(0x5aa58142,1)==0x5aa58142
     for code in list(range(16))+list(range(24,64)):
         fresh();track(0);tick(15);key(code);tick(150);assert group.value==0
         fresh();arm(0);key(code);tick()
