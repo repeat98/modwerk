@@ -90,7 +90,7 @@ describe('desktop navigation', () => {
     const sidebar = container.querySelector('aside[aria-label="App sidebar"]')!
     const main = container.querySelector('main')!
     const primary = sidebar.querySelector('nav[aria-label="Main navigation"]')!
-    expect(Array.from(primary.querySelectorAll('a'), link => link.textContent)).toEqual(['Overview', 'Module library', 'Bookmarked'])
+    expect(Array.from(primary.querySelectorAll('a'), link => link.querySelector('span')?.textContent)).toEqual(['Overview', 'Module library', 'Bookmarked'])
     expect(main.querySelector('nav[aria-label="Module library"] [aria-current="page"]')?.getAttribute('href')).toBe('#effects')
     expect(sidebar.querySelector('a[href="#effects"]')).toBeNull()
     expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')).toBeNull()
