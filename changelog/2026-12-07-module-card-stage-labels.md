@@ -1,0 +1,1 @@
+Site: module cards say Stable where they said Live, cards with neither Stable nor Studio say Experimental, and the three-bar stability meter is gone from the card footer. The library filter and the module page say Stable too.

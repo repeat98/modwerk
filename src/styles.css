@@ -286,6 +286,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-caution[data-tier="high"] { --caution-ink: var(--text-secondary); }
 .module-stage-badge { --caution-ink: #e3a428; }
 .module-stage-badge[data-stage="live"] { --caution-ink: #6fae86; }
+.module-stage-badge[data-stage="experimental"] { --caution-ink: var(--muted); }
 /* A solid ink dot and the word, in the card's own type: no box, no glow. */
 .module-stage-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
 /* The library's Live filter: a toolbar control like its neighbours, with the badge's LED, lit while it is on. */
@@ -377,11 +378,6 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-proof-grade { display: inline-flex; flex: 1 1 0; align-items: center; gap: 5px; min-width: 0; color: var(--lv); font-weight: 500; }
 .card-proof-grade-label { overflow: hidden; text-overflow: ellipsis; }
 .card-proof:is([data-level="in-use"], [data-level="proven"]) .card-proof-grade-label { font-weight: 400; }
-/* Three bars show how far up the ladder a module is: limited testing, regular use, widely used. */
-.grade-meter { display: inline-flex; flex: none; gap: 2px; }
-.grade-meter span { width: 7px; height: 4px; border-radius: 2px; background: #4b4b4b; }
-.card-proof[data-level="limited"] .grade-meter span:nth-child(-n+1), .card-proof[data-level="in-use"] .grade-meter span:nth-child(-n+2), .card-proof[data-level="proven"] .grade-meter span { background: var(--lv); }
-.card-proof[data-level="pending"] .grade-meter span { background: none; outline: 1px dashed var(--lv); outline-offset: -1px; }
 .card-proof-reports { display: inline-flex; flex: none; align-items: center; gap: 10px; margin-left: 4px; }
 .card-proof-count { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .card-proof label { display: inline-flex; flex: none; gap: 6px; align-items: center; cursor: pointer; margin-right: -8px; padding: 6px 8px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); color: var(--text-secondary); }

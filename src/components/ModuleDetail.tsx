@@ -34,8 +34,8 @@ export function ModuleDetail({ module, statistics, selected, onToggle, addBlock,
   // Live, or what it still lacks (module-cautions.ts liveCheck); a Studio module says so in its caution instead. A picked Live
   // module the CPU figures flag carries its reading in the Live note, so it shows no Studio caution beside it.
   const stage = moduleStage(module.id, statistics)
-  const live = stage?.stage === 'live' ? <><strong>Live.</strong> {stage.detail}</>
-    : !stage ? <><strong>Not marked Live yet.</strong> Live also needs {liveCheck(module.id, statistics).missing.join('; ')}.</> : null
+  const live = stage?.stage === 'live' ? <><strong>Stable.</strong> {stage.detail}</>
+    : !stage ? <><strong>Experimental.</strong> Stable also needs {liveCheck(module.id, statistics).missing.join('; ')}.</> : null
   const caution = stage?.stage === 'live' ? undefined : moduleCaution(module.id)
   const externalGuide = moduleDocument.presentation.externalGuide
   return <ModuleDetailLayout modal={modal} browse={browse} onBackToResults={onBackToResults} id={module.id} title={module.name} family={module.type} detail={module.detail}

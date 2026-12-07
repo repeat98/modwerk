@@ -10,7 +10,7 @@ import { currentCpuPrice } from '../catalog/octatrack-resource-measurements'
 import type { ModuleStatistics } from '../community/module-statistics'
 import { ModuleDetail } from './ModuleDetail'
 import { LibraryTools } from './LibraryTools'
-import { StageBadge, ModuleCard } from './ModuleCard'
+import { EXPERIMENTAL_DETAIL, StageBadge, ModuleCard } from './ModuleCard'
 
 // Usage figures that meet the "In regular use" grade, so a module's own evidence decides; `more` changes one figure.
 const NOW = Date.parse('2026-12-05T12:00:00Z'), DAY = 86400000
@@ -43,7 +43,7 @@ describe('Octatrack CPU cautions', () => {
     for (const id of [...cautioned, USB_AUDIO_MODULE]) {
       expect(moduleStage(id)?.badge, id).toBe('Studio')
       expect(stage(id, { confirmedIssues: 3 })?.badge, id).toBe('Studio')
-      expect(stage(id)?.badge, id).toBe(LIVE_PICKS.includes(id) ? 'Live' : 'Studio')
+      expect(stage(id)?.badge, id).toBe(LIVE_PICKS.includes(id) ? 'Stable' : 'Studio')
     }
   })
 
@@ -52,7 +52,7 @@ describe('Octatrack CPU cautions', () => {
       if (MODULE_CAUTIONS[module.id] || module.id === USB_AUDIO_MODULE) continue
       const document = MODULE_DOCUMENTS_BY_ID[module.id], status = document.tests.hardwareStatus
       const ready = !!currentCpuPrice(document) && (status === 'reported' || status === 'verified')
-      expect(stage(module.id)?.badge, module.id).toBe(ready || LIVE_PICKS.includes(module.id) ? 'Live' : undefined)
+      expect(stage(module.id)?.badge, module.id).toBe(ready || LIVE_PICKS.includes(module.id) ? 'Stable' : undefined)
       expect(liveCheck(module.id, figures(module.id), NOW).missing, module.id).toEqual([
         ...(currentCpuPrice(document) ? [] : ['a CPU reading of this version on a unit']),
         ...(status === 'reported' || status === 'verified' ? [] : ['a hardware test of this version']),
@@ -64,8 +64,8 @@ describe('Octatrack CPU cautions', () => {
   it('lets the owner\'s picks override the rule, each one a catalogue module, until a confirmed bug or missing figures', () => {
     for (const id of LIVE_PICKS) expect(MODULES.some(module => module.id === id), id).toBe(true)
     expect(liveCheck(picked, figures(picked), NOW).missing.length).toBeGreaterThan(0)
-    expect(stage(picked)?.badge).toBe('Live')
-    expect(stage(picked, { firstDownloadAt: daysAgo(3), downloads: 5 })?.badge).toBe('Live')
+    expect(stage(picked)?.badge).toBe('Stable')
+    expect(stage(picked, { firstDownloadAt: daysAgo(3), downloads: 5 })?.badge).toBe('Stable')
     expect(stage(picked, { confirmedIssues: 1 })).toBeUndefined()
     expect(moduleStage(picked)).toBeUndefined()
   })
@@ -85,7 +85,7 @@ describe('Octatrack CPU cautions', () => {
   })
 
   it('waits for time in use: a new module, few downloads or a recent confirmed bug keep it off Live and say what is missing', () => {
-    expect(stage(live)?.badge).toBe('Live')
+    expect(stage(live)?.badge).toBe('Stable')
     const missing = (more: Partial<ModuleStatistics>) => liveCheck(live, figures(live, more), NOW).missing
     expect(stage(live, { firstDownloadAt: daysAgo(3) })).toBeUndefined()
     expect(missing({ firstDownloadAt: daysAgo(3) })).toEqual(['14 days since its first download (3 so far)'])
@@ -99,21 +99,21 @@ describe('Octatrack CPU cautions', () => {
     expect(isLiveModule(live, figures(live), NOW)).toBe(true)
     expect(stage(live, { confirmedIssues: 1 })).toBeUndefined()
     expect(isLiveModule(live, figures(live, { confirmedIssues: 1 }), NOW)).toBe(false)
-    expect(renderToStaticMarkup(createElement(StageBadge, { id: live, statistics: figures(live, { confirmedIssues: 2 }) }))).toBe('')
+    expect(renderToStaticMarkup(createElement(StageBadge, { id: live, statistics: figures(live, { confirmedIssues: 2 }) }))).toContain('>Experimental<')
     expect(isLiveModule(studio, figures(studio), NOW)).toBe(false)
   })
 
   it('fails closed: without usage figures or their triage nothing is Live', () => {
-    for (const module of MODULES) expect(moduleStage(module.id)?.badge, module.id).not.toBe('Live')
+    for (const module of MODULES) expect(moduleStage(module.id)?.badge, module.id).not.toBe('Stable')
     expect(stage(live, { confirmedIssues: undefined })).toBeUndefined()
     expect(liveCheck(live, undefined, NOW).missing).toEqual(['usage figures, which are unavailable right now'])
-    expect(renderToStaticMarkup(createElement(StageBadge, { id: live }))).toBe('')
+    expect(renderToStaticMarkup(createElement(StageBadge, { id: live }))).toContain('>Experimental<')
   })
 
   it('says on the module page that it is Live, or what Live still needs', () => {
     const page = (statistics: ModuleStatistics) => renderToStaticMarkup(createElement(ModuleDetail, { module: MODULES.find(module => module.id === statistics.module_id)!, statistics, selected: false, onToggle() {} }))
-    expect(page(figures(live, { firstDownloadAt: new Date(Date.now() - 3 * DAY).toISOString() }))).toMatch(/module-live-note.*Not marked Live yet\..*Live also needs 14 days since its first download \(3 so far\)\./)
-    expect(page(figures(live))).toMatch(/module-live-note"><strong>Live\.<\/strong> Ready to play live/)
+    expect(page(figures(live, { firstDownloadAt: new Date(Date.now() - 3 * DAY).toISOString() }))).toMatch(/module-live-note.*Experimental\..*Stable also needs 14 days since its first download \(3 so far\)\./)
+    expect(page(figures(live))).toMatch(/module-live-note"><strong>Stable\.<\/strong> Ready to play live/)
     expect(page(figures(studio))).not.toContain('module-live-note')
   })
 
@@ -135,8 +135,12 @@ describe('Octatrack CPU cautions', () => {
     expect(badge?.querySelector('.sr-only')?.textContent).toContain(stage.detail)
   })
 
-  it('shows nothing for a module without a reading', () => {
-    expect(renderToStaticMarkup(createElement(StageBadge, { id: plain ?? 'no-such-module' }))).toBe('')
+  it('calls a module without a stage Experimental, with its reason', () => {
+    const doc = new DOMParser().parseFromString(renderToStaticMarkup(createElement(StageBadge, { id: plain ?? 'no-such-module' })), 'text/html')
+    const badge = doc.querySelector('.module-stage-badge')
+    expect(badge?.getAttribute('data-stage')).toBe('experimental')
+    expect(badge?.textContent).toContain('Experimental')
+    expect(badge?.getAttribute('title')).toBe(EXPERIMENTAL_DETAIL)
   })
 
   it.each([
@@ -153,18 +157,13 @@ describe('Octatrack CPU cautions', () => {
   })
 
   it.each([...staged, ...(plain ? [plain] : [])])('shows the stage in the %s card\'s bottom row', id => {
-    const label = moduleStage(id, figures(id))?.badge ?? null
+    const label = moduleStage(id, figures(id))?.badge ?? 'Experimental'
     const module = MODULES.find(item => item.id === id)!
     const card = createElement(ModuleCard, { module, statistics: figures(id), selected: false, compared: false, canCompare: true, baseline: null, onToggle() {}, onCompare() {} })
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(card), 'text/html')
     const badge = doc.querySelector('.card-bottom > .module-stage-badge')
     const title = doc.querySelector('.module-card-heading > a')!
-    if (label) {
-      expect(badge?.textContent).toContain(label)
-      expect(badge?.id).toBe(title.getAttribute('aria-describedby'))
-    } else {
-      expect(badge).toBeNull()
-      expect(title.hasAttribute('aria-describedby')).toBe(false)
-    }
+    expect(badge?.textContent).toContain(label)
+    expect(badge?.id).toBe(title.getAttribute('aria-describedby'))
   })
 })
