@@ -2,13 +2,14 @@
   "schema": 1,
   "module": "shimmerbox",
   "version": "0.1.0-experimental",
+  "sourceSha256": "ee65280bd7965070bd7ba17d0adb6b90a7fe1aea028f1cafdb9af9876012beca",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
-    "static": 276,
-    "measured": 286.8,
+    "static": 275,
+    "measured": 284.1,
     "instancesPerCore": 4,
-    "method": "static: perf.py, the sample loop's words by tools/build/cycle_count.py's rule (one cycle a word): head and tail plus the mean of the two alternating phases, 276 (phase A's sample 267, phase B's 285; the phases strictly alternate, so a block of 16 frames runs eight of each). measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from the meter's worst block, 4,096 blocks of 16 frames, each case unsplit and with a trig split at every position 1-15: defaults: unsplit 281.00, worst with a split 285.20; moving: unsplit 282.60, worst with a split 286.80; dearest OCT: unsplit 281.00, worst with a split 285.20; dearest 5TH: unsplit 281.20, worst with a split 285.40; dearest OC+5: unsplit 281.40, worst with a split 285.60; dearest 2OCT: unsplit 281.60, worst with a split 285.80; dearest -OCT: unsplit 281.80, worst with a split 285.90; dearest -5TH: unsplit 281.90, worst with a split 286.10; dearest -2OCT: unsplit 282.10, worst with a split 286.30; dearest +-OCT: unsplit 282.20, worst with a split 286.40. Worst 286.80 (moving, split 1). Executed instructions in dsp_host, not chip cycles; no stalls modelled."
+    "method": "static: perf.py, the sample loop's words by tools/build/cycle_count.py's rule (one cycle a word): head and tail plus the mean of the two alternating phases, 275 (phase A's sample 255, phase B's 295; the phases strictly alternate, so a block of 16 frames runs eight of each). measured: perf.py in dsp_host on verify.py's synthetic image, executed instructions a sample from the meter's worst block, 4,096 blocks of 16 frames, each case unsplit and with a trig split at every position 1-15: defaults: unsplit 278.40, worst with a split 282.60; moving: unsplit 279.90, worst with a split 284.10; dearest OCT: unsplit 278.40, worst with a split 282.60; dearest 5TH: unsplit 278.60, worst with a split 282.80; dearest OC+5: unsplit 278.80, worst with a split 282.90; dearest 2OCT: unsplit 278.90, worst with a split 283.10; dearest -OCT: unsplit 279.10, worst with a split 283.30; dearest -5TH: unsplit 279.30, worst with a split 283.50; dearest -2OCT: unsplit 279.50, worst with a split 283.70; dearest +-OCT: unsplit 279.60, worst with a split 283.80. Worst 284.10 (moving, split 1). Executed instructions in dsp_host, not chip cycles; no stalls modelled."
   },
   "stock": {
     "comparator": "DARK REV",
@@ -16,7 +17,7 @@
     "dearestWorst": 330.94,
     "baseline": "E-Verb's record (perf.py bench on the original image): DARK REV 242.38, SPRING REV 314.19 (the cost target for new FX) and DJ EQ 330.94 (the dearest stock effect), worst through fixed, moving and trig-split-1-15 cases; unsplit 193.25, 257.50 and 293.38, as out/stock_dsp_bench/results.json. Not re-run for Shimmerbox (no firmware here); its own cases match those (fixed, moving, a split at every position 1-15).",
     "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
-    "justification": "DARK REV is the closest stock reverb; SPRING REV is the cost target for new FX. Shimmerbox's worst, 286.80, is 1.18x DARK REV's 242.38, 0.91x SPRING REV's 314.19 and 0.87x DJ EQ's 330.94. It runs a figure-of-eight tank at half rate, its two halves on alternate samples: per pair of samples the mono input's low-pass, decimation and DC blocker, a pre-delay, four diffusion allpasses, two modulated (interpolated) allpasses, two delays and two allpasses in the loop, two damping low-passes and a DC blocker, eight output taps with mid/side width, and a two-voice, four-head delay-line pitch shifter with its high-pass; every sample the wet's interpolation, two low-passes, two runs and the mix. A full call (one a block) computes the knobs, the modulation and the ring's 23 deltas. Four instances a core take 4 x 276 = 1104 of the 3,120 static cycles a sample."
+    "justification": "DARK REV is the closest stock reverb; SPRING REV is the cost target for new FX. Shimmerbox's worst, 284.10, is 1.17x DARK REV's 242.38, 0.90x SPRING REV's 314.19 and 0.86x DJ EQ's 330.94. It runs a figure-of-eight tank at half rate, its two halves on alternate samples: per pair of samples the mono input's low-pass, decimation and DC blocker, a pre-delay, four diffusion allpasses, two modulated (interpolated) allpasses, two delays and two allpasses in the loop, two damping low-passes and a DC blocker, eight output taps with mid/side width, and a two-voice, four-head delay-line pitch shifter with its high-pass; every sample the wet's interpolation, two low-passes, two runs and the mix. A full call (one a block) computes the knobs, the modulation and the ring's 23 deltas. Four instances a core take 4 x 275 = 1100 of the 3,120 static cycles a sample."
   },
   "stress": {
     "instancesPerCore": 4,
@@ -28,7 +29,7 @@
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "perf.py --stress: the load driven straight into dsp_host on verify.py's synthetic image with both cores: eight Shimmerbox instances, four a core, each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through the moving pattern (INTV stepped through its eight words, FRZE crossing its threshold), which stands in for three LFOs and the locks; trig splits of 1, 3, 7, 8, 12 and 15 frames; -guard 0x4000 -guard-shared -dirty 0x5a: dsp_host exit 0, 0 stray writes, 0 clobbers, per-core peaks 1148.5 and 1139.6 of 3120. dsp_host hands every instance the same buffer, so the eight share one ring here; on a unit each FX2 slot has its own. The firmware's own LFO and lock delivery and Part switches are not in it.",
+    "method": "perf.py --stress: the load driven straight into dsp_host on verify.py's synthetic image with both cores: eight Shimmerbox instances, four a core, each on its own stem (decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence, a three-note chord) for 2 s plus a 2 s tail; all twelve parameter words given a new value every block through the moving pattern (INTV stepped through its eight words, FRZE crossing its threshold), which stands in for three LFOs and the locks; trig splits of 1, 3, 7, 8, 12 and 15 frames; -guard 0x4000 -guard-shared -dirty 0x5a: dsp_host exit 0, 0 stray writes, 0 clobbers, per-core peaks 1138.0 and 1129.1 of 3120. dsp_host hands every instance the same buffer, so the eight share one ring here; on a unit each FX2 slot has its own. The firmware's own LFO and lock delivery and Part switches are not in it.",
     "result": ""
   }
 }

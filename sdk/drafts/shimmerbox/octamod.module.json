@@ -13,40 +13,129 @@
   },
   "nativeManifest": "manifest.py",
   "presentation": {
-    "label": "FILTER",
-    "family": "Filter",
-    "summary": "Describe the module and its sound.",
-    "overview": "Explain its signal path and practical uses.",
+    "label": "SHIM",
+    "family": "Reverb",
+    "summary": "A shimmer reverb for FX2 of any track: a lush tank whose tail climbs by octaves or fifths, with freeze.",
+    "overview": "Shimmerbox is a reverb with a pitch shifter in its feedback. The track waits in a pre-delay (PDLY), passes four diffusers and enters a tank whose size (SIZE), decay (DCY), damping (TONE) and slow modulation (MOD) shape the tail. SHIM sends part of every pass through the pitch shifter, so the tail rises an interval each time it goes round: an octave or a fifth up or down, two octaves, or two intervals at once (INTV). GLIT sets the shifter's grain, from smooth to grainy, and LOW keeps the shimmer clear of mud. WIDE spreads the wet, MIX blends it with the dry track, and FRZE holds the tail for a pad you can play over.",
     "highlights": [
-      "Describe an actual feature."
+      "A tail that climbs by octaves or fifths, or falls, with eight intervals",
+      "SHIM 0 is a plain, lush reverb",
+      "FRZE holds the tail as an endless pad",
+      "Pre-delay up to 150 ms, slow tank modulation and a low cut on the shimmer"
     ],
     "usage": [
-      "Explain where to find it and a useful starting point."
+      "Select an audio track, hold FUNC and press FX2, turn LEVEL to SHIMMERBOX and press YES. Press FX2 for SIZE, DCY, SHIM, TONE, PDLY and MIX; hold FUNC and press FX2 for INTV, MOD, LOW, GLIT, WIDE and FRZE.",
+      "Start at the defaults (a big hall, an octave up, MIX 64) on a pad or a held chord, then turn SHIM up for more sparkle, or set INTV to -OCT for a dark, falling tail."
     ]
   },
   "controls": [
     {
-      "name": "P0",
-      "default": 64,
+      "name": "SIZE",
+      "default": 90,
       "count": 128,
-      "doc": "Explain what this control does, including limits and interactions.",
+      "doc": "Room size: the tank's lines from 0.3 of their length (a small room) to whole (a big hall). It glides when turned.",
       "labels": null
     },
     {
-      "name": "P1",
+      "name": "DCY",
+      "default": 90,
+      "count": 128,
+      "doc": "Decay: from about a second at 0 to a near-endless tail at 127. The loop always loses a little, so it fades unless FRZE holds it.",
+      "labels": null
+    },
+    {
+      "name": "SHIM",
+      "default": 50,
+      "count": 128,
+      "doc": "Shimmer: how much of each pass through the tank is pitch-shifted by INTV, so the tail climbs (or falls) another interval each pass. 0 is a plain reverb.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 70,
+      "count": 128,
+      "doc": "Damping of the tail: dark (about 1.2 kHz) at 0, nearly open at 127. A darker tail also lets a rising shimmer fade sooner.",
+      "labels": null
+    },
+    {
+      "name": "PDLY",
+      "default": 20,
+      "count": 128,
+      "doc": "Pre-delay before the reverb starts: 0 to 150 ms.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 64,
+      "count": 128,
+      "doc": "Dry/wet blend: the dry track stays whole up to 64 and the wet comes in; from 64 the wet is whole and the dry fades out; 127 is the wet alone.",
+      "labels": null
+    },
+    {
+      "name": "INTV",
+      "default": 0,
+      "count": 8,
+      "doc": "The shimmer's interval: OCT (octave up), 5TH (fifth up), OC+5 (both), 2OCT (two octaves up), -OCT (octave down), -5TH (fifth down), -2OCT (two octaves down) or +-OCT (octave up and down at once).",
+      "labels": [
+        "OCT",
+        "5TH",
+        "OC+5",
+        "2OCT",
+        "-OCT",
+        "-5TH",
+        "-2OCT",
+        "+-OCT"
+      ]
+    },
+    {
+      "name": "MOD",
+      "default": 40,
+      "count": 128,
+      "doc": "Slow modulation of the tank (about 0.7 Hz) for a lusher, less metallic tail. 0 is still.",
+      "labels": null
+    },
+    {
+      "name": "LOW",
+      "default": 40,
+      "count": 128,
+      "doc": "Low cut on the shimmer: from 40 Hz at 0 to about 2.5 kHz at 127, so falling intervals stay clear and rising ones airy.",
+      "labels": null
+    },
+    {
+      "name": "GLIT",
+      "default": 30,
+      "count": 128,
+      "doc": "The shifter's grain: smooth and long (70 ms) at 0, grainy and short (12 ms) at 127. A change fades the shimmer out and back in over about 12 ms.",
+      "labels": null
+    },
+    {
+      "name": "WIDE",
+      "default": 100,
+      "count": 128,
+      "doc": "Stereo width of the wet: mono at 0, wide at 127.",
+      "labels": null
+    },
+    {
+      "name": "FRZE",
       "default": 0,
       "count": 128,
-      "doc": "Explain the second control.",
+      "doc": "Freeze: 64 and above holds the tail as it is, the input and the shimmer muted and the damping open; below 64 the tail decays again.",
       "labels": null
     }
   ],
   "compatibility": {
     "firmware": "1.40C",
-    "location": "FX1",
+    "location": "FX2",
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "Scaffold only; audio behavior and hardware operation have not been tested."
+      "Not yet run on a unit: everything here was checked in dsp_host (verify.py, bit for bit against the model) and in the model's own tests.",
+      "FX2 only: it needs the slot's 16K buffer (it uses 15,870 words, stopping short of Sidechain Compressor's key window). On an FX1-sized slot it passes the track dry.",
+      "The first 62 calls after it is picked (about 22 ms) clear its buffer and pass the track dry, so the reverb starts a moment after the pick.",
+      "Once the input and the tail have both been silent for about half a second, it rests: it outputs exact silence and clears its buffer, and the next sound wakes it within the same call.",
+      "The reverb runs at half rate (22.05 kHz) to fit the DSP budget: the wet has little above about 9 kHz.",
+      "The shifter is a simple two-head delay line: a steady pure tone through the shimmer can warble at the grain's rate; GLIT changes how. Moving GLIT fades the shimmer out and back in.",
+      "Its worst case is 0.90x stock SPRING REV (the cost target for new effects), measured in dsp_host, not on the chip."
     ],
     "effectId": 10
   },
@@ -73,7 +162,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No tests have been run. Add tests.qualification with worst-case cycles, exact memory and attributed owner-reviewed hardware evidence before submitting. This scaffold cannot pass publication checks.",
+    "summary": "In dsp_host (no unit yet): verify.py holds engine.asm to reference.py bit for bit (defaults, every INTV, the dearest, every knob swept, FRZE and GLIT moved while playing, the quiet state, trig splits, garbage state, two seeds, FX2 and FX1 bases), exact silence in and after a tail, bounded at DCY and SHIM 127, FRZE holding, no write outside its buffer; test_reference.py 19/19; perf.py worst 284.1 executed instructions a sample (0.90x SPRING REV, 1.17x DARK REV), stress run clean. Not run on a unit.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
@@ -85,13 +174,15 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+    "declaration": "Original code by jrs1717 under the MIT licence in LICENSE. Inspired by the general sound of shimmer reverbs; no product's code, tables, presets or names. Never includes Elektron firmware, extracted routines or tables."
   },
   "media": [],
   "access": {
-    "location": "Describe the exact OT page or menu where the module is selected or enabled.",
+    "location": "FX2 SETUP page of any audio track (the effect list).",
     "steps": [
-      "Describe prerequisites, track/machine selection and the exact button/menu sequence."
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX2 to open the effect's SETUP page, turn LEVEL to SHIMMERBOX in the effect list and press YES.",
+      "Press FX2 for SIZE, DCY, SHIM, TONE, PDLY and MIX; hold FUNC and press FX2 again for INTV (A), MOD (B), LOW (C), GLIT (D), WIDE (E) and FRZE (F)."
     ],
     "screenshots": []
   }

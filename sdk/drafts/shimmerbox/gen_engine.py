@@ -141,19 +141,20 @@ HEADER = f"""; SHIMMERBOX -- an original shimmer reverb for FX2 of any track.
 ; Copyright (c) 2026 jrs1717, MIT (LICENSE). Written by gen_engine.py from reference.py.
 ;
 ; The track's mono sum is low-passed and taken to half rate (a tick every two
-; samples), DC-blocked, held in a pre-delay (PDLY), joined by the shimmer and
-; passed through four input diffusers into a tank: two halves in a figure of
-; eight, each a modulated allpass (MOD), a delay, a damping low-pass (TONE),
-; the decay gain (DCY), a second allpass and a delay into the other half (the
-; left half also blocks DC). SIZE scales every tank line and tap. The halves
-; run on alternate samples (phase A: the input, the left half and voice 1;
-; phase B: the right half, the eight taps, the shifter's input and voice 2),
-; so each sample does half a tick. The taps make left and right (WIDE spreads
-; them); their mono sum, low-passed, is written to the shifter's line, which
-; one or two voices (INTV) read with two heads each, half a window (GLIT)
-; apart, crossfading; the voices, high-passed (LOW), go back in at SHIM, so each
-; pass climbs another interval. The wet is interpolated to 44.1 kHz,
-; low-passed and mixed with the dry track (MIX). FRZE holds the tail: the
+; samples), DC-blocked, held in a pre-delay (PDLY) and passed through four
+; input diffusers into a tank: two halves in a figure of eight, each a
+; modulated allpass (MOD), a delay, a damping low-pass (TONE), the decay gain
+; (DCY), a second allpass and a delay into the other half (the left half also
+; blocks DC). SIZE scales every tank line and tap. The halves run on alternate
+; samples (phase A: the input, the left half and voice 1; phase B: the right
+; half, the eight taps and voice 2), so each sample does half a tick. The
+; left half's end, low-passed, is written to the shifter's line, which one or
+; two voices (INTV) read with two heads each, half a window (GLIT) apart,
+; crossfading; the voices, high-passed (LOW), are the shimmer. On its way into
+; the right half the left's end becomes end + SHIM (shimmer - end), so each
+; pass climbs another interval and the loop never gains. The taps make left
+; and right (WIDE spreads them); the wet returns to 44.1 kHz by a four-point
+; midpoint and is mixed with the dry track (MIX). FRZE holds the tail: the
 ; input and shimmer muted, the decay a hair under 1, the damping open.
 ; Every line lives in one ring of {R.N} Y words at the FX2 slot's base,
 ; modulus $3dfd (it stops at +$3DFD, so Sidechain Compressor's key window
@@ -235,7 +236,7 @@ def build():
     A("move b,y:(r5)")
     A.c("voice 1, from the pointer at delay 2 left's write")
     voice("P1", "INC1", R.KV1)
-    A(f"move b,{S('V1')}", f"move {S('HL')},x0", f"move x0,{S('OL')}", f"move {S('HR')},x0", f"move x0,{S('OR')}",
+    A(f"move b,{S('V1')}", f"move {S('H2L')},x0", f"move x0,{S('OL')}", f"move {S('H2R')},x0", f"move x0,{S('OR')}",
       "move #>$1,x0", f"move x0,{S('PH')}", "bra smta")
     # ---- phase B
     A("smpb:")
@@ -272,12 +273,16 @@ def build():
             A(f"move y:(r5)+n5,{acc}")
         else:
             A("move y:(r5)+n5,x0", ("add" if R.TAPSIGN[k % 4] > 0 else "sub") + f" x0,{acc}")
-    A.c("a half each, then mid and side, WIDE; the peak; the outputs (half way from the last tick, then the tick)")
+    A.c("a half each, then mid and side, WIDE; the peak; the outputs: this sample half way between the last two ticks")
+    A.c("(9 (h2 + h1) - (h3 + new)) / 16, a four-point midpoint; phase A's sample the tick itself")
     A("asr a", "asr b", "move a,x1", "move b,y0", "move x1,b", "sub y0,b", "asr b", "move x1,a", "add y0,a",
       "asr a", "move b,x0", "move a,x1", f"move {S('W')},y1", "mac x0,y1,a", "move x1,b", "mac -x0,y1,b", "move a,x0",
       "move b,y0", "abs a", "abs b", "max a,b", f"move {S('PK')},y1", "cmp y1,b", "tlt y1,b", f"move b,{S('PK')}",
-      f"move {S('HL')},a", "add x0,a", "asr a", f"move a,{S('OL')}", f"move x0,{S('HL')}", f"move {S('HR')},a",
-      "add y0,a", "asr a", f"move a,{S('OR')}", f"move y0,{S('HR')}")
+      )
+    for yw, h1, h2, h3, o in (("x0", "HL", "H2L", "H3L", "OL"), ("y0", "HR", "H2R", "H3R", "OR")):
+        A(f"move {S(h2)},a", f"move {S(h1)},x1", "add x1,a", "asr a", f"move {S(h3)},b", f"add {yw},b", "asr b",
+          "sub a,b", "asr #3,b,b", "sub b,a", f"move a,{S(o)}", f"move {S(h2)},x1", f"move x1,{S(h3)}",
+          f"move {S(h1)},x1", f"move x1,{S(h2)}", f"move {yw},{S(h1)}")
     A.c("the shifter's input (the left's end, low-passed) into its line; then the next tick's pre-delay write")
     load_n5(("imm", R.WRAP))
     A(f"move {S('PLP')},x0", "move x0,y:(r5)+n5")
@@ -287,13 +292,12 @@ def build():
       "mac x0,y1,a", f"move {S('HP')},x0", "sub x0,a", "move a,x1", f"move {S('HP')},a", "move x1,x0")
     wide("HP", "KH", load=False)
     A(f"move x1,{S('S')}")
-    # ---- every sample: the runs, the wet's low-pass, the mix
+    # ---- every sample: the runs, the mix
     A("smta:")
     A(f"move {S('DRY')},a", f"move {S('DST')},x0", "add x0,a", f"move a,{S('DRY')}", f"move {S('WET')},a",
       f"move {S('WST')},x0", "add x0,a", f"move a,{S('WET')}")
-    for o, w in (("OL", "WL"), ("OR", "WR")):
-        onepole(w, S(o), R.KW)
-        A("move a,x0", f"move {S('WET')},y1", "mpy x0,y1,a", "move x:(r0),x0", f"move {S('DRY')},y1", "mac x0,y1,a",
+    for o in ("OL", "OR"):
+        A(f"move {S(o)},x0", f"move {S('WET')},y1", "mpy x0,y1,a", "move x:(r0),x0", f"move {S('DRY')},y1", "mac x0,y1,a",
           "move a,x:(r0)+")
     A("smsl:", "nop", f"move r5,{S('R5S')}")
     # ---- the silence watch

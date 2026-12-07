@@ -2,19 +2,20 @@
 ; Copyright (c) 2026 jrs1717, MIT (LICENSE). Written by gen_engine.py from reference.py.
 ;
 ; The track's mono sum is low-passed and taken to half rate (a tick every two
-; samples), DC-blocked, held in a pre-delay (PDLY), joined by the shimmer and
-; passed through four input diffusers into a tank: two halves in a figure of
-; eight, each a modulated allpass (MOD), a delay, a damping low-pass (TONE),
-; the decay gain (DCY), a second allpass and a delay into the other half (the
-; left half also blocks DC). SIZE scales every tank line and tap. The halves
-; run on alternate samples (phase A: the input, the left half and voice 1;
-; phase B: the right half, the eight taps, the shifter's input and voice 2),
-; so each sample does half a tick. The taps make left and right (WIDE spreads
-; them); their mono sum, low-passed, is written to the shifter's line, which
-; one or two voices (INTV) read with two heads each, half a window (GLIT)
-; apart, crossfading; the voices, high-passed (LOW), go back in at SHIM, so each
-; pass climbs another interval. The wet is interpolated to 44.1 kHz,
-; low-passed and mixed with the dry track (MIX). FRZE holds the tail: the
+; samples), DC-blocked, held in a pre-delay (PDLY) and passed through four
+; input diffusers into a tank: two halves in a figure of eight, each a
+; modulated allpass (MOD), a delay, a damping low-pass (TONE), the decay gain
+; (DCY), a second allpass and a delay into the other half (the left half also
+; blocks DC). SIZE scales every tank line and tap. The halves run on alternate
+; samples (phase A: the input, the left half and voice 1; phase B: the right
+; half, the eight taps and voice 2), so each sample does half a tick. The
+; left half's end, low-passed, is written to the shifter's line, which one or
+; two voices (INTV) read with two heads each, half a window (GLIT) apart,
+; crossfading; the voices, high-passed (LOW), are the shimmer. On its way into
+; the right half the left's end becomes end + SHIM (shimmer - end), so each
+; pass climbs another interval and the loop never gains. The taps make left
+; and right (WIDE spreads them); the wet returns to 44.1 kHz by a four-point
+; midpoint and is mixed with the dry track (MIX). FRZE holds the tail: the
 ; input and shimmer muted, the decay a hair under 1, the damping open.
 ; Every line lives in one ring of 15870 Y words at the FX2 slot's base,
 ; modulus $3dfd (it stops at +$3DFD, so Sidechain Compressor's key window
@@ -28,7 +29,7 @@
 ; MIX r6+5; INTV slot 6 (r6+$c bits 16-23, 0-7), MOD slot 7 (bits 8-15), LOW
 ; slot 8 (r6+$d 16-23), GLIT slot 9, WIDE slot 10 (r6+$e 16-23), FRZE slot 11.
 ;
-; State: X:(r7+$00..$56), named in reference.py (init clears it all).
+; State: X:(r7+$00..$58), named in reference.py (init clears it all).
 ; Every product is the signed mpy/mac x0,y1 form; labels are sm and two
 ; characters, so none is another's prefix.
 ; CYCLES_FORWARD_BRANCHES
@@ -36,7 +37,7 @@ init:
         clr     a
         move    r7,r5
         move    #>$ffffff,m5
-        do      #$57,>smi0
+        do      #$59,>smi0
         move    a,x:(r5)+
 smi0:
         nop
@@ -162,9 +163,9 @@ smha:
         mac     x0,y1,a
         move    a,x:(r7+$2e)
         move    a0,x:(r7+$2f)
-        move    x:(r7+$40),n5
+        move    x:(r7+$42),n5
         move    x0,y:(r5)+n5
-        move    x:(r7+$41),n5
+        move    x:(r7+$43),n5
         move    y:(r5)+n5,x0
         move    x:(r7+$21),y1
         mpy     x0,y1,a
@@ -199,20 +200,20 @@ smha:
         move    y:(r5)+n5,x0
         move    #>$4a3d71,y1
         mac     -x0,y1,b
-        move    x:(r7+$42),n5
+        move    x:(r7+$44),n5
         move    b,y:(r5)+n5
         tfr     x0,a
         move    b,x0
         mac     x0,y1,a
         move    a,x:(r7+$32)
 ; the left half: the right's end x the decay, the modulated allpass, delay 1, damping, DC, decay, allpass 2
-        move    x:(r7+$43),n5
+        move    x:(r7+$45),n5
         move    y:(r5)+n5,x0
         move    x:(r7+$10),y1
         move    x:(r7+$32),a
         mac     x0,y1,a
         move    y:(r5)+,y0
-        move    x:(r7+$44),n5
+        move    x:(r7+$46),n5
         move    y:(r5)+n5,b
         sub     y0,b
         move    b,x0
@@ -227,9 +228,9 @@ smha:
         tfr     x0,b
         move    a,x0
         mac     x0,y1,b
-        move    x:(r7+$45),n5
+        move    x:(r7+$47),n5
         move    b,y:(r5)+n5
-        move    x:(r7+$46),n5
+        move    x:(r7+$48),n5
         move    y:(r5)+n5,x1
         move    x:(r7+$33),a
         move    x1,b
@@ -250,7 +251,7 @@ smha:
         move    a0,x:(r7+$36)
         move    x:(r7+$10),y1
         mpy     x0,y1,a
-        move    x:(r7+$47),n5
+        move    x:(r7+$49),n5
         move    y:(r5)+n5,x0
         move    #>$39999a,y1
         mac     -x0,y1,a
@@ -318,10 +319,10 @@ smha:
         move    x:(r7+$2c),x0
         mac     x0,y1,b
         move    b,x:(r7+$31)
-        move    x:(r7+$3a),x0
-        move    x0,x:(r7+$3c)
-        move    x:(r7+$3b),x0
-        move    x0,x:(r7+$3d)
+        move    x:(r7+$3c),x0
+        move    x0,x:(r7+$40)
+        move    x:(r7+$3d),x0
+        move    x0,x:(r7+$41)
         move    #>$1,x0
         move    x0,x:(r7+$05)
         bra     smta
@@ -329,9 +330,9 @@ smpb:
 ; phase B: the right half, from delay 2 left's write
         clr     b
         move    b,x:(r7+$05)
-        move    x:(r7+$48),n5
+        move    x:(r7+$4a),n5
         move    (r5)+n5
-        move    x:(r7+$49),n5
+        move    x:(r7+$4b),n5
 ; the left's end: low-passed for the shifter's line; crossed over as end + SHIM (shimmer - end), x the decay
         move    y:(r5)+n5,x1
         move    x:(r7+$39),a
@@ -352,7 +353,7 @@ smpb:
         move    x:(r7+$32),a
         mac     x0,y1,a
         move    y:(r5)+,y0
-        move    x:(r7+$4a),n5
+        move    x:(r7+$4c),n5
         move    y:(r5)+n5,b
         sub     y0,b
         move    b,x0
@@ -367,9 +368,9 @@ smpb:
         tfr     x0,b
         move    a,x0
         mac     x0,y1,b
-        move    x:(r7+$4b),n5
+        move    x:(r7+$4d),n5
         move    b,y:(r5)+n5
-        move    x:(r7+$4c),n5
+        move    x:(r7+$4e),n5
         move    y:(r5)+n5,x1
         move    x:(r7+$34),a
         move    x1,b
@@ -381,7 +382,7 @@ smpb:
         move    a,x0
         move    x:(r7+$10),y1
         mpy     x0,y1,a
-        move    x:(r7+$4d),n5
+        move    x:(r7+$4f),n5
         move    y:(r5)+n5,x0
         move    #>$39999a,y1
         mac     -x0,y1,a
@@ -390,32 +391,33 @@ smpb:
         tfr     x0,b
         move    a,x0
         mac     x0,y1,b
-        move    x:(r7+$4e),n5
+        move    x:(r7+$50),n5
         move    b,y:(r5)+n5
 ; the taps: left from the right half (a), right from the left (b)
-        move    x:(r7+$4f),n5
-        move    y:(r5)+n5,a
-        move    x:(r7+$50),n5
-        move    y:(r5)+n5,x0
-        add     x0,a
         move    x:(r7+$51),n5
-        move    y:(r5)+n5,x0
-        sub     x0,a
+        move    y:(r5)+n5,a
         move    x:(r7+$52),n5
         move    y:(r5)+n5,x0
         add     x0,a
         move    x:(r7+$53),n5
-        move    y:(r5)+n5,b
+        move    y:(r5)+n5,x0
+        sub     x0,a
         move    x:(r7+$54),n5
         move    y:(r5)+n5,x0
-        add     x0,b
+        add     x0,a
         move    x:(r7+$55),n5
-        move    y:(r5)+n5,x0
-        sub     x0,b
+        move    y:(r5)+n5,b
         move    x:(r7+$56),n5
         move    y:(r5)+n5,x0
         add     x0,b
-; a half each, then mid and side, WIDE; the peak; the outputs (half way from the last tick, then the tick)
+        move    x:(r7+$57),n5
+        move    y:(r5)+n5,x0
+        sub     x0,b
+        move    x:(r7+$58),n5
+        move    y:(r5)+n5,x0
+        add     x0,b
+; a half each, then mid and side, WIDE; the peak; the outputs: this sample half way between the last two ticks
+; (9 (h2 + h1) - (h3 + new)) / 16, a four-point midpoint; phase A's sample the tick itself
         asr     a
         asr     b
         move    a,x1
@@ -441,15 +443,37 @@ smpb:
         cmp     y1,b
         tlt     y1,b
         move    b,x:(r7+$0b)
-        move    x:(r7+$3a),a
-        add     x0,a
+        move    x:(r7+$3c),a
+        move    x:(r7+$3a),x1
+        add     x1,a
         asr     a
-        move    a,x:(r7+$3c)
+        move    x:(r7+$3e),b
+        add     x0,b
+        asr     b
+        sub     a,b
+        asr     #3,b,b
+        sub     b,a
+        move    a,x:(r7+$40)
+        move    x:(r7+$3c),x1
+        move    x1,x:(r7+$3e)
+        move    x:(r7+$3a),x1
+        move    x1,x:(r7+$3c)
         move    x0,x:(r7+$3a)
-        move    x:(r7+$3b),a
-        add     y0,a
+        move    x:(r7+$3d),a
+        move    x:(r7+$3b),x1
+        add     x1,a
         asr     a
-        move    a,x:(r7+$3d)
+        move    x:(r7+$3f),b
+        add     y0,b
+        asr     b
+        sub     a,b
+        asr     #3,b,b
+        sub     b,a
+        move    a,x:(r7+$41)
+        move    x:(r7+$3d),x1
+        move    x1,x:(r7+$3f)
+        move    x:(r7+$3b),x1
+        move    x1,x:(r7+$3d)
         move    y0,x:(r7+$3b)
 ; the shifter's input (the left's end, low-passed) into its line; then the next tick's pre-delay write
         move    #>$ffc80c,n5
@@ -538,28 +562,14 @@ smta:
         move    x:(r7+$25),x0
         add     x0,a
         move    a,x:(r7+$24)
-        move    x:(r7+$3e),a
-        move    x:(r7+$3c),b
-        sub     a,b
-        move    b,x0
-        move    #>$61351e,y1
-        mac     x0,y1,a
-        move    a,x:(r7+$3e)
-        move    a,x0
+        move    x:(r7+$40),x0
         move    x:(r7+$24),y1
         mpy     x0,y1,a
         move    x:(r0),x0
         move    x:(r7+$22),y1
         mac     x0,y1,a
         move    a,x:(r0)+
-        move    x:(r7+$3f),a
-        move    x:(r7+$3d),b
-        sub     a,b
-        move    b,x0
-        move    #>$61351e,y1
-        mac     x0,y1,a
-        move    a,x:(r7+$3f)
-        move    a,x0
+        move    x:(r7+$41),x0
         move    x:(r7+$24),y1
         mpy     x0,y1,a
         move    x:(r0),x0
@@ -608,7 +618,7 @@ smsl:
         move    r7,r4
         move    #>$00002d,n4
         move    (r4)+n4
-        do      #19,>smq8
+        do      #21,>smq8
         move    a,x:(r4)+
 smq8:
         nop
@@ -1077,18 +1087,18 @@ smx1:
 ; the ring's deltas, in the ticks' order: y0 the last access's variable, x1 the next one's
         move    x:(r7+$1d),x1
         move    x1,a
-        move    a1,x:(r7+$40)
+        move    a1,x:(r7+$42)
         move    x1,y0
         move    #>$000d58,a
         sub     y0,a
-        move    a1,x:(r7+$41)
+        move    a1,x:(r7+$43)
         move    x:(r7+$0f),x0
         move    #>$000641,y1
         mpy     x0,y1,a
         move    a1,x1
         move    x1,a
         add     #>$0022f4,a
-        move    a1,x:(r7+$42)
+        move    a1,x:(r7+$44)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$161000,y1
@@ -1113,17 +1123,17 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$ffddd4,a
-        move    a1,x:(r7+$43)
+        move    a1,x:(r7+$45)
         move    x1,y0
         move    #>$ffffff,a
         sub     y0,a
-        move    a1,x:(r7+$44)
+        move    a1,x:(r7+$46)
         move    x:(r7+$0f),x0
         move    #>$000895,y1
         mpy     x0,y1,a
         move    a1,x1
         move    x1,a
-        move    a1,x:(r7+$45)
+        move    a1,x:(r7+$47)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$00032b,y1
@@ -1132,17 +1142,17 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$000896,a
-        move    a1,x:(r7+$46)
+        move    a1,x:(r7+$48)
         move    x1,y0
         move    #>$000000,a
         sub     y0,a
-        move    a1,x:(r7+$47)
+        move    a1,x:(r7+$49)
         move    x:(r7+$0f),x0
         move    #>$0006d3,y1
         mpy     x0,y1,a
         move    a1,x1
         move    x1,a
-        move    a1,x:(r7+$48)
+        move    a1,x:(r7+$4a)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$1cd000,y1
@@ -1167,17 +1177,17 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$0006d4,a
-        move    a1,x:(r7+$49)
+        move    a1,x:(r7+$4b)
         move    x1,y0
         move    #>$ffffff,a
         sub     y0,a
-        move    a1,x:(r7+$4a)
+        move    a1,x:(r7+$4c)
         move    x:(r7+$0f),x0
         move    #>$0007b5,y1
         mpy     x0,y1,a
         move    a1,x1
         move    x1,a
-        move    a1,x:(r7+$4b)
+        move    a1,x:(r7+$4d)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$00048b,y1
@@ -1186,18 +1196,18 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$0007b6,a
-        move    a1,x:(r7+$4c)
+        move    a1,x:(r7+$4e)
         move    x1,y0
         move    #>$000000,a
         sub     y0,a
-        move    a1,x:(r7+$4d)
+        move    a1,x:(r7+$4f)
         move    x:(r7+$0f),x0
         move    #>$0000f1,y1
         mpy     x0,y1,a
         move    a1,x1
         move    x1,a
         add     #>$fff3be,a
-        move    a1,x:(r7+$4e)
+        move    a1,x:(r7+$50)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$00063d,y1
@@ -1205,7 +1215,7 @@ smx1:
         move    a1,x1
         move    x1,a
         sub     y0,a
-        move    a1,x:(r7+$4f)
+        move    a1,x:(r7+$51)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$0001af,y1
@@ -1214,7 +1224,7 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$0007b6,a
-        move    a1,x:(r7+$50)
+        move    a1,x:(r7+$52)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$000383,y1
@@ -1223,7 +1233,7 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$00048c,a
-        move    a1,x:(r7+$51)
+        move    a1,x:(r7+$53)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$000175,y1
@@ -1232,7 +1242,7 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$ffdf48,a
-        move    a1,x:(r7+$52)
+        move    a1,x:(r7+$54)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$00065b,y1
@@ -1240,7 +1250,7 @@ smx1:
         move    a1,x1
         move    x1,a
         sub     y0,a
-        move    a1,x:(r7+$53)
+        move    a1,x:(r7+$55)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$0000e3,y1
@@ -1249,7 +1259,7 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$000896,a
-        move    a1,x:(r7+$54)
+        move    a1,x:(r7+$56)
         move    x1,y0
         move    x:(r7+$0f),x0
         move    #>$00044f,y1
@@ -1258,11 +1268,11 @@ smx1:
         move    x1,a
         sub     y0,a
         add     #>$00032c,a
-        move    a1,x:(r7+$55)
+        move    a1,x:(r7+$57)
         move    x1,y0
         move    #>$001b38,a
         sub     y0,a
-        move    a1,x:(r7+$56)
+        move    a1,x:(r7+$58)
         move    #>$1,x0
         move    x0,x:(r7+$07)
         rts

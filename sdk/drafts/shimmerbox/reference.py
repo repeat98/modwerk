@@ -4,15 +4,16 @@ Model is engine.asm instruction by instruction, on 24-bit words and a 56-bit acc
 match it to the bit (verify.py). gen_engine.py writes engine.asm from the same constants and layout.
 
 The design is original: a shimmer reverb, a pitch shifter in a reverb's feedback. The track's mono sum is low-passed,
-taken to half rate (22.05 kHz: one tick every two samples) and DC-blocked, waits in a pre-delay, gathers the shimmer
-and passes four input diffusers into a tank: two halves in a figure of eight, each a modulated allpass, a delay, a
-damping low-pass, the decay gain, a second allpass and a delay into the other half (the left half also blocks DC).
-The two halves run on alternate samples, so each sample does half a tick. Eight taps make the left and right
-wet; their mono sum, low-passed, feeds a delay-line pitch shifter (two crossfading heads a voice, one or two voices
-by INTV) whose output, high-passed by LOW, goes back in at SHIM: every pass climbs (or falls) another interval. The
-wet is interpolated back to 44.1 kHz, low-passed and mixed with the dry track. Every delay line lives in one ring of
-15,870 Y words in the FX2 slot's buffer (it stops at +$3DFD, so Sidechain Compressor's key window stays free), all
-moving with one write position. No product's code, tables or names.
+taken to half rate (22.05 kHz: one tick every two samples), DC-blocked, held in a pre-delay and passed through four
+input diffusers into a tank: two halves in a figure of eight, each a modulated allpass, a delay, a damping low-pass,
+the decay gain, a second allpass and a delay into the other half (the left half also blocks DC). The two halves run
+on alternate samples, so each sample does half a tick. The left half's end, low-passed, feeds a delay-line pitch
+shifter (two crossfading heads a voice, one or two voices by INTV) whose output, high-passed by LOW, is the shimmer:
+on its way into the right half the left's end becomes end + SHIM (shimmer - end), so every pass climbs (or falls)
+another interval while the loop's gain stays the decay's (under 1). Eight taps make the left and right wet; it returns
+to 44.1 kHz by a four-point midpoint and is mixed with the dry track. Every delay line lives in one ring of 15,870 Y
+words in the FX2 slot's buffer (it stops at +$3DFD, so Sidechain Compressor's key window stays free), all moving with
+one write position. No product's code, tables or names.
 """
 import math
 
@@ -167,7 +168,6 @@ def offset(name):
 # ---- the coefficients ------------------------------------------------------
 
 KI = q23(onepole(9000, FS))       # the input's low-pass before half rate (44.1 kHz)
-KW = q23(onepole(10000, FS))      # the wet's low-pass after it
 KDC = q23(onepole(10, FS2))       # the input's DC blocker
 KDC2 = q23(onepole(3, FS2))       # the tank's (left half)
 KP = q23(onepole(4500, FS2))      # the shifter's input low-pass (keeps a rising shimmer from folding)
@@ -204,7 +204,7 @@ INH, TH, CAP = 16384, 24576, 0x100000   # ... for TH samples, the input silent f
 
 _NAMES = """BASE LIVE R5S CLK DONE PH QUIET SEED SILI SILT ORW PK FULL SINCE FRZ SZ G KD SHIM KH VG1 VG2 INC1 INC2
 LCUR LINV P1 P2 GF PD LFO DEP W IG DRY DST WET WST C1 C2 FL FR SNL SNR HA
-LPI DCS DCSL S V1 U LPL LPR DCL DCLL HP HPL PLP HL HR OL OR WL WR""".split()
+LPI DCS DCSL S V1 U LPL LPR DCL DCLL HP HPL PLP HL HR H2L H2R H3L H3R OL OR""".split()
 X = {name: k for k, name in enumerate(_NAMES)}
 TICK0, TICKN = X["LPI"], len(_NAMES) - X["LPI"]   # the states quiet zeroes (filters, holds, the shimmer)
 DELTA0 = len(_NAMES)
@@ -472,7 +472,7 @@ class Model:
             b = self.allpass(a, self.at("A2Lr", v["lA2L"]), self.at("A2Lw"), GA2)
             y[self.at("D2Lw")] = lim(b)
             x[X["V1"]] = lim(self.voice("P1", "INC1", (self.w + SEG["PIT"] + DMIN) % N))
-            x[X["OL"]], x[X["OR"]] = x[X["HL"]], x[X["HR"]]
+            x[X["OL"]], x[X["OR"]] = x[X["H2L"]], x[X["H2R"]]
             x[X["PH"]] = 1
         else:
             # ---- phase B: the tank's right half, the taps, the shifter's input; voice 2 and the shimmer
@@ -509,24 +509,23 @@ class Model:
             if pk < ld(x[X["PK"]]):
                 pk = ld(x[X["PK"]])
             x[X["PK"]] = lim(pk)
-            x[X["OL"]] = lim((ld(x[X["HL"]]) + ld(ylw)) >> 1)
-            x[X["HL"]] = ylw
-            x[X["OR"]] = lim((ld(x[X["HR"]]) + ld(yrw)) >> 1)
-            x[X["HR"]] = yrw
+            for yw, h1, h2, h3, o in ((ylw, "HL", "H2L", "H3L", "OL"), (yrw, "HR", "H2R", "H3R", "OR")):
+                # back to 44.1 kHz: this sample half way between the last two ticks, a four-point (cubic) midpoint
+                # (9 (h2 + h1) - (h3 + new)) / 16; phase A's sample the tick itself
+                a = (ld(x[X[h2]]) + ld(x[X[h1]])) >> 1
+                b = (ld(x[X[h3]]) + ld(yw)) >> 1
+                x[X[o]] = lim(a - ((b - a) >> 3))
+                x[X[h3]], x[X[h2]], x[X[h1]] = x[X[h2]], x[X[h1]], yw
             self.w = (self.w - 1) % N
             v2 = self.voice("P2", "INC2", (self.w + 1 + SEG["PIT"] + DMIN) % N)
             sr = mac(mpy(lim(v2), x[X["VG2"]]), x[X["V1"]], x[X["VG1"]])
             e = lim(sr - ld(x[X["HP"]]))
             self.wide("HP", e, x[X["KH"]])
             x[X["S"]] = e
-        # ---- every sample: the runs, the wet's low-pass, the mix
+        # ---- every sample: the runs, the mix
         x[X["DRY"]] = lim(ld(x[X["DRY"]]) + ld(x[X["DST"]]))
         x[X["WET"]] = lim(ld(x[X["WET"]]) + ld(x[X["WST"]]))
-        out = []
-        for dry, o, wl in ((left, "OL", "WL"), (right, "OR", "WR")):
-            a = self.onepole(wl, x[X[o]], KW)
-            out.append(lim(mac(mpy(lim(a), x[X["WET"]]), dry, x[X["DRY"]])))
-        return tuple(out)
+        return tuple(lim(mac(mpy(x[X[o]], x[X["WET"]]), dry, x[X["DRY"]])) for dry, o in ((left, "OL"), (right, "OR")))
 
 
 
