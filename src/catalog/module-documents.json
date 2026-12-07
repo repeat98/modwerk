@@ -19566,20 +19566,25 @@
       "presentation": {
         "label": "128 arrangements per project",
         "family": "Arranger",
-        "summary": "16 books of 8 arrangements per project, every one a stock arrangement file: book 1 is arr01 to arr08, book 16 is arr121 to arr128.",
-        "overview": "Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays exactly as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files in the project folder, written and read by the Octatrack's own code. In ARR > CHANGE, with the transport stopped, LEFT and RIGHT step through the books; inside a book every stock arrangement function works as usual. Setlists of up to 16 songs from any books follow in a later version.",
+        "summary": "128 arrangements per project as 16 books of 8, each a stock arrangement file, and 16 setlists of up to 16 songs from any book, played one after another without a gap.",
+        "overview": "Songbook works in two modes. In book mode the arranger plays the open book's arrangements as stock does; in setlist mode it plays a setlist's songs, taken from any book, one after another. A setlist starts from the SETLSTS page and ends when you open ARR > BOOKS with the transport stopped; while it is on, the main screen's Part box shows the setlist's name instead of the Part. The arranger menu's title shows which: ARR B2:3:NAME is book 2, arrangement 3 and its name; STL:GIG:2:NAME is the setlist GIG, its song 2 and that song's name. Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files written and read by the Octatrack's own code. In ARR > BOOKS (stock's CHANGE, renamed), with the transport stopped, LEFT and RIGHT step through the books, and the trig keys pick a book directly; inside a book every stock arrangement function works as usual. A setlist plays songs from any book in your order, each following the last without a gap. CUE + YES in ARR > BOOKS adds the arrangement under the cursor to the open setlist, and the SETLSTS page in the arranger menu (stock's CHAIN, replaced) holds 16 setlists to start, reorder, copy and name. While a setlist plays, the main screen shows its name, the song's place and the next song; hold CUE and press YES there to pick the next song, or, stopped, the song to start from. A project comes back on its book after LOAD or RELOAD, and into its setlist after a power cycle.",
         "highlights": [
           "128 arrangements: 16 books of 8, book 1 untouched.",
           "Every arrangement is a stock file, arr01 to arr128.",
-          "Switch books with LEFT/RIGHT in ARR > CHANGE, stopped.",
+          "Two modes: one book's arrangements, or a setlist across books; the Part box shows which.",
+          "16 setlists of up to 16 songs from any book, played without a gap.",
+          "The main screen shows the setlist, the song's place and the next song.",
           "A project opens on book 1, also on a unit without the module."
         ],
         "usage": [
-          "Open ARR > CHANGE (MKII: ARR, then CHANGE; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then CHANGE), with the transport stopped.",
-          "Press RIGHT or LEFT to step to the next or previous book (1 to 16); BOOK 2 and so on shows at the top right.",
-          "Pick one of the book's 8 arrangements as usual and edit, save or chain it: stock's arrangement functions work inside the book.",
-          "Save the project as usual: every book is saved with it.",
-          "Before removing the module, step back to book 1."
+          "Open ARR > BOOKS (MKII: ARR, then BOOKS; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then BOOKS), with the transport stopped.",
+          "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right.",
+          "Pick, edit, save or chain the book's 8 arrangements as usual.",
+          "To build a setlist, press CUE + YES on an arrangement in ARR > BOOKS; it goes to the end of the open setlist.",
+          "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
+          "Hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
+          "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open.",
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
         ]
       },
       "controls": [],
@@ -19846,7 +19851,7 @@
         {
           "path": "media/ot-setlist-window.png",
           "captureType": "emulator",
-          "caption": "Hold CUE and press YES on the main screen: the playing song (filled triangle), the next one (>); YES makes the song under the cursor the next.",
+          "caption": "Hold CUE and press YES on the main screen: the setlist, the playing song (filled triangle) and the next one (>). Playing, YES makes the song under the cursor the next; stopped, the setlist starts from it once CUE is released.",
           "alt": "Setlist window over the main screen with song 1 playing and song 2 next.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
