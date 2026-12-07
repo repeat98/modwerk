@@ -4,6 +4,7 @@ import { readFile, readdir, mkdir, writeFile, copyFile, rm } from 'node:fs/promi
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { parseModuleDocument, requireModuleUiForPublication } from '../src/catalog/module-contract.ts'
 import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { isDocumentationPath, manifestBuildFields } from './module-source.mjs'
@@ -69,7 +70,8 @@ for(const entry of await readdir(modules,{withFileTypes:true})){
 }
 for(const document of documents.values())requireKnownConflicts('octatrack',document,new Set(documents.keys()))
 // The two DSP source gates from octabam (no rep, no label that prefixes another), over every module, platform and base source: scripts/dsp-source-gates.py.
-try{execFileSync(process.platform==='win32'?'python':'python3',['-B','scripts/dsp-source-gates.py',...(baseCommit?['--base',baseCommit]:[])],{cwd:root,encoding:'utf8',stdio:['ignore','ignore','pipe']})}
+const python=pythonCommand()
+try{execFileSync(python,['-B','scripts/dsp-source-gates.py',...(baseCommit?['--base',baseCommit]:[])],{cwd:root,encoding:'utf8',stdio:['ignore','ignore','pipe']})}
 catch(error){throw new Error('DSP source gates: '+(error.stderr||error.message).trim().split('\n').filter(line=>line.startsWith('error: ')).join('\n'),{cause:error})}
 const catalog=await json(resolve(root,'sdk/catalog.json'))
 if(catalog.schemaVersion!==1||!Array.isArray(catalog.modules)||!/^[a-f0-9]{40}$/.test(catalog.sourceRevision))throw new Error('Invalid SDK catalog pin')
@@ -88,7 +90,7 @@ for(const problem of process.env.MODWERK_EVIDENCE_PENDING==='1'?curveProblems:[]
 const frameCosts=generateFrameCosts(root),frameCostsTarget=resolve(root,FRAME_COSTS_PATH)
 if(frameCosts!==null){if(write)await writeFile(frameCostsTarget,frameCosts);else if(readFileSync(frameCostsTarget,'utf8')!==frameCosts)throw new Error(FRAME_COSTS_PATH+' is stale: run npm run modules:generate')}
 const generated=JSON.stringify({schemaVersion:2,revision:catalog.sourceRevision,modules:selected},null,2)+'\n',target=resolve(root,'src/catalog/module-documents.json')
-if(write){await mkdir(dirname(target),{recursive:true});await writeFile(target,generated);const mediaRoot=resolve(root,'public/module-media');await rm(mediaRoot,{recursive:true,force:true});for(const document of selected){for(const item of document.media){const destination=resolve(mediaRoot,document.id,document.version,item.path);await mkdir(dirname(destination),{recursive:true});await copyFile(await file(resolve(modules,document.id),item.path),destination)}const thumbnail=await file(resolve(modules,document.id),'presentation/thumbnail.svg').catch(error=>{if(error.code==='ENOENT')return null;throw error});if(thumbnail){const destination=resolve(mediaRoot,document.id,document.version,'presentation/thumbnail.svg');await mkdir(dirname(destination),{recursive:true});await copyFile(thumbnail,destination)}}}else if(await readFile(target,'utf8')!==generated)throw new Error('Generated catalog is stale. Run npm run modules:generate and include it in the PR.')
+if(write){await mkdir(dirname(target),{recursive:true});await writeFile(target,generated);const mediaRoot=resolve(root,'public/module-media');await rm(mediaRoot,{recursive:true,force:true});for(const document of selected){for(const item of document.media){const destination=resolve(mediaRoot,document.id,document.version,item.path);await mkdir(dirname(destination),{recursive:true});await copyFile(await file(resolve(modules,document.id),item.path),destination)}const thumbnail=await file(resolve(modules,document.id),'presentation/thumbnail.svg').catch(error=>{if(error.code==='ENOENT')return null;throw error});if(thumbnail){const destination=resolve(mediaRoot,document.id,document.version,'presentation/thumbnail.svg');await mkdir(dirname(destination),{recursive:true});await copyFile(thumbnail,destination);await writeFile(destination.replace(/\.svg$/,'.card.svg'),(await readFile(thumbnail,'utf8')).replace(/<text\b[\s\S]*?<\/text>/g,''))}}}else if(await readFile(target,'utf8')!==generated)throw new Error('Generated catalog is stale. Run npm run modules:generate and include it in the PR.')
 const machineModules=await generateMachineModules({root,write,baseCommit})
 requireDistinctThumbnails(root)
 unlistedPackages(root)

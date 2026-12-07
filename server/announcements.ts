@@ -18,12 +18,12 @@ const AUDIENCE = "(a.visibility='public' OR a.created_at>=u.created_at)"
 const VISIBLE = `FROM announcements a JOIN users u ON u.id=? LEFT JOIN announcement_reads r ON r.announcement_id=a.id AND r.user_id=u.id WHERE ${AUDIENCE}`
 
 /** Public content is anonymous; an authenticated read includes only that member's acknowledgement state. */
-export async function publicAnnouncementItems(db: Database, memberId?: string): Promise<BellItem[]> {
+export async function publicAnnouncementItems(db: Database, memberId?: string, listed = LISTED): Promise<BellItem[]> {
   if (memberId) {
     const rows = (await db.prepare(`SELECT a.id,a.title,a.body,a.url,a.module_id,a.created_at,r.announcement_id IS NOT NULL AS seen ${VISIBLE} AND a.visibility='public' ORDER BY a.created_at DESC,a.rowid DESC LIMIT ${LISTED}`).bind(memberId).all<Row>()).results
     return rows.map(toItem)
   }
-  const rows = (await db.prepare(`SELECT id,title,body,url,module_id,created_at,1 AS seen FROM announcements WHERE visibility='public' ORDER BY created_at DESC,rowid DESC LIMIT ${LISTED}`).all<Row>()).results
+  const rows = (await db.prepare(`SELECT id,title,body,url,module_id,created_at,1 AS seen FROM announcements WHERE visibility='public' ORDER BY created_at DESC,rowid DESC LIMIT ${listed}`).all<Row>()).results
   return rows.map(toItem)
 }
 function toItem(row: Row): BellItem {

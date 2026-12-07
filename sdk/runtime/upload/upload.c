@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * No OS calls, malloc, filesystem, raw destination addresses or flash writes.
  * Preparation/publishing is deliberately impossible without a complete adapter. */
 #include "upload.h"

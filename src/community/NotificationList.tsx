@@ -15,6 +15,7 @@ const activity: Record<NotificationLine['kind'], { label: string; icon: IconName
   module_like: { label: 'Likes', icon: 'heart' },
   module_comment: { label: 'Comment', icon: 'message' },
   module_rating: { label: 'Rating', icon: 'star' },
+  module_milestone: { label: 'Milestone', icon: 'star' },
   bug_report: { label: 'Bug report', icon: 'help' },
   issue_comment: { label: 'Report reply', icon: 'message' },
   issue_resolved: { label: 'Report fixed', icon: 'check' },

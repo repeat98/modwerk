@@ -20,12 +20,12 @@ export function maintainerColumn(moduleId: string | null) {
   const module = moduleId ? communityModule(moduleId) : undefined
   if (!module?.maintainers.length) return { sql: '0', values: [] as string[] }
   const handles = module.maintainers.map(login => login.toLowerCase())
-  return { sql: `EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND ${CONFIRMED} AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (d.id=p.user_id OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=p.user_id AND g.providerId='github' AND g.accountId=d.github_id)))`, values: [module.id, ...handles] }
+  return { sql: `EXISTS(SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND ${CONFIRMED} AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (d.id=p.user_id OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=p.user_id AND l.developer_id=d.id)))`, values: [module.id, ...handles] }
 }
 
 /** Catalog modules a member maintains through a confirmed claim, by their own identity or their GitHub sign-in. */
 export async function maintainedByMember(db: Database, userId: string) {
-  const rows = (await db.prepare(`SELECT m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=? OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=d.github_id))`).bind(userId, userId).all<{ module_id: string; github_login: string }>()).results
+  const rows = (await db.prepare(`SELECT m.module_id,m.github_login FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE ${CONFIRMED} AND (d.id=? OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=d.id))`).bind(userId, userId).all<{ module_id: string; github_login: string }>()).results
   return COMMUNITY_MODULES.filter(module => rows.some(row => row.module_id === module.id && module.maintainers.some(login => login.toLowerCase() === row.github_login.toLowerCase())))
     .map(module => ({ id: module.id, name: module.name, machine: module.machine, href: module.href }))
 }

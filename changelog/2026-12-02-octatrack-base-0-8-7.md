@@ -1,1 +1,1 @@
-- Octatrack base 0.8.7: rebuild after the FM-hooks host package limit and USB Audio recipe refresh so the committed base matches its sources.
+- Octatrack base: rebuild after the FM-hooks host package limit and USB Audio recipe refresh so the committed base matches its sources.

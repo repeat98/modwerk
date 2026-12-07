@@ -33,6 +33,7 @@
 // (scripts/octatrack-preflight.py) reads the unit before step 1 and again as the turn starts: a release base, a changed Part,
 // a busy pick pattern or a dead MIDI bridge then fails step 6 in seconds, with the fix, before anything is installed.
 import { spawn, execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -42,6 +43,7 @@ import { pathToFileURL } from 'node:url'
 import { emulatorArgs, sessionEnv, sessionSockets, startSession } from './octatrack-emulator/session.mjs'
 import { bankPrograms } from './octatrack-part-state.mjs'
 import { hasInstances } from './octatrack-price.mjs'
+import { moduleNativeSourceSha256 } from './module-qualification.mjs'
 
 export const ROOT = resolve(import.meta.dirname, '..')
 
@@ -65,7 +67,8 @@ const PART_TOOL = 'scripts/octatrack-part-state.mjs', NOT_PUT_BACK = /^not (?:pu
 const partFile = ctx => join(ctx.out, 'part-start.json')
 const partRead = ctx => node(PART_TOOL, 'read', '--socket', ctx.share, '--out', partFile(ctx), ...(ctx.soak?.programs ? ['--programs', String(ctx.soak.programs)] : []))
 const partRestore = ctx => node(PART_TOOL, 'restore', '--socket', ctx.share, '--start', partFile(ctx))
-/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A. */
+/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A.
+ * A program change reaches banks A to H only: the preflight (--soak-bank) stops a run that starts on banks I to P at step 6. */
 const soakPrograms = ctx => !ctx.soak?.programs && ctx.partStart ? ['--programs', bankPrograms(ctx.partStart.bank)] : []
 /** The part tool's JSON line ({"part": …}) in a step's output. */
 const partReading = text => { for (const line of (text ?? '').trim().split('\n').reverse()) { try { const part = JSON.parse(line).part; if (part) return part } catch { /* not this line */ } } return undefined }
@@ -187,7 +190,9 @@ function machinePlan(step, ctx) {
   return { skip: (GAP[step.id] ?? GAP.unit)(name) }
 }
 
-const updateOf = ctx => !!ctx.manifest?.tests?.qualification && ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version
+// A listed module whose record the run replaces: an update (the record names the version before it), or a first release
+// whose code changed after its qualification, before it was published (recordStale: the record names an earlier source).
+const updateOf = ctx => !!ctx.manifest?.tests?.qualification && (ctx.manifest.tests.qualification.moduleVersion !== ctx.manifest.version || !!ctx.recordStale)
 
 /** The commands each step runs for this target, or why it is not run. Pure: everything it reads is in ctx. */
 export function plan(step, ctx) {
@@ -381,7 +386,7 @@ export async function runSteps(ids, ctx, deps, results = []) {
 export function preflightCommand(ctx) {
   if (other(ctx) || !ctx.unit?.available) return null
   const unit = ctx.target !== 'emulator'
-  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI] : []))
+  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI, ...(ctx.soak?.programs ? [] : ['--soak-bank'])] : []))
 }
 
 /** The problems the preflight printed, one with its fix each; none when it passed or had nothing to check. */
@@ -416,13 +421,13 @@ export async function runProcedure(ctx, deps) {
   // The preflight before step 1, unless another session's turn holds the unit: what it reads then is that run's (a Part it
   // changed), so it waits for this run's own turn, where it runs again.
   const early = join(ctx.out, 'logs', '00-preflight.log')
-  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.() ? [] : await preflight(ctx, deps, early)
+  const problems = ctx.tools?.unitQueue && ctx.target !== 'emulator' && await deps.unitBusy?.(ctx.machine || 'octatrack') ? [] : await preflight(ctx, deps, early)
   if (problems.length) return notReady(ctx, await runSteps(STEPS.map(step => step.id), { ...ctx, halt: NOT_READY + ', before step 1' }, deps), problems, early)
   const results = await runSteps(local, ctx, deps)
   const blocked = results.some(result => result.status === 'failed')
   if (!blocked && ctx.unit?.available && ctx.tools?.unitQueue && ctx.target !== 'emulator') {
     const file = join(ctx.out, 'unit-steps.json')
-    const argv = ['npm', 'run', 'unit', '--', 'run', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
+    const argv = ['npm', 'run', 'unit', '--', 'run', '--unit', ctx.machine || 'octatrack', '--note', `test:procedure ${ctx.id ?? 'base'} ${ctx.build.revision.slice(0, 8)}`, '--expect', ctx.kind === 'base' ? '45m' : '15m', '--',
       'node', 'scripts/test-procedure.mjs', ...(ctx.kind === 'base' ? ['--base', ...(other(ctx) ? [ctx.machine] : [])] : [other(ctx) ? ctx.machine + ':' + ctx.id : ctx.id]), '--package', ctx.pkg, '--share', ctx.share, '--out', ctx.out, ...(ctx.passOn ?? []),
       '--soak-seconds', String(ctx.soakSeconds), ...soakFlags(ctx), ...(ctx.scene ? ['--scene', ctx.scene] : []), ...(ctx.pickPattern ? ['--pick-pattern', ctx.pickPattern] : []), ...(ctx.measurePattern ? ['--measure-pattern', ctx.measurePattern] : []), ...(ctx.devSocket ? ['--dev-socket', ctx.devSocket] : []),
       // step 9 runs in here: without these it priced the module without writing it (USB Audio 0.4.2, 27 November 2026)
@@ -594,7 +599,7 @@ export function record(ctx, steps, { started, finished, command }) {
 }
 
 function realDeps(root) {
-  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv
+  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv[0] === 'python3' ? [pythonCommand(), ...argv.slice(1)] : argv
   const launch = (argv, log, env = {}) => {
     mkdirSync(dirname(log), { recursive: true })
     appendFileSync(log, '$ ' + shown(argv) + '\n')
@@ -623,9 +628,9 @@ function realDeps(root) {
       appendFileSync(log, '$ ' + line); console.log('\n$ ' + line.trimEnd())
       return startSession({ ...own, dsp, log: text => { process.stdout.write(text); appendFileSync(log, text) } })
     },
-    // Another session's turn (not a hold of this checkout's): its first line, which the run prints, else null.
-    unitBusy: async () => {
-      const { checkoutOf, describe } = await import('./unit-queue.mjs'), queue = describe()
+    // Another session's turn on this machine's line (not a hold of this checkout's): its first line, which the run prints, else null.
+    unitBusy: async machine => {
+      const { checkoutOf, describe, laneDirectory, unitDirectory } = await import('./unit-queue.mjs'), queue = describe(laneDirectory(unitDirectory(), machine))
       if (queue.state !== 'held' || process.env.MODWERK_UNIT_TURN || queue.holder?.checkout === checkoutOf(root).checkout) return null
       console.log(`\n${queue.text.split('\n')[0]} The preflight waits for this run's own turn.`)
       return queue.text.split('\n')[0]
@@ -685,6 +690,9 @@ async function main() {
   }
   let ctx
   try { ctx = context(ROOT, values, positionals) } catch (error) { console.error(error.message); process.exit(2) }
+  // A listed module's record covers an earlier source of this version (a first release changed after its qualification).
+  const tested = ctx.kind === 'module' && !ctx.draft && ctx.machine === 'octatrack' && ctx.manifest?.tests?.qualification, listedFolder = tested && join(ROOT, 'sdk/octatrack/modules', ctx.id)
+  if (tested && existsSync(listedFolder)) ctx.recordStale = (await moduleNativeSourceSha256(listedFolder, ctx.manifest)) !== tested.sourceSha256
   const deps = realDeps(ROOT)
   if (values['unit-phase']) {
     // One turn of the unit queue: only the unit steps, their results for the run that started it.

@@ -33,7 +33,7 @@ describe('module detail parity across machines', () => {
         'id="tab-Discussion" aria-selected="false"', 'id="tab-Changelog" aria-selected="false"', 'id="tab-Issues" aria-selected="false"', 'role="tabpanel" aria-labelledby="tab-Overview"',
         'class="module-showcase"', 'Screenshots', 'class="community-signals"',
         'Join the discussion', 'class="module-guide"', 'About &amp; credits',
-        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report"',
+        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report',
       ]) {
         expect(ot).toContain(markup)
         expect(html, mod.device + '/' + mod.id).toContain(markup)
@@ -95,9 +95,9 @@ describe('module detail parity across machines', () => {
   })
 
   it.each([
-    ['poly8', 'heavy', 'Heavy CPU', 'one POLY8 track with repeated trigs'],
-    ['output-matrix', 'high', 'High CPU', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
-  ])('shows the %s CPU badge and workload on its module page', (id, tier, badge, workload) => {
+    ['poly8', 'heavy', 'Studio', 'one POLY8 track with repeated trigs'],
+    ['output-matrix', 'high', 'Studio', '13.1 percentage points of audio-frame load added with ALL routes in MATRIX mode'],
+  ])('shows the %s Studio notice and workload on its module page', (id, tier, badge, workload) => {
     const module = listedModules().find(module => module.id === id)! // POLY8 is paused but keeps its page
     const html = render(createElement(ModuleDetail, { module, selected: false, onToggle: noop }))
     const notice = html.match(/<p class="module-caution"[^>]*>[\s\S]+?<\/p>/)?.[0]

@@ -73,7 +73,7 @@ describe('the configuration a report carries', () => {
 
   it('offers the saved configurations with the active one chosen, and warns when the module is not in it', () => {
     const html = render({ machine: 'octatrack', moduleId: 'miniverb', workspace: saved, log: null, value: defaultConfigurationChoice(['miniverb']), onChange: () => {}, os: '1.40C' })
-    expect(html).toContain('Required, unless OCTAMOD.LOG is attached')
+    expect(html).toContain('Required without a log')
     expect(html).toContain('<option value="live" selected="">Live set (active) · 1 module</option>')
     expect(html).toContain('<option value="studio">Studio · 1 module</option>')
     expect(html).toContain('<option value="">Not saved here: pick the modules</option>')
@@ -85,7 +85,7 @@ describe('the configuration a report carries', () => {
   it('asks for the modules by hand when nothing is saved, as chips plus a search box that scales with the catalog', () => {
     const html = render({ machine: 'digitakt', moduleId: 'digiperform', workspace: empty, log: null, value: defaultConfigurationChoice(['digiperform']), onChange: () => {} })
     expect(html).toContain('>Configuration <span>Required</span>')
-    expect(html).toContain('No configuration with modules is saved in this browser. Add the modules your Digitakt runs.')
+    expect(html).toContain('Add the modules your Digitakt runs.')
     expect(html).not.toContain('<select')
     expect(html).toContain('<li>' + digiperform.name + ' <span>' + digiperform.version + '</span><button type="button" aria-label="Remove ' + digiperform.name + '">×</button></li>')
     expect(html.match(/<li>/g)).toHaveLength(1)

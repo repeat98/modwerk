@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * What a runtime module sees (ABI 2, README.md): build it with build.py.
  * Define any of these handlers. They are the events every Elekloader core's
  * hook bus has, with its conventions (Elekloader docs/ADAPTING.md), and run

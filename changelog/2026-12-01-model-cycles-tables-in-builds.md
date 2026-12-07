@@ -1,0 +1,1 @@
+Bases: on the Model:Cycles, a module that adds a machine, a machine's switches, a voice hook or the sound word can now be built into the image as well as loaded over USB, so it stays on the unit through a power cycle. The sound word's knob can show a picture for each value, as Amp Decay's. Nothing changes for musicians until the next base release, which is tested on a unit first.
