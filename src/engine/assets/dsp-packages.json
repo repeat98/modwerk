@@ -691,7 +691,7 @@
       "author": "repeat98",
       "sources": {
         "modules/scat-johnson/engine.asm": "79ee0312d822f06ab13295ef9e50e4ff612cf4634735d50a248252f9f03ef49d",
-        "modules/scat-johnson/manifest.py": "2ed0283e014abe6cdcdf98ea22da04df66e956af73ad3b5d5677043199f68968"
+        "modules/scat-johnson/manifest.py": "c96a36388cf95b8cd07836e9da3745ca40d8f589cd7c63b916abf7cedb8a5596"
       },
       "fxId": 10,
       "words": 1362,
