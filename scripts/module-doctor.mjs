@@ -88,7 +88,7 @@ const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Erro
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
 const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId],
   // UTF-8 mode: octabam's composition ledger reads module sources with the default encoding, the ANSI code page on Windows.
-  { cwd: root, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } })
+  { cwd: root, encoding: 'utf8', env: { PYTHONUTF8: '1', ...process.env } })
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
