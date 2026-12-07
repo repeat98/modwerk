@@ -1056,7 +1056,10 @@ static void undo(void)
             undo_prev_b = U32(SAVE_DONE_B); undo_in = 0; undo_loading = 1; undo_ticks = 0;
             U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)undo_loaded;
             assign(last_kind, last_slot, last_prev, last_prev_project);
-        } else if (!slot_used(last_kind, last_slot, 0)) call2(CLEAR_SLOT, last_kind, last_slot);   /* a free slot before: free again */
+        } else call2(CLEAR_SLOT, last_kind, last_slot);   /* empty before the bounce: empty again. Not only when nothing
+                                                        * points at it: Parts point at their default slots anyway, and a
+                                                        * machine track (FM Synth) on FLEX's slot would play the take beside
+                                                        * its own sound (seen on a MKII, 7 December 2026) */
         last_slot = NO_SLOT;
     }
     show("UNDONE");

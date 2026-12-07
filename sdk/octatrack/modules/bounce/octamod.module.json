@@ -59,10 +59,10 @@
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-06",
+    "recorded": "2026-12-07",
     "storage": {
       "label": "ColdFire code",
-      "display": "36884 bytes",
+      "display": "37108 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -71,7 +71,7 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "3563102 cycles/event",
+      "display": "1468398 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "emulator",
@@ -83,8 +83,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-06",
-      "conditions": "MKII, OS 1.40C, a new project, A01 playing, Part 1 (test:procedure); base development twin 7d1223b1 of base 0.8.5 (USB MIDI), RAM-booted; 3 readings of 8 s a state. Frame interrupt 23.8 % before, 23.8 % installed and used nowhere; CPU meter 36.4 % before, 36.1 % at rest.",
+      "date": "2026-12-07",
+      "conditions": "MKII, OS 1.40C, a new project, A01 playing, Part 1 (test:procedure); base development twin 7d1223b1 of base 0.8.5 (USB MIDI), RAM-booted; 3 readings of 8 s a state. Frame interrupt 24.7 % before, 24.7 % installed and used nowhere; CPU meter 37.2 % before, 37 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -113,7 +113,7 @@
     "report": "TESTING.md",
     "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test of the same package (bounces, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track) worked, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "7be327b3c1cd3d2a0a6d9ef33a1259a3e4c22161",
+    "evidenceRevision": "8f4fbfb2fd295a6fbd5c4e0406dd30d78773672e",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
@@ -121,7 +121,7 @@
     ],
     "qualification": {
       "moduleVersion": "0.5.0-experimental",
-      "sourceSha256": "b46a160dedef55ca67e0ee064980938905b52475ed5cb17038d941af05f9cba5",
+      "sourceSha256": "5d7277ba2ce58a4c959131bbe2ff1b9aecbecce631698bffa5096c13ed27aecc",
       "cycles": [
         {
           "processor": "coldfire",
@@ -167,23 +167,25 @@
         "conditions": "From the header of the USB package ee1885ce (ABI 8): code and data 15,400 bytes, bss 21,484 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes, a copy of the Part for the recorder setup, and the names and paths of the WAV). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written and loaded by stock's own save and load jobs.",
         "report": "TESTING.md"
       },
-      "imageSha256": "ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae",
+      "imageSha256": "9da15c83cc641404f9541a23ff785de167b5f86984baaa87808b471212685324",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-06",
+        "testedOn": "2026-12-07",
         "tester": "seniorspiz",
-        "sourceRevision": "7be327b3c1cd3d2a0a6d9ef33a1259a3e4c22161",
-        "imageSha256": "ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae",
-        "summary": "On the developer's Octatrack MKII (OS 1.40C), 6 December 2026, npm run test:procedure ran on package ee1885ce built from 7be327b3 on development twin 7d1223b1 of base 0.8.5 (USB MIDI, RAM-booted, never flashed), in a new project on A01: software checks, beside every other module, cost model, unit read, scripted pass, a soak, the CPU price (0 points of the frame interrupt at rest: 23.8 % before and installed) and put back passed. The developer ran the same package in two trials and reported every step working: a track bounced twice in a row, a second track bounced twice, CLEAN BOUNCES then a bounce, and PROJECT > SAVE during a take followed by another bounce; after a power cycle the project loaded without a PARSE ERROR. Earlier 0.5.0 builds on the same unit: the loop click gone with the default fades, FLEX and STATIC takes, BOUNCE TO STATIC from SETTINGS, takes in bank A and B, CLEAN and SECURE on a copy of a 0.4.0 project (TESTING.md).",
+        "sourceRevision": "8f4fbfb2fd295a6fbd5c4e0406dd30d78773672e",
+        "imageSha256": "9da15c83cc641404f9541a23ff785de167b5f86984baaa87808b471212685324",
+        "summary": "[module:qualify draft] On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package 9da15c83 built from 8f4fbfb2: Software checks, Beside every other module, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed.",
         "limitations": [
-          "The developer's results are as reported, without a record of each step.",
-          "Not run: the emulator rehearsal inside test:procedure (the cost and double-bounce runs were done in ot_emu separately, not hardware evidence).",
-          "Not done on ee1885ce: a screenshot of every screen compared with the README, and MAIN and CUE recorded over USB to check for dropouts; no audio was recorded for evidence.",
-          "Not tested: a WAV save onto a full card, Studio cue mode, MAIN TO CUE, MIDI and scenes during a take, another module with Part Edit rows installed at the same time, and an MKI.",
-          "Open: bank A's T2 sound heard during a bounce in bank B on an earlier build until a double STOP; trig lamps in CHROMATIC mode keep the keyboard layout; a bank file damaged after CLEAN and a rebounce on build 809d4cb6 (restored from its .strd) was not seen again, and the engine gate that may prevent it is not proven.",
-          "Not done: Keep, two instances (one instance only: a ColdFire key handler) and the settings after a power cycle."
+          "[module:qualify draft] Not run: emulator rehearsal (no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR).",
+          "[module:qualify draft] Not done yet: every control and screen by the README's button steps, a png: screenshot of each, compared with the README and its UI claims.",
+          "[module:qualify draft] Not done yet: MAIN and CUE recorded over USB (rec) with a sustained sound, checked for dropouts (runs of exact zeros, a block played twice).",
+          "[module:qualify draft] Not done yet: how it sounds and plays, and timing by ear.",
+          "[module:qualify draft] Not done yet: MIDI, scenes and recording with it.",
+          "[module:qualify draft] Not done yet: it beside the other modules installed on their unit.",
+          "[module:qualify draft] Not done yet: two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md).",
+          "[module:qualify draft] Not done yet: Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)."
         ],
         "report": "TESTING.md"
       },
