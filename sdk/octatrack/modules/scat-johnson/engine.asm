@@ -386,6 +386,26 @@ sjgt:
         move    #>$fe0000,x0
         move    x0,x:(r7+$1f)
 sjga:
+; the read head stays within one ring length of its anchor. A unit outlasts its source (SIZE 1/4 under about
+; 167 BPM, any pitched or slow one), and the head runs on with the gate closed; past +-15,870 the modulo
+; addressing wraps only once and reads outside the ring (#2756). Moving the head by one ring length reads the
+; same word, so the sound is unchanged; 128 words of margin cover a 16-frame call at twice the speed.
+        move    x:(r7+$17),a
+        move    #>15742,x0
+        cmp     x0,a
+        blt     sjw1
+        move    #>15870,x0
+        sub     x0,a
+        move    a1,x:(r7+$17)
+        bra     sjw2
+sjw1:
+        move    #>$ffc282,x0
+        cmp     x0,a
+        bge     sjw2
+        move    #>15870,x0
+        add     x0,a
+        move    a1,x:(r7+$17)
+sjw2:
 ; the ring's registers, then the arm: LISTEN while nothing plays, else PLAY
         move    x:(r7+$00),a
         move    x:(r7+$02),x0

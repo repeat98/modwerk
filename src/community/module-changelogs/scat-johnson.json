@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "Fixed: SIZE 1/4 (and 1/8 or pitched repeats at slow tempos) could stop the DSP: once a repeat outlasted its slice, the effect read memory outside its own buffer.",
+      "The sound is unchanged: every repeat plays exactly as before."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-12-06",
     "changes": [

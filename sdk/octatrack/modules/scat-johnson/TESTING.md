@@ -1,5 +1,24 @@
 # Scat Johnson testing
 
+## 0.1.1-experimental (#2756)
+
+Record what you ran, on which build and which unit, and what you saw. Emulator and dsp_host results are kept apart from hardware ones.
+
+**The defect.** A unit lasts its ticks (SIZE 1/4: four steps), but its source is at most 15,822 samples, so past the source the read head runs on with the gate closed. At SIZE 1/4 under about 167 BPM, 1/8 under about 84, or any pitched-up repeat at slow tempos, its offset from the anchor passed the ring's 15,870 words: `reference.py` with the wrap taken out read 33,073 words at 160 BPM unpitched and 50,689 at 120 BPM an octave up (1/4, DENS 127, LEN 16). The model reads modulo the ring, but the DSP56300's modulo addressing wraps an offset larger than the modulus only once, so the engine read outside its ring: into the next slots, and from a low slot ($4000) a reversed head far enough back wraps below address 0 into the top of Y memory, where the peripheral registers are (Y:$FFFF80 and up; reading a receive register takes its word). The output could not show it, the gate being closed by then, so `verify.py` passed bit for bit.
+
+**The fix.** Once a call, before the per-sample loop, the head moves by one ring length when it is past 15,742 words either way (128 words of margin: a 16-frame call at twice the speed). The model does the same; the word read is the same, so the sound is unchanged.
+
+**In dsp_host** (7 December 2026, WSL, Octabam's `dsp_asm` and `dsp_host` from `~/.cache/modwerk-upstream`, `dsp_gate.py` 4c33a6ac):
+- `python3 -B verify.py`: all 51 gates passed, bit for bit as before, plus the new gate 3: the read head stays within one ring length of its anchor at SIZE 1/4 (120 and 160 BPM unpitched, 120 BPM with PTCH 127 and REV 0, 127 or PTCH 0), 1/8 at 60 BPM and 1/16 at 30 BPM: furthest 15,745 to 15,766 of 15,870. The same cases without the wrap read 28,276 to 50,689 (scratch run of the model).
+- `python3 -B perf.py`: worst 152.7 executed instructions a sample (151.8 in 0.1.0), unsplit 126.6 to 140.2; stress 8 instances, core peaks 563.4 and 547.6, exit 0, 0 clobbers, 0 stray writes. `npm run perf:audit -- check … --stamp` passed. Cycle meter: EVEN 136.2, RAND 134.2, FILL 134.9, dear 128.1/128.1/134.2, listen 35.7.
+
+**The package.** `npm run module:dev -- scat-johnson --build-only --cycles 160 --cycles-kind modeled --state 96 --slots fx2 --buffer 15870`: SHA-256 `2dc763f81cae4984…`, DSP 1,332 words (1,306 in 0.1.0), no hooks, no stock-code sites; the same bytes with Ubuntu's m68k GCC and the pinned GCC 16.2.
+
+**On the unit** (7 December 2026, the owner's MKII, OS 1.40C; flashed base 0.8.4 `34fe3dd9`; a development twin of main's base, `build_core.py` with the beta flags but the controller rows and the sample editor (which did not fit a flash slot with `--dev`), plus `--dev`, RAM-booted as `17abd3e0`; the owner's project on bank C pattern 04, 125 BPM, Part 2, which matched its saved copy; T2 and T4 play samples, T1 a kick, muted at the mixer):
+- 0.1.0 (the published package, `4f834c3e`), timed trial: picked on T2 FX2 (SIZE 1/16, defaults) and played 10 s; SIZE 1/4 for 20 s; DENS 127, PTCH +63, REV 40 for 16 s; the same on T4 and T1, REV 127, 40 s; then on T5, T6 and T7 too (T3 and T8 were refused: the base keeps those blocks) with five loader picks; at 80 BPM 30 s and four stock picks on T3; at 60 BPM 24 s and two picks. `health` every 2 s: DSP frames advancing, 0 loader stalls, 0 errors, no new stall or crash record. **The reported DSP STOPPED did not happen on this unit**: the cause above is a defect in the code, not a reproduced failure.
+- 0.1.1 (`2dc763f8`), timed trial of 240 s: T2, T4 and T1 at SIZE 1/4, DENS 127, PTCH +63, REV 127, played 24 s at 60 BPM, two stock picks on T3, 16 s at 125 BPM. Verdict: "no crash, stall, freeze or skipped track logged during the trial"; rolled back. A second 150 s trial took the screenshots (`media/capture.json`); same verdict.
+- Not tested: an MKI (the report's), the reporter's set (Tape Echo 0.1.9, Euclid 0.1.5, USB Audio Out 0.4.3, Direct Jump Kyoti 0.2.0), a Keep, a Part reload or power cycle with it saved, the CPU price and the frame curve of 0.1.1 (the octemu readings of 0.1.0 stand; the change adds DSP code only), listening (nobody listened during the trials).
+
 ## 0.1.0-experimental
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
