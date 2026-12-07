@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.2-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "Lighter on the DSP: about an eighth less processing and a quarter less code, so more Loopboxes and other effects fit at once.",
+      "The sound is the same, bit for bit."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-12-03",
     "changes": [

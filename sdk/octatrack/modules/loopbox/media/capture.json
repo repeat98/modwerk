@@ -1,19 +1,19 @@
 {
   "firmware": "1.40C",
   "baseIdentity": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
-  "packageSha256": "4dc3d0ccfef94b8c2ed2c4604065a7ed4ca1d9387b606e4725637a164766f2ad",
-  "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Loopbox 0.1.1-experimental (package 4dc3d0cc) kept beside 26 modules; the author's project, pattern A01, a track's FX2 on Loopbox with TYPE SLIDE and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's and Glitchbox's captures on the same base.",
-  "method": "python3 -B scripts/device-send.py png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
+  "packageSha256": "b3abea7a8ae0a9e751e37a6f7ea05742dfc6aba0538a464ebb087903e371b19b",
+  "setup": "The author's Octatrack MKII RAM-booted on the development twin 117eb07f of base ddb56b72 (OS 1.40C), Loopbox 0.1.2-experimental (package b3abea7a) in a trial; the author's project, pattern A01, T1's FX2 on Loopbox with TYPE SLIDE and the other knobs at their defaults; transport stopped. The agent pressed the keys and read each frame over USB (6 December 2026). imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded before.",
+  "method": "node scripts/device.mjs do png:FILE through npm run device -- serve: the base's on-demand screen frame (Screen capability), 256x128, unmodified.",
   "screens": [
     {
       "path": "media/ot-location.png",
-      "sha256": "4f9df8c5b6a79dc3320ed5cfa1dcc2d33ee55851caecb7c111c7d50fe95e8199",
+      "sha256": "4d09e3b6392e08b7012bf83a7c058dfdc001fc132607a89ba7d99eadee67fe7e",
       "keys": "TRACK, FUNC+FX2",
       "shows": "FX2 SETUP: Loopbox selected at the end of the effect list; TYPE (SLIDE), DIRT, VAR, WIDE, RAND and DGRD"
     },
     {
       "path": "media/ot-controls.png",
-      "sha256": "287c080a616e8b9f9c8e814ff87afebba2a3ef7f15d17ac751ca5b12a071a076",
+      "sha256": "5ab068374d32eeb27ca3846469ce903393e84605a5d33463d2360209613fe920",
       "keys": "FX2",
       "shows": "FX2 main page: TIME, ACT, SHAP, RPT, MIX, TAIL"
     }

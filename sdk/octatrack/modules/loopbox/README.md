@@ -1,6 +1,6 @@
 # Loopbox
 
-Version 0.1.1-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 5d3bf7c3, steps 1-11, with DUB); the author kept it, played it and power-cycled: "everything survived".
+Version 0.1.2-experimental · by @jrs1717 · 0.1.2 is 0.1.1 with a cheaper DSP engine, bit for bit the same sound; its package passed the test procedure's steps 1-10 on the author's MKII as 0.1.1 (b3abea7a) and is kept on their card, and the 0.1.2 package itself is not yet run on a unit (TESTING.md). 0.1.1 (package 5d3bf7c3, steps 1-11, with DUB): the author kept it, played it and power-cycled: "everything survived".
 
 ## Overview
 
@@ -70,5 +70,5 @@ Captured over USB on the author's Octatrack (OS 1.40C, base ddb56b72); see `medi
 
 ## Develop
 
-- Hear it: `npm run module:dev -- loopbox --cycles 363 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
+- Hear it: `npm run module:dev -- loopbox --cycles 316 --cycles-kind executed --state 123 --buffer 15870 --slots fx2`.
 - Check it: `npm run module:doctor -- loopbox`; `python3 -B verify.py` holds the engine to `reference.py` in `dsp_host`, and `python3 -B test_reference.py` tests the model.
