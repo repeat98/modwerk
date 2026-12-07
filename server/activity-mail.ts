@@ -19,7 +19,7 @@ const ITEMS_PER_DIGEST = 40, MEMBERS_PER_RUN = 50
 
 type Candidate = { id: string; email: string; replies: number; likes: number; modules: number; bugs: number; updates: number; messages: number; updates_due: number }
 
-/** Run hourly: activity follows the chosen interval; module releases collect for a day and mail at most once per 24 hours, carrying any pending likes. */
+/** Run hourly: activity, likes included, follows the chosen interval; module releases collect for a day and mail at most once per 24 hours. */
 export async function sendActivityDigests(env: Env, db: Database, now = new Date()) {
   if (!emailReady(env) || !env.AUTH_SECRET || !env.APP_URL) return { sent: 0 }
   // Anything read in the bell, or older than a week, is never mailed later.
@@ -39,7 +39,7 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
     WHERE a.emailVerified=1 AND u.suspended=0 AND u.username IS NOT NULL AND COALESCE(p.email_enabled,1)=1
     AND NOT EXISTS(SELECT 1 FROM social_pending_accounts s WHERE s.user_id=a.id)
     ) SELECT * FROM members a WHERE (a.last_digest_at IS NULL OR a.last_digest_at<=CASE COALESCE(a.frequency,'hours') WHEN 'daily' THEN ? ELSE ? END)
-    AND EXISTS(SELECT 1 FROM notifications n WHERE n.emailed=0 AND n.created_at<=? AND n.kind NOT IN ('post_like','module_like') AND (n.kind<>'module_update' OR a.updates_due=1 OR a.updates=0) AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))
+    AND EXISTS(SELECT 1 FROM notifications n WHERE n.emailed=0 AND n.created_at<=? AND (n.kind<>'module_update' OR a.updates_due=1 OR a.updates=0) AND n.user_id IN (SELECT a.id UNION SELECT l.developer_id FROM member_developers l WHERE l.member_id=a.id))
     ORDER BY a.last_digest_at IS NOT NULL,a.last_digest_at LIMIT ?`).bind(hoursBefore(now, DIGEST_HOURS.daily), MODULE_UPDATE_CATCHUP, hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.hours), settled, MEMBERS_PER_RUN).all<Candidate>()).results
   const app = new URL(env.APP_URL)
   let sent = 0, requested = false
@@ -58,9 +58,8 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
       }
       return item.created_at <= settled
     })
-    // Likes never start an email: they wait for the daily module update digest and stay in the bell until then.
-    const bundled = due.some(item => item.kind === 'module_update') ? due : due.filter(item => item.kind !== 'post_like' && item.kind !== 'module_like')
-    let included = bundled.slice(0, ITEMS_PER_DIGEST)
+    // Likes mail on the member's interval like any other activity (owner, 7 December 2026; from 22 October they waited for a release digest).
+    let included = due.slice(0, ITEMS_PER_DIGEST)
     // Turned-off kinds and hidden content are settled without a message.
     if (!included.length) { if (unwanted.length) await markEmailed(db, unwanted); continue }
     const catchupIds = new Set((await db.prepare(`SELECT id FROM notifications WHERE excerpt=? AND id IN (${included.map(() => '?').join(',')})`).bind(MODULE_UPDATE_CATCHUP, ...included.map(item => item.id)).all<{ id: string }>()).results.map(row => row.id))
@@ -82,7 +81,7 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
       return release?.notes ? { ...item, releaseNotes: parseReleaseNotes(JSON.parse(release.notes), item.module_id!) } : item
     }))
     const urls = { app: app.href, notifications: inbox.href, settings: settings.href, unsubscribe: page.href, ...(env.AUTH_BASE_URL ? { api: new URL('/api/', env.AUTH_BASE_URL).href } : {}) }
-    const message = tagMailLinks(catchupIds.size ? renderModuleUpdateCatchup(mailItems, urls) : renderActivityEmail(mailItems, urls, bundled.length - included.length), env.APP_URL, 'activity')
+    const message = tagMailLinks(catchupIds.size ? renderModuleUpdateCatchup(mailItems, urls) : renderActivityEmail(mailItems, urls, due.length - included.length), env.APP_URL, 'activity')
     const oneClick = env.AUTH_BASE_URL ? new URL('/api/notifications/unsubscribe?token=' + encodeURIComponent(token), env.AUTH_BASE_URL).href : null
     // Stay below the provider's default two requests per second, as the welcome and news mailers do.
     if (requested) await new Promise(resolve => setTimeout(resolve, 550))
