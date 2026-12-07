@@ -1,6 +1,6 @@
 # Cassettebox
 
-Version 0.1.0-experimental · by @jrs1717 · package ab55aa03 (the 6 December hiss and synthwave rework): the test procedure's steps 1-10 passed on the author's MKII and the author kept it; the cost pass's package 716461fc passed steps 1-11 and the author's stage; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
+Version 0.1.0-experimental · by @jrs1717 · package ab55aa03 (the 6 December hiss and synthwave rework): the test procedure's steps 1-10 passed on the author's MKII, and the author kept it, played it and power-cycled it ("Sounds great, everything survived"); the cost pass's package 716461fc passed steps 1-11 and the author's stage; the earlier package 534be9f6 passed steps 1-11 and the author's stage ("everything survived").
 
 ## Overview
 
