@@ -12,6 +12,13 @@ Two fixes, both reported by the owner on the unit (7 December 2026): the pattern
 
 **The stream fix (package `ca5ae03d`).** The owner's trial of package 2a526e68 still changed the pattern after a STOP shorter than 4 s: the cycle kept running while stopped. 0.1.2 now learns of the transport through the base's stream channel, as Euclid reads it on the ColdFire: `stream.s` contributes an `ot_dsp_effects` record whose `fill()` writes a halfword every frame, 1 while the transport word 0x800065b8 says stopped. STOP ends a repeat, and PLAY starts the cycle at step 0 on the first hit, or as the transport runs. The package requires the base's program areas (ABI 9) and so installs over USB only.
 
+**0.1.3: a hit while stopped (package `55391fe6`, 7 December 2026).** In 0.1.2 a hit under the stream's flag latched the clock as running, so after the track was played by hand during a stop the next PLAY was no step 0. The latch is now a countdown of 8 calls.
+
+- `python3 -B verify.py`: all 70 lines passed, bit for bit with the model. New: a hit 0.1, 1.5 and 2.9 s into a 3 s stop, then PLAY, gives the same output as no hit.
+- On the unit (the owner's MKII, OS 1.40C, twin `17abd3e0` in RAM, the package and USB Audio as a timed trial that rolled back, bank A pattern 01, T4 FX2, MAIN over USB, 10 ms envelopes): T4 played with TRACK+PLAY 1.5 s and 2.5 s before PLAY: both PLAYs within 0.002 of a PLAY without a hit (0.06 in one half second, as between two plain PLAYs). The track with MIX 0: five PLAYs within 0.006.
+- Seen in the same scene (a quiet pad, sounds about 1 s apart, DENS 127, SIZE 1 bar): 3 of 12 plain PLAYs came out as a second pattern, the same one each time, after stops of 1.5, 2.5 and 3.7 s, while other PLAYs after such stops did not. Cause not established; the 1 s silence rule sits at that spacing. Not tested whether 0.1.2 does the same.
+- Not run on `55391fe6`: the test procedure, `perf.py`, the same take on 0.1.2 for comparison.
+
 **The PLAY fix (package `c9cb34ac`, 7 December 2026).** With `ca5ae03d` the owner still heard another pattern on every PLAY. Cause: the first step after PLAY depended on how long the input had been silent (under 1 s, 1 to 4 s, over 4 s: three patterns), and a hit ahead of the stream's flag gave a second step 0. PLAY now clears the silence count and SWAP's marks, and such a hit runs the clock.
 
 - `python3 -B verify.py`: all 69 lines passed, bit for bit with the model. New: a silent 1.4 s stop then PLAY with SWAP (no trigs; a trig word every frame); the same output after silent stops of 0.3, 1.5 and 5 s with the first hit 3 frames before, with and 3 frames after the flag.
