@@ -1666,6 +1666,7 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > :is(a, button):active { background: var(--surface-hover); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
+  .mobile-menu-group .menu-feature-new { margin-left: auto; padding: 2px 6px; border-radius: 4px; background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */
