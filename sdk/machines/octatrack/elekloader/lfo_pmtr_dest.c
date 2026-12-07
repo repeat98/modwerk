@@ -19,7 +19,7 @@
 #define STOCK_COUNT 30u
 #define COUNT_ADDR 0x400d38a8u
 #define BEQ_ADDR 0x4003923cu
-#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ 0x40039272; fall-through 0x4003923e */
+#define BEQ_NOP 0x4e71u /* stock was 6734 beq.s -> 0x40039272; fall-through 0x4003923e */
 #define ROOM 16u
 #define RUN_MOST 4u /* records one contribution may chain with MODWERK_LFO_PMTR_MORE */
 #define MAX_INDEX 63u /* the Part keeps PMTR in a signed byte; the dial stays well inside it */

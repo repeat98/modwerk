@@ -1,26 +1,27 @@
 # Base-owned LFO PMTR extension table (`ot_lfo_pmtr_dest`)
 
-Status: **source port drafted for `repeat98/main`** (hook index **63**). Formatter,
-count, SETUP encoder beq and destination store are declared in
-`sdk/machines/octatrack/events.json` and read by
-`sdk/machines/octatrack/elekloader/lfo_pmtr_dest.c` / `.s`. **Destination lea is
-coded but not claimed** until FM Synthâ€™s `po_lfo3b` migrates off `0x4000d03e`.
-The committed `octatrack-base.elemod` still needs an owner OS rebuild
-(`npm run octatrack:base -- --write`) before any unit runs this code.
+Status: **in review for `base/octatrack-next`** (#2751, hook index **63**). The
+formatter, count, SETUP encoder beq, destination pick and destination store are
+declared in `sdk/machines/octatrack/events.json` and read by
+`sdk/machines/octatrack/elekloader/lfo_pmtr_dest.c` / `.s`. The destination is
+picked at `0x4000d046`, after the lea, so the lea stays stock and FM Synth’s
+`0x4000d03e` replay keeps its bytes. Development twins with it ran on a MKII
+(6 and 7 December 2026). The committed `octatrack-base.elemod` is rebuilt with
+the next base release (`npm run octatrack:base -- --write`).
 
 Related: [events and tables](module-guides/README.md#hooks),
 coordinator index lock in the Project store (`lfo-pmtr-index-allocation.md`).
 
 ## Why
 
-Stock audio LFO PMTR destinations are indexes **0â€“29**. Parked drafts and
+Stock audio LFO PMTR destinations are indexes **0–29**. Parked drafts and
 TEMPO LFO each contribute one extended destination (indexes **30+**). Without
 a base-owned table, each alone-sinks the shared count / formatter / lea and
 collides in one remix.
 
 | Index | Label | Module / draft |
 | ----: | ----- | ----- |
-| 30â€“38 | PROBâ€¦TSTR | parked drafts / Seq Pos |
+| 30–38 | PROB…TSTR | parked drafts / Seq Pos |
 | 39 | TEMPO | `tempo-lfo` (fork Keep; upstream first-release pending) |
 
 ## Upstream index
@@ -34,7 +35,7 @@ generated `MODWERK_OT_LFO_PMTR_DEST` constant carries the index.
 
 | Piece | Kind | Role | Claimed? |
 | --- | --- | --- | --- |
-| `ot_lfo_pmtr_dest` | table (index **63**, room 16) | Contributed records (â‰¥30), optional `after_store` (ABI 2) | Yes |
+| `ot_lfo_pmtr_dest` | table (index **63**, room 16) | Contributed records (≥30), optional `after_store` (ABI 2) | Yes |
 | Count | `own` at `0x400d38a8` | Publishes the highest contributed index plus one (30 with none) | Yes |
 | Label formatter | `jmp` at `0x4003bf64` | SETUP label for contributed indexes | Yes |
 | SETUP encoder beq | `own` at `0x4003923c` length 2 | Nop stock `beq.s` | Yes |
@@ -54,7 +55,10 @@ in a base-owned sink word, never at stock's `2 * index` past the track's
 The package builder takes one contribution per table, so a module with several
 destinations lays its records out one after another and sets
 `MODWERK_LFO_PMTR_MORE` in the flags of every record but the last. The base
-reads up to four in a run (Tempo LFO: TSND 39, TMPO 40).
+reads up to four in a run (Tempo LFO: TSND 39, TMPO 40). The site refuses a
+package whose run would read past its image, as a MORE flag on its last record
+does, or ask for a fifth record (`module-set.ts`), so a stray flag never reaches
+a unit.
 
 ## What it costs at rest
 
