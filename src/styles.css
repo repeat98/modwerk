@@ -130,7 +130,16 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
+/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
+/* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs. */
+.support-goal-chip { margin-left: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--text); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.support-goal-track { display: block; width: 22px; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--brand) 28%, transparent); }
+.support-goal-track span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--brand); }
+.support-goal-chip.is-met { background: var(--brand); color: var(--brand-ink); }
+.support-goal-chip.is-met .support-goal-track { background: color-mix(in srgb, var(--brand-ink) 35%, transparent); }
+.support-goal-chip.is-met .support-goal-track span { background: var(--brand-ink); }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
@@ -218,6 +227,32 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .card-bottom > span, .card-bottom > .add-block-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .module-cover { display: block; position: relative; overflow: hidden; }
 .module-cover:focus-visible { outline-offset: -3px; }
+.bookmark-toggle { position: absolute; top: 0; right: 14px; z-index: 2; display: flex; justify-content: center; width: 30px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 28%)); transition: opacity .15s; }
+.bookmark-toggle:focus-visible { outline-offset: 2px; }
+.bookmark-ribbon { display: block; transform-origin: top; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.bookmark-ribbon path { fill: rgb(30 28 26 / 62%); stroke: rgb(255 255 255 / 42%); stroke-width: 1; stroke-linejoin: round; transition: fill .15s; }
+.bookmark-toggle:hover .bookmark-ribbon { transform: scaleY(1.16); }
+.bookmark-toggle[aria-pressed="true"] .bookmark-ribbon path { fill: var(--spot); stroke: none; }
+/* Shown while the card is hovered or focused; a set bookmark stays. Touch screens have no hover, so it always shows there. */
+.module-card:hover .bookmark-toggle, .module-card:focus-within .bookmark-toggle, .bookmark-toggle[aria-pressed="true"] { opacity: 1; }
+@media (hover: none) { .bookmark-toggle { opacity: 1; } }
+/* The empty Bookmarked page: three sleeves fanned out, the front one with its ribbon, over a short invitation. */
+.bookmarks-empty { display: flex; flex-direction: column; align-items: center; max-width: 30rem; margin: clamp(2rem, 8vh, 5rem) auto 0; text-align: center; }
+.bookmarks-empty h2 { margin: 0; font-size: var(--text-lg, 1.25rem); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-wrap: balance; }
+.bookmarks-empty p { margin: 10px 0 0; color: var(--text-secondary); font-size: 14px; line-height: var(--reading-line-height, 1.6); text-wrap: pretty; }
+.bookmarks-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.bookmarks-empty-art { position: relative; width: 190px; height: 118px; margin-bottom: 28px; }
+.bookmarks-empty-card { position: absolute; left: 50%; top: 10px; width: 108px; height: 96px; margin-left: -54px; border: 1px solid var(--line); border-radius: var(--radius-md); background: linear-gradient(var(--sleeve-paper) 0 62%, var(--surface-raised) 62%); box-shadow: 0 8px 20px rgb(0 0 0 / 22%); overflow: hidden; }
+/* The back two sit 6px lower so their inner top corners stay behind the front card instead of poking out above its edge. */
+.bookmarks-empty-card:nth-child(1) { transform: translate(-46px, 6px) rotate(-9deg); opacity: .55; }
+.bookmarks-empty-card:nth-child(2) { transform: translate(46px, 6px) rotate(8deg); opacity: .75; }
+.bookmarks-empty-card:nth-child(3) { transform: translateY(-4px); }
+.bookmarks-empty-ribbon { position: absolute; top: 0; right: 12px; width: 15px; height: 22px; background: #e0543a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); animation: bookmarks-ribbon-drop .5s cubic-bezier(.2, .8, .2, 1) .15s both; }
+@keyframes bookmarks-ribbon-drop { from { transform: translateY(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bookmarks-empty-ribbon { animation: none; } }
+/* The cover's hover text keeps clear of the ribbon. */
+.module-card:has(> .bookmark-toggle) .hover-info > span { padding-right: 26px; }
+@media (prefers-reduced-motion: reduce) { .bookmark-toggle, .bookmark-ribbon, .bookmark-ribbon path { transition: none; } .bookmark-toggle:hover .bookmark-ribbon { transform: none; } }
 @media (min-width: 821px) {
   .module-library { max-width: 70rem; }
   .module-library .module-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr)); gap: 18px; }
@@ -953,7 +988,7 @@ h1 { font-size: var(--text-xl); }
   .button { min-height: 42px; }
 }
 .community-label { padding-top: 18px; }
-.community-nav a > span:not(.sidebar-online):not(.sidebar-feature-new) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-nav a > span:not(.sidebar-online):not(.sidebar-feature-new):not(.sidebar-unread-dot) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-page { max-width: 1040px; margin: 0 auto; }
 .community-form { display: flex; flex-direction: column; gap: 20px; }
 .community-form label, .review-notes { display: flex; flex-direction: column; gap: 9px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }

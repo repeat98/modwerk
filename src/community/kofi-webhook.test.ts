@@ -48,6 +48,8 @@ describe('Ko-fi webhook', () => {
     await post(payment({ email: 'jo.example@example.com', amount: '3.00' })) // Ko-fi's Send test
     await post(payment({ currency: 'USD', amount: '7.00' }))
     expect(await coverage()).toEqual({ month: new Date().toISOString().slice(0, 7), euros: 8.5 })
+    // The sidebar's goal chip asks on every page load, so browsers may keep the total for five minutes.
+    expect((await handleCommunity(new Request('https://api.example.test/api/support/coverage', { headers: { Origin: 'https://octamod.test' } }), (await fixture()).env)).headers.get('Cache-Control')).toBe('public, max-age=300')
     expect((db.prepare('PRAGMA table_info(kofi_payments)').all() as { name: string }[]).map(column => column.name)).toEqual(['message_id', 'month', 'amount_cents', 'currency', 'counted', 'received_at', 'recipient'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'Thanks for Modwerk', 'person@mail.test', 'example.com', 'txid']) expect(stored).not.toContain(personal)
