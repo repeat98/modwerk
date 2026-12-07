@@ -120,7 +120,7 @@
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-07",
-      "conditions": "Octatrack MKII, Part 1, transport playing, stock FILTER/DELAY companions on T1-T7, empty twin inventory, Undo-only trial; base bbd2db2431942e77 (development twin of base/octatrack-next with #2751, fast paths for the per-LFO pick and store); 3 readings of 8 s a state. Frame interrupt 36.6 % before, 36.6 % installed and used nowhere; CPU meter 57.5 % before, 57.5 % at rest.",
+      "conditions": "Octatrack MKII, OS 1.40C, Part 1 on A01 with stock LFOs on DEL SEND, transport playing; base development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8); 3 readings of 8 s a state. Frame interrupt 36.5 % before, 36.5 % installed and used nowhere; CPU meter 53.2 % before, 52.9 % at rest.",
       "source": "evidence/cpu-price.json"
     }
   },
