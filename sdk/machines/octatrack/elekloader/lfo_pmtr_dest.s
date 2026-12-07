@@ -51,9 +51,30 @@ modwerk_stock_4003bf64_8:
         jmp     0x4003bf6c
 
 | ---- destination pick @ 0x4000d046 (cmpi.w + seq; rejoin 0x4000d04c)
+| ---- destination store @ 0x4000d07a (6 B; rejoin 0x4000d080)
+| Both run for every LFO on every track, every frame, once any module
+| contributes. A stock index or a stock word costs a test and the replay, kept
+| together here so that path touches as few cache lines as it can (Tempo LFO
+| installed and unused read +1.4 points with the slow paths first, 7 December
+| 2026).
 mw_lfo_pmtr_pick:
         cmpi.l  #30,%d4                 | d4 = PMTR index, sign-extended by mvs.b
-        blt.s   .stock_pick             | stock 0-29: nothing changes
+        bge.s   .contrib_pick           | stock 0-29: nothing changes
+        .globl  modwerk_stock_4000d046_6
+modwerk_stock_4000d046_6:
+        .space  6
+        jmp     0x4000d04c
+
+| Replay both displaced insns (move.w d0,(a1) + subq.l #1,4(sp)). Only a store
+| to the words the last pick resolved goes on to the after_store (MOP-71).
+mw_lfo_pmtr_store:
+        move.w  %d0,(%a1)
+        cmpa.l  mw_lfo_dbg+12,%a1       | the last resolved words ptr?
+        beq.s   .contrib_store
+        subq.l  #1,4(%sp)
+        jmp     0x4000d080
+
+.contrib_pick:
         lea     -56(%sp),%sp
         movem.l %d0-%d7/%a0-%a5,(%sp)
         move.l  48(%sp),%d1             | a4 -> track
@@ -87,26 +108,15 @@ mw_lfo_pmtr_pick:
 .restore_pick:
         movem.l (%sp),%d0-%d7/%a0-%a5
         lea     56(%sp),%sp
-.stock_pick:
-        .globl  modwerk_stock_4000d046_6
-modwerk_stock_4000d046_6:
-        .space  6
-        jmp     0x4000d04c
+        bra.w   modwerk_stock_4000d046_6
 
-| ---- destination store @ 0x4000d07a (6 B; rejoin 0x4000d080) ---------------
-| Replay both displaced insns (move.w d0,(a1) + subq.l #1,4(sp)).
-| When a1 matches the last resolved words ptr, keep contrib-only dbg and
-| call the optional after_store stashed by resolve (peer publish; MOP-71).
-mw_lfo_pmtr_store:
-        move.w  %d0,(%a1)
+.contrib_store:
         lea     -16(%sp),%sp
         movem.l %d0/%d1/%a0/%a1,(%sp)
         lea     mw_lfo_dbg,%a0
         addq.l  #1,16(%a0)              | store calls
         move.l  %a1,20(%a0)             | last store a1
         move.w  %d0,24(%a0)             | last store value
-        cmp.l   12(%a0),%a1             | contrib words?
-        bne.s   2f
         move.w  %d0,26(%a0)             | contrib lastVal
         move.l  4(%sp),32(%a0)          | d1 at contrib store (saved)
         move.l  mw_lfo_pmtr_after,%d1

@@ -56,6 +56,15 @@ destinations lays its records out one after another and sets
 `MODWERK_LFO_PMTR_MORE` in the flags of every record but the last. The base
 reads up to four in a run (Tempo LFO: TSND 39, TMPO 40).
 
+## What it costs at rest
+
+The pick and store sites run for every LFO on every track, every frame, once
+any module contributes. Their stock path (an index below 30, a word nobody
+contributes) is a test and the replay, kept together at the top of
+`lfo_pmtr_dest.s`; everything else sits after it. With the slow paths first,
+Tempo LFO installed and unused cost 1.4 points of the frame interrupt; with
+this layout 0 (MKII, 7 December 2026).
+
 ## The word an LFO writes
 
 For a contributed index the base's pick points the LFO at `words[track]` and
