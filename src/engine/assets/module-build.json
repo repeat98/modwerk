@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "2e37d7e0a31e3ada3482bfd594a6bf9549243df8",
+  "sourceCommit": "2803d133fdb8e24c1b39b9a7690e58081f641341",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "ff99c920127e21e2f95aba8ebd77883b73f877243348b8161c0581acabb51eb3",
+  "sourceTreeSha256": "5b28af7e07be9ce1fe6682e113d06808eac9136ce28cbdf491b52747a1f7d668",
   "compilerSha256": "9d74d62fa33049729eb69f38a673058b6d5dc63a36684da13cdcb7bf7f74e55f",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -41,7 +41,7 @@
     "mute-modes": "0.2.4-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
-    "output-matrix": "0.1.1-experimental",
+    "output-matrix": "0.2.0-experimental",
     "quantize-live-rec-toggle": "0.1.1-experimental",
     "apply-scene": "0.2.0-experimental",
     "direct-jump-kyoti": "0.2.0-experimental",
@@ -62,7 +62,7 @@
   "files": {
     "dsp-packages.json": {
       "bytes": 172973,
-      "sha256": "f4caa399a301a33f68a5cb2bc4a3bbd36e326bc8ec0d84da46610e442a22c14c"
+      "sha256": "26fd4074d09f2e0b1e57ec00eeefd76b528135ac3ec787586ab14bc64a848aa9"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -93,8 +93,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1571270,
-      "sha256": "f75397505953fb5ef231d4164b5d9097e933bb435f5cdc8dc2ff8dee4851cd35"
+      "bytes": 1577325,
+      "sha256": "00c0f6239b65d7d502b87c4a0efe0182d482e033f9b00acfa6145ec0465159e5"
     },
     "utility-packages.json": {
       "bytes": 11735,

@@ -491,20 +491,10 @@
   },
   {
    "base": "0.8.6",
-   "identity": "2b419dec29bb66191078e5c383f19f5f7a593ea069a7e87e704d9a9d904e7aff",
+   "identity": "ad22ec9d73267357cc319d81ee7f2b0ab4e05a51bc9a4652edf0be65f3c77344",
    "layouts": {
     "off": {
-     "main": 1365719,
-     "container": 851272
-    }
-   }
-  },
-  {
-   "base": "0.8.7",
-   "identity": "6935b75b1899be988dcd6e9f0898959a74a2f897017e3b170c623f6981b1d68f",
-   "layouts": {
-    "off": {
-     "main": 1365594,
+     "main": 1365592,
      "container": 851116
     }
    }
