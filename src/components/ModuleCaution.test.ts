@@ -10,7 +10,7 @@ import { currentCpuPrice } from '../catalog/octatrack-resource-measurements'
 import type { ModuleStatistics } from '../community/module-statistics'
 import { ModuleDetail } from './ModuleDetail'
 import { LibraryTools } from './LibraryTools'
-import { TRY_AT_HOME_DETAIL, StageBadge, ModuleCard } from './ModuleCard'
+import { EARLY_DETAIL, StageBadge, ModuleCard } from './ModuleCard'
 
 // Usage figures that meet the "In regular use" grade, so a module's own evidence decides; `more` changes one figure.
 const NOW = Date.parse('2026-12-05T12:00:00Z'), DAY = 86400000
@@ -99,7 +99,7 @@ describe('Octatrack CPU cautions', () => {
     expect(isLiveModule(live, figures(live), NOW)).toBe(true)
     expect(stage(live, { confirmedIssues: 1 })).toBeUndefined()
     expect(isLiveModule(live, figures(live, { confirmedIssues: 1 }), NOW)).toBe(false)
-    expect(renderToStaticMarkup(createElement(StageBadge, { id: live, statistics: figures(live, { confirmedIssues: 2 }) }))).toContain('>Try at home<')
+    expect(renderToStaticMarkup(createElement(StageBadge, { id: live, statistics: figures(live, { confirmedIssues: 2 }) }))).toContain('>Early<')
     expect(isLiveModule(studio, figures(studio), NOW)).toBe(false)
   })
 
@@ -107,12 +107,12 @@ describe('Octatrack CPU cautions', () => {
     for (const module of MODULES) expect(moduleStage(module.id)?.badge, module.id).not.toBe('Stable')
     expect(stage(live, { confirmedIssues: undefined })).toBeUndefined()
     expect(liveCheck(live, undefined, NOW).missing).toEqual(['usage figures, which are unavailable right now'])
-    expect(renderToStaticMarkup(createElement(StageBadge, { id: live }))).toContain('>Try at home<')
+    expect(renderToStaticMarkup(createElement(StageBadge, { id: live }))).toContain('>Early<')
   })
 
   it('says on the module page that it is Live, or what Live still needs', () => {
     const page = (statistics: ModuleStatistics) => renderToStaticMarkup(createElement(ModuleDetail, { module: MODULES.find(module => module.id === statistics.module_id)!, statistics, selected: false, onToggle() {} }))
-    expect(page(figures(live, { firstDownloadAt: new Date(Date.now() - 3 * DAY).toISOString() }))).toMatch(/module-live-note.*Try at home\..*Stable also needs 14 days since its first download \(3 so far\)\./)
+    expect(page(figures(live, { firstDownloadAt: new Date(Date.now() - 3 * DAY).toISOString() }))).toMatch(/module-live-note.*Early\..*Stable also needs 14 days since its first download \(3 so far\)\./)
     expect(page(figures(live))).toMatch(/module-live-note"><strong>Stable\.<\/strong> Ready to play live/)
     expect(page(figures(studio))).not.toContain('module-live-note')
   })
@@ -135,12 +135,12 @@ describe('Octatrack CPU cautions', () => {
     expect(badge?.querySelector('.sr-only')?.textContent).toContain(stage.detail)
   })
 
-  it('calls a module without a stage Try at home, with its reason', () => {
+  it('calls a module without a stage Early, with its reason', () => {
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(createElement(StageBadge, { id: plain ?? 'no-such-module' })), 'text/html')
     const badge = doc.querySelector('.module-stage-badge')
-    expect(badge?.getAttribute('data-stage')).toBe('home')
-    expect(badge?.textContent).toContain('Try at home')
-    expect(badge?.getAttribute('title')).toBe(TRY_AT_HOME_DETAIL)
+    expect(badge?.getAttribute('data-stage')).toBe('early')
+    expect(badge?.textContent).toContain('Early')
+    expect(badge?.getAttribute('title')).toBe(EARLY_DETAIL)
   })
 
   it.each([
@@ -157,7 +157,7 @@ describe('Octatrack CPU cautions', () => {
   })
 
   it.each([...staged, ...(plain ? [plain] : [])])('shows the stage in the %s card\'s bottom row', id => {
-    const label = moduleStage(id, figures(id))?.badge ?? 'Try at home'
+    const label = moduleStage(id, figures(id))?.badge ?? 'Early'
     const module = MODULES.find(item => item.id === id)!
     const card = createElement(ModuleCard, { module, statistics: figures(id), selected: false, compared: false, canCompare: true, baseline: null, onToggle() {}, onCompare() {} })
     const doc = new DOMParser().parseFromString(renderToStaticMarkup(card), 'text/html')

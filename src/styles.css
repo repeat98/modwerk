@@ -286,7 +286,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-caution[data-tier="high"] { --caution-ink: var(--text-secondary); }
 .module-stage-badge { --caution-ink: #e3a428; }
 .module-stage-badge[data-stage="live"] { --caution-ink: #6fae86; }
-.module-stage-badge[data-stage="home"] { --caution-ink: var(--muted); }
+.module-stage-badge[data-stage="early"] { --caution-ink: var(--muted); }
 /* A solid ink dot and the word, in the card's own type: no box, no glow. */
 .module-stage-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
 /* The library's Live filter: a toolbar control like its neighbours, with the badge's LED, lit while it is on. */
