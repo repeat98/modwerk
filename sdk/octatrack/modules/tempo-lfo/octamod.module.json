@@ -74,21 +74,21 @@
     ]
   },
   "resources": {
-    "recorded": "25 November 2026; static MOP-213; measured MOP-255; qual place + catalog pin MOP-257",
+    "recorded": "2026-12-07",
     "storage": {
-      "label": "DRAM unit and per-track state",
-      "display": "Authored 40 B (.data 32 B + .bss 8 B; package unmeasured)",
-      "value": 40,
-      "unit": "bytes",
+      "label": "ColdFire code",
+      "display": "340 bytes",
+      "value": null,
+      "unit": "see display",
       "method": "static",
       "conditions": "Authored .data tm_bpm_w[8] + tm_set_w[8] halfwords = 32, .bss tm_center + tm_last = 8. Package/flash totals unmeasured. No DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "ColdFire, per after_store when PMTR=TEMPO",
-      "display": "768 cycles/event measured (TMPO worst; TSND 512)",
-      "value": 768,
-      "unit": "cycles/event",
+      "label": "ColdFire worst event",
+      "display": "768 cycles/event",
+      "value": null,
+      "unit": "see display",
       "method": "emulator",
       "conditions": "Re-measured 2026-12-07 on the current source: TMPO 48 instructions x16 = 768 (static 49 = 784), TSND 32 = 512, out-of-range 9 = 144. Budget 4790 = 10% of a frame. Emulator \u2260 chip.",
       "source": "evidence/performance.json"
@@ -128,14 +128,13 @@
     "report": "TESTING.md",
     "summary": "mop252 audible Undo PASS; mop253 Keep Accept PASS; mop254 reboot PASS; mop255 measured 624 + load/stress; mop256 A\u2013G honesty; mop257 tests.qualification placed (Jon owner-review G) + fork catalog pin. Upstream listing: cpuPrice 0 measured Undo-only device:price 2026-11-26 on mwrm 654530b1\u2026 (MOP-273). No Accept invent.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "2423e32b3cb6c8823f5caeb1864ecb9a04f4bd74",
+    "evidenceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
     "gates": [
       "modules/tempo-lfo/verify.py"
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "9ef23cf7711c82a6d6560dc5e10b0a45391afa065823fda9e74a93a6ce809363",
-      "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+      "sourceSha256": "4b16ca86b7bdd95c01e9d4cb782839108da6e4f4acc81f87d6143536658da21d",
       "cycles": [
         {
           "processor": "coldfire",
@@ -173,22 +172,24 @@
         "conditions": "Authored .bss 16+8=24 bytes from unit.s \u2014 source-visible (MOP-257 place). Keep USB package 643b46c3\u2026 / 724 B cited as package identity only \u2014 flash/code size remains unmeasured on tip (no flash region tip-wired). No DSP.",
         "report": "TESTING.md"
       },
+      "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-11-25",
+        "testedOn": "2026-12-07",
         "tester": "jonathanwardle1992-beep",
-        "sourceRevision": "2423e32b3cb6c8823f5caeb1864ecb9a04f4bd74",
-        "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
-        "summary": "Owner-authorized tip placement (MOP-257 / Jon owner-review G) after mop256 honesty. Cite mop205 USB smoke SETUP TEMPO + words/BPM24; mop252 Keep-safe Undo audibleProven (onset \u0394 +764; Undo []); mop253 Keep Accept on tip24 package 643b46c3\u2026 (724 B; self-test PASS; companions preserved); mop254 reboot persistence PASS; mop255 ot_emu measured 624 (= static) + cfmeter load 287.8/287.8 + stress 62 s REACHED. Memory tip-wired authored .bss 24 B; flash unmeasured. Catalog PINNED (MOP-257; authorized with place).",
+        "sourceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
+        "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+        "summary": "On an Octatrack MKII, OS 1.40C, development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8), 7 December 2026: npm run test:procedure ran on package ae4f5465 built from 8b8daa36. Software checks, beside every other module, DSP cost model, reading the unit, the scripted unit pass, the soak, the cost on the unit and putting the Part back passed. By hand on the unit (agent): with an LFO on TMPO the tempo setting and the running tempo swing together, 30.00-89.46 BPM around 59.96; depth 0 puts it back at 59.96; Undo with TMPO in use leaves it there and the unit runs on. The developer listened to TMPO and TSND in a 10-minute trial: all as expected; the trial logged no crash, stall, freeze or skipped track. Cost at rest: +0 points of the frame interrupt in three readings with the Part's LFOs on stock destinations.",
         "limitations": [
-          "imageSha256 binds the Keep USB tip package digest 643b46c3\u2026 (mop205/253), not the private mop255 ot_emu bus image (private; not in-repo).",
-          "Memory tip-wires source-visible .bss 24 B only; linked-image flash/code byte map was not measured on tip \u2014 package file 724 B is identity, not a region account.",
-          "Budget 4790 is owner-reviewed peer 10% frame envelope (362.8 \u00b5s @ 132 MHz); measured 624 sits under it. Emulator instruction counts are not chip wall-clock.",
-          "mop255 stress/load are emulator-only; eight-track hardware stress with three LFOs on TEMPO was not a separate qual stress pass.",
-          "SETUP LCD glyph OCR for the TEMPO label remains Open (panel PNGs retained; not OCR Proven).",
-          "First catalog release (MOP-257) after mop256 honesty + Jon place/pin auth; no Accept invent this tip."
+          "Not run: the emulator rehearsal (left out with --no-emulator).",
+          "TSND was not reached by the agent's script (the SETUP knob step from TMPO did not register); the developer confirmed TSND by ear on this run and by hand on twin bbd2db24 earlier the same day, with the same unit.s.",
+          "Not run: the Keep and a power cycle with a saved project. A power cycle leaves the RAM twin, and the flashed base on this unit (ddb56b72) has no #2751, so Tempo LFO cannot load there; persistence waits for a base with #2751.",
+          "Not run: TMPO while the TEMPO page is on PTN (the module writes nothing then, by its code).",
+          "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The procedure's first price reading (+1.3) was taken in that state.",
+          "Not recorded: MAIN and CUE over USB for dropouts, and screenshots of every control against the README. The module has no screen of its own beyond the two SETUP labels.",
+          "MIDI, scenes and recording with it, and other modules installed beside it, were not tried by hand; step 2 (modules:compat) passed against every active module."
         ],
         "report": "TESTING.md"
       },

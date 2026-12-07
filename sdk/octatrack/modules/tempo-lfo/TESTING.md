@@ -188,6 +188,66 @@ Evidence:
 [`evidence/otemu-cycles-mop255-2026-11-25.md`](evidence/otemu-cycles-mop255-2026-11-25.md),
 [`evidence/performance.json`](evidence/performance.json).
 
+### Test procedure: tempo-lfo 0.1.0-experimental, 2026-12-07
+
+Build: revision `8b8daa368f15`, package `tempo-lfo-procedure.mwrm` SHA-256 `ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d`. `npm run test:procedure -- tempo-lfo --package 'tempo-lfo-procedure.mwrm' --share 47813 --no-emulator --out 'procedure-2026-12-07h' --price-base 'development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8)'`, 318 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure tempo-lfo` | logs\01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- tempo-lfo` | logs\02-compat.log |
+| 3 | Name the build | host | passed |  | logs\03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs\04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket 47813`<br>`node scripts/octatrack-part-state.mjs read --socket 47813 --out 'procedure-2026-12-07h\part-start.json'`<br>`node scripts/device.mjs do inventory --socket 47813` | logs\06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share 47813 --testing-entry 'procedure-2026-12-07h\device-test.md' 'tempo-lfo-procedure.mwrm'` | logs\07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try 'tempo-lfo-procedure.mwrm' --seconds 420 --socket 47813`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --log 'procedure-2026-12-07h\soak.json'`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'procedure-2026-12-07h\part-start.json'` | logs\08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share 47813 --out 'procedure-2026-12-07h\price.json' --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --write --base 'development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8)' 'tempo-lfo-procedure.mwrm'` | logs\09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket 47813`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'procedure-2026-12-07h\part-start.json'` | logs\10-restore.log |
+| 11 | Agent by hand | unit | passed for TMPO; TSND not reached by the script (reported by the developer) | `node tempo-dial.mjs edges` / `tsnd` (private driver) | edges-2026-12-07T05-12-54-612Z, tsnd-2026-12-07T05-16-35-307Z |
+| 12 | Submitter's own stage | unit | partly done: the developer listened to TMPO and TSND in a 10-minute trial (all as expected; no crash, stall, freeze or skipped track logged). Keep and power cycle wait for a flashed base with #2751 |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- a track machine: the project naming it after it is removed (MISSING); a Part change into a Part that uses it while playing (docs/OCTATRACK_MODULE_EDGE_CASES.md#projects-and-the-installed-modules)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- boot and restore: PROJ held at power-on; the restore held back; a RAM boot back to the flashed base (docs/OCTATRACK_MODULE_EDGE_CASES.md#boot-and-power)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Installed, no LFO on TSND or TMPO | contributing destinations must not touch the tempo by themselves | agent, unit: trial of ae4f5465 on twin 215a01e9, transport playing, tempo words read every 250 ms for 4 s | passed: setting and running tempo stay at 59.96 BPM |
+| TMPO with depth | the setting is written from the audio path | agent, unit: LFO 1 of T1 on TMPO, depth from 0 up, 10 s | passed: setting and running tempo swing together over 30.00-89.46 BPM around 59.96 (half the centre either way, held at the 30 BPM floor) |
+| TMPO depth back to 0 | the tempo must land where the LFO leaves it | agent, unit: depth to 0, 3 s | passed: the tempo returns to 59.96 exactly |
+| Undo with TMPO in use | the trial ends while the LFO writes the tempo | agent, unit: rollback with the LFO on TMPO | passed: module gone, tempo stays at 59.96, frames run, no new crash or stall record |
+| TSND with depth | the running tempo moves while the setting stays | not reached by the agent's script (the SETUP knob step from TMPO did not register; screenshots show TMPO) | reported: the developer confirmed TSND and TMPO by hand on twin bbd2db24 (#2751 a88e9d9f8), same unit.s, 7 December 2026 |
+| A saved Part names TMPO, the module not installed | a contributed destination outlives its module | observed on the unit during this run, not set up on purpose | observed: Part 1 saved with LFO 1 on 40 (TMPO) read 29 (DEL SEND) in its working copy without the module, so working and saved differed; reloaded during the soak with the module in trial, the LFO drove TMPO again. The procedure's first price read +1.3 then; three later reads with the LFO on DEL SEND read +0 |
+| PTN tempo (TMPO writes nothing) | the setting is not the playing tempo on PTN | not run | not run |
+| Keep, Part reload, project reload, power cycle | the tempo TMPO leaves is saved with the project | left for the developer (step 12) | not run yet |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### Listening and persistence
+
+10-minute trial of ae4f5465 by the developer: TMPO and TSND all as expected. Not run: the Keep and the power cycle (the RAM twin is gone after a power cycle, and the flashed base ddb56b72 has no #2751).
+
+#### For the pull request
+
+Tested on a unit: package ae4f5465d5f3, Octatrack MKII, OS 1.40C, development twin 215a01e9, test:procedure steps 6, 7, 8, 9, 10; the developer's stage listening done; Keep and power cycle not yet.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 ### Performance re-measured on the current source (7 Dec 2026)
 
 The MOP-255 figures above were taken on the single-destination code. TSND and TMPO changed the code, so the three measurements ran again in `ot_emu` on `unit.s` at `582bf3bf8` (emulator results, not the chip), and `npm run perf:audit -- check sdk/octatrack/modules/tempo-lfo/evidence/performance.json --stamp` judged and stamped them:
