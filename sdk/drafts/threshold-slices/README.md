@@ -40,7 +40,7 @@ The right side shows the scan as a percent, then CREATE or REPLACE, or EMPTY, SH
 - At most 64 slices. A result past that is refused.
 - Replacing slices can change the slice numbers parameter locks point at, on every track that uses the sample.
 - A start on a rise can still click. Nothing is saved on its own.
-- Not yet tried on a unit, on the MKI, or after a project save and a power cycle.
+- Tried by hand on a MKII only, never kept: not on the MKI, nor after a project save and a power cycle.
 
 ## Tests and measurements
 

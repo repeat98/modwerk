@@ -64,7 +64,7 @@
       "Each slice ends at the next start. The last ends at the trim. The start sits about 2 ms before the rise.",
       "Recording into the buffer being edited must be stopped. Other playback may continue.",
       "Replacing slices can change the slice numbers that parameter locks use.",
-      "Not yet tried on a unit. A scan is not a promise of click-free playback."
+      "Tried by hand on a MKII only. A scan is not a promise of click-free playback."
     ],
     "effectId": null
   },

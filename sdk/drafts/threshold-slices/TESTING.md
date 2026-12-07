@@ -1,6 +1,6 @@
 # Threshold Slices testing
 
-0.1.0-experimental. The host scan passed. A 12-second USB try was rolled back without opening the editor.
+0.1.0-experimental. The host scan passed. Hand trials on a MKII scanned loops and wrote slices; see "Hardware and audio quality". Nothing was kept.
 
 ## Commands and exact revision
 
@@ -16,7 +16,12 @@ On the unit, 2026-11-07, OCTATRACK 1.40C, base `671f0afd406290cb`: `device try` 
 
 ## Hardware and audio quality
 
-Not tested. No MKI or MKII run. No audio capture.
+MKII, OS 1.40C, hand trials only (each rolled back, nothing kept). No MKI run, no audio capture.
+
+- 6 December 2026, head 7e0ac93c3 on a RAM-booted base from #2699 85728d3db: the row and page opened and NO returned to the editor, but a scan read 32 frames a round trip and stopped at 76% after about 4 minutes. Nothing was written.
+- 6 December 2026, package 0acae5fc on twin e572c345 (#2699 with 1 ms windows): a full scan of an Amen loop took about 8 s, and YES wrote 23 slices on its hits (tester's report, screens seen).
+- 7 December 2026, package 0acae5fc beside Tempo LFO on twin 6ac5d297 (#2699 a807403f6 with #2751): while Tempo LFO's TMPO moved the tempo, the page closed within a second, sequencer running or not. The module's state in the trial log shows the page open for 1 s in 550. With the LFO's depth at 0, a scan finished in about 14 s and reached the REPLACE question.
+- 7 December 2026, package 34d927ca (this head, with `MODWERK_SAMPLE_ACTION_TEMPO_FREE`) beside Tempo LFO on twin 215a01e9 (#2699 a22e0bbf8 with #2751): with TMPO moving the tempo, two scans finished, each 8–9 s waiting for the engine and then the stock question (tester's report, and the module's state in the trial log). No fault or refusal in the 15-minute trial.
 
 ## Stock flows
 
@@ -24,7 +29,7 @@ Not tested. The menu row is added in the creation group under DELETE ALL SLICES 
 
 ## Performance
 
-Not measured. The scan runs on the UI task while the popup is open, at most 8 reads of 32 frames a tick. Closed, the module does not read.
+Not measured. While the page is open the module asks the base for up to 8 requests a UI tick, each up to 32 peaks of 1 ms windows; the base reads them on the engine task. Closed, the module does not read.
 
 ## Resources
 
@@ -32,4 +37,4 @@ Unmeasured.
 
 ## Hardware
 
-No audio capture. The menu, scan time and CPU were not tried.
+See "Hardware and audio quality". Not yet run: more than 64 slices on a unit, beside Beat Slicer, the test procedure, the CPU price and an audio capture.
