@@ -2,7 +2,7 @@
 
 ## 0.1.0-experimental
 
-The current package is 716461fc (the 6 December 2026 cost pass: 1229 words, worst 264.1 executed instructions a sample): test:procedure steps 1-10 passed on the author's MKII, and the author kept it on their flashed base (6 December). Step 11 by hand, the author's listen, Part reload and power cycle on 716461fc are not yet done. The earlier package 534be9f6 passed steps 1-11 and the author's full stage (below).
+The current package is ab55aa03 (the 6 December 2026 hiss and synthwave rework: 1235 words, worst 264.1 executed instructions a sample): test:procedure steps 1-10 passed on the author's MKII (7 December), step 11 by hand (the hiss check, then the review's checks: HISS 127 on core 0 and an FX1 slot, DECK switched while playing), and the author's stage: kept, played, Part saved and power-cycled ("Sounds great, everything survived"). The cost pass's package 716461fc and the earlier 534be9f6 each passed steps 1-11 and the author's stage (below).
 
 Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
 
@@ -202,7 +202,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### For the pull request
 
-Tested on a unit: package ab55aa032ecb, <model and OS>, test:procedure steps 6, 7, 8, 9, 10; the developer's stage <done or not yet>.
+Tested on a unit: package ab55aa032ecb, the author's MKII on OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6, 7, 8, 9, 10; step 11 by hand; the developer's stage done ("Sounds great, everything survived").
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 - Earlier attempts on ab55aa03 (6 December 2026) stopped on the test setup, not on Cassettebox: the shared device session ran an old device.mjs that could not restore NONE on T5 FX2 (`No 0 in the FX2 chooser`; current main's pick already allows id 0), and on Part 2 the price run's pattern changes touched Part 1. With the session restarted on current code and Part 1's T1 FX2 set back to DELAY and saved (the author's choice; the author had saved Cassettebox there at step 12, which the twin shows as MISSING), the run above passed steps 1-10.

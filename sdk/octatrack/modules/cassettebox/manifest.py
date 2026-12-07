@@ -7,7 +7,7 @@ lost head contact) come and go. DECK picks the machine (HIFI, HOME, POCKT, or VH
 darkens it, and AGE wears the tape while it plays, as a loop recorded over again and again: the tape starts clean and the artifacts grow toward the knobs' positions. MIX blends the tape
 with the dry track, read at the tape's centre delay (5.8 ms) so the two never comb.
 
-verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Tested on the author's MKII: test:procedure 1-10 on package 716461fc (the 6 December 2026 cost pass), kept by the author; earlier, steps 1-11 and the author's full stage on package 534be9f6.
+verify.py holds engine.asm to reference.py's model bit for bit in dsp_host. Tested on the author's MKII: test:procedure 1-10, step 11 by hand and the author's full stage on package ab55aa03 (the 6 December 2026 hiss and synthwave rework); earlier, the same on 716461fc and 534be9f6.
 """
 import importlib.util
 import pathlib
@@ -30,7 +30,7 @@ MODULE = Module(
     doc="'80s cassette and VHS tape effect on FX1 or FX2: drift, flutter, saturation, hiss, dropouts and tape wear.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
-    proof_note="test:procedure steps 1-10 on the author's MKII (package 716461fc) and the author's Keep; steps 1-11, Keep, Part reload and power cycle on the earlier 534be9f6; verify.py bit-exact against reference.py in dsp_host",
+    proof_note="test:procedure steps 1-10, step 11 by hand, the author's Keep, Part save and power cycle on the author's MKII (package ab55aa03); the same on the earlier 716461fc and 534be9f6; verify.py bit-exact against reference.py in dsp_host",
 
     menu=MenuEntry(
         fx2_id=0x0a,
