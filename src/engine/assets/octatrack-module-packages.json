@@ -956,7 +956,7 @@
     {
       "id": "loopbox",
       "slots": "fx2",
-      "cycles": 363,
+      "cycles": 316,
       "cyclesKind": "executed",
       "state": 123,
       "buffer": 15870,
