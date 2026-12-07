@@ -268,3 +268,20 @@ linked in) boots, MACHINES held + DECAY shows the Amp Attack popup, and an attac
 another project and this one are loaded. The full file itself is not run on a unit: it needs locks on all 80 rows of a
 pattern.
 
+
+## The sample pool (base 6417185c, 7 December 2026)
+
+Sample machines (`MW_MACHINE_SAMPLES`, `mc/sample.h`): the base loads the samples their sounds name into its pool at
+`0x43000000–0x46000000`. A sound names its sample by a number in k 27, and its saved record keeps the file's id at
++96, where stock writes an end mark it never reads; P1 to P4 stay every machine's own. `test_sample.c` covers loading
+mono and stereo files, take and keep, retiring, a moved or missing file, a busy drive, a full pool, the record and the
+numbers; `sdk/tests/test_model_cycles_sample_pool.py` refuses any other address in the pool. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps "passt"):
+- Image `717a38dd…` (`--version SP03`, the base alone): it boots, and an existing project saved, power-cycled and
+  loaded again looks and sounds as before.
+- Image `27da2f66…` (`--version SM03`, the base with a test machine that is not in this repository: a sample machine on
+  slot 13 whose P1 picks a file of the +Drive's index): a sample plays from its start on each trig, PITCH +12 plays it
+  an octave up and half as long, the project plays the same sample after a save, a power cycle and a load without
+  choosing it again, a track changed to TONE and back keeps it, and P1 at 0 leaves it silent.
+- Not run on a unit: a stereo file, a full pool, a file moved on the +Drive, more than one sample machine.

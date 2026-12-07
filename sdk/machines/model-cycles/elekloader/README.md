@@ -45,6 +45,13 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-07 with the sample pool for sample machines (`mc/sample.h`, `base/sample.c`): a sound names its
+  sample by a number in k 27, its id saved at the record's +96 (`switches.s` calls `mw_sample_saved` and
+  `mw_sample_loaded`), and the ids that sounds on a machine with `MW_MACHINE_SAMPLES` name load from the +Drive into
+  `0x43000000–0x46000000`; P1 to P4 stay every machine's own: package `6417185c…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 57901 `.run`, 136644 `.bss`, 136 sites. Host test
+  `test_sample.c`; on a unit with a test machine as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-sample-pool-base-6417185c-7-december-2026)).
 - Built 2026-12-01 with a p-lock of an added machine saved as CHORD even when the pattern's file has no room for its
   row of index 33 (before, that row of k 9 kept the added machine, which stock reads): package `6ecdd4b9…`
   ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55161 `.run`, 125356 `.bss`, 136 sites. Host test

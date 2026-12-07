@@ -374,6 +374,23 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_model_cycles_sample_pool_on_the_host(self):
+        """sample.c: the pool loads what the kits' sample machines name (mono, stereo mixed to mono, in steps), take
+        finds it from the note's sound or the preview copy, a sample no sound names retires two audio blocks after its
+        last take, a moved file is found by id, a missing one is retried, and with no sample machine nothing loads."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        here = APP / "sdk/machines/model-cycles/elekloader/base"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-DMODWERK_HOST",
+                            "-I", here, "-I", APP / "sdk/runtime/loader",
+                            "-I", APP / "sdk/machines/model-cycles/include", here / "sample.c",
+                            here / "test_sample.c", "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_model_cycles_machine_fallback_on_the_host(self):
         """fallback.c: an added machine saved as CHORD where stock reads it (a sound record's slot 9, a pattern's
         p-lock row of k 9), the real one kept where stock does not read (slot 0, a row of index 33), both put back on

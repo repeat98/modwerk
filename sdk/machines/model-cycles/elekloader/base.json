@@ -86,6 +86,7 @@
       "../base/fallback.c",
       "../base/fallback.s",
       "../base/voice.c",
+      "../base/sample.c",
       "../base/runtime_events.s"
     ],
     "defsym": {
@@ -1152,6 +1153,11 @@
         "event": "ev_tick",
         "fn": "mw_voice_tick",
         "order": 244
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_sample_tick",
+        "order": 245
       }
     ],
     "shared": {

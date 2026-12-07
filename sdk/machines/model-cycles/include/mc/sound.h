@@ -20,7 +20,8 @@
  * Every bit is taken. What comes later gets another place.
  *
  * k 23 .. 26 (+66 .. +73) hold P1 .. P4, the parameters of the track's machine (mc/machine.h, struct mw_machine_param),
- * saved in record slots 24 .. 27 (+76 .. +83) as they are. k 27 has no record slot left; k 28 .. 30 are the Track FX's
+ * saved in record slots 24 .. 27 (+76 .. +83) as they are. k 27 (+74) holds a sample's number (mc/sample.h), its id
+ * saved at the record's +96 instead of a slot; k 28 .. 30 are the Track FX's
  * values (slots 28 .. 30). k 31 (+82) is the word a module owns through mw_sound_word (mc/voice.h), saved in record
  * slot 31 (+90) as it is.
  *

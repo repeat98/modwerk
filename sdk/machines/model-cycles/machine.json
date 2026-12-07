@@ -82,10 +82,16 @@
         "note": "Model:Cycles DDR region 0x47E00000–0x47E40000, shared by core and linked mods."
       },
       {
+        "name": "Sample pool",
+        "unit": "bytes",
+        "value": 50331648,
+        "note": "Model:Cycles DDR region 0x43000000–0x46000000, the base's alone: it loads the samples that sounds on sample machines name (mc/sample.h). No module addresses it."
+      },
+      {
         "name": "Core image",
         "unit": "bytes",
-        "value": 180517,
-        "note": "Pinned Modwerk base: 55161 bytes .run plus 125356 bytes .bss (and 94 bytes .boot): the link, the audio load, the log, the runtime loader (its 64 KiB pool and 32 KiB staging), the machine table, its switches and params, voice hooks and the sound word, read from the build and the loader."
+        "value": 194545,
+        "note": "Pinned Modwerk base: 57901 bytes .run plus 136644 bytes .bss (and 94 bytes .boot): the link, the audio load, the log, the runtime loader (64 KiB pool, 32 KiB staging), the machine table, switches, params, voice hooks, the sound word and the sample slots and numbers."
       }
     ]
   },

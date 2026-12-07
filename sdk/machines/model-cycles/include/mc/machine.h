@@ -79,11 +79,18 @@ struct mw_machine {
                                        the MACHINES card 48 x 33, the icon 34 x 34, the track icon 25 x 22 */
     struct mw_machine_knob knobs[4];/* COLOR, SHAPE, SWEEP, CONTOUR */
     uint8_t decay;                  /* Amp Decay's default, 0 .. 127 */
-    uint8_t pad[3];
+    struct {                        /* one brace pair, where ABI 1 had uint8_t pad[3]: { 0 } still fits */
+        uint8_t flags;              /* MW_MACHINE_SAMPLES (mc/sample.h); 0 in a record from before it */
+        uint8_t pad[2];
+    };
     void (*update)(int32_t pmod, char *voice, const char *params);
     void (*render)(int32_t *out, char *voice);
     struct mw_machine_param params[MW_MACHINE_PARAMS];   /* P1 .. P4 (see struct mw_machine_param) */
 };
+
+/* flags: the machine plays samples from the base's pool (mc/sample.h). The base loads what its sounds name; its P1 .. P4
+ * stay its own, as on every machine. */
+#define MW_MACHINE_SAMPLES 0x01u
 
 #if UINTPTR_MAX == 0xffffffffu
 _Static_assert(sizeof(struct mw_machine_param) == 12, "mw_machine_param: ABI 1 layout");

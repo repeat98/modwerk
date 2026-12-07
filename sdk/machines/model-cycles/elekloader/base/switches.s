@@ -4,6 +4,7 @@
 
         .text
         .extern mw_switch_press, mw_switch_leds, mw_switch_mach, mw_params_saved, mw_params_loaded, mw_fallback_saved, mw_fallback_loaded
+        .extern mw_sample_saved, mw_sample_loaded
 
 | 0x4001ac4a (6 bytes, jmp): the function PUNCH's and GATE's presses call, (view, parameter) at 4(sp) and 8(sp). A
 | switch flipped: back to the press's caller; else its first two instructions and on into stock's body.
@@ -59,7 +60,8 @@ mw_switch_mach_site:
 | The sound record functions (8 bytes each, jmp): save version 2 (0x4005afa0) and 1 (0x4005b054) take (record,
 | sound), load (0x4005aecc) takes (sound, record). Each runs stock's body with a copy of its arguments and returns
 | through mw_after_save or mw_after_load, which carry the switches (k 32, sound +84) to record slot 18 (+64) or back,
-| P1 .. P4 with their destinations (params.c) and an added machine as CHORD for stock (fallback.c), when the function
+| P1 .. P4 with their destinations (params.c), an added machine as CHORD for stock (fallback.c) and the sample's id
+| (sample.c, k 27 <-> the record's +96), when the function
 | did its work (d0's byte; 0 for a null pointer, or a record of another version on a load). d0 is kept for the caller.
         .globl  mw_switch_save2, mw_switch_save1, mw_switch_load
 mw_switch_save2:
@@ -100,6 +102,10 @@ mw_after_save:
         move.l  8(%sp),-(%sp)
         jsr     mw_fallback_saved       | fallback.c: an added machine saved as CHORD for stock
         addq.l  #8,%sp
+        move.l  8(%sp),-(%sp)
+        move.l  8(%sp),-(%sp)
+        jsr     mw_sample_saved         | sample.c: the sample's id over stock's end mark
+        addq.l  #8,%sp
         move.l  (%sp)+,%d0
 1:      addq.l  #8,%sp
         rts
@@ -120,6 +126,10 @@ mw_after_load:
         move.l  8(%sp),-(%sp)
         move.l  8(%sp),-(%sp)
         jsr     mw_fallback_loaded      | fallback.c: the added machine back
+        addq.l  #8,%sp
+        move.l  8(%sp),-(%sp)
+        move.l  8(%sp),-(%sp)
+        jsr     mw_sample_loaded        | sample.c: k 27, the number of the record's id
         addq.l  #8,%sp
         move.l  (%sp)+,%d0
 1:      addq.l  #8,%sp
