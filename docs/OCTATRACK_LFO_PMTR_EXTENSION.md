@@ -56,6 +56,15 @@ destinations lays its records out one after another and sets
 `MODWERK_LFO_PMTR_MORE` in the flags of every record but the last. The base
 reads up to four in a run (Tempo LFO: TSND 39, TMPO 40).
 
+## The word an LFO writes
+
+Stock's LFO pass adds depth × wave onto the destination word and clamps it to
+0…0x7F00 (`0x4000d05a`–`0x4000d07a`); it does not write a fresh value. A
+destination that maps the word to an absolute value integrates it up to a
+limit. An `after_store` that wants the LFO's swing reads the word, puts it back
+to its centre (0x4000) and uses the difference (Tempo LFO, 6 December 2026: an
+absolute mapping slammed the tempo between 30 and 300 BPM).
+
 ## Provenance
 
 Port of fork scaffold `141322f42` through after_store ABI 2, remapped to
