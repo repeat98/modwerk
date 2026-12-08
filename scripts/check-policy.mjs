@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The switches that change what blocks a merge, in scripts/check-policy.json. Each ships at its conservative value and is the
-// owner's to flip (docs/CHECKS.md):
+// The switches that change what blocks a merge, in scripts/check-policy.json. Each ships at its conservative value, the one
+// that keeps today's verdicts (a new gate ships reporting, not failing), and is the owner's to flip (docs/CHECKS.md):
 //
 //   scope        "library": the module gates judge every module on every pull request.
 //                "changed": they judge the modules the pull request changed and those that name them.
@@ -8,15 +8,17 @@
 //                true: a draft owes them (scripts/owed.mjs) and is red for them once it is ready.
 //   hostTestCap  "report": a module host test over its CPU cap is reported.
 //                "fail": it fails that module's pull request.
+//   sleevePrice  "report": a sleeve that renders above its CPU cap (scripts/checks.mjs, build:bundle) is reported.
+//                "fail": it fails the build that renders it.
 //
 // A key or value this file does not know is refused, so a typing error never selects the lenient reading.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'] }
+const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'] }
 /** The value every switch ships with. */
-export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report' })
+export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' })
 export const POLICY_PATH = 'scripts/check-policy.json'
 
 /** The policy a parsed check-policy.json holds; throws for an unknown or missing key and for a value outside the list. */

@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
+import { touchesBaseSize } from './base-size.mjs'
+import { classifyChanges } from './change-scope.mjs'
 import { CONSERVATIVE, parsePolicy, policy } from './check-policy.mjs'
 import { CHECKS, ENTRY_POINTS, GATE_INPUTS, MAIN_ONLY, QUADRATIC_WAIVED, VERDICT_FILES, check, checksCovering, covered, measuredText } from './checks.mjs'
 import { planPrChecks } from './pr-check-plan.mjs'
@@ -85,18 +87,36 @@ describe('the table of checks', () => {
 
   // The twin test: what main runs before a deploy must also run on the pull request, or say why it cannot.
   it('has a row, or a reason why only main runs it, for every command of pages.yml and module-pr.yml', () => {
-    const commandsOf = file => Object.entries(parse(read('.github/workflows/' + file)).jobs).flatMap(([job, { steps = [] }]) => steps.filter(step => typeof step.run === 'string').flatMap(step => [
-      ...[...step.run.matchAll(/\bnpm run ([\w:-]+)/g)].map(match => ({ job, kind: 'npm', name: match[1] })),
-      ...[...step.run.matchAll(/\b(?:node|bash|sh) ((?:scripts|sdk)\/[\w./-]+)/g)].map(match => ({ job, kind: 'script', name: match[1] })),
-    ]))
-    const rowCommands = new Set(CHECKS.flatMap(row => row.commands ?? []))
-    const known = ({ kind, name }) => kind === 'npm' ? ids.includes(name) || ENTRY_POINTS.includes(name) : rowCommands.has(name)
+    // A script runs through node, bash, sh or python (flags may come first) or by its path; npx runs a package's program.
+    const SCRIPT = /(?:\b(?:node|bash|sh|python3?)\s+(?:-[\w-]+\s+)*|(?<![\w/$.-])\.\/)((?:scripts|sdk)\/[\w./-]+)/g
+    const NAMED = /(?<![\w/$.-])(?:\.\/)?((?:scripts|sdk)\/[\w./-]+)/g
+    const unread = []
+    const commandsOf = file => Object.entries(parse(read('.github/workflows/' + file)).jobs).flatMap(([job, { steps = [] }]) => steps.filter(step => typeof step.run === 'string').flatMap(step => {
+      const scripts = [...step.run.matchAll(SCRIPT)].map(match => match[1])
+      // A path the patterns do not read as a command would need neither a row nor a reason: the test refuses it instead.
+      for (const [, path] of step.run.matchAll(NAMED)) if (!scripts.includes(path)) unread.push(file + ' job ' + job + ' names ' + path)
+      return [
+        ...[...step.run.matchAll(/\bnpm run ([\w:-]+)/g)].map(match => ({ job, kind: 'npm', name: match[1] })),
+        ...scripts.map(name => ({ job, kind: 'script', name })),
+        ...[...step.run.matchAll(/\bnpx\s+(?:-[\w-]+\s+)*([\w@./:-]+)/g)].map(match => ({ job, kind: 'npx', name: 'npx ' + match[1] })),
+      ]
+    }))
+    // Main's commands need a twin on pull requests: a row of class pr or owed, or a row whose twinOf names one.
+    const onPulls = row => !!row && (['pr', 'owed'].includes(row.class) || !!row.twinOf && ['pr', 'owed'].includes(check(row.twinOf)?.class))
+    const commandsOfRows = rows => new Set(rows.flatMap(row => row.commands ?? []))
+    const anyRow = commandsOfRows(CHECKS), pullRows = commandsOfRows(CHECKS.filter(onPulls))
+    const known = ({ kind, name }) => kind === 'npm' ? ids.includes(name) || ENTRY_POINTS.includes(name) : kind === 'script' && anyRow.has(name)
+    const twinned = ({ kind, name }) => kind === 'npm' ? onPulls(check(name)) || ENTRY_POINTS.includes(name) : kind === 'script' && pullRows.has(name)
+    const read1 = line => [[...line.matchAll(SCRIPT)].map(match => match[1]), [...line.matchAll(NAMED)].map(match => match[1])]
+    expect(['python3 -B scripts/a.py', './scripts/b.sh', 'node --flag scripts/c.mjs sdk/d.json', 'source=$W/sdk/e'].map(read1))
+      .toEqual([[['scripts/a.py'], ['scripts/a.py']], [['scripts/b.sh'], ['scripts/b.sh']], [['scripts/c.mjs'], ['scripts/c.mjs', 'sdk/d.json']], [[], []]])
     const pull = commandsOf('module-pr.yml'), main = commandsOf('pages.yml')
     expect(pull.length).toBeGreaterThan(5)
     expect(main.length).toBeGreaterThan(8)
+    expect(unread, 'run it with node, bash, sh or python, or by its path, so this test reads it as a command').toEqual([])
     for (const command of pull) expect(known(command), 'module-pr.yml job ' + command.job + ' runs ' + command.name + ': give it a row (or a row\'s commands entry) in scripts/checks.mjs').toBe(true)
-    for (const command of main) expect(known(command) || typeof MAIN_ONLY[command.name] === 'string', 'pages.yml job ' + command.job + ' runs ' + command.name
-      + ', which no pull request runs: give it a row in scripts/checks.mjs and plan it, or a reason in MAIN_ONLY').toBe(true)
+    for (const command of main) expect(twinned(command) || typeof MAIN_ONLY[command.name] === 'string', 'pages.yml job ' + command.job + ' runs ' + command.name
+      + ', which no pull request runs: give it a row of class pr in scripts/checks.mjs (or a twinOf one) and plan it, or a reason in MAIN_ONLY').toBe(true)
     // A reason stays only while main still runs the command and no pull request does.
     for (const [name, reason] of Object.entries(MAIN_ONLY)) {
       expect(reason.length, name + ' needs a reason').toBeGreaterThan(30)
@@ -144,22 +164,33 @@ describe('the table of checks', () => {
 
   it('covers every path the planner selects a step for today', () => {
     // The planner (scripts/pr-check-plan.mjs) decides what runs. Until it reads this table, the table must never say less:
-    // for each tracked file, a step the planner runs for that file alone is a step whose globs hold the file.
+    // for each tracked file, a step scripts/check.mjs or module-pr.yml runs for that file alone is a step whose globs hold it.
+    // The scope is built as readChangeScope builds it, with the file read as added (before: null), the widest reading of a
+    // manifest or catalogue, and as edited (before: ''), which can count as documentation instead.
     const PLANNED = {
       'licenses:check': plan => plan.metadata, 'machines:check': plan => plan.metadata, 'modules:check': plan => plan.metadata, 'changelog:modules': plan => plan.metadata,
       'elekloader:check': plan => plan.native, 'modules:compat': plan => plan.native,
+      'base:size': (plan, scope) => !plan.docs && scope.base, 'base:bound': (plan, scope) => !plan.docs && scope.base, 'base:sources': plan => !plan.docs,
       'licenses:generate': plan => plan.metadata || plan.bundle, 'machines:generate': plan => plan.metadata || plan.bundle, 'modules:generate': plan => plan.metadata || plan.bundle,
       'sdk:imports:check': plan => plan.docContracts && !plan.sdk, docs: plan => plan.guides, lint: plan => plan.lint, typecheck: plan => plan.types, 'build:bundle': plan => plan.bundle,
       'sdk:check': plan => plan.sdk, 'module:doctor': plan => plan.doctor, 'test:module-doctor': plan => plan.doctor,
+      // module-pr.yml's jobs, on the scope outputs their `if` reads.
+      'ci:elemod-source': (plan, scope) => scope.elemod, 'ci:octatrack-source': (plan, scope) => scope.modules, 'ci:core-logger-host': (plan, scope) => scope.logger,
     }
     expect(Object.keys(PLANNED).filter(id => !ids.includes(id))).toEqual([])
-    const missed = []
+    const missed = new Set(), unread = []
     for (const path of tracked) {
-      const plan = planPrChecks({ files: [path] })
-      if (plan.full) continue
-      for (const [id, selects] of Object.entries(PLANNED)) if (selects(plan) && !covered(check(id).covers, path)) missed.push(id + ' ' + path)
+      // An empty manifest is no JSON, so the edited reading of a manifest throws; the added one never may.
+      const readings = [null, ''].flatMap(before => { try { return [classifyChanges([{ path, before, after: '', regular: true }])] } catch { return [] } })
+      if (!readings.length) unread.push(path)
+      for (const flags of readings) {
+        const scope = { ...flags, base: touchesBaseSize(path), files: [path] }, plan = planPrChecks(scope)
+        if (plan.full) continue
+        for (const [id, selects] of Object.entries(PLANNED)) if (selects(plan, scope) && !covered(check(id).covers, path)) missed.add(id + ' ' + path)
+      }
     }
-    expect(missed.slice(0, 20)).toEqual([])
+    expect(unread).toEqual([])
+    expect([...missed].slice(0, 20)).toEqual([])
   })
 })
 
@@ -192,8 +223,9 @@ describe('the files that decide a verdict', () => {
     const refusedToday = path => gateEdits(['sdk/octatrack/modules/euclid/manifest.py', path]).includes(path)
     for (const path of tracked) if (refusedToday(path)) expect(holds('gate', path), path + ' is a gate file for scripts/pr-ready.mjs and missing from VERDICT_FILES').toBe(true)
     const added = VERDICT_FILES.filter(item => item.gate && !item.path.endsWith('/') && !refusedToday(item.path)).map(item => item.path)
-    expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/changed-modules.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
-      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py'])
+    // machine-modules.mjs and base-snapshot.mjs judge modules (base-snapshot.mjs since the batched Git reads) and were missing.
+    expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/base-snapshot.mjs', 'scripts/changed-modules.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
+      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/machine-modules.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py'])
   })
 })
 
@@ -216,16 +248,24 @@ describe('the policy', () => {
   it('ships with switches this file knows', () => {
     expect(Object.keys(policy()).sort()).toEqual(Object.keys(CONSERVATIVE).sort())
     expect(parsePolicy(JSON.parse(read('scripts/check-policy.json')))).toEqual(policy())
-    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail' })
+    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail' })
     expect(Object.isFrozen(policy())).toBe(true)
+  })
+
+  it('ships every switch at its conservative value', () => {
+    // Flipping a switch is the owner's decision: the pull request that flips it changes this line together with the JSON.
+    expect(policy()).toEqual(CONSERVATIVE)
+    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' })
   })
 
   it.each([
     ['an unknown key', { ...CONSERVATIVE, scopes: 'changed' }, /unknown key "scopes"/],
     ['a missing key', { scope: 'library', draftOwed: false }, /missing hostTestCap/],
+    ['a missing price switch', { scope: 'library', draftOwed: false, hostTestCap: 'report' }, /missing sleevePrice\. Set it to "report"/],
     ['an unknown scope', { ...CONSERVATIVE, scope: 'module' }, /scope is "module"; it takes "library" or "changed"/],
     ['a string for a switch', { ...CONSERVATIVE, draftOwed: 'true' }, /draftOwed is "true"/],
     ['an unknown cap', { ...CONSERVATIVE, hostTestCap: 'off' }, /hostTestCap is "off"/],
+    ['an unknown price switch', { ...CONSERVATIVE, sleevePrice: 'warn' }, /sleevePrice is "warn"; it takes "report" or "fail"/],
     ['a list', [], /expected an object/],
     ['nothing', null, /expected an object/],
   ])('refuses %s', (_, value, message) => {

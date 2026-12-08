@@ -13,8 +13,9 @@
 //   4. a path for which the planner would not run the module gates at all (scripts/pr-check-plan.mjs).
 //
 // Anything else means the whole library: a path nobody listed, a name that resolves to no module, a changed header, a
-// removed manifest or folder, a symbolic link, a deleted file outside 1 and 2, no base, and every path for which the
-// planner plans every check. So a new kind of input costs time until someone lists it; it never shrinks what is judged.
+// removed manifest or folder, a symbolic link, a deleted file outside 1 and 2, no base, every path for which the planner
+// plans every check, and every file the gates import that the planner misses (GATE_INPUTS in scripts/checks.mjs). So a new
+// kind of input costs time until someone lists it; it never shrinks what is judged.
 // When `all` is true, `modules` holds what was recognised so far and is not the set to judge.
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync, statSync } from 'node:fs'
@@ -23,8 +24,10 @@ import { fileURLToPath } from 'node:url'
 import { aggregate } from './aggregate-rows.mjs'
 import { touchesBaseSize } from './base-size.mjs'
 import { classifyChanges } from './change-scope.mjs'
+import { GATE_INPUTS } from './checks.mjs'
 import { diffEntries } from './diff-entries.mjs'
 import { planPrChecks } from './pr-check-plan.mjs'
+import { count } from './work-units.mjs'
 
 const ID = /^[a-z0-9][a-z0-9-]*$/
 const OCTATRACK = 'octatrack', OCTATRACK_MANIFEST = 'octamod.module.json', MODWERK_MANIFEST = 'modwerk.module.json'
@@ -164,6 +167,8 @@ function judge({ root, entries, base, head, machines, ask }) {
       if (!regular) { all(path, 'not a regular file'); continue }
     }
     if (plansEverything(path)) { all(path, 'the planner runs every check for this path'); continue }
+    // The planner misses these (rule 4 would call them inert), yet every module's verdict reads them.
+    if (GATE_INPUTS.includes(path)) { all(path, 'the module gates import this file'); continue }
     const removed = status === 'D'
     let match
 
@@ -224,7 +229,7 @@ export function changedModules({ root = fileURLToPath(new URL('..', import.meta.
   const difference = diffEntries({ root, base, head, warn })
   if (!difference.entries.length) return { all: true, reason: 'no changed files: the planner runs every check', modules: [], behind: difference.behind }
   const machines = moduleMachines(root)
-  const git = (args, input) => execFileSync('git', args, { cwd: root, input, stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 })
+  const git = (args, input) => { count('gitSpawns'); return execFileSync('git', args, { cwd: root, input, stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 }) }
   const { ask, settle } = reader(root, git)
   let result
   // Each round may ask for objects the last one's answers led to (a folder, then its manifest): a handful of rounds at most.

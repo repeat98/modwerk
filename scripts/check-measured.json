@@ -4,7 +4,7 @@
   "elekloader:check": { "ci": null, "local": 0.5, "cpu": 0.7 },
   "licenses:check": { "ci": 4.8, "local": 6.1, "cpu": 11.3 },
   "licenses:generate": { "ci": null, "local": 0.2, "cpu": 0.2 },
-  "lint": { "ci": 4.8, "local": 4.7, "cpu": 8.2 },
+  "lint": { "ci": 4.8, "local": 7.6, "cpu": null },
   "machines:check": { "ci": null, "local": 0.2, "cpu": 0.3 },
   "machines:generate": { "ci": null, "local": 0.2, "cpu": 0.2 },
   "module:doctor": { "ci": null, "local": 22.6, "cpu": 21.3 },
@@ -16,5 +16,5 @@
   "sdk:imports:check": { "ci": null, "local": 0.3, "cpu": 0.3 },
   "test": { "ci": 152.1, "local": 421.9, "cpu": 820.8 },
   "test:module-doctor": { "ci": null, "local": 32.8, "cpu": null },
-  "typecheck": { "ci": 10.5, "local": 0.2, "cpu": 0.2 }
+  "typecheck": { "ci": 10.5, "local": 22.9, "cpu": null }
 }

@@ -3,10 +3,12 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { changedModules, moduleMachines } from './changed-modules.mjs'
+import { GATE_INPUTS } from './checks.mjs'
 import { diffEntries } from './diff-entries.mjs'
+import { readWorkUnits } from './work-units.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const json = value => JSON.stringify(value, null, 2) + '\n'
@@ -330,6 +332,17 @@ describe('every other path', () => {
     expect(result.ids).toEqual([])
   })
 
+  // src/release/author-updates.ts decides whether an owner-approved update is valid for every module, and the planner runs no
+  // gate for it alone: it must never pass for a path the gates ignore.
+  it('judges the whole library for a file the module gates import that the planner misses', () => {
+    expect(GATE_INPUTS).toContain('src/release/author-updates.ts')
+    for (const path of GATE_INPUTS) {
+      const result = after(() => { write(path, 'export const changed = 1\n'); write('sdk/octatrack/modules/alpha/src/alpha.c', 'int a = 9;\n') })
+      expect(result.all, path).toBe(true)
+      expect(result.reason, path).toBe(path + ': the module gates import this file')
+    }
+  })
+
   it('keeps what it recognised and counts the other reasons', () => {
     const result = after(() => { write('sdk/octatrack/modules/alpha/src/alpha.c', 'int a = 4;\n'); write('sdk/notes.txt', 'changed\n'); write('docs/NOTES.md', '# Changed\n') })
     expect(result.all).toBe(true)
@@ -387,6 +400,50 @@ describe('the base and the head', () => {
       { path: 'sdk/octatrack/modules/alpha/src/alpha.c', status: 'M', oldMode: '100644', newMode: '100644', untracked: false },
       { path: '.gitignore', status: 'A', oldMode: '000000', newMode: null, untracked: true },
     ])
+  })
+})
+
+describe('what Git tells and what it costs', () => {
+  it('cannot tell the order in a shallow clone whose history stops before the base, and says so instead of "behind"', () => {
+    reset()
+    write('sdk/octatrack/modules/beta/src/beta.c', 'int beta = 8;\n')
+    git('branch', '--force', 'shallow-head', commit('past the shallow boundary'))
+    const clone = mkdtempSync(join(tmpdir(), 'changed-modules-shallow-'))
+    try {
+      // main still stands at the first commit, so the clone holds it, one commit deep, beside the head.
+      execFileSync('git', ['clone', '--quiet', '--depth', '1', '--no-single-branch', '--branch', 'shallow-head', pathToFileURL(dir).href, clone], { stdio: 'ignore' })
+      expect(execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: clone, encoding: 'utf8' }).trim()).toBe('true')
+      const warnings = []
+      const result = diffEntries({ root: clone, base: first, warn: message => warnings.push(message) })
+      expect(result.behind).toBeNull()
+      expect(warnings).toEqual([expect.stringContaining('(a shallow clone?)')])
+      expect(result.entries.map(entry => entry.path)).toEqual(['sdk/octatrack/modules/beta/src/beta.c'])
+    } finally {
+      rmSync(clone, { recursive: true, force: true })
+      reset()
+      git('branch', '--delete', '--force', 'shallow-head')
+    }
+  })
+
+  it('counts every Git process as gitSpawns, under the step that asked', () => {
+    const units = mkdtempSync(join(tmpdir(), 'changed-modules-units-')), file = join(units, 'units.jsonl')
+    const saved = [process.env.MODWERK_WORK_UNITS, process.env.MODWERK_WORK_STEP]
+    const spawns = () => readWorkUnits(file).filter(record => record.step === 'modules:check' && record.unit === 'gitSpawns').reduce((sum, record) => sum + record.n, 0)
+    try {
+      process.env.MODWERK_WORK_UNITS = file
+      process.env.MODWERK_WORK_STEP = 'modules:check'
+      reset()
+      write('sdk/catalog.json', catalog({ alpha: '0.1.0', beta: '0.2.0' }))
+      // rev-parse, diff, ls-files and merge-base.
+      diffEntries({ root: dir, base: first })
+      expect(spawns()).toBe(4)
+      // The same four, and the reads of the base's catalogue.
+      expect(changedModules({ root: dir, base: first, warn: () => {} }).modules.map(module => module.id)).toEqual(['beta'])
+      expect(spawns()).toBeGreaterThan(8)
+    } finally {
+      ['MODWERK_WORK_UNITS', 'MODWERK_WORK_STEP'].forEach((name, index) => { if (saved[index] === undefined) delete process.env[name]; else process.env[name] = saved[index] })
+      rmSync(units, { recursive: true, force: true })
+    }
   })
 })
 

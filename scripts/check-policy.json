@@ -1,5 +1,6 @@
 {
   "scope": "library",
   "draftOwed": false,
-  "hostTestCap": "report"
+  "hostTestCap": "report",
+  "sleevePrice": "report"
 }

@@ -103,6 +103,7 @@ describe('formulas', () => {
 describe('verifyWorkUnits', () => {
   const record = (step, unit, n) => ({ step, unit, n })
   const settings = { N: 68, changed: 1, scope: 'library' }
+  const ran = (...steps) => ({ ...settings, ran: steps })
 
   it('passes the counts that keep to the table and sums a unit\'s lines', () => {
     const records = [
@@ -111,63 +112,101 @@ describe('verifyWorkUnits', () => {
       record('modules:compat', 'pairs', 2278),
       record('module:doctor', 'gateRuns', 2),
     ]
-    expect(verifyWorkUnits(records, settings)).toEqual([])
+    expect(verifyWorkUnits(records, ran('modules:check', 'modules:compat', 'module:doctor', 'lint'))).toEqual([])
   })
 
   it('names the step, the unit, the count and the formula that broke', () => {
     const records = [...Array.from({ length: 31 }, () => record('modules:check', 'gitSpawns', 1)), record('modules:check', 'judgedFolders', 68)]
-    expect(verifyWorkUnits(records, settings)).toEqual([
+    expect(verifyWorkUnits(records, ran('modules:check'))).toEqual([
       { step: 'modules:check', unit: 'gitSpawns', count: 31, allowed: 30, formula: '<= 30', problem: '31 gitSpawns, at most 30 allowed' },
     ])
   })
 
   it('holds an exact formula to its value in both directions', () => {
-    const judged = n => verifyWorkUnits([record('modules:check', 'gitSpawns', 1), record('modules:check', 'judgedFolders', n)], settings)
+    const judged = n => verifyWorkUnits([record('modules:check', 'gitSpawns', 1), record('modules:check', 'judgedFolders', n)], ran('modules:check'))
     expect(judged(68)).toEqual([])
     expect(judged(67)).toEqual([{ step: 'modules:check', unit: 'judgedFolders', count: 67, allowed: 68, formula: 'N', problem: '67 judgedFolders, exactly 68 allowed' }])
     expect(judged(69)[0].problem).toBe('69 judgedFolders, exactly 68 allowed')
   })
 
   it('uses the scope\'s formula, the changed count and the step\'s other counts', () => {
-    const changed = { N: 68, changed: 2, scope: 'changed' }
-    const records = referrers => [record('modules:check', 'gitSpawns', 4), record('modules:check', 'judgedFolders', 5), ...(referrers === null ? [] : [record('modules:check', 'referrers', referrers)])]
+    const changed = { N: 68, changed: 2, scope: 'changed', ran: ['modules:check', 'modules:compat'] }
+    const records = referrers => [record('modules:check', 'gitSpawns', 4), record('modules:check', 'judgedFolders', 5), ...(referrers === null ? [] : [record('modules:check', 'referrers', referrers)]),
+      record('modules:compat', 'pairs', 133)]
     expect(verifyWorkUnits(records(3), changed)).toEqual([])
     expect(verifyWorkUnits(records(1), changed)).toEqual([{ step: 'modules:check', unit: 'judgedFolders', count: 5, allowed: 3, formula: 'changed + referrers', problem: '5 judgedFolders, exactly 3 allowed' }])
     expect(verifyWorkUnits(records(null), changed)).toEqual([{ step: 'modules:check', unit: 'judgedFolders', count: 5, allowed: null, formula: 'changed + referrers', problem: 'cannot work out the allowed count: referrers has no value' }])
-    expect(verifyWorkUnits([record('modules:compat', 'pairs', 134)], changed)).toEqual([])
-    expect(verifyWorkUnits([record('modules:compat', 'pairs', 2278)], changed)[0]).toMatchObject({ allowed: 134, formula: 'changed * (N - 1)' })
+  })
+
+  it('counts each pair with a changed module once, a pair of two changed modules too', () => {
+    const changed = (count, n) => verifyWorkUnits([record('modules:compat', 'pairs', count)], { N: 68, changed: n, scope: 'changed', ran: ['modules:compat'] })
+    // Two changed of 68: 67 pairs each, less the one pair they share. Three (#2806): 3 x 67 - 3 = 198.
+    expect(changed(133, 2)).toEqual([])
+    expect(changed(198, 3)).toEqual([])
+    expect(changed(134, 2)[0]).toMatchObject({ allowed: 133, problem: '134 pairs, exactly 133 allowed' })
+    // Every module changed is every pair, as under "library".
+    expect(changed(2278, 68)).toEqual([])
   })
 
   it('fails a step that ran and stopped counting a unit the table declares', () => {
-    expect(verifyWorkUnits([], { ...settings, ran: ['modules:compat'] })).toEqual([
+    expect(verifyWorkUnits([], ran('modules:compat'))).toEqual([
       { step: 'modules:compat', unit: 'pairs', count: null, allowed: null, formula: 'N * (N - 1) / 2', problem: 'the step ran and counted no pairs' },
     ])
-    expect(verifyWorkUnits([record('modules:check', 'gitSpawns', 3)], settings)).toEqual([
+    expect(verifyWorkUnits([record('modules:check', 'gitSpawns', 3)], ran('modules:check'))).toEqual([
       { step: 'modules:check', unit: 'judgedFolders', count: null, allowed: null, formula: 'N', problem: 'the step ran and counted no judgedFolders' },
     ])
   })
 
-  it('judges only the steps that ran', () => {
-    expect(verifyWorkUnits([], settings)).toEqual([])
-    expect(verifyWorkUnits([record('modules:compat', 'pairs', 9999)], { ...settings, ran: ['lint'] })).toEqual([])
-    expect(verifyWorkUnits([record('lint', 'files', 9999), record(null, 'gitSpawns', 9999), record('no-such-step', 'pairs', 9999)], settings)).toEqual([])
+  it('needs the steps that ran, by their ids in the table', () => {
+    // Without the list a step that stopped counting altogether would pass, and so would a misspelt one.
+    expect(() => verifyWorkUnits([], settings)).toThrow('ran lists the steps that ran')
+    expect(() => verifyWorkUnits([], ran('modules-compat', 'lint'))).toThrow('ran names steps scripts/checks.mjs does not know: modules-compat')
+    expect(verifyWorkUnits([], ran())).toEqual([])
+    expect(verifyWorkUnits([record('lint', 'files', 9999)], ran('lint'))).toEqual([])
   })
 
-  it('ignores lines that are no record and units the table does not declare', () => {
-    expect(verifyWorkUnits([{ step: 'modules:compat', unit: 'pairs', n: '2278' }, {}, record('modules:compat', 'pairs', 2278), record('modules:compat', 'other', 5)], settings)).toEqual([])
+  it('fails a count it cannot give to a step that ran, instead of leaving it out of a total', () => {
+    expect(verifyWorkUnits([record('modules:compat', 'pairs', 9999)], ran('lint'))).toEqual([
+      { step: 'modules:compat', unit: 'pairs', count: 9999, allowed: null, formula: null, problem: 'counted under modules:compat, which is not among the steps that ran: {"step":"modules:compat","unit":"pairs","n":9999}' },
+    ])
+    const problems = records => verifyWorkUnits(records, ran('modules:compat')).map(item => item.problem.split(':')[0])
+    expect(problems([record('modules:compat', 'pairs', 2278), record(null, 'pairs', 9999)])).toEqual(['counted with no step'])
+    expect(problems([record('modules:compat', 'pairs', 2278), record('no-such-step', 'pairs', 1)])).toEqual(['counted under no-such-step, which is not among the steps that ran'])
+    for (const bad of [{ step: 'modules:compat', unit: 'pairs', n: '2278' }, record('modules:compat', 'pairs', -1), record('modules:compat', 'pairs', 0.5), record('modules:compat', null, 1)]) {
+      expect(problems([record('modules:compat', 'pairs', 2278), bad]), JSON.stringify(bad)).toEqual(['not a count of a named unit'])
+    }
+    expect(problems([record('modules:compat', 'pairs', 2278), {}, null])).toEqual(['counted with no step', 'counted with no step'])
+  })
+
+  it('ignores units the table does not declare', () => {
+    expect(verifyWorkUnits([record('modules:compat', 'pairs', 2278), record('modules:compat', 'other', 5)], ran('modules:compat'))).toEqual([])
+  })
+
+  it('takes the sleeves a build may render from the caller, never from the step', () => {
+    // A bundle that rendered every sleeve and reported each as changed is held to the sleeves the diff changed.
+    const all = [record('build:bundle', 'sleeveRenders', 134), record('build:bundle', 'changedSleeves', 134)]
+    expect(verifyWorkUnits(all, { ...ran('build:bundle'), changedSleeves: 1 })).toEqual([
+      { step: 'build:bundle', unit: 'sleeveRenders', count: 134, allowed: 1, formula: '<= changedSleeves', problem: '134 sleeveRenders, at most 1 allowed' },
+    ])
+    expect(verifyWorkUnits(all, { ...ran('build:bundle'), changedSleeves: 134 })).toEqual([])
+    expect(verifyWorkUnits(all, ran('build:bundle'))).toEqual([
+      { step: 'build:bundle', unit: 'sleeveRenders', count: 134, allowed: null, formula: '<= changedSleeves', problem: 'cannot work out the allowed count: changedSleeves has no value' },
+    ])
+    // N and changed are the caller's too.
+    expect(verifyWorkUnits([record('modules:compat', 'pairs', 6), record('modules:compat', 'N', 4)], ran('modules:compat'))[0]).toMatchObject({ allowed: 2278 })
   })
 
   it('cannot pass a bound whose constant has no value yet', () => {
     // K is the number of gate runs the suite may start; it gets its value from the first counted run. Until then a run that
     // counts them is told so instead of passing against no bound.
     expect(check('test').constants).toEqual({ K: null })
-    expect(verifyWorkUnits([record('test', 'gateRunsInTests', 3)], settings)).toEqual([
+    expect(verifyWorkUnits([record('test', 'gateRunsInTests', 3)], ran('test'))).toEqual([
       { step: 'test', unit: 'gateRunsInTests', count: 3, allowed: null, formula: '<= K', problem: 'cannot work out the allowed count: K has no value' },
     ])
   })
 
   it('asks for the scope the gates judged', () => {
-    expect(() => verifyWorkUnits([], { N: 1, changed: 1 })).toThrow('scope is library or changed')
-    expect(() => verifyWorkUnits([], { N: 1, changed: 1, scope: 'module' })).toThrow('scope is library or changed')
+    expect(() => verifyWorkUnits([], { N: 1, changed: 1, ran: [] })).toThrow('scope is library or changed')
+    expect(() => verifyWorkUnits([], { N: 1, changed: 1, scope: 'module', ran: [] })).toThrow('scope is library or changed')
   })
 })

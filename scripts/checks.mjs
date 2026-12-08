@@ -32,8 +32,13 @@ const TOOLING_AREA = ['scripts/module**', 'scripts/machine**', 'scripts/build-**
   'scripts/stock-**', 'scripts/zoom-**', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
 const SHARED_SOURCE = ['src/engine/**', 'src/catalog/**', 'src/config/**', 'src/devices/**', '!src/**/*.tsx']
 const TESTS = ['!src/**/*.test.ts', '!scripts/**/*.test.mjs', '!desktop/src/**/*.test.mjs']
-const NATIVE = [...MODULE_AREA, ...TOOLING_AREA, ...SHARED_SOURCE, ...TESTS]
+// Paths the change scope (scripts/change-scope.mjs: elemod, windows) makes native whatever their area, tests and pages included.
+const FLAGGED = ['src/engine/elektron/**', 'src/engine/assets/elemod/**', 'src/catalog/module-folder.*']
+const NATIVE = [...MODULE_AREA, ...TOOLING_AREA, ...SHARED_SOURCE, ...TESTS, ...FLAGGED]
 const PROSE = ['**/*.md', 'docs/**', '!changelog/*.md']
+// What scripts/change-scope.mjs calls documentation besides prose (isDocumentationPath): a module's media, presentation and evidence.
+const DOCUMENTATION = [...PROSE, 'sdk/*/modules/*/media/**', 'sdk/*/modules/*/presentation/**', 'sdk/*/modules/*/evidence/**', 'sdk/*/modules/*/qualification.example.json',
+  'src/community/module-changelogs/*.json']
 const METADATA = [...NATIVE, ...PROSE]
 const CODE = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.ts', '**/*.tsx', '!vendor/**']
 // The areas come first where a list names single files after them: the last matching glob decides.
@@ -50,12 +55,14 @@ export const CHECKS = [
     units: { gitSpawns: { library: '<= 30', changed: '<= 30' }, judgedFolders: { library: 'N', changed: 'changed + referrers' } } },
   { id: 'elekloader:check', class: 'pr', covers: NATIVE, scaling: { library: '1', changed: '1' }, memoryMb: 142 },
   { id: 'modules:compat', class: 'pr', covers: NATIVE, scaling: { library: 'N^2', changed: 'N' }, memoryMb: 207,
-    units: { pairs: { library: 'N * (N - 1) / 2', changed: 'changed * (N - 1)' } },
+    // Unordered pairs, as the script walks them: under "changed", each pair with a changed module once, two changed ones included.
+    units: { pairs: { library: 'N * (N - 1) / 2', changed: 'changed * (N - 1) - changed * (changed - 1) / 2' } },
     // 1.05 ms a pair (5.1 s for 68 modules, 99 % of it in ledger_findings); the cap is three times the measurement.
     perUnit: { pairs: { cpuMs: 1.05, capCpuMs: 3.15 } } },
-  { id: 'base:size', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**'], scaling: { library: '1', changed: '1' } },
-  { id: 'base:bound', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**', 'public/octatrack-modules/**'], scaling: { library: '1', changed: '1' } },
-  { id: 'base:sources', class: 'pr', covers: ['**', '!**/*.md'], scaling: { library: '1', changed: '1' } },
+  { id: 'base:size', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**', 'scripts/base-size.mjs'], scaling: { library: '1', changed: '1' } },
+  { id: 'base:bound', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**', 'public/octatrack-modules/**', 'scripts/base-size.mjs'], scaling: { library: '1', changed: '1' } },
+  // Everything but documentation; release notes alone are no documentation change.
+  { id: 'base:sources', class: 'pr', covers: ['**', '!**/*.md', 'changelog/*.md'], scaling: { library: '1', changed: '1' } },
   { id: 'licenses:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 68 },
   { id: 'machines:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 76 },
   { id: 'modules:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: 'N', changed: 'N' }, memoryMb: 286 },
@@ -65,7 +72,7 @@ export const CHECKS = [
   { id: 'module-scope', class: 'pr', covers: [...MODULE_FOLDERS], scaling: { library: '1', changed: '1' } },
   // The branch's claims on the agent board: a claim someone else holds is the developer's to settle before the PR is ready.
   { id: 'board', class: 'owed', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 87 },
-  { id: 'sdk:imports:check', class: 'pr', covers: PROSE, scaling: { library: 'N', changed: 'N' }, memoryMb: 84 },
+  { id: 'sdk:imports:check', class: 'pr', covers: DOCUMENTATION, scaling: { library: 'N', changed: 'N' }, memoryMb: 84 },
   { id: 'lint', class: 'pr', covers: CODE, scaling: { library: '1', changed: '1' }, memoryMb: 1339 },
   { id: 'typecheck', class: 'pr', covers: [...MODULE_AREA, ...TOOLING_AREA, '**/*.ts', '**/*.tsx', 'src/**/*.json', 'server/**/*.json', 'functions/**/*.json'], scaling: { library: '1', changed: '1' }, memoryMb: 1882 },
   { id: 'build:bundle', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, memoryMb: 1361,
@@ -92,9 +99,13 @@ export const CHECKS = [
   // `commands`: the scripts the job starts itself (node, bash or sh), for the test that reads the workflows.
   { id: 'ci:scope', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' }, commands: ['scripts/pr-check-plan.mjs'] },
   { id: 'ci:core-logger-host', class: 'pr', covers: ['sdk/runtime/logging/**'], scaling: { library: '1', changed: '1' }, commands: ['sdk/runtime/logging/tests/run_host.sh'] },
-  { id: 'ci:elemod-source', class: 'pr', covers: ['sdk/**', 'vendor/elekloader/**', 'scripts/build-elemod**', 'scripts/elemod**', 'src/engine/assets/elemod/**', 'src/engine/elektron/**'],
+  // The two compiler jobs run on the scope's elemod and modules flags (scripts/change-scope.mjs, nativeChange).
+  { id: 'ci:elemod-source', class: 'pr', covers: ['sdk/**', 'vendor/elekloader/**', 'scripts/build-elemod**', 'scripts/elemod**', 'scripts/verify-elemod-**', 'scripts/package-elemod-recipe.mjs',
+    'scripts/machine-folders.mjs', 'src/engine/assets/elemod/**', 'src/engine/elektron/**', 'src/catalog/module-contract.ts', 'src/catalog/module-contract-v3.ts', 'src/catalog/module-folder.ts',
+    'src/catalog/module-authors.ts', 'src/catalog/versions.ts', 'src/catalog/zoom-effect-ids.ts', 'src/catalog/elemod-site-recipe.ts', 'src/devices/machine-contract.ts', 'src/devices/machines.generated.json'],
     scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-elemod-isolated.sh', 'scripts/verify-elemod-release-exports.mjs'] },
-  { id: 'ci:octatrack-source', class: 'pr', covers: ['sdk/**', 'public/octatrack-modules/**', 'src/engine/assets/**', 'scripts/build-module-packages.py', 'scripts/build-modules-isolated.sh', 'scripts/import-module-build.mjs', 'scripts/module-source.mjs', 'scripts/test-base-bound.sh'],
+  { id: 'ci:octatrack-source', class: 'pr', covers: ['sdk/**', 'public/octatrack-modules/**', 'src/engine/assets/**', 'scripts/build-module-packages.py', 'scripts/build-utility-packages.py',
+    'scripts/build-usb-audio-packages.py', 'scripts/build-modules-isolated.sh', 'scripts/import-module-build.mjs', 'scripts/mirror-octatrack-modules.mjs', 'scripts/module-source.mjs', 'scripts/test-base-bound.sh'],
     scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-modules-isolated.sh', 'scripts/test-base-bound.sh', 'scripts/import-module-build.mjs'] },
   // What main runs before it deploys (pages.yml): the same steps on the whole library, and the build.
   { id: 'build', class: 'release', covers: ['**'], scaling: { library: 'N', changed: 'N' }, twinOf: 'build:bundle' },
@@ -131,6 +142,7 @@ export const VERDICT_FILES = [
   { path: '.github/workflows/', full: true, gate: true },
   { path: 'scripts/aggregate-rows.mjs', full: true, gate: true },
   { path: 'scripts/author-update-git.mjs', gate: true },
+  { path: 'scripts/base-snapshot.mjs', gate: true },
   { path: 'scripts/change-scope.mjs', full: true, gate: true },
   { path: 'scripts/changed-modules.mjs', full: true, gate: true },
   { path: 'scripts/check-measured.json', full: true, gate: true },
@@ -142,6 +154,7 @@ export const VERDICT_FILES = [
   { path: 'scripts/dsp-register-contract.py', gate: true },
   { path: 'scripts/dsp-source-gates.py', gate: true },
   { path: 'scripts/machine-folders.mjs', gate: true },
+  { path: 'scripts/machine-modules.mjs', gate: true },
   { path: 'scripts/machine-slots.mjs', full: true },
   { path: 'scripts/module-changelogs.mjs', gate: true },
   { path: 'scripts/module-compat.py', gate: true },
@@ -166,9 +179,13 @@ export const VERDICT_FILES = [
   { path: 'sdk/tests/test_module_pairs.py', gate: true },
 ]
 
-/** Files the module gates read that the planner's module pattern does not name: a change to one runs the gates. Filled by
- * the closure test (scripts/gate-closure.test.mjs), which walks what the gates import. */
-export const GATE_INPUTS = []
+/** Files the module gates (scripts/modules.mjs, scripts/machine-modules.mjs) import that the planner runs no gate for: a change
+ * to one means the whole library to scripts/changed-modules.mjs. Computed from the gates' import closure on 8 December 2026
+ * (static imports, and the literal dynamic ones, which add the release notes); scripts/gate-closure.test.mjs is to keep it whole. */
+export const GATE_INPUTS = [
+  'src/community/module-release-notes.ts',
+  'src/release/author-updates.ts',
+]
 
 const patterns = new Map()
 function pattern(glob) {

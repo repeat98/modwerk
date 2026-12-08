@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CONSERVATIVE, policy } from './check-policy.mjs'
-import { OWED_KINDS, draft, owedOrProblem, printOwed } from './owed.mjs'
+import { OWED_KINDS, draft, markDraft, owedOrProblem, printOwed } from './owed.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const NAMES = ['MODWERK_EVIDENCE_PENDING', 'GITHUB_ACTIONS']
@@ -116,13 +116,23 @@ describe('printOwed', () => {
   })
 })
 
+describe('markDraft', () => {
+  it('makes this run and the processes it starts a draft\'s', () => {
+    expect(draft()).toBe(false)
+    markDraft()
+    expect(draft()).toBe(true)
+    expect(execFileSync(process.execPath, ['-e', 'process.stdout.write(process.env.MODWERK_EVIDENCE_PENDING)'], { encoding: 'utf8' })).toBe('1')
+  })
+})
+
 describe('the draft switch', () => {
-  // scripts/owed.mjs is to be the only script that reads MODWERK_EVIDENCE_PENDING, so one place decides what a draft may owe.
-  // The two below read it themselves from before this file; take each out of the list when it moves to owed.mjs, and
-  // add none.
+  // scripts/owed.mjs is to be the only file that reads or sets MODWERK_EVIDENCE_PENDING, so one place decides what a draft may
+  // owe. The two below did so before this file; take each out of the list when it moves to owed.mjs (pr-ready.mjs sets it
+  // with markDraft()), and add none. Tests, guides and the workflows that set it for a run are not readers.
   const STILL_DIRECT = ['scripts/modules.mjs', 'scripts/pr-ready.mjs']
-  it('is read by owed.mjs and by no script that did not read it before', () => {
-    const mentions = execFileSync('git', ['grep', '--untracked', '-l', 'MODWERK_EVIDENCE_PENDING', '--', 'scripts', 'sdk/tools', 'sdk/tests', ':!*.test.mjs', ':!*.node-test.mjs', ':!*.md'], { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean).sort()
+  it('is read by owed.mjs and by no file that did not read it before, anywhere in the tree', () => {
+    const mentions = execFileSync('git', ['grep', '--untracked', '-l', 'MODWERK_EVIDENCE_PENDING', '--', '.', ':!*.test.mjs', ':!*.test.ts', ':!*.node-test.mjs', ':!*.md', ':!docs/', ':!.github/workflows/'],
+      { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean).sort()
     expect(mentions).toEqual(['scripts/owed.mjs', ...STILL_DIRECT].sort())
   })
 })

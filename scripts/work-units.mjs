@@ -55,20 +55,30 @@ export function parseFormula(formula) {
 
 /**
  * The counts of a run that break the table: [{ step, unit, count, allowed, formula, problem }], [] when all hold.
- * `scope` is 'library' or 'changed' (what the gates judged), N the number of modules, `changed` the number the change changed.
- * `ran` lists the steps that ran; without it, the steps that left a record. A unit the table declares for a step that ran
- * and that left no record is a problem too: a check that stops counting must not pass for it. A formula may use N,
- * changed, the row's constants and the step's other counts.
+ * `scope` is 'library' or 'changed' (what the gates judged), N the number of modules, `changed` the number the change changed,
+ * `changedSleeves` the sleeves the bundle may render (those the diff changed, or all of them when the renderer changed or the
+ * cache was empty before the step). These come from the caller, never from a step's own counts: a step that reported its own
+ * bound could not fail it. `ran` lists the steps that ran, by their ids in scripts/checks.mjs; a unit the table declares for
+ * one of them that left no record is a problem, so a check that stops counting does not pass. A record that names no step,
+ * a step that did not run, or no count is a problem too. A formula may also use the row's constants and the step's other counts.
  */
-export function verifyWorkUnits(records, { changed, N, scope, ran = null } = {}) {
+export function verifyWorkUnits(records, { changed, N, scope, ran, changedSleeves } = {}) {
   if (scope !== 'library' && scope !== 'changed') throw new Error('scope is library or changed')
-  const totals = new Map()
-  for (const { step, unit, n } of records) {
-    if (typeof step !== 'string' || typeof unit !== 'string' || typeof n !== 'number') continue
+  if (!Array.isArray(ran)) throw new Error('ran lists the steps that ran')
+  const unknown = ran.filter(step => !CHECKS.some(row => row.id === step))
+  if (unknown.length) throw new Error('ran names steps scripts/checks.mjs does not know: ' + unknown.join(', '))
+  const steps = new Set(ran), totals = new Map(), broken = []
+  for (const record of records) {
+    const { step, unit, n } = record ?? {}
+    // Skipping such a record would lower a total under its bound.
+    const problem = typeof step !== 'string' ? 'counted with no step: the entry point sets MODWERK_WORK_STEP for every step it starts'
+      : !steps.has(step) ? 'counted under ' + step + ', which is not among the steps that ran'
+        : typeof unit !== 'string' || !Number.isInteger(n) || n < 0 ? 'not a count of a named unit' : null
+    if (problem) { broken.push({ step: step ?? null, unit: unit ?? null, count: n ?? null, allowed: null, formula: null, problem: problem + ': ' + JSON.stringify(record) }); continue }
     if (!totals.has(step)) totals.set(step, {})
     totals.get(step)[unit] = (totals.get(step)[unit] ?? 0) + n
   }
-  const steps = new Set(ran ?? totals.keys()), broken = []
+  const external = { N, changed, changedSleeves }
   for (const row of CHECKS) {
     if (!row.units || !steps.has(row.id)) continue
     const counted = totals.get(row.id) ?? {}
@@ -77,7 +87,8 @@ export function verifyWorkUnits(records, { changed, N, scope, ran = null } = {})
       if (counts === undefined) { broken.push({ step: row.id, unit, count: null, allowed: null, formula, problem: 'the step ran and counted no ' + unit }); continue }
       const { atMost, expression } = parseFormula(formula)
       let allowed
-      try { allowed = evaluate(expression, { ...counted, ...Object.fromEntries(Object.entries(row.constants ?? {}).filter(([, value]) => value !== null)), N, changed }) }
+      // The caller's values come last: a count the step made under one of their names is never its bound.
+      try { allowed = evaluate(expression, { ...counted, ...Object.fromEntries(Object.entries(row.constants ?? {}).filter(([, value]) => value !== null)), ...external }) }
       catch (error) { broken.push({ step: row.id, unit, count: counts, allowed: null, formula, problem: 'cannot work out the allowed count: ' + error.message }); continue }
       if (atMost ? counts > allowed : counts !== allowed) broken.push({ step: row.id, unit, count: counts, allowed, formula, problem: counts + ' ' + unit + ', ' + (atMost ? 'at most ' : 'exactly ') + allowed + ' allowed' })
     }

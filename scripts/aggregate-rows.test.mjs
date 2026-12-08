@@ -33,6 +33,7 @@ describe('the listed aggregates rebuild from their rows', () => {
     // A file that stops reproducing leaves the list in scripts/aggregate-rows.mjs (a change to it then means the whole
     // library) until its rows are described again; it must not stay listed.
     try { parts = aggregate(path).split(text) } catch (error) { throw new Error(path + ' cannot be split (' + error.message + '): remove it from the list in scripts/aggregate-rows.mjs or describe its rows', { cause: error }) }
+    // These hold for any file the cut accepts: they show the cut, not that rows suffice. The release test below shows that.
     expect(Buffer.from(assemble(parts.header, parts.rows), 'utf8').equals(bytes), path + ' reassembles').toBe(true)
     const headerLength = parts.header.filter(part => typeof part === 'string').reduce((sum, part) => sum + part.length, 0)
     const rowLength = [...parts.rows.values()].flat().reduce((sum, row) => sum + row.length, 0)
@@ -77,13 +78,20 @@ describe('what stands between these files and per-module records', () => {
   it.skipIf(shallow || !RELEASES.every(([, commit]) => has(commit)))('finds no other cross-module field in five real releases', () => {
     const wrap = row => row.startsWith('"') ? Object.values(JSON.parse('{' + row + '}'))[0] : JSON.parse(row)
     const seen = []
+    let rebuilt = 0
     for (const [name, commit, module] of RELEASES) {
       const paths = git('diff', '--name-only', '--no-renames', commit + '^1', commit).toString().split('\n').filter(path => aggregate(path))
       for (const path of paths) {
         const listed = aggregate(path), before = at(commit + '^1', path).toString('utf8'), after = at(commit, path).toString('utf8')
         const difference = listed.rowDiff(before, after)
         expect(difference.all, name + ' ' + path).toBeUndefined()
-        const a = listed.split(before).rows, b = listed.split(after).rows
+        const old = listed.split(before), a = old.rows, b = listed.split(after).rows
+        // The file after the release, rebuilt from the header before it and the rows after it: only rows (and the build
+        // stamp) may have changed. Where a module gained or lost a row its slots differ, and assemble cannot place them.
+        if ([...new Set([...a.keys(), ...b.keys()])].every(owner => a.get(owner)?.length === b.get(owner)?.length)) {
+          expect(listed.withoutStamps(assemble(old.header, b)), name + ': ' + path + ' rebuilt from the header before and the rows after').toBe(listed.withoutStamps(after))
+          rebuilt++
+        }
         for (const owner of difference.owners.filter(owner => owner !== module)) {
           const fields = a.get(owner).flatMap((row, index) => fieldDiff(wrap(row), wrap(b.get(owner)[index])))
           for (const field of fields) {
@@ -93,7 +101,9 @@ describe('what stands between these files and per-module records', () => {
         }
       }
     }
-    console.log('Rows of other modules a release rewrote:\n  ' + seen.join('\n  '))
+    console.log('Rows of other modules a release rewrote:\n  ' + seen.join('\n  ') + '\nFiles rebuilt from the header before a release and the rows after it: ' + rebuilt)
+    // 36 files on 8 December 2026: none of the five gained or lost a row, so none was left out.
+    expect(rebuilt).toBeGreaterThanOrEqual(36)
     // Every one of these releases rewrote the two standalone ports' pin of the DSP package file.
     expect(seen.filter(line => line.includes('sources.src/engine/assets/dsp-packages.json')).length).toBeGreaterThanOrEqual(8)
   })
@@ -155,6 +165,20 @@ describe('rowDiff tells a module row from everything else', () => {
     // A package file joining or leaving the build is not one module's change.
     expect(build.rowDiff(buildText(), buildText({ files: { 'dsp-packages.json': { bytes: 10, sha256: 'f'.repeat(64) }, 'new-packages.json': { bytes: 1, sha256: '6'.repeat(64) } } })).all).toMatch(/header changed/)
     expect(build.rowDiff(buildText(), buildText({ files: {} })).all).toMatch(/header changed/)
+    // The rebuild the release test makes: the header before, the rows after. A stamp may differ; any other header byte shows.
+    const rebuild = change => build.withoutStamps(assemble(build.split(buildText()).header, build.split(buildText(change)).rows)) === build.withoutStamps(buildText(change))
+    expect(rebuild({ sourceCommit: '1'.repeat(40), files: { 'dsp-packages.json': { bytes: 12, sha256: '3'.repeat(64) } }, moduleVersions: { alpha: '0.2.0', beta: '0.1.0' } })).toBe(true)
+    expect(rebuild({ compilerSha256: '4'.repeat(64) })).toBe(false)
+    expect(catalog.withoutStamps(base)).toBe(base)
+  })
+
+  it('answers all when a list of one row grows, since the new separator belongs to no row', () => {
+    const one = catalogText([rows[0]]), two = catalogText(rows.slice(0, 2))
+    expect(catalog.rowDiff(one, two).all).toMatch(/a list of one row grew/)
+    expect(catalog.rowDiff(one, two.replace(',\n    {', '   ,\n\n\n         {')).all).toMatch(/a list of one row grew/)
+    // Shrinking to one row brings no new bytes, and one row that changes is its owner's.
+    expect(catalog.rowDiff(two, one)).toEqual({ owners: ['beta'] })
+    expect(catalog.rowDiff(one, catalogText([{ id: 'alpha', version: '0.2.0' }]))).toEqual({ owners: ['alpha'] })
   })
 
   it('keeps rows of two sections apart and counts several rows of one module', () => {

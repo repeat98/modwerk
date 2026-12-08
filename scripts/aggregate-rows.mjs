@@ -7,12 +7,13 @@
 //                                      rows maps an owner (a module id) to its row texts in file order
 //   assemble(header, rows)          -> the file again, byte for byte
 //   aggregate(path).rowDiff(a, b)   -> { owners } when only module rows differ, { all: reason } for anything else
+//   aggregate(path).withoutStamps(t) -> the text with its stamp values masked (module-build.json), for comparing versions
 //
 // Two uses. The changed set (scripts/changed-modules.mjs) asks rowDiff whether a release touched its own rows only, so
-// its check can stay with the modules it changed. And the split is the proof that each file could be rebuilt from
-// per-module records (aggregate-rows.test.mjs assembles every listed file back to its committed bytes): what stands in the
-// way of that is the header and the fields listed under `shared`, which depend on more than one module and are the
-// lines two releases conflict on.
+// its check can stay with the modules it changed. And the split shows how far each file is from per-module records:
+// aggregate-rows.test.mjs rebuilds five real releases' files from the header before the release and the rows after it.
+// What stands in the way of real per-module records is the header and the fields listed under `shared`, which depend on
+// more than one module and are the lines two releases conflict on.
 //
 // A file is listed only when the test reproduces it. An unlisted file, a header that differs, a key this table does not
 // know, a row without an owner or rows in a new order all answer "all": the caller then judges the whole library.
@@ -195,7 +196,9 @@ function rowDiff(entry, baseText, headText) {
   let base, head
   try { base = cut(entry, baseText); head = cut(entry, headText) } catch (error) { return { all: error.message } }
   if (skeleton(baseText, base) !== skeleton(headText, head)) return { all: 'the header changed' }
-  if (base.separators.some((separator, index) => separator !== null && head.separators[index] !== null && separator !== head.separators[index])) return { all: 'the separator between rows changed' }
+  // The separator is header bytes that no row owns. A list of one row has none to compare with, so a separator the head
+  // brings to such a list is "all" too.
+  if (head.separators.some((separator, index) => separator !== null && separator !== base.separators[index])) return { all: 'the separator between rows changed, or a list of one row grew' }
   const texts = (text, cutting) => {
     const map = new Map()
     for (const row of cutting.rows) { const key = row.section + '\u0000' + row.owner; if (!map.has(key)) map.set(key, { row, texts: [] }); map.get(key).texts.push(text.slice(row.start, row.end)) }
@@ -213,6 +216,13 @@ function rowDiff(entry, baseText, headText) {
   return { owners: [...new Set([...changed].map(key => (before.get(key) ?? after.get(key)).row.owner))].sort() }
 }
 
+/** The text with each stamp value replaced by one mark: two versions of a stamped file compare byte for byte with it. */
+function withoutStamps(entry, text) {
+  let out = '', at = 0
+  for (const span of cut(entry, text).stamps.sort((a, b) => a.start - b.start)) { out += text.slice(at, span.start) + '\u0002'; at = span.end }
+  return out + text.slice(at)
+}
+
 /** The JSON paths at which two versions of one row differ, for naming the fields that depend on more than one module. */
 export function fieldDiff(before, after, prefix = '') {
   if (JSON.stringify(before) === JSON.stringify(after)) return []
@@ -225,6 +235,7 @@ const listed = new Map(OCTATRACK.map(entry => [entry.path, Object.freeze({
   path: entry.path, machine: entry.machine, stamp: entry.stamp, shared: entry.shared,
   split: text => split(entry, text),
   rowDiff: (baseText, headText) => rowDiff(entry, baseText, headText),
+  withoutStamps: text => withoutStamps(entry, text),
 })]))
 
 /** The paths of the listed aggregates. */
