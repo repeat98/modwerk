@@ -14,7 +14,8 @@ volatile struct diag_log modwerk_test_log;
 volatile struct diag_trace modwerk_test_trace;
 volatile struct diag_lates modwerk_test_lates;
 volatile struct diag_freeze_pc modwerk_test_freeze_pc;
-volatile uint16_t modwerk_test_interrupted[4];
+volatile uint16_t modwerk_test_interrupted[4u + DIAG_FREEZE_STACK_BYTES / 2u + 2u];
+volatile uint8_t modwerk_test_freeze_stack[DIAG_FREEZE_STACK_BYTES];
 volatile uint32_t modwerk_test_tcb;
 volatile uint16_t mw_late_ring[8];
 volatile uint32_t mw_late_count;
@@ -244,6 +245,7 @@ int main(void)
     modwerk_status[0] = 100u;
     modwerk_test_interrupted[0] = 0x4000u | 0x49u << 2, modwerk_test_interrupted[1] = 0x2000u;
     modwerk_test_interrupted[2] = 0x4001u, modwerk_test_interrupted[3] = 0x5520u, modwerk_test_tcb = 0x46c7bed8u;
+    for (unsigned i = 0; i < DIAG_FREEZE_STACK_BYTES + 4u; ++i) ((volatile uint8_t *)modwerk_test_interrupted)[8u + i] = (uint8_t)(0x10u + i);
     before = LOG->incidents;
     for (unsigned f = 0; f < FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     CHECK(LOG->freeze_state == 1u && LOG->freeze.kind == DIAG_FREEZE && LOG->freeze.boot == 4u && LOG->freeze.fx[0] == 33u);
@@ -256,11 +258,13 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE && frozen->a == FREEZE_FRAMES + 2755u); /* the first frame only saw the tick move */
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->seq == LOG->seq && last()->boot == 4u && last()->second == frozen->second);
     CHECK(last()->a == 0x40015520u && last()->cpu == 0x2000u && last()->screen == 0u && last()->tempo24 == 0u && last()->dsp0 == 0u);
-    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u && last()->keys[0] == 0xffu);
+    CHECK(last()->machine[0] == 0x46u && last()->machine[3] == 0xd8u && last()->machine[4] == 0u);
+    CHECK(last()->fx[0] == 0x10u && last()->fx[15] == 0x1fu && last()->keys[0] == 0x20u && last()->keys[15] == 0x2fu); /* the stack at 5 s */
     CHECK(FREEZE_PC->magic == 0u);
 
     /* Frozen until a power cycle, inside an interrupt handler at level 3 for the last two samples: the next start adds the
      * freeze with length 0 and its four samples, under the session it happened in. */
+    modwerk_test_interrupted[0] = 0x6000u | 0x49u << 2; /* format 6: the stack began 2 bytes past the frame */
     for (unsigned f = 0; f <= FREEZE_FRAMES + 2756u; ++f) modwerk_diag_frame();
     modwerk_test_interrupted[1] = 0x2300u, modwerk_test_interrupted[3] = 0x5526u, modwerk_test_tcb = 0x460ddde4u;
     for (unsigned f = 0; f < 2u * 2756u; ++f) modwerk_diag_frame();
@@ -272,6 +276,7 @@ int main(void)
     CHECK(frozen->kind == DIAG_FREEZE_PC && frozen->boot == 4u && frozen->a == 0x40015520u && frozen->screen == 0x40015520u && frozen->tempo24 == 0x40015526u);
     CHECK(frozen->cpu == 0x2000u && frozen->dsp0 == 0x2000u && frozen->dsp1 == 0x2300u && frozen->machine[11] == 0xe4u && frozen->machine[15] == 0xe4u);
     CHECK(frozen->machine[16] == 0x40u && frozen->machine[19] == 0x26u && frozen->machine[20] == 0x23u && frozen->machine[21] == 0u);
+    CHECK(frozen->fx[0] == 0x12u && frozen->keys[15] == 0x31u);
     CHECK(LOG->incident[(LOG->incidents - 4u) % DIAG_INCIDENTS].boot == 4u && LOG->incident[(LOG->incidents - 2u) % DIAG_INCIDENTS].kind == DIAG_START && last()->kind == DIAG_BASE && last()->boot == 5u);
 
     /* A frame that is not the frame transfer's (the DSP frame's vector, never seen): its program counter is all ones. */
@@ -280,6 +285,7 @@ int main(void)
     for (unsigned f = 0; f < FREEZE_FRAMES; ++f) modwerk_diag_frame();
     tick(), modwerk_diag_frame(), tick();
     CHECK(last()->kind == DIAG_FREEZE_PC && last()->a == 0xffffffffu && last()->boot == 5u);
+    CHECK(last()->fx[0] == 0u && last()->keys[15] == 0u); /* not the frame transfer's frame: no stack to trust */
     modwerk_test_interrupted[0] = 0x4000u | 0x48u << 2;
 
     /* Frames before the first tick of a start belong to nobody. */

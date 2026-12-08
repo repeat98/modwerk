@@ -26,6 +26,7 @@ class ControllerWriteLease(unittest.TestCase):
                               'struct runtime_module *test_owned(unsigned i) { return owned[i]; }\n')
             compiled = subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic',
                                        '-I', ROOT / 'sdk/runtime/loader', '-I', ROOT / 'sdk/runtime/upload', '-I', POLICY,
+                                       '-I', POLICY.parent / 'resident-runtime',
                                        POLICY / 'test_controller_write_lease.c', ledger,
                                        ROOT / 'sdk/runtime/upload/sha256.c', '-o', binary], capture_output=True, text=True)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
