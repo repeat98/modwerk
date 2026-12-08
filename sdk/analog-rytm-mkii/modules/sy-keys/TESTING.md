@@ -18,7 +18,7 @@ Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--
 
 ## Test procedure: sy-keys 0.2.0-experimental, 2026-12-08
 
-Build: revision `2ca6b6a617a2`, package `sy-keys-SK06.syx` SHA-256 `8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f`. `npm run test:procedure -- analog-rytm-mkii:sy-keys --package /Users/chevyone/.modwerk/builds/sy-keys-SK06.syx --no-unit`, 26 s. Emulator results are not hardware evidence; only what ran on the unit is.
+Build: revision `4777d17c91d9`, package `sy-keys-SK07.syx` SHA-256 `b832df0e23bf631f556fb2a677d0802a34d67d52b7176c18ede19669b66563be`. `npm run test:procedure -- analog-rytm-mkii:sy-keys --package /Users/chevyone/.modwerk/builds/sy-keys-SK07.syx --no-unit`, 23 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
 | # | Step | Layer | Result | Command | Evidence |
 |---|---|---|---|---|---|
@@ -27,12 +27,12 @@ Build: revision `2ca6b6a617a2`, package `sy-keys-SK06.syx` SHA-256 `8bbe8682c8af
 | 3 | Name the build | host | passed |  | logs/03-build.log |
 | 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
 | 5 | Emulator rehearsal | emulator | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sy-keys/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
-| 6 | Read the unit | unit | by hand: `ident` read SK03 flashed (armed, set CRC 3bfecc1d), then SK04 to SK06 booted from RAM | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 6 | Read the unit | unit | by hand: `ident` read SK03 flashed (armed, set CRC 3bfecc1d), then SK04 to SK07 booted from RAM | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
 | 7 | Scripted unit pass | unit | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sy-keys/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
 | 8 | Soak | unit | not run: no soak for Analog Rytm MKII yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
-| 9 | Cost on the unit | unit | by hand: `rytm_link.py load` 46.7 % at rest with BD on SY KEYS; 55.6 % (peak 60.9 %) into a three-note chord; 47.8 % into one note (Unit section above) |  |  |
-| 10 | Put back | unit | left on SK06 from RAM for the author; a power cycle returns to SK03 | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
-| 11 | Agent by hand | unit | done: machine list, SYNTH page labels, G and E taps, captures (Unit section above) |  |  |
+| 9 | Cost on the unit | unit | by hand: `rytm_link.py load` 46.7 % at rest with BD on SY KEYS; 55.6 % (peak 60.9 %) into a three-note chord; 47.8 % into one note; SK07 with the chord held on six SY KEYS tracks 79.3 %, one note on six 67.7 % (Unit section above) |  |  |
+| 10 | Put back | unit | left on SK07 from RAM for the author; a power cycle returns to SK03 | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 11 | Agent by hand | unit | done: machine list (all six tracks on SK07), SYNTH page labels, G and E taps, captures (Unit section above) |  |  |
 | 12 | Submitter's own stage | unit | done: chevyone played SK04, "sounds very good"; SUB quiet at 32' in OCT mode, kept |  |  |
 
 #### Edge cases for this change
@@ -42,13 +42,14 @@ Build: revision `2ca6b6a617a2`, package `sy-keys-SK06.syx` SHA-256 `8bbe8682c8af
 | A new mod slot's letter map | the source assumed slot 35/36's A-H map for slot 37; the tap is bound by letter | page read over the link on SK03 | failed on SK03 (tap on E), fixed in SK04: pass |
 | Labels written into slot 37's records | MOD and OCT relabel their own records at draw time | turned A from UNI to OCT on SK06 and read the page | pass: the label followed |
 | AMP gate ends the hit | a voice left on the machine must stop rendering once its AMP closes | load back to 46.7-47.8 % within seconds after the chord | pass (whole-block load only) |
-| Three tracks on SY KEYS at once | three voices of three oscillators each | not run | not tested |
+| Six tracks on SY KEYS at once | six voices of three oscillators each, now that RS, LT and MT take it | SK07: picked on BD, SD, RS, BT, LT and MT; a three-note chord held on all six over MIDI, load read over the link | pass by load: 79.3 %; not listened to |
+| RS and MT, which share a voice with CP and HT | the shared pair's other track may cut the voice | not run | not tested (SY MONO and SY RAVE take the same tracks) |
 | Kit save, reload and power cycle | the type and knobs live in the sound | not run | not tested |
 
 #### For the pull request
 
-Tested on a unit: SK03 to SK06, the author's MKII, OS 1.74, by hand over the link (steps 6, 9, 11, 12).
-Edge cases: the table above; three tracks at once and save, reload and power cycle not tested.
+Tested on a unit: SK03 to SK07, the author's MKII, OS 1.74, by hand over the link (steps 6, 9, 11, 12).
+Edge cases: the table above; six tracks at once by load only; listening to them, the RS/CP and MT/HT pairs, and save, reload and power cycle not tested.
 
 ## Host tests (0.2.0-experimental, 30 Nov 2026, Europe/London)
 
