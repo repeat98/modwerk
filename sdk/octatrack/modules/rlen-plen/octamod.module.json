@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 2,
+  "id": "rlen-plen",
+  "key": "RLEN PLEN",
+  "name": "RLEN PLEN",
+  "version": "0.1.0-experimental",
+  "category": "playback",
+  "author": {
+    "github": "sambanks",
+    "name": "Sam Banks",
+    "credits": [
+      "Sam Banks: the RLEN PLEN cave, its research and the octabam module (MIT).",
+      "Modwerk contributors: the port to Modwerk's manifest form, stock guards, verify.py and documentation."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "RECORD ONE LOOP",
+    "family": "Recorder",
+    "summary": "A new RLEN value, PLEN: a recording lasts exactly one loop of the track's pattern, at the track's own scale.",
+    "overview": "Stock RLEN counts master-clock 16ths and stops at 64, so a slow-scale track cannot record its own long pattern at a fixed length, and MAX only ends at the next recorder trig. PLEN, past MAX on the RLEN row, sets the length to one pass of the playing pattern (or the track's own length and scale in PER TRACK mode), at the project tempo.",
+    "highlights": [
+      "One REC press under TRIG ONE and QREC PLEN records the next pass and stops.",
+      "Follows the pattern's length and scale and the project tempo; no clock of its own.",
+      "RLEN 1..64 and MAX are unchanged."
+    ],
+    "usage": [
+      "Open the track's RECORDING SETUP page and turn RLEN past MAX to PLEN.",
+      "Set TRIG to ONE and QREC to PLEN.",
+      "Start a recording once while the pattern plays (one recorder key press): the recorder records the next full pass of the pattern and stops.",
+      "Set RLEN back to 1..64 or MAX for stock behaviour."
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "On the owner's MKII RLEN reached PLEN and came back (7 and 8 December 2026); a PLEN recording itself has not been made on a unit yet. Upstream: cursory testing on the author's MKII.",
+      "A Part saved with RLEN PLEN reads as MAX once the module is removed (the stock part check rewrites it on the next bank load).",
+      "In PER TRACK mode the loop is the track's own length and scale; the master length is not considered.",
+      "Upstream did not measure the drawn PLEN text or a manual REC press; the length path was exercised by a sequencer recorder trig.",
+      "Shares the recorder arm path with Recorder Loop Fix: a PLEN take skips its spacing correction. Test the two together."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "300 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 0fdf318f, as built for the unit run on 7 December 2026: 300 bytes of ColdFire code and data, no bss. PLEN is stored as the Part's RLEN value; nothing else is kept.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.8 % before, 60.7 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "[module:qualify draft] npm run test:procedure on MKII (2026-12-07): 5 of 5 unit steps passed.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+    "gates": [
+      "verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Sam Banks's plen_cave.s and README are imported unchanged from sambanks/octabam at ad1523f2 under its MIT licence, kept in LICENSE. The manifest names stock sites only by address, length and SHA-256. No firmware, extracted stock routine or table, or memory dump is included."
+  },
+  "media": [
+    {
+      "path": "media/rlen-plen-setup.png",
+      "captureType": "hardware",
+      "caption": "Hold FUNC and press REC1 for RECORDING 1 SETUP 1. RLEN (knob C) starts at MAX.",
+      "alt": "Octatrack RECORDING 1 SETUP 1: INAB, INCD, RLEN MAX, TRIG ONE, SRC3 MAIN, LOOP ON.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "RECORDING 1 SETUP 1",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). RLEN PLEN ran alone as a 240-second RAM trial of package 0fdf318f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 1, pattern C02, stopped. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/rlen-plen-plen.png",
+      "captureType": "hardware",
+      "caption": "Turn knob C past MAX: RLEN reads PLEN, a recording as long as the pattern.",
+      "alt": "Octatrack RECORDING 1 SETUP 1 with RLEN set to PLEN.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "RECORDING 1 SETUP 1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). RLEN PLEN ran alone as a 240-second RAM trial of package 0fdf318f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 1, pattern C02, stopped. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/rlen-plen-max.png",
+      "captureType": "hardware",
+      "caption": "Turn it back for stock's values: MAX, then 64 down to 1.",
+      "alt": "Octatrack RECORDING 1 SETUP 1 with RLEN back at MAX.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "RECORDING 1 SETUP 1",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). RLEN PLEN ran alone as a 240-second RAM trial of package 0fdf318f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 1, pattern C02, stopped. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "RECORDING SETUP: RLEN, past MAX",
+    "steps": [
+      "Open the track's RECORDING SETUP page and turn RLEN past MAX to PLEN.",
+      "Set TRIG to ONE and QREC to PLEN.",
+      "Start a recording once while the pattern plays (one recorder key press): the recorder records the next full pass of the pattern and stops.",
+      "Set RLEN back to 1..64 or MAX for stock behaviour."
+    ],
+    "screenshots": [
+      "media/rlen-plen-setup.png",
+      "media/rlen-plen-plen.png",
+      "media/rlen-plen-max.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/rlen-plen"
+  }
+}

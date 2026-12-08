@@ -1164,6 +1164,112 @@
       "module": "4ee6b401",
       "bytes": 5926,
       "sha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921"
+    },
+    {
+      "id": "transient",
+      "slots": "both",
+      "cycles": 175,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/transient/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "fet76",
+      "slots": "both",
+      "cycles": 315,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/fet76/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "vca160",
+      "slots": "both",
+      "cycles": 172,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/vca160/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "spectrum",
+      "slots": "both",
+      "cycles": 285,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/spectrum/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "verberation",
+      "slots": "fx2",
+      "cycles": 295,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 14366,
+      "octabam": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/verberation/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "flanger",
+      "slots": "both",
+      "cycles": 190,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 2048,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/flanger/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "phaser",
+      "slots": "both",
+      "cycles": 285,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/phaser/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "trig-mute",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/trig-mute/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "page-loop",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/page-loop/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "track-trig-mode",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/track-trig-mode/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "rlen-plen",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/rlen-plen/0.1.0-experimental.mwrm"
+    },
+    {
+      "id": "pattern-mute",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/pattern-mute/0.1.0-experimental.mwrm"
     }
   ],
   "usbAudio": {

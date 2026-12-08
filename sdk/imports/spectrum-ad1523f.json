@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/spectrum",
+  "modules": [
+    "spectrum"
+  ],
+  "files": [
+    {
+      "path": "upstream/modules/spectrum/README.md",
+      "sourcePath": "modules/spectrum/README.md",
+      "sourceBytes": 8204,
+      "sourceGitBlob": "8380fa9b46b12449c8a316374a5d6ab758a23368",
+      "sourceSha256": "f2c3584e017ebb6f9656b6fa9eb8049e941a6e28e3310d14eff6026a3f89418e",
+      "vendoredSha256": "f2c3584e017ebb6f9656b6fa9eb8049e941a6e28e3310d14eff6026a3f89418e"
+    },
+    {
+      "path": "upstream/modules/spectrum/capacitor2_ref.py",
+      "sourcePath": "modules/spectrum/capacitor2_ref.py",
+      "sourceBytes": 2175,
+      "sourceGitBlob": "3fade0571ecb57c6d40c6cbe248706973163c409",
+      "sourceSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d",
+      "vendoredSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d"
+    },
+    {
+      "path": "upstream/modules/spectrum/manifest.py",
+      "sourcePath": "modules/spectrum/manifest.py",
+      "sourceBytes": 7977,
+      "sourceGitBlob": "fa2a96a71e22e279ad617319aebd822ccc3bc220",
+      "sourceSha256": "e9d6f5e54f6107c354434c25c831253e284dba2b53cb4edf37aebce8dfb92197",
+      "vendoredSha256": "e9d6f5e54f6107c354434c25c831253e284dba2b53cb4edf37aebce8dfb92197"
+    },
+    {
+      "path": "upstream/modules/spectrum/spectrum.asm",
+      "sourcePath": "modules/spectrum/spectrum.asm",
+      "sourceBytes": 62482,
+      "sourceGitBlob": "6daa0e8e980f22977de2de7b1c586e2bbba8d49f",
+      "sourceSha256": "4b0c4cc813a2ab41baf718b6e641928536c72334009687c611aa18ebd8d6c69e",
+      "vendoredSha256": "4b0c4cc813a2ab41baf718b6e641928536c72334009687c611aa18ebd8d6c69e"
+    },
+    {
+      "path": "upstream/tools/verify/verify_spectrum.py",
+      "sourcePath": "tools/verify/verify_spectrum.py",
+      "sourceBytes": 21025,
+      "sourceGitBlob": "d99bb8cfbc1c0e0e0f79f44c6bd6540c5670a34c",
+      "sourceSha256": "5a18460c316e916c201dbb5bcf582c637065417fd3367d5d24b8a9471f4f60e8",
+      "vendoredSha256": "5a18460c316e916c201dbb5bcf582c637065417fd3367d5d24b8a9471f4f60e8"
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}
