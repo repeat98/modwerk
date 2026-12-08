@@ -6,9 +6,38 @@ No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock g
 
 ## Hardware and audio quality
 
-Not tested. The author will flash a card build on an Octatrack (no USB link yet). Record tester, date, MKI/MKII, local image SHA-256, and only results they actually report.
+### USB RAM trial 1, 8 December 2026
 
-Intended card checks (do not mark pass until reported):
+Build: revision `a2b33aed2`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5` (`npm run module:dev -- play-start --build-only`). Unit: the author's Octatrack (MKI/MKII not recorded) on the flashed Modwerk base 0.8.5 (`ddb56b72…`) with 24 kept modules, Mute Modes among them, over the Windows USB bridge. The flashed base answers no development requests, so no driving steps, screen reads or `device:test` ran.
+
+Agent's stage: `npm run device -- try play-start.mwrm --seconds 600`. The trial installed and ran for 600 s. Verdict **FAIL**: the frame guard skipped 33 renders during the trial (on T3). The project in use was heavy (T5-8 DSP about 48 %, ColdFire peaks of 80 to 100 %). The unit's diagnostic log shows the same frame-guard shedding on earlier boots of this project without Play Start. Play Start has no DSP code and acts only on [PLAY], so the project's load is the likely cause, but this run does not prove it. The rollback at the end was refused (`unsafe`, the transport still playing); `recover` rolled it back, and the inventory afterwards matched the one read before, all 24 modules.
+
+Reported by the author during the trial:
+
+1. PLAY START was listed in PROJ > MODWERK > SETTINGS, OFF by default.
+2. OFF: the sequencer behaved as on stock.
+3. ON: [PLAY] always started from step 1, and [STOP] still stopped.
+
+### USB RAM trial 2, 8 December 2026
+
+Same build, unit and kept set. Agent's stage: the same 600 s trial. Verdict **FAIL**: the frame guard skipped 3174 renders during the trial (on T3 and T4), with the ColdFire at 90 % or more for 1 s; the unit's counter stood at 3230 skipped renders since boot afterwards. The trial rolled back by itself and the inventory matched the one read before, all 24 modules. The log's effect and machine lists and DSP load (T5-8 about 48 to 50 %) are the same as in trial 1, so this ran on a similarly heavy project, not a light one. Frame-guard shedding was also logged on this boot before trial 1 started (+1495 s), without Play Start. Whether Play Start adds to the skips is not settled: it needs the same pattern played with and without the trial.
+
+Reported by the author during the trial: "all behaviors are as expected" for checks 4 to 6 ([REC] + [PLAY] starts live recording; a project saved with OFF reloads unchanged; Mute Modes works beside it).
+
+### Skipped-render A/B, 8 December 2026
+
+Same unit, kept set and heavy project, one pattern played for about 2 minutes each time, read from the base's skipped-render counter (`do diaglog`, `live: … renders skipped`):
+
+| Run | Play Start | Skipped renders |
+| --- | --- | --- |
+| A | not loaded (the SETTINGS row read ON, but no module acted on it) | 1 (3230 → 3231) |
+| B | 600 s RAM trial, PLAY START ON | 4 (3231 → 3235; the trial's verdict counted the same 4, on T3 and T4) |
+
+The five-minute load records over both runs read alike (CPU 67.8 % average, 84.5 % peak, and 72.8 %, 84.3 %; T5-8 DSP about 50 %). Both counts are small beside the 3174 of trial 2, so Play Start did not cause that: trial 2 also covered recording, saving and reloading a project and Mute Modes on this project. One short run each cannot say whether 1 against 4 is Play Start or chance. The trial rolled back by itself, and the inventory matched the one read before, all 24 modules.
+
+Not tested: the power cycle, a USB sync and an Undo with ON (they need a Keep or the card).
+
+Intended checks (do not mark pass until reported):
 
 1. PLAY START OFF: [PLAY] still pauses and continues, as on stock.
 2. PLAY START ON: [PLAY] from stop starts; [PLAY] while running starts from the beginning; [PLAY] from pause starts from the beginning; [STOP] still stops.
@@ -33,7 +62,7 @@ Unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the set
 
 ## Hardware
 
-Untested.
+USB RAM trials 1 and 2 (8 December 2026, above): checks 1 to 6 reported working by the author; both trial verdicts FAIL on skipped renders under a heavy project; an A/B on one pattern then counted 1 skipped render without Play Start and 4 with it (above); Keep and power cycle not tested.
 
 ## OT UI capture evidence
 
