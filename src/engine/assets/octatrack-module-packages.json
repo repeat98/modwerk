@@ -1127,8 +1127,8 @@
       "fills": 0,
       "name": "Bounce In Place",
       "module": "4d6723e5",
-      "bytes": 16980,
-      "sha256": "c813bb6ac5282146fa569bf3a58197e97190b84d350cf9b4e8a1ca38de9141f2"
+      "bytes": 18168,
+      "sha256": "fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a"
     },
     {
       "id": "micro-timing",
