@@ -17,9 +17,7 @@ defaults** below the gallery and sets each all-caps word as a key label, so a
 caption full of labels reads as a row of boxes. Include a small concrete
 example when it helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced
 pulses per cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does
-not teach usage. Neither does a description of the capture fixture.
-`npm run module:doctor` refuses control lists, captions over 30 words and
-capture or test notes. Keep capture
+not teach usage. Neither does a description of the capture fixture. Keep capture
 metadata in its evidence record and provenance line; mention a limitation in
 the caption when it affects how the pictured step should be understood.
 
