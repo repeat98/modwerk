@@ -38,6 +38,7 @@ import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readC
 import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 import { qualifyProblems } from './module-qualify.mjs'
 import { count } from './work-units.mjs'
+import { policy } from './check-policy.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
 const PERFORMANCE_REQUIRED_FROM = '2026-10-07'
@@ -112,6 +113,9 @@ const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.std
 // With a base, scripts/check-policy.json may narrow the gate to the modules the change reaches: --also adds every module this
 // run reports on (--all: each one), so a module the change does not touch is still judged. Without a base it judges them all.
 const named = all ? [...catalog.modules.map(item => item.id), ...machineModules.map(item => item.id)] : ids
+// Under "changed" the module-rules fix line names the module too, or its command would pass before the module is fixed. A policy
+// file that does not parse leaves the line as it is: the gate's own message names that.
+const alsoHint = id => { try { return policy(root).scope === 'changed' ? ' --also ' + id : '' } catch { return '' } }
 const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase, ...(rulesBase.length ? named.flatMap(id => ['--also', id]) : [])], { cwd: root, encoding: 'utf8' })
 count('gateRuns')
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
@@ -309,7 +313,7 @@ function octatrack(id) {
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
   if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
-  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
+  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main' + alsoHint(id))
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
   const build = json('src/engine/assets/module-build.json'), buildable = document.build?.status !== 'pending'

@@ -171,38 +171,55 @@ describe('module doctor', () => {
     for (const folder of ['sdk/digitakt/modules', 'sdk/digitakt-ii/modules', 'sdk/analog-four-mkii/modules']) expect(result.stderr).toContain(folder)
   }, moduleCheckTimeout + 5000)
   // Under "scope": "changed" (scripts/check-policy.json) the module rules judge only what a change reaches; the doctor adds the
-  // module it names. A worktree of this checkout, its edits copied, with that policy and a break in one module committed as the
-  // base; the change is a note in a draft. The module is unchanged against the base, and the doctor must still find the break.
+  // modules it reports on. A worktree of this checkout, its edits copied, with that policy and a break in an Octatrack module, an
+  // elemod module and a Zoom effect committed as the base; the change is a note in a draft. Each module is unchanged against the
+  // base, and the doctor must still find its break, named alone and with --all.
   it('judges the module it names when the change does not touch it', () => {
-    const tree = mkdtempSync(join(tmpdir(), 'modwerk-doctor-scope.')), id = 'miniverb'
+    const tree = mkdtempSync(join(tmpdir(), 'modwerk-doctor-scope.'))
+    const broken = { miniverb: 'sdk/octatrack/modules/miniverb', boomkick: 'sdk/digitakt/modules/boomkick', arrakis: 'sdk/zoom/modules/arrakis' }
     const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    const run = (...args) => spawnSync(process.execPath, ['scripts/module-doctor.mjs', ...args, '--base', 'HEAD'], { cwd: tree, encoding: 'utf8', timeout: args.includes('--all') ? catalogCheckTimeout : moduleCheckTimeout })
     try {
       git(root, 'worktree', 'add', '--quiet', '--detach', tree, 'HEAD')
-      for (const path of git(root, 'ls-files', '-z', '--modified', '--others', '--exclude-standard').split('\0').filter(Boolean)) {
+      // What is about to be committed: staged and unstaged edits, deletions, both sides of a rename, and new files.
+      const edited = [...git(root, 'diff', '-z', '--name-only', '--no-renames', 'HEAD').split('\0'), ...git(root, 'ls-files', '-z', '--others', '--exclude-standard').split('\0')]
+      for (const path of edited.filter(Boolean)) {
         rmSync(join(tree, path), { force: true })
         if (existsSync(join(root, path))) { mkdirSync(dirname(join(tree, path)), { recursive: true }); cpSync(join(root, path), join(tree, path)) }
       }
+      // A junction needs no special rights on Windows; elsewhere the type is ignored.
+      symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules'), 'junction')
+      // Before the breaks: prepare judges every elemod module.
+      execSync(JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8')).scripts.prepare, { cwd: tree, stdio: 'ignore', env: { ...process.env, PATH: dirname(process.execPath) + delimiter + process.env.PATH } })
       const policy = JSON.parse(readFileSync(join(tree, 'scripts/check-policy.json'), 'utf8'))
       writeFileSync(join(tree, 'scripts/check-policy.json'), JSON.stringify({ ...policy, scope: 'changed' }, null, 2) + '\n')
-      rmSync(join(tree, 'sdk/octatrack/modules', id, 'README.md'))
+      for (const folder of Object.values(broken)) rmSync(join(tree, folder, 'README.md'))
       git(tree, 'add', '-A')
-      git(tree, 'commit', '--quiet', '-m', 'Base: changed scope, ' + id + ' without its README')
+      git(tree, 'commit', '--quiet', '-m', 'Base: changed scope, ' + Object.keys(broken).join(', ') + ' without their READMEs')
       const draft = readdirSync(join(tree, 'sdk/drafts')).find(name => existsSync(join(tree, 'sdk/drafts', name, 'octamod.module.json')) && !existsSync(join(tree, 'sdk/octatrack/modules', name)))
       writeFileSync(join(tree, 'sdk/drafts', draft, 'scope-note.md'), 'A change to another module.\n')
-      // The gate would narrow this run: without the doctor's own module it judges none of the listed ones.
+      // The gate would narrow this run: without the doctor's own modules it judges none of the listed ones.
       const changes = changedModules({ root: tree, base: 'HEAD', warn: () => {} })
       expect(changes.all, changes.reason).toBe(false)
-      expect(changes.modules.map(module => module.id)).not.toContain(id)
-      symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules'))
-      execSync(JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8')).scripts.prepare, { cwd: tree, stdio: 'ignore', env: { ...process.env, PATH: dirname(process.execPath) + delimiter + process.env.PATH } })
-      const result = spawnSync(process.execPath, ['scripts/module-doctor.mjs', id, '--base', 'HEAD'], { cwd: tree, encoding: 'utf8', timeout: moduleCheckTimeout })
-      expect(result.stdout).toMatch(/✗ module rules +npm run modules:check fails: .*miniverb\/README\.md/)
-      expect(result.status).toBe(1)
+      for (const id of Object.keys(broken)) expect(changes.modules.map(module => module.id)).not.toContain(id)
+      for (const id of Object.keys(broken)) {
+        const result = run(id)
+        expect(result.stdout, id).toMatch(new RegExp('✗ module rules +npm run modules:check fails: .*' + id + '/README\\.md'))
+        expect(result.status, id).toBe(1)
+        // The fix line's command judges the module too, so it stays red until the module is fixed.
+        if (id === 'miniverb') expect(result.stdout).toContain('fix what it names, then run npm run modules:check -- --base origin/main --also miniverb')
+      }
+      // With the Octatrack module whole again, --all must still judge the other machines' modules.
+      git(tree, 'checkout', 'HEAD~1', '--', broken.miniverb + '/README.md')
+      git(tree, 'commit', '--quiet', '-m', 'Base: miniverb whole again')
+      const every = run('--all')
+      expect(every.stdout).toMatch(/✗ module rules +npm run modules:check fails: .*(boomkick|arrakis)\/README\.md/)
+      expect(every.status).toBe(1)
     } finally {
       spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root })
       rmSync(tree, { recursive: true, force: true })
     }
-  }, moduleCheckTimeout + 30_000)
+  }, 3 * moduleCheckTimeout + catalogCheckTimeout + 30_000)
   it('validates sleeve SVGs against the recipe and flags >15-char display names without unitName', () => {
     const valid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250"><rect fill="#cfc6b5"/><circle fill="#1e1c1a"/><path fill="#e3a428"/><feTurbulence baseFrequency="0.75"/></svg>'
     expect(sleeveProblems(valid, 'playback')).toEqual([])
