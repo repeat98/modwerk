@@ -85,13 +85,25 @@
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.2.0-experimental",
-    "sourceSha256": null,
+    "sourceSha256": "8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f",
     "reports": [
       "TESTING.md"
     ],
-    "hardware": null,
+    "hardware": {
+      "model": "Analog Rytm MKII",
+      "release": "1.74",
+      "testedOn": "2026-12-08",
+      "tester": "chevyone",
+      "durationMinutes": null,
+      "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, on a development voices base from main (d90eb8a9): SK03 flashed, SK04 to SK06 RAM-booted over the development link (SK06, whose sha256 this is, is this source). Over the link: SY KEYS in the SY section of BD's machine list, the SYNTH page with MODE and OCT shown as their labels, DEP and RAT, the G tap stepping FREE and SYNC; the audio load 46.7 % at rest and 55.6 % two seconds into a held three-note MIDI chord. The author played it: 'sounds very good'.",
+      "limitations": [
+        "Ran on a development base with a USB test link, not the published base.",
+        "Not run: three tracks on SY KEYS at once, a kit save and reload, a power cycle, sound locks of MODE and OCT, rytm-emu.",
+        "mw_voice_meter not read; the load is the link's whole-block window."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
