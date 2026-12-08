@@ -453,7 +453,7 @@ export default function App() {
   const addBlockMap = withPausedBlocks(withSetLimit<{ blocks: Record<string, AddBlock> }>({ blocks: {} }, selectedIds).blocks, betaAccess)
   const showSelection = !mobileWorkspace && (
     (onLibrary && (allMachines || currentDevice.id === 'octatrack' || isDigiDevice(currentDevice.id)))
-    || !!(detailModule || digiMod)
+    || categoriesRoute || !!(detailModule || digiMod)
   )
   const browsingSets = ready && showSelection
     ? (allMachines ? ['octatrack', ...DIGI_DEVICES] : [currentDevice.id]).flatMap(device => activeFor(device) ?? [])
