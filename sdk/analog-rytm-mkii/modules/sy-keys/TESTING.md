@@ -14,6 +14,40 @@ Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--
 - **By ear (chevyone, on SK04):** "sounds very good". On MODE OCT with 32', SUB is quiet; kept as it is by the author's choice.
 - **Not tested:** three voices at once on BD, SD and BT, a kit save and reload, a power cycle, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
 
+## Test procedure: sy-keys 0.2.0-experimental, 2026-12-08
+
+Build: revision `2ca6b6a617a2`, package `sy-keys-SK06.syx` SHA-256 `8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f`. `npm run test:procedure -- analog-rytm-mkii:sy-keys --package /Users/chevyone/.modwerk/builds/sy-keys-SK06.syx --no-unit`, 26 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- sy-keys` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Analog Rytm MKII has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sy-keys/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
+| 6 | Read the unit | unit | by hand: `ident` read SK03 flashed (armed, set CRC 3bfecc1d), then SK04 to SK06 booted from RAM | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 7 | Scripted unit pass | unit | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sy-keys/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
+| 8 | Soak | unit | not run: no soak for Analog Rytm MKII yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | by hand: `rytm_link.py load` 46.7 % at rest with BD on SY KEYS; 55.6 % (peak 60.9 %) into a three-note chord; 47.8 % into one note (Unit section above) |  |  |
+| 10 | Put back | unit | left on SK06 from RAM for the author; a power cycle returns to SK03 | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 11 | Agent by hand | unit | done: machine list, SYNTH page labels, G and E taps, captures (Unit section above) |  |  |
+| 12 | Submitter's own stage | unit | done: chevyone played SK04, "sounds very good"; SUB quiet at 32' in OCT mode, kept |  |  |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A new mod slot's letter map | the source assumed slot 35/36's A-H map for slot 37; the tap is bound by letter | page read over the link on SK03 | failed on SK03 (tap on E), fixed in SK04: pass |
+| Labels written into slot 37's records | MOD and OCT relabel their own records at draw time | turned A from UNI to OCT on SK06 and read the page | pass: the label followed |
+| AMP gate ends the hit | a voice left on the machine must stop rendering once its AMP closes | load back to 46.7-47.8 % within seconds after the chord | pass (whole-block load only) |
+| Three tracks on SY KEYS at once | three voices of three oscillators each | not run | not tested |
+| Kit save, reload and power cycle | the type and knobs live in the sound | not run | not tested |
+
+#### For the pull request
+
+Tested on a unit: SK03 to SK06, the author's MKII, OS 1.74, by hand over the link (steps 6, 9, 11, 12).
+Edge cases: the table above; three tracks at once and save, reload and power cycle not tested.
+
 ## Host tests (0.2.0-experimental, 30 Nov 2026, Europe/London)
 
 `tools/run_host_test.sh` with `SK_CFLAGS="-isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"`: **46/46** passed, UBSan clean.
