@@ -183,6 +183,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .toolbar-breadcrumb { display: flex; align-items: center; min-width: 0; gap: .375rem; }
 .breadcrumb-home, .breadcrumb-parent { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding-inline: .25rem; border-radius: .375rem; }
 .breadcrumb-home { flex: none; margin-inline-start: -.25rem; }
+/* The current page's name keeps a link's padding, so a name stays put when it turns into a link on the next page. */
+.breadcrumb-current { padding-inline: .25rem; }
 .toolbar-breadcrumb a:hover { background: var(--surface); color: var(--text); }
 .toolbar-breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
