@@ -8,8 +8,8 @@ A musician sequences outboard gear, here a modular kick through a MIDI-to-CV con
 
 ## What the musician gets
 
-- **A per-track switch.** Any of the sixteen audio tracks can be set to NOTE OUT. A track that is switched on sends each of its note trigs as a MIDI note on DIN, on the MIDI channel stock already assigns that audio track. Switched off, nothing changes: a fresh install is a bit-exact passthrough.
-- **The same note.** The pitch, velocity and length are those the trig plays, after parameter locks, chords, scale and any other module's pitch change (`ev_seq_note`). The note-off follows the trig's length, and a stop, a pattern change, a mute or removing the module ends every sounding note.
+- **A per-track switch.** Any of the sixteen audio tracks can be set to NOTE OUT. A track that is switched on sends each of its note trigs as a MIDI note on DIN, on the MIDI channel of the track's own number (track 1 on channel 1). Choosing another channel per track is a nice to have, sixteen small values saved with the project, and not part of the first release. Switched off, nothing changes: a fresh install is a bit-exact passthrough.
+- **The same note.** The pitch and velocity are those of the audio event, after parameter locks, chords, scale and any other module's pitch change (`ev_seq_note`); velocity is never sent as 0, which is a note-off on the wire. The note-off comes from the audio event's length. A sample's event may carry no usable length (a one-shot plays to its end), so the base states what the event holds and the module uses a documented default gate when it holds none. A trig that arrives while the same note still sounds sends the note-off first. A stop, a pattern change, a mute or removing the module ends every sounding note.
 - **Stock timing.** The note leaves on the sequencer's own step, tempo, track speed and swing ([sequencing.md](../module-guides/sequencing.md)): no clock of its own.
 - **Where to look.** One row in SETTINGS, NOTE OUT, that opens a sixteen-track mask on the TRIG keys, lit as on the FX page. It is saved with the project (`core_projdata`, two bytes). The developer to confirm: this row, or a per-track gesture.
 - **Silent kick.** Stock output routing already sends a track to nothing and needs no module.
@@ -34,12 +34,17 @@ Not found. The OS 1.17 sites for (a) the note construction after `ev_seq_note`, 
 
 Nobody. `ev_seq_note` is pitch only; the Chord Arp module uses `ev_seq_audio_phrase`. No library module sends MIDI. The board holds `digitakt-ii/tables/6-7` (core_fx and core_filters) and the native USB receive and transmit work (#2524, #2525) in the same area. This proposal takes neither, and the DIN path must not collide with the USB transmit work. The base owner decides whether one bounded MIDI ring serves both.
 
+## Use case that sets the priorities
+
+The developer's kick is a modular voice triggered over DIN through a MIDI-to-CV converter. The internal sample on the same track is routed to nothing with stock routing, and is used only as a silent sidechain source for the internal sounds (to be confirmed on the unit that a track routed to nothing still drives the stock sidechain). The duck follows the sample at the stock step time, and the modular kick follows the MIDI plus the converter's and the modular's own delay. So a constant offset is tolerable and a small lead of the duck is probably inaudible. Jitter from step to step is not: it moves the kick against the duck. The ring's drain should therefore favour steady timing over lowest latency, and acceptance measures the spread.
+
 ## Open questions for the owner
 
 1. Is a DIN-only bounded ring acceptable first, with USB MIDI joining it when the USB link lands?
 2. Can the base pass velocity and length in the existing `ev_seq_note` context, or does it need its own site?
-3. Which MIDI channel does stock assign an audio track (the AUTO channel and the track channels)? The module follows it; it adds no private channel setting.
-4. Does the stock sequencer use the same DIN output for clock? Clock stays stock's and passes through.
+3. The default channel is the track's number. Does stock's own channel assignment for an audio track (the AUTO channel and the track channels) differ, and which should the module follow? A per-track channel choice is deferred.
+4. Does the stock sequencer use the same DIN output for clock? Clock stays stock's and passes through. Does the DIN port's THRU setting stop a module sending, and should the module say so?
+5. What does the audio event hold for a sample's length, and can the base pass it?
 
 ## Acceptance before release
 
@@ -50,4 +55,5 @@ Nobody. `ev_seq_note` is pitch only; the Chord Arp module uses `ev_seq_audio_phr
 ## Stated limits
 
 - OS 1.17 only. The developer's unit is on 1.16 until they upgrade, so nothing here has run on it.
+- A micro-timed trig falls back to stock in the base's note path, so it may send no note. The developer's silent kick should be nudged with the sample's start offset, not micro-timing, until this is settled.
 - Microtimed trigs, and playback through source rests, fall back to stock in the base's note path today ([README](../../sdk/machines/digitakt-ii/elekloader/modwerk/README.md)). The proposal inherits that until the owner decides otherwise.

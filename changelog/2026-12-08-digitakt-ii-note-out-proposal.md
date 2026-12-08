@@ -1,1 +1,1 @@
-Proposal: the Digitakt II base may let an audio track also send its trigs as DIN MIDI notes. This is a design for owner review and changes nothing on the unit yet.
+Proposal: the Digitakt II base may let an audio track also send its trigs as DIN MIDI notes on the track's own channel, with the note-off from the audio event's length. This is a design for owner review and changes nothing on the unit yet.
