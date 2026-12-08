@@ -37,6 +37,7 @@ import { BASES, PACKAGES, formatRetestQueue, packageHistory, retestQueue } from 
 import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readCpuPricePending, releaseDate } from './module-cpu-price.mjs'
 import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 import { qualifyProblems } from './module-qualify.mjs'
+import { captionLine } from './module-captions.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
 const PERFORMANCE_REQUIRED_FROM = '2026-10-07'
@@ -357,6 +358,7 @@ function octatrack(id) {
 
   const conflicts = document.compatibility.conflicts ?? []
   info('conflicts', (document.compatibility.effectId != null ? 'effect id ' + document.compatibility.effectId + ': ' + (ANALOG_BD_DSP_COMPANIONS.includes(document.id) ? 'reviewed beside Analog BD, subject to DSP space; ' : 'refused beside Analog BD automatically; ') : '') + (conflicts.length ? 'declared: ' + conflicts.join(', ') : 'none declared') + '. Are they complete? (guide: Integrate)')
+  lines.push(captionLine(id, document.version, document.media))
   return lines
 }
 
@@ -389,6 +391,7 @@ function machineModule({ id, machine, folder, zdl = false }) {
   else lines.push({ state: 'fail', name: 'browser builder', detail: 'no pinned .elemod file for ' + machine + ', so the browser cannot build it', fix: 'npm run elekloader:update -- ... (vendor/elekloader/README.md, Updating; docs/ADD_A_MODULE.md, Digitakt and Digitone)' })
   if (rulesProblem) lines.push({ state: 'fail', name: 'module rules', detail: 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), fix: 'fix what it names' })
   else lines.push({ state: 'ok', name: 'module rules', detail: 'contract v3, evidence tier, documentation (npm run modules:check)' })
+  if (manifest) lines.push(captionLine(id, manifest.version, manifest.media))
   return lines
 }
 

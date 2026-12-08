@@ -188,3 +188,15 @@ describe('module doctor', () => {
     expect(unbuiltUsbRow(undefined, '0.1.0')).toBeNull()
   })
 })
+
+// Owner, 8 December 2026: captions listing a module's controls read as a row of key boxes and teach nothing; Controls & defaults lists them.
+describe('screenshot captions', () => {
+  it('refuses control lists, long captions and capture notes, and passes a short instruction', async () => {
+    const { captionProblems } = await import('./module-captions.mjs')
+    expect(captionProblems('Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.')).toHaveLength(1)
+    expect(captionProblems('Fuzzbox on FX1: DIST, TONE, VOL and MIX.')[0]).toMatch(/lists controls/)
+    expect(captionProblems('LFO SETUP in a stopped emulator capture.')[0]).toMatch(/capture or test note/)
+    expect(captionProblems('word '.repeat(31))[0]).toMatch(/31 words/)
+    expect(captionProblems('Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. MODE sets where repeats land: EVEN, RAND or FILL.')).toEqual([])
+  })
+})
