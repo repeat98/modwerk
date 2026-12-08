@@ -1,1 +1,1 @@
-Base: define a shared module widget callback for FX and machine parameter icons.
+Base: define shared FX and machine widget callbacks; resolve exported addresses in both package builders.

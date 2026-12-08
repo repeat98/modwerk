@@ -170,7 +170,7 @@ PAGE_MAGIC = b'MWPG'
 
 
 def page_section(module_id):
-    """(image, relocations): the Octatrack effect page recipe scripts/octatrack-module-page.mjs makes, laid out
+    """(image, relocations, widget symbols): the Octatrack effect page recipe scripts/octatrack-module-page.mjs makes, laid out
     for the base's fxpage.c (big-endian): 'MWPG', the donor descriptor's address and SHA-256, the slots whose
     enable bits it inherits, the counts, a word the base keeps (where the fixups point), the integer patches
     (offset, width, value), the text patches (offset, width, length, text), the formatters (slot, fixups,
@@ -327,6 +327,14 @@ def link_units(objects, cross, origin, tmp, anywhere=False):
     offsets = relocations(image, images[1], end, anywhere)
     symbols.image, symbols.function_entries, symbols.self_relocations = image, frozenset(functions), frozenset(offsets)
     return image, symbols, end - symbols['__image_end'], offsets
+
+
+def widget_callback(symbols, name):
+    """Resolve an FX widget's exported symbol and require its linked address to be a function entry."""
+    address = symbols.get(name)
+    if address is None or address not in symbols.function_entries:
+        raise ValueError('FX widget callback %r is not an exported ColdFire function.' % name)
+    return address
 
 
 OPCODES = {'jmp': b'\x4e\xf9', 'jsr': b'\x4e\xb9', 'lea': b'\0\0'}  # lea keeps its stock opcode (its register)
@@ -1161,9 +1169,11 @@ def main():
                                                                         dsp=bool(dsp), hooks=hooks)
             page_image = bytearray(image)
             for pointer_at, symbol in widget_symbols:
-                if symbol not in symbols.function_entries:
-                    raise ValueError('%s: FX widget callback %r is not an exported ColdFire function.' % (args.octabam, symbol))
-                struct.pack_into('>I', page_image, pointer_at, symbols[symbol])
+                try:
+                    address = widget_callback(symbols, symbol)
+                except ValueError as error:
+                    raise ValueError('%s: %s' % (args.octabam, error)) from error
+                struct.pack_into('>I', page_image, pointer_at, address)
                 relocations.append(pointer_at)
             image, relocations = bytes(page_image) + b'\0' * (origin - len(page_image)) + unit, relocations + [origin + r for r in offsets]
             if args.stock:

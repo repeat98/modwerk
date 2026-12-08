@@ -117,10 +117,18 @@ def compile_image(builder, root, upstream, module, cross, resources, folder):
             pkg = next(p for p in json.loads((root / 'src/engine/assets/dsp-packages.json').read_text())['packages'] if p['id'] == module)
             dsp = builder.dsp_section(pkg, resources.slots, resources.cycles, resources.cycles_kind,
                                       resources.state, resources.buffer, title, resources.layout)
-        page, relocations = builder.page_section(module) if dsp else (b'', [])
+        if dsp:
+            page, relocations, widget_symbols = builder.page_section(module)
+        else:
+            page, relocations, widget_symbols = b'', [], []
         origin = (len(page) + 15) & ~15
-        unit, bss, offsets, sites, copies = builder.octabam_units(module, origin, cross, upstream, dsp=bool(dsp))
-        image = page + bytes(origin - len(page)) + unit
+        unit, bss, offsets, sites, copies, symbols = builder.octabam_units(module, origin, cross, upstream, dsp=bool(dsp))
+        page_image = bytearray(page)
+        for pointer_at, symbol in widget_symbols:
+            address = builder.widget_callback(symbols, symbol)
+            struct.pack_into('>I', page_image, pointer_at, address)
+            relocations.append(pointer_at)
+        image = bytes(page_image) + bytes(origin - len(page_image)) + unit
         return dict(image=image, bss=bss, offsets=relocations + [origin + r for r in offsets], sites=sites,
                     copies=copies, flags=3 if dsp else 0, dsp=dsp, title=title, **captured)
     finally:
