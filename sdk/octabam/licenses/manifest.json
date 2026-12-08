@@ -32,7 +32,8 @@
       ],
       "usedIn": [
         "modules/airwindows-chorus: Chorus",
-        "modules/mackity: Mackity"
+        "modules/mackity: Mackity",
+        "modules/spectrum: Spectrum ISO (Capacitor2 law, re-derived in octabam)"
       ]
     },
     {
@@ -114,7 +115,8 @@
       "usedIn": [
         "modules/*",
         "platform/*",
-        "tools/*"
+        "tools/*",
+        "modules/rlen-plen: RLEN PLEN (Sam Banks)"
       ]
     },
     {
@@ -338,6 +340,182 @@
       ],
       "usedIn": [
         "modules/shatter: SHATTER"
+      ]
+    },
+    {
+      "id": "transient",
+      "name": "TRANSIENT (Ignorato, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "transient.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/transient: Transient"
+      ]
+    },
+    {
+      "id": "fet76",
+      "name": "FET76 (MaMarko, braikomarko-hub, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "fet76.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/fet76: FET76"
+      ]
+    },
+    {
+      "id": "vca160",
+      "name": "VCA160 (braikomarko-hub)",
+      "spdx": "MIT",
+      "noticeFile": "vca160.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/vca160: VCA160"
+      ]
+    },
+    {
+      "id": "spectrum",
+      "name": "Spectrum (Sam Banks, with Yves Rosius, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "spectrum.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/spectrum: Spectrum"
+      ]
+    },
+    {
+      "id": "audiojs-filter",
+      "name": "audiojs/filter (moogLadder, oberheim)",
+      "spdx": "MIT",
+      "noticeFile": "audiojs-filter.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/audiojs/filter/7f6a7c197b362a4c5c85cf59e263e4cc68effaab/LICENSE",
+          "revision": "7f6a7c197b362a4c5c85cf59e263e4cc68effaab",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/spectrum: Spectrum LADR and SEM (filter laws, re-derived in octabam)"
+      ]
+    },
+    {
+      "id": "trig-mute",
+      "name": "TRIG MUTE (Hteah, ot-mods, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "trig-mute.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/trig-mute/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "modules/trig-mute/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/trig-mute: Trig Mute"
+      ]
+    },
+    {
+      "id": "verberation",
+      "name": "VERBERATION (Sam Banks, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "verberation.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/verberation: VERBERATION"
+      ]
+    },
+    {
+      "id": "rlen-plen",
+      "name": "RLEN PLEN (Sam Banks, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "rlen-plen.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/rlen-plen: RLEN PLEN"
+      ]
+    },
+    {
+      "id": "mutable-clouds-reverb",
+      "name": "Mutable Instruments Clouds reverb (Emilie Gillet; the algorithm VERBERATION follows, no code carried)",
+      "spdx": "MIT",
+      "noticeFile": "mutable-clouds-reverb.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/clouds/dsp/fx/reverb.h",
+          "revision": "f4cfa7697095a28d292bff758beb51deb49b5a86",
+          "path": "clouds/dsp/fx/reverb.h"
+        }
+      ],
+      "usedIn": [
+        "modules/verberation: VERBERATION"
+      ]
+    },
+    {
+      "id": "hteah-track-trig-mode",
+      "name": "Track Trig Mode (Hteah)",
+      "spdx": "MIT",
+      "noticeFile": "hteah-track-trig-mode.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/track-trig-mode/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "modules/track-trig-mode/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/track-trig-mode: TRACK TRIG MODE"
+      ]
+    },
+    {
+      "id": "page-loop",
+      "name": "PAGE LOOP (Hteah, ot-mods, in octabam)",
+      "spdx": "MIT",
+      "noticeFile": "page-loop.txt",
+      "sources": [
+        {
+          "url": "https://raw.githubusercontent.com/sambanks/octabam/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/modules/page-loop/LICENSE",
+          "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+          "path": "modules/page-loop/LICENSE"
+        }
+      ],
+      "usedIn": [
+        "modules/page-loop: Page Loop"
       ]
     }
   ],

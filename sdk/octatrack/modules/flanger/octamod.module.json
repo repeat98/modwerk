@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 2,
+  "id": "flanger",
+  "key": "TZ FLANGER",
+  "name": "TZ Flanger",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98: design, DSP code and gates (written with Claude)",
+      "Idea: the FLNG and PHSR modes of Sam Banks' MODULATION in octabam"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TZ FLANGER",
+    "family": "Modulation",
+    "summary": "A through-zero flanger for FX1 or FX2: the sweep passes through the track itself, with signed feedback and a tempo-synced rate.",
+    "overview": "Flanger reads the track from a short delay line twice: once at a fixed point 2.9 ms back, the reference, and once at a point that sweeps around it. Mixed together they make the moving comb of a flanger. With MAN at 0 the sweep passes through the reference, the through-zero point of a tape flanger: the comb's notches rush up out of hearing and back. With POL on NEG the track cancels there for a moment, the deep swoosh of two tapes running in step. MAN moves the sweep's centre away from zero for a classic flange, FB feeds the swept tap back (up for a ringing, metallic comb, down for a hollow one), and SYNC locks one sweep to a note value at the project's tempo.",
+    "highlights": [
+      "Through-zero sweep: the swept tap passes the reference, and POL NEG cancels the track there",
+      "SPD from 0.03 to 10 Hz, or SYNC from 8 bars to a 1/16 note at the project's tempo",
+      "Signed feedback, DC-blocked, from -0.9 to +0.89",
+      "MAN moves the sweep from through-zero to a classic flange up to 8.6 ms",
+      "Runs on FX1 or FX2 of any track"
+    ],
+    "usage": [
+      "Put it on FX1 or FX2 of a track with a bright, sustained sound or a drum loop. The defaults sweep slowly through zero.",
+      "Set POL to NEG for the deep cancellation at the zero point, and FB up or down for a stronger comb.",
+      "Set SYNC to 1BAR or 2BAR so the sweep moves with the pattern's tempo."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SPD",
+      "default": 40,
+      "count": 128,
+      "doc": "Sweep rate with SYNC on FREE: 0.03 Hz at 0 to 10 Hz at 127, rising as a cube (0.33 Hz at 40, 1.3 Hz at 64). Ignored when SYNC picks a note value.",
+      "labels": null
+    },
+    {
+      "name": "DEP",
+      "default": 64,
+      "count": 128,
+      "doc": "Sweep depth: how far the swept tap moves either side of MAN's centre, up to 2.9 ms at 127, a square law (0.7 ms at 64). 0 stops the sweep and leaves a fixed comb at MAN.",
+      "labels": null
+    },
+    {
+      "name": "FB",
+      "default": 64,
+      "count": 128,
+      "doc": "Feedback of the swept tap into the line, signed: 64 none, up to +0.89 for a ringing comb, down to -0.9 for a hollow one. DC-blocked. Loud tracks at high FB saturate.",
+      "labels": null
+    },
+    {
+      "name": "MAN",
+      "default": 0,
+      "count": 128,
+      "doc": "The sweep's centre: 0 is the through-zero point, where the swept tap passes the reference; up to 8.6 ms past it at 127 for a classic flange.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "How much of the swept tap: 0 is the reference alone (the track, 2.9 ms late), 127 the two taps half and half, the deepest comb.",
+      "labels": null
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "count": 9,
+      "doc": "FREE: SPD sets the rate. 8BAR to 1/16: one sweep cycle lasts that note value at the project's tempo (30-300 BPM), following tempo changes.",
+      "labels": [
+        "FREE",
+        "8BAR",
+        "4BAR",
+        "2BAR",
+        "1BAR",
+        "1/2",
+        "1/4",
+        "1/8",
+        "1/16"
+      ]
+    },
+    {
+      "name": "POL",
+      "default": 0,
+      "count": 2,
+      "doc": "The swept tap's polarity. POS: the track passes at the zero point. NEG: it cancels there for a moment, the deepest through-zero swoosh.",
+      "labels": [
+        "POS",
+        "NEG"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "Analog BD currently requires stock DSP effects; Flanger is declared incompatible with it like other custom DSP effects.",
+      "The whole effect runs 2.9 ms behind the dry track, MIX 0 included: the reference tap is what makes the through-zero sweep.",
+      "With SYNC on a note value the sweep keeps the tempo but not the bar: its phase starts when the effect is chosen, not on PLAY.",
+      "A loud track at high FB saturates the delay line, a hard clip.",
+      "Costs at most 183.8 executed DSP instructions a sample in dsp_host, 0.58x stock SPRING REV's worst; not yet measured on a unit."
+    ],
+    "effectId": 23
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "366 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 0ee84035: 366 program words on each DSP core it runs on; 132 words of state per instance; 2048 delay-buffer words; 824 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "184 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 183.8 executed instructions a sample (static floor 187), against FLANGER 131.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 6.9 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.7 % on T1 FX2; CPU meter 53.6 % before, 53.4 % at rest, 53.5 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "183.8 executed instructions a sample worst case, 1.40 of FLANGER (131.06) and 0.56 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "54242 bytes at 8 instances, 2048 delay-buffer words each in Y memory (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 183.8 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "58888dfddd6ed78de5f0eb1393077fc37dd8035988adfb04453fd857bc7c86f5",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 187,
+          "maxConfiguration": 748,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 187 a sample from the perf:audit record; measured 183.8 at the dearest case. The measured worst (183.8) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: the per-sample loop's 3 words (bsr zsamp and a nop) plus zsamp's 184 words, one cycle a word as tools/build/cycle_count.py prices straight-line code; zsamp has no branch and one rts, the loop no nested do or rep. Every knob setting runs the same sample code; SYNC only changes the per-call rate setup. The per-call setup (knob decode, the rate, the targets) runs once a call and is not in this floor; bsr/rts pipeline cost is not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise at 120 BPM: the defaults, the dearest setting and a moving pattern (every knob swept by a triangle, all jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit 177.10-177.90; worst 183.80 with a split of 1 frame, where the setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "SYNC only changes the per-call rate setup and POL a sign; the measured run covered both. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 187 = 748 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: stereo noise at 120 BPM, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 366,
+            "wordBits": 24,
+            "bytes": 1098,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 824,
+            "wordBits": 8,
+            "bytes": 824,
+            "scope": "shared"
+          },
+          {
+            "name": "Delay buffer per instance, in Y memory",
+            "space": "dsp-y",
+            "words": 2048,
+            "wordBits": 24,
+            "bytes": 6144,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 6540,
+        "sharedBytes": 1922,
+        "maxInstances": 8,
+        "totalBytes": 54242,
+        "conditions": "From the header of the USB package 0ee84035 (ABI 6). Its delay line is a buffer of 2048 words in Y memory per instance (listed below the header's regions); its one subroutine (bsr) uses only the DSP's hardware stack. It reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 0ee84035 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Select a track playing a bright sustained sound or a drum loop, hold FUNC and press FX1, turn LEVEL to TZ FLANGER and press YES; press FX1 for its page. The defaults sweep slowly through zero.",
+            "Press FX1 again for page 2 and set POL (knob C) to NEG: at each pass through zero the track hollows out and cancels for a moment. Back on page 1, turn FB up or down for a stronger comb, and MAN up to move the sweep away from zero.",
+            "Set SYNC (page 2, knob A) to 1BAR so the sweep moves with the pattern. Turn MIX to 0 to hear the track without the sweep, or pick NONE in SETUP to remove the effect."
+          ]
+        },
+        "screenshots": [
+          "media/flanger-fx2-setup.png",
+          "media/flanger-fx2-page.png",
+          "media/flanger-fx1-setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original code by Jannik Assfalg (repeat98), written with Claude, under the MIT licence in LICENSE. The design is the textbook through-zero flanger (a fixed reference tap and a swept tap of one delay line; Dattorro, 'Effect Design, Part 2', JAES 1997, describes it); the idea of such a module comes from Sam Banks's through-zero flanger mode of octabam's MODULATION, whose code, tables and data were not used. No third-party code, tables or names. Never includes Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/flanger-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to TZ FLANGER and press YES. Its SETUP page holds SYNC (A) and POL (C).",
+      "alt": "Octatrack FX2 SETUP: the effect list with TZ FLANGER selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/flanger-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. SPD (A) sets the rate, DEP (B) the depth, FB (C) the feedback, MAN (D) the sweep's centre and MIX (F) how much of the swept tap.",
+      "alt": "Octatrack FX2 page of TZ FLANGER on track 2, pattern C02: SPD, DEP, FB, MAN and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/flanger-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "It fits FX1 too: FUNC + FX1, LEVEL to TZ FLANGER, YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with TZ FLANGER selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). TZ Flanger ran alone as a 150-second RAM trial of package 0ee84035, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any track (the effect list).",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 or FX2 to open the effect's SETUP, turn LEVEL to TZ FLANGER and press YES.",
+      "Press FX1 or FX2 for SPD, DEP, FB, MAN and MIX on knobs A-D and F; press it again for SYNC and POL."
+    ],
+    "screenshots": [
+      "media/flanger-fx2-setup.png",
+      "media/flanger-fx2-page.png",
+      "media/flanger-fx1-setup.png"
+    ]
+  }
+}
