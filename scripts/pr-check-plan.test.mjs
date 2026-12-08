@@ -108,7 +108,7 @@ it('assigns each affected test to one CI job, including a single-file selection'
 it('starts the workflow’s scope command as a fresh Node process', () => {
   const root = fileURLToPath(new URL('..', import.meta.url))
   const workflow = readFileSync(join(root, '.github/workflows/module-pr.yml'), 'utf8')
-  const command = workflow.match(/run: node (scripts\/[\w.-]+) --base "\$OCTAMOD_PR_BASE" --head HEAD >> "\$GITHUB_OUTPUT"/)
+  const command = workflow.match(/run: node (scripts\/[\w.-]+) --sdk-shards 2 --base "\$OCTAMOD_PR_BASE" --head HEAD >> "\$GITHUB_OUTPUT"/)
   expect(command).toBeTruthy()
   // The base is the merge commit's parent, which the two-commit checkout holds; the event's base.sha may not be in it.
   expect(workflow).toMatch(/- id: scope\n {8}env:\n(?: {10}#.*\n)* {10}OCTAMOD_PR_BASE: HEAD\^1\n/)

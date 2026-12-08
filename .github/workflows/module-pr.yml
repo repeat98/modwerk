@@ -12,9 +12,9 @@ permissions:
 concurrency:
   group: module-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
-env:
-  # A draft reports missing release evidence instead of failing on it (scripts/modules.mjs); ready_for_review reruns every job without it.
-  MODWERK_EVIDENCE_PENDING: ${{ github.event.pull_request.draft && '1' || '0' }}
+# Every job needs scope and nothing else, so all start together; module-pr-ok judges what the scope's plan promised.
+# A draft reports missing release evidence instead of failing on it (scripts/owed.mjs): the jobs that judge read the scope
+# job's live draft flag (MODWERK_EVIDENCE_PENDING), not the event's, which a rerun keeps.
 jobs:
   # Documentation uses metadata/provenance checks. Firmware compilation follows actual
   # source/build inputs; app changes retain lint, tests, types and the bundle.
@@ -25,8 +25,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       pages-run: ${{ steps.pages.outputs.run }}
+      draft: ${{ steps.draft.outputs.draft }}
       modules: ${{ steps.scope.outputs.modules }}
       windows: ${{ steps.scope.outputs.windows }}
       elemod: ${{ steps.scope.outputs.elemod }}
@@ -37,13 +39,31 @@ jobs:
       # Ordinary PRs can proceed if the API is down. Rollbacks still require a verified record.
       - id: pages
         name: Look up the last successful production release
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          record=$(gh api 'repos/repeat98/modwerk/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1' |
-            jq -ce '.workflow_runs[0] | select(. != null) | {repository: {full_name: .repository.full_name}, path, head_branch, conclusion, head_sha}')
-          echo "run=$record" >> "$GITHUB_OUTPUT"
+          if record=$(gh api 'repos/repeat98/modwerk/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=1' |
+            jq -ce '.workflow_runs[0] | select(. != null) | {repository: {full_name: .repository.full_name}, path, head_branch, conclusion, head_sha}'); then
+            echo "run=$record" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The last production release could not be read. A pull request that rolls a module back needs it; any other is checked as usual."
+          fi
+      # The live flag, not the event's: a rerun keeps its event, so a draft's run rerun after the PR was marked ready would
+      # judge it as a draft. A failed read judges it as ready for review (strict).
+      - id: draft
+        name: Read whether the pull request is a draft now
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          state=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft) || state=unread
+          case "$state" in
+            true) flag=1 ;;
+            false) flag=0 ;;
+            *) flag=0; echo "::warning::Whether this pull request is a draft could not be read ($state), so every check judges it as ready for review." ;;
+          esac
+          echo "Draft: $flag"
+          echo "draft=$flag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -57,11 +77,15 @@ jobs:
           # The merge commit's own base parent. The event's base.sha can be an older main than the one GitHub merged
           # onto, and two commits of history do not hold it, so rev-parse failed whenever main had moved.
           OCTAMOD_PR_BASE: HEAD^1
-        run: node scripts/pr-check-plan.mjs --base "$OCTAMOD_PR_BASE" --head HEAD >> "$GITHUB_OUTPUT"
+        # Two SDK parts (sdk:1/2, sdk:2/2): each shard computes the whole partition and prints its fingerprint (scripts/sdk-shards.mjs).
+        # An empty plan for a non-empty change exits 1 here, which fails scope and so module-pr-ok.
+        run: node scripts/pr-check-plan.mjs --sdk-shards 2 --base "$OCTAMOD_PR_BASE" --head HEAD >> "$GITHUB_OUTPUT"
   module-contract:
     needs: scope
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      MODWERK_EVIDENCE_PENDING: ${{ needs.scope.outputs.draft }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,10 +96,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --prefer-offline
-      # npm ci empties node_modules, where ESLint (content-hashed, per-file rules), tsc (incremental), Vitest and sdk:check
-      # (the order of their files) keep their caches. The newest one, from this pull request or main, lets lint and typecheck
-      # redo only what changed.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # npm ci empties node_modules, where ESLint (content-hashed, per-file rules), tsc (incremental), Vitest, sdk:check (the
+      # order of their files) and the sleeve thumbnails (node_modules/.tmp/sleeves) keep their caches. Restore only: a pull
+      # request reads what main's pages.yml saved (the same path list), and never saves one a later run would trust.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules/.cache/eslint
@@ -96,11 +120,14 @@ jobs:
       # and sdk:check load every module's manifest as Python.
   # Small test selections run in the contract job. The same plan as pr:ready chooses the remaining suites.
   module-suites:
-    # After module-contract, so one catalogue or evidence problem shows as one red job, not six.
-    needs: [scope, module-contract]
+    # Beside module-contract, not after it: the suites only generate the catalogue (MODWERK_GENERATE_ONLY on their step), so a
+    # catalogue or evidence refusal shows in module-contract alone, which module-pr-ok requires to pass.
+    needs: scope
     if: needs.scope.outputs.parts != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      MODWERK_EVIDENCE_PENDING: ${{ needs.scope.outputs.draft }}
     strategy:
       fail-fast: false
       matrix:
@@ -115,9 +142,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --prefer-offline
-      # The same path list as module-contract's cache, so main's restores here too (the SDK suite's job order comes from it).
-      # A key of its own: module-contract must never restore a suite's cache, which holds no lint or typecheck state.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The same path list as module-contract's cache, so main's restores here too. Restore only, as there.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules/.cache/eslint
@@ -131,13 +157,24 @@ jobs:
       - name: Run one suite of the check
         env:
           PART: ${{ matrix.part }}
+          # Generate the catalogue without judging it: module-contract judges the same commit. scripts/check.mjs passes this
+          # to modules:generate alone, so the tests and sdk:check still judge. Never on module-contract or a job's env.
+          MODWERK_GENERATE_ONLY: '1'
         # The merge commit's base parent, as scope's: base.sha can be an older main, whose later changes would count as this PR's.
         run: npm run check -- --base "$(git rev-parse HEAD^1)" --part "$PART"
+  # Two legs with the same commands as one job had: leg 1/2 the module gates, the junction test and half of sdk:check, leg 2/2
+  # the other half. Not through npm run check, so the own-builder tests stay in. Checks: module-paths-windows (1/2) and (2/2).
   module-paths-windows:
-    needs: [scope, module-contract]
+    needs: scope
     if: needs.scope.outputs.windows == 'true'
     runs-on: windows-2025
     timeout-minutes: 10
+    env:
+      MODWERK_EVIDENCE_PENDING: ${{ needs.scope.outputs.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,16 +184,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline
       - name: Validate module paths against the exact PR base
+        if: matrix.leg == '1/2'
         env:
           MODWERK_PAGES_RUN: ${{ needs.scope.outputs.pages-run }}
         # The merge commit's base parent, as scope's: base.sha can be an older main, whose later changes would count as this PR's.
         run: npm run modules:check -- --base "$(git rev-parse HEAD^1)"
-      - name: Check byte-exact source integrity
-        run: npm run sdk:check
       - name: Exercise paths and directory junctions on Windows
+        if: matrix.leg == '1/2'
         run: npm run test -- src/catalog/module-folder.test.ts
+      # Both legs print the same partition fingerprint (it differs from Linux's: Windows runs no module host tests).
+      - name: Check byte-exact source integrity, one half of the SDK suite
+        run: npm run sdk:check -- --shard ${{ matrix.leg }}
   core-logger-host:
     needs: scope
     if: needs.scope.outputs.logger == 'true'
@@ -209,7 +249,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
   octatrack-source:
-    needs: [scope, module-contract]
+    needs: scope
     if: needs.scope.outputs.modules == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -260,11 +300,14 @@ jobs:
         with:
           name: octatrack-source-${{ github.sha }}
           path: ${{ runner.temp }}/octatrack-source/packages
-      - run: npm ci
+      # The import check reads the installed runtime's licence files (scripts/license-notices.mjs), so it needs node_modules,
+      # but not the prepare script's generated files: this job gives no module-gate verdict.
+      - run: npm ci --prefer-offline --ignore-scripts
       - name: Require compiled packages to reproduce the committed, native-verified packages
         run: node scripts/import-module-build.mjs "$RUNNER_TEMP/octatrack-source/packages" --development --check-only --verify-existing
-  # The one check the main ruleset requires, so nothing merges while a check is running or red.
-  # A job the scope skips counts as passed; a failed, cancelled or unrun job does not.
+  # The one check the main ruleset requires, so nothing merges while a check is running or red. It judges what the scope's
+  # plan promised: scope and module-contract must pass, a job may be skipped only where the plan does not run it, and every
+  # other job must pass. A cancelled job fails it too and says the run was superseded.
   module-pr-ok:
     if: always()
     needs: [scope, module-contract, module-suites, module-paths-windows, core-logger-host, elemod-source, octatrack-source]
@@ -273,9 +316,10 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      # A rerun keeps its event, so a draft's lenient run rerun after the PR was marked ready must not count as its verdict.
+      # The scope job read the live flag; this reads it again at the end. A rerun keeps the scope job's outputs, so a draft's
+      # lenient run rerun after the PR was marked ready must not count as its verdict.
       - name: Count a draft's run only while the PR is a draft
-        if: env.MODWERK_EVIDENCE_PENDING == '1'
+        if: needs.scope.outputs.draft == '1'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -283,14 +327,50 @@ jobs:
           if [ "$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != true ]; then
             echo "::error::This run checked the PR as a draft, but it is ready for review now. Push, or close and reopen it, for the full check."; exit 1
           fi
-      - name: Require every check above to pass
+      # scripts/workflow-rules.test.mjs runs this script on every combination that matters.
+      - name: Require every check the plan runs to pass
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          DRAFT: ${{ needs.scope.outputs.draft }}
+          PARTS: ${{ needs.scope.outputs.parts }}
+          WINDOWS: ${{ needs.scope.outputs.windows }}
+          LOGGER: ${{ needs.scope.outputs.logger }}
+          ELEMOD: ${{ needs.scope.outputs.elemod }}
+          MODULES: ${{ needs.scope.outputs.modules }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          CONTRACT_RESULT: ${{ needs.module-contract.result }}
+          SUITES_RESULT: ${{ needs.module-suites.result }}
+          WINDOWS_RESULT: ${{ needs.module-paths-windows.result }}
+          LOGGER_RESULT: ${{ needs.core-logger-host.result }}
+          ELEMOD_RESULT: ${{ needs.elemod-source.result }}
+          OCTATRACK_RESULT: ${{ needs.octatrack-source.result }}
         run: |
-          echo "Results: $RESULTS"
-          for result in $RESULTS; do
+          # Each job in the order to fix them (scope, contract, suites, sources), its result, and whether the plan runs it.
+          plans() { if [ "$1" = true ]; then echo yes; else echo no; fi; }
+          suites=yes; if [ "$PARTS" = '[]' ]; then suites=no; fi
+          set -- scope "$SCOPE_RESULT" yes module-contract "$CONTRACT_RESULT" yes module-suites "$SUITES_RESULT" "$suites" \
+            module-paths-windows "$WINDOWS_RESULT" "$(plans "$WINDOWS")" core-logger-host "$LOGGER_RESULT" "$(plans "$LOGGER")" \
+            elemod-source "$ELEMOD_RESULT" "$(plans "$ELEMOD")" octatrack-source "$OCTATRACK_RESULT" "$(plans "$MODULES")"
+          first='' superseded=''
+          while [ $# -gt 0 ]; do
+            job=$1 result=$2 planned=$3; shift 3
+            echo "$job: $result (the plan runs it: $planned)"
             case "$result" in
-              success|skipped) ;;
-              *) echo "::error::A check did not pass ($result). Fix it and push; this PR can merge once every check is green."; exit 1 ;;
+              success) continue ;;
+              skipped) if [ "$planned" = no ]; then continue; fi; why='skipped, but the plan runs it' ;;
+              cancelled) superseded=1; continue ;;
+              *) why=$result ;;
             esac
+            echo "::error::$job did not pass: $why."
+            first=${first:-$job}
           done
+          case "$DRAFT" in
+            0|1) ;;
+            *) echo "::error::The scope job gave no draft flag ('$DRAFT'), so nothing can tell how this run judged the pull request."; first=${first:-scope} ;;
+          esac
+          if [ -n "$superseded" ]; then
+            echo "::error::Superseded by a newer push or event; this run does not count."
+            echo "With no newer run, a job ran out of time: rerun the failed jobs."
+            exit 1
+          fi
+          if [ -n "$first" ]; then echo "::error::Fix this first: $first"; exit 1; fi
+          echo "Every check the plan runs passed."
