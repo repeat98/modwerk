@@ -10,7 +10,7 @@ const BLOCK = 512
 
 export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', files = [] as FakePedalFile[], free = 400_000, portName = 'ZOOM MS Series', silent = false, slow = undefined as { cmd: number; nth: number; ms: number | null } | undefined, latency = 0, failWriteOf = '', keepOnDelete = '', badCrcAt = 0, badReadBlocks = 0, patch: startPatch = undefined as number[] | undefined, patches = undefined as number[][] | undefined, program: startProgram = 0, midistomp = undefined as { version: number[]; features: number; load?: Omit<MidistompLoad, 'window'> } | undefined } = {}) {
   const sent: number[][] = [], flash = new Uint8Array(0x400000).fill(0xff)
-  let firmware = started, starting = 0
+  let firmware = started, starting = 0, editing = false
   // With `patches` (fifty replies, fakeCurrentPatch), a program change (C0) loads one into the edit buffer (`patch`), store (32)
   // writes the buffer into one, and live knobs (31) are kept in `knobs`.
   let program = startProgram
@@ -63,7 +63,9 @@ export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', fil
       }
       if (m[1] === 0x52 && m[3] === deviceId && patch) {
         // The reply carries this pedal's own device id, whichever pedal the stored buffer came from.
-        if (m[4] === 0x29) { current = m[4]; return reply([...patch.slice(0, 3), deviceId, ...patch.slice(4)]) }
+        // The MS-50G on 3.10 answers 29 only in editor mode (50); the MS-70CDR answers either way.
+        if (m[4] === 0x50) { editing = true; return }
+        if (m[4] === 0x29) { if (deviceId === 0x58 && !editing) return; current = m[4]; return reply([...patch.slice(0, 3), deviceId, ...patch.slice(4)]) }
         if (m[4] === 0x28 && m.length === 146) { patch.splice(0, patch.length, ...m); return }
         if (m[4] === 0x32 && patches) { patches[m[8]] = patch.slice(); return }
         // A live knob moves the buffer's knob, as on the pedal (one in an empty slot is ignored).

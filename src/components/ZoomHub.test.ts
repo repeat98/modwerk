@@ -639,7 +639,9 @@ describe('the MS-50G’s pedal page (effect files read only)', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(sixth, '400')
       sixth.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(fake.sent.some(m => m[1] === 0x52 && [0x28, 0x31, 0x32, 0x50].includes(m[4]))).toBe(false)
+    // Nothing that writes before Apply; editor mode (50) comes first, since 3.10 answers 29 only in editor mode.
+    expect(fake.sent.some(m => m[1] === 0x52 && [0x28, 0x31, 0x32].includes(m[4]))).toBe(false)
+    expect(fake.sent.findIndex(m => m[1] === 0x52 && m[4] === 0x50)).toBeLessThan(fake.sent.findIndex(m => m[1] === 0x52 && m[4] === 0x29))
     await click(button('Apply to pedal'))
     for (let i = 0; i < 100 && !open().textContent?.includes('Patch changes applied'); i++) await settle()
     expect(open().textContent).toContain('Patch changes applied and read back.')

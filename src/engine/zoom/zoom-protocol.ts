@@ -96,6 +96,9 @@ export const canReadPatches = (identity?: ZoomIdentity) => !!identity && !isUpda
  * layout. Every other firmware on the MS-50G is only read, or not at all. */
 export const canEditPatches = (identity?: ZoomIdentity) => canWriteFiles(identity) || isStockMs50g(identity) ||
   (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && liveSlots(identity.firmware) === PATCH_SLOTS)
+/** Whether the pedal answers the edit buffer request (29) only in editor mode (50): the MS-50G on Zoom's 3.10 stays
+ * silent without it (a unit, 7 December 2026); the MS-70CDR answers either way. Nothing here ends editor mode. */
+export const patchReadNeedsEditMode = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
 /** What patch changes need, said for the connected pedal's model. */
 export const patchEditRequirement = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
   ? 'Patch changes require Zoom 3.10 on the MS-50G.'

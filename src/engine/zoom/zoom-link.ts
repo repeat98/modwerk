@@ -2,7 +2,7 @@
 // install or remove one effect file the way the project's editor proved safe on the MS-70CDR 2.10, and flash a base
 // in update mode the way zoomms' updater does.
 // The commands are in zoom-protocol.ts.
-import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
+import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
 import { zoomEffectControls, type ZoomEffectControls } from './zoom-effect-controls'
 import { storedZip } from './zip'
 
@@ -529,7 +529,7 @@ export class ZoomLink {
     return { previousList: list, removed: head! }
   }, 'writing')
 
-  /** Read only the current edit buffer, without enabling editor mode or sending a patch change. */
+  /** Read only the current edit buffer, without a patch change; editor mode only where the pedal needs it to answer. */
   readonly currentPatch = () => this.exclusive('Reading the active patch', async () => (await this.readPatch()).patch)
 
   private refusePatchReads() {
@@ -540,6 +540,10 @@ export class ZoomLink {
   }
   private async readPatch() {
     this.refusePatchReads()
+    if (patchReadNeedsEditMode(this.state.identity) && now() - this.editModeAt > 1000) {
+      this.editMode()
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
     const reply = await this.ask([CURRENT_PATCH.request])
     if (this.operationConnection !== this.state.connection) throw new Error('The pedal connection changed.')
     const patch = reply && parseCurrentPatch(reply)
