@@ -2639,6 +2639,14 @@ h1 { font-size: var(--text-xl); }
 .category-sleeve-ink { opacity: 0; }
 .category-card:is(:hover, :focus-visible) .category-sleeve img { transform: scale(1.03); }
 .category-card:is(:hover, :focus-visible) .category-sleeve-ink { opacity: 1; }
+/* Phones have no pointer: a card inks as it scrolls through the middle of the screen (no support: it stays grey). */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .category-card { view-timeline: --category-card; }
+    .category-sleeve-ink { animation: category-ink-by linear both; animation-timeline: --category-card; animation-range: contain; }
+  }
+}
+@keyframes category-ink-by { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
 .category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .category-card-body strong { display: flex; align-items: center; font-size: 1rem; }
 .category-card-body strong small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8125rem; }
