@@ -12,7 +12,9 @@
  * no room for 32 bits, so the sound holds a number in k 27 (+74; +54 in the note's params), 1 .. MW_SAMPLE_NUMBERS, that
  * the base's table maps to the id, and the saved record holds the id itself at +96 .. +99, where stock writes an end
  * mark it never reads back (0xbacef00c, bit 0 clear: no id). A load gives the record's id a number, a save writes the
- * number's id; a sound without a sample keeps stock's mark, byte for byte. Numbers are never given to another id until
+ * number's id; a sound without a sample keeps stock's mark, byte for byte. Stock leaves that word unset when it converts
+ * an older record (older presets and projects), so a load takes it as an id only on an added machine's record or when
+ * the id has a number already or is in the +Drive's index. Numbers are never given to another id until
  * the next power cycle, so a sound keeps its sample through a copy, the clipboard, a save and a reload, and the id finds
  * the file even after it moved (the file system's index of ids). Once every number is given, a new id gets none: a load
  * leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many samples!".

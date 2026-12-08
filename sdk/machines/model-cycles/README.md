@@ -54,7 +54,7 @@ python3 sdk/machines/model-cycles/tools/mc_link.py try MACHINE.mwrm --seconds 60
 
 - Shared DDR: `0x47E00000–0x47E40000` (262,144 bytes for core and linked mods).
 - Sample pool: `0x43000000–0x46000000` (48 MiB), the base's alone ([`include/mc/sample.h`](include/mc/sample.h)); `sdk/tests/test_model_cycles_sample_pool.py` refuses any other address in it.
-- Modwerk base footprint: 58,622 bytes `.run` plus 136,672 bytes `.bss`, and 94 bytes `.boot` ([base-binding.json](base-binding.json)): the link, the loader's 64 KiB module pool and 32 KiB staging, the machine table's moved descriptors and rows, and the sample pool's 128 slots and its table of numbers. The linker remains authoritative for combined sizes and overlap.
+- Modwerk base footprint: 58,810 bytes `.run` plus 136,672 bytes `.bss`, and 94 bytes `.boot` ([base-binding.json](base-binding.json)): the link, the loader's 64 KiB module pool and 32 KiB staging, the machine table's moved descriptors and rows, and the sample pool's 128 slots and its table of numbers. The linker remains authoritative for combined sizes and overlap.
 - No `.fast` copy table and no large-buffer area (`bulk`) yet: the pinned kit's Model:Cycles profile does not carry `bulk`.
 
 ## Build and recovery

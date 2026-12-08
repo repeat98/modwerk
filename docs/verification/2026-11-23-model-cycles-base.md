@@ -334,4 +334,40 @@ redraw until it is gone. A load still leaves the sound without a sample; `mw_sam
 clears it, a choice of a new id that leaves the sound's number alone and shows the message again. Removing the message
 or the early return in `mw_sample_choose` makes the test fail. Host tests pass.
 
-- Not run on a unit: the package `5ebaf238…`, the message on the screen (its place, size and font), a full table.
+On the submitter's Model:Cycles, as reported (all steps as expected), image `efb1d228…` (`--version SM5V`): the
+browser's base from #2808 with this code and the table cut to three numbers (`MW_SAMPLE_NUMBERS 3`), with the test
+machine. Not the bytes of `5ebaf238` or `b8a0e534`.
+- With an empty project active at power-on, three different sample files opened on three tracks of the test machine
+  play, and a fourth file opened on a fourth track shows "Too many samples!" in a box in the middle of the screen for
+  about 3 s. That track stays silent.
+- With the table full, holding MACHINES and turning COLOR (the test machine's FILE) on a track with a sample shows the
+  message, and the track keeps playing its sample.
+- A project loaded at power-on takes numbers for its samples: with the last test project active at power-on, the
+  message came at the third file opened.
+- Not run on a unit: the package `5ebaf238…`, a table of 1,023 numbers filling up, a record loaded with the table full.
+
+## The record's id on a load (base b97f3fa4, 8 December 2026)
+
+Testing the full table, the submitter saw "Too many samples!" when loading stock sound presets. Stock reads a preset's
+record into a 112-byte buffer (0x400a2a28) and converts an older version (0x4005d600); the converter from version 1
+(0x4005cbec) builds the new record in fresh memory and writes +4 .. +95, never +96. A preset shorter than a record
+leaves the rest of its read buffer there. `mw_sample_loaded` took that word as an id whenever bit 0 was set: on a full
+table it showed the message; otherwise it gave a number to no file, and the sound saved that word where stock writes
+its mark. The browser loads a preset to preview it, so browsing presets used up numbers. Now the word is an id only on
+an added machine's record (only the base writes those, every byte), or when the id has a number already or is in the
++Drive's index: read under the file system's lock, or as it is inside the file system's work (a project load), where
+the lock is the loading task's and an inner unlock would free it. `test_sample.c` adds it: an unknown id on a stock
+machine's record takes no number, one in the index does, an added machine's record takes its id without the drive, a
+known id stays without the drive, no drive gives no number, and inside the file system's work no lock is taken.
+Dropping the check, or its machine, known-id or mounted part, or taking the lock inside the file system's work, makes
+the test fail. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps as expected):
+- Image `64c5246e…` (`--version SM06`, #2808's base `2560ecee` with this code and the test machine): a track on the
+  test machine with a sample opened, switched to TONE, the project saved and the unit power cycled, then switched back,
+  plays the same sample. The id came back from a stock machine's record through the +Drive's index while the project
+  loaded.
+- Image `0d38fd05…` (`--version SM6V`, the same code with the table cut to three numbers, from an empty project at
+  power-on): two samples opened on two tracks, then about five stock sound presets opened on another track and more
+  browsed; a third sample still opens without the message, and a stock preset opened with the table full shows none.
+- Not run on a unit: the package `b97f3fa4…` itself.

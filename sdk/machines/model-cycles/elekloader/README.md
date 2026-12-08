@@ -45,6 +45,12 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-08 with the record's id checked on a load: stock leaves +96 unset when it converts an older record
+  (older presets and projects), and that word took a number, or showed "Too many samples!" on a full table. It is now
+  an id only on an added machine's record or when it has a number already or is in the +Drive's index. Package
+  `b97f3fa4…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58810 `.run`, 136672 `.bss`, 136 sites.
+  Host test `test_sample.c`; on a unit inside #2808's `2560ecee` as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-records-id-on-a-load-base-b97f3fa4-8-december-2026)).
 - Built 2026-12-08 with a message for a full number table: once all 1,023 numbers are given, a new id gets none (a load
   leaves the sound without a sample, `mw_sample_choose` leaves it as it was) and an `ev_draw` handler shows "Too many
   samples!" for about 3 s, where before the sample was lost without a word. Package `5ebaf238…`

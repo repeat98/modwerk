@@ -18,7 +18,8 @@
  * record functions run from more than one task, so a new number is added with interrupts masked, as stock guards its
  * own short sections; every reader reads only numbers already published. Once every number is given, a new id gets
  * none: a load leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many
- * samples!" for about 3 s (mw_sample_draw).
+ * samples!" for about 3 s (mw_sample_draw). A loaded record's +96 names a file only on an added machine's record or by
+ * an id that has a number or is in the +Drive's index: stock leaves that word unset when it converts an older record.
  *
  * Where it rests (OS 1.13, Cycles One-Shot's pool.c, on a unit there since October 2026; model27 notes/63):
  * - The pool, 0x43000000 to 0x46000000: RAM the stock OS leaves unused; the base's own memory is 0x47e00000 up, and a
@@ -196,12 +197,42 @@ void mw_sample_saved(uint8_t *rec, const uint8_t *sound)
     rec[MW_SAMPLE_RECORD + 2] = (uint8_t)(id >> 8), rec[MW_SAMPLE_RECORD + 3] = (uint8_t)id;
 }
 
-/* After a load that did its work: k 27 the number of the record's id, 0 where it holds stock's mark. */
+/* An id that has its number already. */
+static int known(uint32_t id)
+{
+    unsigned n, have = numbers;
+    for (n = 1; n <= have; n++)
+        if (ids[n] == id)
+            return 1;
+    return 0;
+}
+
+/* An id in the +Drive's index. Inside the file system's work the lock is this task's already, and an inner unlock
+ * would free it, so the index is read as it is. */
+static int on_drive(uint32_t id)
+{
+    int32_t i;
+    if (!fw_fs_mounted)
+        return 0;
+    if (fw_fs_lock_word[0] == (uint32_t)(uintptr_t)fw_running_task)
+        return fw_fs_find_id(id) >= 0;
+    fw_fs_lock(fw_fs_lock_word);
+    i = fw_fs_find_id(id);
+    fw_fs_unlock(fw_fs_lock_word);
+    return i >= 0;
+}
+
+/* After a load that did its work: k 27 the number of the record's id, 0 where it holds stock's mark. Stock leaves +96
+ * unset when it converts an older record (0x4005cbec builds the new one in fresh memory and writes +4 .. +95), and a
+ * preset shorter than a record leaves the rest of its read buffer there. So a word there names a file only on an added
+ * machine's record, which only the base writes, or when the id has a number already or is in the +Drive's index. */
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec);
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec)
 {
     uint32_t id = be32(rec + MW_SAMPLE_RECORD);
-    unsigned n = (id & 1) ? number_of(id) : 0;
+    unsigned n = 0;
+    if ((id & 1) && (sound[FW_SOUND_MACHINE] >= MW_MACHINE_FIRST || known(id) || on_drive(id)))
+        n = number_of(id);
     sound[NUMBER_AT] = (uint8_t)(n >> 8), sound[NUMBER_AT + 1] = (uint8_t)n;
     BARRIER();
     whole = 1;

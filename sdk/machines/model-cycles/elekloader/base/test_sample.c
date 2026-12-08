@@ -6,7 +6,8 @@
 // sample by a number in k 27 that a saved record's +96 turns into the file's id and back. A choice, a loaded record or a
 // change of the machine table makes the next tick look at every sound; otherwise a tick looks at one part, and a copy
 // that passes the base is found within a pass in parts. Once every number is given, a new id leaves the sound as it
-// was (or without a sample, on a load) and the screen says so.
+// was (or without a sample, on a load) and the screen says so. A stock machine's record names a file only by an id that
+// has a number or is in the +Drive's index.
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -47,8 +48,8 @@ uint8_t *volatile fw_play_kit;
 volatile uint32_t fw_fs_mounted = 1;
 uint32_t fw_fs_lock_word[4];
 void *volatile fw_running_task = (void *)0x1234;
-static int locked;
-void fw_fs_lock(uint32_t *lock) { (void)lock; locked++; }
+static int locked, lock_calls;
+void fw_fs_lock(uint32_t *lock) { (void)lock; locked++; lock_calls++; }
 void fw_fs_unlock(uint32_t *lock) { (void)lock; locked--; }
 
 // The screen: the text last drawn, and how many draws drew it.
@@ -114,8 +115,8 @@ int32_t fw_fs_read(void *buf, uint32_t len, uint32_t *fh)
 
 int32_t fw_fs_find_id(uint32_t id)
 {
-    if (!locked)
-        return -2;                               // must be called under the lock
+    if (!locked && fw_fs_lock_word[0] != (uint32_t)(uintptr_t)fw_running_task)
+        return -2;                               // must be called under the lock, or inside the file system's work
     for (int i = 0; i < ids; i++)
         if (fw_fs_ids[2 * i] == id)
             return i;
@@ -427,6 +428,29 @@ int main(void)
         put32(rec + 96, 0x12345678u);            // an even word (no id) loads as none
         mw_sample_loaded(back, rec);
         CHECK(number(back) == 0);
+
+        // A stock machine's record names a file only by an id with a number or in the +Drive's index: stock leaves +96
+        // unset when it converts an older record, and a short preset leaves the rest of its read buffer there.
+        put_file(4, 70, 0xe01b, 100, 0, 48000);  // on the drive, no number yet
+        name(back, 0, 0xe01d);                   // neither: no number
+        CHECK(number(back) == 0 && mw_sample_of(back) == 0);
+        lock_calls = 0;
+        name(back, 0, 0xe01b);                   // in the index: its number, the index read under the lock
+        CHECK(number(back) != 0 && mw_sample_of(back) == 0xe01b && lock_calls == 1 && locked == 0);
+        name(back, 7, 0xe01f);                   // an added machine's record: its number, the drive not asked
+        CHECK(number(back) != 0 && mw_sample_of(back) == 0xe01f);
+        fw_fs_mounted = 0;
+        name(back, 0, 0xe01f);                   // a number already: kept without the drive
+        CHECK(mw_sample_of(back) == 0xe01f);
+        put_file(4, 71, 0xe021, 100, 0, 48000);
+        name(back, 0, 0xe021);                   // no drive: no number
+        CHECK(number(back) == 0);
+        fw_fs_mounted = 1;
+        fw_fs_lock_word[0] = (uint32_t)(uintptr_t)fw_running_task;   // inside the file system's work: a project load
+        lock_calls = 0;
+        name(back, 0, 0xe021);
+        CHECK(mw_sample_of(back) == 0xe021 && lock_calls == 0 && locked == 0);
+        fw_fs_lock_word[0] = 0;
 
         // Every number given: a new id gets none, a known one keeps its own, and the screen says so for about 3 s.
         unsigned first = number(other);
