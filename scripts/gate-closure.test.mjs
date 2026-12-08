@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { dirname, join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { classifyChanges } from './change-scope.mjs'
 import { reachesGates } from './changed-modules.mjs'
@@ -24,12 +25,16 @@ function importClosure(root, entries) {
   const seen = new Set(), queue = [...entries], unfollowed = [], folders = new Set()
   const kind = path => { try { return statSync(join(root, path)) } catch { return null } }
   const file = path => [path, path + '.ts', path + '.tsx', path + '.mjs', path + '.js', path + '/index.ts'].find(candidate => kind(candidate)?.isFile())
+  // The source as TypeScript prints it without comments, so prose such as "a dynamic import (which ...)" is no import.
+  // shortcut: text inside a string or template that reads like an import still counts (a loud red, never a silent pass); walk the syntax tree if that bites.
+  const printer = ts.createPrinter({ removeComments: true })
+  const code = path => printer.printFile(ts.createSourceFile(path, readFileSync(join(root, path), 'utf8'), ts.ScriptTarget.Latest, true))
   while (queue.length) {
     const path = queue.pop()
     if (seen.has(path)) continue
     seen.add(path)
     if (!/\.(?:[cm]?js|tsx?)$/.test(path)) continue
-    for (const match of readFileSync(join(root, path), 'utf8').matchAll(IMPORT)) {
+    for (const match of code(path).matchAll(IMPORT)) {
       const written = match[5] ?? match[6]
       const literal = written === undefined ? match[2] ?? match[4] : /^(['"`])([^'"`$]*)\1$/.exec(written)?.[2]
       if (literal === undefined) {
@@ -86,7 +91,7 @@ describe('the module gates', () => {
     for (const [script, runs] of Object.entries(read)) {
       const paths = pathConstants(readFileSync(join(repo, script), 'utf8'))
       expect(paths.length, script + ' names the files it reads').toBeGreaterThan(2)
-      expect(paths.filter(path => !runs(planFor(inside(path)))), script + ' reads these and the planner does not run it for them: give them the module or tooling area in scripts/pr-check-plan.mjs, or list them in GATE_INPUTS in scripts/checks.mjs').toEqual([])
+      expect(paths.filter(path => !runs(planFor(inside(path)))), script + ' reads these and the planner does not run it for them: give them the module or tooling area in areaRule() in scripts/pr-check-plan.mjs').toEqual([])
     }
   })
 
@@ -95,12 +100,13 @@ describe('the module gates', () => {
     try {
       const files = {
         'scripts/gate.mjs': "import { a } from './a.mjs'\nimport './side.mjs'\nexport * from '../src/b'\nconst c = await import('./c.mjs')\nconst d = new URL('../src/d.json', import.meta.url)\nconst root = new URL('..', import.meta.url)\nimport('node:fs')\nawait import(name)\nawait import('./' + name)\nnew URL(other, import.meta.url)\nnew URL('../data/' + id + '.json', import.meta.url)\nnew URL(`./more/${id}`, import.meta.url)\n",
-        'scripts/a.mjs': "import x from 'yaml'\nexport const a = 1\n", 'scripts/side.mjs': '', 'src/b.ts': "export type { E } from './e'\n", 'src/e.tsx': '',
+        'scripts/a.mjs': "import x from 'yaml'\n// Parsed here, not by a dynamic import (which a bundler would split), nor from './gone.mjs'.\n/** import (name) */\nexport const a = 1 // or import (b)\nconst glob = 'sdk/**/*.json'\nimport('./after-glob.mjs')\n",
+        'scripts/after-glob.mjs': '', 'scripts/side.mjs': '', 'src/b.ts': "export type { E } from './e'\n", 'src/e.tsx': '',
         'scripts/c.mjs': "import './missing.mjs'\n", 'src/d.json': '{}', 'src/unused.ts': '',
       }
       for (const [path, text] of Object.entries(files)) { mkdirSync(dirname(join(scratch, path)), { recursive: true }); writeFileSync(join(scratch, path), text) }
       expect(importClosure(scratch, ['scripts/gate.mjs'])).toEqual({
-        files: ['scripts/a.mjs', 'scripts/c.mjs', 'scripts/gate.mjs', 'scripts/side.mjs', 'src/b.ts', 'src/d.json', 'src/e.tsx'],
+        files: ['scripts/a.mjs', 'scripts/after-glob.mjs', 'scripts/c.mjs', 'scripts/gate.mjs', 'scripts/side.mjs', 'src/b.ts', 'src/d.json', 'src/e.tsx'],
         folders: ['data/', 'scripts/more/'],
         unfollowed: ['scripts/c.mjs: ./missing.mjs', "scripts/gate.mjs: import('./' + name)", 'scripts/gate.mjs: import(name)', 'scripts/gate.mjs: new URL(other, import.meta.url)'],
       })
