@@ -63,4 +63,13 @@ Run 6 Dec 2026 on macOS, m68k-elf binutils from Homebrew:
 
 ## Performance
 
-Not measured. The cave runs once per recorder arm and once per RLEN redraw; nothing runs every frame.
+Measured in the emulator, not on hardware: the adapted ot_emu (`--mkii --dsp --frame`, pace off) on the development twin 17abd3e0 of base 0.8.5, the DRUMS fixture card, transport playing, 8 December 2026, with the package the unit ran (0fdf318f) installed as a trial over the emulated USB link. A private runner (not in the repository) set PC watches on every instruction of the module image, on stock's MIDI handlers and on the frame interrupt's epilogue, and sent the same 15 s flood with the module and without it: one three-byte message every emulated ms, a clock byte every 10 ms (250 BPM), STOP and PLAY, Part 2 and Part 1, and the module's own gestures. An earlier note here said nothing runs every frame: the flood shows the length read (`plen_cave`) on the sequencer's path, 27687 calls in 15 s. The record is evidence/performance.json; `npm run perf:audit -- check sdk/octatrack/modules/rlen-plen/evidence/performance.json`:
+
+```
+✓ record          coldfire record for rlen-plen@0.1.0-experimental
+✓ cycles          worst event 1344 of 96505 cycles (1%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 0.8 us (0.2% of the 362.8 us frame) and idle time falls by -0.1 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+How the cycles were counted: One event is one frame interrupt's module work: the per-track length read (plen_cave) for each track the sequencer steps in that frame. Static: plen_cave's PLEN PER TRACK path is 60 instructions plus its jsr (61), with two divu.l and five mul; 16 tracks a frame: 976 instructions. Measured under the flood below (PC watches on every instruction of the module image): at most 84 module instructions in one frame, 27687 calls, at most 49 instructions each. Priced at 16 cycles an instruction (above the divides' cost); budget: one 362.8 us frame at 266 MHz.

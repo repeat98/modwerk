@@ -58,13 +58,13 @@
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire worst event",
+      "display": "1344 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst event 1344 cycles (static bound 15616) of a 96505-cycle deadline. One event is one frame interrupt's module work.",
+      "source": "evidence/performance.json"
     },
     "cpuPrice": {
       "value": 0,
@@ -74,16 +74,117 @@
       "date": "2026-12-07",
       "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.8 % before, 60.7 % at rest.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (device:price, 7 December 2026) the frame interrupt read 42.9 % before and 42.9 % installed, the CPU meter 60.8 % and 60.7 %; in use it was tried by hand, not priced.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "300 bytes at 1 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "[module:qualify draft] npm run test:procedure on MKII (2026-12-07): 5 of 5 unit steps passed.",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 7 December 2026: steps 6 to 10 passed; step 11 by hand on 8 December with LCD captures; perf:audit worst event 1344 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
     "hardwareStatus": "reported",
     "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
     "gates": [
       "verify.py"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "4c16baeff9403adc1815ca232a47d9bf56d9ca17dbc57dd38fb2526252bca544",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 15616,
+          "maxConfiguration": 15616,
+          "maxInstances": 1,
+          "budget": 96505,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "One event is one frame interrupt's module work: the per-track length read (plen_cave) for each track the sequencer steps in that frame. Static: plen_cave's PLEN PER TRACK path is 60 instructions plus its jsr (61), with two divu.l and five mul; 16 tracks a frame: 976 instructions. Measured under the flood below (PC watches on every instruction of the module image): at most 84 module instructions in one frame, 27687 calls, at most 49 instructions each. Priced at 16 cycles an instruction (above the divides' cost); budget: one 362.8 us frame at 266 MHz.",
+            "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and when a recording starts. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+            "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+            "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 1344 cycles (bound 15616) of the 96505-cycle frame; in the emulator the longest frame read 178.1 us with stock alone and 178.9 us with it, of 362.8 us.",
+            "inputConditions": "The DRUMS fixture pattern playing with RLEN at PLEN on track 1, REC1 pressed 11 times and REC2 5 times, RECORDING 1 SETUP opened and closed 5 times, under the MIDI flood."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 300,
+            "wordBits": 8,
+            "bytes": 300,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 300,
+        "maxInstances": 1,
+        "totalBytes": 300,
+        "conditions": "From the header of the USB package 0fdf318f (ABI 7). It has no DSP code and no bss: one cave of code at 0x400d7980 and the screen text, running on the stack of the task that calls it; it reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "0fdf318fed33a0cf6df2a4980e993359c50672d9e9b322d738b18b7076631d2c",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "repeat98",
+        "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+        "imageSha256": "0fdf318fed33a0cf6df2a4980e993359c50672d9e9b322d738b18b7076631d2c",
+        "summary": "On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package 0fdf318f built from 8d29d5e3: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026): FUNC + REC1 opened RECORDING 1 SETUP 1; encoder C turned RLEN past MAX to PLEN, which held at the end of the range, and back to MAX.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Not run on the unit: a PLEN recording and its length, and QREC PLEN.",
+          "Not done: how it plays, by ear (the owner's step 12).",
+          "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
+          "Not done: it beside other modules installed on a unit.",
+          "Not applicable: it is not an effect; one copy serves every track.",
+          "Not done: a project save and reload, and a power cycle with it installed (the Keep and the power cycle are the owner's step 12)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Make a 16-step pattern, set its scale to 1/2X, and set RLEN to PLEN, TRIG ONE, QREC PLEN.",
+            "Arm one recording while it plays: the take is one full pass, 32 master steps long.",
+            "Change the scale or the tempo and record again: the take follows.",
+            "Set RLEN back to a number or MAX to get stock behaviour."
+          ]
+        },
+        "screenshots": [
+          "media/rlen-plen-setup.png",
+          "media/rlen-plen-plen.png",
+          "media/rlen-plen-max.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
