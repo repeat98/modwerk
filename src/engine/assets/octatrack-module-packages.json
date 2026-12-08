@@ -1192,7 +1192,16 @@
       "state": 132,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/transient/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/transient/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Transient",
+      "module": "c9315b73",
+      "bytes": 1928,
+      "sha256": "51a0a9cbce5debc3d305533c0990ca08fd4a422f6c9b0ac0fe5d5ce47e307bd4"
     },
     {
       "id": "fet76",
@@ -1202,7 +1211,16 @@
       "state": 132,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/fet76/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/fet76/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "FET76",
+      "module": "bef47221",
+      "bytes": 3076,
+      "sha256": "d31be0ab0ce2ee561122777e21cd2c84170c14809e2057578b5f6e7227cc649b"
     },
     {
       "id": "vca160",
@@ -1212,7 +1230,16 @@
       "state": 132,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/vca160/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/vca160/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "VCA160",
+      "module": "9d09a861",
+      "bytes": 2370,
+      "sha256": "24d2a20b4aef75abef0fc0d29669d6c2dc222c7371d4dcbb5a4adda1095f1625"
     },
     {
       "id": "verberation",
@@ -1223,7 +1250,16 @@
       "buffer": 14366,
       "octabam": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/verberation/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/verberation/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Verberation",
+      "module": "b5899e45",
+      "bytes": 4344,
+      "sha256": "cfd77ecd1d37b96d7ded457554c712ebc6d8a88c047989f678b9b8f9952a0a28"
     },
     {
       "id": "flanger",
@@ -1233,7 +1269,16 @@
       "state": 132,
       "buffer": 2048,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/flanger/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/flanger/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "TZ Flanger",
+      "module": "ce1abb85",
+      "bytes": 2372,
+      "sha256": "0ee84035b568a6171e9c2a1bfe10d3c28a403a153d4e0dae55b57db5de0ec32f"
     },
     {
       "id": "phaser",
@@ -1243,42 +1288,96 @@
       "state": 132,
       "buffer": 0,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/phaser/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/phaser/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Phaser",
+      "module": "c0c714ee",
+      "bytes": 2288,
+      "sha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e"
     },
     {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/trig-mute/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/trig-mute/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 1,
+      "sites": 6,
+      "copies": 0,
+      "fills": 0,
+      "name": "Trig Mute",
+      "module": "50ec7151",
+      "bytes": 1348,
+      "sha256": "458fdb79f7d58bb79b4c7d1d283a02b523adb589eb7b7a0711c484a28265d73d"
     },
     {
       "id": "page-loop",
       "octabam": true,
       "usbOnly": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/page-loop/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/page-loop/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 1,
+      "sites": 6,
+      "copies": 0,
+      "fills": 0,
+      "name": "Page Loop",
+      "module": "06d4ab79",
+      "bytes": 1546,
+      "sha256": "baa3206eb3e3c8d241d12f82dea45f9708c870317cb54be35070375e2fdadd11"
     },
     {
       "id": "track-trig-mode",
       "octabam": true,
       "usbOnly": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/track-trig-mode/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/track-trig-mode/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 129,
+      "sites": 3,
+      "copies": 0,
+      "fills": 0,
+      "name": "Track Trig Mode",
+      "module": "9a85f431",
+      "bytes": 980,
+      "sha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982"
     },
     {
       "id": "rlen-plen",
       "octabam": true,
       "usbOnly": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/rlen-plen/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/rlen-plen/0.1.0-experimental.mwrm",
+      "abi": 7,
+      "features": 1,
+      "sites": 5,
+      "copies": 0,
+      "fills": 0,
+      "name": "RLEN PLEN",
+      "module": "d1a58510",
+      "bytes": 596,
+      "sha256": "0fdf318fed33a0cf6df2a4980e993359c50672d9e9b322d738b18b7076631d2c"
     },
     {
       "id": "pattern-mute",
       "octabam": true,
       "usbOnly": true,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/pattern-mute/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/pattern-mute/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Pattern Mute",
+      "module": "4ed99a86",
+      "bytes": 3092,
+      "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
     }
   ],
   "usbAudio": {
