@@ -174,7 +174,8 @@ def page_section(module_id):
     for the base's fxpage.c (big-endian): 'MWPG', the donor descriptor's address and SHA-256, the slots whose
     enable bits it inherits, the counts, a word the base keeps (where the fixups point), the integer patches
     (offset, width, value), the text patches (offset, width, length, text), the formatters (slot, fixups,
-    clear-widget, wide-dial maximum (0 none), code pointer, code length, fixup offsets), then each formatter's code. No stock bytes."""
+    clear-widget, wide-dial maximum (0 none), code pointer, code length, fixup offsets), widget callbacks
+    (slot, three reserved bytes, module-relative callback pointer), then each formatter's code. No stock bytes."""
     out = subprocess.run(['node', str(Path(__file__).resolve().parents[3] / 'scripts/octatrack-module-page.mjs'), module_id],
                          capture_output=True, text=True)
     if out.returncode:
@@ -182,7 +183,7 @@ def page_section(module_id):
     page = json.loads(out.stdout)
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
     head = PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
+        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), len(page.get('widgets', [])), 0, 0)
     body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
     for f in page['strings']:
         text = f['value'].encode('latin-1')
@@ -193,14 +194,17 @@ def page_section(module_id):
         entries.append(struct.pack('>BBBBIHH', f['slot'], len(f['fixups']), int(f['clearWidget']), f.get('wideMaximum') or 0, 0, len(f['code']) // 2, 0) +
                        struct.pack('>%dH' % len(f['fixups']), *f['fixups']))
         entries[-1] += b'\0' * (-len(entries[-1]) % 4)
-    image, relocations = bytearray(head + body + b''.join(entries)), []
+    widget_start = len(head) + len(body) + sum(len(entry) for entry in entries)
+    widget_records = b''.join(struct.pack('>BBBBI', widget['slot'], 0, 0, 0, 0) for widget in page.get('widgets', []))
+    image, relocations = bytearray(head + body + b''.join(entries) + widget_records), []
+    widget_symbols = [(widget_start + 8 * i + 4, widget['symbol']) for i, widget in enumerate(page.get('widgets', []))]
     for f, entry_at in zip(page['formatters'], [at + sum(len(e) for e in entries[:i]) for i in range(len(entries))]):
         code = bytes.fromhex(f['code'])
         struct.pack_into('>I', image, entry_at + 4, len(image))       # the loader adds the module's address
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
 
 
 def dsp_section(pkg, slots, cycles, kind, state, buffer=0, name='', layout=1):
@@ -592,7 +596,7 @@ def octabam_units(name, origin, cross, upstream, dsp=False, hooks=None):
     if declared:
         unevented(sites, copies)
         hooks[:] = subscribe([NONE] * len(HANDLERS), entries(declared), symbols, raises=declared.get('raise', ()))
-    return image, bss, offsets, sites, copies
+    return image, bss, offsets, sites, copies, symbols
 
 
 def private_standalone(args, public=False):
@@ -1146,15 +1150,26 @@ def main():
             parser.error('--subscribe takes EVENT:FN:ORDER')
         data = build_c(args.sources, args.cross, args.output.stem, dsp, subscriptions, args.raises)
     else:
-        image, relocations = page_section(args.page_from or pkg['id']) if 'id' in pkg and not args.no_page else (b'', [])
+        if 'id' in pkg and not args.no_page:
+            image, relocations, widget_symbols = page_section(args.page_from or pkg['id'])
+        else:
+            image, relocations, widget_symbols = b'', [], []
         bss, sites, copies, flags, hooks = 0, [], [], (1 if image else 0) | (2 if args.pinned else 0), []
         if args.octabam:  # the ColdFire half after the recipe, at a 16-byte boundary
             origin = (len(image) + 15) & ~15
-            unit, bss, offsets, sites, copies = octabam_units(args.octabam, origin, args.cross, args.upstream.expanduser().resolve(),
-                                                              dsp=bool(dsp), hooks=hooks)
-            image, relocations = image + b'\0' * (origin - len(image)) + unit, relocations + [origin + r for r in offsets]
+            unit, bss, offsets, sites, copies, symbols = octabam_units(args.octabam, origin, args.cross, args.upstream.expanduser().resolve(),
+                                                                        dsp=bool(dsp), hooks=hooks)
+            page_image = bytearray(image)
+            for pointer_at, symbol in widget_symbols:
+                if symbol not in symbols.function_entries:
+                    raise ValueError('%s: FX widget callback %r is not an exported ColdFire function.' % (args.octabam, symbol))
+                struct.pack_into('>I', page_image, pointer_at, symbols[symbol])
+                relocations.append(pointer_at)
+            image, relocations = bytes(page_image) + b'\0' * (origin - len(page_image)) + unit, relocations + [origin + r for r in offsets]
             if args.stock:
                 check_stock(sites + [(address, digest, b'', [], 0, n) for _, address, n, digest in copies], args.stock, args.upstream)
+        elif widget_symbols:
+            raise ValueError('FX widget callbacks need an Octatrack ColdFire module unit (--octabam).')
         name = pkg.get('id', args.octabam or args.output.stem)
         title = args.name or next((m.get('name') for m in documents.get('modules', []) if m.get('id') == name), '')
         if private:

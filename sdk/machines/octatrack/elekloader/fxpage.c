@@ -139,6 +139,8 @@ int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned 
         if (e[3]) wide[id][wides][0] = code, wide[id][wides++][1] = e[3]; /* more than five labels */
         e += (12u + 2u * fixups + 3u) & ~3u;
     }
+    for (unsigned i = 0; i < recipe[45]; ++i, e += 8u)
+        put32(d + 0xfa + 4u * e[0], be32(e + 4)); /* the module's parameter widget, same ABI as stock */
     put32(recipe + 48, ADDR(d));
     modwerk_machine_invalidate_code(); /* the fixups changed formatter code */
     serves[id] = (uint8_t)(slots & 3u);
@@ -209,7 +211,7 @@ void modwerk_fxpage_names(uint32_t page, uint32_t track, uint32_t part, uint32_t
  * writes a descriptor, formatter fixup or chooser entry. */
 static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots,uint32_t *records)
 {
-    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || be32(p)!=0x4d575047u) return 0;
+    if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || p[45]>12u || be32(p)!=0x4d575047u) return 0;
     uint32_t donor=be32(p+4), low=ADDR(p), at=52u, wides=0;
     if (bytes>UINT32_MAX-low || donor-DONOR_LOW>DONOR_HIGH-PAGE-DONOR_LOW) return 0;
     uint8_t digest[MU_DIGEST_BYTES];mu_sha256(AT(donor),PAGE,digest);
@@ -232,6 +234,13 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         if(n>bytes-at) return 0;
         at+=n;
     }
+    uint32_t widgets=at, widget_mask=0;
+    for(unsigned i=0;i<p[45];++i,at+=8u) {
+        if(at>bytes || bytes-at<8u || p[at+1] || p[at+2] || p[at+3] || p[at]>=12u || (widget_mask&(1u<<p[at]))) return 0;
+        uint32_t code=be32(p+at+4);
+        if(code<low || code-low>=bytes || code%2u) return 0;
+        widget_mask|=1u<<p[at];
+    }
     /* Formatter code follows every record, ascending and disjoint, and its fixups ascend a word apart:
      * the builder's fixups then never reach a record, the head or another fixup while it walks them. */
     uint32_t next=at;
@@ -246,6 +255,10 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         }
         next=code-low+length;
         record+=(12u+2u*f[1]+3u)&~3u;
+    }
+    for(unsigned i=0;i<p[45];++i) {
+        uint32_t code=be32(p+widgets+8u*i+4u);
+        if(code-low<next) return 0;
     }
     if(records) *records=at;
     return 1;

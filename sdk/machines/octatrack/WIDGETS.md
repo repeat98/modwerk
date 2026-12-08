@@ -1,44 +1,50 @@
 # Parameter widget icons
 
-## Goal
+Octatrack parameter descriptors point each slot at a widget function. FX page
+recipes now point at an exported module function. Machine pages provide their
+own descriptor and can set the same pointer directly.
 
-Let an Octatrack module draw a small monochrome icon in a parameter cell on
-FX1, FX2, and a machine's PLAYBACK page. Keep the stock label, value, locks,
-and knob input. A module may choose a different icon for each parameter and
-may draw it from the current parameter value.
+## Callback ABI
 
-CX OSC already draws icons in its PLAYBACK page code. FX pages use the base's
-`fxpage.c` recipe and renderer. These paths need one module contract and
-separate base adapters.
+Include `modwerk_widget.h` in C modules. Assembly modules use the same seven
+arguments: x, y, slot, value, flags, formatter, and LCD surface. Return with
+the C calling convention. `MODWERK_STOCK_PARAMETER_WIDGET` calls the stock
+dial, which draws the label, value, and lock state.
 
-## Proposed contract
+A custom widget can call the stock dial, then draw its icon. Use the flags to
+keep compact cells stock-only. Draw inside the cell and preserve stock text,
+lock marks, and redraw behavior. The callback runs on the UI task.
 
-The module supplies a widget callback for a page and parameter slot. The
-callback receives the cell position, slot, current value, stock flags,
-formatter, and LCD surface using the Octatrack widget calling convention. It
-may call the stock widget first, then draw its icon. It must preserve the
-stock text, lock indication, compact layout, and redraw behavior.
+## FX pages
 
-The base owns callback dispatch and lifetime. It calls a callback only while
-the owning module is installed and the page is active. It falls back to the
-stock widget when a module supplies no callback. FX1 and FX2 use the same FX
-adapter. Machine pages use the machine-page adapter.
+Add a `widgets` array to the effect's `descriptor-recipes.json` recipe. Each
+record names a parameter slot and a global function in one of the module's
+ColdFire linked units:
 
-## Work
+```json
+"widgets": [
+  { "slot": 3, "symbol": "shatter_fold_widget" }
+]
+```
 
-- Add a relocatable per-slot widget callback to FX page recipes.
-- Add a per-slot widget callback registration for machine pages without
-  changing the existing `modwerk_machine` record size.
-- Route both adapters through the same callback ABI.
-- Check the FX chooser, main page, SETUP page, machine PLAYBACK page, compact
-  layout, locks, module removal, and coexistence with stock widgets.
+The page builder resolves the symbol and relocates its pointer into the
+package. The base writes it into the slot's FX descriptor. The same page
+serves FX1 and FX2. The function must be exported by a linked unit and use the
+callback ABI above. The page builder rejects duplicate slots, missing symbols,
+and symbols that are not ColdFire functions.
+
+## Machine pages
+
+A machine page owns its descriptor. Set the slot's widget pointer at `P+0xfa`
+to the callback. It can use the same ABI and stock dial helper. The base
+machine descriptor does not change.
 
 ## Reference behavior
 
-CX OSC's PLAYBACK page uses six 17 by 13 monochrome icons. It calls the stock
-widget for the value, then blits the icon into the cell. Its icon code lives
-in `modules/cxosc/page.s` in the upstream octabam checkout.
+CX OSC's PLAYBACK page draws six 17 by 13 monochrome icons after the stock
+widget draws each value. Its value-aware callbacks live in `modules/cxosc/page.s`
+in the upstream octabam checkout.
 
-Shatter's FX page is a stock-widget reference. Its main page shows six stock
-dials; its FX SETUP page shows MODE, TONE, and RATE with stock dials. The base
-adapter must allow an FX module to provide custom artwork in either FX slot.
+Shatter's FX page shows stock dials today. Its main page has six controls; FX
+SETUP has MODE, TONE, and RATE. The new recipe field lets an FX module supply
+its own callback on either page's parameter slots.

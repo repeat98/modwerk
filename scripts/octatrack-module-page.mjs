@@ -42,13 +42,21 @@ function differing(a, b, delta) {
   return at
 }
 const D = 0x10000
-const formatters = []
+const formatters = [], widgets = []
 for (const menu of menus.recipes.filter(menu => menu.id === id)) {
   const renames = menu.renames ?? {}
   const emit = names => Object.keys(renames).length ? emitModeFormatter(menu.labels, names + 0x16, renames) : emitLabelFormatter(menu.labels)
   const at0 = emit(0)
   formatters.push({ slot: menu.slot, code: hex(at0), relocations: [], fixups: differing(at0, emit(D), D), clearWidget: false,
     wideMaximum: menu.wideMaximum }) // more than five labels: the base's shared wide dial (fxpage.s)
+}
+const widgetSlots = new Set()
+for (const widget of recipe.widgets ?? []) {
+  if (!Number.isInteger(widget.slot) || widget.slot < 0 || widget.slot > 11 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(widget.symbol))
+    throw new Error('Invalid FX widget declaration for ' + id + '.')
+  if (widgetSlots.has(widget.slot)) throw new Error('Duplicate FX widget slot for ' + id + '.')
+  widgetSlots.add(widget.slot)
+  widgets.push({ slot: widget.slot, symbol: widget.symbol })
 }
 // ROM unit formatters (module-menus.ts): Spectrum's SHPE knows its own descriptor; Tape Echo's TIME does not.
 const units = { spectrum: ['spectrum-shape', 7, 'CLONE_SPECTRUM'], tapeecho: ['tape-time', 0, null] }
@@ -60,4 +68,4 @@ if (units[id]) {
   formatters.push({ slot, code: hex(at0), relocations: differing(at0, link(D, 0), D), fixups: symbol ? differing(at0, link(0, D), D) : [], clearWidget: true })
 }
 console.log(JSON.stringify({ id, donor: recipe.donorAddress, donorSha256: recipe.donorSha256, integers: recipe.integers,
-  strings: recipe.strings, inheritedEnable: recipe.inheritedEnable ?? [], formatters }))
+  strings: recipe.strings, inheritedEnable: recipe.inheritedEnable ?? [], formatters, widgets }))
