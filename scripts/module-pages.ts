@@ -1,67 +1,20 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import sharp from 'sharp'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { MODULES } from '../src/catalog/modules.ts'
 import { modulePath } from '../src/catalog/module-links.ts'
 import type { FirmwareModule } from '../src/catalog/modules.ts'
-import { DETAILS } from '../src/catalog/details.ts'
-import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
-import { ModulePreview } from '../src/components/ModulePreview.tsx'
-import { DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
+import { DIGI_MODS, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
 import { digiContent, octatrackContent } from './seo-content.ts'
 
-/** Rasterize the same artwork and CSS used by the module cards, without browser or firmware input. */
-export async function moduleThumbnail(id: string, stylesheet: string): Promise<Buffer> {
-  const markup = renderToStaticMarkup(createElement(ModulePreview, { id }))
-  let artwork = markup.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/)?.[0]
-  if (!artwork) throw new Error('Missing module thumbnail artwork: ' + id)
-  // librsvg cannot fetch the browser's relative image URL. Embed the same published SVG for server previews.
-  if (artwork.includes('<image ')) {
-    const document = MODULE_DOCUMENTS_BY_ID[id]
-    const source = readFileSync(new URL(`../public/module-media/${id}/${document.version}/presentation/thumbnail.svg`, import.meta.url))
-    artwork = artwork.replace(/(<image\b[^>]*href=")[^"]+("[^>]*>)/, '$1data:image/svg+xml;base64,' + source.toString('base64') + '$2')
-  }
-  const rules = Array.from(stylesheet.matchAll(/([^{}]+)\{([^{}]+)\}/g), match => ({ selector: match[1].trim(), declarations: match[2] }))
-  const palette = rules.find(rule => rule.selector === `.module-preview[data-module="${id}"]`) ?? rules.find(rule => rule.selector === '.module-preview')
-  const color = palette?.declarations.match(/--signal:\s*([^;]+)/)?.[1]
-  const rgb = palette?.declarations.match(/--signal-rgb:\s*([^;]+)/)?.[1]
-  if (!color || !rgb) throw new Error('Missing module thumbnail palette: ' + id)
-  const styles = rules.filter(rule => /^(?:\.signal-[\w-]+(?:, \.rhythm-on)?|\.rhythm-off|\.reel-[\w-]+|\.signal-art (?:text|\.rhythm-count))$/.test(rule.selector)).map(rule => {
-    const declarations = rule.declarations.split(';').filter(declaration => /^\s*(?:stroke[\w-]*|fill|opacity|font[\w-]*|letter-spacing)\s*:/.test(declaration)).join(';')
-    return `${rule.selector}{${declarations}}`
-  }).join('\n').replaceAll('var(--signal)', color).replaceAll('var(--signal-rgb)', rgb).replaceAll('var(--mono)', 'monospace')
-  const controls = DETAILS[id].controls.slice(0, 3)
-  const artworkHeight = controls.length ? 558 : 630
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <style>${styles}</style>
-    <defs><radialGradient id="glow" cx="60%" cy="100%" r="75%"><stop stop-color="${color}" stop-opacity=".075"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="1200" height="630" fill="#1c1c22"/><rect width="1200" height="630" fill="url(#glow)"/>
-    <circle cx="1140" cy="48" r="7" fill="${color}" opacity=".6"/>
-    ${artwork.replace('<svg ', `<svg width="1200" height="${artworkHeight}" `)}
-    ${controls.map((control, index) => `<text x="${[55, 600, 1145][index]}" y="595" text-anchor="${['start', 'middle', 'end'][index]}" fill="${color}" opacity=".75" font-family="monospace" font-size="22" letter-spacing="1">${escapeHtml(control)}</text>`).join('')}
-  </svg>`
-  return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer()
-}
-
-/** A Digitakt, Digitone or Analog Rytm module's saved thumbnail, the library card's cover art, fitted to a 1200 × 630 card. */
-export async function digiModuleThumbnail(mod: DigiMod): Promise<Buffer> {
-  const document = digiModuleDocument(mod), thumbnail = document.media.find(item => item.kind === 'thumbnail')
-  if (!thumbnail) throw new Error(`Missing module thumbnail artwork: ${mod.device}/${mod.id}`)
-  const source = readFileSync(new URL(`../public/module-media/${mod.device}-${mod.id}/${document.version}/${thumbnail.path}`, import.meta.url))
-  // The 5:3 artwork at full height; its own background fills the sides.
-  const fill = source.toString('utf8').match(/<rect\b[^>]*\bfill="(#[0-9a-fA-F]{3,6})"/)?.[1] ?? '#1c1c22'
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <rect width="1200" height="630" fill="${fill}"/>
-    <image x="75" y="0" width="1050" height="630" href="data:image/svg+xml;base64,${source.toString('base64')}"/>
-  </svg>`
-  return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer()
+/** A module's sleeve (public/module-sleeves, by library id) as a 1200 × 630 sharing card; the sleeve bleeds to fill it, cropped to its drawing without the card's extra paper. */
+export async function sleeveThumbnail(key: string): Promise<Buffer> {
+  const sleeve = readFileSync(new URL(`../public/module-sleeves/${key}.svg`, import.meta.url), 'utf8')
+  return sharp(Buffer.from(sleeve.replace('<svg ', '<svg width="1200" height="630" ').replace(/viewBox="[^"]*"/, 'viewBox="-130 -14 560 200"'))).jpeg({ quality: 90 }).toBuffer()
 }
 
 /** The public site URL from the built page's own Open Graph tags, under the Pages project path when there is one. */
@@ -133,9 +86,8 @@ export function modulePages(): Plugin {
       if (!index || index.type !== 'asset') throw new Error('Missing built app HTML for module previews.')
       const html = String(index.source)
       this.emitFile({ type: 'asset', fileName: '404.html', source: notFoundPageHtml(html, config.base) })
-      const stylesheet = readFileSync(resolve(config.root, 'src/styles.css'), 'utf8')
-      const thumbnails = await renderThumbnails(MODULES, module => moduleThumbnail(module.id, stylesheet))
-      const cards = await renderThumbnails(DIGI_MODS, digiModuleThumbnail)
+      const thumbnails = await renderThumbnails(MODULES, module => sleeveThumbnail(module.id))
+      const cards = await renderThumbnails(DIGI_MODS, mod => sleeveThumbnail(mod.device + '-' + mod.id))
       for (const [index, module] of MODULES.entries()) {
         const thumbnail = thumbnails[index]
         const hash = createHash('sha256').update(thumbnail).digest('hex').slice(0, 12)

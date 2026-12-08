@@ -57,7 +57,7 @@ The formatter decides how the panel draws a knob, so pick it by what the knob ho
 | two to five choices | `STEPPED`, a word for each | a switch with that many positions | SYNC FREE / BEAT, VOIC 1-4 |
 | six or more named choices | `WIDE_STEPPED`, a word for each | a dial that prints the word | CHRD, TYPE, SCALE |
 
-- **A mode select names itself.** The `mode_slot` knob shows its value's word in place of its name (`mode_names.with_selfname`), so its words say what each mode is: FREE / BEAT, NOTE / COLUN. OFF / ON leaves a switch without a name (Resonator, 24 November 2026).
+- **A mode select names itself.** The `mode_slot` knob shows its value's word in place of its name (`mode_names.with_selfname`), so its words say what each mode is, in at most five letters (the name field's width): FREE / BEAT, NOTE / COLUN; STUDIO showed as STUDI. OFF / ON leaves a switch without a name (Resonator, 24 November 2026).
 - **Distinct things are a select.** Use a knob only where the steps between values make sense to turn through.
 - **A number the musician has to translate** (a MIDI note, a time, a gain in dB) can get its own formatter cave (`FormatterReg`), as Tape Echo's TIME does. Where it does not, the README says what the number means.
 

@@ -6,7 +6,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "Select a track, hold FUNC and press SRC, move down to ANALOG BD and press YES. SRC SETUP reads TYPE, FIXD and ACNT above LOW, HIGH and LPF. Turn A (TYPE) right for the 909, B (FIXD) right for identical hits; set LOW/HIGH to 64 for a neutral desk.",
+      "caption": "Hold FUNC and press SRC, choose ANALOG BD and press YES; TYPE picks the 808 or the 909.",
       "alt": "SRC SETUP with ANALOG BD selected: TYPE switch at 808, FIXD switch OFF, ACNT, LOW, HIGH and LPF knobs.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -23,7 +23,7 @@
     {
       "path": "media/ot-909.png",
       "captureType": "emulator",
-      "caption": "With TYPE on 909, press SRC. Hold TUNE at 0 and try ATK through 0–127 to compare the transient, then hold ATK at 0 and sweep TUNE separately. E (TDEP) and F (SAT) keep the existing smoothing; press STOP and let the tail finish.",
+      "caption": "On the 909, press SRC and place a trig: TUNE sets how long the pitch drop lasts, TDEP how deep.",
       "alt": "909 SRC page with PTCH, DCAY, TUNE, ATK, TDEP and SAT knobs.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -40,7 +40,7 @@
     {
       "path": "media/ot-808.png",
       "captureType": "emulator",
-      "caption": "With TYPE on 808 (the default), press SRC for PTCH, DCAY and TONE above ATK, SWEP and SAT. E sets the sweep; with FIXD OFF each hit varies slightly, with FIXD ON every hit is the 0.1.5 808. Finish with STOP and let the tail decay.",
+      "caption": "On the 808, TONE shapes the click and SWEP how far the pitch falls.",
       "alt": "808 SRC page with PTCH, DCAY, TONE, ATK, SWEP and SAT knobs.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

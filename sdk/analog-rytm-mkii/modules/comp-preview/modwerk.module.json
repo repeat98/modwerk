@@ -189,7 +189,7 @@
     {
       "path": "media/preview.png",
       "kind": "screenshot",
-      "caption": "Press AMP again: the preview. THR 64: the trace runs below the dotted threshold row; a BD hit pulls it down and it recovers. The header shows the kit after a pad press. Stock stays on COMPRESSOR.",
+      "caption": "Press AMP again for the preview and play: each hit pulls the trace down, showing the gain reduction THR and RAT give.",
       "alt": "Preview page: knob names at top and bottom, a dotted threshold row and a trace that drops at the right and curves back up.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -205,7 +205,7 @@
     {
       "path": "media/preview-gr-only.png",
       "kind": "screenshot",
-      "caption": "Hold FUNC and press AMP: gain reduction alone, 0 dB at the top. A BD hit pulls the line down and it recovers.",
+      "caption": "Hold FUNC and press AMP to show gain reduction alone, 0 dB at the top, so every dip is the compressor working.",
       "alt": "Preview page in its second layout: a line near the top that drops at the right and curves back up.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

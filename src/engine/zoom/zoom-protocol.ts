@@ -77,8 +77,8 @@ export function liveSlots(firmware: string | undefined) {
 }
 /** Where patches may be changed: where effect files may be written (canWriteFiles), and MIDISTOMP 2.0.4 or later,
  * whose live knobs reach every slot. */
-export const canEditPatches = (identity?: ZoomIdentity) => canWriteFiles(identity) ||
-  (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && liveSlots(identity.firmware) === PATCH_SLOTS)
+export const canEditPatches = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&
+  (canWriteFiles(identity) || liveSlots(identity.firmware) === PATCH_SLOTS)
 /** A name the pedal can show: printable 7-bit characters, at most ten. */
 export const cleanPatchName = (name: string) => name.replace(/[^\x20-\x7e]/g, '').slice(0, PATCH_NAME_LENGTH).trimEnd()
 
@@ -336,11 +336,14 @@ export const isUpdateMode = (identity?: ZoomIdentity) => !!identity && UPDATE_MO
  * modding guidelines allow no firmware flips, so another pedal in update mode is refused. */
 export const canFlashBase = (identity?: ZoomIdentity) => isUpdateMode(identity) && identity!.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr']
 /** D004 adds loader diagnostics to M201 and uses the same effect file service. */
-export const ZOOM_FILE_WRITE_REQUIREMENT = 'Effect file changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1, or development build D004.'
-/** Where installing and removing effect files may write: the MS-70CDR on Zoom's 2.10, where they were proven, on the base
- * (Zoom's 2.10, patched), or on development build D004. Every other pedal or firmware is only read. */
-export const canWriteFiles = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&
-  (identity.firmware === '2.10' || identity.firmware === ZOOM_BASE.tag || identity.firmware === 'D004')
+export const ZOOM_FILE_WRITE_REQUIREMENT = 'Effect file changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or development build D004, or the MS-50G with Zoom 3.10.'
+/** Where installing and removing effect files may write, each pedal and firmware where they were proven: the MS-70CDR on
+ * Zoom's 2.10, on the base (Zoom's 2.10, patched) or on development build D004, and the MS-50G on Zoom's 3.10. Every
+ * other pedal or firmware is only read, an MS-50G running a build of the MS-70CDR's OS (MIDISTOMP's M204) included. */
+export const canWriteFiles = (identity?: ZoomIdentity) =>
+  (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&
+    (identity.firmware === '2.10' || identity.firmware === ZOOM_BASE.tag || identity.firmware === 'D004')) ||
+  (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] && identity.firmware === '3.10')
 /** The bootloader's answer to a flash command: F0 52 00 <id> 00 <status> F7, 00 done, 08 a write's checksum failed. */
 export const isFlashReply = (m: number[], deviceId: number) => m.length === 7 && m[1] === 0x52 && m[3] === deviceId && m[4] === 0x00
 export const FLASH_OK = 0x00, FLASH_BAD_CRC = 0x08

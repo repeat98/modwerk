@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 1,
+ "kind": "mpysu-audit-table-builder-regression",
+ "baseCommit": "e95215382fa338474dbc5d588b23ed738ec05d12",
+ "historicalRecord": "loadable-dsp-subst-builder.json",
+ "toolchainImage": "sha256:6accb434f3ac3b8ae87bc168d00bb1cded76c090b9db0b4899b093ff97fff4dd",
+ "builderAdaptations": {
+  "tools/build/build_bus.py": {
+   "before": "e2989e34392c02d3f73d873e6e06fdcf777019b0ab3c635be7e2f242e7ca6d15",
+   "after": "4ba52bf9af7855dff28a634490b18eb57bf1051a3795361236d86ab83dcd9e3e"
+  }
+ },
+ "builderSourcesUnchanged": {
+  "tools/remix/schema.py": "7a073e736cb9aa0ff35b0dd2b0394db537df9b43a0336faa5f34735e6d08a48c",
+  "tools/remix/registry.py": "212054b60b82f6e3442f805777da927c7a3cd8490274a297b22f93d9ef254f19",
+  "tools/remix/ledger.py": "73407d159a965671da2255aef5864bd0c745dfa2a600575918f48c40fc170f83"
+ },
+ "scope": "MPYSU_AUDITED loses its SPECTRUM row. Its one audited site (x1,y1,b) was the VOWL decode of octabam's Spectrum; main lists no module keyed SPECTRUM, and the port in #2746 leaves VOWL out, so its build stopped on the stale row. The table only stops a build; it never writes a byte. The card exporter earlier records used left with the card composer (12 Nov 2026), so the proof is the builder's path on main: scripts/build-modules-isolated.sh run on the base commit and on the change, in the same toolchain image. Every output file is identical (12 files, 47 packages); module-build.json differs only in sources['tools/build/build_bus.py'], sourceTreeSha256 and sourceCommit, the change's own identity. Software checks only; no hardware result is inferred.",
+ "identityOnly": {
+  "path": "module-build.json",
+  "fields": [
+   "sources.tools/build/build_bus.py",
+   "sourceTreeSha256",
+   "sourceCommit"
+  ]
+ },
+ "packages": [
+  {
+   "path": "THIRD_PARTY_NOTICES.txt",
+   "before": "6ef0018222b849b9d0b0f56f97ba46bd93edd164625d27fb89e5888ce977d746",
+   "after": "6ef0018222b849b9d0b0f56f97ba46bd93edd164625d27fb89e5888ce977d746"
+  },
+  {
+   "path": "bootstrap-package.json",
+   "before": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e",
+   "after": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
+  },
+  {
+   "path": "coldfire-packages.json",
+   "before": "f48d93cf43345798918d01f10bce800208d6e0aaab2a409627651c12e18fb19b",
+   "after": "f48d93cf43345798918d01f10bce800208d6e0aaab2a409627651c12e18fb19b"
+  },
+  {
+   "path": "descriptor-recipes.json",
+   "before": "a978ab6204047233f5f9a5ea264b4929f38261985d83405e08200e8e4b271189",
+   "after": "a978ab6204047233f5f9a5ea264b4929f38261985d83405e08200e8e4b271189"
+  },
+  {
+   "path": "dsp-packages.json",
+   "before": "29ad22ed041f4980b99dec97868ae71fe5be9156155d878ea71554e30ae8eb85",
+   "after": "29ad22ed041f4980b99dec97868ae71fe5be9156155d878ea71554e30ae8eb85"
+  },
+  {
+   "path": "menu-recipes.json",
+   "before": "7fa7be0d3d7653fc3f0829c32c71ac645be149d7564da751aec61d26482828c9",
+   "after": "7fa7be0d3d7653fc3f0829c32c71ac645be149d7564da751aec61d26482828c9"
+  },
+  {
+   "path": "platform-writes.json",
+   "before": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5",
+   "after": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
+  },
+  {
+   "path": "requested-packages.json",
+   "before": "3b330c0b264e5924e9c2b17fd2a6792d87c5d71702971325bea831b13015a35c",
+   "after": "3b330c0b264e5924e9c2b17fd2a6792d87c5d71702971325bea831b13015a35c"
+  },
+  {
+   "path": "resident-dsp.json",
+   "before": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da",
+   "after": "5820dc7e948cd6167fb7777903a35e390cda40fd90c33bc82149c8291b32a0da"
+  },
+  {
+   "path": "rom-packages.json",
+   "before": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb",
+   "after": "68d9f0e5f388910e20cd00f5b00cbc1eb606258921d90d4a0d87dab934f835cb"
+  },
+  {
+   "path": "usb-audio-packages.json",
+   "before": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4",
+   "after": "5146f554f9705b06d9f1e024c030016120ca47326ff91114d3820d5cd9ceb0d4"
+  },
+  {
+   "path": "utility-packages.json",
+   "before": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27",
+   "after": "969cab6fe097cb8faf643de3494b8bb41c66139792144dbd9e634a33767f4b27"
+  }
+ ]
+}

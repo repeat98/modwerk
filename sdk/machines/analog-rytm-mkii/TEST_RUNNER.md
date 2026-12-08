@@ -210,7 +210,8 @@ case can run again. Hold the pad and turn to lock: a scene's first nudge moves t
 a macro's starts at depth 0 and shows signed. Then `release BD`, `key SCNE` (edit off), `key SCNE` (mode off). In
 GRID RECORDING, holding a trig and nudging locks the shown value first, the second nudge moves it; a re-held trig shows
 no locked values until a knob turns; `key T1` takes the lock trig and its locks off. A value overlay stays about
-2.3 s, so a case that turns knob after knob waits 3 s after each screen.
+2.3 s, so a case that turns knob after knob waits 3 s after each screen. Two `key AMP` back to back landed on COMP, not
+on a module page behind it; `wait 500` between the keys worked (rytm-emu and a MKII, 5 December 2026).
 
 ## Rules on the unit
 

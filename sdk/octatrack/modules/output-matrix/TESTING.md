@@ -159,6 +159,56 @@ The trial's own verdict: no crash, DSP stall, frozen UI or skipped track. The un
 
 **Not run on the unit.** Saving and reloading the project, and a power cycle with the value kept (the emulator covers both); a flashed base; CPU price and performance records for 0.2.0.
 
+### Test procedure: output-matrix 0.2.0-experimental, 2026-12-08
+
+The package relinked against base 0.8.6 (`e05aee5b`, the release build), which moves its bytes; the unit results above were for earlier links of the same source.
+
+Build: revision `05cdd98be0f0` (the cycle-scan table regenerated, not yet committed), package `0.2.0-experimental.mwrm` SHA-256 `6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007`. `npm run test:procedure -- output-matrix --package public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --no-unit --no-emulator --out ~/.cache/modwerk-local/om-086`, 80 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- output-matrix` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- output-matrix` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | not run: left alone with --no-unit | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out ~/.cache/modwerk-local/om-086/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` |  |
+| 7 | Scripted unit pass | unit | not run: left alone with --no-unit | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry ~/.cache/modwerk-local/om-086/device-test.md ~/coding/modwerk/.claude/worktrees/release-086/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm` |  |
+| 8 | Soak | unit | not run: left alone with --no-unit | `node scripts/device.mjs try ~/coding/modwerk/.claude/worktrees/release-086/public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --log ~/.cache/modwerk-local/om-086/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/om-086/part-start.json` |  |
+| 9 | Cost on the unit | unit | not run: a base-bound package: device:price leaves it out, since a development twin does not trust it |  |  |
+| 10 | Put back | unit | not run: left alone with --no-unit | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start ~/.cache/modwerk-local/om-086/part-start.json` |  |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- boot and restore: PROJ held at power-on; the restore held back; a RAM boot back to the flashed base (docs/OCTATRACK_MODULE_EDGE_CASES.md#boot-and-power)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Relinked against base 0.8.6 `e05aee5b` | the package is base-bound: only its `requiredBase` and linked base addresses moved, its authored code did not | host steps 1-4 on the shipping package | passed; unit steps not run |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Not tested on a unit: left alone with --no-unit.
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
 ### Test procedure: output-matrix 0.2.0-experimental, 2026-12-02
 
 Build: revision `72fea6b1936a`, package `0.2.0-experimental.mwrm` SHA-256 `ffbdef92560ee1335c916fe21812319127362e5e7a8d42595fe8eaa198898224`. `npm run test:procedure -- output-matrix --package public/octatrack-modules/output-matrix/0.2.0-experimental.mwrm --no-unit --no-emulator --out ~/.cache/modwerk-personal/om-procedure`, 7 s. Emulator results are not hardware evidence; only what ran on the unit is.

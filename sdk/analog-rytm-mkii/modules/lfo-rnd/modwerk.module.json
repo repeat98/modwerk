@@ -177,7 +177,7 @@
     {
       "path": "media/lfo-page.png",
       "kind": "screenshot",
-      "caption": "Press LFO on track BD: the LFO page, as on stock.",
+      "caption": "Select a voice track and press LFO for the LFO page.",
       "alt": "LFO page with SPD, MUL, FAD and DST above WAV, SPH, MOD and DEP.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -193,7 +193,7 @@
     {
       "path": "media/lfo-rnd-page.png",
       "kind": "screenshot",
-      "caption": "Press LFO again: LFO RND, with DS1 and DS2 on knobs A and B and DP1 and DP2 on E and F. Stock stays on the LFO page.",
+      "caption": "Press LFO again for LFO RND, two random modifiers per sound; press LFO once more to go back.",
       "alt": "LFO RND page with DS1 and DS2 reading LEV above the DP1 and DP2 dials.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -209,7 +209,7 @@
     {
       "path": "media/destination-list.png",
       "kind": "screenshot",
-      "caption": "Turn DS1: the destination list opens. Here FILT:Frequency is selected; press YES to confirm.",
+      "caption": "Turn DS1 to choose what modifier 1 moves, here the filter frequency, and press YES.",
       "alt": "Destination list with FILT:Frequency highlighted under CONFIRM? YES/N.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -225,7 +225,7 @@
     {
       "path": "media/ds1-frq-confirmed.png",
       "kind": "screenshot",
-      "caption": "After YES, DS1 reads FRQ: modifier 1 now moves the filter frequency.",
+      "caption": "DS1 now reads FRQ: each note will move the filter cutoff once modifier 1 has some depth.",
       "alt": "LFO RND page after confirming, DS1 reading FRQ.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -241,7 +241,7 @@
     {
       "path": "media/dp1-depth.png",
       "kind": "screenshot",
-      "caption": "Turn DP1: the popup shows the depth, here 10. Each note now offsets FRQ by up to plus or minus 10; 0 turns it off.",
+      "caption": "Turn DP1 to about 32 and play trigs: each note gets a new random cutoff. 0 is off.",
       "alt": "RANDOM 1 DEPTH popup reading 10 over the LFO RND page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

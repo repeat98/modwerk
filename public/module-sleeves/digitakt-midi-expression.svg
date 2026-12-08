@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#2f8fcf;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-105" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-105" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="105"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-105" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="145" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-105)">
+    <rect fill="url(#sleeve-ht-105)" x="60" y="32" width="44" height="122" rx="10"/>
+    <rect class="k" x="52" y="24" width="44" height="124" rx="10"/>
+    <rect class="p" x="58" y="38" width="32" height="10" rx="5"/>
+    <rect fill="url(#sleeve-ht-105)" x="176" y="108" width="108" height="18" rx="9"/>
+    <rect class="k" x="116" y="108" width="66" height="18" rx="9"/>
+    <path class="s" d="M172,126L179.2,125.5L186.1,124.2L192.5,122L198.6,119.2L204.2,115.8L209.4,112L214.2,107.8L218.8,103.3L223.1,98.6L227.2,93.8L231.1,88.9L234.9,84L238.6,79.2L242.2,74.5L245.7,70L249.2,65.8L252.6,62L256.1,58.6L259.4,55.7L262.8,53.3L266,51.4L269.3,50.1L272.6,49.3L276,49L276,31L269.7,31.5L263.7,33L258.1,35.2L253,38.1L248.2,41.6L243.8,45.5L239.6,49.6L235.6,54.1L231.7,58.7L228,63.4L224.3,68.2L220.6,73L217,77.7L213.3,82.3L209.6,86.7L205.8,90.8L202,94.6L198.1,98L194.1,100.9L190,103.4L185.8,105.3L181.5,106.8L176.9,107.7L172,108Z"/>
+    <circle class="s" cx="276" cy="40" r="9"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-105)"/>
+</svg>

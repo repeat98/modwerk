@@ -113,7 +113,7 @@ describe('the guided first install, for a member on the original OS', () => {
     const { link } = await connected('stock')
     const hostedBase = vi.fn(async () => { throw new Error('The prebuilt base arrived damaged.') })
     const guide = open({ link, firmwareReady: true, hostedBase }); await guide.render()
-    expect(container.textContent).toContain('No OS file needed')
+    expect(container.textContent).toContain('Modwerk base')
     expect(buttonNamed('Use my own OS 1.40C file')).toBeDefined()
     click(container.querySelector('.risk-accept input')!); click(buttonNamed('Download base .bin')!); await settle(); await settle()
     expect(hostedBase).toHaveBeenCalled()

@@ -22,21 +22,10 @@ import firmware_codec  # noqa: E402
 _spec = importlib.util.spec_from_file_location('modwerk_usb_post', HERE / 'usb_post.py')
 usb_post = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(usb_post)
 VERSION = '1.0.0-modwerk-dev.1'
-# The update name the resident bootloader shows while flashing (the ELEK header's ten-character field, right-justified);
-# src/engine/elekloader/octatrack-base.ts writes the same.
+# The name the unit shows at boot and while flashing (the ELEK header's ten-character field, right-justified);
+# octatrack-base.ts writes the same. Always MODWERK (owner, 8 December 2026): a USB base update writes only the
+# image, so a version here stayed at the last card install's (0.8.5 units showed MW 0.8.4). STATUS shows the version.
 UPDATE_NAME = 'MODWERK'
-
-
-def update_name(identity):
-    """The ten-cell name the Octatrack shows at boot: MW and the base's version (base-versions.json), as
-    octatrack-base.ts names it; UPDATE_NAME for a base without a released version."""
-    for base in json.loads((HERE.parent/'base-versions.json').read_text())['bases']:
-        if identity in base['identities']:
-            name = 'MW ' + base['version']
-            if len(name) > 10:
-                raise ValueError('The boot name holds ten characters: ' + name)
-            return name
-    return UPDATE_NAME
 # Resident controller trust: association, the scoped write lease, its resolver and the board-compiled policy table.
 CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'controller_association.c', 'controller_association.h',
                              'controller_write_lease.c', 'controller_write_lease.h', 'controller_write_policy.c',
@@ -2618,7 +2607,7 @@ modwerk_retained_end:
                       'arena_base','__arena_pages','__arena_fill','__arena_clear',
                       'ev_tick','ev_draw','ev_key','ev_enc','ev_midi','ev_frame'}:
         raise ValueError('Core has unexpected unresolved imports: ' + str(mod.imports))
-    outputs, manifest = patch.build(str(args.stock), [path], version=update_name(identity))
+    outputs, manifest = patch.build(str(args.stock), [path], version=UPDATE_NAME)
     mapping = manifest.pop('_map')
     # MAIN stores .run packed (run_pack.py): the linked image again without its plain copy, repacked and verified as
     # patch.build does, so the RAM boot bound and every hash below are the packed image's.
@@ -2668,9 +2657,12 @@ modwerk_retained_end:
                          % (len(main_out), len(main_out) - USB_UPDATE_BYTES, USB_UPDATE_BYTES))
     print('MAIN image: %d bytes, %d under what the bases on units take over USB' % (len(main_out), USB_UPDATE_BYTES - len(main_out)))
     slot = len(formats.parse(str(out/'NOT_FLASH_CANDIDATE.bin'), device).container)
-    if slot > FLASH_SLOT_BYTES:
+    # A development base only RAM-boots (its MAIN may pass the USB update's size above too). Were one written to NOR,
+    # flash.c refuses a container past the slot (FLASH_FORMAT) before it erases anything.
+    if slot > FLASH_SLOT_BYTES and not args.dev:
         raise ValueError('The packed base is %d bytes: %d more than a flash slot holds (%d, flash.h).' % (slot, slot - FLASH_SLOT_BYTES, FLASH_SLOT_BYTES))
-    print('Packed base: %d bytes, %d under what a flash slot holds' % (slot, FLASH_SLOT_BYTES - slot))
+    print('Packed base: %d bytes, %d %s what a flash slot holds%s' % (slot, abs(FLASH_SLOT_BYTES - slot), 'under' if slot <= FLASH_SLOT_BYTES else 'more than',
+          '' if slot <= FLASH_SLOT_BYTES else ': a development base, RAM boot only'))
     (out/'MAIN.raw').write_bytes(main_out)
     report = dict(schema=1, kind='modwerk-elekloader-base-prototype', coreVersion=VERSION,
                   builder=builder_version, sources=inputs, configuration=configuration, configurationHash=identity,

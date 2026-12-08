@@ -33,9 +33,10 @@
 // (scripts/octatrack-preflight.py) reads the unit before step 1 and again as the turn starts: a release base, a changed Part,
 // a busy pick pattern or a dead MIDI bridge then fails step 6 in seconds, with the fix, before anything is installed.
 import { spawn, execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
@@ -65,7 +66,8 @@ const PART_TOOL = 'scripts/octatrack-part-state.mjs', NOT_PUT_BACK = /^not (?:pu
 const partFile = ctx => join(ctx.out, 'part-start.json')
 const partRead = ctx => node(PART_TOOL, 'read', '--socket', ctx.share, '--out', partFile(ctx), ...(ctx.soak?.programs ? ['--programs', String(ctx.soak.programs)] : []))
 const partRestore = ctx => node(PART_TOOL, 'restore', '--socket', ctx.share, '--start', partFile(ctx))
-/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A. */
+/** The soak's program changes: those given, else patterns 1 to 4 of the bank the run started on, never the owner's bank A.
+ * A program change reaches banks A to H only: the preflight (--soak-bank) stops a run that starts on banks I to P at step 6. */
 const soakPrograms = ctx => !ctx.soak?.programs && ctx.partStart ? ['--programs', bankPrograms(ctx.partStart.bank)] : []
 /** The part tool's JSON line ({"part": …}) in a step's output. */
 const partReading = text => { for (const line of (text ?? '').trim().split('\n').reverse()) { try { const part = JSON.parse(line).part; if (part) return part } catch { /* not this line */ } } return undefined }
@@ -93,7 +95,7 @@ export const DEVELOPER = {
 /** What the agent does by hand on the unit inside a trial, which no script covers yet (modwerk-test-on-unit, stage 1). */
 export const BY_HAND = {
   module: ['every control and screen by the README\'s button steps, a png: screenshot of each, compared with the README and its UI claims',
-    'MAIN and CUE recorded over USB (rec) with a sustained sound, checked for dropouts (runs of exact zeros, a block played twice)'],
+    'MAIN and CUE recorded over USB (rec) with a sustained sound on a track that plays a sample, checked for dropouts (runs of exact zeros, a block played twice)'],
   base: ['RAM boot the candidate\'s development build and back to the starting base, and check the starting modules came back (nothing is kept; a flash or a power cycle is always the unit owner\'s)',
     'USB captures of MAIN with the large set installed, across Part switches and pattern changes, checked for dropouts'],
 }
@@ -141,12 +143,36 @@ export function rehearsal(values, env, exists = existsSync, read = path => readF
       : !exists(image) ? `no MAIN.raw at ${image} (MODWERK_OT_TWIN or --twin names a development twin's build folder)` : null,
   ].filter(Boolean)
   if (gaps.length) return { missing: gaps.join('; ') }
-  let identity
-  try { identity = JSON.parse(read(join(dirname(image), 'proofs.json'))).configurationHash?.slice(0, 16) } catch { /* a bare MAIN.raw */ }
-  return { emulator: resolve(emulator), image, identity }
+  const { identity, channel } = twinProofs(dirname(image), read) // a bare MAIN.raw has neither
+  return { emulator: resolve(emulator), image, identity: identity?.slice(0, 16), channel }
 }
 /** Whether a .mwrm carries DSP code (its header's DSP length, as octatrack-qualify.py reads it): ot_emu then needs --dsp. */
 export const packageRunsDsp = bytes => bytes.length >= 36 && bytes.readUInt32BE(32) > 0
+
+/** A twin's identity and whether it has the stream channel: build_core.py --stream-channel lists the channel's source in
+ * the proofs.json it writes beside MAIN.raw. Empty when unread. */
+export function twinProofs(dir, read = path => readFileSync(path, 'utf8')) {
+  try {
+    const proofs = JSON.parse(read(join(dir, 'proofs.json')))
+    return { identity: proofs.configurationHash, channel: 'sdk/machines/octatrack/module-adapters/stream_channel.c' in (proofs.sources ?? {}) }
+  } catch { return {} }
+}
+/** The folder `npm run device -- boot DIR` last RAM-booted (device.mjs LAST_BOOT). */
+const LAST_BOOT = join(homedir(), '.cache/modwerk-octatrack/last-boot')
+/** Header bytes by package ABI, before the hook words (src/engine/elekloader/module-set.ts HEADERS). */
+const MWRM_HEADER = { 6: 68, 7: 72, 8: 76, 9: 80, 10: 80 }
+const DSP_EFFECTS = JSON.parse(readFileSync(join(ROOT, 'sdk/machines/octatrack/site-events.json'), 'utf8')).events.find(e => e.event === 'ot_dsp_effects').index
+/** Whether a .mwrm asks for the stream: its ot_dsp_effects hook word points at its struct modwerk_dsp_effect, whose
+ * stream_in and stream_out are bytes 16 and 18 (events.json). */
+export function packageStreams(bytes) {
+  const header = bytes.length >= 32 && bytes.toString('latin1', 0, 4) === 'MWRM' && MWRM_HEADER[bytes.readUInt16BE(4)], hooks = header && bytes.readUInt32BE(20)
+  if (!header || hooks <= DSP_EFFECTS || bytes.readUInt32BE(header + 4 * DSP_EFFECTS) === 0xffffffff) return false
+  const at = header + 4 * hooks + (bytes.readUInt32BE(header + 4 * DSP_EFFECTS) & 0xffffff)
+  return at + 20 <= bytes.length && (bytes.readUInt16BE(at + 16) || bytes.readUInt16BE(at + 18)) > 0
+}
+/** A stream module on a base without the channel: the base refuses every pick without a word (Scat Johnson, 7 December 2026). */
+export const NO_STREAM = 'this module streams, but the base under test was built without the stream channel, so it refuses every pick: ' +
+  'rebuild the twin with build_core.py --stream-channel (with --dev, leave out --sample-editor, or the flash slot overflows by 1,332 bytes)'
 
 const RYTM = 'sdk/machines/analog-rytm-mkii/tools/'
 const py = (...args) => ['python3', '-B', ...args]
@@ -218,6 +244,7 @@ export function plan(step, ctx) {
         : node('scripts/device.mjs', 'set', set, '--seconds', '20', '--split', '--emulator', '--socket', ctx.emulatorSocket)], emulator: true, failOn: REFUSED }
       const r = ctx.rehearsal
       if (!r || r.missing) return { skip: 'no emulator session: ' + (r?.missing ?? 'pass --emulator OT_EMU and --twin DIR') }
+      if (ctx.streams && r.channel === false) return { skip: NO_STREAM + ' (the development twin ' + (r.identity ?? r.image) + ')' }
       // Its own session (scripts/octatrack-emulator/session.mjs), and in it the unit's cases: read, the scripted pass, put back.
       const sockets = sessionSockets(r.dir)
       const emu = { ...ctx, target: 'emulator', share: sockets.share, devSocket: sockets.dev, out: join(ctx.out, 'emulator') }
@@ -281,6 +308,8 @@ export async function runSteps(ids, ctx, deps, results = []) {
     const stop = failed()
     // Step 9 asks for an instance curve only when the package has instances: read here, as the unit steps run in a process of their own.
     if (step.id === 'cost-unit' && ctx.kind === 'module' && ctx.instances === undefined) try { ctx.instances = deps.instances?.(ctx.id, ctx.pkg ?? builtPackage(ctx)) } catch { /* unread: it still asks */ }
+    // Steps 5 and 6 judge a stream module's base: the package is built by then.
+    if (['emulator', 'unit-read'].includes(step.id) && ctx.kind === 'module' && !other(ctx) && ctx.streams === undefined) try { ctx.streams = deps.streams?.(ctx.pkg ?? builtPackage(ctx)) } catch { /* unread: not judged */ }
     const p = plan(step, ctx)
     result.commands = [...(p.trial ? [p.trial] : []), ...(p.commands ?? [])].map(shown)
     if (p.emulator) result.emulator = true
@@ -344,6 +373,9 @@ export async function runSteps(ids, ctx, deps, results = []) {
         if (!deps.exists(ctx.pkg)) { code = 1; result.reason = 'no package at ' + ctx.pkg }
         else ctx.build.package = { path: ctx.pkg, sha256: deps.sha256(ctx.pkg) }
       }
+      // The base step 6's status names is the twin `device boot` last started: one without the channel fails here, before any pick.
+      const booted = ctx.booted?.identity?.slice(0, 16)
+      if (code === 0 && step.id === 'unit-read' && ctx.streams && ctx.booted?.channel === false && outputs[0]?.includes('base ' + booted)) { code = 1; result.reason = NO_STREAM + ' (base ' + booted + ')' }
       if (code === 0 && step.id === 'unit-read') { ctx.startInventory = reading(outputs.at(-1)); if (part?.banks) ctx.partStart = part }
       // The inventory is compared whenever its own command ran, also when the Part could not be put back after it.
       const at = p.compareAt ?? p.commands.length - 1
@@ -381,7 +413,7 @@ export async function runSteps(ids, ctx, deps, results = []) {
 export function preflightCommand(ctx) {
   if (other(ctx) || !ctx.unit?.available) return null
   const unit = ctx.target !== 'emulator'
-  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI] : []))
+  return py(PREFLIGHT_TOOL, ...(unit && ctx.kind === 'module' ? ['--pick-pattern', String(ctx.pickPattern ?? 2)] : []), ...(unit && ctx.tools?.soak ? ['--midi', SOAK_MIDI, ...(ctx.soak?.programs ? [] : ['--soak-bank'])] : []))
 }
 
 /** The problems the preflight printed, one with its fix each; none when it passed or had nothing to check. */
@@ -574,6 +606,7 @@ export function context(root, values, positionals, env = process.env) {
   ctx.out = resolve(values.out ?? join(tmpdir(), 'modwerk-procedure', `${ctx.id ?? ctx.machine + '-base'}-${stamp}-${ctx.build.revision.slice(0, 8)}`))
   // Step 5's session sockets go in a short folder of their own: a Unix socket path is limited to about 104 characters.
   if (!other(ctx)) ctx.rehearsal = { ...rehearsal(values, env), dir: join(tmpdir(), 'mw-emu-' + process.pid) }
+  if (!other(ctx)) try { ctx.booted = twinProofs(readFileSync(LAST_BOOT, 'utf8').trim()) } catch { /* nothing RAM-booted from this computer */ }
   ctx.unit = values['no-unit'] ? { available: false, reason: 'left alone with --no-unit' }
     : other(ctx) ? (values.link ? { available: true } : { available: false, reason: MACHINE_STEPS[ctx.machine]?.['unit-read'] ? 'no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner\'s OK)' : GAP.unit(ctx.machineName) })
     : /^\d+$/.test(share) || existsSync(share) ? { available: true }
@@ -594,7 +627,7 @@ export function record(ctx, steps, { started, finished, command }) {
 }
 
 function realDeps(root) {
-  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv
+  const npm = argv => argv[0] === 'npm' && process.env.npm_execpath ? [process.execPath, process.env.npm_execpath, ...argv.slice(1)] : argv[0] === 'node' ? [process.execPath, ...argv.slice(1)] : argv[0] === 'python3' ? [pythonCommand(), ...argv.slice(1)] : argv
   const launch = (argv, log, env = {}) => {
     mkdirSync(dirname(log), { recursive: true })
     appendFileSync(log, '$ ' + shown(argv) + '\n')
@@ -614,6 +647,7 @@ function realDeps(root) {
     read: path => readFileSync(path, 'utf8'),
     sha256: path => createHash('sha256').update(readFileSync(path)).digest('hex'),
     instances: (id, path) => hasInstances({ root, id, data: readFileSync(path) }),
+    streams: path => packageStreams(readFileSync(path)),
     exec: async (argv, log, env) => { const { state } = launch(argv, log, env); const code = await state.done; return { code, output: state.output } },
     session: async (spec, log) => {
       const { package: pkg, ...own } = spec

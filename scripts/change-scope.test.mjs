@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyChanges, isVersionNeutralChange, reachesSdkSuite, readChangeScope } from './change-scope.mjs'
+import { classifyChanges, isVersionNeutralChange, reachesOwnBuilder, reachesSdkSuite, readChangeScope } from './change-scope.mjs'
 import { moduleFolders } from './machine-folders.mjs'
 
 const digi = { id: 'demo', machine: 'digitakt', version: '1.0.0', name: 'Demo', author: { github: 'author' }, maintainers: ['author'],
@@ -263,4 +263,15 @@ describe('release export reproduction', () => {
   })
   it.each(['scripts/package-elemod-recipe.mjs', 'scripts/verify-elemod-release-exports.mjs'])('recompiles the elemod sources for %s', path =>
     expect(scope(change(path)).elemod).toBe(true))
+})
+
+it('runs the own-builder parity tests only for the builder and the tests themselves, and for every one of those tests', () => {
+  for (const path of ['sdk/firmware_builder/link.py', 'sdk/firmware_builder/sdk/build.py']) expect(reachesOwnBuilder(path)).toBe(true)
+  for (const path of ['sdk/tests/test_machine_base.py', 'sdk/octatrack/modules/euclid/module.json', 'scripts/check.mjs', 'src/App.tsx']) expect(reachesOwnBuilder(path)).toBe(false)
+  // sdk-check.mjs leaves out the files named test_own_builder_*: a test of the builder under another name would always run.
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const parity = execFileSync('git', ['grep', '-l', '-E', "(from|import) firmware_builder|'firmware_builder\\.", '--', 'sdk/tests'], { cwd: root, encoding: 'utf8' }).trim().split('\n')
+  expect(parity.length).toBeGreaterThan(0)
+  for (const path of parity) expect(reachesOwnBuilder(path), path).toBe(true)
+  expect(readFileSync(resolve(root, 'scripts/sdk-check.mjs'), 'utf8')).toContain("file.startsWith('test_own_builder_')")
 })

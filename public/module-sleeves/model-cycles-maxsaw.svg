@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#3a52c4;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-127" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-127" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="127"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-127" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="167" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-127)">
+    <path fill="url(#sleeve-ht-127)" d="M52 128L52 106L91 28L91 128ZM91 128L141 28L141 128ZM141 128L191 28L191 128ZM191 128L241 28L241 128ZM241 128L286 38L286 128Z"/>
+    <path fill="url(#sleeve-ht-127)" d="M52 128L52 69.2L70 44L70 128ZM70 128L130 44L130 128ZM130 128L190 44L190 128ZM190 128L250 44L250 128ZM250 128L286 77.6L286 128Z"/>
+    <path class="s" d="M60 128L115 36L115 128ZM115 128L170 36L170 128ZM170 128L225 36L225 128ZM225 128L280 36L280 128Z"/>
+    <path class="k" d="M60 168L170 134L170 168ZM170 168L280 134L280 168Z"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-127)"/>
+</svg>

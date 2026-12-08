@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "sidechain-2026-12-05",
+  "about": "Modwerk source-only sidechain (Sidechain Shaper) package for Analog Rytm MKII OS 1.74, compiled from sdk/analog-rytm-mkii/modules/sidechain.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "sidechain-0.1.0-experimental-os1.74.elemod",
+      "sha256": "563defe2be5465dea8663cfd2c57f487fabb91cd6c82c0ac21356fa2cd0541b5",
+      "id": "sidechain",
+      "version": "0.1.0-experimental",
+      "device": "analog-rytm-mk2",
+      "os": "1.74",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "c3e2b52058387f2952269fbb24811d20c1e8a0de",
+        "path": "sdk/imports/packages/sidechain/sidechain-0.1.0-experimental-os1.74.elemod"
+      },
+      "title": "Sidechain Shaper",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [
+        "voice-dac"
+      ],
+      "summary": "Sidechain volume shaping: picked tracks and AUDIO IN pump to a shape drawn with five knobs, in time with the tempo or on a key track's hits.",
+      "description": "On the FX track's SC SHAPER page (COMP pressed twice): SHP, SYM, SMO, PHS and MIX draw the shape, the first knob sets its length (1/32 to four bars), INV flips it and KEY picks what restarts it. The trig keys pick the tracks that pump.",
+      "category": "Dynamics",
+      "author": "chevyone",
+      "needs_core": "0.7",
+      "on_unit": "This package ran on the author's Analog Rytm MKII on OS 1.74, RAM-booted on Modwerk development bases with the USB test link (6 December 2026): alone as SCPL, the scripted case passing twice; beside Compressor Preview, Main RMS, Improved Comp, DICE LOCK and HH ALLOY as SCNB, AMP stepping COMP, the preview and SC SHAPER, the neighbours working, reported by the author. Its predecessor 235ef68c (SCPK, only PHASE's default differs): the DAC route within 0.31 dB of the analog bus; STOP, tempo, kit change, save, reload and power cycle correct."
+    }
+  ]
+}

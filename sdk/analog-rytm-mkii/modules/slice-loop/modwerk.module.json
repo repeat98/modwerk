@@ -151,7 +151,7 @@
     {
       "path": "media/slice-loop-menu.png",
       "kind": "screenshot",
-      "caption": "FUNC + CHRO on track BD: SLICE LOOP is the last item, after SAVE TRACK. Stock's list ends at SAVE TRACK.",
+      "caption": "Select an empty sound track, press FUNC + CHRO and choose SLICE LOOP, the last item.",
       "alt": "TRACK menu with TRIGS SETUP, PAD SCALE, RELOAD TRACK, SAVE TRACK and SLICE LOOP highlighted.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -167,7 +167,7 @@
     {
       "path": "media/loop-sliced.png",
       "kind": "screenshot",
-      "caption": "Choose it on the empty BD track: LOOP SLICED.",
+      "caption": "Choose it: the track fills with sixteen trigs, each playing the next slice of the sample.",
       "alt": "LOOP SLICED popup over the BD synthesis page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -183,7 +183,7 @@
     {
       "path": "media/step2-locks.png",
       "kind": "screenshot",
-      "caption": "In grid recording, hold trig 2 on the SAMPLE page: STA and END are locked to 6 and 12.",
+      "caption": "Hold a trig in GRID RECORDING to see its slice: step 2 plays from STA 6 to END 12.",
       "alt": "SAMPLE page with STA 6 and END 12 drawn inverted as locked values.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -199,7 +199,7 @@
     {
       "path": "media/step16-locks.png",
       "kind": "screenshot",
-      "caption": "Trig 16 is locked to 90 and 96, the last of the sixteen slices.",
+      "caption": "Step 16 plays the last slice; swing and micro timing now move each slice like a drum hit.",
       "alt": "SAMPLE page with STA 90 and END 96 drawn inverted as locked values.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -215,7 +215,7 @@
     {
       "path": "media/track-not-empty.png",
       "kind": "screenshot",
-      "caption": "Choose SLICE LOOP again on BD: TRACK NOT EMPTY, and nothing changes.",
+      "caption": "On a track that already has trigs it shows TRACK NOT EMPTY and changes nothing.",
       "alt": "TRACK NOT EMPTY popup over the BD sample page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

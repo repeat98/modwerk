@@ -1,0 +1,68 @@
+{
+  "module": "bounce",
+  "version": "0.4.0-experimental",
+  "base": "development twin 7d1223b1 of base 0.8.5, built from the developer's own 1.40C with USB MIDI, RAM-booted, never flashed",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-04T00:42:23.184Z",
+  "result": {
+    "id": "bounce",
+    "version": "0.4.0-experimental",
+    "packageSha256": "ad2b4cfeab5688dea5c003cb56ebb07be92454035b051df2b608fc07c81188ea",
+    "before": {
+      "frame": 28.6,
+      "frameMax": 39,
+      "frames": 67342,
+      "skipped": 0,
+      "cpu": 41.1,
+      "dsp1to4": 40.5,
+      "dsp5to8": 47,
+      "dsp1to4Peak": 41.6,
+      "dsp5to8Peak": 48.1,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 28.6,
+      "frameMax": 38.9,
+      "frames": 67338,
+      "skipped": 0,
+      "cpu": 40.9,
+      "dsp1to4": 40.5,
+      "dsp5to8": 47,
+      "dsp1to4Peak": 41.6,
+      "dsp5to8Peak": 48,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": -0.2,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": -0.1
+    },
+    "rolledBack": true
+  }
+}

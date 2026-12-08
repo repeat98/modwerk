@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sleeveProblems, unbuiltUsbRow, unitNameProblem } from './module-doctor.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
 const catalogCheckTimeout = 120_000
+// A draft's doctor runs its own test_*.py, which scripts/module-tests.mjs gives 120 s (runModuleTests' default): give the run that much more.
+const hostTestTimeout = 120_000
 const doctor = (...args) => spawnSync(process.execPath, ['scripts/module-doctor.mjs', ...args], {
-  cwd: root, encoding: 'utf8', timeout: args.includes('--all') ? catalogCheckTimeout : moduleCheckTimeout,
+  cwd: root, encoding: 'utf8', timeout: args.includes('--all') ? catalogCheckTimeout : args.includes('--draft') ? moduleCheckTimeout + hostTestTimeout : moduleCheckTimeout,
 })
 
 // Owner requirement, 6 October 2026: every module always integrates with the existing workflows. This is that requirement, enforced.
@@ -43,7 +47,7 @@ describe('module doctor', () => {
     expect(result.stdout).not.toContain('once it is listed')
     expect(existsSync(join(root, 'sdk/octatrack/modules', draft))).toBe(false)
     expect(doctor('--draft', 'no-such-draft').status).toBe(2)
-  }, moduleCheckTimeout + 5000)
+  }, moduleCheckTimeout + hostTestTimeout + 5000)
   // What npm run module:new writes is where every new author starts: it must pass the draft's experimental lines as it is, and
   // build where the toolchain is (the same tools module-dev.test.mjs looks for). Named so npm run check runs it alone, with the test above.
   it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a fresh module:new draft of each kind', () => {
@@ -99,7 +103,7 @@ describe('module doctor', () => {
       expect(manifest.source).toEqual({ repository: 'https://github.com/airwindows/airwindows', revision, path: 'plugins/LinuxVST/src/Fakeity' })
       for (const file of ['reference.py', 'test_reference.py', 'verify.py', 'perf.py', 'engine.asm']) expect(existsSync(join(draft, file)), file).toBe(true)
       expect(readFileSync(join(draft, 'verify.py'), 'utf8')).toContain('import dsp_gate as G')
-      const host = spawnSync('python3', ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
+      const host = spawnSync(pythonCommand(), ['-B', join(draft, 'test_reference.py')], { encoding: 'utf8' })
       expect(host.status).not.toBe(0)
       expect(host.stderr).toContain('set PORTED = True')
       const result = doctor('--draft', id)
@@ -147,4 +151,22 @@ describe('module doctor', () => {
     // Every elemod machine's folder is searched, the Digitakt II's too (it was missing until 13 November 2026).
     for (const folder of ['sdk/digitakt/modules', 'sdk/digitakt-ii/modules', 'sdk/analog-four-mkii/modules']) expect(result.stderr).toContain(folder)
   }, moduleCheckTimeout + 5000)
+  it('validates sleeve SVGs against the recipe and flags >15-char display names without unitName', () => {
+    const valid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250"><rect fill="#cfc6b5"/><circle fill="#1e1c1a"/><path fill="#e3a428"/><feTurbulence baseFrequency="0.75"/></svg>'
+    expect(sleeveProblems(valid, 'playback')).toEqual([])
+    expect(sleeveProblems(valid.replace('viewBox="-200 -39 700 250"', 'viewBox="-130 -14 560 200"'), 'playback')).toEqual(['missing viewBox="-200 -39 700 250"'])
+    expect(sleeveProblems(valid.replace('#1e1c1a', '#123456'), 'playback')[0]).toContain('uses disallowed colour #123456')
+    expect(sleeveProblems(valid + '<text>hi</text>', 'playback')[0]).toContain('contains disallowed text')
+    expect(unitNameProblem('Short Name', {})).toBeNull()
+    expect(unitNameProblem('Pickup Free-Loop', {})).toContain('>15-char .mwrm cap')
+    expect(unitNameProblem('Pickup Free-Loop', { unitName: 'Pickup FreeLoop' })).toBeNull()
+  })
+  // A listing writes the package row with its version before octatrack:module-packages builds it: the doctor said "ok" for it,
+  // then crashed reading the missing sha256 once the module had a hardware record (#2746).
+  it('tells an unbuilt USB package row from a built one', () => {
+    expect(unbuiltUsbRow({ version: '0.1.0' }, '0.1.0')).toContain('not built yet')
+    expect(unbuiltUsbRow({ version: '0.1.0', sha256: 'ab'.repeat(32) }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow({ version: '0.0.9' }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow(undefined, '0.1.0')).toBeNull()
+  })
 })

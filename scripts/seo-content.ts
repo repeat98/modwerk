@@ -10,6 +10,7 @@ import { modulePageGuideHtml } from '../src/catalog/module-page-guides.ts'
 import { escapeHtml, link, list, paragraph } from './page-html.ts'
 import { deviceMaintainers, deviceNames } from '../src/community/device-support.ts'
 import { SUPPORT_DESCRIPTION } from '../src/config/support.ts'
+import { NEWS_DESCRIPTION, newsFeed } from '../src/news/news-feed.ts'
 import { EXTERNAL_PROJECTS, PROJECT_DESCRIPTION, PROJECT_MACHINES, PROJECT_TITLE, PROJECT_TYPES, filterProjects } from '../src/projects/projects.ts'
 
 export function homeContent(appUrl: URL) {
@@ -59,6 +60,13 @@ export function supportContent(appUrl: URL) {
     + '<h2>Help out</h2>' + list(['Join the Discord to trade ideas, ask questions or help someone get a module running.', 'Share a test or bug report in the forum.', 'Contribute code: the guide covers building a module and submitting your changes for review.'])
     + '<h2>Device maintainers</h2>' + paragraph('Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.')
     + '<ul>' + deviceMaintainers().map(person => `<li>${escapeHtml(deviceNames(person.devices).join(' · '))}: ${link('https://github.com/' + person.login, '@' + person.login)}</li>`).join('') + '</ul>'
+}
+
+/** The News page for crawlers: every base firmware release with its changes; news mails and announcements load in the app. */
+export function newsContent(appUrl: URL) {
+  return link(appUrl.href, 'Module library') + '<h1>News</h1>' + paragraph(NEWS_DESCRIPTION) + '<h2>Base firmware releases</h2>'
+    + newsFeed(null).map(item => item.kind !== 'base' ? '' : `<h3>${escapeHtml([item.machineName, item.release.version, item.release.title].filter(Boolean).join(' '))}</h3>`
+      + paragraph(item.day) + list(item.release.changes.map(change => change.area + ': ' + change.detail))).join('')
 }
 
 export function developerContent(appUrl: URL) {

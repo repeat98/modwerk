@@ -197,7 +197,7 @@
     {
       "path": "media/ot-part-edit-kits.png",
       "captureType": "hardware",
-      "caption": "Press FUNC + PART: the Part Edit window holds Kits' actions in PART's place. SAVE KIT saves the current Part into a Kit, RELOAD KIT brings the pattern's Kit back as saved, RENAME KIT renames it.",
+      "caption": "Hold FUNC and press PART, then SAVE KIT to save the current Part as a Kit.",
       "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT (selected), RENAME KIT.",
       "credit": "Modwerk contributors (capture on the developer's MKII)",
       "license": "LicenseRef-OT-UI-Documentation",

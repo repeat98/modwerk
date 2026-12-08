@@ -92,7 +92,7 @@ const incident = r => `#${r.seq} start ${r.boot} +${Math.floor(r.second / 60)}m$
   (r.kind === 'base' ? ` ${r.a.toString(16).padStart(8, '0')}` : r.kind === 'set' ? ` ${r.a === SET_ID_CAPACITY ? 'at least ' : ''}${r.a} installed: ${ids(r).map(id => MODULE_NAMES.get(id) ?? id).join(', ') || 'none'}` +
     (r.tempo24 === 0x101 ? '; all held: the last start crashed or froze' : r.screen ? `; refused ${MODULE_NAMES.get(r.screen.toString(16).padStart(8, '0')) ?? r.screen.toString(16).padStart(8, '0')} (${REFUSALS[r.tempo24] ?? 'refusal ' + r.tempo24}${refusedPool(r)})` : '') : '') +
   (r.kind === 'freeze' ? (r.a ? ` ${(r.a * 16 / 44100).toFixed(1)} s` : ' until a restart') : r.kind === 'freeze_pc' ? ' where the processor was: ' +
-    freezeSamples(r).map(s => `0x${s.pc.toString(16)} level ${s.level} in ${s.task}`).join('; ') : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'crash' ? ` pc 0x${r.a.toString(16)}` : r.kind === 'stall' ? ` reason ${r.a}` : r.kind === 'cpu' ? cpuLine(r) : r.kind === 'shed' ? ` ${r.a & 0xffffff} renders skipped, tracks ${[...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => t + 1).join(',')}` : r.kind === 'brake' ? ' ' + describeBrake(r) : r.kind === 'late' ? ` late frame entries held, each a skipped DSP frame (${r.a & 0xffffff} since boot)` + (r.a >>> 24 ? `, ${r.a >>> 24} later than the wait can hold` : '') : r.kind === 'usb' ? ` the host never enumerated it: offered again (OTGSC 0x${(r.a >>> 16).toString(16)}, PORTSC1 0x${(r.a & 0xffff).toString(16)})` : r.kind === 'usb_gone' ? ': ' + describeUsbGone(r) + (hostLeft(r) ? ' (the host suspended the port or the cable came out: not a stuck port)' : '') : r.kind === 'detail' ? ': ' + describeDetail(r) : '') +
+    freezeSamples(r).map(s => `0x${s.pc.toString(16)} level ${s.level} in ${s.task}` + (stockLoop(s.pc) ? ` (${stockLoop(s.pc)})` : '')).join('; ') : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'crash' ? ` pc 0x${r.a.toString(16)}` : r.kind === 'stall' ? ` reason ${r.a}` : r.kind === 'cpu' ? cpuLine(r) : r.kind === 'shed' ? ` ${r.a & 0xffffff} renders skipped, tracks ${[...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => t + 1).join(',')}` : r.kind === 'brake' ? ' ' + describeBrake(r) : r.kind === 'late' ? ` late frame entries held, each a skipped DSP frame (${r.a & 0xffffff} since boot)` + (r.a >>> 24 ? `, ${r.a >>> 24} later than the wait can hold` : '') : r.kind === 'usb' ? ` the host never enumerated it: offered again (OTGSC 0x${(r.a >>> 16).toString(16)}, PORTSC1 0x${(r.a & 0xffff).toString(16)})` : r.kind === 'usb_gone' ? ': ' + describeUsbGone(r) + (hostLeft(r) ? ' (the host suspended the port or the cable came out: not a stuck port)' : '') : r.kind === 'detail' ? ': ' + describeDetail(r) : '') +
   (STATELESS.includes(r.kind) ? '' : `, cpu ${percent(r.cpu)} T1-4 ${percent(r.dsp1to4)} T5-8 ${percent(r.dsp5to8)}, ${r.playing ? 'playing' : 'stopped'} at ${(r.tempo24 / 24).toFixed(1)} BPM, screen 0x${r.screen.toString(16)}` +
     `, keys ${r.keys.filter(k => k !== 255).map(k => k.toString(16)).join(' ') || '-'}, fx ${r.fx.map(f => f.toString(16)).join(' ')}, machines ${r.machines.join(' ')}`)
 
@@ -104,6 +104,15 @@ const logBase = (incidents, epoch) => {
   const mine = incidents.filter(r => r.epoch === epoch), first = mine.find(r => r.kind === 'base')
   return first ? first.a.toString(16).padStart(8, '0') : mine[0]?.upload?.slice(0, 8) ?? 'unknown'
 }
+/** Stock code a frozen processor sat in (OS 1.40C, MAIN loaded at 0x40000400): the flash routines, which write the flash
+ * with the UI stopped (0xaaaa/0x5554 unlock, then a busy poll per erase or word), so only an OS upgrade or a reflash; and
+ * the USB DISK reply senders, which spin on a send slot until it is no longer ACTIVE (elekloader/usb_stock_sends.h: a
+ * bus reset retires those slots from base 0.8.3). A busy USB DISK copy waits there too, so that name alone proves no hang.
+ * On 5 December 2026 an MKI's reflash (FUNC + 0x30 opens its PROJECT menu: no PROJ key) was counted as a hang. */
+const STOCK_FLASH = [0x400205e4, 0x4002086e]
+const STOCK_USB_DISK = [[0x4001c8e6, 0x4001c8ee], [0x4001cc2c, 0x4001cc34], [0x4001cee6, 0x4001cef4], [0x4001d06e, 0x4001d07c]]
+const flashing = pc => pc >= STOCK_FLASH[0] && pc < STOCK_FLASH[1]
+const stockLoop = pc => flashing(pc) ? 'stock’s flash routines' : STOCK_USB_DISK.some(([from, to]) => pc >= from && pc < to) ? 'stock’s USB DISK reply wait' : ''
 const PROJ = 0x1c, DOWN = 0x20, RIGHT = 0x21, YES = 0x31, UP = 0x33 // stock key codes (scripts/device.mjs)
 /** RIGHT then YES on the same row: a DOWN and an UP between them cancel, any other key or a net move breaks it. */
 const rightYes = keys => {
@@ -152,6 +161,12 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255)
     return r.kind === 'freeze' && !r.a && !r.playing && base.has(at(r)) && base.get(at(r)) === base.get(at(r, r.boot + 1)) && keys.includes(PROJ) && keys.at(-1) === YES && keys.at(-2) === YES
   }
+  // The freeze's own FREEZE_PC (diag.h, the record after it): every sample in stock's flash routines is a flash being written.
+  const flashed = r => {
+    const pcs = r.kind === 'freeze' && !r.a ? all.find(p => p.epoch === r.epoch && p.seq === r.seq + 1 && p.kind === 'freeze_pc') : undefined
+    const samples = pcs ? freezeSamples(pcs) : []
+    return samples.length > 0 && samples.every(s => flashing(s.pc))
+  }
   const system = r => {
     if (r.kind !== 'stall') return false
     const last = all.findLast(p => at(p) === at(r, r.boot - 1) && !STATELESS.includes(p.kind))
@@ -164,7 +179,7 @@ function hangNotes(all) {
     const keys = r.keys.filter(k => k !== 255), from = keys.lastIndexOf(PROJ)
     return rightYes(from >= 0 ? keys.slice(from) : keys.length === 16 ? keys : [])
   }
-  return { at, base, note: r => upgrade(r) ? ' (an OS upgrade: this start runs another base; not a hang)' : upgraded(r) ? ' (an OS upgrade: the next start runs another base; not a hang)' : reflashed(r) ? ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)' : system(r) ? ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
+  return { at, base, note: r => upgrade(r) ? ' (an OS upgrade: this start runs another base; not a hang)' : upgraded(r) ? ' (an OS upgrade: the next start runs another base; not a hang)' : reflashed(r) ? ' (likely an OS upgrade of the same base: PROJ … YES YES before it; not a hang)' : flashed(r) ? ' (an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)' : system(r) ? ' (likely an OS upgrade or USB disk mode, beta finding 72: the session before ended stopped at 95 %+ CPU after PROJ … RIGHT YES, no module installed)'
     : diskMode(r) ? ' (likely USB disk mode or an upgrade prompt, beta finding 72: PROJ … RIGHT YES before it; not a hang)' : '' }
 }
 

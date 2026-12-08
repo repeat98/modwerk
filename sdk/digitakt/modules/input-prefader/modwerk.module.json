@@ -159,7 +159,7 @@
     {
       "path": "media/settings-post.png",
       "kind": "screenshot",
-      "caption": "INPUT SENDS PRE unticked: stock post-fader sends",
+      "caption": "Press SETTINGS and go down to INPUT SENDS PRE, below SYSTEM; unticked, the inputs' effect sends follow their level.",
       "alt": "INPUT SENDS PRE unticked: stock post-fader sends, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -175,7 +175,7 @@
     {
       "path": "media/settings-pre.png",
       "kind": "screenshot",
-      "caption": "INPUT SENDS PRE ticked: the inputs send before LEV",
+      "caption": "Tick it and turn the inputs' LEV down to 0 for a fully wet delay and reverb.",
       "alt": "INPUT SENDS PRE ticked: the inputs send before LEV, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -191,7 +191,7 @@
     {
       "path": "media/settings-awake.png",
       "kind": "screenshot",
-      "caption": "KEEP FX AWAKE ticked: the effects need no trig",
+      "caption": "Tick KEEP FX AWAKE so the delay and reverb answer the inputs with no track playing.",
       "alt": "KEEP FX AWAKE ticked below INPUT SENDS PRE, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
