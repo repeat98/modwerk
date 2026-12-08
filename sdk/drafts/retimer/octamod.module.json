@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 2,
+  "id": "retimer",
+  "key": "RETIMER",
+  "name": "Retimer",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "jonathanwardle1992-beep"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Cyclic stretch",
+    "family": "Sample track machine",
+    "summary": "Plays a Flex sample with pitch and length apart, in cycles, the way the rack samplers of the late 80s and 90s stretched time.",
+    "overview": "Retimer is a track machine that plays the track's Flex sample through the stock reader and restarts it once a cycle a little further on or back, so PTCH changes the pitch while the length stays and TIME changes the length while the pitch stays. ALGO chooses hard restarts (CYC), restarts on zero crossings (ZERO) or stock's own grains (NORM, BEAT). The track's filter, AMP, LFOs and effects follow as for any sample.",
+    "highlights": [
+      "TIME sets the length, a quarter to almost four times, at any pitch.",
+      "CYCL sets the cycle from 1 ms (a buzz) to about 245 ms (a stutter).",
+      "ALGO: CYC, ZERO, or stock's NORM and BEAT grains.",
+      "AMT blends from plain FLEX to a full stretch; FINE shifts the pitch in cents."
+    ],
+    "usage": [
+      "Double-tap a track key, choose RTIME in the machine list and press YES, then pick a Flex sample.",
+      "On SRC, PTCH is the transpose, knob E TIME and knob F CYCL."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 64,
+      "count": 128,
+      "doc": "The length, -64 to +63: 0 the sample's own, +32 twice as long, -32 half. SRC knob E.",
+      "labels": null
+    },
+    {
+      "name": "CYCL",
+      "default": 78,
+      "count": 128,
+      "doc": "The cycle, 1 ms x 2^(CYCL/16): 1 ms to about 245 ms. SRC knob F.",
+      "labels": null
+    },
+    {
+      "name": "ALGO",
+      "default": 0,
+      "count": 4,
+      "doc": "CYC, ZERO, NORM or BEAT. SRC SETUP knob C.",
+      "labels": [
+        "CYC",
+        "ZERO",
+        "NORM",
+        "BEAT"
+      ]
+    },
+    {
+      "name": "FINE",
+      "default": 64,
+      "count": 128,
+      "doc": "Fine pitch, -64 to +63 cents, apart from length. SRC SETUP knob D.",
+      "labels": null
+    },
+    {
+      "name": "AMT",
+      "default": 127,
+      "count": 128,
+      "doc": "How far pitch and length come apart: 0 plays as FLEX, 127 takes the length from TIME alone. SRC SETUP knob E.",
+      "labels": null
+    },
+    {
+      "name": "SYNC",
+      "default": 0,
+      "count": 2,
+      "doc": "ON: the length also follows the project tempo over the sample's ORIGINAL TEMPO. SRC SETUP knob F.",
+      "labels": [
+        "OFF",
+        "ON"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Track machine",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Draft: the plan and the cycle scheduler's host model exist; the unit build is still an empty scaffold and nothing has run on a unit.",
+      "USB only, on a base with the machine table, START dispatch and NATIVE_FLEX.",
+      "It takes the eighth and last place in the base's ot_machines table as of December 2026.",
+      "Under NORM and BEAT, TIME, CYCL and AMT do nothing in this first version."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host test only: test_retimer.py holds the cycle scheduler model to the plan (15 tests). Nothing has run on a unit or in the emulator.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "The author's own code and documentation under MIT. The cyclic time-stretch method is a published technique; no sampler maker's code, samples or names, and no Elektron firmware, extracted routines or tables."
+  },
+  "media": [],
+  "access": {
+    "location": "The track's machine list (double-tap TRACK, or SRC SETUP)",
+    "steps": [
+      "Double-tap a track key, choose RTIME in the machine list and press YES, then double-tap again and pick a Flex sample.",
+      "On SRC, turn PTCH for the pitch, TIME (knob E) for the length and CYCL (knob F) for the cycle.",
+      "On SRC SETUP, ALGO (C), FINE (D), AMT (E) and SYNC (F)."
+    ],
+    "screenshots": []
+  }
+}
