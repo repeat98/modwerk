@@ -30,6 +30,8 @@ Build: revision `c8361cf785f6` with this draft's uncommitted changes, package SH
 | 11 | Agent by hand | done, below |
 | 12 | Submitter's own stage | to do: the owner's listening, Keep and power cycle |
 
+**Still open: the buffer.** Package 77ecdfce declared no slot buffer (buffer 0, `module:dev`'s default for a draft), but the effect writes all 3,072 words of it, and the base plans slot buffers from that figure (dsp.c `BUFFER_READS`, the NO ROOM check). The release must declare it: `npm run module:dev -- tuned-comb --build-only --cycles 334 --cycles-kind executed --state 132 --buffer 3072` (package 522c2947, 8 December 2026). The test procedure was started again on that package on the owner's MKII; its results are not recorded here yet, so run it again before listing.
+
 By hand (step 11), in RAM trials of the same package:
 
 - The page draws as stock's comb does, PTCH, FINE, LP / FB, MIX, titled TUNED COMB; the FX1 chooser lists it last (media/).
