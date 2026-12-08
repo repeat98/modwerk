@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The one table of checks: every step `npm run check` (scripts/check.mjs) or a workflow runs, the paths it covers, what
+// kind of check it is, how its work grows with the library and what it may cost. This file imports nothing, so the
+// planner, the entry point, the gates and the tests can all read it. How to add a check: docs/CHECKS.md.
+//
+// A row:
+//   id        the npm script, or a name for a step that is not one ("base:size", "ci:octatrack-source")
+//   class     pr       correctness of the changed paths; red blocks the pull request
+//             owed     evidence, a record or a claim a draft may still owe (scripts/owed.mjs); red once it is ready
+//             release  verification of what ships, run on main
+//             library  whole-library integrity that runs only when a check, this table or a budget changes
+//   covers    globs of the paths whose change selects the step ("**" crosses folders, "*" stays in one, a leading "!"
+//             takes paths out again, the last matching glob decides). A full plan selects every step whatever they say.
+//   scaling   how the step's work grows with the number of modules N when it judges the whole library, and when it
+//             judges the changed modules only: '1' (not at all), 'changed', 'N' or 'N^2'
+//   units     what the step counts while it runs (scripts/work-units.mjs), each with the count allowed per scope: a
+//             number or an expression of N, changed and the step's other counts, an upper bound when it starts with "<="
+//   perUnit   the CPU price of one unit in milliseconds as measured, and the cap above which the run fails
+//   memoryMb  peak memory of the step's process tree as measured (phase 1, 8 December 2026)
+//   twinOf    for a step only main or one CI job runs: the pull-request step that checks the same thing
+//   gateTest  a test file that is itself a gate: planned whenever its covers match, whatever the import graph says
+
+const MODULE_FOLDERS = ['sdk/*/modules/**', 'sdk/drafts/**']
+// What the planner calls the module area (scripts/pr-check-plan.mjs): module sources and everything served or generated from them.
+const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatrack-modules/**', 'public/zoom-effects/**', 'public/module-media/**',
+  'public/module-*.json', 'src/catalog/**', 'src/engine/assets/**', 'src/devices/machine-contract.*', 'src/devices/machines.generated.*',
+  'src/devices/registry.*', '.github/module-authors.json', 'src/community/module-changelogs/**', 'src/community/module-changelogs.ts']
+// ... and the tooling area: the scripts that build, judge and import modules.
+const TOOLING_AREA = ['scripts/module**', 'scripts/machine**', 'scripts/build-**', 'scripts/verify-**', 'scripts/import-**', 'scripts/sdk-**',
+  'scripts/base-**', 'scripts/octatrack**', 'scripts/elemod**', 'scripts/elekloader**', 'scripts/dsp-**', 'scripts/package-**', 'scripts/mirror-**',
+  'scripts/prepare-**', 'scripts/frontend-mcp**', 'scripts/runtime**', 'scripts/license**', 'scripts/perf-**', 'scripts/firmware-**',
+  'scripts/stock-**', 'scripts/zoom-**', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
+const SHARED_SOURCE = ['src/engine/**', 'src/catalog/**', 'src/config/**', 'src/devices/**', '!src/**/*.tsx']
+const TESTS = ['!src/**/*.test.ts', '!scripts/**/*.test.mjs', '!desktop/src/**/*.test.mjs']
+const NATIVE = [...MODULE_AREA, ...TOOLING_AREA, ...SHARED_SOURCE, ...TESTS]
+const PROSE = ['**/*.md', 'docs/**', '!changelog/*.md']
+const METADATA = [...NATIVE, ...PROSE]
+const CODE = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.ts', '**/*.tsx', '!vendor/**']
+// The areas come first where a list names single files after them: the last matching glob decides.
+const SITE = [...MODULE_AREA, ...TOOLING_AREA, 'src/**', 'public/**', 'index.html', 'redirect/**', 'scripts/module-pages.*', 'scripts/forum-pages.*', 'scripts/site-pages.*',
+  'scripts/page-html.*', 'scripts/seo.*', 'scripts/seo-content.*', 'scripts/retain-module-media.*']
+const DOCTOR = [...NATIVE, 'scripts/module-doctor.mjs', 'scripts/module-doctor.test.mjs', 'scripts/scaffold-module.mjs', 'sdk/templates/**']
+
+export const CHECKS = [
+  { id: 'prepare', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 239 },
+  { id: 'licenses:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 445 },
+  { id: 'machines:check', class: 'pr', covers: METADATA, scaling: { library: '1', changed: '1' }, memoryMb: 76 },
+  { id: 'modules:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 260,
+    // Every folder is parsed and the set-wide rules run in both scopes; Git is asked a fixed number of questions.
+    units: { gitSpawns: { library: '<= 30', changed: '<= 30' }, judgedFolders: { library: 'N', changed: 'changed + referrers' } } },
+  { id: 'elekloader:check', class: 'pr', covers: NATIVE, scaling: { library: '1', changed: '1' }, memoryMb: 142 },
+  { id: 'modules:compat', class: 'pr', covers: NATIVE, scaling: { library: 'N^2', changed: 'N' }, memoryMb: 207,
+    units: { pairs: { library: 'N * (N - 1) / 2', changed: 'changed * (N - 1)' } },
+    // 1.05 ms a pair (5.1 s for 68 modules, 99 % of it in ledger_findings); the cap is three times the measurement.
+    perUnit: { pairs: { cpuMs: 1.05, capCpuMs: 3.15 } } },
+  { id: 'base:size', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**'], scaling: { library: '1', changed: '1' } },
+  { id: 'base:bound', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**', 'public/octatrack-modules/**'], scaling: { library: '1', changed: '1' } },
+  { id: 'base:sources', class: 'pr', covers: ['**', '!**/*.md'], scaling: { library: '1', changed: '1' } },
+  { id: 'licenses:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 68 },
+  { id: 'machines:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 76 },
+  { id: 'modules:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: 'N', changed: 'N' }, memoryMb: 286 },
+  { id: 'changelog:modules', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' } },
+  { id: 'changelog:app', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' } },
+  { id: 'docs', class: 'pr', covers: [...PROSE, 'docs/**', ...MODULE_AREA, ...TOOLING_AREA], scaling: { library: '1', changed: '1' } },
+  { id: 'module-scope', class: 'pr', covers: [...MODULE_FOLDERS], scaling: { library: '1', changed: '1' } },
+  // The branch's claims on the agent board: a claim someone else holds is the developer's to settle before the PR is ready.
+  { id: 'board', class: 'owed', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 87 },
+  { id: 'sdk:imports:check', class: 'pr', covers: PROSE, scaling: { library: 'N', changed: 'N' }, memoryMb: 84 },
+  { id: 'lint', class: 'pr', covers: CODE, scaling: { library: '1', changed: '1' }, memoryMb: 1339 },
+  { id: 'typecheck', class: 'pr', covers: [...MODULE_AREA, ...TOOLING_AREA, '**/*.ts', '**/*.tsx', 'src/**/*.json', 'server/**/*.json', 'functions/**/*.json'], scaling: { library: '1', changed: '1' }, memoryMb: 1882 },
+  { id: 'build:bundle', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, memoryMb: 1361,
+    // A page per module is still written in both scopes; a sleeve is rendered only when its picture or the renderer changed.
+    units: { sleeveRenders: { library: '<= changedSleeves', changed: '<= changedSleeves' } },
+    // 0.7 CPU-seconds a render since #2634 (0.05 before, and nothing noticed): the cap names the next such step.
+    perUnit: { sleeveRenders: { cpuMs: 700, capCpuMs: { local: 2000, ci: 6000 } } } },
+  { id: 'test', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 2539,
+    // Tests that start a whole gate: the cost of each is a library-wide run. K comes from the first counted run.
+    units: { gateRunsInTests: { library: '<= K', changed: '<= K' } }, constants: { K: null } },
+  { id: 'sdk:check', class: 'pr', covers: ['**', '!src/components/**', '!src/hooks/**', '!src/projects/**', '!src/legal/**', '!src/overview/**', '!src/storage/**', '!server/**', '!worker.ts', '!changelog/**', '!docs/**/*.md'],
+    scaling: { library: 'N^2', changed: 'N^2' }, memoryMb: 444,
+    // sdk/tests/test_module_compat.py runs the all-pairs check three times, whatever the scope: quadratic until those
+    // tests are narrowed (decision D3).
+    units: { gateRunsInTests: { library: '<= K', changed: '<= K' }, pairsInTests: { library: '<= 3 * N * (N - 1) / 2', changed: '<= 3 * N * (N - 1) / 2' } }, constants: { K: null } },
+  { id: 'module:doctor', class: 'pr', covers: DOCTOR, scaling: { library: 'N^2', changed: 'N' },
+    // One run of each gate (modules:check, modules:compat), never one per module.
+    units: { gateRuns: { library: '<= 2', changed: '<= 2' } } },
+  // Test files that are gates themselves: a change to what they cover runs them even where no import leads there.
+  { id: 'test:module-doctor', class: 'pr', covers: DOCTOR, scaling: { library: 'N^2', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-doctor.test.mjs' },
+  { id: 'test:module-pages', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-pages.test.mjs' },
+  { id: 'test:module-publication', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'src/catalog/module-publication.test.ts' },
+  // Jobs of module-pr.yml that are not steps of npm run check.
+  // `commands`: the scripts the job starts itself (node, bash or sh), for the test that reads the workflows.
+  { id: 'ci:scope', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' }, commands: ['scripts/pr-check-plan.mjs'] },
+  { id: 'ci:core-logger-host', class: 'pr', covers: ['sdk/runtime/logging/**'], scaling: { library: '1', changed: '1' }, commands: ['sdk/runtime/logging/tests/run_host.sh'] },
+  { id: 'ci:elemod-source', class: 'pr', covers: ['sdk/**', 'vendor/elekloader/**', 'scripts/build-elemod**', 'scripts/elemod**', 'src/engine/assets/elemod/**', 'src/engine/elektron/**'],
+    scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-elemod-isolated.sh', 'scripts/verify-elemod-release-exports.mjs'] },
+  { id: 'ci:octatrack-source', class: 'pr', covers: ['sdk/**', 'public/octatrack-modules/**', 'src/engine/assets/**', 'scripts/build-module-packages.py', 'scripts/build-modules-isolated.sh', 'scripts/import-module-build.mjs', 'scripts/module-source.mjs', 'scripts/test-base-bound.sh'],
+    scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-modules-isolated.sh', 'scripts/test-base-bound.sh', 'scripts/import-module-build.mjs'] },
+  // What main runs before it deploys (pages.yml): the same steps on the whole library, and the build.
+  { id: 'build', class: 'release', covers: ['**'], scaling: { library: 'N', changed: 'N' }, twinOf: 'build:bundle' },
+]
+
+/** `npm run` commands a workflow may call that have no row: the entry point itself. */
+export const ENTRY_POINTS = ['check']
+/** What only main runs (an `npm run` name or a script path), each with the reason no pull request runs it. Every command of
+ * pages.yml and module-pr.yml is a row of CHECKS, one of a row's `commands`, an entry point or listed here: checks.test.mjs
+ * reads the workflows, so a command added to one of them without a pull-request twin fails there. */
+export const MAIN_ONLY = {
+  'scripts/change-scope.mjs': 'decides what main rebuilds since the last successful release; a pull request is planned by scripts/pr-check-plan.mjs from the same rules',
+  'scripts/retain-module-media.mjs': 'copies the media the release drops from the live site into the deploy',
+  'scripts/stamp-module-build.mjs': 'confirms on main that the committed packages match their source and records the approval; on a pull request scripts/module-source.test.mjs and scripts/utility-releases.test.mjs hold the same compiler and source-tree fingerprints',
+  'scripts/sync-module-releases.mjs': 'queues release notifications after the deploy',
+  'scripts/verify-merge-approval.mjs': 'reads the approval of the merged pull request, which exists only after the merge',
+}
+
+/** The (step, unit, scope) counts that still grow with the square of the library. This list only shrinks: a new quadratic
+ * count fails the budget test, and an entry leaves when its decision is taken (D1: the gates judge changed modules only;
+ * D3: a module pull request runs only the SDK jobs declared to read the library). */
+export const QUADRATIC_WAIVED = [
+  { step: 'module:doctor', unit: null, scope: 'library', until: 'D1' },
+  { step: 'modules:compat', unit: 'pairs', scope: 'library', until: 'D1' },
+  { step: 'sdk:check', unit: 'pairsInTests', scope: 'changed', until: 'D3' },
+  { step: 'sdk:check', unit: 'pairsInTests', scope: 'library', until: 'D3' },
+  { step: 'test:module-doctor', unit: null, scope: 'library', until: 'D1' },
+]
+
+/** The files that decide a verdict, one sorted path per line (a path ending in "/" is a folder). `full`: a change plans every
+ * check (the planner's checker pattern). `gate`: a pull request that adds or changes a module may not edit it (GATE in
+ * scripts/pr-ready.mjs). Both patterns are generated from this list, so two pull requests that each add a file here touch two lines. */
+export const VERDICT_FILES = [
+  { path: '.github/workflows/', full: true, gate: true },
+  { path: 'scripts/aggregate-rows.mjs', full: true, gate: true },
+  { path: 'scripts/author-update-git.mjs', gate: true },
+  { path: 'scripts/change-scope.mjs', full: true, gate: true },
+  { path: 'scripts/changed-modules.mjs', full: true, gate: true },
+  { path: 'scripts/check-measured.json', full: true, gate: true },
+  { path: 'scripts/check-policy.json', full: true, gate: true },
+  { path: 'scripts/check-policy.mjs', full: true, gate: true },
+  { path: 'scripts/check.mjs', full: true, gate: true },
+  { path: 'scripts/checks.mjs', full: true, gate: true },
+  { path: 'scripts/diff-entries.mjs', full: true, gate: true },
+  { path: 'scripts/dsp-register-contract.py', gate: true },
+  { path: 'scripts/dsp-source-gates.py', gate: true },
+  { path: 'scripts/machine-folders.mjs', gate: true },
+  { path: 'scripts/machine-slots.mjs', full: true },
+  { path: 'scripts/module-changelogs.mjs', gate: true },
+  { path: 'scripts/module-compat.py', gate: true },
+  { path: 'scripts/module-cpu-price.mjs', gate: true },
+  { path: 'scripts/module-doctor.mjs', gate: true },
+  { path: 'scripts/module-pairs.py', gate: true },
+  { path: 'scripts/module-qualification.mjs', gate: true },
+  { path: 'scripts/modules.mjs', gate: true },
+  { path: 'scripts/octatrack-qualify.py', gate: true },
+  { path: 'scripts/owed.mjs', full: true, gate: true },
+  { path: 'scripts/perf-audit-analysis.mjs', gate: true },
+  { path: 'scripts/perf-audit.mjs', gate: true },
+  { path: 'scripts/pr-check-plan.mjs', full: true, gate: true },
+  { path: 'scripts/pr-ready.mjs', full: true, gate: true },
+  { path: 'scripts/pr-triage.mjs', gate: true },
+  { path: 'scripts/work-units.mjs', full: true, gate: true },
+  { path: 'scripts/work_units.py', full: true, gate: true },
+  { path: 'sdk/machines/octatrack/compatibility.json', gate: true },
+  { path: 'sdk/tests/test_dsp_register_contract.py', gate: true },
+  { path: 'sdk/tests/test_dsp_source_gates.py', gate: true },
+  { path: 'sdk/tests/test_module_compat.py', gate: true },
+  { path: 'sdk/tests/test_module_pairs.py', gate: true },
+]
+
+/** Files the module gates read that the planner's module pattern does not name: a change to one runs the gates. Filled by
+ * the closure test (scripts/gate-closure.test.mjs), which walks what the gates import. */
+export const GATE_INPUTS = []
+
+const patterns = new Map()
+function pattern(glob) {
+  if (!patterns.has(glob)) {
+    let source = ''
+    for (let i = 0; i < glob.length; i++) {
+      const char = glob[i]
+      if (char === '*' && glob[i + 1] === '*') {
+        // "**/" also matches no folder at all, so "**/*.md" covers README.md.
+        if (glob[i + 2] === '/') { source += '(?:.*/)?'; i += 2 } else { source += '.*'; i++ }
+      } else if (char === '*') source += '[^/]*'
+      else source += char.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+    }
+    patterns.set(glob, new RegExp('^' + source + '$'))
+  }
+  return patterns.get(glob)
+}
+/** Whether a list of globs covers a path: the last glob that matches decides, and one that starts with "!" takes the path out. */
+export function covered(globs, path) {
+  let result = false
+  for (const glob of globs) {
+    const negative = glob.startsWith('!')
+    if (pattern(negative ? glob.slice(1) : glob).test(path)) result = !negative
+  }
+  return result
+}
+/** The row of a step, or undefined. */
+export const check = id => CHECKS.find(row => row.id === id)
+/** The steps whose covers match one of the changed paths. */
+export const checksCovering = paths => CHECKS.filter(row => paths.some(path => covered(row.covers, path))).map(row => row.id)
+
+/** scripts/check-measured.json as text: one step per line, sorted, so two pull requests that each record a step touch two lines.
+ * A step holds seconds: `ci` the median of its CI step, `local` its wall time on the reference computer, `cpu` its CPU time;
+ * null where nothing was measured. */
+export function measuredText(table) {
+  const number = value => value === null || value === undefined ? 'null' : String(value)
+  const lines = Object.keys(table).sort().map(step => '  ' + JSON.stringify(step) + ': { "ci": ' + number(table[step].ci) + ', "local": ' + number(table[step].local) + ', "cpu": ' + number(table[step].cpu) + ' }')
+  return '{\n' + lines.join(',\n') + '\n}\n'
+}

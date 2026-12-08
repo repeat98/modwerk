@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The switches that change what blocks a merge, in scripts/check-policy.json. Each ships at its conservative value and is the
+// owner's to flip (docs/CHECKS.md):
+//
+//   scope        "library": the module gates judge every module on every pull request.
+//                "changed": they judge the modules the pull request changed and those that name them.
+//   draftOwed    false: on a draft, a missing CPU price, TESTING.md or board claim is red, as on a ready pull request.
+//                true: a draft owes them (scripts/owed.mjs) and is red for them once it is ready.
+//   hostTestCap  "report": a module host test over its CPU cap is reported.
+//                "fail": it fails that module's pull request.
+//
+// A key or value this file does not know is refused, so a typing error never selects the lenient reading.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'] }
+/** The value every switch ships with. */
+export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report' })
+export const POLICY_PATH = 'scripts/check-policy.json'
+
+/** The policy a parsed check-policy.json holds; throws for an unknown or missing key and for a value outside the list. */
+export function parsePolicy(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(POLICY_PATH + ': expected an object with ' + Object.keys(VALUES).join(', '))
+  for (const key of Object.keys(value)) if (!Object.hasOwn(VALUES, key)) throw new Error(POLICY_PATH + ': unknown key ' + JSON.stringify(key) + '. The switches are ' + Object.keys(VALUES).join(', ') + '.')
+  for (const [key, allowed] of Object.entries(VALUES)) {
+    if (!Object.hasOwn(value, key)) throw new Error(POLICY_PATH + ': missing ' + key + '. Set it to ' + JSON.stringify(CONSERVATIVE[key]) + '.')
+    if (!allowed.includes(value[key])) throw new Error(POLICY_PATH + ': ' + key + ' is ' + JSON.stringify(value[key]) + '; it takes ' + allowed.map(item => JSON.stringify(item)).join(' or ') + '.')
+  }
+  return Object.freeze({ ...value })
+}
+
+const read = new Map()
+/** The policy of the checkout at `root` (this one by default), read once. */
+export function policy(root = fileURLToPath(new URL('..', import.meta.url))) {
+  const path = resolve(root, POLICY_PATH)
+  if (!read.has(path)) {
+    let text
+    try { text = readFileSync(path, 'utf8') } catch (error) { throw new Error(POLICY_PATH + ': cannot read it (' + error.code + '). Restore it from main: git checkout origin/main -- ' + POLICY_PATH, { cause: error }) }
+    let value
+    try { value = JSON.parse(text) } catch (error) { throw new Error(POLICY_PATH + ': not JSON (' + error.message + ')', { cause: error }) }
+    read.set(path, parsePolicy(value))
+  }
+  return read.get(path)
+}

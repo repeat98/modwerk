@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parse } from 'yaml'
+import { CONSERVATIVE, parsePolicy, policy } from './check-policy.mjs'
+import { CHECKS, ENTRY_POINTS, GATE_INPUTS, MAIN_ONLY, QUADRATIC_WAIVED, VERDICT_FILES, check, checksCovering, covered, measuredText } from './checks.mjs'
+import { planPrChecks } from './pr-check-plan.mjs'
+import { gateEdits } from './pr-ready.mjs'
+import { evaluate, parseFormula } from './work-units.mjs'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const read = path => readFileSync(resolve(root, path), 'utf8')
+const scripts = JSON.parse(read('package.json')).scripts
+const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
+const ids = CHECKS.map(row => row.id)
+const CLASSES = ['pr', 'owed', 'release', 'library'], SCALING = ['1', 'changed', 'N', 'N^2'], SCOPES = ['library', 'changed']
+// Steps of scripts/check.mjs that are a function call there, not an npm script, each with the call that stands for it.
+const IN_PROCESS = { 'base:size': 'checkBaseSize(', 'base:bound': 'checkBaseBound(', 'base:sources': 'checkBaseSources(', 'changelog:modules': 'checkModuleChangelogs(',
+  'changelog:app': 'checkChangelog(', docs: 'checkDocs(', 'module-scope': 'moduleScopeProblems(' }
+/** How a count grows when the library doubles twice, with one changed module: 1, N or N^2. */
+function growth(expression, constants) {
+  const at = N => evaluate(expression, { N, changed: 1, referrers: 2, changedSleeves: 1, ...constants })
+  const ratio = at(400) / at(100)
+  return ratio < 1.5 ? '1' : ratio < 6 ? 'N' : 'N^2'
+}
+const order = value => SCALING.indexOf(value === 'changed' ? '1' : value)
+
+describe('the table of checks', () => {
+  it('holds well-formed rows', () => {
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const row of CHECKS) {
+      expect(Object.keys(row).filter(key => !['id', 'class', 'covers', 'scaling', 'units', 'perUnit', 'memoryMb', 'twinOf', 'gateTest', 'constants', 'commands'].includes(key)), row.id + ' holds unknown fields').toEqual([])
+      expect(row.id, 'id').toMatch(/^[a-z][a-z0-9:-]*$/)
+      expect(CLASSES, row.id + ' class').toContain(row.class)
+      expect(Array.isArray(row.covers) && row.covers.length > 0 && row.covers.every(glob => typeof glob === 'string' && /^!?[\w.*/-]+$/.test(glob)), row.id + ' covers').toBe(true)
+      expect(row.covers[0].startsWith('!'), row.id + ' covers start with a path it takes').toBe(false)
+      expect(Object.keys(row.scaling).sort(), row.id + ' scaling').toEqual(['changed', 'library'])
+      for (const scope of SCOPES) expect(SCALING, row.id + ' scaling.' + scope).toContain(row.scaling[scope])
+      // Judging fewer modules never costs more.
+      expect(order(row.scaling.changed), row.id + ' grows faster when it judges less').toBeLessThanOrEqual(order(row.scaling.library))
+      const constants = Object.fromEntries(Object.keys(row.constants ?? {}).map(name => [name, 5]))
+      for (const [unit, formulas] of Object.entries(row.units ?? {})) {
+        expect(unit, row.id + ' unit name').toMatch(/^[a-z][A-Za-z]*$/)
+        expect(Object.keys(formulas).sort(), row.id + '.' + unit).toEqual(['changed', 'library'])
+        for (const scope of SCOPES) {
+          const { expression } = parseFormula(formulas[scope])
+          expect(Number.isFinite(evaluate(expression, { N: 80, changed: 1, referrers: 2, changedSleeves: 1, ...constants })), row.id + '.' + unit + '.' + scope + ' evaluates').toBe(true)
+          // A count never grows faster than the row says the step does.
+          expect(order(growth(expression, constants)), row.id + '.' + unit + '.' + scope + ' grows faster than scaling.' + scope + ' declares').toBeLessThanOrEqual(order(row.scaling[scope]))
+        }
+      }
+      for (const [unit, price] of Object.entries(row.perUnit ?? {})) {
+        expect(Object.keys(row.units ?? {}), row.id + ' prices a unit it does not count').toContain(unit)
+        expect(price.cpuMs, row.id + '.' + unit + ' cpuMs').toBeGreaterThan(0)
+        for (const cap of typeof price.capCpuMs === 'number' ? [price.capCpuMs] : [price.capCpuMs.local, price.capCpuMs.ci]) expect(cap, row.id + '.' + unit + ' cap').toBeGreaterThanOrEqual(price.cpuMs)
+      }
+      if (row.memoryMb !== undefined) expect(Number.isInteger(row.memoryMb) && row.memoryMb > 0, row.id + ' memoryMb').toBe(true)
+      if (row.twinOf !== undefined) { expect(ids, row.id + ' twinOf').toContain(row.twinOf); expect(row.twinOf).not.toBe(row.id) }
+      if (row.gateTest !== undefined) expect(existsSync(resolve(root, row.gateTest)), row.id + ' gateTest ' + row.gateTest).toBe(true)
+      for (const command of row.commands ?? []) expect(existsSync(resolve(root, command)), row.id + ' command ' + command).toBe(true)
+    }
+    expect(check('modules:check').units.gitSpawns).toEqual({ library: '<= 30', changed: '<= 30' })
+    expect(check('no-such-step')).toBeUndefined()
+  })
+
+  it('has a row for every step the entry point runs', () => {
+    const source = read('scripts/check.mjs')
+    const started = [...new Set([...source.matchAll(/\brun\('([a-z:-]+)'/g)].map(match => match[1]))]
+    expect(started.length).toBeGreaterThan(12)
+    for (const name of started) expect(ids, 'scripts/check.mjs runs ' + name + ': give it a row in scripts/checks.mjs').toContain(name)
+    for (const [id, call] of Object.entries(IN_PROCESS)) { expect(ids).toContain(id); expect(source, id).toContain(call) }
+    // Every other row is an npm script, a job of module-pr.yml or a gate test.
+    const jobs = parse(read('.github/workflows/module-pr.yml')).jobs
+    for (const row of CHECKS) {
+      if (IN_PROCESS[row.id]) continue
+      if (row.id.startsWith('ci:')) expect(Object.keys(jobs), row.id).toContain(row.id.slice(3))
+      else if (row.gateTest) expect(row.id.startsWith('test:') && row.twinOf === 'test', row.id).toBe(true)
+      else expect(Object.keys(scripts), row.id + ' is not an npm script').toContain(row.id)
+    }
+  })
+
+  // The twin test: what main runs before a deploy must also run on the pull request, or say why it cannot.
+  it('has a row, or a reason why only main runs it, for every command of pages.yml and module-pr.yml', () => {
+    const commandsOf = file => Object.entries(parse(read('.github/workflows/' + file)).jobs).flatMap(([job, { steps = [] }]) => steps.filter(step => typeof step.run === 'string').flatMap(step => [
+      ...[...step.run.matchAll(/\bnpm run ([\w:-]+)/g)].map(match => ({ job, kind: 'npm', name: match[1] })),
+      ...[...step.run.matchAll(/\b(?:node|bash|sh) ((?:scripts|sdk)\/[\w./-]+)/g)].map(match => ({ job, kind: 'script', name: match[1] })),
+    ]))
+    const rowCommands = new Set(CHECKS.flatMap(row => row.commands ?? []))
+    const known = ({ kind, name }) => kind === 'npm' ? ids.includes(name) || ENTRY_POINTS.includes(name) : rowCommands.has(name)
+    const pull = commandsOf('module-pr.yml'), main = commandsOf('pages.yml')
+    expect(pull.length).toBeGreaterThan(5)
+    expect(main.length).toBeGreaterThan(8)
+    for (const command of pull) expect(known(command), 'module-pr.yml job ' + command.job + ' runs ' + command.name + ': give it a row (or a row\'s commands entry) in scripts/checks.mjs').toBe(true)
+    for (const command of main) expect(known(command) || typeof MAIN_ONLY[command.name] === 'string', 'pages.yml job ' + command.job + ' runs ' + command.name
+      + ', which no pull request runs: give it a row in scripts/checks.mjs and plan it, or a reason in MAIN_ONLY').toBe(true)
+    // A reason stays only while main still runs the command and no pull request does.
+    for (const [name, reason] of Object.entries(MAIN_ONLY)) {
+      expect(reason.length, name + ' needs a reason').toBeGreaterThan(30)
+      expect(main.map(command => command.name), name + ' is no longer run by pages.yml: remove its reason').toContain(name)
+      expect(pull.map(command => command.name), name + ' runs on pull requests now: give it a row instead of a reason').not.toContain(name)
+    }
+    for (const name of ENTRY_POINTS) expect(scripts[name]).toContain('scripts/check.mjs')
+    expect(scripts.build).toContain('scripts/check.mjs')
+  })
+
+  it('waives every count that grows with the square of the library, and nothing else', () => {
+    const quadratic = CHECKS.flatMap(row => SCOPES.filter(scope => row.scaling[scope] === 'N^2').map(scope => row.id + ' ' + scope))
+    expect([...new Set(QUADRATIC_WAIVED.map(item => item.step + ' ' + item.scope))].sort()).toEqual(quadratic.sort())
+    for (const item of QUADRATIC_WAIVED) {
+      expect(item.until, 'the decision that ends the waiver').toMatch(/^D\d+$/)
+      const row = check(item.step)
+      if (item.unit !== null) expect(growth(parseFormula(row.units[item.unit][item.scope]).expression, { K: 5 }), item.step + '.' + item.unit).toBe('N^2')
+    }
+    const keys = QUADRATIC_WAIVED.map(item => item.step + ' ' + item.scope)
+    expect([...keys].sort()).toEqual(keys)
+    // The list only shrinks (docs/CHECKS.md): a new quadratic count needs the owner, not a new line here.
+    expect(QUADRATIC_WAIVED.length).toBeLessThanOrEqual(5)
+    // Under "changed" the gates themselves are linear; what stays quadratic there is a suite's own all-pairs tests.
+    expect(check('modules:compat').scaling.changed).toBe('N')
+    expect(check('modules:check').scaling.changed).toBe('N')
+  })
+
+  it('matches paths the way its globs say', () => {
+    expect(covered(['sdk/**'], 'sdk/catalog.json')).toBe(true)
+    expect(covered(['sdk/*'], 'sdk/octatrack/modules/x.json')).toBe(false)
+    expect(covered(['sdk/*/modules/**'], 'sdk/octatrack/modules/euclid/manifest.py')).toBe(true)
+    expect(covered(['**/*.md'], 'README.md')).toBe(true)
+    expect(covered(['**/*.md'], 'docs/guides/a.md')).toBe(true)
+    expect(covered(['**/*.md', '!changelog/*.md'], 'changelog/2026-12-08-checks.md')).toBe(false)
+    expect(covered(['**', '!docs/**', 'docs/CHECKS.md'], 'docs/CHECKS.md')).toBe(true)
+    expect(covered(['scripts/module**'], 'scripts/module-doctor.mjs')).toBe(true)
+    expect(covered(['scripts/module.mjs'], 'scripts/modulexmjs')).toBe(false)
+    expect(covered(['public/module-*.json'], 'public/module-a/b.json')).toBe(false)
+    expect(checksCovering(['changelog/2026-12-08-checks.md'])).toEqual(expect.arrayContaining(['prepare', 'changelog:app', 'board']))
+    expect(checksCovering(['changelog/2026-12-08-checks.md'])).not.toContain('modules:check')
+    expect(checksCovering(['sdk/octatrack/modules/euclid/manifest.py'])).toEqual(expect.arrayContaining(['modules:check', 'modules:compat', 'sdk:check', 'ci:octatrack-source']))
+    expect(checksCovering(['src/components/Shell.tsx'])).toEqual(expect.arrayContaining(['lint', 'typecheck', 'build:bundle', 'test']))
+    expect(checksCovering(['src/components/Shell.tsx'])).not.toContain('modules:compat')
+  })
+
+  it('covers every path the planner selects a step for today', () => {
+    // The planner (scripts/pr-check-plan.mjs) decides what runs. Until it reads this table, the table must never say less:
+    // for each tracked file, a step the planner runs for that file alone is a step whose globs hold the file.
+    const PLANNED = {
+      'licenses:check': plan => plan.metadata, 'machines:check': plan => plan.metadata, 'modules:check': plan => plan.metadata, 'changelog:modules': plan => plan.metadata,
+      'elekloader:check': plan => plan.native, 'modules:compat': plan => plan.native,
+      'licenses:generate': plan => plan.metadata || plan.bundle, 'machines:generate': plan => plan.metadata || plan.bundle, 'modules:generate': plan => plan.metadata || plan.bundle,
+      'sdk:imports:check': plan => plan.docContracts && !plan.sdk, docs: plan => plan.guides, lint: plan => plan.lint, typecheck: plan => plan.types, 'build:bundle': plan => plan.bundle,
+      'sdk:check': plan => plan.sdk, 'module:doctor': plan => plan.doctor, 'test:module-doctor': plan => plan.doctor,
+    }
+    expect(Object.keys(PLANNED).filter(id => !ids.includes(id))).toEqual([])
+    const missed = []
+    for (const path of tracked) {
+      const plan = planPrChecks({ files: [path] })
+      if (plan.full) continue
+      for (const [id, selects] of Object.entries(PLANNED)) if (selects(plan) && !covered(check(id).covers, path)) missed.push(id + ' ' + path)
+    }
+    expect(missed.slice(0, 20)).toEqual([])
+  })
+})
+
+describe('the files that decide a verdict', () => {
+  const paths = VERDICT_FILES.map(item => item.path)
+  // Named by pr-ready's pattern for a script and its test that are not written yet.
+  const RESERVED = ['scripts/module-pairs.py', 'sdk/tests/test_module_pairs.py']
+  const holds = (flag, path) => VERDICT_FILES.some(item => item[flag] && (item.path.endsWith('/') ? path.startsWith(item.path) : item.path === path))
+
+  it('are listed once each, sorted, and exist', () => {
+    expect([...paths].sort()).toEqual(paths)
+    expect(new Set(paths).size).toBe(paths.length)
+    for (const item of VERDICT_FILES) {
+      expect(Object.keys(item).filter(key => !['path', 'full', 'gate'].includes(key))).toEqual([])
+      expect(item.full === true || item.gate === true, item.path + ' has a role').toBe(true)
+      if (!RESERVED.includes(item.path)) expect(existsSync(resolve(root, item.path)), item.path).toBe(true)
+    }
+    // One entry per line, so two pull requests that each add a file do not meet on a line.
+    for (const path of paths) expect(read('scripts/checks.mjs').split('\n').filter(line => line.includes('path: \'' + path + '\'')), path).toHaveLength(1)
+    expect(Array.isArray(GATE_INPUTS) && GATE_INPUTS.every(path => typeof path === 'string')).toBe(true)
+    expect([...GATE_INPUTS].sort()).toEqual(GATE_INPUTS)
+  })
+
+  it('name every file the planner plans a full run for as a checker, and only files it plans one for', () => {
+    for (const path of ['scripts/check.mjs', 'scripts/pr-ready.mjs', 'scripts/change-scope.mjs', 'scripts/pr-check-plan.mjs', 'scripts/machine-slots.mjs']) expect(holds('full', path), path).toBe(true)
+    for (const item of VERDICT_FILES.filter(item => item.full)) expect(planPrChecks({ files: [item.path.endsWith('/') ? item.path + 'x.yml' : item.path] }).full, item.path).toBe(true)
+  })
+
+  it('name every file a module pull request may not edit today, plus the files added with this table', () => {
+    const refusedToday = path => gateEdits(['sdk/octatrack/modules/euclid/manifest.py', path]).includes(path)
+    for (const path of tracked) if (refusedToday(path)) expect(holds('gate', path), path + ' is a gate file for scripts/pr-ready.mjs and missing from VERDICT_FILES').toBe(true)
+    const added = VERDICT_FILES.filter(item => item.gate && !item.path.endsWith('/') && !refusedToday(item.path)).map(item => item.path)
+    expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/changed-modules.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
+      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py'])
+  })
+})
+
+describe('measured seconds', () => {
+  it('are kept one step per line, sorted, for steps the table knows', () => {
+    const text = read('scripts/check-measured.json'), table = JSON.parse(text)
+    expect(measuredText(table)).toBe(text)
+    expect(Object.keys(table).length).toBeGreaterThan(10)
+    for (const [step, seconds] of Object.entries(table)) {
+      expect(ids, step + ' is not a row of scripts/checks.mjs').toContain(step)
+      expect(Object.keys(seconds)).toEqual(['ci', 'local', 'cpu'])
+      for (const value of Object.values(seconds)) expect(value === null || typeof value === 'number' && value >= 0, step).toBe(true)
+    }
+    expect(text.split('\n').filter(line => line.startsWith('  "'))).toHaveLength(Object.keys(table).length)
+    expect(measuredText({ b: { ci: 1, local: 2.5, cpu: null }, a: { ci: null, local: 0.2, cpu: 0.3 } })).toBe('{\n  "a": { "ci": null, "local": 0.2, "cpu": 0.3 },\n  "b": { "ci": 1, "local": 2.5, "cpu": null }\n}\n')
+  })
+})
+
+describe('the policy', () => {
+  it('ships with switches this file knows', () => {
+    expect(Object.keys(policy()).sort()).toEqual(Object.keys(CONSERVATIVE).sort())
+    expect(parsePolicy(JSON.parse(read('scripts/check-policy.json')))).toEqual(policy())
+    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail' })
+    expect(Object.isFrozen(policy())).toBe(true)
+  })
+
+  it.each([
+    ['an unknown key', { ...CONSERVATIVE, scopes: 'changed' }, /unknown key "scopes"/],
+    ['a missing key', { scope: 'library', draftOwed: false }, /missing hostTestCap/],
+    ['an unknown scope', { ...CONSERVATIVE, scope: 'module' }, /scope is "module"; it takes "library" or "changed"/],
+    ['a string for a switch', { ...CONSERVATIVE, draftOwed: 'true' }, /draftOwed is "true"/],
+    ['an unknown cap', { ...CONSERVATIVE, hostTestCap: 'off' }, /hostTestCap is "off"/],
+    ['a list', [], /expected an object/],
+    ['nothing', null, /expected an object/],
+  ])('refuses %s', (_, value, message) => {
+    expect(() => parsePolicy(value)).toThrow(message)
+  })
+
+  it('reads the policy of the checkout it is asked about, and fails without one', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'modwerk-policy-'))
+    try {
+      expect(() => policy(scratch)).toThrow(/cannot read it/)
+      mkdirSync(join(scratch, 'scripts'))
+      writeFileSync(join(scratch, 'scripts/check-policy.json'), JSON.stringify({ ...CONSERVATIVE, scope: 'changed' }))
+      expect(policy(scratch).scope).toBe('changed')
+      const broken = mkdtempSync(join(tmpdir(), 'modwerk-policy-'))
+      mkdirSync(join(broken, 'scripts'))
+      writeFileSync(join(broken, 'scripts/check-policy.json'), '{ "scope": ')
+      expect(() => policy(broken)).toThrow(/not JSON/)
+      rmSync(broken, { recursive: true, force: true })
+    } finally { rmSync(scratch, { recursive: true, force: true }) }
+  })
+})
