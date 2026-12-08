@@ -6,7 +6,7 @@
   "changes": [
     "Two new engines on SMPL's ENGINE page. STRETCH plays a one-shot up to 128 times longer at its own pitch, in grains. ELASTIC plays a loop at the project's tempo and its own pitch, finds the loop's tempo in its name or length, picks a part in bars with LOOP and POS, and in GATE plays the part of the loop where the pattern is. The engine list scrolls."
   ],
-  "runtimeSourceSha256": "1d1d9a890aff7fa1d9d2e901f94b88bc58999c0286dd3329f4f020ca4661dce7",
+  "runtimeSourceSha256": "af4ac79ee9fc0414abd43989e6e3c2660e528838683fb4d9571573c1408fb2d7",
   "packages": [
     {
       "os": "1.74",
