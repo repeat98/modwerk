@@ -1,0 +1,1 @@
+Site: the Octatrack has a machine page of its own. Opening the Octatrack from the overview or the machine picker now shows its modules by category, each with a printed sleeve, biggest first. The sidebar's Module library still opens the full list.

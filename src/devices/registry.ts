@@ -172,7 +172,8 @@ export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
 export const PATH_PAGES: readonly string[] = ['submit', 'support', 'news', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]
 
 export function deviceHref(id: string, path = '') {
-  if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'library')
+  // The Octatrack's machine page is its categories (#categories); the sidebar's Module library stays the full list (#library).
+  if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'categories')
   if (id === ALL_MACHINES) return '#all'
   if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(deviceModulePath(id, path.slice(7)))
   return '#' + id + (path ? '/' + path : '')

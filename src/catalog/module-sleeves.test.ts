@@ -26,3 +26,17 @@ describe('module sleeves', () => {
     expect(svg).not.toMatch(/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i)
   })
 })
+
+describe('category sleeves', () => {
+  const categories = fileURLToPath(new URL('../../public/category-sleeves/', import.meta.url))
+  it('has one cover in public/category-sleeves for every library category, and no other', () => {
+    expect(readdirSync(categories).map(name => name.replace(/\.svg$/, '')).sort()).toEqual(Object.keys(CATEGORY_INKS).sort())
+  })
+  it.each(Object.entries(CATEGORY_INKS))('prints the %s category sleeve by the recipe', (category, ink) => {
+    const svg = readFileSync(categories + category + '.svg', 'utf8')
+    for (const colour of svg.match(/#[0-9a-f]{3,8}\b/gi) ?? []) expect([SLEEVE_PAPER, SLEEVE_INK, ink], 'prints ' + colour).toContain(colour.toLowerCase())
+    expect(svg).toContain(ink)
+    expect(svg).toMatch(/feTurbulence[^>]*baseFrequency="0\.75"/)
+    expect(svg).not.toMatch(/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i)
+  })
+})
