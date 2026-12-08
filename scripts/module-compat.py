@@ -281,7 +281,7 @@ def room_problems(hooks, rooms):
 
 def check(modules, base_sites=(), events=(), copies=None, relations=(), base_owns=(), platform=None, natives=None,
           subscriptions=None, manifests=None, hooks=None, rooms=None, scope=None, memo=True):
-    """Problems for these active modules: [{'modules': [...], 'text': str, 'route': str}].
+    """Problems for these active modules: [{'modules': [...], 'text': str, 'route': str}], plus 'gone' on a stale relation's.
 
     modules: octabam Module objects (all active); base_sites: (start, length, kind) the base patches;
     events: registry entries {event, site, length}; copies: {module name: [(address, length, label)]}
@@ -324,8 +324,9 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
     owners[BASE] += [('owned' if e.get('table') else 'event', int(e['site'], 16), e['length'], e['event']) for e in events]
     known_events = {e['event'] for e in events}
 
-    def problem(involved, text, way):
-        problems.append(dict(modules=sorted(set(involved) & names), text=text, route=way))
+    def problem(involved, text, way, gone=()):
+        # gone: the inactive modules it names; main() counts them as the problem's for the shadow, then drops the key
+        problems.append(dict(modules=sorted(set(involved) & names), text=text, route=way, **({'gone': gone} if gone else {})))
 
     allowed, pending, used = {}, set(), set()
     for entry in relations:
@@ -339,7 +340,7 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
         stale = [n for n in [*pair, *([entry['owner']] if entry.get('owner') else [])] if n not in names]
         if stale:
             problem(pair, f'relation {"+".join(pair)} names {", ".join(stale)}, which is no longer an active '
-                          f'module: remove the entry', 'relation')
+                          f'module: remove the entry', 'relation', stale)
             continue
         if kind == 'pending-migration' and entry['event'] not in known_events:
             problem(pair, f'relation {"+".join(pair)} waits for {entry["event"]}, which is not in {EVENTS}',
@@ -512,9 +513,11 @@ def changed_set(base):
         run = subprocess.run(['node', 'scripts/changed-modules.mjs', '--base', base, '--json'], cwd=APP, capture_output=True,
                              encoding='utf-8', timeout=120)
         result = json.loads(run.stdout) if run.returncode == 0 else None
-        if result['all'] is False:
-            return {m['id'] for m in result['modules'] if m.get('machine') == 'octatrack'}
-    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
+        if result['all'] is False and isinstance(result['modules'], list) and all(
+                isinstance(m, dict) and isinstance(m.get('id'), str) and isinstance(m.get('machine'), str)
+                for m in result['modules']):
+            return {m['id'] for m in result['modules'] if m['machine'] == 'octatrack'}
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError):
         pass
     return None
 
@@ -554,7 +557,8 @@ def main(argv):
         problems += check(modules, **inputs, scope=set(only) if only else reached if narrowed else None)
     if only:
         problems = [p for p in problems if set(only) & set(p['modules'])]
-    outside = [p for p in problems if reached is not None and p['modules'] and not reached & set(p['modules'])]
+    named = [{*p['modules'], *p.pop('gone', ())} for p in problems]
+    outside = [p for p, n in zip(problems, named) if reached is not None and p['modules'] and not reached & n]
     for p in outside:
         p['text'] += f' ({SUFFIX})'
     if outside:

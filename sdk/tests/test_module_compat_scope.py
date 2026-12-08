@@ -17,16 +17,27 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('module_compat_scope', ROOT / 'scripts/module-compat.py')
 gate = importlib.util.module_from_spec(spec); spec.loader.exec_module(gate)
 from remix import ledger  # noqa: E402  (the gate put sdk/octabam/tools on the path)
-from remix.schema import Detour, Kind, Module  # noqa: E402
+from remix.schema import Claims, Detour, DspRange, DspSection, Kind, MenuEntry, Module  # noqa: E402
 
 SITE = 0x40002318
 SUFFIX = ' (not from your change: main is broken or the branch is behind)'
+# What the ledger scans a DSP source for: a core-private Y word, a literal inside the declared range, the curve bank record
+# addressed directly and a table the build may park there. Synthetic words, not stock code.
+PLANT_SOURCE = ' move y:>$0912,a\n move a,y:>$0505\n move x:>$4840,b\n move #$facade,r0\n'
 
 
 def module(name, *sites):
     """A synthetic ColdFire module detouring 8 bytes at each site (placeholder guard bytes, not stock)."""
     return Module(name=name, key=name.upper(), kind=Kind.CF_PATCH, doc='synthetic',
                   detours=tuple(Detour(s, bytes(8), name, 'hook', pad_to=8) for s in sites))
+
+
+def plant(name, source):
+    """A synthetic effect replacing stock LO-FI, with a detour at SITE and DSP code in `source`. Two of them clash on every
+    route a module can (planted, so that no module release can take the clashes the repository tests need away)."""
+    return replace(module(name, SITE), kind=Kind.DSP_EFFECT, dsp=DspSection(asm=str(source), priority=0),
+                   menu=MenuEntry(fx2_id=0x1c, donor_desc=0, abbr=b'PLNT', fullname=b'PLANT', replaces='LO-FI'),
+                   claims=Claims(dsp_ranges=(DspRange('y', 0x500, 0x10, 'plant state'),)))
 
 
 def touching(problems, names):
@@ -46,20 +57,22 @@ def units():
 
 
 class RepositoryTests(unittest.TestCase):
+    """The repository's modules as they are, beside two planted ones: what those clash on does not depend on what the
+    repository's modules declare today."""
     @classmethod
     def setUpClass(cls):
         cls.ids, cls.modules, cls.inputs, problems = gate.repository_inputs()
         assert problems == [], problems
+        source = Path(cls.enterClassContext(tempfile.TemporaryDirectory())) / 'plant.asm'
+        source.write_text(PLANT_SOURCE)
+        cls.plants = [plant('plant-a', source), plant('plant-b', source)]
         # The native manifests clash with the base's hooks and tables (the ports are what makes them install): real findings.
-        cls.natives = [cls.inputs['natives'][m.name] for m in cls.modules]
+        cls.natives = [cls.inputs['natives'][m.name] for m in cls.modules] + cls.plants
         cls.native_inputs = dict(cls.inputs, natives=None)
         cls.library = gate.check(cls.natives, **cls.native_inputs)
 
     def test_memoised_and_unmemoised_findings_are_the_same_for_the_whole_set(self):
-        # Every active module, and twins of two whose DSP sources the ledger scans into findings (data ranges and literals).
-        twins = [replace(m, name=m.name + '-twin', key=m.key + ' TWIN') for m in self.modules
-                 if m.name in ('output-matrix', 'sidechain-compressor')]
-        modules = self.modules + twins
+        modules = self.modules + self.plants
         reads, read_text, outputs, check = [], Path.read_text, [], ledger.check
         def counted(path, *args, **kwargs):
             reads.append(path.suffix)
@@ -76,8 +89,9 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(runs[0], runs[1])
         self.assertEqual(outputs[0], outputs[1])
         self.assertEqual(len(outputs[0]), 1 + len(modules) * (len(modules) - 1) // 2)
-        found = {text.split(':', 1)[0] for pair in outputs[0] for text in pair}
-        self.assertTrue({'DSP data range overlap', 'DSP data range reference', 'fx2 id'} <= found, found)
+        found = {text.split(': ', 1)[0] for pair in outputs[0] for text in pair}
+        self.assertTrue({'DSP data range overlap', 'DSP data range reference', 'fx2 id', 'core-private Y', 'X:0x4840 curve bank'}
+                        <= found, found)
         self.assertLess(counts[0] * 10, counts[1], counts)  # each source scanned once per run, not once per pair
         # The scans themselves, module by module and for the whole set in two orders.
         every = self.modules + self.natives
@@ -94,27 +108,28 @@ class RepositoryTests(unittest.TestCase):
         self.assertIsNone(gate._MEMO)
 
     def test_findings_that_touch_a_changed_module_are_the_same_in_both_scopes(self):
-        # The modules of #2806 and #2792, and sets that meet the native clashes.
+        # The modules of #2806 and #2792, sets that meet the native clashes, and a planted clash.
         n = len(self.natives)
-        for changed in ({'euclid', 'scat-johnson', 'tapeecho'}, {'songbook'}, {'synth'}, {'vector', 'quantizer', 'songbook'}):
+        for changed in ({'euclid', 'scat-johnson', 'tapeecho'}, {'songbook'}, {'synth'}, {'vector', 'quantizer', 'songbook'},
+                        {'plant-a', 'songbook'}):
             with self.subTest(changed=sorted(changed)):
                 with units() as counted:
                     scoped = gate.check(self.natives, **self.native_inputs, scope=changed)
                 self.assertEqual(touching(scoped, changed), touching(self.library, changed))
-                k = len(changed & set(self.ids))
+                k = len(changed & {m.name for m in self.natives})
                 self.assertEqual(counted['pairs'], k * (n - 1) - k * (k - 1) // 2)
-        self.assertTrue(touching(self.library, {'synth'}))
+        # The planted pair's detours, its stock effect's id and its DSP words.
+        routes = {p['route'] for p in touching(self.library, {'plant-a'})}
+        self.assertTrue({'event', 'row', 'other'} <= routes, routes)
 
     def test_a_duplicated_module_under_a_new_id_gives_the_same_clash_in_both_scopes(self):
-        tapeecho = next(m for m in self.modules if m.name == 'tapeecho')
-        twin = replace(tapeecho, name='tapeecho-twin', key='TAPE TWIN')
-        modules = self.modules + [twin]
+        # plant-b is the planted duplicate; tapeecho's twin, while it is active, duplicates what it declares today.
+        modules = self.modules + self.plants + [replace(m, name='tapeecho-twin', key='TAPE TWIN') for m in self.modules
+                                                if m.name == 'tapeecho']
         library = gate.check(modules, **self.inputs)
-        clashes = touching(library, {'tapeecho-twin'})
-        self.assertTrue({'event', 'row'} <= {p['route'] for p in clashes}, clashes)  # its detours and its pinned effect id
-        self.assertEqual(touching(gate.check(modules, **self.inputs, scope={'tapeecho-twin'}), {'tapeecho-twin'}), clashes)
+        self.assertTrue({'event', 'row'} <= {p['route'] for p in touching(library, {'plant-b'})}, library)
         # An id to report on compares only its pairs and gives what the whole run gives for it.
-        for name in ('tapeecho', 'tapeecho-twin', 'songbook'):
+        for name in ('plant-b', 'tapeecho-twin', 'tapeecho', 'songbook'):
             self.assertEqual(touching(gate.check(modules, **self.inputs, scope={name}), {name}), touching(library, {name}))
 
 
@@ -165,30 +180,32 @@ class ScopeTests(unittest.TestCase):
                         self.assertIn(text, problem['text'])
 
     def test_a_whole_set_finding_that_names_the_scope_walks_every_pair(self):
-        # A fake ledger: a and b clash as a pair; the whole set adds a finding of all three.
+        # A fake ledger: two modules clash as a pair; the whole set adds a finding of all three.
         def findings(selected, platform):
             names = {m.name for m in selected}
-            return (['fx2 id: a and b both claim 0x0f'] if {'a', 'b'} <= names else []) + \
+            return ([f'fx2 id: {x} and {y} both claim 0x0f'] if {x, y} <= names else []) + \
                 (['arena: a, b and c need more pages than the unit has'] if len(names) == 3 and three else [])
         modules = [module('a', 0x40001000), module('b', 0x40001010), module('c', 0x40001020)]
         with mock.patch.object(gate, 'ledger_findings', findings):
-            for three, walked in ((False, 2), (True, 2 + 3)):
-                with self.subTest(three=three):
+            # a and c: a walked pair explains the whole set's finding, so no other pair is walked.
+            for (x, y), three, walked in ((('a', 'b'), False, 2), (('a', 'b'), True, 2 + 3), (('a', 'c'), False, 2)):
+                with self.subTest(pair=x + y, three=three):
                     library = gate.check(modules)
                     with units() as counted:
                         scoped = gate.check(modules, scope={'c'})
                     self.assertEqual(counted['pairs'], walked)
                     self.assertEqual(touching(scoped, {'c'}), touching(library, {'c'}))
-                    # The pair's own finding: in its own words when every pair was walked, as the whole set's otherwise.
-                    self.assertIn('fx2 id: a and b both claim 0x0f' if three else 'whole set: fx2 id: a and b both claim 0x0f',
-                                  [p['text'] for p in scoped])
+                    # The pair's own finding: in its own words when its pair was walked, as the whole set's otherwise.
+                    clash = f'fx2 id: {x} and {y} both claim 0x0f'
+                    self.assertIn(clash if three or y == 'c' else 'whole set: ' + clash, [p['text'] for p in scoped])
 
 
 class MainTests(unittest.TestCase):
     """main() on four synthetic modules, a and b clashing, with the changed set's command replaced."""
     modules = [module('a', SITE), module('b', SITE + 4), module('c', 0x40001000), module('d', 0x40001010)]
 
-    def run_main(self, argv, answer=None, scope='library'):
+    def run_main(self, argv, answer=None, scope='library', inputs=None, loaded=()):
+        """scope None reads the policy file; inputs go to check(), loaded are repository_inputs' own problems."""
         calls = []
         def run(args, **kwargs):
             calls.append((args, kwargs.get('cwd')))
@@ -197,8 +214,10 @@ class MainTests(unittest.TestCase):
             return answer if isinstance(answer, subprocess.CompletedProcess) else \
                 subprocess.CompletedProcess(args, 0, stdout=json.dumps(answer), stderr='')
         stdout, stderr = io.TextIOWrapper(io.BytesIO(), encoding='utf-8'), io.StringIO()
-        with mock.patch.object(gate, 'repository_inputs', return_value=(['a', 'b', 'c', 'd'], self.modules, {}, [])), \
-                mock.patch.object(gate.subprocess, 'run', run), mock.patch.object(gate, 'policy_scope', return_value=scope), \
+        policy = mock.patch.object(gate, 'policy_scope', return_value=scope) if scope else contextlib.nullcontext()
+        with mock.patch.object(gate, 'repository_inputs',
+                               return_value=(['a', 'b', 'c', 'd'], self.modules, inputs or {}, [dict(p) for p in loaded])), \
+                mock.patch.object(gate.subprocess, 'run', run), policy, \
                 units() as counted, contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = gate.main(argv)
         stdout.flush()
@@ -249,12 +268,59 @@ class MainTests(unittest.TestCase):
                        subprocess.CompletedProcess([], 1, stdout=json.dumps(self.changed('c')), stderr='boom'),
                        subprocess.CompletedProcess([], 0, stdout='not json', stderr=''),
                        subprocess.CompletedProcess([], 0, stdout='[]', stderr=''),
-                       dict(all=False, modules=[None]), dict(all=False),
+                       dict(all=False, modules=[None]), dict(all=False), dict(all=False, modules={}),
+                       dict(all=False, modules='c'), dict(all=False, modules=[dict(id='c')]),
+                       dict(all=False, modules=[dict(machine='octatrack', id=3)]),
                        subprocess.TimeoutExpired(['node'], 120), FileNotFoundError('node')):
             with self.subTest(answer=repr(answer)[:80]):
                 code, out, err, counted, _ = self.run_main(['--base', 'abc123'], answer, 'changed')
                 self.assertEqual((code, err, counted), (1, '', {'pairs': 6}))
                 self.assertIn('6 pairs and the whole set', out)
+
+    def test_the_policy_is_read_from_its_file(self):
+        # As shipped (checks.test.mjs holds the file at the conservative default): every pair, and the suffix.
+        code, out, err, counted, _ = self.run_main(['--base', 'abc123'], self.changed('c'), None)
+        self.assertEqual((code, counted), (1, {'pairs': 6, 'scopeShadow': 1}))
+        self.assertIn(SUFFIX, out)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(gate, 'POLICY', os.path.join(folder, 'policy.json')):
+            Path(gate.POLICY).write_text(json.dumps(dict(scope='changed')))
+            code, out, err, counted, _ = self.run_main(['--base', 'abc123'], self.changed('c'), None)
+            self.assertEqual((code, err, counted), (0, '', {'pairs': 3}))
+            for policy in (dict(scope='module'), {}):
+                Path(gate.POLICY).write_text(json.dumps(policy))
+                with self.subTest(policy=policy), self.assertRaises(SystemExit) as raised:
+                    self.run_main(['--base', 'abc123'], self.changed('c'), None)
+                self.assertIn('it takes "library" or "changed". Restore it from main: git checkout origin/main -- ',
+                              str(raised.exception))
+
+    def test_an_id_to_report_on_and_with_are_judged_whole(self):
+        # Under "changed", an id outside the changed set still gets every finding it has (marked: the change did not make it).
+        code, out, err, counted, _ = self.run_main(['--base', 'abc123', 'a'], self.changed('c'), 'changed')
+        self.assertEqual((code, counted), (1, {'pairs': 3, 'scopeShadow': 1}))
+        self.assertIn('0x4000231c' + SUFFIX + '\n', out)
+        # A --with module is part of the change: its own clashes carry no suffix.
+        code, out, err, counted, _ = self.run_main(['--base', 'abc123', '--with', 'a'], self.changed('c'))
+        self.assertEqual((code, err), (1, ''))
+        self.assertIn('a (detour hook', out)
+        self.assertNotIn(SUFFIX, out)
+
+    def test_the_suffix_goes_only_on_a_problem_of_modules_outside_the_change(self):
+        # A problem that names no module is nobody's.
+        code, out, err, counted, _ = self.run_main(['--base', 'abc123'], self.changed('c'),
+                                                   loaded=[dict(modules=[], text='registry: refused', route='other')])
+        self.assertIn('✗ registry: refused\n', out)
+        self.assertEqual(err, 'scope shadow: differs (a+b outside the change)\n')
+        # The change took gone out of the catalogue: the relation that still names it is the change's problem, though gone
+        # is no longer active and so not among the problem's modules.
+        for entry in (dict(modules=['a', 'gone'], owner='a'), dict(modules=['c', 'd'], owner='gone')):
+            relation = dict(entry, kind='group-owned', reason='synthetic review', sites=['0x40001000'])
+            with self.subTest(entry=entry):
+                code, out, err, counted, _ = self.run_main(['--base', 'abc123', '--json'], self.changed('gone'),
+                                                           inputs=dict(relations=[relation]))
+                stale = [p for p in json.loads(out)['problems'] if 'no longer an active module' in p['text']]
+                self.assertEqual([(sorted(p), p['text'].endswith('remove the entry')) for p in stale],
+                                 [(['fix', 'guide', 'modules', 'route', 'text'], True)])
+                self.assertEqual(err, 'scope shadow: differs (a+b outside the change)\n')
 
     def test_base_and_also_need_their_value(self):
         for argv in (['--base'], ['--also'], ['--base', '--json'], ['--base', 'abc123', '--also']):
