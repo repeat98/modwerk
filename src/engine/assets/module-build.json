@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "f29d5009371fb93e87b889116ed460a458c6cf35",
+  "sourceCommit": "63871461cf54673c43c45ae06674f6bd59df2c01",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "a68dafd0dbac912ff087ba28b03a04fbdae95aa0a4e525d511a3557c872324df",
-  "compilerSha256": "9d74d62fa33049729eb69f38a673058b6d5dc63a36684da13cdcb7bf7f74e55f",
+  "sourceTreeSha256": "99c03b46b7c49355c995cd8399cce8fda343fa1fe35d31197bba92ed8ac3f72b",
+  "compilerSha256": "aeda093392a2fb9b49a833ee0f26ab3b929ddcc5f79337177a9ca78274d56fbc",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -29,6 +29,7 @@
     "shred": "0.1.0-experimental",
     "grainbox": "0.1.0-experimental",
     "cassettebox": "0.1.0-experimental",
+    "shatter": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -61,8 +62,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 173891,
-      "sha256": "15a61cae5e6001d901b03fc9bfcc307882a18c4e234bee6bf6b200d72f2dc052"
+      "bytes": 178844,
+      "sha256": "29ad22ed041f4980b99dec97868ae71fe5be9156155d878ea71554e30ae8eb85"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -81,12 +82,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 45854,
-      "sha256": "35438317a2c07dba64104e46ecbc2c0a657ba083b290bdcab72011a27f21d17f"
+      "bytes": 46625,
+      "sha256": "7fa7be0d3d7653fc3f0829c32c71ac645be149d7564da751aec61d26482828c9"
     },
     "descriptor-recipes.json": {
-      "bytes": 157702,
-      "sha256": "b77834ec24234638b4c02cdf8d2d9f42785170a6672ba878a2d5af48f6b3a5ed"
+      "bytes": 164144,
+      "sha256": "a978ab6204047233f5f9a5ea264b4929f38261985d83405e08200e8e4b271189"
     },
     "platform-writes.json": {
       "bytes": 15585,

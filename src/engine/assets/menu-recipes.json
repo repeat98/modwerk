@@ -1711,6 +1711,42 @@
           "sha256": "5ab6fcba9e90e75e3b526d221ad8182a6140ca705a861b5c96ec309e4655a66a"
         }
       ]
+    },
+    {
+      "id": "shatter",
+      "key": "SHATTER",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "HARD",
+        "SOFT",
+        "CHAOS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HARD"
+        },
+        "1": {
+          "6": "SOFT"
+        },
+        "2": {
+          "6": "CHAOS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "cbd1fd91ee1625e107eb0be3586ff33cfc7b108369ffa8d1ee83550df9b6ed94"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "611ca6cd93dfbe2a8a86f40cefe01624b99ccbe518c87bc1c514f3c802415193"
+        }
+      ]
     }
   ],
   "repitchPatches": [
