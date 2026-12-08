@@ -332,7 +332,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Hold FUNC and press FX2: Glitchbox is chosen at the end of the effect list, with TYPE (here STUT), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES; TYPE picks chops, stutters or arpeggios.",
       "alt": "FX2 SETUP page with an effect list ending in Glitchbox, selected; knobs labelled STUT, DIRT, VAR, WIDE, RAND and DGRD.",
       "otUi": {
         "page": "FX2 SETUP",
@@ -349,7 +349,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+      "caption": "Press FX2 and play a drum loop: ACT sets how many slices glitch, RPT how fast they roll.",
       "alt": "FX2 main page titled Glitchbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
       "otUi": {
         "page": "FX2",

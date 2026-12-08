@@ -214,7 +214,7 @@
     {
       "path": "media/chooser.png",
       "kind": "screenshot",
-      "caption": "STRING in the SRC machine list, below SLICE",
+      "caption": "On an audio track press FUNC + SRC, scroll down past SLICE to STRING and confirm with YES.",
       "alt": "STRING in the SRC machine list, below SLICE on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; Alez22 module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -230,7 +230,7 @@
     {
       "path": "media/src.png",
       "kind": "screenshot",
-      "caption": "STRING's SRC page with the default PLUCK exciter",
+      "caption": "Play a trig to hear a plucked string at the track's pitch; turn DECAY to set how long it rings.",
       "alt": "STRING's SRC page with the default PLUCK exciter on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; Alez22 module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -246,7 +246,7 @@
     {
       "path": "media/src-bow.png",
       "kind": "screenshot",
-      "caption": "EXC turned to BOW, with its name in the title bar",
+      "caption": "Turn EXC to BOW for a string that keeps sounding while the note is held.",
       "alt": "EXC turned to BOW, with its name in the title bar on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; Alez22 module",
       "license": "LicenseRef-Digi-UI-Documentation",

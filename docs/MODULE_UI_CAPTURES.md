@@ -10,11 +10,16 @@ different route or control page; keep those under **More screenshots** on the
 site so the main walkthrough stays short. All required capture evidence must
 still be supplied, even when some pages are supplementary in the gallery.
 
-Write two or three short sentences per caption, naming the button/menu/encoder
-to use and what the change does. Include a small concrete example when it
-helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced pulses per
-cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does not teach
-usage. Neither does a description of the capture fixture. Keep capture
+Write one short sentence per caption, about 20 words, naming the button/menu/encoder
+to use and what the change does. Name only the two or three controls that
+matter for that step: the module page lists every control under **Controls &
+defaults** below the gallery and sets each all-caps word as a key label, so a
+caption full of labels reads as a row of boxes. Include a small concrete
+example when it helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced
+pulses per cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does
+not teach usage. Neither does a description of the capture fixture.
+`npm run module:doctor` refuses control lists, captions over 30 words and
+capture or test notes. Keep capture
 metadata in its evidence record and provenance line; mention a limitation in
 the caption when it affects how the pictured step should be understood.
 
@@ -32,6 +37,11 @@ with the module tutorial and control documentation. For website-only copy
 improvements to retained releases, edit `src/catalog/module-media-guides.ts`;
 bind each guide to the exact version and real declared paths, preserve media
 credits/licences and evidence, and review the guide when that version changes.
+A guide bound to an older version is ignored, so fold its wording into the new
+release's manifest. Change captions there too when a reviewed recipe pins the
+whole manifest (`standalone-recipes.json`, `candidate-recipes.json`: Play
+Modes, Tape Echo, Euclid, Mute Modes): a manifest edit makes their package
+rebuild refuse its inputs.
 
 
 The steps for a whole module are in [Add or port a module](ADD_A_MODULE.md); this document defines the capture contract.

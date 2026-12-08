@@ -233,7 +233,7 @@
     {
       "path": "media/ot-books-list.png",
       "captureType": "emulator",
-      "caption": "ARR > BOOKS: BOOK 1 at the top right, the open setlist (LIST 1) at the bottom right. LEFT/RIGHT step the book.",
+      "caption": "Open ARR > BOOKS with the transport stopped and press LEFT or RIGHT to change book.",
       "alt": "ARR > BOOKS list of book 1 with SONG ALPHA, BRAVO and CHARLIE, BOOK 1 top right and LIST 1 bottom right.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -250,7 +250,7 @@
     {
       "path": "media/ot-books-added.png",
       "captureType": "emulator",
-      "caption": "CUE + YES on an arrangement adds it to the open setlist.",
+      "caption": "Highlight an arrangement and press CUE + YES to add it to the open setlist.",
       "alt": "ARR > BOOKS with the message B1 1 ADDED TO LIST 1.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -267,7 +267,7 @@
     {
       "path": "media/ot-setlists-page.png",
       "captureType": "emulator",
-      "caption": "The SETLSTS page from the Arranger menu: the setlist's songs as book.arrangement and name. YES starts it from the cursor.",
+      "caption": "Open SETLSTS from the arranger menu, press YES on a song, close the menu and press PLAY.",
       "alt": "SETLIST 1 page with 1.1 SONG ALPHA and 1.2 SONG BRAVO, 2/16.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -284,7 +284,7 @@
     {
       "path": "media/ot-setlist-main.png",
       "captureType": "emulator",
-      "caption": "While a setlist plays: its name in the Part box, its sign and the song's place on the pattern line, the next song on the chain line.",
+      "caption": "While a setlist plays, the main screen shows its name, the song's place and the next song.",
       "alt": "Main screen with SETLIST 1 in the Part box, 1/2 under it and >SONG BRAVO after the rows.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -301,7 +301,7 @@
     {
       "path": "media/ot-setlist-window.png",
       "captureType": "emulator",
-      "caption": "Hold CUE and press YES on the main screen: the setlist, the playing song (filled triangle) and the next one (>). Playing, YES makes the song under the cursor the next; stopped, the setlist starts from it once CUE is released.",
+      "caption": "Hold CUE and press YES on the main screen, then press YES on a song to play it next.",
       "alt": "Setlist window over the main screen with song 1 playing and song 2 next.",
       "credit": "Andrey Sidorkin (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

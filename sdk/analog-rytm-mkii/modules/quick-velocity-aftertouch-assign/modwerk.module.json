@@ -214,7 +214,7 @@
     {
       "path": "media/fix-filter.png",
       "kind": "screenshot",
-      "caption": "FILTER page with FIX held: FRQ turned to +19, and RES's velocity link at 0 from the new kit.",
+      "caption": "On the FILTER page hold FIX and turn FRQ to the right: harder hits now open the filter.",
       "alt": "FILTER page; FRQ's bar label replaced by an inverted +19 box and RES's by an inverted 0 box, as performance locks are drawn.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -230,7 +230,7 @@
     {
       "path": "media/chro-amp.png",
       "kind": "screenshot",
-      "caption": "AMP page with CHRO held: DEC linked to aftertouch at +11.",
+      "caption": "On the AMP page hold CHRO and turn DEC: pressing a pad harder now lengthens the decay.",
       "alt": "AMP page; DEC's label shows an inverted +11 box while the envelope graphic draws the longer decay.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -246,7 +246,7 @@
     {
       "path": "media/mods-full.png",
       "kind": "screenshot",
-      "caption": "With four velocity links on the sound, a fifth parameter says VELOCITY MODS FULL.",
+      "caption": "A sound holds four velocity links; to free one, hold FIX and press its knob.",
       "alt": "SYNTH page with four knobs shown as +2 boxes and a stock popup reading VELOCITY MODS FULL.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -262,7 +262,7 @@
     {
       "path": "media/mod-setup.png",
       "kind": "screenshot",
-      "caption": "Stock's MODULATION SETUP for velocity after FIX + SWT: slot 1 is BDPL SWT at 8.",
+      "caption": "The links are stock's own, so SOUND SETTINGS > VELOCITY MOD shows them for fine-tuning.",
       "alt": "MODULATION SETUP VEL screen; the first slot's destination reads BDPL SWT with amount 8, then FILT FRQ and FILT RES at 0 and an empty slot.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -278,7 +278,7 @@
     {
       "path": "media/lfo-filter.png",
       "kind": "screenshot",
-      "caption": "FILTER page with LFO held: FRQ made the LFO's destination, its depth turned to +46.96.",
+      "caption": "On the FILTER page hold LFO and turn FRQ: the LFO now moves the filter, and further turns set its depth.",
       "alt": "FILTER page; FRQ's label replaced by a white box across its column reading +46.96, the LFO's depth, while the bar itself is unchanged.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -294,7 +294,7 @@
     {
       "path": "media/lfo-page.png",
       "kind": "screenshot",
-      "caption": "The LFO page after the hold: DST reads FRQ and the DEP knob shows the depth set from the FILTER page.",
+      "caption": "Tap LFO to check: the destination reads FRQ, and DEP holds the depth you set from the FILTER page.",
       "alt": "LFO page with SPD, MUL, FAD and DST on the top row, DST reading FRQ, and the DEP knob turned to the right.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -310,7 +310,7 @@
     {
       "path": "media/scene-lock.png",
       "kind": "screenshot",
-      "caption": "SYNTH page with SCENE held and scene 1 active: SWT turned to a scene lock at 106; the scene's other locks (DEC, MOD, LEV) are boxed too.",
+      "caption": "Hold SCENE and turn SWT to lock it in the active scene without leaving the page.",
       "alt": "SYNTH page; SWT, DEC, MOD and LEV drawn as inverted lock boxes reading 106, 22, 6 and 127, as stock draws a scene's locks in scene edit.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -326,7 +326,7 @@
     {
       "path": "media/perf-lock.png",
       "kind": "screenshot",
-      "caption": "SYNTH page with PERF held: SWT locked at +5 in performance 1, the one QPER links.",
+      "caption": "Link a performance with QPER + a pad, then hold PERF and turn a knob to lock it there.",
       "alt": "SYNTH page; SWT's dial replaced by an inverted +5 box, as a performance lock is drawn.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -342,7 +342,7 @@
     {
       "path": "media/fix-clear.png",
       "kind": "screenshot",
-      "caption": "SYNTH page with FIX held after PLAY: CLEAR VELOCITY MODS, DEC's link back at 0.",
+      "caption": "Hold FIX and press PLAY to clear every velocity link; press PLAY again to undo.",
       "alt": "SYNTH page; a CLEAR VELOCITY MODS message over the knobs and DEC's bar label replaced by an inverted 0 box.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -358,7 +358,7 @@
     {
       "path": "media/lfo-page-clear.png",
       "kind": "screenshot",
-      "caption": "SYNTH page with LFO held after PLAY: CLEAR PAGE LFO, the destination's box gone.",
+      "caption": "Hold LFO and press PLAY to clear the LFO page, its destination and depth with it.",
       "alt": "SYNTH page; a CLEAR PAGE LFO message over the knobs and no lock box on any knob.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -374,7 +374,7 @@
     {
       "path": "media/apply-quick-perf-rec.png",
       "kind": "screenshot",
-      "caption": "RECORD + YES while the pattern plays: APPLY QUICK PERF REC; the take is written at once and plays until its first written trig.",
+      "caption": "After playing performance moves in LIVE RECORDING, press RECORD + YES to write them into the pattern as locks.",
       "alt": "SYNTH page with the sequencer playing and recording; an APPLY QUICK PERF REC message over the knobs.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -390,7 +390,7 @@
     {
       "path": "media/undo-quick-perf-rec.png",
       "kind": "screenshot",
-      "caption": "RECORD + YES a second time: UNDO APPLY; the locks go and the take plays again.",
+      "caption": "Press RECORD + YES again to undo: the locks go and the take plays as before.",
       "alt": "SYNTH page with the sequencer playing; an UNDO APPLY message over the knobs.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -406,7 +406,7 @@
     {
       "path": "media/clear-quick-perf-rec.png",
       "kind": "screenshot",
-      "caption": "Main screen after RECORD + NO: the CLEAR QUICK PERF REC message.",
+      "caption": "Press RECORD + NO to empty the take; RECORD + NO again brings it back.",
       "alt": "Main screen of kit K001 RYTMLINJE with a CLEAR QUICK PERF REC message box over the parameter page.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
