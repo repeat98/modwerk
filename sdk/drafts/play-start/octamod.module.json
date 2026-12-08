@@ -3,36 +3,36 @@
   "id": "play-start",
   "key": "PLAY START",
   "name": "Play Start",
-  "version": "0.1.0-experimental",
+  "version": "0.2.0-experimental",
   "category": "system",
   "author": {
     "github": "jonathanwardle1992-beep",
     "credits": [
-      "jonathanwardle1992-beep: PLAY START PERSONALIZE row, the [PLAY] start-from-beginning gate, documentation and thumbnail."
+      "jonathanwardle1992-beep: PLAY START settings record, the [PLAY] start-from-beginning gate, documentation and thumbnail."
     ]
   },
   "nativeManifest": "manifest.py",
   "presentation": {
     "label": "PLAY starts from the beginning",
     "family": "Transport",
-    "summary": "PERSONALIZE setting: when ON, [PLAY] always starts the sequencer from the beginning and never pauses.",
-    "overview": "A global sequencer setting: [PLAY] always starts from the beginning and never pauses. Turn it on or off in PERSONALIZE. Default OFF is stock play/pause, so installing the module changes nothing until you enable it.",
+    "summary": "Instrument setting: when ON, [PLAY] always starts the sequencer from the beginning and never pauses.",
+    "overview": "A global sequencer setting: [PLAY] always starts from the beginning and never pauses. Turn it on or off in PROJ > MODWERK > SETTINGS. Default OFF is stock play/pause, so installing the module changes nothing until you enable it.",
     "highlights": [
       "Default OFF: stock [PLAY] pause and continue.",
       "ON: [PLAY] starts from the beginning even if the sequencer is already running or paused. [STOP] still stops.",
-      "PERSONALIZE only: not a Part or project field. Mute Modes cannot be chosen with it until PERSONALIZE is a shared base table."
+      "Instrument-wide setting on the base's SETTINGS page: not a Part or project field. It survives a power cycle and a module update."
     ],
     "usage": [
-      "Press [PROJ], open SYSTEM, then PERSONALIZE, and scroll to PLAY START.",
-      "Turn LEVEL (or YES) to ON. Close the menu.",
+      "Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.",
+      "Choose ON with UP/DOWN and press YES. Press NO to go back.",
       "Press [STOP], then [PLAY]: the sequencer starts. Press [PLAY] again while it runs: it starts from the beginning instead of pausing. [STOP] still stops."
     ]
   },
   "access": {
-    "location": "PROJECT > SYSTEM > PERSONALIZE > PLAY START",
+    "location": "PROJECT > MODWERK > SETTINGS > PLAY START",
     "steps": [
-      "Press [PROJ], open SYSTEM, then PERSONALIZE, and scroll to PLAY START.",
-      "Turn LEVEL (or YES) to ON. Close the menu.",
+      "Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.",
+      "Choose ON with UP/DOWN and press YES. Press NO to go back.",
       "Press [STOP], then [PLAY]: the sequencer starts. Press [PLAY] again while it runs: it starts from the beginning instead of pausing. [STOP] still stops."
     ],
     "screenshots": []
@@ -46,35 +46,32 @@
         "OFF",
         "ON"
       ],
-      "doc": "OFF is stock play/pause. ON makes panel [PLAY] always start from the beginning. LEFT/RIGHT clamp; YES wraps. Stored in PERSONALIZE, not in the project."
+      "doc": "OFF is stock play/pause. ON makes panel [PLAY] always start from the beginning. Kept by the base under PROJ > MODWERK > SETTINGS, not in the project."
     }
   ],
   "compatibility": {
     "firmware": "1.40C",
     "effectId": null,
     "location": "Project sequencer",
-    "conflicts": [
-      "mute-modes"
-    ],
+    "conflicts": [],
     "uiClaims": [
       "key:PLAY"
     ],
     "limitations": [
-      "OS 1.40C. Hardware and emulator transport checks have not been run.",
-      "Conflicts with Mute Modes: both relocate the PERSONALIZE tables and poke the ANDY restore length.",
-      "MIDI START / CONTINUE / STOP do not follow this setting.",
-      "An OS upgrade resets PERSONALIZE."
+      "OS 1.40C. Hardware and emulator transport checks have not been run for the settings record.",
+      "Needs a base with the ot_settings table (PROJ > MODWERK > SETTINGS).",
+      "MIDI START / CONTINUE / STOP do not follow this setting."
     ]
   },
   "resources": {
-    "recorded": "22 October 2026; source only, unmeasured",
+    "recorded": "8 December 2026; source only, unmeasured",
     "storage": {
-      "label": "ROM unit, detour and PERSONALIZE table growth",
+      "label": "ROM unit, detours and one settings record",
       "display": "Unmeasured",
       "value": null,
       "unit": "bytes",
       "method": "unmeasured",
-      "conditions": "One ColdFire unit, one six-byte detour, ANDY length pokes and relocated PERSONALIZE pointer arrays. No DSP memory.",
+      "conditions": "One ColdFire unit, four six-byte detours and one 24-byte ot_settings record. No pokes, no battery word, no DSP memory.",
       "source": "TESTING.md"
     },
     "processing": {
@@ -103,14 +100,14 @@
       "memory": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "Small ROM unit and one PERSONALIZE word with its battery shadow.",
+        "rationale": "Small ROM unit and one RAM word; the base keeps the choice.",
         "source": "TESTING.md"
       }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "No emulator or hardware transport results yet. Stock guards for the [PLAY] state load, PERSONALIZE count and ANDY restore sites match original OS 1.40C hashes recorded in TESTING.md. Publication checks cannot pass until captures, performance and a unit report exist.",
+    "summary": "No emulator or hardware results for the settings record yet. Stock guards for the four [PLAY] sites match original OS 1.40C hashes recorded in TESTING.md. Publication checks cannot pass until captures, performance and a unit report exist.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

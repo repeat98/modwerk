@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "subscribe": [
-    {"event": "module_tick", "fn": "ps_restore"}
+  "contribute": [
+    {"to": "ot_settings", "data": "ps_setting", "order": 50}
   ]
 }
