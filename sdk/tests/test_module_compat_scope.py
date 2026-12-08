@@ -213,7 +213,7 @@ class MainTests(unittest.TestCase):
                 raise answer
             return answer if isinstance(answer, subprocess.CompletedProcess) else \
                 subprocess.CompletedProcess(args, 0, stdout=json.dumps(answer), stderr='')
-        stdout, stderr = io.TextIOWrapper(io.BytesIO(), encoding='utf-8'), io.StringIO()
+        stdout, stderr = io.TextIOWrapper(io.BytesIO(), encoding='utf-8', newline='\n'), io.StringIO()
         policy = mock.patch.object(gate, 'policy_scope', return_value=scope) if scope else contextlib.nullcontext()
         with mock.patch.object(gate, 'repository_inputs',
                                return_value=(['a', 'b', 'c', 'd'], self.modules, inputs or {}, [dict(p) for p in loaded])), \

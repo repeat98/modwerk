@@ -207,7 +207,7 @@ describe('a snapshot of the base', () => {
     }
     expect(counts[0]).toBeGreaterThan(0)
     expect(counts[1]).toBe(counts[0])
-  })
+  }, 60_000) // two scratch repositories of 3 and 30 folders: 6 s on a CI runner
 })
 
 it('holds a module new to the library to one release-notes entry, reading the base through a snapshot (scripts/module-changelogs.mjs)', async () => {

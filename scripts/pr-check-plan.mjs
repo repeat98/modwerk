@@ -23,7 +23,7 @@ const FULL = [
   // Announcements, news, social previews and verification records that are not prose.
   'docs/announcements/*.json', 'docs/media/startup/*.json', 'docs/news/*.html', 'docs/news/*.txt', 'docs/news/*.json', 'docs/social-preview/**',
   'docs/vector-reboot-2026-10-09.json', 'docs/verification/**',
-  'public/auth/NOTICE.txt', 'public/octatrack-base-packages/*.mwrm',
+  'public/auth/NOTICE.txt', 'public/machines/*.m4a', 'public/octatrack-base-packages/*.mwrm',
   // Scripts no family names: device and unit tools, renderers, probes, exporters and helpers.
   ...['admin-key.mjs', 'asan-preflight.mjs', 'capture-digi-module-ui.py', 'capture-euclid-filter.py', 'capture-module-ui.py', 'changelog.mjs', 'chooser-name.mjs',
     'community-backup.mjs', 'conflict-ids.mjs', 'cycle-scan.mjs', 'device-panel.mjs', 'device-send.py', 'digi-link-all.ts', 'docs.mjs', 'domain-check.mjs', 'draft-stage.mjs',
