@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-08-record-id",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (b97f3fa4): 5ebaf238 with a loaded record's id checked: stock leaves the word at +96 unset when it converts an older record, so it names a file only on an added machine's record or when the id has a number already or is in the +Drive's index; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-b97f3fa4.elemod",
+      "sha256": "b97f3fa4e8337276b3bd545f077491566ea351b86d455d1e3853bba859223d96",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "b18e395e16b9e08469952cc32eb8d791243441de",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-b97f3fa4.elemod"
+      }
+    }
+  ],
+  "mods": []
+}
