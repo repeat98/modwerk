@@ -60,11 +60,15 @@ static int in_pool(uintptr_t d)
  * allocator neither spins nor hands out the last of them. A bounded walk; a terminating zero only past the reserve. */
 static int pool_admits(uintptr_t head)
 {
-    uintptr_t d = head;
+    uintptr_t d = head, seen[DT2_TX_STOCK_RESERVE + 1u];
     for (uint32_t i = 0; i <= DT2_TX_STOCK_RESERVE; ++i) {
         if (!in_pool(d) || dt2_stock_desc_active(d)) return 0;
+        seen[i] = d;
         d = dt2_stock_pool_next(d);
         if (d && !in_pool(d)) return 0;
+        /* A repeated free entry is not another reserve, and may still name the loan we are about to take.
+         * Check only this bounded prefix; do not extend the masked walk over stock's entire pool. */
+        for (uint32_t j = 0; j <= i; ++j) if (d == seen[j]) return 0;
     }
     return 1;
 }

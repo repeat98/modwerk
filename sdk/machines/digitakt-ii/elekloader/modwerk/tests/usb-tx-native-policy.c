@@ -65,6 +65,14 @@ static void trace(unsigned permutation, unsigned length)
 }
 int main(void)
 {
+    /* Faulted stock free-list prefixes must not fabricate a two-descriptor reserve. */
+    for (unsigned count = 1; count <= 3; ++count) {
+        boot(); pool[count - 1].next = desc(0);
+        CHECK(send() == DT2_TX_BUSY_POOL && !allocs && !inits && !submits);
+    }
+    /* A real reserve of two and an ordinary longer list still admit exactly one loan. */
+    boot(); pool[2].next = 0; CHECK(send() == DT2_TX_SENT && loans() == 1); stock_complete();
+    boot(); pool[3].next = 0; CHECK(send() == DT2_TX_SENT && loans() == 1); stock_complete();
     const unsigned lengths[] = {2, 3, 4, 63, 64, 65, 383, 384};
     for (unsigned l = 0; l < sizeof lengths / sizeof lengths[0]; ++l)
         for (unsigned p = 0; p < 120; ++p) trace(p, lengths[l]);

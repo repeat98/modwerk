@@ -1,0 +1,1 @@
+The unlinked Digitakt II USB adapter refuses repeated descriptors in its bounded free-list reserve check. Cyclic prefixes can no longer count one descriptor more than once. Native transmit stays disabled pending qualification.
