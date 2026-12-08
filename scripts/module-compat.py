@@ -379,7 +379,9 @@ def repository_inputs(extra=()):
         text = str(error)
         return ids, [], {}, [dict(modules=[i for i in ids if re.search(rf'\b{re.escape(i)}\b', text)], text=text,
                                   route='row' if 'FX2 id' in text else 'other')]
-    by_name = {m.name: m for m in known.values()}
+    # Stock effects share the registry and some share a module's name (stock FLANGER is "flanger"): map modules only,
+    # or the gate judges the stock effect's declarations in the module's place.
+    by_name = {m.name: m for m in known.values() if not m.is_stock}
     platform = {m.key: m for m in known.values() if m.name in registry.PLATFORM_NAMES}
     for i in ids:
         if i not in by_name:
