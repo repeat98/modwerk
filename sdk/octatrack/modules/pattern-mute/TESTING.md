@@ -64,4 +64,13 @@ Not tested. Flows it touches: FUNC (never taken), FUNC + TRACK (taken only in th
 
 ## Performance
 
-Not measured. The frame-interrupt handlers (`ev_voice_bind`, `ev_trig_muted`) read two bytes and one table byte; they rest while no pattern mute exists.
+Measured in the emulator, not on hardware: the adapted ot_emu (`--mkii --dsp --frame`, pace off) on the development twin 17abd3e0 of base 0.8.5, the DRUMS fixture card, transport playing, 8 December 2026, with the package the unit ran (bd8bdfa3) installed as a trial over the emulated USB link. A private runner (not in the repository) set PC watches on every instruction of the module image, on stock's MIDI handlers and on the frame interrupt's epilogue, and sent the same 15 s flood with the module and without it: one three-byte message every emulated ms, a clock byte every 10 ms (250 BPM), STOP and PLAY, Part 2 and Part 1, and the module's own gestures. ot_emu keeps at most 2,000,000 PC hits a run, so the module's instructions were watched in five runs of the same flood, 3 s each; two of them reached the cap shortly before their window ended (details in the record). The record is evidence/performance.json; `npm run perf:audit -- check sdk/octatrack/modules/pattern-mute/evidence/performance.json`:
+
+```
+✓ record          coldfire record for pattern-mute@0.1.0-experimental
+✓ cycles          worst event 5408 of 96505 cycles (6%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 1.5 us (0.4% of the 362.8 us frame) and idle time falls by 0.4 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+How the cycles were counted: One event is one frame interrupt's module work: the voice-bind test (pm_voice_bind) for each voice the sequencer binds in that frame. Static: pm_voice_bind's dearest path is 26 instructions plus the site's jmp (27); the flood saw one call at 32 module instructions, so the bound takes 32 a call, 16 calls a frame: 512 instructions. Measured under the flood below, watching every instruction of the module image in five 3 s windows of five identical runs (ot_emu caps the watches per run): at most 338 module instructions in one frame, 343649 voice-bind calls, at most 32 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (pm_key) at most 93 instructions (86 entries; static bound 1,378) and the screen (pm_draw) at most 6283 (static bound about 6,606).

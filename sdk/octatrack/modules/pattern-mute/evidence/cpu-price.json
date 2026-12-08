@@ -8,60 +8,60 @@
   },
   "seconds": 8,
   "readings": 3,
-  "measuredAt": "2026-12-07T13:47:13.792Z",
+  "measuredAt": "2026-12-08T09:25:34.379Z",
   "result": {
     "id": "pattern-mute",
     "version": "file",
-    "packageSha256": "aaf42343f06ce8b8de7e5b46140039d21cbc94463803fc801347eec188f87675",
+    "packageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
     "before": {
-      "frame": 42.9,
-      "frameMax": 77.9,
-      "frames": 67206,
+      "frame": 30.4,
+      "frameMax": 40.9,
+      "frames": 67460,
       "skipped": 0,
-      "cpu": 60.7,
-      "dsp1to4": 38.4,
-      "dsp5to8": 45.7,
-      "dsp1to4Peak": 40,
-      "dsp5to8Peak": 46.7,
-      "readings": 3,
-      "spread": {
-        "frame": 0,
-        "cpu": 0.6,
-        "dsp1to4": 0,
-        "dsp5to8": 0,
-        "frameMax": 4.3,
-        "dsp1to4Peak": 0.4,
-        "dsp5to8Peak": 0.9
-      }
-    },
-    "atRest": {
-      "frame": 42.9,
-      "frameMax": 78.1,
-      "frames": 67254,
-      "skipped": 0,
-      "cpu": 60.5,
-      "dsp1to4": 38.4,
-      "dsp5to8": 45.7,
-      "dsp1to4Peak": 39.7,
+      "cpu": 43.8,
+      "dsp1to4": 40.5,
+      "dsp5to8": 45.6,
+      "dsp1to4Peak": 41.7,
       "dsp5to8Peak": 46.6,
       "readings": 3,
       "spread": {
         "frame": 0,
-        "cpu": 0.2,
+        "cpu": 0.1,
         "dsp1to4": 0,
         "dsp5to8": 0,
-        "frameMax": 3.4,
+        "frameMax": 0.2,
         "dsp1to4Peak": 0.1,
-        "dsp5to8Peak": 0.8
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 30.4,
+      "frameMax": 40.8,
+      "frames": 67297,
+      "skipped": 0,
+      "cpu": 43.7,
+      "dsp1to4": 40.5,
+      "dsp5to8": 45.6,
+      "dsp1to4Peak": 41.7,
+      "dsp5to8Peak": 46.6,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 0.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
       }
     },
     "atRestAdds": {
       "frame": 0,
-      "cpu": -0.2,
+      "cpu": -0.1,
       "dsp1to4": 0,
       "dsp5to8": 0,
-      "dsp1to4Peak": -0.3,
-      "dsp5to8Peak": -0.1
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
     },
     "rolledBack": true
   }

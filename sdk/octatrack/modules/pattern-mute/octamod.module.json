@@ -51,10 +51,10 @@
     ]
   },
   "resources": {
-    "recorded": "2026-12-07",
+    "recorded": "2026-12-08",
     "storage": {
       "label": "ColdFire code",
-      "display": "8216 bytes",
+      "display": "8260 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -62,34 +62,146 @@
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire worst event",
+      "display": "5408 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst event 5408 cycles (static bound 8192) of a 96505-cycle deadline. One event is one frame interrupt's module work.",
+      "source": "evidence/performance.json"
     },
     "cpuPrice": {
       "value": 0,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-07",
-      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 42.9 % before, 42.9 % installed and used nowhere; CPU meter 60.7 % before, 60.5 % at rest.",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 30.4 % before, 30.4 % installed and used nowhere; CPU meter 43.8 % before, 43.7 % at rest.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit (device:price, 8 December 2026) the frame interrupt read 30.4 % before and 30.4 % installed, the CPU meter 43.8 % and 43.7 %; in use it was tried by hand, not priced.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "8260 bytes at 1 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "[module:qualify draft] npm run test:procedure on MKII (2026-12-07): 5 of 5 unit steps passed.",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed with LCD captures; perf:audit worst event 5408 cycles. The owner's listening, Keep and power cycle (step 12) are still to come.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
     "gates": [
       "Worst-case cycles under parameter modulation and maximum load",
       "Exact memory region and maximum-instance totals",
       "Owner-reviewed real-hardware evidence with actual coverage and limitations"
-    ]
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "898130ed08438aab9a2416475ba8a5e6f0d2ece8cd44b08e7c43e5e8f9580beb",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 8192,
+          "maxConfiguration": 8192,
+          "maxInstances": 1,
+          "budget": 96505,
+          "unit": "cycles/event",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "One event is one frame interrupt's module work: the voice-bind test (pm_voice_bind) for each voice the sequencer binds in that frame. Static: pm_voice_bind's dearest path is 26 instructions plus the site's jmp (27); the flood saw one call at 32 module instructions, so the bound takes 32 a call, 16 calls a frame: 512 instructions. Measured under the flood below, watching every instruction of the module image in five 3 s windows of five identical runs (ot_emu caps the watches per run): at most 338 module instructions in one frame, 343649 voice-bind calls, at most 32 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (pm_key) at most 93 instructions (86 entries; static bound 1,378) and the screen (pm_draw) at most 6283 (static bound about 6,606).",
+            "parameterModulation": "It has no knobs, so nothing modulates it: it acts on key presses and on the sequencer's steps. The record's flood (1000 MIDI messages a second, a 250 BPM clock, 15 s) ran while its gestures were repeated.",
+            "modeSwitching": "It has no modes. A STOP and PLAY, Part 2 at 7 s and Part 1 at 10 s ran inside the flood; on the unit the soak (step 8) sent program changes with it installed.",
+            "maxLoad": "One instance: a ColdFire module installs once and serves every track. Worst frame 5408 cycles (bound 8192) of the 96505-cycle frame; in the emulator the longest frame read 178.1 us with stock alone and 179.6 us with it, of 362.8 us.",
+            "inputConditions": "The DRUMS fixture pattern playing in the PATTERN mute layer, FUNC + T1 and T2 toggled 17 times and FUNC held 4 times to show the strip, under the MIDI flood; its frame hooks were watched in five 3 s windows, since the emulator keeps 2,000,000 instruction hits a session."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 2568,
+            "wordBits": 8,
+            "bytes": 2568,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 5692,
+            "wordBits": 8,
+            "bytes": 5692,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 8260,
+        "maxInstances": 1,
+        "totalBytes": 8260,
+        "conditions": "From the header of the USB package bd8bdfa3 (ABI 8). It has no DSP code. Its 5692 bytes of bss hold the table (256 patterns, one byte each) and its working state; it runs on the stack of the task that calls it and reuses no stock block. Outside the package: its own files patmute.work and patmute.strd in the project folder.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package bd8bdfa3 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed. Step 11 by hand (8 December 2026, the fixed build bd8bdfa3): FUNC FUNC said PATTERN MUTE, FUNC held showed the P strip, FUNC + T2 filled cell 2 while stock's global mutes stayed T3 only, C01 showed an empty strip and C02 again cell 2, FUNC + T2 cleared it and FUNC FUNC said GLOBAL MUTE. The first build (aaf42343) fell to stock's global mute when installed into a running project; fixed, with a host check.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Not observed: the muted track going silent (nobody listened), SAVE PROJECT, RELOAD PROJECT and a power cycle.",
+          "Not done: how it plays, by ear (the owner's step 12).",
+          "Not done by hand: MIDI, scenes and recording with it on the unit; the emulator flood sent MIDI beside it.",
+          "Not done: it beside other modules installed on a unit.",
+          "Not applicable: it is not an effect; one copy serves every track.",
+          "Not done: a project save and reload, and a power cycle with it installed (the Keep and the power cycle are the owner's step 12)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Play a pattern with trigs on T1-T4. Double-tap FUNC: PATTERN MUTE.",
+            "Hold FUNC and press T2 and T4. Both stop playing new trigs; holding FUNC shows cells 2 and 4 filled.",
+            "Switch to another pattern: T2 and T4 play there. Switch back: they are silent.",
+            "Double-tap FUNC (GLOBAL MUTE) and mute T1 with FUNC + T1: T1 is silent in every pattern, as stock does.",
+            "SAVE PROJECT keeps the pattern mutes; RELOAD PROJECT brings back the saved ones."
+          ]
+        },
+        "screenshots": [
+          "media/pattern-mute-layer.png",
+          "media/pattern-mute-strip.png",
+          "media/pattern-mute-other-pattern.png",
+          "media/pattern-mute-back.png",
+          "media/pattern-mute-global.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
   },
   "license": {
     "spdx": "MIT",
