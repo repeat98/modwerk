@@ -14303,21 +14303,24 @@
       "id": "output-matrix",
       "key": "OUTPUT MATRIX",
       "name": "Output Matrix",
-      "version": "0.1.1-experimental",
+      "version": "0.2.0-experimental",
       "category": "system",
       "access": {
-        "location": "PROJECT > CONTROL > AUDIO > OUT CFG (stock CUE CFG) > MATRIX; then CUE + LEVEL on any audio track, and MIX in the MIXER.",
+        "location": "PROJECT > CONTROL > AUDIO > OUT CFG (stock CUE CFG) > MATRIX; then CUE + LEVEL on any audio track, and MIX in the MIXER.; PROJECT > CONTROL > METRONOME > PHONES VOLUME for the click on the headphones.",
         "steps": [
           "Include Output Matrix in your build.",
           "Press PROJ (MKII), open CONTROL > AUDIO, move right into the OUT CFG box, select MATRIX and press YES.",
           "Select an audio track, hold CUE and turn LEVEL to pick its outputs; the LEV box's label always shows the destination.",
-          "Open the MIXER: MIX, labelled PHN, sets the headphone output level."
+          "Open the MIXER: MIX, labelled PHN, sets the headphone output level.",
+          "PROJECT > CONTROL > METRONOME: PHONES VOLUME (above CUE VOLUME) sets the metronome click on the headphones in MATRIX; it reads N/A in NORMAL and STUDIO."
         ],
         "screenshots": [
           "media/ot-out-cfg-menu.png",
           "media/ot-cue-held.png",
           "media/ot-cue-level-phn.png",
-          "media/ot-mixer-phn.png"
+          "media/ot-mixer-phn.png",
+          "media/ot-metronome-na.png",
+          "media/ot-metronome-phones.png"
         ]
       },
       "author": {
@@ -14332,17 +14335,19 @@
         "label": "Any track to MAIN, CUE or PHONES",
         "family": "Output routing",
         "summary": "Turn the headphone jack into a third assignable output pair and pick each track's outputs with CUE + LEVEL.",
-        "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN.",
+        "overview": "Adds MATRIX beside NORMAL and STUDIO in PROJECT > CONTROL > AUDIO (the box stock calls CUE CFG, titled OUT CFG with the module). In MATRIX, LEVEL sets a track's level and CUE + LEVEL chooses where it plays: MAIN, CUE or PHONES as stereo pairs in any combination, or a single mono jack of the six (track L+R summed at half each, so a centred sound keeps its level). The choice is stored in the Part, so it survives SRC page resets, Part reload and project save. The MIXER's MIX knob becomes the PHONES output level. Inputs keep their stock DIR routing to MAIN. In CONTROL > METRONOME, PHONES VOLUME sets the click on the headphones beside stock's CUE VOLUME and MAIN VOLUME, and is saved with the project.",
         "highlights": [
           "Three stereo output pairs: MAIN, CUE and the headphone jack.",
           "Per track: any combination of MAIN, CUE and PHONES, or one mono jack (MAIN L/R, CUE L/R, PHONES L/R).",
           "Routing lives in the Part: SRC page resets and track clears leave it alone.",
-          "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays."
+          "With MASTER TRACK on, tracks routed to MAIN feed the master and track 8's destination picks where the master plays.",
+          "Its own metronome level on PHONES (CONTROL > METRONOME > PHONES VOLUME), beside stock's CUE and MAIN VOLUME, saved with the project."
         ],
         "usage": [
           "PROJECT > CONTROL > AUDIO: select OUT CFG > MATRIX and press YES.",
           "On a track, the LEV box is labelled with the destination (MN, PHN, ...). Hold CUE and turn LEVEL to change it.",
-          "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour."
+          "In the MIXER, MIX (labelled PHN) sets the PHONES output level. Choose NORMAL or STUDIO again to return to stock behaviour.",
+          "CONTROL > METRONOME: PHONES VOLUME, CUE VOLUME and MAIN VOLUME set the click on each output in MATRIX (PHONES VOLUME reads N/A outside it)."
         ]
       },
       "controls": [],
@@ -14366,11 +14371,11 @@
         "recorded": "Measured in the ColdFire port (instructions) and from the build report",
         "storage": {
           "label": "Memory",
-          "display": "1,678 B DRAM + 671 DSP P words + 193 DSP Y words",
-          "value": 4270,
+          "display": "2,314 B DRAM + 671 DSP P words + 193 DSP Y words",
+          "value": 4906,
           "unit": "bytes",
           "method": "static",
-          "conditions": "ColdFire unit .text 1,532 B and .data 146 B (m68k-elf-as section sizes of matrix.s); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
+          "conditions": "ColdFire unit .text 2,074 B and .data 240 B (m68k-elf-as section sizes of matrix.s; 1,532 B and 146 B before 0.2.0); DSP P code 657 words and a 14-word table in SPRING REV's harvested span on core 0 (727 + 42 before 0.1.1); DSP Y $c00..$cc0. No per-track copies, no audio buffers.",
           "source": "TESTING.md"
         },
         "processing": {
@@ -14404,20 +14409,20 @@
           }
         },
         "cpuPrice": {
-          "value": 0.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-11-21",
-          "conditions": "Octatrack MKII, owner scratch bank A pattern A01, saved Part 4, trigs on audio tracks 1–7 and an empty starting inventory. Release sources rebuilt for this twin’s base binding; base 8850f5399c453b9c (development twin, ef6099b0a); 8 s per reading. Frame interrupt 32.7 % before, 32.8 % installed and used nowhere; CPU meter 45.3 % before, 45.5 % at rest.",
+          "date": "2026-12-02",
+          "conditions": "Octatrack MKII, the author's scratch project (OUT CFG not MATRIX), a pattern with trigs on audio tracks, transport stopped, empty starting inventory. Release sources rebuilt for this twin's base binding; base f0e8ff53a073e4e6 (development twin of base/octatrack-next 0.8.6 with Output Matrix 0.2.0 trust rows; sample editor left out to fit a flash slot); 3 readings of 8 s a state. Frame interrupt 35.9 % before, 34.9 % installed and used nowhere; CPU meter 49.4 % before, 48.3 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw).",
+        "summary": "The image gate passes 117 checks under the ColdFire port: every destination, mono sums, MAIN against stock, the level law, MKII, MASTER, mute, DIR, the declick, every mode-conversion rule by the keys (including track 8 as the master and the power-cycle copies), CC 51 out and a power cycle. On an MKII the author tested routing, levels, the MIXER, everyday flows, saving and power and the conversion (functional report, 7–9 Oct 2026). No timed stress run, no chip timing. 0.1.1 over USB on the MKII (RAM-booted beta base, 16 Oct 2026): MATRIX on and off, the always-on LEV label, routing to MAIN, CUE, PHONES, a mono jack and OFF, and the PHONES level all passed and, on the flashed base, a power cycle kept MATRIX, the routing and the module set (the LEV box needed a redraw). 0.2.0 (PHONES VOLUME): the gate's metronome and project-file checks under the port, and on an MKII over USB the row, N/A outside MATRIX and the three outputs' clicks set independently all passed (1 Dec 2026).",
         "hardwareStatus": "reported",
-        "evidenceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
+        "evidenceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
         "gates": [
           "modules/output-matrix/verify.py"
         ],
@@ -14435,13 +14440,15 @@
               "media/ot-out-cfg-menu.png",
               "media/ot-cue-held.png",
               "media/ot-cue-level-phn.png",
-              "media/ot-mixer-phn.png"
+              "media/ot-mixer-phn.png",
+              "media/ot-metronome-na.png",
+              "media/ot-metronome-phones.png"
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.1-experimental",
-          "sourceSha256": "96b9783ca53ef04a828673220e884409338821683ddaf004a5bb5a6c1370ebdc",
-          "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "09e0e36e0d81409c5105e189cf8069c48ee0857eb23aadf4c1a80fd38b85bd4d",
+          "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
           "cycles": [
             {
               "processor": "dsp",
@@ -14462,8 +14469,8 @@
             },
             {
               "processor": "coldfire",
-              "worstCase": 229,
-              "maxConfiguration": 229,
+              "worstCase": 241,
+              "maxConfiguration": 241,
               "maxInstances": 1,
               "budget": 9650,
               "unit": "cycles/block",
@@ -14472,7 +14479,7 @@
                 "parameterExtremes": "Every destination per track, levels 0..127, MASTER on and off.",
                 "parameterModulation": "Level changes every other frame; not routed through LFOs or locks.",
                 "modeSwitching": "All eight tracks changing destination in one frame (the declick path for each).",
-                "maxLoad": "The level-page detour, once a frame: 189 executed instructions typical, 229 at most. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame.",
+                "maxLoad": "The level-page detour, once a frame: 0.1.1 measured 189 executed instructions typical and 229 at most; 0.2.0 adds the PHONES VOLUME word on that path, 12 instructions at most (counted from the code, not re-measured), so 241. Budget: 10% of a 362.8 us frame at 266 MHz. The mode conversion (16 banks x 8 Parts) runs once per switch in the UI task, outside the frame; the project-file line handler runs once per loaded line in the card task.",
                 "inputConditions": "Independent of audio. Executed instructions; cycles and cache effects are not modelled."
               },
               "report": "TESTING.md"
@@ -14481,19 +14488,19 @@
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and the AUDIO page tables stock code points at (DRAM unit .text)",
+                "name": "ColdFire code and the AUDIO and METRONOME page tables stock code points at (DRAM unit .text)",
                 "space": "sdram",
-                "words": 1532,
+                "words": 2074,
                 "wordBits": 8,
-                "bytes": 1532,
+                "bytes": 2074,
                 "scope": "shared"
               },
               {
-                "name": "ColdFire data: routing state and names (DRAM unit .data)",
+                "name": "ColdFire data: routing state, names, project-file keys and the PHONES VOLUME text (DRAM unit .data)",
                 "space": "sdram",
-                "words": 146,
+                "words": 240,
                 "wordBits": 8,
-                "bytes": 146,
+                "bytes": 240,
                 "scope": "shared"
               },
               {
@@ -14522,27 +14529,26 @@
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 4270,
+            "sharedBytes": 4906,
             "maxInstances": 1,
-            "totalBytes": 4270,
-            "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain).",
+            "totalBytes": 4906,
+            "conditions": "From the static build's runtime ELF and the DSP placement report. Detours patch stock instructions in place; the level-page words and battery-RAM copies the module uses are stock's. No heap; ColdFire stack use is the callers' frames plus at most 48 bytes (set_mode's saved registers and the conversion's call chain). PHONES VOLUME is kept in 2 bytes of battery RAM the module holds (0x100f8f30, battery-ram.json).",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-10-16",
+            "testedOn": "2026-12-01",
             "tester": "npp1993",
-            "sourceRevision": "44738eaf4d935438bfae0899dd5287e2b2d10b20",
-            "imageSha256": "5ca0afbf038e17f7919c4d7cfb6ef518e3a4d9c41a12cfa69f59f1ac64a2acc4",
-            "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base built from this source (identity 3e3e3de1..., MAIN 5ca0afbf...) with the 0.1.1 package (e2df2fbf...) installed by trial, rollback and then trial and keep. The author checked: the switch into MATRIX and back to NORMAL, the always-on destination label in the LEV box, CUE + LEVEL routing to MAIN, CUE, PHONES, a mono jack and OFF on a playing track with the audio where the label says, and MIX as the PHONES level. All passed. Then flashed the same base: with MATRIX selected and a track on MNL, a power cycle restored all seven installed modules, MATRIX and the routing; the LEV box first showed stock's split bars until CUE redrew it.",
+            "sourceRevision": "dd7eb9f6facadf484f7a38a7a8bbe1aaee7d2282",
+            "imageSha256": "0c9944e277800cf1319ff8d43d8d9f054d480553679bf9996c803fd2fec8f348",
+            "summary": "Over USB on an Octatrack MKII: a RAM-booted beta base 0.8.6 built from this source on main's 0.8.5 (identity d98e1b35..., MAIN 0c9944e2...) with the 0.2.0 package (1e692d54...) as a trial in RAM, beside 13 other modules the base restored. The author checked: PHONES VOLUME is the row above CUE VOLUME and reads N/A outside MATRIX; in MATRIX it sets the click in the headphones; CUE VOLUME and MAIN VOLUME still set the click on CUE and MAIN, independently of it. All passed. The trial logged no crash, stall, freeze or skipped track. Then the same base was flashed: it restored 13 modules from the card, and the 0.2.0 package, Analog BD 0.1.7 and Recorder Loop Fix 0.1.0 rebound to it were installed and kept (16 saved, 16 live).",
             "limitations": [
-              "One power cycle on the flashed base; no project save and reload or Part reload on this version over USB. After the power cycle the LEV box showed stock's split bars until CUE redrew the page (display only; routing was right).",
-              "Output Matrix alone on the base; MASTER TRACK, STUDIO, conversions in other Parts and banks and CC 51 out not checked on the unit for this version.",
-              "Checked by ear; no audio recording or chip timing. The smaller DSP code's identical output is shown in the emulator only.",
-              "The first trial's rollback was refused once (needs-recovery) and completed by the base without a further command.",
-              "One MKII; no MKI."
+              "Project save and reload of PHONES VOLUME, and a power cycle keeping it, were run in the emulator only (verify.py checks 12 and 13), not on the unit.",
+              "The trial's rollback at the end was asked while the pattern played, so the base stopped the transport and refused it (its answer to any change asked while playing); PLAY restarted it.",
+              "Checked by ear; no audio recording or chip timing. One MKII; no MKI.",
+              "The base this records is main's 0.8.5 plus this source (d98e1b35); base/octatrack-next's 0.8.6 with the same source (a1ac4d53) has not run on a unit."
             ],
             "report": "evidence/usb-hardware.md"
           }
@@ -14566,8 +14572,8 @@
             "page": "PROJECT > CONTROL > AUDIO",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -14583,8 +14589,8 @@
             "page": "SRC page, CUE held",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -14600,8 +14606,8 @@
             "page": "SRC page, CUE + LEVEL",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         },
@@ -14617,8 +14623,42 @@
             "page": "MIXER",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.1-experimental",
-            "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
+            "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-metronome-na.png",
+          "captureType": "emulator",
+          "caption": "PROJECT > CONTROL > METRONOME gains PHONES VOLUME above CUE VOLUME. Outside MATRIX it reads N/A: the headphones there play stock's MAIN/CUE blend, clicks included.",
+          "alt": "Actual Octatrack LCD: CONTROL METRONOME list with TIME SIG. NUMER. 4/4, TIME SIG. DENOM. 4/4, PREROLL OFF and PHONES VOLUME N/A highlighted.",
+          "credit": "Nathaniel Pavel",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJECT > CONTROL > METRONOME",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
+            "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-metronome-phones.png",
+          "captureType": "emulator",
+          "caption": "In MATRIX, PHONES VOLUME sets the metronome click on the headphones (0 to 127); CUE VOLUME and MAIN VOLUME still set it on CUE and MAIN. Try PHONES 127 and CUE 0 to hear the click only in the headphones.",
+          "alt": "Actual Octatrack LCD: CONTROL METRONOME list with TIME SIG. NUMER. 4/4, TIME SIG. DENOM. 4/4, PREROLL OFF and PHONES VOLUME 32 highlighted.",
+          "credit": "Nathaniel Pavel",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJECT > CONTROL > METRONOME",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
             "setup": "Headless ot_emu; MKII panel; empty disposable card (fresh project); stopped transport; actual 128×64 LCD pixels at integer scale 6."
           }
         }

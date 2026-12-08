@@ -164,10 +164,12 @@ def main():
         flagged = cli.resting_references(resting, ['0x400d6434', '0x400d6458'])
         self.assertEqual(flagged, made(detour + (True,), table + (True,), start + (True,)))  # as build.py would flag them
         self.assertEqual(cli.resting_references(resting, ['0x400d6458']), made(detour + (True,), table, start + (True,)))
-        for package, addresses in ((made(detour, table, start), ['0x400d6434']),  # the package rests nothing yet
-                                   (resting, ['0x400d6430']),                      # no such site
+        # dropRests may clear every runtime.json detour rest; STATIC/FLEX entries may still rest through restingReferences alone
+        self.assertEqual(cli.resting_references(made(detour, table, start), ['0x400d6434']),
+                         made(detour, table + (True,), start))
+        for package, addresses in ((resting, ['0x400d6430']),                      # no such site
                                    (resting, ['0x4000d514']),                      # a detour, not a data word
-                                   (resting, ['0x400d6434', '0x400d6434'])):
+                                   (resting, ['0x400d6434', '0x400d6434'])):      # each address once
             with self.assertRaises(ValueError):
                 cli.resting_references(package, addresses)
 
