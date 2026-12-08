@@ -5,7 +5,9 @@
 // drive waits; a full pool waits for room; without a sample machine nothing is scanned or kept. A sound names its
 // sample by a number in k 27 that a saved record's +96 turns into the file's id and back. A choice, a loaded record or a
 // change of the machine table makes the next tick look at every sound; otherwise a tick looks at one part, and a copy
-// that passes the base is found within a pass in parts.
+// that passes the base is found within a pass in parts. Once every number is given, a new id leaves the sound as it
+// was (or without a sample, on a load) and the screen says so.
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +26,7 @@ void mw_sample_saved(uint8_t *rec, const uint8_t *sound);
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec);
 extern uint32_t mw_test_notes;
 #define PARTS (96 + 2)
+void mw_sample_draw(void *bmp, void *ctrl);
 
 // ---------------------------------------------------------------- the OS, played by the test
 
@@ -47,6 +50,37 @@ void *volatile fw_running_task = (void *)0x1234;
 static int locked;
 void fw_fs_lock(uint32_t *lock) { (void)lock; locked++; }
 void fw_fs_unlock(uint32_t *lock) { (void)lock; locked--; }
+
+// The screen: the text last drawn, and how many draws drew it.
+static char drawn[40];
+static int draws;
+const char fw_font_small[1];
+void fw_fill(void *bmp, int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t colour, int32_t step)
+{
+    (void)bmp, (void)x0, (void)y0, (void)x1, (void)y1, (void)colour, (void)step;
+}
+void fw_font_make(void *font, const void *glyphs) { ((uint32_t *)font)[1] = glyphs == fw_font_small ? 0x5a5au : 0; }
+void fw_font_drop(void *font) { ((uint32_t *)font)[1] = 0; }
+void fw_text(void *bmp, const void *font, int32_t x, int32_t y, int32_t flags, const char *fmt, ...)
+{
+    va_list ap;
+    (void)bmp, (void)x, (void)y, (void)flags;
+    if (((const uint32_t *)font)[1] != 0x5a5au)  // drawn with the small font, made and not dropped yet
+        return;
+    va_start(ap, fmt);
+    vsnprintf(drawn, sizeof drawn, fmt, ap);
+    va_end(ap);
+    draws++;
+}
+// A tick with the OS's control block: 1 when it asked for a redraw; then a draw.
+static int tick_drawn(void)
+{
+    uint8_t ctrl[0x40] = { 0 };
+    mw_sample_tick(ctrl);
+    drawn[0] = 0;
+    mw_sample_draw(0, 0);
+    return ctrl[0x20];
+}
 
 #define FILES 8
 static struct { uint32_t ino, id, size; uint8_t data[420000]; } files[FILES];
@@ -394,13 +428,25 @@ int main(void)
         mw_sample_loaded(back, rec);
         CHECK(number(back) == 0);
 
-        // Every number given: a new id gets none, a known one keeps its own.
+        // Every number given: a new id gets none, a known one keeps its own, and the screen says so for about 3 s.
         unsigned first = number(other);
+        ticks(100);
+        CHECK(tick_drawn() == 0 && drawn[0] == 0);   // nothing on screen while numbers are left
         for (uint32_t id = 0x10001; id < 0x10001 + 2 * MW_SAMPLE_NUMBERS; id += 2)
             name(sound, 6, id);
-        CHECK(number(sound) == 0);
+        CHECK(number(sound) == 0);               // a load: the sound has no sample
         name(sound, 6, 0x4005);
         CHECK(number(sound) == first && first != 0);
+        draws = 0;
+        CHECK(tick_drawn() == 1 && strcmp(drawn, "Too many samples!") == 0);
+        for (int i = 0; i < 88; i++)
+            CHECK(tick_drawn() == 1 && draws == i + 2);
+        CHECK(tick_drawn() == 1 && drawn[0] == 0);   // over: one more redraw clears it
+        CHECK(tick_drawn() == 0 && drawn[0] == 0);
+        // A choice of a new id leaves the sound as it was, and shows it again.
+        mw_sample_choose(sound, 0x7ffff);
+        CHECK(number(sound) == first);
+        CHECK(tick_drawn() == 1 && strcmp(drawn, "Too many samples!") == 0);
     }
     return 0;
 }

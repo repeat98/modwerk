@@ -322,3 +322,16 @@ while a sample loads) and noticed nothing wrong.
 
 - Not run on a unit: the package `ec235d95…` itself (only the development image with the same pool code), a stereo
   file, a full pool, a file moved on the +Drive, more than one sample machine, the stock Model:Samples for comparison.
+
+## A full number table (base 5ebaf238, 8 December 2026)
+
+The owner's review of the sample pool found that a full number table lost a choice without a word: after 1,023
+different ids `mw_sample_loaded` gave a sound no number, and the next save wrote stock's end mark at +96. The table
+still never gives a number back, but a new id that finds it full now raises a message: the pool's tick shows "Too many
+samples!" for 90 ticks (about 3 s) through an `ev_draw` handler (order 251, over the modules' screens) and asks for a
+redraw until it is gone. A load still leaves the sound without a sample; `mw_sample_choose` leaves the sound as it was.
+`test_sample.c` adds it: nothing drawn while numbers are left, the message after the table fills, one redraw more that
+clears it, a choice of a new id that leaves the sound's number alone and shows the message again. Removing the message
+or the early return in `mw_sample_choose` makes the test fail. Host tests pass.
+
+- Not run on a unit: the package `5ebaf238…`, the message on the screen (its place, size and font), a full table.

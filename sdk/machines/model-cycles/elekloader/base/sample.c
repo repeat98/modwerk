@@ -16,7 +16,9 @@
  * the id at +96 (mw_sample_saved and mw_sample_loaded, from the record functions' hook in switches.s). The table only
  * grows until the next power cycle, so a number in a copy or the clipboard never comes to mean another file. The
  * record functions run from more than one task, so a new number is added with interrupts masked, as stock guards its
- * own short sections; every reader reads only numbers already published.
+ * own short sections; every reader reads only numbers already published. Once every number is given, a new id gets
+ * none: a load leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many
+ * samples!" for about 3 s (mw_sample_draw).
  *
  * Where it rests (OS 1.13, Cycles One-Shot's pool.c, on a unit there since October 2026; model27 notes/63):
  * - The pool, 0x43000000 to 0x46000000: RAM the stock OS leaves unused; the base's own memory is 0x47e00000 up, and a
@@ -52,6 +54,7 @@
 #define RATE_MAX 192000u
 #define REST_BLOCKS 2u                   /* blocks no voice played from a slot before its memory goes back */
 #define MACHINES (MW_MACHINE_FIRST + MW_MACHINE_SLOTS)
+#define FULL_TICKS 90u                           /* about 3 s of "Too many samples!" */
 
 #define BARRIER() __asm__ volatile("" : : : "memory")
 
@@ -114,6 +117,8 @@ static uint32_t tick_count;
 static volatile uint8_t whole = 1;               /* set by a choice or a loaded record: the next tick looks at all */
 static uint8_t takes[MACHINES];                  /* this tick: the slots whose machine plays samples */
 static uint8_t took[MACHINES];                   /* the last tick's */
+static volatile uint8_t full_hit;                /* a new id found every number given: show it */
+static uint32_t full_ticks;                      /* ticks "Too many samples!" stays on screen */
 #ifdef MODWERK_HOST
 uint32_t mw_test_notes;                          /* sounds looked at, for the host test */
 #endif
@@ -136,7 +141,7 @@ static uint32_t id_of(unsigned n)
     return n && n <= numbers ? ids[n] : 0;
 }
 
-/* The number of an id (bit 0 set), given now if it has none; 0 once every number is given. */
+/* The number of an id (bit 0 set), given now if it has none; 0 once every number is given, which the screen shows. */
 static unsigned number_of(uint32_t id)
 {
     unsigned n, have = numbers, old;
@@ -156,6 +161,8 @@ static unsigned number_of(uint32_t id)
             n = 0;
     }
     UNMASK(old);
+    if (!n)
+        full_hit = 1;
     return n;
 }
 
@@ -165,10 +172,12 @@ uint32_t mw_sample_of(const uint8_t *sound)
 }
 
 /* UI side: the sound names this id from now on (0, or an id without bit 0: no sample); its number is given now if the
- * id has none. Once every number is given, a new id leaves the sound without a sample. */
+ * id has none. Once every number is given, a new id leaves the sound as it was. */
 void mw_sample_choose(uint8_t *sound, uint32_t id)
 {
     unsigned n = (id & 1) ? number_of(id) : 0;
+    if ((id & 1) && !n)
+        return;
     if (sound) {
         sound[NUMBER_AT] = (uint8_t)(n >> 8), sound[NUMBER_AT + 1] = (uint8_t)n;
         BARRIER();
@@ -533,7 +542,6 @@ void mw_sample_tick(void *ctrl)
 {
     unsigned any = 0, changed = 0;
     int end = 0, in_parts = 0;
-    (void)ctrl;
     if (!lock())
         return;
     for (unsigned m = 0; m < MACHINES; m++) {
@@ -542,6 +550,15 @@ void mw_sample_tick(void *ctrl)
         any |= takes[m];
         changed |= takes[m] != took[m];
         took[m] = takes[m];
+    }
+    if (full_hit) {
+        full_hit = 0;
+        full_ticks = FULL_TICKS;
+    }
+    if (full_ticks) {                            /* on screen, and one redraw more once it is over */
+        full_ticks--;
+        if (ctrl)
+            ((uint8_t *)ctrl)[0x20] = 1;
     }
     if (!(++tick_count & 63))                    /* about every 2 s: a missing file may have arrived since */
         for (unsigned i = 0; i < SLOTS; i++)
@@ -569,4 +586,22 @@ void mw_sample_tick(void *ctrl)
     if (any && drive_ok())
         load_step();
     busy = 0;
+}
+
+/* ev_draw (order 251, over the modules' screens): "Too many samples!" while full_ticks runs. */
+void mw_sample_draw(void *bmp, void *ctrl);
+void mw_sample_draw(void *bmp, void *ctrl)
+{
+    uint32_t font[2];
+    (void)ctrl;
+    if (!full_ticks)
+        return;
+    fw_fill(bmp, 10, 24, 117, 40, 0, 1);         /* a box over the middle of the screen */
+    fw_fill(bmp, 10, 24, 117, 24, 1, 1);
+    fw_fill(bmp, 10, 40, 117, 40, 1, 1);
+    fw_fill(bmp, 10, 24, 10, 40, 1, 1);
+    fw_fill(bmp, 117, 24, 117, 40, 1, 1);
+    fw_font_make(font, fw_font_small);
+    fw_text(bmp, font, 64, 28, 2, "%s", "Too many samples!");
+    fw_font_drop(font);
 }

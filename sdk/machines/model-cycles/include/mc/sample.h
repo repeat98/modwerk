@@ -14,8 +14,10 @@
  * mark it never reads back (0xbacef00c, bit 0 clear: no id). A load gives the record's id a number, a save writes the
  * number's id; a sound without a sample keeps stock's mark, byte for byte. Numbers are never given to another id until
  * the next power cycle, so a sound keeps its sample through a copy, the clipboard, a save and a reload, and the id finds
- * the file even after it moved (the file system's index of ids). P1 .. P4 stay the machine's own. Only the base writes
- * k 27; a track that changes machines keeps it, so a sample machine after another one plays the same sample.
+ * the file even after it moved (the file system's index of ids). Once every number is given, a new id gets none: a load
+ * leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many samples!".
+ * P1 .. P4 stay the machine's own. Only the base writes k 27; a track that changes machines keeps it, so a sample
+ * machine after another one plays the same sample.
  *
  * The base owns the sample pool, 0x43000000 to 0x46000000 (48 MB); no module addresses it. About 30 times a second its
  * UI tick looks at the sounds that can play (the 96 kits with their pools, the working kit the audio side plays, the

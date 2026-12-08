@@ -45,6 +45,12 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-08 with a message for a full number table: once all 1,023 numbers are given, a new id gets none (a load
+  leaves the sound without a sample, `mw_sample_choose` leaves it as it was) and an `ev_draw` handler shows "Too many
+  samples!" for about 3 s, where before the sample was lost without a word. Package `5ebaf238…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58622 `.run`, 136672 `.bss`, 136 sites. Host test
+  `test_sample.c`; not run on a unit
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#a-full-number-table-base-5ebaf238-8-december-2026)).
 - Built 2026-12-08 with the sample pool looking at its sounds in passes: every sound in the tick after a choice, a
   loaded record or a change of the machine table, otherwise one kit, the working kit or the live sounds per tick (98
   ticks, about 3.3 s); a slot goes back after a whole pass, or two passes kit by kit, that found no sound naming it.
