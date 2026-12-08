@@ -86,6 +86,12 @@ describe('module-pr.yml', () => {
     for (const [name, job] of Object.entries(jobs)) expect(job.env?.MODWERK_GENERATE_ONLY, name).toBeUndefined()
   })
 
+  it('judges the catalogue and the release gates in module-contract alone, with the contract part', () => {
+    // The suites only generate the catalogue, so any other part here (a suite's skips the gates) would leave no job judging it.
+    expect(steps.filter(step => step.job === 'module-contract' && step.run).map(step => step.run))
+      .toEqual(['npm ci --prefer-offline', 'npm run check -- --base "$(git rev-parse HEAD^1)" --part contract'])
+  })
+
   it('judges a draft by the scope job\'s live flag, in every job that judges modules', () => {
     expect(text('module-pr.yml')).not.toMatch(/pull_request\.draft/)
     const judging = Object.entries(jobs).filter(([, job]) => job.steps.some(step => /\bnpm run (?:check|modules:check|sdk:check)\b/.test(step.run ?? '')))
@@ -107,18 +113,23 @@ describe('module-pr.yml', () => {
   })
 })
 
-// The shell of a step as GitHub runs it on Linux, with a gh that answers what the case needs.
+// The shell of a step as GitHub runs it on Linux, with a gh that answers what the case needs. Like the real one, it fails
+// without the token, and here also without the pull request's number, which only the step's env gives it.
 const scratch = mkdtempSync(join(tmpdir(), 'workflow-rules-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
-writeFileSync(join(scratch, 'gh'), '#!/bin/sh\nif [ -n "$FAKE_GH_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi\necho "$FAKE_GH_DRAFT"\n')
+writeFileSync(join(scratch, 'gh'), '#!/bin/sh\n[ "$GH_TOKEN" = fake-token ] && [ "$3" = 7 ] || { echo "gh: no GH_TOKEN or no pull request number" >&2; exit 4; }\n'
+  + 'if [ -n "$FAKE_GH_FAIL" ]; then echo "HTTP 502" >&2; exit 1; fi\necho "$FAKE_GH_DRAFT"\n')
 chmodSync(join(scratch, 'gh'), 0o755)
+// The contexts GitHub fills in a step's env; the needs.* values come from each case.
+const CONTEXT = { '${{ github.token }}': 'fake-token', '${{ github.event.pull_request.number }}': '7' }
 function runStep(step, env) {
   expect(step.run).not.toContain('${{')
   const output = join(scratch, 'output'), script = join(scratch, 'step.sh')
   writeFileSync(output, '')
   writeFileSync(script, step.run)
+  const given = Object.entries(step.env ?? {}).filter(([, value]) => value in CONTEXT).map(([name, value]) => [name, CONTEXT[value]])
   const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', script], {
-    encoding: 'utf8', env: { PATH: scratch + ':' + process.env.PATH, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: 'repeat98/modwerk', PR: '7', ...env },
+    encoding: 'utf8', env: { PATH: scratch + ':' + process.env.PATH, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: 'repeat98/modwerk', ...Object.fromEntries(given), ...env },
   })
   return { status: result.status, out: result.stdout + result.stderr, output: readFileSync(output, 'utf8') }
 }
@@ -126,6 +137,10 @@ function runStep(step, env) {
 describe.skipIf(process.platform === 'win32')('the steps that decide a verdict', () => {
   const draftStep = jobs.scope.steps.find(step => step.id === 'draft')
   const [guard, verdict] = jobs['module-pr-ok'].steps
+
+  it('give gh the token and the pull request\'s number in both steps that read the draft flag', () => {
+    for (const step of [draftStep, guard]) expect(step.env, step.name).toMatchObject({ GH_TOKEN: '${{ github.token }}', PR: '${{ github.event.pull_request.number }}' })
+  })
 
   it('read the live draft flag in the scope job, and judge as ready when the read fails', () => {
     expect(runStep(draftStep, { FAKE_GH_DRAFT: 'true' })).toMatchObject({ status: 0, output: 'draft=1\n' })
@@ -169,12 +184,26 @@ describe.skipIf(process.platform === 'win32')('the steps that decide a verdict',
     expect(judge({ DRAFT: '1' }).status).toBe(0)
   })
 
-  it('fail a skipped job the plan runs, and a skipped scope or contract job', () => {
-    for (const [name, flags] of [['SUITES_RESULT', {}], ['WINDOWS_RESULT', {}], ['LOGGER_RESULT', {}], ['ELEMOD_RESULT', {}], ['OCTATRACK_RESULT', {}],
-      ['CONTRACT_RESULT', { PARTS: '[]' }], ['SCOPE_RESULT', {}]]) {
-      const run = judge({ ...flags, [name]: 'skipped' })
-      expect(run.status, name).toBe(1)
-      expect(run.out, name).toMatch(/skipped, but the plan runs it/)
+  // What leaves each conditional job out of the plan; scope and module-contract always run.
+  const UNPLANNED = { 'module-suites': { PARTS: '[]' }, 'module-paths-windows': { WINDOWS: 'false' }, 'core-logger-host': { LOGGER: 'false' },
+    'elemod-source': { ELEMOD: 'false' }, 'octatrack-source': { MODULES: 'false' } }
+
+  it('judge every result of every job, planned or not: only success, or a skip the plan allows, passes', () => {
+    expect(Object.keys(UNPLANNED)).toEqual(Object.keys(jobs).filter(job => jobs[job].if && job !== 'module-pr-ok'))
+    // needs.<job_id>.result is one of these four (GitHub's needs context).
+    for (const [job, name] of Object.entries(RESULT)) for (const result of ['success', 'failure', 'cancelled', 'skipped']) for (const planned of [true, false]) {
+      if (!planned && !UNPLANNED[job]) continue
+      const run = judge({ ...(planned ? {} : UNPLANNED[job]), [name]: result }), label = job + ': ' + result + (planned ? '' : ', not planned')
+      if (result === 'success' || (result === 'skipped' && !planned)) {
+        expect(run, label).toMatchObject({ status: 0, out: expect.stringMatching(/Every check the plan runs passed\./) })
+      } else if (result === 'cancelled') {
+        expect(run, label).toMatchObject({ status: 1, out: expect.stringMatching(/::error::Superseded by a newer push or event; this run does not count\./) })
+        expect(run.out, label).not.toMatch(/Fix this first/)
+      } else {
+        const why = result === 'skipped' ? 'skipped, but the plan runs it' : 'failure'
+        expect(run, label).toMatchObject({ status: 1, out: expect.stringContaining('::error::' + job + ' did not pass: ' + why + '.\n') })
+        expect(run.out, label).toMatch(new RegExp('::error::Fix this first: ' + job + '\\n'))
+      }
     }
   })
 
@@ -190,10 +219,4 @@ describe.skipIf(process.platform === 'win32')('the steps that decide a verdict',
     for (const DRAFT of ['', 'true', '2']) expect(judge({ DRAFT }), DRAFT).toMatchObject({ status: 1, out: expect.stringMatching(/no draft flag[\s\S]*Fix this first: scope/) })
   })
 
-  it('fail a cancelled run and say it was superseded', () => {
-    const run = judge({ SUITES_RESULT: 'cancelled', OCTATRACK_RESULT: 'cancelled' })
-    expect(run.status).toBe(1)
-    expect(run.out).toMatch(/::error::Superseded by a newer push or event; this run does not count\./)
-    expect(run.out).not.toMatch(/Fix this first/)
-  })
 })
