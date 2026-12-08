@@ -40,6 +40,7 @@ import { BetaUi, setWords } from './community/beta-ui'
 import { SubmissionPage } from './community/SubmissionPage'
 import { AdminPage } from './community/AdminPage'
 import { isAdminRoute } from './community/admin-navigation'
+import { useModulePauses } from './community/module-pauses'
 import { PublishedModulePage } from './community/PublishedModulePage'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
@@ -171,8 +172,6 @@ const BROWSE_CATEGORIES = LIBRARY_CATEGORIES.filter(category => category === 'st
 function getAppRoute() { return getRoute('overview') }
 // The temporary Start developing highlight in the sidebar and phone menu.
 const DEVELOP_HIGHLIGHT = developHighlight()
-// The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
-const OVERVIEWS = { public: machineOverview(availableModules(false)), beta: machineOverview(availableModules(true)) }
 
 export default function App() {
   const locationRoute = useSyncExternalStore(subscribeRoute, getAppRoute, () => 'library')
@@ -189,6 +188,8 @@ export default function App() {
   const presence = useMembersOnline(), online = presence?.online ?? null
   const newsUnread = useNewsUnread()
   const { session, loading: sessionLoading, developer, catalog } = useCommunity()
+  // Modules an administrator paused from the site: every check below reads them through src/catalog/availability.ts.
+  const modulePauses = useModulePauses(true)
   const betaAccess = hasBetaAccess(session), accessibleModules = listedModules(betaAccess), betaUi = hasBetaUi(session)
   const detailModule = moduleRoute.startsWith('module/') ? accessibleModules.find((module) => module.id === moduleRoute.slice(7)) : undefined
   const pausedModule = MODULES.find(module => isModulePaused(module.id) && !isModuleAvailable(module.id, betaAccess) && !isModuleListedPaused(module.id, betaAccess) && (moduleRoute === 'module/' + module.id || moduleRoute === 'community-module/' + module.id))
@@ -329,7 +330,8 @@ export default function App() {
   const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? '#' + (category ?? 'library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
   const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || LIBRARY_CATEGORIES.includes(route as ModuleCategory) : machineView === 'library'
-  const overview = betaAccess ? OVERVIEWS.beta : OVERVIEWS.public
+  // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
+  const overview = machineOverview(availableModules(betaAccess, modulePauses))
   const machineCounts: Record<string, number> = { octatrack: accessibleModules.length, ...Object.fromEntries(DIGI_DEVICES.map(id => [id, DIGI_MODS.filter(mod => mod.device === id).length])) }
   const workspace = useWorkspace()
   const { active: storedActive, ready, firmware, fileError, readFile } = workspace

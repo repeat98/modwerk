@@ -1021,6 +1021,25 @@
       "path": "octatrack-modules/void/0.1.1-experimental.mwrm"
     },
     {
+      "id": "shatter",
+      "slots": "both",
+      "cycles": 238,
+      "cyclesKind": "modeled",
+      "state": 32,
+      "buffer": 0,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/shatter/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Shatter",
+      "module": "70929dc7",
+      "bytes": 3338,
+      "sha256": "7d11bcdbb66ad5e9d58c1d041a5d52550abbcbb952d5b0de2625365002f82837"
+    },
+    {
       "id": "scat-johnson",
       "slots": "fx2",
       "cycles": 160,

@@ -118,6 +118,11 @@
       "addedAt": "2026-12-06T18:24:36Z"
     },
     {
+      "id": "shatter",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T22:41:37Z"
+    },
+    {
       "id": "transient",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-08T09:57:58Z"

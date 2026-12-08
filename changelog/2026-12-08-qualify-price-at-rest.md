@@ -1,0 +1,1 @@
+SDK: `npm run module:qualify` drafts the CPU rationale of a module priced only at rest (a ColdFire module with nothing to pick) from that reading, instead of "rose undefined points with it on undefined".
