@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sleeveAvatar } from './ForumIdentity'
+import { sleeveAvatar } from './member-sleeve'
 
 describe('sleeveAvatar', () => {
   const svg = (name: string) => decodeURIComponent(sleeveAvatar(name).slice('url("data:image/svg+xml,'.length, -2))

@@ -1548,6 +1548,205 @@
           "sha256": "e30ae03780b2bde6daa34d4d663b8db17c4a90abe0ae20bb22eb51a39bd6f7ee"
         }
       ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 0,
+      "name": "TIME",
+      "labels": [
+        "1/64",
+        "1/32",
+        "1/16",
+        "1/8",
+        "1/4",
+        "1/2"
+      ],
+      "renames": {},
+      "wideMaximum": 5,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 80,
+          "sha256": "e74bd4dba1bc46e87f9156eb25524f81f13faadbd3166d997d5a4a865cbbd3ef"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 3,
+      "name": "RPT",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renames": {},
+      "wideMaximum": 7,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "ee7d5bc6b7657acddaea0d08c6bc71333a5382190caa5c35ade66947b1bf78a7"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "CLOUD",
+        "ORBIT",
+        "SPARK"
+      ],
+      "renames": {
+        "0": {
+          "6": "CLOUD"
+        },
+        "1": {
+          "6": "ORBIT"
+        },
+        "2": {
+          "6": "SPARK"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 168,
+          "sha256": "900312db7731b899eb1cd90b22de2b183043ed06d4e131164a24d5ab7cc0f6e8"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 168,
+          "sha256": "f14180beb275c140ef1c79ffadb409d09d45798a00e23ab55acbf4b412fc9a6f"
+        }
+      ]
+    },
+    {
+      "id": "grainbox",
+      "key": "GRAINBOX",
+      "author": "jrs1717",
+      "slot": 8,
+      "name": "VAR",
+      "labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 56,
+          "sha256": "f5641d626d17265a6e715abe4ace7d36b315ebac3450d163cc34c8ca165702b5"
+        }
+      ]
+    },
+    {
+      "id": "cassettebox",
+      "key": "CASSETTEBOX",
+      "author": "jrs1717",
+      "slot": 6,
+      "name": "DECK",
+      "labels": [
+        "HIFI",
+        "HOME",
+        "POCKT",
+        "VHS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HIFI"
+        },
+        "1": {
+          "6": "HOME"
+        },
+        "2": {
+          "6": "POCKT"
+        },
+        "3": {
+          "6": "VHS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "3cac50c14d86321ac9979499c7a8f4cb7cdf4f6fbacc29ea763402de080e4501"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "5ab6fcba9e90e75e3b526d221ad8182a6140ca705a861b5c96ec309e4655a66a"
+        }
+      ]
+    },
+    {
+      "id": "shatter",
+      "key": "SHATTER",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "HARD",
+        "SOFT",
+        "CHAOS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HARD"
+        },
+        "1": {
+          "6": "SOFT"
+        },
+        "2": {
+          "6": "CHAOS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "cbd1fd91ee1625e107eb0be3586ff33cfc7b108369ffa8d1ee83550df9b6ed94"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "611ca6cd93dfbe2a8a86f40cefe01624b99ccbe518c87bc1c514f3c802415193"
+        }
+      ]
     }
   ],
   "repitchPatches": [

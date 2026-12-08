@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" class="signal-art" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-labelledby="title description">
+<title id="title">MAXSAW</title>
+<desc id="description">One bright sawtooth at the note with six faint sawtooths around it, slightly faster and slower, and below them a slower sawtooth for the sub. Original conceptual illustration, not an instrument screen or a measured result.</desc>
+<style>.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}.signal-main{stroke:#e0c070;stroke-width:2.7}.signal-mid{stroke:#e0c070;stroke-width:1.6;opacity:.6}.signal-ghost{stroke:#e0c070;opacity:.2;stroke-width:1.1}.signal-art text{fill:#e0c070;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.7px;stroke:none}.signal-art .signal-title{fill:#ece8f6;font-size:10px;letter-spacing:1.4px}</style>
+<rect width="320" height="192" fill="#232328"/>
+<g class="signal-grid"><path d="M20 52H300"/><path d="M20 97H300"/><path d="M20 142H300"/><path d="M64 33V163"/><path d="M128 33V163"/><path d="M192 33V163"/><path d="M256 33V163"/></g>
+<path class="signal-ghost" d="M40 99.4L68.5 58V118L109.8 58V118L151 58V118L192.3 58V118L233.6 58V118L274.9 58V118L280 110.6"/><path class="signal-ghost" d="M40 77.8L54.4 58V118L98.1 58V118L141.8 58V118L185.5 58V118L229.1 58V118L272.8 58V118L280 108.1"/><path class="signal-ghost" d="M40 110.8L80.6 58V118L126.6 58V118L172.7 58V118L218.8 58V118L264.9 58V118L280 98.3"/><path class="signal-ghost" d="M40 68.2L48.5 58V118L98.4 58V118L148.3 58V118L198.2 58V118L248.2 58V118L280 79.7"/><path class="signal-ghost" d="M40 91.6L69.3 58V118L121.6 58V118L173.9 58V118L226.3 58V118L278.6 58V118L280 116.4"/><path class="signal-ghost" d="M40 83.2L63 58V118L117.7 58V118L172.4 58V118L227.1 58V118L280 60"/>
+<path class="signal-main" d="M40 118L88 58V118L136 58V118L184 58V118L232 58V118L280 58"/>
+<path class="signal-mid" d="M40 162L136 138V162L232 138V162L280 150"/>
+<text class="signal-title" x="40" y="26">MAXSAW</text><text x="286" y="62">DET</text><text x="286" y="160">SUB</text>
+</svg>
