@@ -2,7 +2,7 @@
 
 The Rytm's link over USB MIDI. Every Modwerk base carries the part for musicians' units, as the
 Octatrack's and the Model:Cycles' do: a host reads the unit's identity with the set identity (which
-build runs), the audio load and the diagnostics log. A development base also loads a module on trial, and adds the screen and memory,
+build runs), the audio load and the diagnostics log, and loads a module on trial. A development base adds the screen and memory,
 and presses keys, plays pads, turns encoders and confirms an OS upgrade as a person at the panel
 would: with it an agent flashes or RAM-boots a test image and drives a test without a hand on the
 unit. It is the Rytm's transport the [machine recipe](../../../docs/MACHINE_RECIPE.md) asks for,
@@ -20,11 +20,11 @@ with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#an-analo
 
 ## Every base, and development bases
 
-Every base, release or development, in every variant, answers `ident`, `load`, `diag` and `log`.
-A development base also takes runtime modules on trial (`up_part`, `up_run`, `mods`: [Loading modules](#loading-modules));
-a release base answers those `bad request` until the shared loader is GPL-2.0-or-later. On a development base a trial needs nobody at the unit, as on the Octatrack: any host with SysEx access to the unit's USB
+Every base, release or development, in every variant, answers `ident`, `load`, `diag` and `log`,
+and takes runtime modules on trial (`up_part`, `up_run`, `mods`: [Loading modules](#loading-modules)).
+A trial needs nobody at the unit, as on the Octatrack: any host with SysEx access to the unit's USB
 MIDI port can load a module on trial and Keep it, and a power cycle always undoes it (nothing is
-saved). A release base reads and changes nothing: no host can press a key, read memory outside the
+saved). Beyond that a release base reads and changes nothing: no host can press a key, read memory outside the
 log or confirm an upgrade on a release base, which answers every other request `bad request`. On the
 send-bus variant they cost 3,396 bytes of `.run` and 6,848 of RAM in the shared mod area, 6,148 of
 it the log (voices the same; plain 3,348 and 6,848; measured 25 November 2026, before the whole-reply send), and one site each in stock's SysEx router and
@@ -57,7 +57,7 @@ The link adds one project storage bit (`mw_link_carry`), so a development image 
 storage layout than the release base: link it with `--lock-in` of the image the unit runs, use a
 scratch project, and do not go back from a link image to one without it on a project the link
 image saved (that project's module data would read as zeros). Cost on the send-bus base, on top of
-every base's part: about 5.3 KB of `.run` and 1.7 KB of RAM in the shared mod area, before the runtime loader (below), which development bases add too. The RAM boot's diagnostics are 68 bytes
+every base's part: about 5.3 KB of `.run` and 1.7 KB of RAM in the shared mod area, before the runtime loader (below), which every base carries. The RAM boot's diagnostics are 68 bytes
 at `0x47FEFFBC`, above every area the linker gives the mods and 64 KB under the boot stack's top
 ([shared mod memory](README.md#memory-and-budgets)); `ident` names the place. A base built before that
 kept them in the top 68 bytes of the 128 KiB mod area (`0x47BFFFBC`), where a full set's `.bss` or a
@@ -135,7 +135,7 @@ later one count as a person's.
 
 ## Loading modules
 
-Development bases carry the Octatrack's runtime loader (base.json's `dev`, `MODWERK_RUNTIME`; [`sdk/runtime/loader`](../../runtime/loader/README.md)) and
+Every base carries the Octatrack's runtime loader ([`sdk/runtime/loader`](../../runtime/loader/README.md)) and
 upload controller ([`sdk/runtime/upload`](../../runtime/upload/README.md), wire version 1), shared as on the
 Model:Cycles, with the Rytm's glue in [`runtime.c`](elekloader/base/runtime.c) and the Model:Cycles' link transport
 unchanged in [`modules.c`](elekloader/base/modules.c): `up_part` writes up to 96 bytes of an upload frame, `up_run`
@@ -170,7 +170,7 @@ the pinned packages). A switch with sites needs every task's stack and saved reg
 ([record](../../../docs/verification/2026-11-28-rytm-loader-sites.md), 28 November 2026: trial, Undo, Keep, removal and
 five trials in a row on a unit).
 
-**Cost.** About 32 KB of `.run` and 108 KB of the shared mod area in every development base, 96 KB of it the pool and the
+**Cost.** About 32 KB of `.run` and 108 KB of the shared mod area in every base, 96 KB of it the pool and the
 upload staging. Nothing in the audio interrupt; the four UI hooks return after one test while no module is live, and the
 tick counts the live modules once (16 reads, about 20 times a second).
 
