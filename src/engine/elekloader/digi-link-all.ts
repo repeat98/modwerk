@@ -15,6 +15,7 @@ import { ModError, readJson, summarize } from '../elektron/module-package.ts'
 import { oddJumpsInElemod } from '../elektron/odd-jumps.ts'
 import { Mod2, check, ddrFor, link, type Linked } from '../elektron/package-linker.ts'
 import { PyException, type Loose } from '../elektron/py.ts'
+import { withoutBetaBases } from './beta-bases.ts'
 
 export const MACHINES = { digitakt: DIGITAKT_MK1, digitone: DIGITONE_MK1 } as const
 export type Machine = keyof typeof MACHINES
@@ -117,7 +118,8 @@ export function withPackages(catalog: Catalog, paths: readonly string[]): Catalo
 /** The run: per OS, every module alone and, with pairs, every pair the metadata allows. */
 export function linkAll(options: Options): Result {
   const dev: Device = MACHINES[options.machine]
-  const catalog = withPackages(options.catalog ?? parseCatalog(CATALOG_JSON), options.packages ?? [])
+  // As builds without the beta take it: a beta base and its companions only through --core and --package.
+  const catalog = withPackages(withoutBetaBases(options.catalog ?? parseCatalog(CATALOG_JSON)), options.packages ?? [])
   const loaded = new Map<string, Mod2>()
   const load = (pin: Pin) => {
     if (!loaded.has(pin.file)) {

@@ -1,6 +1,6 @@
 # Digitone SDK
 
-**Platform:** elemod · **OS:** 1.43 and 1.44 (mk1 and Digitone Keys share one file) · **Core:** Modwerk base 3.0 (interface 2.2); site builds still take elekloader's 5.4 · **Modules:** [`sdk/digitone/modules/`](../../digitone/modules/) · **Status:** preview
+**Platform:** elemod · **OS:** 1.43 and 1.44 (mk1 and Digitone Keys share one file) · **Core:** Modwerk base 3.0 (interface 2.2), in beta builds; other site builds still take the catalogue's 5.4 · **Modules:** [`sdk/digitone/modules/`](../../digitone/modules/) · **Status:** preview
 
 Digitone mods are linkable objects. One core patches the OS once at a few shared sites and calls every subscribed mod's handler, in order, from tables the linker builds. So any set of mods that fits the budgets combines. Modwerk builds them with its own TypeScript linker and OS writer, interoperable with the `.elemod` format. Building firmware in Modwerk is in development, so the machine is in preview.
 
@@ -8,7 +8,7 @@ Digitone mods are linkable objects. One core patches the OS once at a few shared
 
 Today mods reach the unit as a full OS file sent with Transfer. The Digitone is to get the Octatrack's stack ([recipe](../../../docs/MACHINE_RECIPE.md)): a Modwerk base with a hook registry, a USB link, the runtime loader's ColdFire glue, base updates over USB, the MCP's device tools and the machine page.
 
-**The base** is Modwerk's own, version 3.0 for OS 1.43 and 1.44, in [base/](base/README.md): the October core (`sdk/elemod/core/`) grown to the whole of interface 2.2, with DTIM0, the twelve hooks, the three parameter slots, the mod pages, one project data list shared with every writer, the Mod Menu and `core_audio`. `npm run elemod:base -- digitone` builds it from source and checks it against [base-binding.json](base-binding.json); its hooks are in [events.json](events.json). KitBank links on it on OS 1.44, and the base alone on OS 1.43 (`npm run digi:link-all -- --machine digitone --core <base>`). It has not run on a unit yet, so site builds still link the catalogue's cores until a tester has run the base; then the site switches over. The USB link, loader glue and machine page are not started; the full OS file sent with Transfer stays the fallback after them.
+**The base** is Modwerk's own, version 3.0 for OS 1.43 and 1.44, in [base/](base/README.md): the October core (`sdk/elemod/core/`) grown to the whole of interface 2.2, with DTIM0, the twelve hooks, the three parameter slots, the mod pages, one project data list shared with every writer, the Mod Menu and `core_audio`. `npm run elemod:base -- digitone` builds it from source and checks it against [base-binding.json](base-binding.json); its hooks are in [events.json](events.json). KitBank links on it on OS 1.44, and the base alone on OS 1.43 (`npm run digi:link-all -- --machine digitone --core <base>`). It has not run on a unit yet, so only builds with the beta interface take it; other site builds still link the catalogue's cores until a tester has run the base, then every build switches over. The USB link, loader glue and machine page are not started; the full OS file sent with Transfer stays the fallback after them.
 
 ## Create a mod
 
