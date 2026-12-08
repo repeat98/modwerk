@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs'
+import fs, { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -29,6 +30,13 @@ const open = (mode, inputs = INPUTS) => openSleeves({ dir, mode, inputs })
 /** The folder of a key space, and what it holds. */
 const space = (inputs = INPUTS) => join(dir, keySpace(inputs))
 const files = (inputs = INPUTS) => readdirSync(space(inputs)).sort()
+/** Runs `body` while fs[name] is `fake(real, ...args)`: how another build's prune lands between two calls of this one. */
+async function replaced(name, fake, body) {
+  const real = fs[name]
+  fs[name] = (...args) => fake(real, ...args)
+  syncBuiltinESMExports()
+  try { return await body() } finally { fs[name] = real; syncBuiltinESMExports() }
+}
 
 describe('the key', () => {
   it('is one hash that changes with every input', () => {
@@ -223,7 +231,7 @@ describe('what may enter the cache', () => {
   })
 })
 
-describe('pruning and forgetting', () => {
+describe('pruning and keeping', () => {
   const other = Buffer.from('<svg id="other"/>'), third = Buffer.from('<svg id="third"/>')
 
   const ANOTHER = { ...INPUTS, code: 'a'.repeat(64) }, THIRD = { ...INPUTS, code: 'b'.repeat(64) }
@@ -285,17 +293,68 @@ describe('pruning and forgetting', () => {
     expect(files()).toEqual([entry])
   })
 
-  it('forgets entries this build wrote, so the next build renders them again, and no entry it only read', async () => {
+  it('closes when another build pruned its space while it was open', async () => {
+    const opened = open('cache', ANOTHER)
+    age(space(ANOTHER), UNUSED_MS + 60_000)
+    expect(open('cache').close().pruned).toBe(1)
+    expect(opened.close()).toEqual({ renders: 0, hits: 0, pruned: 0 })
+  })
+
+  it('opens its space when another build moves it aside between creating and marking it', async () => {
+    await open('cache').thumbnail('alpha', SVG, render)
+    let once = true
+    const sleeves = await replaced('utimesSync', (real, path, ...rest) => {
+      if (once && path === space()) { once = false; fs.renameSync(path, path + '.1.abc.trash') }
+      return real(path, ...rest)
+    }, () => open('cache'))
+    expect(sleeves.listed(SVG)).toBe(false)
+    expect((await sleeves.thumbnail('alpha', SVG, render)).rendered).toBe(true)
+    expect(files()).toHaveLength(1)
+  })
+
+  it('gives the card and keeps nothing when another build moves its space aside during the write', async () => {
+    let once = true
+    const card = await replaced('renameSync', (real, from, to) => {
+      if (once && String(from).endsWith('.tmp')) { once = false; real(space(), space() + '.1.abc.trash') }
+      return real(from, to)
+    }, () => open('cache').thumbnail('alpha', SVG, render))
+    expect(card).toMatchObject({ image: cards[0], rendered: true })
+    expect(open('cache').listed(SVG)).toBe(false)
+    expect(files()).toEqual([])
+  })
+
+  it('fails no build when a removal fails, and leaves what it could not remove to the next build', async () => {
+    await open('cache', ANOTHER).thumbnail('alpha', SVG, render)
+    age(space(ANOTHER), UNUSED_MS + 60_000)
+    const sleeves = open('cache')
+    // What a recursive remove meets when another build writes into the folder it empties.
+    const busy = Object.assign(new Error('ENOTEMPTY: directory not empty, rmdir'), { code: 'ENOTEMPTY' })
+    await replaced('rmSync', (real, path, ...rest) => { if (String(path).includes(keySpace(ANOTHER))) throw busy; return real(path, ...rest) }, () => {
+      expect(sleeves.close().pruned).toBe(1)
+    })
+    // Moved aside in one step: no build opens or writes it again, and the next build removes it.
+    expect(existsSync(space(ANOTHER))).toBe(false)
+    expect(readdirSync(dir).filter(name => name.endsWith('.trash'))).toHaveLength(1)
+    open('cache').close()
+    expect(readdirSync(dir)).toEqual([keySpace(INPUTS)])
+  })
+
+  it('keeps a card rendered with { keep: false } only when the build keeps it, and nothing it did not render so', async () => {
     const read = await open('cache').thumbnail('alpha', SVG, render)
     const sleeves = open('cache')
-    await sleeves.thumbnail('alpha', SVG, render)
-    const written = await sleeves.thumbnail('other', other, render)
-    const foreign = 'f'.repeat(64) + '-' + 'a'.repeat(64) + '.jpg'
-    writeFileSync(join(space(), foreign), 'x')
-    sleeves.forget([written.entry, foreign, 'README'])
-    expect(files()).toEqual([read.entry, foreign].sort())
+    expect((await sleeves.thumbnail('alpha', SVG, render, { keep: false })).rendered).toBe(false)
+    const kept = await sleeves.thumbnail('other', other, render, { keep: false })
+    const dropped = await sleeves.thumbnail('third', third, render, { keep: false })
+    expect([kept.rendered, dropped.rendered]).toEqual([true, true])
+    expect(files()).toEqual([read.entry])
     expect(sleeves.listed(other)).toBe(false)
-    expect((await open('cache').thumbnail('other', other, render)).rendered).toBe(true)
+    const foreign = 'f'.repeat(64) + '-' + 'a'.repeat(64) + '.jpg'
+    sleeves.keep([kept.entry, read.entry, foreign, 'README'])
+    expect(files()).toEqual([read.entry, kept.entry].sort())
+    expect(readFileSync(join(space(), kept.entry)).equals(kept.image)).toBe(true)
+    expect(sleeves.listed(other)).toBe(true)
+    // Not kept: the next build renders it again.
+    expect((await open('cache').thumbnail('third', third, render)).rendered).toBe(true)
   })
 })
 
@@ -307,24 +366,47 @@ describe('where and how', () => {
     for (const value of ['1', 'true', 'Cache', 'fresh', 'off']) expect(() => sleeveMode({ MODWERK_SLEEVES: value }), value).toThrow(/MODWERK_SLEEVES is "cache" or unset/)
   })
 
-  it('keeps the entries under node_modules/.tmp in CI, the path main\'s cache saves', () => {
-    expect(cacheDir('/repo', { CI: 'true' })).toBe(join('/repo', 'node_modules', '.tmp', 'sleeves'))
-    const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8')
-    expect(workflow).toMatch(/^ {12}node_modules\/\.tmp$/m)
-  })
-
-  it('keeps them under the Git common directory elsewhere, shared by a clone\'s work trees and out of reach of npm ci', () => {
-    const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  /** A scratch clone with a second work tree. */
+  function checkout() {
     const repo = join(dir, 'repo'), tree = join(dir, 'tree')
     mkdirSync(repo)
     git(repo, 'init', '-q', '-b', 'main')
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '--allow-empty', '-m', 'first')
     git(repo, '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '-q', tree, '-b', 'other')
+    return { repo, tree }
+  }
+
+  it('keeps the entries under node_modules/.tmp in CI, the path main\'s cache saves, also in a Git checkout', () => {
+    const { repo, tree } = checkout()
+    expect(cacheDir(repo, { CI: 'true' })).toBe(join(repo, 'node_modules', '.tmp', 'sleeves'))
+    expect(cacheDir(tree, { CI: '1' })).toBe(join(tree, 'node_modules', '.tmp', 'sleeves'))
+    const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8')
+    expect(workflow).toMatch(/^ {12}node_modules\/\.tmp$/m)
+  })
+
+  it('keeps them under the Git common directory elsewhere, shared by a clone\'s work trees and out of reach of npm ci', () => {
+    const { repo, tree } = checkout()
     const expected = join(git(repo, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'modwerk-cache', 'sleeves')
     expect(expected).toContain(join('repo', '.git', 'modwerk-cache'))
     expect(cacheDir(repo, {})).toBe(expected)
     expect(cacheDir(tree, {})).toBe(expected)
     expect(cacheDir(tree, { CI: '' })).toBe(expected)
+  })
+
+  it('opens fresh when MODWERK_SLEEVES is unset and no mode is named, so it renders over what the cache holds', async () => {
+    const saved = process.env.MODWERK_SLEEVES
+    try {
+      await open('cache').thumbnail('alpha', SVG, render)
+      delete process.env.MODWERK_SLEEVES
+      expect(openSleeves({ dir, inputs: INPUTS }).mode).toBe('fresh')
+      expect((await openSleeves({ dir, inputs: INPUTS }).thumbnail('alpha', SVG, render)).rendered).toBe(true)
+      process.env.MODWERK_SLEEVES = 'cache'
+      expect((await openSleeves({ dir, inputs: INPUTS }).thumbnail('alpha', SVG, render)).rendered).toBe(false)
+    } finally {
+      if (saved === undefined) delete process.env.MODWERK_SLEEVES
+      else process.env.MODWERK_SLEEVES = saved
+    }
   })
 
   it('falls back to node_modules/.tmp outside a Git checkout', () => {

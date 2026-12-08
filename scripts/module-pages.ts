@@ -11,7 +11,7 @@ import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
 import { digiContent, octatrackContent } from './seo-content.ts'
-import { RECIPE, cacheDir, keyInputs, openSleeves, sleevePrice, type SleeveKeyInputs, type SleeveMode, type SleevePrice, type Sleeves } from './sleeve-cache.mjs'
+import { RECIPE, cacheDir, keyInputs, openSleeves, sleeveMode, sleevePrice, type SleeveKeyInputs, type SleeveMode, type SleevePrice, type Sleeves } from './sleeve-cache.mjs'
 
 /** A module's sleeve (public/module-sleeves, by library id) as the SVG its card is rendered from: the recipe's size, cropped to the drawing without the card's extra paper. */
 export function sleeveSvg(key: string): Buffer {
@@ -85,8 +85,9 @@ export type RenderOptions = { price?: SleevePrice | null; svg?: (name: string) =
 /**
  * The cards of the named sleeves, through the cache: an entry is read, a miss is rendered, checked and kept.
  * `price` (sleevePrice) judges each render's CPU against its cap, so a change that makes a sleeve dearer to draw shows in
- * its own pull request: `problem` names the renders above the cap, and with `fail` the call throws it instead and drops
- * the entries it wrote, so the next build renders and judges them again instead of reading them.
+ * its own pull request: `problem` names the renders above the cap, and with `fail` the call throws it instead.
+ * A judged render is kept only at the end, and only within the cap: a dear sleeve, a build that fails or one stopped
+ * halfway leaves nothing a later build would read without judging it.
  * The clock is the whole process's, so the price is judged where the process does nothing else: pass null where other
  * work shares the process (a test worker beside other test files).
  */
@@ -110,7 +111,7 @@ export async function renderThumbnails(names: readonly string[], sleeves: Sleeve
         if (--active === 0) { const used = process.cpuUsage(from); cpuMs += (used.user + used.system) / 1000 }
       }
     }
-    const cards = await Promise.all(batch.map((name, index) => sleeves.thumbnail(name, sources[start + index], timed(name))))
+    const cards = await Promise.all(batch.map((name, index) => sleeves.thumbnail(name, sources[start + index], timed(name), { keep: !price })))
     const wallTotal = [...wallMs.values()].reduce((sum, value) => sum + value, 0)
     for (const [index, name] of batch.entries()) {
       const { image, entry, rendered } = cards[index]
@@ -118,11 +119,10 @@ export async function renderThumbnails(names: readonly string[], sleeves: Sleeve
       report.push({ name, entry, rendered, cpuMs: rendered ? (wallTotal > 0 ? cpuMs * wallMs.get(name)! / wallTotal : cpuMs / wallMs.size) : 0 })
     }
   }
-  const problem = price ? sleevePriceProblem(report, price.capCpuMs) : null
-  if (problem && price?.fail) {
-    sleeves.forget(report.filter(sleeve => sleeve.rendered).map(sleeve => sleeve.entry))
-    throw new Error(problem)
-  }
+  if (!price) return { thumbnails, report, problem: null }
+  const problem = sleevePriceProblem(report, price.capCpuMs)
+  if (problem && price.fail) throw new Error(problem)
+  sleeves.keep(report.filter(sleeve => sleeve.rendered && sleeve.cpuMs <= price.capCpuMs).map(sleeve => sleeve.entry))
   return { thumbnails, report, problem }
 }
 
@@ -137,6 +137,12 @@ export function sleevePriceProblem(report: readonly SleeveRender[], capCpuMs: nu
 }
 
 export type SleeveOptions = { dir?: string; mode?: SleeveMode; price?: SleevePrice | null }
+
+/** The mode and price of a build: what `options` names, the rest from MODWERK_SLEEVES and CI (sleeveMode, sleevePrice). */
+export function sleeveOptions({ mode, price }: SleeveOptions = {}, env: Record<string, string | undefined> = process.env): { mode: SleeveMode; price: SleevePrice | null } {
+  const resolved = mode ?? sleeveMode(env)
+  return { mode: resolved, price: price === undefined ? sleevePrice(resolved, env) : price }
+}
 
 /** `sleeves` overrides where and how the cards are cached (MODWERK_SLEEVES and the checkout decide otherwise); `api.sleeves()` is the last build's report. */
 export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions } = {}): Plugin<{ sleeves(): SleeveReport | null }> {
@@ -153,9 +159,10 @@ export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions
       if (!index || index.type !== 'asset') throw new Error('Missing built app HTML for module previews.')
       const html = String(index.source)
       this.emitFile({ type: 'asset', fileName: '404.html', source: notFoundPageHtml(html, config.base) })
-      const sleeves = openSleeves({ dir: options.dir ?? cacheDir(config.root), mode: options.mode, inputs: sleeveInputs() })
+      const { mode, price } = sleeveOptions(options)
+      const sleeves = openSleeves({ dir: options.dir ?? cacheDir(config.root), mode, inputs: sleeveInputs() })
       const names = [...MODULES.map(module => module.id), ...DIGI_MODS.map(mod => mod.device + '-' + mod.id)]
-      const { thumbnails: images, report, problem } = await renderThumbnails(names, sleeves, { price: options.price === undefined ? sleevePrice(sleeves.mode) : options.price })
+      const { thumbnails: images, report, problem } = await renderThumbnails(names, sleeves, { price })
       const thumbnails = images.slice(0, MODULES.length), cards = images.slice(MODULES.length)
       const { renders, hits, pruned } = sleeves.close()
       last = { sleeves: report, renders, hits, pruned, averageCpuMs: renders ? report.reduce((sum, sleeve) => sum + sleeve.cpuMs, 0) / renders : 0 }

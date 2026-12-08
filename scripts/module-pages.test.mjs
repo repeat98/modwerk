@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import sharp from 'sharp'
 import { MODULES } from '../src/catalog/modules.ts'
-import { digiModulePageHtml, modulePageHtml, modulePages, notFoundPageHtml, renderThumbnails, sleeveInputs, sleevePriceProblem, sleeveSvg } from './module-pages.ts'
+import { digiModulePageHtml, modulePageHtml, modulePages, notFoundPageHtml, renderThumbnails, sleeveInputs, sleeveOptions, sleevePriceProblem, sleeveSvg } from './module-pages.ts'
 import { escapeHtml } from './page-html.ts'
+import { policy } from './check-policy.mjs'
+import { check } from './checks.mjs'
 import { RECIPE, cacheDir, openSleeves, sha256, unusable } from './sleeve-cache.mjs'
 import { DIGI_MODS, digiModuleDocument } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
@@ -84,12 +86,12 @@ describe('the generated module catalog', () => {
   const listing = openSleeves({ dir: cacheDir(root), mode: 'cache', inputs: sleeveInputs() })
   // A module without a sleeve counts as a miss here; the build below fails for it and names it.
   const misses = sleeveNames.filter(name => { try { return !listing.listed(sleeveSvg(name)) } catch { return true } })
+  const dir = join(scratch, 'cache'), folder = join(dir, basename(listing.folder))
   beforeAll(async () => {
     // The shared cache is only read here: its entries are copied to a scratch cache, and the misses are rendered into that.
     // No price is judged here (the CPU clock is the whole process's, and other test files share this one), so nothing
     // rendered here may enter the shared cache: the build:bundle step still renders and judges each of these sleeves.
     // "the price of a render" below judges the rule with renders of a known cost.
-    const dir = join(scratch, 'cache'), folder = join(dir, basename(listing.folder))
     mkdirSync(folder, { recursive: true })
     for (const name of readdirSync(listing.folder)) {
       try { copyFileSync(join(listing.folder, name), join(folder, name)) } catch (error) { if (error.code !== 'ENOENT') throw error }
@@ -171,6 +173,33 @@ describe('the generated module catalog', () => {
       expect(fresh[0][index].equals(assets.get(`module-thumbnails/${name}.jpg`)), `The cache served other bytes for the ${name} sleeve than a fresh render gives: its key misses something the render depends on (sleeveKey in scripts/sleeve-cache.mjs).`).toBe(true)
     }
   }, 60_000)
+
+  it('judges and prints the price of what the check\'s bundle step renders, and fails for it under "fail"', async () => {
+    // The scratch cache loses one sleeve: a build that reads it renders that one and reads the rest.
+    const [name] = sample
+    rmSync(join(folder, served.get(name).entry))
+    const dear = new RegExp(`^Rendering the sleeve public/module-sleeves/${name}\\.svg costs \\d+ ms of CPU, above the cap of 0 ms`)
+    // As the check's bundle step runs it: the mode from MODWERK_SLEEVES; the price given, since this process's clock is shared.
+    const build = async price => {
+      const warnings = []
+      const plugin = modulePages({ sleeves: { dir, price } })
+      plugin.configResolved({ root, base: './', logger: { info() {}, warn: message => warnings.push(message) } })
+      await plugin.generateBundle.call({ emitFile() {} }, {}, { 'index.html': { type: 'asset', source: html } })
+      return { report: plugin.api.sleeves(), warnings }
+    }
+    const saved = process.env.MODWERK_SLEEVES
+    process.env.MODWERK_SLEEVES = 'cache'
+    try {
+      const { report, warnings } = await build({ capCpuMs: 0, fail: false })
+      expect(report).toMatchObject({ renders: 1, hits: sleeveNames.length - 1 })
+      expect(warnings).toEqual([expect.stringMatching(dear)])
+      // Reported and not kept: the next build renders and judges it again, and under "fail" that build fails.
+      await expect(build({ capCpuMs: 0, fail: true })).rejects.toThrow(dear)
+    } finally {
+      if (saved === undefined) delete process.env.MODWERK_SLEEVES
+      else process.env.MODWERK_SLEEVES = saved
+    }
+  }, 30_000)
 })
 
 describe('rendering through the sleeve cache', () => {
@@ -213,6 +242,21 @@ describe('rendering through the sleeve cache', () => {
     expect(renders).toBe(0)
   })
 
+  it('renders fresh and judges no price unless MODWERK_SLEEVES says cache, and then judges with the check table\'s cap', () => {
+    const { capCpuMs } = check('build:bundle').perUnit.sleeveRenders
+    const fail = policy().sleevePrice === 'fail'
+    // The deploy and a plain build, here and in CI.
+    expect(sleeveOptions({}, {})).toEqual({ mode: 'fresh', price: null })
+    expect(sleeveOptions({}, { CI: 'true' })).toEqual({ mode: 'fresh', price: null })
+    // The check's bundle step.
+    expect(sleeveOptions({}, { MODWERK_SLEEVES: 'cache' })).toEqual({ mode: 'cache', price: { capCpuMs: capCpuMs.local, fail } })
+    expect(sleeveOptions({}, { MODWERK_SLEEVES: 'cache', CI: 'true' })).toEqual({ mode: 'cache', price: { capCpuMs: capCpuMs.ci, fail } })
+    // What the caller names wins over the environment.
+    expect(sleeveOptions({ mode: 'fresh' }, { MODWERK_SLEEVES: 'cache' })).toEqual({ mode: 'fresh', price: null })
+    expect(sleeveOptions({ mode: 'cache', price: null }, {})).toEqual({ mode: 'cache', price: null })
+    expect(() => sleeveOptions({}, { MODWERK_SLEEVES: 'yes' })).toThrow(/MODWERK_SLEEVES is "cache" or unset/)
+  })
+
   it('sets the recipe\'s size and viewBox on the sleeve it renders', () => {
     const source = String(sleeveSvg('analog-bassdrum'))
     expect(source).toContain('<svg width="1200" height="630" ')
@@ -235,12 +279,25 @@ describe('rendering through the sleeve cache', () => {
       await expect(renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: true }, svg, render })).rejects.toThrow(above)
     })
 
-    it('reports above the cap under "report", naming the sleeve, and keeps the judged entries', async () => {
+    it('reports above the cap under "report", naming the sleeve, and keeps only the renders within it', async () => {
       count++
       const { problem, report } = await renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: false }, svg, render })
       expect(problem).toMatch(above)
       expect(report.map(sleeve => sleeve.rendered)).toEqual([true, true, true])
-      expect(names.map(name => open().listed(svg(name)))).toEqual([true, true, true])
+      expect(report[2].cpuMs).toBeGreaterThan(100)
+      expect(names.map(name => open().listed(svg(name)))).toEqual(report.map(sleeve => sleeve.cpuMs <= 100))
+      // The dear render was not kept, so a build after the switch to "fail" renders and judges it again.
+      await expect(renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: true }, svg, render })).rejects.toThrow(above)
+    })
+
+    it('keeps nothing it has not judged when another sleeve fails the build, so the next build judges the dear one', async () => {
+      count++
+      const broken = async bytes => { if (String(bytes).includes('broken')) throw new Error('librsvg said no'); return render(bytes) }
+      // "slow" and "quick" render in the first batch, "broken" in the second. A batch's CPU is shared by wall time, and
+      // "slow" starts first, so its wall time spans both burns and it bears most of the batch's CPU.
+      await expect(renderThumbnails(['slow', 'quick', 'broken'], open(), { price: { capCpuMs: 100, fail: true }, svg, render: broken })).rejects.toThrow('librsvg said no')
+      expect(['slow', 'quick'].map(name => open().listed(svg(name)))).toEqual([false, false])
+      await expect(renderThumbnails(['slow', 'quick'], open(), { price: { capCpuMs: 100, fail: true }, svg, render })).rejects.toThrow(above)
     })
 
     it('passes within the cap, records the CPU of each render, and judges nothing when nothing was rendered', async () => {

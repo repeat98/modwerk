@@ -10,13 +10,16 @@
 // An entry is <key>-<sha256 of the JPEG>.jpg, in the subfolder of its key space: the hash of everything but the sleeve that
 // decides the bytes (keySpace), so builds of other code or libraries keep their own entries. The key names everything
 // (sleeveKey), so a changed sleeve, renderer, library or machine is a miss, and a miss renders: a cold cache is slow, never
-// red. An entry is written only after the render was checked (unusable), under a temporary name first, and it is served
-// only while its bytes still have the hash its name carries; otherwise it is deleted and rendered again.
+// red. An entry is written only after the render was checked (unusable) and, where the build judges the price, found within
+// it (keep), under a temporary name first. It is served only while its bytes still have the hash its name carries;
+// otherwise it is deleted and rendered again. The hash proves the bytes intact, not which sleeve they were rendered from:
+// a hit is trusted to be its key's render, so nothing but this file writes the folder.
 //
 // MODWERK_SLEEVES chooses the mode. Unset ("fresh"): render every sleeve, write the entries and remove the ones of this key
 // space the build did not use; the deploy and a plain `npm run build` run so, which keeps what is published independent of
 // the cache. "cache": read entries, render the misses and judge their price (sleevePrice). In both modes a build removes
-// the other key spaces and the temporary files nobody used for UNUSED_MS.
+// the other key spaces and the temporary files nobody used for UNUSED_MS, as far as it can: another build may be using or
+// removing the same paths, so removing fails no build, and what one build leaves the next removes.
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
@@ -38,6 +41,9 @@ export const UNUSED_MS = 14 * 24 * 60 * 60 * 1000
 const ENTRY = /^([0-9a-f]{64})-([0-9a-f]{64})\.jpg$/
 const SPACE = /^[0-9a-f]{64}$/
 const TEMPORARY = /\.tmp$/
+/** A key space moved aside to be removed; one a build left behind is removed by the next. */
+const TRASH = /^[0-9a-f]{64}\..*\.trash$/
+const unique = () => process.pid + '.' + randomBytes(6).toString('hex')
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -129,15 +135,18 @@ const mtimeMs = path => { try { return statSync(path).mtimeMs } catch { return I
 export function openSleeves({ dir, mode = sleeveMode(), inputs, validate = unusable }) {
   if (mode !== 'fresh' && mode !== 'cache') throw new Error('A sleeve cache is opened fresh or as cache, not ' + JSON.stringify(mode) + '.')
   const space = keySpace(inputs), folder = join(dir, space)
-  mkdirSync(folder, { recursive: true })
   // The folder's mtime says when its key space was last used: other builds remove a space unused for UNUSED_MS.
-  const now = new Date()
-  utimesSync(folder, now, now)
+  const use = () => { mkdirSync(folder, { recursive: true }); const now = new Date(); utimesSync(folder, now, now); return readdirSync(folder) }
+  let listing
+  // Once more when another build's prune moved the folder aside between these calls.
+  try { listing = use() } catch (error) { if (error.code !== 'ENOENT') throw error; listing = use() }
   const entries = new Map()
-  for (const name of readdirSync(folder)) {
+  for (const name of listing) {
     const match = ENTRY.exec(name)
     if (match) entries.set(match[1], [...entries.get(match[1]) ?? [], name])
   }
+  /** Cards rendered with { keep: false }, by entry name, until the build keeps them. */
+  const pending = new Map()
   const used = new Set()
   let renders = 0, hits = 0
 
@@ -154,12 +163,33 @@ export function openSleeves({ dir, mode = sleeveMode(), inputs, validate = unusa
     return null
   }
 
+  /** Keeps a checked card under its entry name. Another build's prune that moves the folder aside meanwhile keeps nothing: a miss next time. */
+  function write(entry, image) {
+    const key = ENTRY.exec(entry)[1]
+    const temporary = join(folder, '.' + entry + '.' + unique() + '.tmp')
+    try {
+      // Again, in case another build removed the folder since it was opened: that is a miss, never a red build.
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(temporary, image)
+      renameSync(temporary, join(folder, entry))
+    } catch (error) {
+      // ENOENT, or EINVAL on macOS: the folder was moved aside between these calls.
+      if (error.code === 'ENOENT' || error.code === 'EINVAL') return
+      throw error
+    } finally { rmSync(temporary, { force: true }) }
+    // One entry a key: another render of the same key (a renderer that is not deterministic) must not pile up.
+    for (const other of entries.get(key) ?? []) if (other !== entry) rmSync(join(folder, other), { force: true })
+    entries.set(key, [entry])
+    used.add(entry)
+  }
+
   return {
     dir, folder, mode,
     key: svg => keyIn(space, svg),
     /** Whether the folder lists an entry for this sleeve. The bytes are checked only when the entry is read. */
     listed(svg) { return (entries.get(keyIn(space, svg)) ?? []).length > 0 },
-    async thumbnail(name, svg, render) {
+    /** With { keep: false } a render is not written until keep() names it: a build that judges renders keeps only what passed. */
+    async thumbnail(name, svg, render, { keep = true } = {}) {
       const key = keyIn(space, svg)
       if (mode === 'cache') {
         const hit = read(key)
@@ -170,37 +200,37 @@ export function openSleeves({ dir, mode = sleeveMode(), inputs, validate = unusa
       const problem = await validate(image, inputs.recipe)
       if (problem) throw new Error('The card rendered from the ' + name + ' sleeve is not usable: ' + problem + '.')
       const entry = key + '-' + sha256(image) + '.jpg'
-      const temporary = join(folder, '.' + entry + '.' + process.pid + '.' + randomBytes(6).toString('hex') + '.tmp')
-      try {
-        // Again, in case another clone's build removed the folder since it was opened: that is a miss, never a red build.
-        mkdirSync(folder, { recursive: true })
-        writeFileSync(temporary, image)
-        renameSync(temporary, join(folder, entry))
-      } finally { rmSync(temporary, { force: true }) }
-      // One entry a key: another render of the same key (a renderer that is not deterministic) must not pile up.
-      for (const other of entries.get(key) ?? []) if (other !== entry) rmSync(join(folder, other), { force: true })
-      entries.set(key, [entry])
-      used.add(entry)
+      if (keep) write(entry, image)
+      else pending.set(entry, image)
       return { image, entry, rendered: true }
     },
-    /** Drop entries this build wrote, so the next build renders them again (a render judged too dear must be judged again). */
-    forget(names) {
+    /** Writes the named cards this build rendered with { keep: false }; any other name is ignored. */
+    keep(names) {
       for (const name of names) {
-        const key = ENTRY.exec(name)?.[1]
-        if (!key || !used.has(name)) continue
-        rmSync(join(folder, name), { force: true })
-        entries.set(key, (entries.get(key) ?? []).filter(other => other !== name))
-        used.delete(name)
+        const image = pending.get(name)
+        if (!image) continue
+        pending.delete(name)
+        write(name, image)
       }
     },
     close() {
       let pruned = 0
-      const remove = path => { rmSync(path, { recursive: true, force: true }); pruned++ }
       const unused = Date.now() - UNUSED_MS
+      const remove = path => { try { rmSync(path, { recursive: true, force: true }); return true } catch { return false } }
+      const list = path => { try { return readdirSync(path) } catch { return [] } }
       // Only a build that rendered every sleeve knows which entries of its space are unused.
-      for (const name of readdirSync(folder))
-        if (ENTRY.test(name) ? mode === 'fresh' && !used.has(name) : TEMPORARY.test(name) && mtimeMs(join(folder, name)) < unused) remove(join(folder, name))
-      for (const name of readdirSync(dir)) if (SPACE.test(name) && name !== space && mtimeMs(join(dir, name)) < unused) remove(join(dir, name))
+      for (const name of list(folder))
+        if ((ENTRY.test(name) ? mode === 'fresh' && !used.has(name) : TEMPORARY.test(name) && mtimeMs(join(folder, name)) < unused) && remove(join(folder, name))) pruned++
+      for (const name of list(dir)) {
+        if (TRASH.test(name)) remove(join(dir, name))
+        else if (SPACE.test(name) && name !== space && mtimeMs(join(dir, name)) < unused) {
+          // Moved aside in one step first: a build that opens the space at this moment gets a new folder, never a half-removed one.
+          const trash = join(dir, name + '.' + unique() + '.trash')
+          try { renameSync(join(dir, name), trash) } catch { continue }
+          pruned++
+          remove(trash)
+        }
+      }
       // The table bounds the renders by the sleeves the change touched, which the entry point counts from the diff
       // (scripts/checks.mjs, build:bundle): the cache counts what it did, never its own bound.
       count('sleeveRenders', renders)

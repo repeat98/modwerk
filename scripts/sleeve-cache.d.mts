@@ -10,8 +10,8 @@ export type Sleeves = {
   readonly mode: SleeveMode
   key(svg: Uint8Array): string
   listed(svg: Uint8Array): boolean
-  thumbnail(name: string, svg: Buffer, render: (svg: Buffer) => Promise<Buffer>): Promise<SleeveThumbnail>
-  forget(entries: readonly string[]): void
+  thumbnail(name: string, svg: Buffer, render: (svg: Buffer) => Promise<Buffer>, options?: { keep?: boolean }): Promise<SleeveThumbnail>
+  keep(entries: readonly string[]): void
   close(): { renders: number; hits: number; pruned: number }
 }
 export const RECIPE: SleeveRecipe
