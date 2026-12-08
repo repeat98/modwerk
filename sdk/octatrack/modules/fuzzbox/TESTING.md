@@ -281,3 +281,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 Tested on a unit: package 0ddbf0c53adb, MKII, OS 1.40C (development twin 117eb07f of base ddb56b72), test:procedure steps 6-10; the developer's stage in part (kept on the flashed base; listening waived; no Part save and power cycle with it on this build).
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
+
+### The author's stage on 0ddbf0c5 (8 December 2026)
+
+8 December 2026, the author's MKII on their flashed base ddb56b72 (OS 1.40C): package 0ddbf0c5 (Fuzzbox 0.2.1) kept together with the author's other newest builds (Fuzzbox 0ddbf0c5, Glitchbox 26d589fa, Grainbox c744381c, Loopbox 2283bdc8) in one `npm run device -- set … --seconds 60 --accept`: no crash, stall, freeze or skipped track logged; the card still held its 20 modules, the four replaced in place. Then, as reported by jrs1717: Part saved, power cycle, "everything survived". A listen on this exact build was not reported (the author waived it on 6 December 2026).
