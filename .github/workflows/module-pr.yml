@@ -315,7 +315,8 @@ jobs:
       - name: Require compiled packages to reproduce the committed, native-verified packages
         run: node scripts/import-module-build.mjs "$RUNNER_TEMP/octatrack-source/packages" --development --check-only --verify-existing
   # The SDK suite's ColdFire cases skip without m68k-elf-gcc, which the suite jobs lack: wherever the plan runs the suite, they run
-  # here in the pinned toolchain image, compiler only (no firmware, no network), and each case in scripts/coldfire-cases.json must pass.
+  # here in the pinned toolchain image, compiler only (no firmware, no network). Each case in scripts/coldfire-cases.json must pass,
+  # and nothing in the suite files that name the tools may fail only with them (scripts/test-coldfire-cases.sh).
   coldfire-cases:
     needs: scope
     if: needs.scope.outputs.sdk == 'true'
@@ -377,7 +378,6 @@ jobs:
           LOGGER: ${{ needs.scope.outputs.logger }}
           ELEMOD: ${{ needs.scope.outputs.elemod }}
           MODULES: ${{ needs.scope.outputs.modules }}
-          SDK: ${{ needs.scope.outputs.sdk }}
           SCOPE_RESULT: ${{ needs.scope.result }}
           CONTRACT_RESULT: ${{ needs.module-contract.result }}
           SUITES_RESULT: ${{ needs.module-suites.result }}
@@ -390,10 +390,12 @@ jobs:
           # Each job in the order to fix them (scope, contract, suites, sources, ColdFire cases), its result, and whether the plan runs it.
           plans() { if [ "$1" = true ]; then echo yes; else echo no; fi; }
           suites=yes; if [ "$PARTS" = '[]' ]; then suites=no; fi
+          # From the planner's parts, as the scope's sdk flag is: a flag wired wrong then skips coldfire-cases and fails here.
+          sdk=no; case "$PARTS" in *'"sdk'*) sdk=yes ;; esac
           set -- scope "$SCOPE_RESULT" yes module-contract "$CONTRACT_RESULT" yes module-suites "$SUITES_RESULT" "$suites" \
             module-paths-windows "$WINDOWS_RESULT" "$(plans "$WINDOWS")" core-logger-host "$LOGGER_RESULT" "$(plans "$LOGGER")" \
             elemod-source "$ELEMOD_RESULT" "$(plans "$ELEMOD")" octatrack-source "$OCTATRACK_RESULT" "$(plans "$MODULES")" \
-            coldfire-cases "$COLDFIRE_RESULT" "$(plans "$SDK")"
+            coldfire-cases "$COLDFIRE_RESULT" "$sdk"
           first='' superseded=''
           while [ $# -gt 0 ]; do
             job=$1 result=$2 planned=$3; shift 3

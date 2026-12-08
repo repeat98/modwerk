@@ -83,13 +83,9 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
     'sdk/tests/test_cases.py': ['import shutil, unittest', 'TOOLS = shutil.which("m68k-elf-gcc")', 'class Cases(unittest.TestCase):',
       '    def test_plain(self): pass', '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_compiles(self): pass',
       '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_new(self): pass',
-      '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_broken(self): self.fail("boom")',
       '    @unittest.skipUnless(False, "needs stock firmware")', '    def test_firmware(self): pass',
       '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_steps(self):',
-      '        for step in range(2):', '            with self.subTest(step=step):', '                if step: self.skipTest("no DSP assembler")',
-      '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_mixed(self):',
-      '        for step in range(3):', '            with self.subTest(step=step):', '                if step == 1: self.skipTest("no DSP assembler")',
-      '                if step == 2: self.fail("boom")'],
+      '        for step in range(2):', '            with self.subTest(step=step):', '                if step: self.skipTest("no DSP assembler")'],
     'sdk/octatrack/modules/m/test_host.py': ['import shutil, unittest', 'class Host(unittest.TestCase):',
       '    @unittest.skipUnless(shutil.which("m68k-elf-gcc"), "no ColdFire compiler")', '    def test_links(self): pass',
       'if __name__ == "__main__": unittest.main()'],
@@ -103,11 +99,31 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
   const git = (...rest) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...rest], { cwd: repo, stdio: 'pipe' })
   git('init', '-q')
   const CASES = 'sdk/tests/test_cases.py::test_cases.Cases.', HOST = 'sdk/octatrack/modules/m/test_host.py::__main__.Host.test_links'
-  /** The script on a commit whose list holds `listed`: its exit status, output and the arguments docker got. */
-  function run(listed, image = 'sha256:' + 'a'.repeat(64)) {
+  // A file red only with the toolchain in every way but a listed case; test_red is red without it too, which the suite jobs judge.
+  const RED = 'sdk/tests/test_red.py::test_red.', REDS = {
+    'sdk/tests/test_red.py': ['import shutil, unittest', 'TOOLS = shutil.which("m68k-elf-gcc")',
+      'def tearDownModule():', '    if TOOLS: raise RuntimeError("module fixture")',
+      'class Red(unittest.TestCase):', '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_ok(self): pass',
+      '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_broken(self): self.fail("boom")',
+      '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")', '    def test_mixed(self):',
+      '        for step in range(3):', '            with self.subTest(step=step):', '                if step == 1: self.skipTest("no DSP assembler")',
+      '                if step == 2: self.fail("boom")',
+      '    def test_branch(self):', '        if TOOLS: self.fail("boom")',
+      '    def test_red(self): self.fail("red without the toolchain too")',
+      'class Teardown(unittest.TestCase):', '    @classmethod', '    def tearDownClass(cls):', '        if TOOLS: raise RuntimeError("class fixture")',
+      '    def test_plain(self): pass'],
+  }
+  /** The script on a commit whose list holds `listed` and that adds `extra`: its exit status, output and the arguments docker got. */
+  function run(listed, { image = 'sha256:' + 'a'.repeat(64), extra = {} } = {}) {
     writeFileSync(join(repo, LIST), JSON.stringify(listed, null, 2) + '\n')
+    for (const [path, lines] of Object.entries(extra)) {
+      mkdirSync(dirname(join(repo, path)), { recursive: true })
+      writeFileSync(join(repo, path), lines.join('\n') + '\n')
+    }
     git('add', '-A')
     git('commit', '-q', '--allow-empty', '-m', 'case')
+    // The next commit goes without them; git archive reads this one.
+    for (const path of Object.keys(extra)) rmSync(join(repo, path))
     writeFileSync(args, '')
     const result = spawnSync('bash', ['scripts/test-coldfire-cases.sh', image], { cwd: repo, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH, DOCKER_ARGS: args } })
     return { status: result.status, out: result.stdout + result.stderr, docker: readFileSync(args, 'utf8').trim().split('\n') }
@@ -122,31 +138,60 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
     expect(mounts).toEqual(['type=bind,source=…,target=/source,readonly', 'type=bind,source=…,target=/source/sdk/octabam/out'])
     expect(docker).toContain('/tmp:rw,exec,nosuid,nodev,size=2g')
     expect(docker.filter((_, i) => docker[i - 1] === '--env')).toEqual(['HOME=/tmp', 'PYTHONDONTWRITEBYTECODE=1', 'PYTHONUTF8=1'])
-    for (const image of ['modwerk-source-tools', 'sha256:abc']) expect(run([], image)).toMatchObject({ status: 2, out: 'usage: test-coldfire-cases.sh image-id\n' })
+    for (const image of ['modwerk-source-tools', 'sha256:abc']) expect(run([], { image })).toMatchObject({ status: 2, out: 'usage: test-coldfire-cases.sh image-id\n' })
   })
 
   it('passes when every listed case passes with the toolchain, and reports an unlisted one that runs only with it', () => {
     const { status, out } = run([HOST, CASES + 'test_compiles'])
     expect(status, out).toBe(0)
-    expect(out).toContain('::warning::' + CASES + 'test_new runs only with the ColdFire toolchain and is not listed (it passed here): add it to scripts/coldfire-cases.json')
-    expect(out).toContain('::warning::' + CASES + 'test_broken runs only with the ColdFire toolchain and is not listed (it failed here)')
-    expect(out).toContain('::warning::' + CASES + 'test_mixed runs only with the ColdFire toolchain and is not listed (it failed here)')
+    expect(out).toContain('::warning::' + CASES + 'test_new runs only with the ColdFire toolchain and is not listed: add it to scripts/coldfire-cases.json.')
     expect(out).not.toMatch(/::warning::.*(?:test_plain|test_firmware|test_steps)/)
-    expect(out).toContain('ColdFire cases: 2 listed, 2 passed with the toolchain, 3 unlisted ones reported.')
+    expect(out).toContain('ColdFire cases: 2 files, 2 listed, 2 passed with the toolchain, 0 other failures only with it, 1 unlisted ones reported.')
     expect(out).toContain('::group::sdk/tests/test_cases.py with the ColdFire toolchain')
   })
 
   it.each([
-    ['fails', 'test_broken', 'failed with the ColdFire toolchain'],
-    ['is skipped with the toolchain', 'test_firmware', 'was skipped with the ColdFire toolchain'],
-    ['has a subtest skipped with the toolchain', 'test_steps', 'was skipped with the ColdFire toolchain'],
-    ['has one subtest skipped and one failing', 'test_mixed', 'failed with the ColdFire toolchain'],
-    ['runs without the toolchain too and passes', 'test_plain', null],
-    ['no longer exists', 'test_gone', 'did not run: it was renamed or removed, or its file, class or module did not load'],
-  ])('judges a listed case that %s', (_, name, error) => {
-    const { status, out } = run([HOST, CASES + name].sort())
+    ['fails', RED + 'Red.test_broken', 'failed with the ColdFire toolchain'],
+    ['is skipped with the toolchain', CASES + 'test_firmware', 'was skipped with the ColdFire toolchain'],
+    ['has a subtest skipped with the toolchain', CASES + 'test_steps', 'was skipped with the ColdFire toolchain'],
+    ['has one subtest skipped and one failing', RED + 'Red.test_mixed', 'failed with the ColdFire toolchain'],
+    ['runs without the toolchain too and passes', CASES + 'test_plain', null],
+    ['no longer exists', CASES + 'test_gone', 'did not run: it was renamed or removed, or its file, class or module did not load'],
+  ])('judges a listed case that %s', (_, id, error) => {
+    const { status, out } = run([HOST, id].sort(), { extra: id.startsWith(RED) ? REDS : {} })
     if (!error) return expect(status, out).toBe(0)
     expect(status, out).toBe(1)
-    expect(out).toContain('::error::' + CASES + name + ' ' + error)
+    expect(out).toContain('::error::' + id + ' ' + error + '.')
+  })
+
+  it('fails on whatever in its files fails only with the toolchain: a case, a subtest, a branch in a body, a class or module fixture', () => {
+    const { status, out } = run([RED + 'Red.test_ok'], { extra: REDS })
+    expect(status, out).toBe(1)
+    for (const id of ['Red.test_broken', 'Red.test_mixed', 'Red.test_branch', 'tearDownClass (test_red.Teardown)', 'tearDownModule (test_red)']) {
+      expect(out).toContain('::error::sdk/tests/test_red.py::' + (id.includes(' ') ? id : 'test_red.' + id) + ' failed with the ColdFire toolchain only.')
+    }
+    // Red without the toolchain too: the suite jobs judge it. The file's exit status says nothing a case has not said.
+    expect(out).not.toMatch(/::error::.*(?:test_red\.Red\.test_red|Teardown\.test_plain|test_ok|exited)/)
+    expect(out).toContain('ColdFire cases: 3 files, 1 listed, 1 passed with the toolchain, 5 other failures only with it, 3 unlisted ones reported.')
+  })
+
+  it('runs every suite file that names the toolchain, listed or not, and sees a class that skips as a whole and a file that exits red', () => {
+    const named = ['import shutil, sys, unittest', 'TOOLS = shutil.which("m68k-elf-gcc")']
+    const { status, out } = run([CASES + 'test_compiles'], { extra: {
+      'sdk/tests/test_whole.py': [...named, 'class Whole(unittest.TestCase):', '    @classmethod', '    def setUpClass(cls):',
+        '        if not TOOLS: raise unittest.SkipTest("no ColdFire compiler")', '    def test_links(self): pass'],
+      'sdk/octatrack/modules/n/test_new.py': [...named, 'class New(unittest.TestCase):', '    @unittest.skipUnless(TOOLS, "no ColdFire compiler")',
+        '    def test_fails(self): self.fail("boom")', 'if __name__ == "__main__": unittest.main()'],
+      'sdk/octatrack/modules/n/tools/test_exit.py': [...named, 'sys.exit(3 if TOOLS else 0)'],
+      // Not sdk:check's: a draft's folder, a test that is not a suite file, and the mirror's copies of the files above.
+      'sdk/octatrack/modules/_draft/test_draft.py': [...named, 'sys.exit(1)'],
+      'sdk/tests/fixtures/test_fixture.py': [...named, 'sys.exit(1)'],
+    } })
+    expect(status, out).toBe(1)
+    expect(out).toContain('::warning::sdk/tests/test_whole.py::test_whole.Whole.test_links runs only with the ColdFire toolchain and is not listed')
+    expect(out).toContain('::error::sdk/octatrack/modules/n/test_new.py::__main__.New.test_fails failed with the ColdFire toolchain only.')
+    expect(out).toContain('::error::sdk/octatrack/modules/n/tools/test_exit.py exited 3 with the ColdFire toolchain and 0 without it')
+    expect(out).not.toMatch(/sdk\/octabam\/|_draft|test_fixture/)
+    expect(out).toContain('ColdFire cases: 5 files, 1 listed')
   })
 })

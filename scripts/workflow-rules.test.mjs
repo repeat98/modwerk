@@ -173,32 +173,43 @@ describe.skipIf(process.platform === 'win32')('the steps that decide a verdict',
   // A run where scope planned everything and every job passed; each case changes what it names.
   const RESULT = { scope: 'SCOPE_RESULT', 'module-contract': 'CONTRACT_RESULT', 'module-suites': 'SUITES_RESULT', 'module-paths-windows': 'WINDOWS_RESULT',
     'core-logger-host': 'LOGGER_RESULT', 'elemod-source': 'ELEMOD_RESULT', 'octatrack-source': 'OCTATRACK_RESULT', 'coldfire-cases': 'COLDFIRE_RESULT' }
-  const green = { DRAFT: '0', PARTS: '["test:1/2","test:2/2","sdk:1/2","sdk:2/2"]', WINDOWS: 'true', LOGGER: 'true', ELEMOD: 'true', MODULES: 'true', SDK: 'true',
+  const green = { DRAFT: '0', PARTS: '["test:1/2","test:2/2","sdk:1/2","sdk:2/2"]', WINDOWS: 'true', LOGGER: 'true', ELEMOD: 'true', MODULES: 'true',
     ...Object.fromEntries(Object.values(RESULT).map(name => [name, 'success'])) }
   const judge = env => runStep(verdict, { ...green, ...env })
 
   it('read every job module-pr-ok needs, and each plan flag from the scope', () => {
     expect(Object.keys(RESULT)).toEqual(jobs['module-pr-ok'].needs)
     for (const [job, name] of Object.entries(RESULT)) expect(verdict.env[name], job).toBe('${{ needs.' + job + '.result }}')
-    for (const name of ['DRAFT', 'PARTS', 'WINDOWS', 'LOGGER', 'ELEMOD', 'MODULES', 'SDK']) expect(verdict.env[name]).toBe('${{ needs.scope.outputs.' + name.toLowerCase() + ' }}')
+    for (const name of ['DRAFT', 'PARTS', 'WINDOWS', 'LOGGER', 'ELEMOD', 'MODULES']) expect(verdict.env[name]).toBe('${{ needs.scope.outputs.' + name.toLowerCase() + ' }}')
     // The plan flag each conditional job's `if` reads is the one the verdict takes for it.
     expect(jobs['module-suites'].if).toBe('needs.scope.outputs.parts != \'[]\'')
-    for (const [job, flag] of [['module-paths-windows', 'windows'], ['core-logger-host', 'logger'], ['elemod-source', 'elemod'], ['octatrack-source', 'modules'], ['coldfire-cases', 'sdk']]) {
+    for (const [job, flag] of [['module-paths-windows', 'windows'], ['core-logger-host', 'logger'], ['elemod-source', 'elemod'], ['octatrack-source', 'modules']]) {
       expect(jobs[job].if, job).toBe('needs.scope.outputs.' + flag + ' == \'true\'')
       expect(verdict.run, job).toMatch(new RegExp(job + ' "\\$' + RESULT[job] + '" "\\$\\(plans "\\$' + flag.toUpperCase() + '"\\)"'))
     }
+    // coldfire-cases runs on the scope's sdk flag, which a step derives from the parts; the verdict takes it from the parts.
+    expect(jobs['coldfire-cases'].if).toBe('needs.scope.outputs.sdk == \'true\'')
+    expect(verdict.run).toContain('coldfire-cases "$COLDFIRE_RESULT" "$sdk"')
+    expect(verdict.env.SDK).toBeUndefined()
+  })
+
+  it('fail when the sdk flag skips coldfire-cases while the planner\'s parts hold the SDK suite', () => {
+    const wired = judge({ SDK: 'false', COLDFIRE_RESULT: 'skipped' })
+    expect(wired).toMatchObject({ status: 1, out: expect.stringContaining('::error::coldfire-cases did not pass: skipped, but the plan runs it.\n') })
+    for (const PARTS of ['["test:1/2","test:2/2","sdk:1/2","sdk:2/2"]', '["sdk"]']) expect(judge({ PARTS, COLDFIRE_RESULT: 'skipped' }).status, PARTS).toBe(1)
+    for (const PARTS of ['["test:1/2","test:2/2"]', '[]']) expect(judge({ PARTS, COLDFIRE_RESULT: 'skipped', SUITES_RESULT: PARTS === '[]' ? 'skipped' : 'success' }).status, PARTS).toBe(0)
   })
 
   it('pass when every planned job passed and only unplanned jobs were skipped', () => {
     expect(judge({})).toMatchObject({ status: 0 })
-    const skipped = { PARTS: '[]', WINDOWS: 'false', LOGGER: 'false', ELEMOD: 'false', MODULES: 'false', SDK: 'false' }
+    const skipped = { PARTS: '[]', WINDOWS: 'false', LOGGER: 'false', ELEMOD: 'false', MODULES: 'false' }
     expect(judge({ ...skipped, ...Object.fromEntries(Object.values(RESULT).slice(2).map(name => [name, 'skipped'])) })).toMatchObject({ status: 0 })
     expect(judge({ DRAFT: '1' }).status).toBe(0)
   })
 
   // What leaves each conditional job out of the plan; scope and module-contract always run.
   const UNPLANNED = { 'module-suites': { PARTS: '[]' }, 'module-paths-windows': { WINDOWS: 'false' }, 'core-logger-host': { LOGGER: 'false' },
-    'elemod-source': { ELEMOD: 'false' }, 'octatrack-source': { MODULES: 'false' }, 'coldfire-cases': { SDK: 'false' } }
+    'elemod-source': { ELEMOD: 'false' }, 'octatrack-source': { MODULES: 'false' }, 'coldfire-cases': { PARTS: '["test:1/2","test:2/2"]' } }
 
   it('judge every result of every job, planned or not: only success, or a skip the plan allows, passes', () => {
     expect(Object.keys(UNPLANNED)).toEqual(Object.keys(jobs).filter(job => jobs[job].if && job !== 'module-pr-ok'))
