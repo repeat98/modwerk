@@ -1196,16 +1196,6 @@
       "path": "octatrack-modules/vca160/0.1.0-experimental.mwrm"
     },
     {
-      "id": "spectrum",
-      "slots": "both",
-      "cycles": 285,
-      "cyclesKind": "executed",
-      "state": 132,
-      "buffer": 0,
-      "version": "0.1.0-experimental",
-      "path": "octatrack-modules/spectrum/0.1.0-experimental.mwrm"
-    },
-    {
       "id": "verberation",
       "slots": "fx2",
       "cycles": 295,
