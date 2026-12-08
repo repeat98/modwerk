@@ -4,7 +4,7 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## Host
 
-8 December 2026, Windows, Python 3: `python3 -B test_retimer.py`, 15 tests of the cycle scheduler model (`retimer_model.py`), all passed. This tests the model only: no build of the module exists yet.
+8 December 2026, Windows, Python 3: `python3 -B test_retimer.py`, 17 tests of the cycle scheduler model (`retimer_model.py`), all passed. This tests the model only: no build of the module exists yet.
 
 ## On the unit
 

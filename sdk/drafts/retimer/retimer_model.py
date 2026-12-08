@@ -5,10 +5,16 @@ machine). Stock's reader moves through the sample at the pitch the track plays
 (PTCH, FINE, RATE). Retimer keeps a second position, the *place*, which moves
 at the speed TIME and AMT ask for. Once a cycle (CYCL) it restarts the reader
 at the place if the two have drifted apart, so pitch and length come apart:
-the cyclic time-stretch of the old rack samplers.
+the cyclic time-stretch of the old rack samplers. STR picks how a restart is
+made, which is what gives each mode its character: HARD (bright clicks), ZERO
+(on a zero crossing, soft), TUNE (the cycle follows the pitch played, a pitched
+resonant buzz), or stock's NORM and BEAT grains.
 
 No per-sample work: a render call adds to two counters, and only a cycle's end
-does more (one restart; under ZERO a bounded scan for a zero crossing). This
+does more (one restart; under ZERO a bounded scan for a zero crossing).
+Restarts happen only at render-call boundaries (about 16 samples), so TUNE
+carries the remainder from cycle to cycle: its cycles alternate between two
+lengths whose mean is exact. This
 file is the specification the C wrapper must match call for call; its tests are
 test_retimer.py.
 
@@ -22,8 +28,9 @@ from dataclasses import dataclass, field
 
 SAMPLE_RATE = 44100
 
-ALGO_CYC, ALGO_ZERO, ALGO_NORM, ALGO_BEAT = 0, 1, 2, 3
-ALGO_NAMES = ("CYC", "ZERO", "NORM", "BEAT")
+ALGO_HARD, ALGO_ZERO, ALGO_TUNE, ALGO_NORM, ALGO_BEAT = 0, 1, 2, 3, 4
+ALGO_NAMES = ("HARD", "ZERO", "TUNE", "NORM", "BEAT")
+ALGO_CYC = ALGO_HARD  # the plan's first name for HARD
 
 # A reader within this many frames of the place is left alone, so TIME 0 at
 # pitch 0 is plain FLEX playback with no restarts.
@@ -54,18 +61,11 @@ def cycle_samples(cycl: int, algo: int = ALGO_CYC) -> int:
     return samples
 
 
-def fine_ratio(fine: int) -> float:
-    """FINE -64..+63 cents, as a factor on stock's increment."""
-    if not -64 <= fine <= 63:
-        raise ValueError("FINE is -64..+63")
-    return 2.0 ** (fine / 1200.0)
-
-
 def place_speed(pitch: float, time: int, amt: int, tempo_ratio: float = 1.0) -> float:
     """How fast the place moves, frames an output sample.
 
-    pitch: the reader's speed (stock's increment with FINE applied; RATE's
-    direction included). AMT 0 plays as FLEX (the place follows the reader,
+    pitch: the reader's speed (stock's increment, PTCH and RATE applied;
+    RATE's direction included). AMT 0 plays as FLEX (the place follows the reader,
     pitch changes length); AMT 127 takes the speed from TIME alone; between,
     a straight blend. tempo_ratio is project tempo over the sample's ORIGINAL
     TEMPO under SYNC, 1.0 otherwise.
@@ -84,6 +84,7 @@ class Voice:
     place: float = 0.0          # where the note should be, frames from the sample's start
     reader: float = 0.0         # where stock's reader is
     since: int = 0              # output samples since the last cycle's end
+    carry: float = 0.0          # TUNE: the part of a cycle the last restart came early or late
     restarts: list = field(default_factory=list)
     scan_reads: int = 0         # sample frames ZERO read, all cycles
 
@@ -123,9 +124,17 @@ def render_call(voice: Voice, sample, out: int, pitch: float, speed: float, cycl
     voice.reader += pitch * out
     voice.place += speed * out
     voice.since += out
-    if voice.since < cycle:
-        return KEEP
-    voice.since = 0
+    if algo == ALGO_TUNE:
+        # The cycle shrinks as the pitch rises, so the buzz follows PTCH and CHROMATIC keys.
+        want = cycle / abs(pitch) + voice.carry
+        if voice.since < want:
+            return KEEP
+        voice.carry = want - voice.since
+        voice.since = 0
+    else:
+        if voice.since < cycle:
+            return KEEP
+        voice.since = 0
     place = voice.place
     if place >= end or place < 0:
         if not loop:
@@ -148,10 +157,10 @@ def render_call(voice: Voice, sample, out: int, pitch: float, speed: float, cycl
     return target
 
 
-def play(sample, n_out: int, *, ptch_semitones: float = 0.0, fine: int = 0, time: int = 0, cycl: int = 78,
+def play(sample, n_out: int, *, ptch_semitones: float = 0.0, time: int = 0, cycl: int = 78,
          amt: int = 127, algo: int = ALGO_CYC, loop: bool = False, call: int = 16, tempo_ratio: float = 1.0):
     """Play `n_out` output samples in render calls of `call` samples; returns the voice."""
-    pitch = 2.0 ** (ptch_semitones / 12.0) * fine_ratio(fine)
+    pitch = 2.0 ** (ptch_semitones / 12.0)
     speed = place_speed(pitch, time, amt, tempo_ratio)
     cycle = cycle_samples(cycl, algo)
     voice = Voice()

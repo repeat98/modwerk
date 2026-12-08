@@ -2,7 +2,7 @@
 """Retimer's host test: no firmware, no unit, no emulator. The cycle scheduler in retimer_model.py
 against what the plan promises: neutral settings restart nothing, TIME sets the length whatever the
 pitch, AMT 0 plays as FLEX, ZERO splices on zero crossings with a bounded scan, and the work stays
-once a cycle.
+once a cycle. TUNE's cycle follows the pitch, with an exact mean.
 
     python3 -B test_retimer.py
 """
@@ -34,9 +34,8 @@ class Ranges(unittest.TestCase):
         self.assertEqual(R.cycle_samples(0, R.ALGO_ZERO), R.ZERO_MIN_CYCLE)
         self.assertAlmostEqual(R.cycle_samples(78) / FS * 1000, 29.4, delta=0.2)  # the default
 
-    def test_fine(self):
-        self.assertEqual(R.fine_ratio(0), 1.0)
-        self.assertAlmostEqual(R.fine_ratio(63) / R.fine_ratio(-64), 2 ** (127 / 1200))
+    def test_modes(self):
+        self.assertEqual(R.ALGO_NAMES, ("HARD", "ZERO", "TUNE", "NORM", "BEAT"))
 
 
 class Scheduler(unittest.TestCase):
@@ -85,6 +84,21 @@ class Scheduler(unittest.TestCase):
         short = SINE[:4001]
         voice = R.play(short, FS, time=-32, loop=True)
         self.assertTrue(all(0 <= r < len(short) for r in voice.restarts))
+
+
+class Tune(unittest.TestCase):
+    def test_tune_cycle_follows_pitch_with_exact_mean(self):
+        n = FS * 2
+        for ptch in (0, 7, 12):
+            voice = R.play(SINE, n, ptch_semitones=ptch, time=16, cycl=78, algo=R.ALGO_TUNE)
+            want = R.cycle_samples(78) / 2 ** (ptch / 12)
+            self.assertLessEqual(len(voice.restarts), n / want + 1, ptch)
+            self.assertGreaterEqual(len(voice.restarts), n / want - 2, ptch)
+
+    def test_tune_keeps_the_length(self):
+        n = FS
+        voice = R.play(SINE, n, ptch_semitones=12, time=0, algo=R.ALGO_TUNE)
+        self.assertLess(abs(voice.place - n), 1)
 
 
 class Zero(unittest.TestCase):
