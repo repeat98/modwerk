@@ -158,7 +158,7 @@
     {
       "path": "media/feedback-on.png",
       "kind": "screenshot",
-      "caption": "MIDI FEEDBACK: ON selected in GLOBAL.",
+      "caption": "Press GLOBAL, select MIDI FEEDBACK and press YES for ON: settled values go out about every two seconds for controller pickup.",
       "alt": "GLOBAL menu with the MIDI FEEDBACK ON row selected.",
       "credit": "claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -174,7 +174,7 @@
     {
       "path": "media/send-feedback.png",
       "kind": "screenshot",
-      "caption": "SEND FEEDBACK is an optional immediate refresh.",
+      "caption": "Press YES on SEND FEEDBACK to refresh the controller at once; with feedback on, it also refreshes by itself.",
       "alt": "GLOBAL menu with SEND FEEDBACK selected below MIDI FEEDBACK ON.",
       "credit": "claptom-music documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -214,7 +214,7 @@
     {
       "path": "media/seq-rhythm-open.png",
       "captureType": "hardware",
-      "caption": "Hold [TRACK 1] and press [PAGE]: SEQ opens on track 1 with the rhythm page, PULS/ROT and the step grid.",
+      "caption": "Hold a TRACK key and press PAGE: PULS sets how many hits, ROT turns them, and YES writes them.",
       "alt": "Octatrack SEQ window: PULS 5, ROT 0, TRIG lane, SRC/PTCH, the Euclidean grid and LEN 16.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -231,7 +231,7 @@
     {
       "path": "media/seq-harmony-ptch.png",
       "captureType": "hardware",
-      "caption": "On a STATIC track with DEST SRC/PTCH, press [RIGHT]: Harmony opens (SCAL MAJ, ROOT C, PHRS RAND).",
+      "caption": "With D on SRC / PTCH, press RIGHT for Harmony: SCAL and ROOT keep the pitch locks in key.",
       "alt": "SEQ Harmony page with SCAL MAJ, ROOT C, PHRS RAND and JUMP 0 after RIGHT from SRC/PTCH.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -248,7 +248,7 @@
     {
       "path": "media/seq-thru-inab.png",
       "captureType": "hardware",
-      "caption": "On a THRU track, SEQ opens with DEST IN A B (slot 0 has no pitch law).",
+      "caption": "On a THRU track, D starts on its input choice, SRC / INAB, since the track has no pitch.",
       "alt": "SEQ rhythm page on THRU track with DEST IN A B, PULS 5, ROT 0, TRIG lane.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -265,7 +265,7 @@
     {
       "path": "media/seq-thru-harmony-closed.png",
       "captureType": "hardware",
-      "caption": "On THRU with DEST IN A B, press [RIGHT]: Harmony stays closed and the rhythm page remains.",
+      "caption": "Harmony needs a pitch, so on a THRU track RIGHT keeps you on the rhythm page.",
       "alt": "SEQ rhythm page on THRU still showing DEST IN A B after RIGHT; no Harmony page.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -282,7 +282,7 @@
     {
       "path": "media/seq-clear-menu-emulator.png",
       "captureType": "emulator",
-      "caption": "Press [FUNC] + [BANK]: choose CLEAR DEST, CLEAR ALL DEST or CLEAR ALL+TRIGS, then press [YES] once to apply.",
+      "caption": "Hold FUNC and press BANK to clear SEQ's locks, or its locks and trigs together.",
       "alt": "SEQ clear menu.",
       "credit": "ilia-murzinov (ot_emu panel capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -299,7 +299,7 @@
     {
       "path": "media/seq-dest-everb-mix.png",
       "captureType": "hardware",
-      "caption": "With E-Verb on FX2, turn D past AMP BAL: DEST shows EVRB / MIX (issue #2490).",
+      "caption": "Turn D past the AMP parameters to lock an effect, here E-Verb's MIX on FX2.",
       "alt": "SEQ rhythm page with DEST EVRB MIX after scrolling knob D past AMP BAL.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -316,7 +316,7 @@
     {
       "path": "media/seq-dest-delay-time.png",
       "captureType": "hardware",
-      "caption": "With stock Delay on FX2, turn D to FX2 page-1: DEST shows DEL TIME (issue #2490 regression).",
+      "caption": "With Delay on FX2, choose DEL TIME on D so the echo length follows the rhythm.",
       "alt": "SEQ rhythm page with DEST DEL TIME on stock Delay FX2.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -333,7 +333,7 @@
     {
       "path": "media/seq-dest-reso-fx1.png",
       "captureType": "hardware",
-      "caption": "With Resonator on FX1, turn D to FX1 page-1: DEST shows RESO / PTCH (issue #2490).",
+      "caption": "Turn LANE to PLCK to give a parameter, here Resonator's PTCH on FX1, its own rhythm.",
       "alt": "SEQ rhythm page with DEST RESO PTCH after Resonator on FX1.",
       "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",

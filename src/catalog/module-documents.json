@@ -1070,7 +1070,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "emulator",
-          "caption": "STATIC SRC SETUP with TSTR set to RPCH using encoder E. FLEX offers the same option.",
+          "caption": "On a Flex or Static track, hold FUNC and press SRC and turn E (TSTR) to RPCH: the loop follows the tempo.",
           "alt": "STATIC SRC SETUP with TSTR set to RPCH using encoder E. FLEX offers the same option.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1087,7 +1087,7 @@
         {
           "path": "media/ot-attributes.png",
           "captureType": "emulator",
-          "caption": "Audio editor ATTR with TIMESTRETCH set to REPITCH. Use this sample setting with track TSTR set to AUTO.",
+          "caption": "Or set TIMESTRETCH to REPITCH in the audio editor's ATTR page and leave the track's TSTR on AUTO.",
           "alt": "Audio editor ATTR with TIMESTRETCH set to REPITCH. Use this sample setting with track TSTR set to AUTO.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1104,7 +1104,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "emulator",
-          "caption": "STATIC SRC main with an original sample loaded and track TSTR set to RPCH. PTCH reads OFF; RATE remains available.",
+          "caption": "Press SRC and lower the tempo: the loop plays slower and lower, and RATE still works.",
           "alt": "STATIC SRC main with an original sample loaded and track TSTR set to RPCH. PTCH reads OFF; RATE remains available.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1625,7 +1625,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2 to open SETUP, then use UP/DOWN to highlight Air Chorus. Press YES to assign it and FX2 to return to controls. The right-hand setup values still belong to the previous effect before confirmation.",
+          "caption": "Hold FUNC and press FX2, highlight Air Chorus with UP/DOWN and press YES.",
           "alt": "FX2 SETUP with Air Chorus highlighted below NONE.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1642,7 +1642,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "emulator",
-          "caption": "After confirming Air Chorus, press FX2. Encoder A edits SPD and B edits RNG; both are set to 64 here, while MIX remains dry at 0. These are the original Speed and Range controls.",
+          "caption": "Press FX2: SPD sets how fast the chorus sweeps and RNG how deep it goes.",
           "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 0.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1659,7 +1659,7 @@
         {
           "path": "media/ot-example.png",
           "captureType": "emulator",
-          "caption": "Turn encoder F to raise MIX to 64 while SPD and RNG stay at 64. With a sustained sound this setting gives the source-defined slow, short-delay chorus; this stopped emulator capture verifies labels and values, not the audible result.",
+          "caption": "Turn MIX to 64 for a slow, gentle chorus on a sustained sound.",
           "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 64.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1676,7 +1676,7 @@
         {
           "path": "media/ot-dry.png",
           "captureType": "emulator",
-          "caption": "Return encoder F to MIX 0 to hear the dry signal after its brief smoothing tail. To remove Air Chorus, open FX2 SETUP and choose NONE. Stop transport before saving a disposable test configuration.",
+          "caption": "Turn MIX back to 0 for the dry track, or choose NONE in FX2 SETUP to remove it.",
           "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 0 after returning to dry.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1939,7 +1939,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb at the end of the effect list and press YES. The SETUP page then shows TILT, PRE and REV above EDCY and ESIZ.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb and press YES.",
           "alt": "FX2 SETUP with E-Verb highlighted at the end of the effect list; knobs TILT, PRE and REV above EDCY and ESIZ.",
           "credit": "user1303836 (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1956,7 +1956,7 @@
         {
           "path": "media/ot-main.png",
           "captureType": "emulator",
-          "caption": "The FX2 main page at the defaults: SIZE, DCY and ABSB on encoders A-C, DPTH, SPD and MIX on D-F. All six take locks, LFOs and scenes.",
+          "caption": "Press FX2: SIZE sets the size of the space and DCY how long the tail lasts.",
           "alt": "FX2 main page of E-Verb with SIZE, DCY and ABSB above DPTH, SPD and MIX, all at their defaults.",
           "credit": "user1303836 (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1973,7 +1973,7 @@
         {
           "path": "media/ot-mix.png",
           "captureType": "emulator",
-          "caption": "Press FX2 for the main page and turn encoder F (MIX) to 100: mostly reverb. MIX 0 is the exact dry signal.",
+          "caption": "Turn MIX (encoder F) to 100 for mostly reverb. MIX 0 is the exact dry signal.",
           "alt": "FX2 main page with SIZE, DCY and ABSB above DPTH, SPD and MIX; MIX shows 100.",
           "credit": "user1303836 (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -1990,7 +1990,7 @@
         {
           "path": "media/ot-depth.png",
           "captureType": "emulator",
-          "caption": "Turn encoder D (DPTH) right to +56: random grains with a rising octave shimmer. Left of 0 gives a chorus; 0 is no modulation. SPD on encoder E sets the pace.",
+          "caption": "Turn DPTH right to +56 for a rising octave shimmer; left of 0 gives a chorus.",
           "alt": "FX2 main page with DPTH at +56 and MIX at 100.",
           "credit": "user1303836 (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2007,7 +2007,7 @@
         {
           "path": "media/ot-reverse.png",
           "captureType": "emulator",
-          "caption": "On the SETUP page (FUNC + FX2), encoder C turns REV ON: the pre-delay plays backwards, so hits swell in. PRE (encoder B) sets the window.",
+          "caption": "In SETUP, turn REV ON so the pre-delay plays backwards and hits swell in.",
           "alt": "FX2 SETUP with E-Verb selected and REV showing ON.",
           "credit": "user1303836 (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2396,7 +2396,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2, turn LEVEL to BBD DELAY at the end of the effect list and press YES. The SETUP knobs beside it: STGS on A sets the bucket count (1024 gives 50-200 ms, 4096 200-800 ms), LIM on C governs self-oscillation, and HPF on E cuts bass going into the line (0 is off).",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to BBD DELAY and press YES; STGS 4096 gives longer delays.",
           "alt": "FX2 SETUP with BBD DELAY highlighted at the end of the effect list; STGS and LIM above, HPF below.",
           "credit": "JamCones (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2413,7 +2413,7 @@
         {
           "path": "media/ot-main.png",
           "captureType": "emulator",
-          "caption": "Press FX2 for the main page: TIME, FDBK and FRZ on encoders A-C, TONE, FREQ and MIX on D-F. Turn TIME to set the clock; MIX 64 adds the wet at unity over the dry.",
+          "caption": "Press FX2 and play a short sound: TIME sets the delay, MIX how loud the echo is.",
           "alt": "FX2 main page of BBD DELAY with TIME, FDBK and FRZ above TONE, FREQ and MIX, all at their defaults.",
           "credit": "JamCones (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2430,7 +2430,7 @@
         {
           "path": "media/ot-feedback.png",
           "captureType": "emulator",
-          "caption": "Turn encoder B (FDBK) to 70 for repeating echoes, encoder D (TONE) left for resonant repeats and encoder E (FREQ) to place the peak. Turn FDBK and MIX back to 0 for the exact dry signal.",
+          "caption": "Turn FDBK to 70 for repeating echoes and TONE left for resonant repeats.",
           "alt": "FX2 main page of BBD DELAY with FDBK at 70, TONE at -24 and FREQ at 44.",
           "credit": "JamCones (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2779,7 +2779,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES. The SETUP page then shows RNGE (range) on encoder A, MODE on encoder C and AMPH on encoder E.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES; MODE picks ring modulator or frequency shifter.",
           "alt": "FX2 SETUP with LOFI2 highlighted under NONE in the effect list; knobs RNGE, MODE and AMPH on the right.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2796,7 +2796,7 @@
         {
           "path": "media/ot-main.png",
           "captureType": "emulator",
-          "caption": "Press FX2 for the main page: FREQ, MIX and GAIN above SRR, BRR and LPF. At these defaults LOFI2 passes the track through unchanged.",
+          "caption": "Press FX2: the defaults leave the track unchanged, so raise SRR and BRR for lo-fi grit.",
           "alt": "FX2 main page of LOFI2 with FREQ, MIX and GAIN above SRR, BRR and LPF.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2813,7 +2813,7 @@
         {
           "path": "media/ot-ring.png",
           "captureType": "emulator",
-          "caption": "Turn MIX (encoder B) to 127 and FREQ (encoder A) to 64 for a full ring modulation; GAIN (encoder C) makes up its level. Then raise SRR and BRR for reduction, or lower LPF to darken.",
+          "caption": "Turn MIX to 127 and FREQ to 64 for full ring modulation.",
           "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127; GAIN, SRR, BRR and LPF below.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2830,7 +2830,7 @@
         {
           "path": "media/ot-mode-up.png",
           "captureType": "emulator",
-          "caption": "In FX2 SETUP turn MODE (encoder C) to UP or DOWN for the frequency shifter; the value shows under the knob while it turns. RNGE picks the sub-audio or audio range and AMPH only acts in RING.",
+          "caption": "Back in SETUP, turn MODE to UP or DOWN to shift every partial up or down.",
           "alt": "FX2 SETUP of LOFI2 with MODE showing UP beneath its knob; RNGE and AMPH beside it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -2847,7 +2847,7 @@
         {
           "path": "media/ot-shift.png",
           "captureType": "emulator",
-          "caption": "With MODE on UP the third main-page knob is FDBK, the shifter's feedback (60 here). To bypass LOFI2 set MIX, SRR and BRR to 0 and LPF to 127, or choose NONE in FX2 SETUP.",
+          "caption": "With MODE on UP the third knob becomes FDBK, the shifter's feedback, at 60 here.",
           "alt": "FX2 main page of LOFI2 in shift mode: FREQ, MIX and FDBK at 60 above SRR, BRR and LPF.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3171,7 +3171,7 @@
         {
           "path": "media/ot-setup-chooser.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX1 on the track you want ducked, turn LEVEL to RINGMOD SC and press YES. This page holds MODE; leave it on DUCK to start.",
+          "caption": "Hold FUNC and press FX1 on the track to duck, turn LEVEL to RINGMOD SC and press YES.",
           "alt": "FX1 SETUP with RINGMOD SC highlighted in the effect list and MODE reading DUCK.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3205,7 +3205,7 @@
         {
           "path": "media/ot-main-key-t1.png",
           "captureType": "emulator",
-          "caption": "Turn encoder A until KEY reads the kick's track, here T1. The track dips with each kick; DPTH (encoder B) sets how deep.",
+          "caption": "Press FX1 and turn A until KEY reads the kick's track; DPTH sets how deep it ducks.",
           "alt": "The main page with KEY reading T1.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3222,7 +3222,7 @@
         {
           "path": "media/ot-setup-ring.png",
           "captureType": "emulator",
-          "caption": "MODE on the SETUP page reads like a stock select: its name stays MODE and the value, DUCK or RING, shows below it. Here it has been turned to RING.",
+          "caption": "On the SETUP page, turn MODE to RING to switch from ducking to ring modulation.",
           "alt": "FX1 SETUP with RINGMOD SC chosen and the MODE knob reading RING below its name.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3239,7 +3239,7 @@
         {
           "path": "media/ot-main-ring.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX1, set MODE to RING and press FX1 again: the key track multiplies the audio. ATK, HOLD and REL become SLEW, S&H and RECT; at 0 they leave the plain ring modulator.",
+          "caption": "In RING mode the key track multiplies the audio; SLEW, S&H and RECT at 0 give a plain ring modulator.",
           "alt": "The main page in RING mode: KEY, DPTH and KLPF over SLEW, S&H and RECT.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3544,7 +3544,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press FX2, turn LEVEL to VIBRATO and press YES. The SETUP page then shows SHP, the pitch shape, on encoder A.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to VIBRATO and press YES.",
           "alt": "FX2 SETUP with VIBRATO highlighted under NONE in the effect list; the SHP knob on the right.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3561,7 +3561,7 @@
         {
           "path": "media/ot-main.png",
           "captureType": "emulator",
-          "caption": "Press FX2 for the main page: SPD, DEP and SLEW above WID and MIX. The defaults give a gentle sine vibrato of about 14 cents at 3.4 Hz.",
+          "caption": "Press FX2 and play a held note: SPD sets how fast the pitch wobbles, DEP how far.",
           "alt": "FX2 main page of VIBRATO with SPD, DEP and SLEW above WID and MIX.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -3595,7 +3595,7 @@
         {
           "path": "media/ot-shape-sqr.png",
           "captureType": "emulator",
-          "caption": "Back on the SETUP page, turn encoder A to set SHP to SQR: the vibrato becomes a trill between two notes. Pick NONE in the list to take VIBRATO off the track.",
+          "caption": "Back in SETUP, set SHP to SQR to turn the vibrato into a trill between two notes.",
           "alt": "FX2 SETUP with VIBRATO selected and SHP set to SQR.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4084,7 +4084,7 @@
         {
           "path": "media/resonator-chooser.png",
           "captureType": "hardware",
-          "caption": "Select an audio track, hold FUNC and press FX1. Turn LEVEL down the list to Resonator and press YES to put it on FX1 (FX2 works the same).",
+          "caption": "Hold FUNC and press FX1, turn LEVEL to Resonator and press YES; FX2 works the same.",
           "alt": "Octatrack FX1 SETUP: the effect list from FLANGER to LO-FI with the cursor on Resonator, beside the current effect's setup knobs.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4101,7 +4101,7 @@
         {
           "path": "media/resonator-main.png",
           "captureType": "hardware",
-          "caption": "Press FX1 for the main page: PTCH sets the root, CHRD the chord, DCAY how long it rings, TONE what sets it off, GAIN the ring's level and MIX the dry against the ring.",
+          "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
           "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 126.0, pattern C04 and the status line FX1>Resonator.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4118,7 +4118,7 @@
         {
           "path": "media/resonator-setup.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX1 for the setup page: the NOTE switch turns to COLUN for Colundi frequencies, TYPE picks the body, VOIC the number of voices and SCALE a key.",
+          "caption": "Hold FUNC and press FX1, then turn TYPE to BELL or BAR for metallic rings.",
           "alt": "Octatrack FX1 SETUP page with Resonator chosen: the NOTE switch, the TYPE and VOIC knobs and the SCALE knob beside the effect list.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4382,7 +4382,7 @@
         {
           "path": "media/mackity-chooser.png",
           "captureType": "hardware",
-          "caption": "Select an audio track, hold FUNC and press FX1. Turn LEVEL down the list to Mackity and press YES to put it on FX1 (FX2 works the same).",
+          "caption": "Hold FUNC and press FX1, turn LEVEL to Mackity and press YES; FX2 works the same.",
           "alt": "Octatrack FX1 SETUP: the effect list from FLANGER to LO-FI with the cursor on Mackity.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4399,7 +4399,7 @@
         {
           "path": "media/mackity-main.png",
           "captureType": "hardware",
-          "caption": "Press FX1 for its page: TRIM (knob A) drives the desk, 13 is 0 dB; PAD (knob B) sets the output level, 127 is 0 dB.",
+          "caption": "Turn TRIM to 40 to drive a drum loop into the desk's clip, then PAD to about 90 to tame the level.",
           "alt": "Octatrack FX1 page of track 2 running Mackity: knobs TRIM and PAD, FX1 Mackity in the bottom line.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4798,7 +4798,7 @@
         {
           "path": "media/midiverb-chooser.png",
           "captureType": "hardware",
-          "caption": "Select an audio track, hold FUNC and press FX2. Turn LEVEL down the list to MIDIVRB I/II and press YES to put it on FX2.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to MIDIVRB I/II and press YES.",
           "alt": "Octatrack FX2 SETUP: the effect list from COMPRESSOR to MIDIVRB I/II, the cursor on MIDIVRB I/II.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4815,7 +4815,7 @@
         {
           "path": "media/midiverb-page.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for its page: PROG (A) picks the program, LEVL (B) drives the input, BANK (D) switches between Midiverb, Midiverb II and Midifex, MIX (F) sets dry and wet.",
+          "caption": "Press FX2: PROG picks the program and MIX blends it with the dry track.",
           "alt": "Octatrack FX2 page of Midiverb I/II: knobs PROG, LEVL, BANK and MIX.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4832,7 +4832,7 @@
         {
           "path": "media/midiverb-prog.png",
           "captureType": "emulator",
-          "caption": "Turn PROG: a message box names each program as you go, its number on the original first, here 3 .2S MEDIUM BRIGHT. Try the long halls near the end of the Midiverb bank, the gated and reverse programs, or the Midiverb II's flanges and choruses.",
+          "caption": "Turn PROG while a loop plays: a message box names each program, from short rooms to long halls.",
           "alt": "The FX2 page with a message box reading 3 .2S MEDIUM BRIGHT.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -4866,7 +4866,7 @@
         {
           "path": "media/midiverb-mix.png",
           "captureType": "hardware",
-          "caption": "Turn MIX up to hear more of the reverb: 0 is exactly dry, 127 wet only. STOP, STOP, STOP cuts the tail.",
+          "caption": "Turn MIX up for more reverb; press STOP three times to cut the tail.",
           "alt": "The FX2 page with MIX at 80.",
           "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -5201,7 +5201,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for the performance page: place four band pitches, set decay and wet mix.",
+          "caption": "Press FX2 and play a drum hit: PIT1 to PIT4 tune the four rings, DECY sets how long they sing.",
           "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
           "credit": "Ilia Murzinov",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -5532,7 +5532,7 @@
         {
           "path": "media/ot-page1.png",
           "captureType": "hardware",
-          "caption": "VOID main page after YES: BAL, RATE, COLR, HPF, DRV, FDBK.",
+          "caption": "Press FX2 and raise BAL to blend noise into the track and RATE to speed up its LFO.",
           "alt": "Track page with FX2 VOID and six main knobs.",
           "credit": "Ilia Murzinov",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -5549,7 +5549,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "hardware",
-          "caption": "VOID SETUP: MODE, ATK, WID, SRC.",
+          "caption": "Hold FUNC and press FX2, then set SRC to TRCK so the track's own level opens the noise.",
           "alt": "FX2 SETUP page with MODE ATK WID SRC.",
           "credit": "Ilia Murzinov",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -5832,7 +5832,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Fuzzbox chosen in FX1 SETUP, after the stock effects, with MODE on knob A (here OCTV) and SPUT on knob C.",
+          "caption": "Hold FUNC and press FX1, turn LEVEL to Fuzzbox and press YES; MODE picks the voicing, OCTV rings an octave up.",
           "alt": "FX1 SETUP page listing effects with Fuzzbox selected; knob A shows the MODE switch set to OCTV, knob C the SPUT knob on C.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -5849,7 +5849,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Fuzzbox's main page on FX1: DIST, TONE, VOL and MIX.",
+          "caption": "Press FX1 and turn DIST up for more sustain, TONE left for a woolly sound or right for a cutting one.",
           "alt": "FX1 main page titled Fuzzbox with knobs DIST, TONE, VOL and MIX.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6208,7 +6208,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2: Glitchbox is chosen at the end of the effect list, with TYPE (here STUT), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to GLITCHBOX and press YES; TYPE picks chops, stutters or arpeggios.",
           "alt": "FX2 SETUP page with an effect list ending in Glitchbox, selected; knobs labelled STUT, DIRT, VAR, WIDE, RAND and DGRD.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6225,7 +6225,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+          "caption": "Press FX2 and play a drum loop: ACT sets how many slices glitch, RPT how fast they roll.",
           "alt": "FX2 main page titled Glitchbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6581,7 +6581,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SLIDE), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to LOOPBOX and press YES; TYPE picks layered, overdubbed or gliding loops.",
           "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SLIDE, DIRT, VAR, WIDE, RAND and DGRD.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6598,7 +6598,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+          "caption": "Press FX2 on a drum loop and turn ACT and MIX to 127 to hear only the loops.",
           "alt": "FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6877,7 +6877,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "hardware",
-          "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. This SETUP page also holds MODE (EVEN, RAND or FILL), VARY, PTCH, REV, FILT and SWAP: try RAND with PTCH at 100 for repeats that jump up a fifth or an octave.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES.",
           "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6894,7 +6894,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 1 while a loop plays; turn MIX to 0 to hear the track dry.",
+          "caption": "Press FX2 and play a loop: DENS sets how often it repeats, SEED picks the pattern.",
           "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7208,7 +7208,7 @@
         {
           "path": "media/shred-setup.png",
           "captureType": "hardware",
-          "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES. The same page holds Q1, Q2 and Q3 (the bells' widths, higher is narrower), DIST (the drive) and CUT (where the high-cut rests). Try DIST 0 for a clean, shaped kick, then back up to 85.",
+          "caption": "Select the kick's track, hold FUNC and press FX1, turn LEVEL to SHRED and press YES.",
           "alt": "Octatrack EFFECT 1 SETUP page: the effect list FLANGER, CHORUS, SPATIALIZER, COMB FILTER, COMPRESSOR, LO-FI and SHRED, with SHRED marked, beside the knobs Q1, Q2, Q3, DIST and CUT.",
           "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7225,7 +7225,7 @@
         {
           "path": "media/shred-main.png",
           "captureType": "hardware",
-          "caption": "Press FX1. FRQ1 and FRQ2 set the boost and the cut on the kick's low end, FRQ3 the bite; ENV and DCY set how far each trig opens the high-cut and how fast it closes. Turn HDCR to about 30 for a short distorted click before each kick's body.",
+          "caption": "Press FX1 and turn FRQ1 and FRQ2 slowly to move and tighten the kick's boom.",
           "alt": "Octatrack FX1 page of track 1: knobs FRQ1, FRQ2, FRQ3, ENV, DCY and HDCR, tempo 120.0, part 1 ONE, pattern A04, the status line FX1 SHRED.",
           "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7587,7 +7587,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX2: Grainbox is chosen at the end of the effect list, with TYPE (here ORBIT), TONE and VAR on the top row and WIDE, BLUR and FDBK below.",
+          "caption": "Hold FUNC and press FX2, turn LEVEL to GRAINBOX and press YES; TYPE picks a cloud, a drone or plucks.",
           "alt": "FX2 SETUP page with an effect list ending in Grainbox, selected; knobs labelled ORBIT, TONE, VAR, WIDE, BLUR and FDBK.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7604,7 +7604,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+          "caption": "Press FX2 on a pad and turn ACT and MIX to 127 to hear only the grains.",
           "alt": "FX2 main page titled Grainbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7940,7 +7940,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press FX1: Cassettebox is chosen at the end of the effect list, with DECK (here POCKT), WIDE and DUST on the top row and GLCH, TONE and AGE below.",
+          "caption": "Hold FUNC and press FX1, turn LEVEL to CASSETTEBOX and press YES; DECK picks the machine.",
           "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -7957,7 +7957,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "hardware",
-          "caption": "Press FX1 for the main page: DRFT, FLUT and DRIV on top, HISS, GAPS and MIX below.",
+          "caption": "Press FX1 and raise DRFT and FLUT for a seasick warble. MIX 0 is dry.",
           "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
           "credit": "jrs1717 (USB screen capture on the author's unit)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -8291,7 +8291,7 @@
         {
           "path": "media/controls.png",
           "captureType": "hardware",
-          "caption": "SHATTER controls on FX2: DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
+          "caption": "Press FX2 and raise FOLD or CRSH for harsh harmonics or a stepped, lo-fi sound. MIX 0 is dry.",
           "alt": "Octatrack FX2 controls page showing SHATTER, with DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
           "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -8308,7 +8308,7 @@
         {
           "path": "media/setup.png",
           "captureType": "hardware",
-          "caption": "SHATTER selected in FX2 SETUP; MODE, TONE, RATE and LIM appear on its setup controls.",
+          "caption": "Choose SHATTER in FX2 SETUP; its MODE picks hard or soft clipping, or CHAOS feedback.",
           "alt": "Octatrack FX2 SETUP with SHATTER selected and controls MODE, TONE, RATE and LIM.",
           "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10635,7 +10635,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "Select a track, hold FUNC and press SRC, move down to ANALOG BD and press YES. SRC SETUP reads TYPE, FIXD and ACNT above LOW, HIGH and LPF. Turn A (TYPE) right for the 909, B (FIXD) right for identical hits; set LOW/HIGH to 64 for a neutral desk.",
+          "caption": "Hold FUNC and press SRC, choose ANALOG BD and press YES; TYPE picks the 808 or the 909.",
           "alt": "SRC SETUP with ANALOG BD selected: TYPE switch at 808, FIXD switch OFF, ACNT, LOW, HIGH and LPF knobs.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10652,7 +10652,7 @@
         {
           "path": "media/ot-909.png",
           "captureType": "emulator",
-          "caption": "With TYPE on 909, press SRC. Hold TUNE at 0 and try ATK through 0–127 to compare the transient, then hold ATK at 0 and sweep TUNE separately. E (TDEP) and F (SAT) keep the existing smoothing; press STOP and let the tail finish.",
+          "caption": "On the 909, press SRC and place a trig: TUNE sets how long the pitch drop lasts, TDEP how deep.",
           "alt": "909 SRC page with PTCH, DCAY, TUNE, ATK, TDEP and SAT knobs.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10669,7 +10669,7 @@
         {
           "path": "media/ot-808.png",
           "captureType": "emulator",
-          "caption": "With TYPE on 808 (the default), press SRC for PTCH, DCAY and TONE above ATK, SWEP and SAT. E sets the sweep; with FIXD OFF each hit varies slightly, with FIXD ON every hit is the 0.1.5 808. Finish with STOP and let the tail decay.",
+          "caption": "On the 808, TONE shapes the click and SWEP how far the pitch falls.",
           "alt": "808 SRC page with PTCH, DCAY, TONE, ATK, SWEP and SAT knobs.",
           "credit": "Octamod contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10868,7 +10868,7 @@
         {
           "path": "media/ot-usb-audio.png",
           "captureType": "emulator",
-          "caption": "Open SEND TO to choose a computer or Outbox 8, LAYOUT to choose which tracks or mixes to send, and INPUTS to play audio from the computer into the Octatrack.",
+          "caption": "Use SEND TO to pick a computer or Outbox 8, and LAYOUT to pick which tracks or mixes to send.",
           "alt": "USB AUDIO shows SEND TO set to COMPUTER, LAYOUT to 20 CH, TRACK TAP to PRE LEVEL, OUTPUT MODE to ALL and INPUTS to OFF.",
           "credit": "Modwerk, Octatrack MKII emulator capture",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10902,7 +10902,7 @@
         {
           "path": "media/ot-inputs.png",
           "captureType": "emulator",
-          "caption": "With SEND TO on COMPUTER, open INPUTS. AB or CD plays USB 1/2 from the computer into inputs A/B or C/D; ABCD plays USB 1–4 into all four. OFF keeps the jacks. INPUTS ran on macOS with 0.4.0 and runs on Windows 11 with 0.4.1.",
+          "caption": "With SEND TO on COMPUTER, open INPUTS and choose AB, CD or ABCD to play computer audio into the inputs.",
           "alt": "INPUTS lists OFF, AB, CD and ABCD with OFF selected and YES SELECT.",
           "credit": "Modwerk, Octatrack MKII emulator capture",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -10919,7 +10919,7 @@
         {
           "path": "media/ot-outbox-pairs.png",
           "captureType": "emulator",
-          "caption": "With OUTBOX 8 selected, INPUTS gives way to the four output pairs. Open each pair and choose its source: a track, Main, Cue or OFF for silence.",
+          "caption": "With OUTBOX 8, open each output pair and choose its source: a track, Main or Cue.",
           "alt": "USB AUDIO with SEND TO on OUTBOX 8 shows OUT 1/2 to OUT 7/8 set to TRACK 1 to TRACK 4, with OUT 7/8 highlighted.",
           "credit": "Modwerk, Octatrack MKII emulator capture",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11189,7 +11189,7 @@
         {
           "path": "media/ot015-location.png",
           "captureType": "emulator",
-          "caption": "Press PROJ on the MKII panel, choose CONTROL and select SEQUENCER. Press YES to open the scale settings; on an MKI, open the project menu with FUNC+MIXER.",
+          "caption": "Press PROJ, choose CONTROL, select SEQUENCER and press YES; on an MKI, open the project menu with FUNC + MIXER.",
           "alt": "PROJECT menu with CONTROL and SEQUENCER selected.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11206,7 +11206,7 @@
         {
           "path": "media/ot015-scale.png",
           "captureType": "emulator",
-          "caption": "Scroll DOWN to SCALE and turn LEVEL to choose MAJOR. Choose OFF to restore stock pitch behavior.",
+          "caption": "Scroll DOWN to SCALE and turn LEVEL to choose a scale; OFF restores normal pitch.",
           "alt": "CONTROL SEQUENCER with SCALE selected and set to MAJOR.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11223,7 +11223,7 @@
         {
           "path": "media/ot015-root.png",
           "captureType": "emulator",
-          "caption": "Scroll to ROOT and turn LEVEL to choose the key. C is shown here with MAJOR selected; ROOT is ignored while SCALE is OFF.",
+          "caption": "Scroll to ROOT and turn LEVEL to choose the key, here C.",
           "alt": "CONTROL SEQUENCER showing SCALE MAJOR and ROOT C selected.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11240,7 +11240,7 @@
         {
           "path": "media/ot015-glide.png",
           "captureType": "emulator",
-          "caption": "Scroll to GLIDE and turn LEVEL to set its amount; OFF is shown here. Its effect depends on the track’s LEG setting, and synth-specific glide needs the separate FM Synth module.",
+          "caption": "Turn GLIDE up from OFF to make legato notes slide into each other.",
           "alt": "CONTROL SEQUENCER showing SCALE MAJOR, ROOT C and GLIDE OFF selected.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11257,7 +11257,7 @@
         {
           "path": "media/ot015-follow.png",
           "captureType": "emulator",
-          "caption": "Use TRACK to choose AUDIO 8, then select FOLLOW and turn LEVEL left for OFF. That track keeps its original pitch while other enabled tracks follow the scale; turn LEVEL right for ON.",
+          "caption": "To keep a track such as drums out of the scale, choose it with TRACK and set FOLLOW to OFF.",
           "alt": "CONTROL SEQUENCER showing GLIDE OFF, TRACK AUDIO 8 and FOLLOW OFF selected.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11274,7 +11274,7 @@
         {
           "path": "media/ot015-midi-trig-mode.png",
           "captureType": "emulator",
-          "caption": "Press MIDI to select a MIDI track, then hold FUNC and press DOWN to open the trig-mode popup. Select CHROMATIC with UP/DOWN and release FUNC to use the trig keys as a keyboard.",
+          "caption": "On a MIDI track, hold FUNC and press DOWN and choose CHROMATIC to play the scale on the trig keys.",
           "alt": "MIDI trig-mode popup with CHROMATIC selected; the underlying NOTE page shows C#4, velocity 100 and channel 02.",
           "credit": "Tim Hastie (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11590,7 +11590,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "emulator",
-          "caption": "FM SYNTH is the dedicated sixth machine row in SRC SETUP.",
+          "caption": "Hold FUNC and press SRC, choose FM SYNTH and press YES; it needs no sample.",
           "alt": "Actual Octatrack LCD: FM SYNTH is the dedicated sixth machine row in SRC SETUP.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11607,7 +11607,7 @@
         {
           "path": "media/ot-controls.png",
           "captureType": "emulator",
-          "caption": "PTCH, RATO, INDX, FINE, FDBK and DEC replace the FLEX source controls.",
+          "caption": "Press SRC, place a trig and turn INDX up from 0 for brighter FM tones; DEC sets how fast they fade.",
           "alt": "Actual Octatrack LCD: PTCH, RATO, INDX, FINE, FDBK and DEC replace the FLEX source controls.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11624,7 +11624,7 @@
         {
           "path": "media/ot-voices.png",
           "captureType": "emulator",
-          "caption": "VOIC and CHRD occupy the third LFO speed and depth controls.",
+          "caption": "Press LFO and turn C (VOIC) to 2-4 voices, then F (CHRD) for a chord on each trig.",
           "alt": "Actual Octatrack LCD: VOIC and CHRD occupy the third LFO speed and depth controls.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11641,7 +11641,7 @@
         {
           "path": "media/ot-legato.png",
           "captureType": "emulator",
-          "caption": "LEG selects OFF, MONO or POLY on an FM track.",
+          "caption": "Hold FUNC and press AMP and set LEG to MONO or POLY for legato; OFF restarts every note.",
           "alt": "Actual Octatrack LCD: LEG selects OFF, MONO or POLY on an FM track.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11658,7 +11658,7 @@
         {
           "path": "media/ot-scale.png",
           "captureType": "emulator",
-          "caption": "The privately bundled quantizer adds SCALE; this example selects MAJOR.",
+          "caption": "In PROJECT > CONTROL > SEQUENCER, set SCALE to keep pitch turns and chromatic keys in key; OFF turns it off.",
           "alt": "Actual Octatrack LCD: The privately bundled quantizer adds SCALE; this example selects MAJOR.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11675,7 +11675,7 @@
         {
           "path": "media/ot-root.png",
           "captureType": "emulator",
-          "caption": "ROOT chooses the key; this example uses C.",
+          "caption": "Select ROOT and turn LEVEL to set the key, here C.",
           "alt": "Actual Octatrack LCD: ROOT chooses the key; this example uses C.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -11692,7 +11692,7 @@
         {
           "path": "media/ot-glide.png",
           "captureType": "emulator",
-          "caption": "GLIDE sets pitch slide time; this example shows OFF.",
+          "caption": "Turn GLIDE up from OFF to make legato notes slide into each other.",
           "alt": "Actual Octatrack LCD: GLIDE sets pitch slide time; this example shows OFF.",
           "credit": "Modwerk contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -12713,7 +12713,7 @@
         {
           "path": "media/ot-compressor-selection.png",
           "captureType": "emulator",
-          "caption": "COMPRESSOR selected in FX1 SETUP with RMS and the default side-chain controls: MON OFF, KEY OFF, KGN, KBAS and KWID.",
+          "caption": "Select the track to duck, hold FUNC and press FX1, turn LEVEL to COMPRESSOR and press YES.",
           "alt": "Actual Octatrack FX1 SETUP chooser with COMPRESSOR selected: RMS, MON OFF, the KEY switch, KGN, KBAS and KWID with its link clip.",
           "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -12730,7 +12730,7 @@
         {
           "path": "media/ot-compressor-main.png",
           "captureType": "emulator",
-          "caption": "Stock main compression page: ATK, REL, THRS, RAT, GAIN and MIX.",
+          "caption": "Press FX1, then raise RAT and lower THRS for more compression. MIX 0 is dry.",
           "alt": "Actual Octatrack COMPRESSOR FX1 main page showing the six retained stock compression controls.",
           "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -12747,7 +12747,7 @@
         {
           "path": "media/ot-sidechain-key-selected.png",
           "captureType": "emulator",
-          "caption": "KEY T2 selected through encoder C on the rotary switch; MON remains OFF.",
+          "caption": "Back in SETUP, set KEY with encoder C: T2, shown here, ducks this track whenever T2 plays.",
           "alt": "Actual Octatrack COMPRESSOR FX1 SETUP showing the KEY switch at T2 beside MON, KGN, KBAS and KWID.",
           "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13155,7 +13155,7 @@
         {
           "path": "media/ot-location.png",
           "captureType": "emulator",
-          "caption": "VECTOR is selected in the normal SRC SETUP machine list.",
+          "caption": "Open SRC SETUP, choose VECTOR and press YES, then pick a tuned one-shot for it to play.",
           "alt": "Native SRC SETUP machine list with VECTOR selected beneath PICKUP, beside the secondary controls.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13172,7 +13172,7 @@
         {
           "path": "media/ot-generator.png",
           "captureType": "emulator",
-          "caption": "SRC page 1 uses the normal six native cells: TYPE, DENS, ROOT, SCAL, GATE and ACNT.",
+          "caption": "Press SRC and PLAY: DENS sets how many notes the phrase has and SCAL its scale.",
           "alt": "Native VECTOR SRC page with six generator dials and the normal track, sample and Part display.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13189,7 +13189,7 @@
         {
           "path": "media/ot-generated.png",
           "captureType": "emulator",
-          "caption": "YES advances SEED and commits a fresh variation; turning a parameter commits with the current seed.",
+          "caption": "Press YES for a new variation, then shape the one you like with the knobs.",
           "alt": "Native VECTOR SRC page after generating a new variation.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13206,7 +13206,7 @@
         {
           "path": "media/ot-edit.png",
           "captureType": "emulator",
-          "caption": "Push LEVEL to access native PTCH, STRT, LEN, RATE, RTRG and RTIM.",
+          "caption": "Push LEVEL for the sample controls, then hold a trig in grid recording and turn PTCH to change one note.",
           "alt": "Native SRC sample controls on a track named VECTOR.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13223,7 +13223,7 @@
         {
           "path": "media/ot-setup.png",
           "captureType": "emulator",
-          "caption": "SRC page 2 holds SEED, SPAN, OFST, ROT, RPT and DIR in the native SRC SETUP layout.",
+          "caption": "On the second page, SPAN sets the pitch range and RPT repeats a shorter motif.",
           "alt": "Native SRC SETUP with VECTOR selected and six secondary generator controls.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13240,7 +13240,7 @@
         {
           "path": "media/ot-pool-choice.png",
           "captureType": "emulator",
-          "caption": "VECTOR uses the stock list modal with visible left and right chevrons. RIGHT enters the highlighted pool.",
+          "caption": "Highlight STATIC or FLEX and press RIGHT for its sample slots; double-tap the track key to return here.",
           "alt": "Native VECTOR backing-pool modal with Static and Flex entries and left/right menu arrows.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13257,7 +13257,7 @@
         {
           "path": "media/ot-static-pool.png",
           "captureType": "emulator",
-          "caption": "RIGHT on STATIC opens the existing Static sample-slot tools.",
+          "caption": "Press YES on a loaded Static slot to give it to VECTOR; RIGHT opens the file browser.",
           "alt": "Native Static sample-slot list reached from VECTOR pool choice.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -13274,7 +13274,7 @@
         {
           "path": "media/ot-flex-pool.png",
           "captureType": "emulator",
-          "caption": "RIGHT on FLEX opens the existing Flex sample and recorder-slot tools.",
+          "caption": "The Flex slots, recorder buffers included, work the same way: YES on a loaded slot assigns it.",
           "alt": "Native Flex sample-slot list with recorder buffers and memory readout reached from VECTOR pool choice.",
           "credit": "Octamod contributors",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14154,7 +14154,7 @@
         {
           "path": "media/poly8/setup-poly.png",
           "captureType": "emulator",
-          "caption": "Open SRC SETUP with FUNC+SRC, select POLY8 and press YES. New assignments start with LOOP OFF, so try a short sample first.",
+          "caption": "Hold FUNC and press SRC, select POLY8 and press YES; try a short sample first.",
           "alt": "SRC SETUP with POLY8 selected and LOOP OFF",
           "credit": "Modwerk contributors",
           "license": "MIT",
@@ -14171,7 +14171,7 @@
         {
           "path": "media/poly8/right-flex-pool.png",
           "captureType": "emulator",
-          "caption": "Double-press the track key to open the native FLEX slots; RIGHT opens them from the machine chooser. Select a loaded sample with YES, then press NO to return to SRC.",
+          "caption": "Double-press the track key for the FLEX slots and press YES on a loaded sample.",
           "alt": "FLEX slots with REPITCH_440 selected",
           "credit": "Modwerk contributors",
           "license": "MIT",
@@ -14188,7 +14188,7 @@
         {
           "path": "media/poly8/main-poly.png",
           "captureType": "emulator",
-          "caption": "Return to SRC and choose CHROMATIC with FUNC+DOWN. Hold several trig keys and turn PTCH to tune the chord; release the keys with finite AMP HOLD and REL to end the notes.",
+          "caption": "Hold FUNC and press DOWN for CHROMATIC, then hold several trig keys to play a chord.",
           "alt": "SRC POLY8 page with PTCH, STRT, LEN, RATE, RTRG and RTIM",
           "credit": "Modwerk contributors",
           "license": "MIT",
@@ -14205,7 +14205,7 @@
         {
           "path": "media/poly8/loop-encoder.png",
           "captureType": "emulator",
-          "caption": "Open SRC SETUP with FUNC+SRC and turn encoder A to change LOOP. AUTO is shown here; reselecting POLY8 keeps AUTO or PIPO, while a new assignment starts at OFF.",
+          "caption": "In SRC SETUP, turn A to set LOOP; a new POLY8 starts with it OFF.",
           "alt": "SRC SETUP with POLY8 selected and LOOP AUTO",
           "credit": "Modwerk contributors",
           "license": "MIT",
@@ -14222,7 +14222,7 @@
         {
           "path": "media/poly8/left-machine-chooser.png",
           "captureType": "emulator",
-          "caption": "Press LEFT from the FLEX slots to return to the machine list; POLY8 stays selected. Choose FLEX and press YES to replace POLY8, or press NO to keep the current assignment.",
+          "caption": "Press LEFT from the FLEX slots for the machine list, where FLEX and YES replace POLY8.",
           "alt": "Machine chooser with POLY8 selected below the stock machines",
           "credit": "Modwerk contributors",
           "license": "MIT",
@@ -14548,7 +14548,7 @@
         {
           "path": "media/ot-out-cfg-menu.png",
           "captureType": "emulator",
-          "caption": "PROJECT > CONTROL > AUDIO: move right into the OUT CFG box, select MATRIX and press YES. NORMAL and STUDIO behave as stock.",
+          "caption": "In PROJECT > CONTROL > AUDIO, set OUT CFG to MATRIX and press YES.",
           "alt": "Actual Octatrack LCD: CONTROL AUDIO page with a TRACK 8 box and a OUT CFG box listing NORMAL, STUDIO and MATRIX, MATRIX checked.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14565,7 +14565,7 @@
         {
           "path": "media/ot-cue-held.png",
           "captureType": "emulator",
-          "caption": "In MATRIX the LEV box is labelled with where the track plays, with or without CUE held. MN means MAIN, the starting point after switching from NORMAL.",
+          "caption": "The LEV box now names where the track plays; MN is MAIN.",
           "alt": "Actual Octatrack LCD: a track's SRC page with the LEV box labelled MN above its level bar.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14582,7 +14582,7 @@
         {
           "path": "media/ot-cue-level-phn.png",
           "captureType": "emulator",
-          "caption": "Keep CUE held and turn LEVEL to step through MN, CUE, PHN, M+C, M+P, C+P, ALL, the six mono jacks and OFF. PHN puts the track in the headphones only.",
+          "caption": "Hold CUE and turn LEVEL to choose the output; PHN sends the track to the headphones only.",
           "alt": "Actual Octatrack LCD: the same SRC page with the LEV box labelled PHN.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14599,7 +14599,7 @@
         {
           "path": "media/ot-mixer-phn.png",
           "captureType": "emulator",
-          "caption": "In MATRIX the MIXER's MIX knob is labelled PHN: it sets the headphone output's level, centre 0 dB. MAIN and CUE work as stock.",
+          "caption": "In the MIXER, the MIX knob, now PHN, sets the headphone level.",
           "alt": "Actual Octatrack LCD: the MIXER with the first box labelled PHN over a slider marked - and +, beside MAIN and CUE at +0.",
           "credit": "Nathaniel Pavel",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14864,7 +14864,7 @@
         {
           "path": "media/ot-toast-on.png",
           "captureType": "emulator",
-          "caption": "Hold [REC] and tap [PLAY]. A toast shows the current setting, here LIVE REC: QUANTIZED, and live recording starts as it does on the stock OS.",
+          "caption": "Hold REC and tap PLAY: live recording starts and a message shows whether it is quantized.",
           "alt": "Octatrack main screen with a notification box reading LIVE REC: QUANTIZED.",
           "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14881,7 +14881,7 @@
         {
           "path": "media/ot-toast-off.png",
           "captureType": "emulator",
-          "caption": "Keep [REC] held and tap [PLAY] again while the toast is still up. The setting inverts and the toast reopens with the new value, here LIVE REC: UNQUANTIZED. Another tap switches it back.",
+          "caption": "Tap PLAY again while the message shows to switch between QUANTIZED and UNQUANTIZED.",
           "alt": "Octatrack main screen with a notification box reading LIVE REC: UNQUANTIZED.",
           "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -14898,7 +14898,7 @@
         {
           "path": "media/ot-personalize.png",
           "captureType": "emulator",
-          "caption": "Release [REC] and press [STOP]. PROJECT > SYSTEM > PERSONALIZE shows the same setting: after the switch to UNQUANTIZED, the QUANTIZE LIVE REC box is empty. You can still change it here as on the stock OS.",
+          "caption": "The same setting is QUANTIZE LIVE REC in PROJECT > SYSTEM > PERSONALIZE.",
           "alt": "PERSONAL SETTINGS list with QUANTIZE LIVE REC selected and its checkbox empty.",
           "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15146,7 +15146,7 @@
         {
           "path": "media/ot-scene-a-lock.png",
           "captureType": "emulator",
-          "caption": "Lock a value in a scene the usual way: hold SCENE A and turn a knob. Here FX1's BASE is locked to 30 in scene A; the Part's own value stays 0.",
+          "caption": "Lock a value in scene A as usual, by holding SCENE A and turning a knob.",
           "alt": "FX1 FILTER main page with SCENE A held: XLV shown, and the BASE knob highlighted with its scene lock value 30.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15163,7 +15163,7 @@
         {
           "path": "media/ot-scene-a-applied.png",
           "captureType": "emulator",
-          "caption": "Hold SCENE A and press YES: every value scene A locks is written into the active Part, and SCENE A APPLIED confirms it. SCENE B + YES does the same for scene B.",
+          "caption": "Hold SCENE A and press YES to write its values into the Part.",
           "alt": "FX1 FILTER main page with the SCENE A APPLIED message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15180,7 +15180,7 @@
         {
           "path": "media/ot-after-a.png",
           "captureType": "emulator",
-          "caption": "Release SCENE A: BASE now shows 30 as the Part's own value, like a knob you turned yourself. The scenes are untouched, and RELOAD PART (FUNC + CUE) brings back the last saved Part.",
+          "caption": "The scene's values are now the Part's own, like knobs you turned; the scenes stay as they were.",
           "alt": "FX1 FILTER main page with no scene held; the BASE knob points low, at about a quarter of its range.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15197,7 +15197,7 @@
         {
           "path": "media/ot-blend-applied.png",
           "captureType": "emulator",
-          "caption": "To keep an in-between sound, move the crossfader, hold SCENE A and SCENE B, and press YES: the sound the crossfader plays now is written into the Part, and SCENE BLEND APPLIED appears. Here the crossfader is in the middle.",
+          "caption": "Hold both scene keys and press YES to keep the sound the crossfader plays now.",
           "alt": "FX1 FILTER main page with the SCENE BLEND APPLIED message box over it; the bottom bar shows the crossfader arrow between scenes 1 and 9.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15214,7 +15214,7 @@
         {
           "path": "media/ot-nothing-to-apply.png",
           "captureType": "emulator",
-          "caption": "When no value would change, for example SCENE A + YES pressed a second time, the screen says NOTHING TO APPLY and the Part stays as it is.",
+          "caption": "If nothing would change, NOTHING TO APPLY shows and the Part stays as it is.",
           "alt": "FX1 FILTER main page with the NOTHING TO APPLY message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15231,7 +15231,7 @@
         {
           "path": "media/ot-trig-scene-a.png",
           "captureType": "emulator",
-          "caption": "To put a scene on chosen steps instead: press REC for grid recording, hold a trig, press SCENE A and let go. SCENE A TO TRIGS appears and every value scene A locks becomes a p-lock on that step.",
+          "caption": "In grid recording, hold a trig and press SCENE A to lock scene A's values on that step.",
           "alt": "FX1 FILTER main page in grid recording with the SCENE A TO TRIGS message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15248,7 +15248,7 @@
         {
           "path": "media/ot-trig-lock.png",
           "captureType": "emulator",
-          "caption": "Hold the trig again to see its p-locks: BASE on step 1 is now 30, scene A's value. The scene and the Part are unchanged; hold the trig and press PLAY to clear its p-locks.",
+          "caption": "Hold the trig to see its new p-locks; hold it and press PLAY to clear them.",
           "alt": "FX1 FILTER main page with TRIG 1 held; the BASE knob is highlighted with the p-lock value 30.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15265,7 +15265,7 @@
         {
           "path": "media/ot-trig-blend.png",
           "captureType": "emulator",
-          "caption": "Hold a trig and press SCENE A and SCENE B to lock what the crossfader plays right now onto that step: SCENE BLEND TO TRIGS. Here the crossfader is in the middle.",
+          "caption": "Hold a trig and press both scene keys to lock the crossfader's current sound onto it.",
           "alt": "FX1 FILTER main page in grid recording with the SCENE BLEND TO TRIGS message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15561,7 +15561,7 @@
         {
           "path": "media/ot-jump-landed.png",
           "captureType": "emulator",
-          "caption": "Press [PLAY], hold [PTN] and press [TRIG 2]. A quarter of a second later A02 already plays: it took over on the next step instead of waiting for A01's end.",
+          "caption": "Press PLAY, hold PTN and press a trig key: the new pattern takes over on the next step.",
           "alt": "Octatrack main screen during playback showing pattern A02 as the playing pattern.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15578,7 +15578,7 @@
         {
           "path": "media/ot-direct-jump-off.png",
           "captureType": "emulator",
-          "caption": "Hold [PTN] and press [YES] again. DIRECT JUMP OFF appears, and cued patterns wait for the end of the playing one, as on the stock OS.",
+          "caption": "Hold PTN and press YES again to turn it off, so patterns wait for the end again.",
           "alt": "Octatrack main screen with a notification box reading DIRECT JUMP OFF.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15833,7 +15833,7 @@
         {
           "path": "media/dejavu_lfo_setup.png",
           "captureType": "emulator",
-          "caption": "LFO SETUP with WAVE = DJV",
+          "caption": "Hold FUNC and press LFO, set WAVE to DJV and PMTR to PTCH: SPD 127 repeats the same notes, lower mutates them.",
           "alt": "LFO setup page showing the DJV wave icon and label",
           "credit": "jankolkmeier (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15850,7 +15850,7 @@
         {
           "path": "media/djq_lfo_setup.png",
           "captureType": "emulator",
-          "caption": "LFO SETUP with WAVE = DJQ",
+          "caption": "DJQ, the next wave, plays root, fifth and octaves on PTCH; set DEP to about 60 to reach them all.",
           "alt": "LFO setup page showing the DJQ wave icon: steps on a dotted grid",
           "credit": "jankolkmeier (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -15867,7 +15867,7 @@
         {
           "path": "media/djc_lfo_setup.png",
           "captureType": "emulator",
-          "caption": "LFO SETUP with WAVE = DJC",
+          "caption": "DJC, the last wave, glides from value to value instead of stepping.",
           "alt": "LFO setup page showing the DJC wave icon: a smooth curve",
           "credit": "jankolkmeier (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16269,7 +16269,7 @@
         {
           "path": "media/ot-arp-setup.png",
           "captureType": "emulator",
-          "caption": "MIDI ARP SETUP ([FUNC] + [AMP] on a MIDI track) with no trig held: KEY shows the track's own key, OFF.",
+          "caption": "On a MIDI track playing an arpeggio, press REC, then hold FUNC and press AMP for MIDI ARP SETUP.",
           "alt": "MIDI ARP SETUP page with LEN 4 and KEY OFF.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16286,7 +16286,7 @@
         {
           "path": "media/ot-held-no-lock.png",
           "captureType": "emulator",
-          "caption": "Holding trig 3: the KEY box shows -- because the step has no lock.",
+          "caption": "Hold a trig: KEY shows that step's lock, or -- when it has none.",
           "alt": "MIDI ARP SETUP with a trig held and KEY showing two dashes.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16303,7 +16303,7 @@
         {
           "path": "media/ot-lock-c-minor.png",
           "captureType": "emulator",
-          "caption": "Still holding trig 3, F turned six detents: the step is locked to C MIN.",
+          "caption": "Still holding the trig, turn F to lock the step's key, here C MIN, until the next locked step.",
           "alt": "MIDI ARP SETUP with KEY showing C MIN.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16320,7 +16320,7 @@
         {
           "path": "media/ot-held-f-dorian.png",
           "captureType": "emulator",
-          "caption": "Holding trig 5, locked earlier: the KEY box shows its lock, F DOR.",
+          "caption": "Lock another step, here F DOR on trig 5, and press PLAY: the arpeggio moves into each step's key.",
           "alt": "MIDI ARP SETUP with KEY showing F DOR.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16337,7 +16337,7 @@
         {
           "path": "media/ot-shift-pick-note.png",
           "captureType": "emulator",
-          "caption": "Holding a trig, D turned to N4: the KEY box shows the picked arp note; -- means it is not moved yet.",
+          "caption": "To move one arp note on a trig, hold the trig and turn D to pick the note, here N4.",
           "alt": "MIDI ARP SETUP with KEY showing N4 over two dashes.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16354,7 +16354,7 @@
         {
           "path": "media/ot-shift-plus-one.png",
           "captureType": "emulator",
-          "caption": "E turned one detent up: the trig's 4th arp note plays one step of the key higher.",
+          "caption": "Turn E one detent up and that note plays one step of the key higher.",
           "alt": "MIDI ARP SETUP with KEY showing N4 over +1.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16504,7 +16504,7 @@
         {
           "path": "media/ot-temp-saved.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press YES: TEMP SAVED. The active pattern and its whole Part are kept in a temporary copy; the message clears when you let go of FUNC.",
+          "caption": "Hold FUNC and press YES to keep a temporary copy of the pattern and its Part.",
           "alt": "Pattern screen of pattern A01, SRC page of a FLEX track, with the TEMP SAVED message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16521,7 +16521,7 @@
         {
           "path": "media/ot-reloaded.png",
           "captureType": "emulator",
-          "caption": "Change anything: trigs, knobs, machines, scenes. Then hold FUNC and press NO: RELOADED. The pattern and its Part are back as they were at FUNC + YES; the crossfader, selected scenes and mutes stay where they are.",
+          "caption": "Change anything, then hold FUNC and press NO to bring the pattern and Part back.",
           "alt": "Pattern screen of pattern A01, SRC page of a FLEX track, with the RELOADED message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16538,7 +16538,7 @@
         {
           "path": "media/ot-no-temp-save.png",
           "captureType": "emulator",
-          "caption": "The copy belongs to one pattern. On another pattern (here A02), FUNC + NO shows NO TEMP SAVE and changes nothing; go back to the saved pattern to reload it.",
+          "caption": "The copy belongs to one pattern, so on another FUNC + NO shows NO TEMP SAVE.",
           "alt": "Pattern screen of pattern A02 with the NO TEMP SAVE message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16555,7 +16555,7 @@
         {
           "path": "media/ot-temp-saved-amp-setup.png",
           "captureType": "emulator",
-          "caption": "It works in page and menu windows too, here AMP SETUP: FUNC + YES saves, FUNC + NO reloads, and the window stays open showing the restored values. Sample lists, SRC SETUP, AED, dialogs and editors keep their stock FUNC + YES.",
+          "caption": "It works in setup windows too, such as AMP SETUP, which stays open showing the restored values.",
           "alt": "AMP SETUP window with the TEMP SAVED message box over it.",
           "credit": "Modwerk contributors (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16845,7 +16845,7 @@
         {
           "path": "media/ot-beat-grid-menu.png",
           "captureType": "hardware",
-          "caption": "Select the sample, open AED and press AMP for SLICE, then YES. CREATE BEAT GRID sits directly above stock CREATE SLICE GRID. FUNC+AED also reaches it: the first press opens stock CREATE SLICE GRID, the second CREATE BEAT GRID.",
+          "caption": "Open the recorded sample in AED, press AMP for SLICE and YES, then choose CREATE BEAT GRID.",
           "alt": "SLICE menu with CREATE BEAT GRID immediately above CREATE SLICE GRID.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -16862,7 +16862,7 @@
         {
           "path": "media/ot-create-beat-grid.png",
           "captureType": "hardware",
-          "caption": "Encoder A chooses SAMPLE or PROJECT BPM, B the beats per slice and C SNAP OFF or ON. Here SAMPLE BPM is 115.00, 4 beats, SNAP ON: 4 slices replacing the existing ones. YES opens the stock REPLACE SLICES? question; with SNAP ON the base then aligns the grid to zero crossings. NO closes without changing markers.",
+          "caption": "Set the BPM source with A and the beats per slice with B, then press YES.",
           "alt": "CREATE BEAT GRID popup showing BPM SAMPLE, BEATS 4, SNAP ON, tempo 115.00, 4 SLICE and REPLACE.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17150,7 +17150,7 @@
         {
           "path": "media/01-track-page.png",
           "captureType": "emulator",
-          "caption": "Select an audio track before opening Tuner. This page is the starting point; hold UP first and then press TEMPO to open the tuner window.",
+          "caption": "Select the audio track you want to tune, with a steady pitched sound playing through it.",
           "alt": "Track source-parameter page with six dial graphics and no modal window.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17167,7 +17167,7 @@
         {
           "path": "media/02-tuner-open.png",
           "captureType": "emulator",
-          "caption": "Hold UP first, then press TEMPO to open Tuner for the selected track. This stopped capture has no populated pitch reading; use a steady pitched sound for the hardware check, whose result remains pending.",
+          "caption": "Hold UP first, then press TEMPO to open the tuner on the selected track.",
           "alt": "Tuner overlay with a pitch ruler and center mark; the pitch readout is unpopulated.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17184,7 +17184,7 @@
         {
           "path": "media/05-closed-tempo.png",
           "captureType": "emulator",
-          "caption": "Press TEMPO while Tuner is open to return to the track page. YES and NO provide alternate close paths, recorded in the supplementary captures.",
+          "caption": "Press TEMPO, YES or NO to close the tuner.",
           "alt": "Track source-parameter page with the tuner overlay absent.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17201,7 +17201,7 @@
         {
           "path": "media/06-normal-tempo.png",
           "captureType": "emulator",
-          "caption": "With Tuner closed and UP released, press TEMPO alone. The ordinary tempo dialog remains available; this picture does not test timing or audio.",
+          "caption": "TEMPO on its own still opens the tempo window.",
           "alt": "Ordinary tempo popup over the track page, without a tuner overlay.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17218,7 +17218,7 @@
         {
           "path": "media/07-func-tempo.png",
           "captureType": "emulator",
-          "caption": "With Tuner closed, use FUNC + TEMPO for the ordinary tapping gesture. Record the tempo before and after a hardware check because tapping can change it.",
+          "caption": "Hold FUNC and press TEMPO to tap the tempo, as usual.",
           "alt": "Centered tempo-tapping dialog with four beat-indicator boxes over the track page.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17235,7 +17235,7 @@
         {
           "path": "media/08-tuner-a4-440.png",
           "captureType": "emulator",
-          "caption": "The tuner on T8 reading a 440 Hz sine on input A: A4, the needle centred, +0c, 440.0Hz.",
+          "caption": "Tune at the source until the needle is centred: here 440 Hz reads A4, +0c.",
           "alt": "Tuner window titled TUNER T8 showing A4, a centred needle, +0c and 440.0Hz.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17252,7 +17252,7 @@
         {
           "path": "media/09-tuner-e2-82.png",
           "captureType": "emulator",
-          "caption": "An 82.41 Hz sine (the low E string) reads E2 +0c 82.4Hz.",
+          "caption": "Low notes work too: the low E string, 82.4 Hz, reads E2.",
           "alt": "Tuner window showing E2, a centred needle, +0c and 82.4Hz.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17269,7 +17269,7 @@
         {
           "path": "media/10-tuner-a4-445.png",
           "captureType": "emulator",
-          "caption": "A 445 Hz sine (about 20 cents sharp of A4) reads A4 +19c 445.0Hz with the needle right of centre.",
+          "caption": "A sharp note moves the needle right, here 19 cents, so tune down until it centres.",
           "alt": "Tuner window showing A4, the needle right of centre, +19c and 445.0Hz.",
           "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17540,7 +17540,7 @@
         {
           "path": "media/scope-all-live.png",
           "captureType": "hardware",
-          "caption": "SCOPE open while B02 played, with a live trace and the SCOPE ALL toast visible.",
+          "caption": "Hold DOWN and press TEMPO for SCOPE; the ALL view shows all eight tracks at once.",
           "alt": "Octatrack SCOPE window showing a live waveform, a center crosshair and a SCOPE ALL toast.",
           "credit": "SCOPE by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17557,7 +17557,7 @@
         {
           "path": "media/scope-live-trace.png",
           "captureType": "hardware",
-          "caption": "SCOPE's waveform after pressing DOWN once from the ALL capture, while B02 played.",
+          "caption": "Press UP or DOWN to change the view and turn A for GAIN; TEMPO closes SCOPE.",
           "alt": "Octatrack SCOPE window showing a diagonal live waveform trace and the gain and peak readout.",
           "credit": "SCOPE by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17798,7 +17798,7 @@
         {
           "path": "media/slow_lfo_mult_half.png",
           "captureType": "emulator",
-          "caption": "LFO SETUP with MULT at 1/2X. Hold [FUNC] and press [LFO], then turn C one step past 64X: the LFO runs at half the 1X rate, still in time with the tempo.",
+          "caption": "Hold FUNC and press LFO and turn C one step past 64X: 1/2X runs at half the 1X rate.",
           "alt": "LFO SETUP page for LFO 1: PMTR SRC PTCH, a triangle wave, MULT 1/2X, TRIG FREE, and SPD and DEP knobs",
           "credit": "nathangroth (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -17815,7 +17815,7 @@
         {
           "path": "media/slow_lfo_mult_eighth.png",
           "captureType": "emulator",
-          "caption": "MULT at 1/8X, the last value on the knob: the LFO takes eight times as long as at 1X. Turn C back to 64X or lower for stock rates.",
+          "caption": "At 1/8X, the slowest, one cycle takes eight times as long as at 1X.",
           "alt": "LFO SETUP page for LFO 1 with MULT 1/8X",
           "credit": "nathangroth (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18457,7 +18457,7 @@
         {
           "path": "media/01-main.png",
           "captureType": "emulator",
-          "caption": "The track page, the starting point: hold UP first, then press REC to open STEMS.",
+          "caption": "Hold UP first, then press REC to open STEMS.",
           "alt": "Octatrack track page with the SRC parameters of a Static machine.",
           "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18474,7 +18474,7 @@
         {
           "path": "media/02-stems-open.png",
           "captureType": "emulator",
-          "caption": "STEMS just opened: STEM REC reads READY, PEAK 0%, and T1 alone is on, as at every boot.",
+          "caption": "Press YES on each track's row to record it as its own WAV file; T1 is on to start.",
           "alt": "STEMS window listing STEM REC READY, PEAK 0%, T1 checked, T2 and T3 unchecked.",
           "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18491,7 +18491,7 @@
         {
           "path": "media/03-stems-tracks.png",
           "captureType": "emulator",
-          "caption": "Further down: the track rows T3 to T7, each with its checkbox.",
+          "caption": "Scroll down to tick more tracks; each stem includes its level, scenes and crossfader moves.",
           "alt": "STEMS window listing T3 to T7, all unchecked, the cursor on T7.",
           "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18508,7 +18508,7 @@
         {
           "path": "media/04-stems-sources.png",
           "captureType": "emulator",
-          "caption": "The last rows: MAIN, CUE, the input pairs AB and CD with STEREO on, and 24 BIT on.",
+          "caption": "At the bottom, tick MAIN and CUE for the mixes, or AB and CD for the inputs.",
           "alt": "STEMS window listing MAIN, CUE, AB with STEREO checked, CD with STEREO checked, and 24 BIT checked.",
           "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18525,7 +18525,7 @@
         {
           "path": "media/05-stems-armed.png",
           "captureType": "emulator",
-          "caption": "YES on STEM REC with the sequencer stopped: the take is armed and starts when the sequencer plays.",
+          "caption": "Press YES on STEM REC to arm, play the sequencer, and wait for DONE after you stop.",
           "alt": "STEMS window with STEM REC ARMED.",
           "credit": "Stem Rec by Yves Rosius; documentary emulator capture; underlying interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18755,7 +18755,7 @@
         {
           "path": "media/ot-tiempos-open.png",
           "captureType": "hardware",
-          "caption": "Hold CUE and press MIDI from any page. Each row is one track: a filled number plays, an outlined one is loaded and stopped, a dotted one is empty. The bar shows what is left, then the time left and the total at the current tempo.",
+          "caption": "Hold CUE and press MIDI from any page to see each track's time left.",
           "alt": "Tiempos screen on an Octatrack: tracks 1 to 3 with full bars, 1:48 left and 1:49 total each; tracks 4 to 8 dotted with --:--.",
           "credit": "imdantelo; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -18772,7 +18772,7 @@
         {
           "path": "media/ot-tiempos-last-30s.png",
           "captureType": "hardware",
-          "caption": "In a track's last 30 seconds its time left flashes inverted. Track 1 was retriggered by hand, so it shows 1:15 left while tracks 2 and 3 are almost at the end. LEFT or RIGHT switches the last column between total and elapsed time.",
+          "caption": "In a track's last 30 seconds its time left flashes; LEFT or RIGHT shows elapsed time instead.",
           "alt": "Tiempos screen: track 1 at 1:15 left of 1:49; tracks 2 and 3 with their time left shown inverted; tracks 4 to 8 empty.",
           "credit": "imdantelo; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19293,7 +19293,7 @@
         {
           "path": "media/ot-chooser.png",
           "captureType": "emulator",
-          "caption": "Hold FUNC and press SRC on an audio track: SRC SETUP's machine list. Go DOWN to SYNTIZ and press YES; the right side shows its SETUP controls, FINE, OCT, DRIV and RTRG.",
+          "caption": "Hold FUNC and press SRC on an audio track, go DOWN to SYNTIZ and press YES.",
           "alt": "SRC SETUP with the machine list FLEX, THRU, NEIGHBOR, PICKUP and SYNTIZ selected, and the FINE, OCT, DRIV and RTRG knobs.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19310,7 +19310,7 @@
         {
           "path": "media/ot-model-list.png",
           "captureType": "emulator",
-          "caption": "Tap the track key twice: the model list, 001 SAW to 006 CHOIR. Arrows and YES pick a model; LEFT goes back to the machine list.",
+          "caption": "Tap the track key twice for the model list and pick one with YES; LEFT goes back to the machines.",
           "alt": "MACHINE:SYNTIZ list with 001 SAW, 002 PULSE, 003 ENS, 004 TABLE, 005 MORPH and 006 CHOIR, TABLE selected.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19327,7 +19327,7 @@
         {
           "path": "media/ot-saw-src.png",
           "captureType": "emulator",
-          "caption": "The SAW model's SRC page: PTCH, DET, UNI, WIDE, SUB and SUB2; the footer reads SRC SAW and the machine's name.",
+          "caption": "Press SRC and on SAW turn UNI and WIDE up for detuned saws: a big lead or pad from one note.",
           "alt": "SRC page with PTCH, DET, UNI, WIDE, SUB and SUB2 knobs and the footer SRC SAW > SYNTIZ.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19344,7 +19344,7 @@
         {
           "path": "media/ot-table-src.png",
           "captureType": "emulator",
-          "caption": "The TABLE model's SRC page: PTCH, TABL (the table, its name shown while you turn it), MORF, MSWP, SYNC and SUB.",
+          "caption": "On TABLE, TABL picks one of 32 single-cycle tables and MORF crossfades toward the next.",
           "alt": "SRC page with PTCH, TABL, MORF, MSWP, SYNC and SUB knobs and the footer SRC TABLE > SYNTIZ.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19620,7 +19620,7 @@
         {
           "path": "media/track-solo-hold.png",
           "captureType": "emulator",
-          "caption": "TRACK SOLO under PROJECT > CONTROL > SEQUENCER starts at HOLD. Close the menu and wait for stock notifications to clear before holding a track for 0.5 seconds.",
+          "caption": "TRACK SOLO in PROJECT > CONTROL > SEQUENCER starts at HOLD: hold an audio track key alone for half a second to solo it.",
           "alt": "Octatrack SEQUENCER menu with TRACK SOLO set to HOLD.",
           "credit": "twwwy; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19871,7 +19871,7 @@
         {
           "path": "media/v019-part-edit.png",
           "captureType": "hardware",
-          "caption": "Press FUNC + PART: the Part Edit window lists PART and each module's row on the left. Move to LOCKS with UP/DOWN; its actions show on the right.",
+          "caption": "Hold FUNC and press PART, then move DOWN to LOCKS.",
           "alt": "Physical Octatrack Part Edit window in two columns, LOCKS highlighted on the left, LOCK SAMPLES and CLEAR LOCKS on the right.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19888,7 +19888,7 @@
         {
           "path": "media/v019-locks-actions.png",
           "captureType": "hardware",
-          "caption": "Press RIGHT or YES to move into LOCKS' actions, choose LOCK SAMPLES or CLEAR LOCKS with UP/DOWN and press YES. LEFT goes back; NO closes.",
+          "caption": "Press RIGHT and choose LOCK SAMPLES to write each track's Part sample into its trigs, or CLEAR LOCKS.",
           "alt": "Physical Octatrack Part Edit window with LOCK SAMPLES highlighted in the right column.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19905,7 +19905,7 @@
         {
           "path": "media/v019-lock-tracks.png",
           "captureType": "hardware",
-          "caption": "LOCK SAMPLES TO PATTERN: turn A to select all eligible tracks or clear them; B selects the highlighted track; C sets Replace existing.",
+          "caption": "Turn A to select every Flex and Static track, or B for the highlighted one.",
           "alt": "Physical Octatrack Lock track selection with eligible tracks selected.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19922,7 +19922,7 @@
         {
           "path": "media/v019-lock-confirm.png",
           "captureType": "hardware",
-          "caption": "YES shows the planned changes per track before anything is written; YES applies, NO returns. This pattern has no sample trigs, so it plans none.",
+          "caption": "Press YES to see the planned locks per track, then YES again to apply them.",
           "alt": "Physical Octatrack Lock confirmation listing per-track counts and EXISTING LOCKS: KEEP.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19939,7 +19939,7 @@
         {
           "path": "media/v019-clear-tracks.png",
           "captureType": "hardware",
-          "caption": "CLEAR SAMPLE LOCKS: select tracks the same way; Clear removes every SAMPLE lock on them, manual ones too.",
+          "caption": "CLEAR LOCKS removes every sample lock on the chosen tracks, including ones you set by hand.",
           "alt": "Physical Octatrack Clear track selection with eligible tracks selected.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19956,7 +19956,7 @@
         {
           "path": "media/v019-clear-confirm.png",
           "captureType": "hardware",
-          "caption": "Clear's confirmation warns that manual locks are included; YES applies, NO returns. This pattern has no sample trigs, so it plans none.",
+          "caption": "YES clears the locks; NO goes back.",
           "alt": "Physical Octatrack Clear confirmation listing per-track counts and INCLUDES MANUAL LOCKS.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19973,7 +19973,7 @@
         {
           "path": "media/v018-mkii-live512-confirm.png",
           "captureType": "hardware",
-          "caption": "After selecting tracks, press YES to review planned Lock changes. This actual MKII screen lists 64 per track with existing locks kept; press YES to apply or NO to return. It is a pre-apply confirmation, not an edit result.",
+          "caption": "On a full pattern each track lists its planned locks, here 64 each.",
           "alt": "Physical Octatrack Lock confirmation with 64 planned changes on each of eight tracks and existing locks kept.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -19990,7 +19990,7 @@
         {
           "path": "media/mkii-lock-replace-on.png",
           "captureType": "hardware",
-          "caption": "Use arrows to move among eligible tracks. Turn A clockwise to select all and counterclockwise to clear them; B clockwise selects the highlighted track and counterclockwise clears it. This actual MKII screen shows C: Replace existing ON; turn it OFF to keep every existing SAMPLE lock.",
+          "caption": "Turn C to REPLACE EXISTING ON to overwrite sample locks already on the trigs; OFF keeps them.",
           "alt": "Lock track selector with T1 selected and C: Replace existing ON.",
           "credit": "twwwy; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20221,7 +20221,7 @@
         {
           "path": "media/amiga-machine-list.png",
           "captureType": "hardware",
-          "caption": "Double-tap a track key, or open SRC SETUP, to reach the machine list. Move down to AMIGA and press YES to put the machine on the track.",
+          "caption": "Double-tap a track key, move down to AMIGA and press YES.",
           "alt": "Octatrack machine list, SELECT MACHINE TYPE: STATIC, FLEX, THRU, NEIGHBOR, PICKUP and AMIGA, with FLEX marked and the cursor on AMIGA.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20238,7 +20238,7 @@
         {
           "path": "media/amiga-src.png",
           "captureType": "hardware",
-          "caption": "Press SRC. PTCH, STRT, LEN and RATE are stock's; knob E is SPD and knob F is GRN. Turn PTCH up and the loop keeps its length; turn SPD down to 32 for half speed at the same pitch.",
+          "caption": "Press SRC: PTCH sets the pitch and SPD the speed, so SPD 32 plays half speed at the same pitch.",
           "alt": "Octatrack SRC page of an Amiga track: knobs PTCH, STRT, LEN, RATE, SPD and GRN, tempo 121.0, and the status line 8 BIT AMIGA.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20255,7 +20255,7 @@
         {
           "path": "media/amiga-src-setup.png",
           "captureType": "hardware",
-          "caption": "Hold FUNC and press SRC for SRC SETUP. Knob C switches LED, the lowpass; D is SRR, the storage rate; E is STR (OFF, ON, PCH or SYNC) and F is BITS. Try SRR at about 20 with LED on.",
+          "caption": "Hold FUNC and press SRC and try SRR about 20 with LED on for a grittier 8-bit sound.",
           "alt": "Octatrack SRC SETUP page of an Amiga track: AMIGA marked in the machine list; LOOP AUTO, SLIC OFF, LED OFF, SRR 0, STR SYNC and the BITS knob.",
           "credit": "repeat98; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20442,7 +20442,7 @@
         {
           "path": "media/ot-scene-lock.png",
           "captureType": "hardware",
-          "caption": "Hold SCENE B on a MIDI track and turn a knob: the NOTE page shows scene B's locked values (NOTE E 3, VEL 120), highlighted as stock highlights an audio track's scene lock.",
+          "caption": "On a MIDI track, hold SCENE B and turn a knob to lock that value in the scene.",
           "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with SCENE B held: NOTE E 3 and VEL 120 shown inverted as locked values, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20459,7 +20459,7 @@
         {
           "path": "media/ot-released.png",
           "captureType": "hardware",
-          "caption": "Let go of SCENE B: the page shows the Part's own values again (NOTE E 2, VEL 100). Move the crossfader to morph between them and the scene's locks.",
+          "caption": "Let go to see the Part's values again; the crossfader morphs between them and the scene.",
           "alt": "MIDI NOTE page of MIDI track 1 on pattern A01 with no scene held: NOTE E 2, VEL 100, LEN 1/16.",
           "credit": "Modwerk contributors (capture on the owner's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -20674,7 +20674,7 @@
         {
           "path": "media/ot-part-edit-kits.png",
           "captureType": "hardware",
-          "caption": "Press FUNC + PART: the Part Edit window holds Kits' actions in PART's place. SAVE KIT saves the current Part into a Kit, RELOAD KIT brings the pattern's Kit back as saved, RENAME KIT renames it.",
+          "caption": "Hold FUNC and press PART, then SAVE KIT to save the current Part as a Kit.",
           "alt": "Part Edit popup over the pattern screen: SAVE KIT, RELOAD KIT (selected), RENAME KIT.",
           "credit": "Modwerk contributors (capture on the developer's MKII)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21381,7 +21381,7 @@
         {
           "path": "media/seq-rhythm-open.png",
           "captureType": "hardware",
-          "caption": "Hold [TRACK 1] and press [PAGE]: SEQ opens on track 1 with the rhythm page, PULS/ROT and the step grid.",
+          "caption": "Hold a TRACK key and press PAGE: PULS sets how many hits, ROT turns them, and YES writes them.",
           "alt": "Octatrack SEQ window: PULS 5, ROT 0, TRIG lane, SRC/PTCH, the Euclidean grid and LEN 16.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21398,7 +21398,7 @@
         {
           "path": "media/seq-harmony-ptch.png",
           "captureType": "hardware",
-          "caption": "On a STATIC track with DEST SRC/PTCH, press [RIGHT]: Harmony opens (SCAL MAJ, ROOT C, PHRS RAND).",
+          "caption": "With D on SRC / PTCH, press RIGHT for Harmony: SCAL and ROOT keep the pitch locks in key.",
           "alt": "SEQ Harmony page with SCAL MAJ, ROOT C, PHRS RAND and JUMP 0 after RIGHT from SRC/PTCH.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21415,7 +21415,7 @@
         {
           "path": "media/seq-thru-inab.png",
           "captureType": "hardware",
-          "caption": "On a THRU track, SEQ opens with DEST IN A B (slot 0 has no pitch law).",
+          "caption": "On a THRU track, D starts on its input choice, SRC / INAB, since the track has no pitch.",
           "alt": "SEQ rhythm page on THRU track with DEST IN A B, PULS 5, ROT 0, TRIG lane.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21432,7 +21432,7 @@
         {
           "path": "media/seq-thru-harmony-closed.png",
           "captureType": "hardware",
-          "caption": "On THRU with DEST IN A B, press [RIGHT]: Harmony stays closed and the rhythm page remains.",
+          "caption": "Harmony needs a pitch, so on a THRU track RIGHT keeps you on the rhythm page.",
           "alt": "SEQ rhythm page on THRU still showing DEST IN A B after RIGHT; no Harmony page.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21449,7 +21449,7 @@
         {
           "path": "media/seq-clear-menu-emulator.png",
           "captureType": "emulator",
-          "caption": "Press [FUNC] + [BANK]: choose CLEAR DEST, CLEAR ALL DEST or CLEAR ALL+TRIGS, then press [YES] once to apply.",
+          "caption": "Hold FUNC and press BANK to clear SEQ's locks, or its locks and trigs together.",
           "alt": "SEQ clear menu.",
           "credit": "ilia-murzinov (ot_emu panel capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21466,7 +21466,7 @@
         {
           "path": "media/seq-dest-everb-mix.png",
           "captureType": "hardware",
-          "caption": "With E-Verb on FX2, turn D past AMP BAL: DEST shows EVRB / MIX (issue #2490).",
+          "caption": "Turn D past the AMP parameters to lock an effect, here E-Verb's MIX on FX2.",
           "alt": "SEQ rhythm page with DEST EVRB MIX after scrolling knob D past AMP BAL.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21483,7 +21483,7 @@
         {
           "path": "media/seq-dest-delay-time.png",
           "captureType": "hardware",
-          "caption": "With stock Delay on FX2, turn D to FX2 page-1: DEST shows DEL TIME (issue #2490 regression).",
+          "caption": "With Delay on FX2, choose DEL TIME on D so the echo length follows the rhythm.",
           "alt": "SEQ rhythm page with DEST DEL TIME on stock Delay FX2.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21500,7 +21500,7 @@
         {
           "path": "media/seq-dest-reso-fx1.png",
           "captureType": "hardware",
-          "caption": "With Resonator on FX1, turn D to FX1 page-1: DEST shows RESO / PTCH (issue #2490).",
+          "caption": "Turn LANE to PLCK to give a parameter, here Resonator's PTCH on FX1, its own rhythm.",
           "alt": "SEQ rhythm page with DEST RESO PTCH after Resonator on FX1.",
           "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21779,7 +21779,7 @@
         {
           "path": "media/grain-machine-list.png",
           "captureType": "emulator",
-          "caption": "Double-tap a track key, or open SRC SETUP, to reach the machine list. Move down to GRAIN and press YES to put the machine on the track.",
+          "caption": "Double-tap a track key, move down to GRAIN and press YES, then pick a Flex sample.",
           "alt": "Octatrack SRC SETUP page: the machine list FLEX, THRU, NEIGHBOR, PICKUP and GRAIN with FLEX marked and the cursor on GRAIN.",
           "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21796,7 +21796,7 @@
         {
           "path": "media/grain-src.png",
           "captureType": "emulator",
-          "caption": "SRC page. The waveform shows the sample with a dotted line at POS and the live grains as small squares (framed where they fall inside the waveform; their height is their pan). PTCH: pitch of the grains. POS: where in the sample they start. SIZE: grain length. DENS: how often a grain is born. SPRY: random scatter around POS. SCAN: speed at which the read position moves by itself.",
+          "caption": "Press SRC and play: turn POS to pick where grains are read and SPRY to scatter them around it.",
           "alt": "Octatrack SRC page of a Grain track: tempo 90.0, the LEV bar, the sample name, and a stereo waveform with a cloud of grains, with live grains (small squares, framed where they fall inside the waveform) and the six names PTCH, POS, SIZE, DENS, SPRY and SCAN and the status line GRANULAR:GRAIN.",
           "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21813,7 +21813,7 @@
         {
           "path": "media/grain-src-setup.png",
           "captureType": "emulator",
-          "caption": "SRC SETUP (press SRC twice). SHAP: the grain's window. DIR: the share of grains that play backwards, from none (0) to all (127). PAN: random spread across the stereo field. MODE: RAND places grains at random times; SYNC locks them to the tempo. EDGE: what grains do at the start and end of the sample.",
+          "caption": "Press SRC twice for SRC SETUP, where PAN spreads the grains and MODE SYNC puts them in time.",
           "alt": "Octatrack SRC SETUP page of a Grain track: GRAIN marked in the machine list, SHAP NORM, DIR and PAN dials, MODE RAND and EDGE CLMP.",
           "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -21830,7 +21830,7 @@
         {
           "path": "media/grain-full-screen.png",
           "captureType": "emulator",
-          "caption": "Full-screen page (press SRC once more from SRC SETUP; SRC again leaves it). The controls are exactly the same as on the SRC page. The waveform is much larger, so the grains are easier to see, and each value is shown beside its name.",
+          "caption": "Press SRC once more for a large waveform with every value shown; SRC again leaves it.",
           "alt": "Full-screen page of a Grain track: the LEV bar and track T1 on the left, PTCH, POS and SIZE with their values above a large stereo waveform with a cloud of grains with live grains, and DENS, SPRY and SCAN with their values below it.",
           "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22107,7 +22107,7 @@
         {
           "path": "media/ot-books-list.png",
           "captureType": "emulator",
-          "caption": "ARR > BOOKS: BOOK 1 at the top right, the open setlist (LIST 1) at the bottom right. LEFT/RIGHT step the book.",
+          "caption": "Open ARR > BOOKS with the transport stopped and press LEFT or RIGHT to change book.",
           "alt": "ARR > BOOKS list of book 1 with SONG ALPHA, BRAVO and CHARLIE, BOOK 1 top right and LIST 1 bottom right.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22124,7 +22124,7 @@
         {
           "path": "media/ot-books-added.png",
           "captureType": "emulator",
-          "caption": "CUE + YES on an arrangement adds it to the open setlist.",
+          "caption": "Highlight an arrangement and press CUE + YES to add it to the open setlist.",
           "alt": "ARR > BOOKS with the message B1 1 ADDED TO LIST 1.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22141,7 +22141,7 @@
         {
           "path": "media/ot-setlists-page.png",
           "captureType": "emulator",
-          "caption": "The SETLSTS page from the Arranger menu: the setlist's songs as book.arrangement and name. YES starts it from the cursor.",
+          "caption": "Open SETLSTS from the arranger menu, press YES on a song, close the menu and press PLAY.",
           "alt": "SETLIST 1 page with 1.1 SONG ALPHA and 1.2 SONG BRAVO, 2/16.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22158,7 +22158,7 @@
         {
           "path": "media/ot-setlist-main.png",
           "captureType": "emulator",
-          "caption": "While a setlist plays: its name in the Part box, its sign and the song's place on the pattern line, the next song on the chain line.",
+          "caption": "While a setlist plays, the main screen shows its name, the song's place and the next song.",
           "alt": "Main screen with SETLIST 1 in the Part box, 1/2 under it and >SONG BRAVO after the rows.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22175,7 +22175,7 @@
         {
           "path": "media/ot-setlist-window.png",
           "captureType": "emulator",
-          "caption": "Hold CUE and press YES on the main screen: the setlist, the playing song (filled triangle) and the next one (>). Playing, YES makes the song under the cursor the next; stopped, the setlist starts from it once CUE is released.",
+          "caption": "Hold CUE and press YES on the main screen, then press YES on a song to play it next.",
           "alt": "Setlist window over the main screen with song 1 playing and song 2 next.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22397,7 +22397,7 @@
         {
           "path": "media/ot-machine-list.png",
           "captureType": "hardware",
-          "caption": "Select an audio track, hold FUNC and press SRC: PLAYBACK SETUP opens with the machine list. Go DOWN to UNGEMACH and press YES. The right side shows its two setup knobs: SPRD (stereo width) and PNCH (a punch on every trig).",
+          "caption": "Hold FUNC and press SRC on an audio track, go DOWN to UNGEMACH and press YES.",
           "alt": "PLAYBACK SETUP with the machine list FLEX, THRU, NEIGHBOR, PICKUP and UNGEMACH selected, and the SPRD and PNCH knobs on the right.",
           "credit": "GnocchiBalboa; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22414,7 +22414,7 @@
         {
           "path": "media/ot-src.png",
           "captureType": "hardware",
-          "caption": "Press SRC for the main page. DISS widens the chord from unison to a scream, WAVE goes from dull to shrill, RATE drifts freely up to 63 and pulses with the track from 64. Put a trig on the track, set the AMP HOLD high and press PLAY; try DISS 40 and RATE 16 for a slowly moving dark chord.",
+          "caption": "Press SRC, add a trig with AMP HOLD high and press PLAY; try DISS 40 and RATE 16.",
           "alt": "The SRC page of track 1 with PTCH, DISS and TONE on the top row and WAVE, RATE and DIRT below; the footer reads SRC UNGEMACH.",
           "credit": "GnocchiBalboa; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -22715,7 +22715,7 @@
         {
           "path": "media/ot-move.png",
           "captureType": "emulator",
-          "caption": "Hold CUE and press RIGHT twice: the marked rows A04-A06 move down two places, past A07 and A08; the marks and the cursor move with them.",
+          "caption": "Hold CUE and press RIGHT to move the marked rows down one place; LEFT moves them up.",
           "alt": "The arrangement editor with rows 004 to 006 marked, holding A04, A05 and A06, below A07 and A08.",
           "credit": "Andrey-Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23554,7 +23554,7 @@
         {
           "path": "media/ot-select.png",
           "captureType": "emulator",
-          "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, then YES to arm it. The pass is one pattern long, here 16 steps.",
+          "caption": "Select the track to bounce into, hold DOWN and press REC, add tracks with their trig keys and press YES.",
           "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG 1-8: MERGE, YES: REC NO: CLOSE.",
           "credit": "seniorspiz (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23571,7 +23571,7 @@
         {
           "path": "media/ot-recording.png",
           "captureType": "emulator",
-          "caption": "Once armed, the take starts on the next pattern start while the sequencer plays and runs for one pass. NO cancels it and changes nothing.",
+          "caption": "The take starts at the next pattern start and runs one pass; NO cancels it.",
           "alt": "The BOUNCE T1 window with T1 and T2 inverted and the lines RECORDING ONE PASS and NO: CANCEL.",
           "credit": "seniorspiz (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23588,7 +23588,7 @@
         {
           "path": "media/ot-bounced.png",
           "captureType": "emulator",
-          "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, and T1 becomes a Flex machine playing it; the merged T2 is muted. Save the project to keep the track's link to the file.",
+          "caption": "The track now plays the bounced WAV and the merged tracks are muted; save the project to keep it.",
           "alt": "The BOUNCE window reading BOUNCED, SAVED AS B1-261203-2328 over the main screen, with SRC FLEX on the bottom line.",
           "credit": "seniorspiz (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23605,7 +23605,7 @@
         {
           "path": "media/ot-undo.png",
           "captureType": "emulator",
-          "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK and UNDO. UNDO gives the last bounced or reset track back its machine, settings, trigs and the merged tracks' mutes.",
+          "caption": "Hold FUNC and press PART and choose UNDO on the BOUNCE row to get the track back.",
           "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK and UNDO on the right, UNDO highlighted.",
           "credit": "seniorspiz (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23883,7 +23883,7 @@
         {
           "path": "media/ot-micro-t.png",
           "captureType": "emulator",
-          "caption": "While grid recording, press FUNC+BANK (FUNCTION on MKI) and highlight MICRO T under TRIGS. The pictured row is still on grid: the cursor sits on the centre 0 and the footer reads MT1:ON GRID. Turn LEVEL on this row to write that fraction to every step.",
+          "caption": "In grid recording, hold FUNC and press BANK (FUNCTION on MKI) and highlight MICRO T.",
           "alt": "TRACK TRIG EDIT with MICRO T highlighted under TRIGS, a dashed lane and a cursor on the centre mark, footer MT1:ON GRID.",
           "credit": "jonathanwardle1992-beep; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23900,7 +23900,7 @@
         {
           "path": "media/ot-micro-t-step.png",
           "captureType": "emulator",
-          "caption": "With MICRO T highlighted, turn LEVEL one step. The cursor moves one mark to the right of the centre 0 and the footer reads MT1:+1/384. That fraction is what a LEVEL turn on this row writes to the track.",
+          "caption": "Turn LEVEL to shift every step of the track at once: right is late, left is early.",
           "alt": "TRACK TRIG EDIT with MICRO T highlighted, the cursor one step right of centre, footer MT1:+1/384.",
           "credit": "jonathanwardle1992-beep; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23917,7 +23917,7 @@
         {
           "path": "media/ot-micro-t-midi.png",
           "captureType": "emulator",
-          "caption": "Press the MIDI button. The title becomes MIDI TRIG EDIT and SLIDE leaves the list. MICRO T stays highlighted and the footer still reads MT1:+1/384, the value already on the row. Turn LEVEL on this page to write the MIDI track.",
+          "caption": "Press MIDI to set the MIDI track the same way.",
           "alt": "MIDI TRIG EDIT with MICRO T highlighted, SLIDE absent, footer MT1:+1/384.",
           "credit": "jonathanwardle1992-beep; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -23934,7 +23934,7 @@
         {
           "path": "media/ot-rec-trg.png",
           "captureType": "emulator",
-          "caption": "Press MIDI again to leave the MIDI page, then DOWN until the list scrolls. TRIGS leaves the top and REC.TRG is highlighted on the bottom row. MICRO T, SLIDE and SWING stay above it, and the MICRO T lane still shows the cursor from the LEVEL step.",
+          "caption": "Scroll DOWN past SWING to reach REC.TRG, now one row lower.",
           "alt": "TRACK TRIG EDIT scrolled so MICRO T, SLIDE and SWING sit above a highlighted REC.TRG row. TRIGS is off the top.",
           "credit": "jonathanwardle1992-beep; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",

@@ -182,7 +182,7 @@
     {
       "path": "media/engine-list.png",
       "kind": "screenshot",
-      "caption": "The engine list on SMPL's ENGINE page: a centred SAMPLE ENGINE window with SAMPLER and TRANSIENT, TRANSIENT under the cursor.",
+      "caption": "Press SMPL until the ENGINE page, pick TRANSIENT and press YES; pick SAMPLER again to play the sample as stock.",
       "alt": "A window titled SAMPLE ENGINE in the middle of the screen, a waveform icon beside SAMPLER and a decay icon beside TRANSIENT, which is highlighted.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -198,7 +198,7 @@
     {
       "path": "media/transient-page.png",
       "kind": "screenshot",
-      "caption": "TRANSIENT's page: PCH, DEC, BR, SMP above the BAS/WID band, SHF and LEV.",
+      "caption": "Turn PCH right while a pattern plays for a sharper click, or DEC down so the sample is only the attack.",
       "alt": "Dials PCH, DEC, BR and SMP 30; a framed band curve over BAS and WID; the SHF dial and the LEV bar.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
