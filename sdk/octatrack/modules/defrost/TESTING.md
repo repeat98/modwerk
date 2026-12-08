@@ -1,0 +1,99 @@
+# Defrost testing
+
+Everything below was run on one Octatrack MKI, OS 1.40C, over USB, by the author (Andrey-Sidorkin) listening and an agent reading the unit's RAM. Each package ran as a 120 s trial in RAM, never kept. "Heard" means the author's ears; "read" means a RAM read over the developer link.
+
+## Host gate
+
+`python3 -B verify.py`: 35 checks pass (STOP, the 0.3 s ramp, PLAY, the 20 s and 4 s holds, Part and bank changes, a Part change to another effect (nothing written once it takes FX2), a taken FB, garbage state, the generated unit).
+
+## On the unit
+
+Builds: development twin of base 0.8.2 (`46c30886`, booted to RAM) and the flashed base 0.8.2 (`24e480c4`).
+
+- **Where the values live (read, twin).** With T1's DELAY at FB 20, VOL 30, BASE 40, WDTH 50, LOCK on, the frame record showed those values at +26/+28/+30/+32 and LOCK at +52; the live lane and the scene output held the same.
+- **STOP, STOP, STOP without Defrost (heard, twin):** cuts a frozen echo at once. Defrost leaves it to stock.
+- **Writing only the frame record (heard, twin):** no audible change; stock rebuilds it every frame. Hence the lane and the scene output are written too.
+- **Turning LOCK off at the end of a fade (heard, twin):** the last repeat came closer. Defrost leaves LOCK alone.
+- **FB falling gradually over 3 s, 6 s, or on a cubic (heard, twin):** sounded the same as a single drop; most of the loop goes in the first repeats.
+- **A single drop at STOP (heard, twin):** 115, 105, 95 and 85 each too long, 60 kept (build `ea0fd6984`, flashed base) (an earlier "90 ends in two repeats" was the Part change); a 0.1 s ramp still clicked at times, 0.3 s chosen. PLAY froze the echo again as before.
+- **Part change in an arrangement, T1 DELAY → LOFI in the new Part, no trig on T1 there (heard and read, twin):** stock keeps DELAY running (record FX2 id 8) but applies the new Part's values at once. The echo broke off after about two repeats; with Defrost holding every DELAY value on both pages (read in the lane and records) it still broke off the same way, and with T1's VOL the same in both Parts. Not fixable from the module; that code was dropped.
+- **Build `cd2ea3903` on the flashed base (heard):** STOP fades the frozen echo smoothly; PLAY freezes it again.
+- **Build `db753d9da` on the flashed base (heard):** the same Part change now ends after one repeat (FB 0 on the running DELAY); STOP still fades smoothly.
+- **Part change to a Part with DELAY on T1 too (heard and read, twin, build `e0d67bb50`):** the same values in both Parts, yet the echo still ended after about two beats: stock breaks it off on any Part change. Hence one rule for every Part change: FB 0 for 4 s.
+- **A value left behind (read, twin):** a trial rolled back during a 20 s Part hold left FB 122 in T1's lane across Part changes, while the Part itself still held 127 (seen on the screen); it was gone later. Hence the short holds.
+
+## Stock flows
+
+- **Pattern contents (seen, flashed base, project copy):** T1 in pattern 1 (step 1 trig, step 2 trigless) and pattern 2 (empty) unchanged after an arrangement run with STOP, PLAY and two Part changes, first without Defrost, then with it (7 fades).
+- **An unexplained change (reported, flashed base):** the author noticed new trigless locks and a new trig on T1 in two patterns, and a tempo change entering the arrangement, after a trial of `cd2ea3903` (FB only). That was the first time they looked at the patterns that day: earlier trials on the same project ran builds that also wrote SEND and LOCK (`b861868eb`, `72a7611f5`) or held a Part-change snapshot (`807aa6071`, `65f4c24a8`), so which trial it followed is not known. No trial ran a build of the released kind (`50e1e0b4` or later) before it. Defrost writes only FX2 values in RAM, never pattern memory or the tempo; the A/B run above with `cd2ea3903` did not reproduce it. Cause unknown.
+- Saving and loading projects, Parts and patterns, scenes, recording, MIDI: not tested.
+
+## Performance
+
+`npm run device:price -- --write` on the development twin `46c30886`, the author's own project playing a pattern in pattern mode, 8 s per reading: at rest frame interrupt -0.3 points and CPU meter -0.4 (noise), re-measured on the final build `ac38a4f68`; price 0 % of a frame (`evidence/cpu-price.json`). Each UI tick reads the transport, the Part and eight FX2 ids and writes only when a fade starts or ends.
+## Test procedure (agent)
+
+### Test procedure: defrost 0.1.0-experimental, 2026-12-02
+
+Build: revision `a0ae80f0d508`, package `defrost.mwrm` SHA-256 `76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a`. `npm run test:procedure -- defrost --share /tmp/modwerk-share.sock --no-emulator --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3`, 369 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- defrost` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- defrost` | logs/02-compat.log |
+| 3 | Name the build | host | passed | `npm run module:dev -- defrost --build-only --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/defrost.mwrm` | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on D02: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/device-test.md /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/defrost.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs try /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/defrost.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 48-51 --log /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/defrost.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on D02: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /private/tmp/claude-501/-Users-drossel-Projects-modwerk--claude-worktrees-defrost-9a3d7c/65e43228-b402-400f-9191-6feedcbde4a3/scratchpad/proc3/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | partly: Defrost has no control or screen (README); MAIN and CUE not recorded over USB; a Part change to LOFI read in RAM (below) | — | — |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+Also on package `76244f07`, 2 December 2026: `npm run device:price -- --write` 0 % of a frame (a first reading +0.5 was noise: step 9 and a second reading gave 0); 20 cycles of `npm run device -- do 'PLAY w1200 STOP w300 FUNC+MIDI w250 RIGHT YES w300 NO w150'` in a 120 s trial, every one answered, no crash, stall, freeze or skipped track.
+
+**A Part change to another effect (the review's case, read in RAM and heard).** T1 DELAY frozen in Part 1, Part 3 with LOFI on T1 and its first trig on step 9. On package `c3b130b5` (which put the own FB back when the effect changed) LOFI got the DELAY's FB 127 in slot B: stock leaves the running DELAY's values in the lane at the Part change and writes LOFI's own only at the trig. Fixed in `9c6e7df1e`: once another effect takes FX2, Defrost writes nothing more. On package `76244f07`: FB 0 while DELAY still ran (one repeat), then LOFI took FX2 at step 9 with the values stock gave it (slot B 0, not 127). With the trig on step 1 instead, LOFI took FX2 before the Part change was seen, and Defrost wrote nothing.
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Part change to a Part with another effect on that track | Defrost wrote FB into what becomes that effect's slot B | read in RAM and heard on package `76244f07`, trig on step 9 and on step 1 | passed: nothing written once the effect takes FX2 |
+| Part change in an arrangement while the echo rings | Defrost writes FB 0 for 4 s on any Part change | heard on the flashed base, builds `db753d9da` and later | one clean repeat; stock breaks it off after two without Defrost |
+| Bank change while it rings | counted as a Part change | host gate (`verify.py`); heard on the twin by the author | host gate passed; on the unit a trig in the new pattern ended the echo itself, so the one-repeat ending was not heard |
+| STOP during a Part hold | two holds on one track | host gate; heard by the author | passed: the echo did not come back |
+| PLAY right after STOP | the hold must end at once | host gate; heard (PLAY freezes the echo again) | passed |
+| A lock or knob on FB during a hold | Defrost must not overwrite the player | host gate; FB knob turned after STOP by the author | passed: the author's value stayed |
+| A scene on the crossfader with FX2 FB during the STOP tail | the scene output is one of the places Defrost writes | scene B FB 0 on T1, crossfader moved during the tail, by the author | passed: the crossfader took FB, no jump |
+| The module removed during a hold (trial expires) | the low FB stays in the lane | read on the twin (a trial rolled back mid-hold left FB 122) | known limitation, holds kept short (README) |
+| Trial install, removal and rollback | the loader | steps 7 and 8 | passed, inventory and Part back to the start |
+| DSP code, DSP FULL, both cores | none: ColdFire only, no DSP code | not run: nothing to test | — |
+| Persistence (Part reload, project reload, power cycle) | nothing is saved by design | not run: left to the submitter | — |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 76244f074431, Octatrack MKI, OS 1.40C, development twin 46c30886 of base 0.8.2, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done (package 50e1e0b4; the LOFI case on 76244f07).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+## Developer stage
+
+Reported by the author (Andrey-Sidorkin) on the development twin `46c30886`, package `50e1e0b4`, 120 s trials, nothing kept:
+
+- STOP right after a Part change: OK, the echo did not come back.
+- FB knob turned after STOP: OK, the knob's value stayed.
+- A scene with FB on the crossfader during the STOP tail: OK, as expected.
+- Beside the other modules usually installed: seems OK.
+- RELOAD of the Part after the trial: the track's own FB was back.
+- A bank change: the new pattern had a trig on that track, which ended the echo itself.
+- In an arrangement, a pattern picked by hand waits until the current one has played out (stock), so the Part changes only then.
+- Project save and reload, a power cycle, MIDI and recording with it: not tested (nothing is saved by design).

@@ -341,7 +341,7 @@ export async function qualifyProblems({ root, folder, document, nativeSha, evide
     const now = nativeSha ?? await moduleNativeSourceSha256(folder, document)
     if (now !== q.sourceSha256) {
       const since = q.hardware?.sourceRevision && changedSince(root, folder, q.hardware.sourceRevision)
-      problems.push({ detail: 'tests.qualification.sourceSha256 is ' + short(q.sourceSha256) + ', the source now hashes to ' + short(now) +
+      problems.push({ stale: true, detail: 'tests.qualification.sourceSha256 is ' + short(q.sourceSha256) + ', the source now hashes to ' + short(now) +
         (since ? '; changed since the tested commit ' + short(q.hardware.sourceRevision) + ': ' + ([...since.changed, ...since.removed.map(path => path + ' (removed)')].join(', ') || 'nothing but the manifest') : ''),
         fix: 'if only evidence, presentation or other files that are not code changed: npm run module:qualify -- ' + id + ' --rehash --write; if code changed, run the test procedure again and npm run module:qualify -- ' + id + ' --procedure DIR --write' })
     }
