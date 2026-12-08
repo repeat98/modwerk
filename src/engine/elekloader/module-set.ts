@@ -7,7 +7,7 @@ import siteEvents from '../../../sdk/machines/octatrack/site-events.json' with {
 import dspSites from '../../../sdk/machines/octatrack/dsp-sites.json' with { type: 'json' }
 import { sha } from '../elektron/bytes.ts'
 import { MODULES } from '../../catalog/modules.ts'
-import { inventoryChanges, type Inventory, type InventoryTarget } from '../../config/inventory.ts'
+import { inventoryChanges, rememberedPackages, rememberPackages, type Inventory, type InventoryTarget } from '../../config/inventory.ts'
 import type { OctatrackLink, SetChange } from './octatrack-link.ts'
 import { RuntimeFeature, type MissingModule, type RuntimeCapabilities } from './upload-usb.ts'
 import { USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, USB_AUDIO_PACKAGED, isConfigurable, usbAudioInstallPreset, usbAudioLayout, type UsbAudioPackageKind } from '../../config/usb-audio.ts'
@@ -82,6 +82,14 @@ export const setLayout = (target: InventoryTarget, packaged = USB_AUDIO_PACKAGED
  * id, hex. The inventory names a module the catalogue does not know by this id. */
 export const runtimeId = (id: string) => /^[0-9a-f]{8}$/.test(id) ? id : sha(new TextEncoder().encode(id)).slice(0, 8)
 const BY_RUNTIME_ID = new Map(MODULES.map(module => [runtimeId(module.id), module.id]))
+/** The base's identity of a running set (journal.h runtime_journal_set_digest): SHA-256 of "MWS1", three zero bytes and
+ * the count, then each package's module id (big-endian) and SHA-256 in rising id order. */
+export function setDigest(sums: ReadonlyMap<string, string>) {
+  const rows = [...sums].sort(([a], [b]) => Number.parseInt(a, 16) - Number.parseInt(b, 16)), bytes = new Uint8Array(8 + 36 * rows.length), view = new DataView(bytes.buffer)
+  bytes.set([0x4d, 0x57, 0x53, 0x31]); bytes[7] = rows.length
+  rows.forEach(([id, sum], i) => { view.setUint32(8 + 36 * i, Number.parseInt(id, 16)); bytes.set(sum.match(/../g)!.map(pair => Number.parseInt(pair, 16)), 12 + 36 * i) })
+  return sha(bytes)
+}
 /** The package that removes a module: ABI 4, no image, hooks or sites (sdk/runtime/loader/README.md). */
 export function removalPackage(id: string) {
   const data = Uint8Array.from([0x4d, 0x57, 0x52, 0x4d, 0, 4, ...new Array<number>(26).fill(0)])
@@ -411,11 +419,15 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     }
     const audioOut = (id: string) => !audioPackages || id !== USB_AUDIO_MODULE
     const added = changes.add.filter(id => !members.has(id) && audioOut(id))
+    // A running module whose package is an older release: the new one replaces it in the same transaction.
+    const replaced = (current.outdated ?? []).filter(id => target.moduleIds.includes(id) && current.moduleIds.includes(id) && published.has(id) && !members.has(id) && audioOut(id))
+    updates.push(...replaced)
     return { updates, steps: [
       ...[...new Set(removals)].filter(audioOut).map(id => ({ id, name: name(id), undo: published.get(id) })),
       ...audioSteps.filter(step => !step.add),
       ...steps.filter(step => !step.add),
       ...steps.filter(step => step.add),
+      ...replaced.map(id => ({ id, name: name(id), add: published.get(id), undo: published.get(id) })),
       ...added.map(id => ({ id, name: name(id), add: published.get(id) })),
       ...audioSteps.filter(step => step.add),
     ] as Step[] }
@@ -477,8 +489,32 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
       return { changes, updates, needsSync: needsSync || error instanceof BaseLayoutRequired, problem: error }
     }
   }
+  /** The modules on the unit (running or switched off) that a sync of the same modules would replace with a newer
+   * package; USB Audio, whose package follows the set's routing, is left out. [] when the site can't tell. */
+  function updates(current: Inventory) {
+    const strip = (ids: string[] = []) => ids.filter(id => id !== USB_AUDIO_MODULE)
+    // A record this browser kept lists the switched-off ones among the modules too (rememberInventory).
+    const unit: Inventory = { ...current, moduleIds: strip(current.moduleIds).filter(id => !current.offIds?.includes(id)), offIds: strip(current.offIds), usbAudioLayout: undefined }
+    try { return plan({ name: '', moduleIds: [...new Set([...unit.moduleIds, ...unit.offIds!])], removedStockFx: unit.removedStockFx }, unit).updates } catch { return [] }
+  }
+  /** Each running package's SHA-256 as the published site would have installed it, by module id (8 hex digits), from the
+   * unit's INVENTORY; undefined when one isn't a package this site knows (a private build, an unlisted layout). */
+  async function packageShas(modules: readonly MissingModule[], preset?: number, load = fetchPackage) {
+    const sums = new Map<string, string>()
+    for (const item of modules) {
+      const group = byGroup.get(item.module), kind = audioPackages && item.module === runtimeId(USB_AUDIO_MODULE) ? LAYOUT_BY_NUMBER.get(item.layout) : undefined
+      const entry: RuntimePackage | undefined = group ? group.variants.find(variant => variant.layout === item.layout) : kind ? audio[kind] : published.get(BY_RUNTIME_ID.get(item.module) ?? '')
+      if (!entry) return undefined
+      if (!entry.installPresets) { sums.set(item.module, entry.sha256); continue }
+      if (preset === undefined) return undefined
+      sums.set(item.module, sha(audioWithPreset(await load(entry), preset)))
+    }
+    return sums
+  }
+  /** The modules among `ids` that are a single published package: not a machine package's member, not USB Audio. */
+  const singles = (ids: readonly string[]) => ids.filter(id => published.has(id) && !members.has(id) && id !== USB_AUDIO_MODULE)
   return {
-    ids, inventory, review, audioPackages, installPresets: !!audio.configurable?.installPresets,
+    ids, inventory, review, updates, packageShas, singles, audioPackages, installPresets: !!audio.configurable?.installPresets,
     problem: (target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) => review(target, current, capabilities, base).problem,
     async prepare(full: InventoryTarget, current: Inventory, load = fetchPackage, capabilities?: RuntimeCapabilities, base?: string): Promise<{ name: string; changes: SetChange[] }> {
       const target = packagedTarget(full), { steps } = plan(target, current); requireBase(steps, capabilities, base); requireLayout(full, base)
@@ -561,6 +597,7 @@ const catalogue = createRuntimeCatalogue(manifest)
 export const USB_MODULE_IDS = catalogue.ids
 export const inventoryFrom = catalogue.inventory
 export const moduleSetProblem = catalogue.problem
+export const moduleUpdates = catalogue.updates
 /** The site's review of a sync: the catalogue's, and a set over the module limit that needs a sync cannot have one. */
 export function moduleSetReview(target: InventoryTarget, current: Inventory, capabilities?: RuntimeCapabilities, base?: string) {
   const review = catalogue.review(target, current, capabilities, base), limit = overLimitMessage(target.moduleIds, 'sync')
@@ -579,6 +616,20 @@ export async function prepareCardSet(target: InventoryTarget, load = fetchPackag
   const published: RuntimeCapabilities = { abi: SET_MAX_ABI, features: 0xffff, maxSites: 0xffff, maxCopies: 0xffff }
   const { changes } = await catalogue.prepare(target, { moduleIds: [], removedStockFx: [] }, load, published, base)
   return { base, layout, modules: changes.map(change => change.module), file: encodeCardSet(base, changes.map(change => change.data), cardSetGeneration(now)) }
+}
+
+/** The running single modules whose package on the unit isn't the published one. The unit reports only a digest of its
+ * running packages (request 38, loader.c modwerk_runtime_journal_digest), so the site checks it against the published
+ * packages, then against the ones this browser last confirmed on this base; when neither matches it can't tell which
+ * module is older, and names every single module so the next sync refreshes them all once. */
+async function outdatedOnUnit(link: OctatrackLink, modules: MissingModule[], inventory: Inventory) {
+  const base = link.getState().identity?.base, unit = await link.liveSet()
+  const published = base && unit ? await catalogue.packageShas(modules, inventory.usbAudioInstallPreset) : undefined
+  if (!base || !unit || !published) return undefined
+  if (setDigest(published) === unit) { rememberPackages(base, published); return [] }
+  const known = rememberedPackages(base), confirmed = new Map([...published].map(([id, sum]) => [id, known[id] ?? sum]))
+  if (setDigest(confirmed) === unit) return catalogue.singles(inventory.moduleIds).filter(id => confirmed.get(runtimeId(id)) !== published.get(runtimeId(id)))
+  return catalogue.singles(inventory.moduleIds)
 }
 
 /** The link's builder and inventory for the site's checkout card. */
@@ -600,6 +651,9 @@ export function moduleSetKit(link: OctatrackLink) {
         }
       }
     }
+    // After the USB Audio routing above: its package's bytes carry it.
+    const outdated = await outdatedOnUnit(link, modules, inventory).catch(() => undefined)
+    if (outdated?.length) inventory.outdated = outdated
     return inventory
   }
   return { readInventory, prepareUpdate: async (target: InventoryTarget) => {

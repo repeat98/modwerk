@@ -39,6 +39,7 @@ export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]
         { area: 'CPU', detail: 'A module that takes over parts of the FM machines’ engine, such as CX OSC, costs nothing while no FM machine is in use.', note: '2026-12-04-fm-take-events-rest' },
         { area: 'Effects', detail: 'Effects whose DSP code uses more than the base’s first four features can now load and play. By Zac-Kyoti.', note: '2026-12-05-octatrack-ledger-feature-masks' },
         { area: 'Modules', detail: 'Mute Modes 0.2.5 can be installed beside this base; sets with 0.2.2 to 0.2.4 keep working.', note: '2026-12-03-octatrack-base-admits-mute-modes-0-2-5' },
+        { area: 'Boot screen', detail: 'The Octatrack shows MODWERK at boot and while it installs a base. Before, it showed the version of the last base installed from the card, so a base updated over USB could name an older one. PROJECT > MODWERK > STATUS shows the version.', note: '2026-12-08-octatrack-boot-name-modwerk' },
         { area: 'Reports', detail: 'A module knob with a very long range can no longer freeze the screen, and when the screen does freeze, a shared diagnostics record says where it got stuck.', note: '2026-12-02-octatrack-knob-step-freeze' },
       ],
     },

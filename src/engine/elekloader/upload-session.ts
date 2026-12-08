@@ -242,7 +242,9 @@ export class UploadSession {
           }
         })
         if (status.result === 'progress') {
-          if (Date.now() >= deadline) return this.uncertain('Module-set publication did not finish before its deadline.')
+          // A TimeoutError cause, so the sync's record tells a set still publishing from a reply that did not fit.
+          if (Date.now() >= deadline) return this.uncertain('Module-set publication did not finish before its deadline.',
+            new DOMException('publication deadline', 'TimeoutError'))
           await new Promise(resolve => setTimeout(resolve, 25))
         }
       } while (status.result === 'progress')

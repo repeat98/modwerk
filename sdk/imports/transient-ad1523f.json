@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/transient",
+  "modules": [
+    "transient"
+  ],
+  "files": [
+    {
+      "path": "upstream/modules/transient/README.md",
+      "sourcePath": "modules/transient/README.md",
+      "sourceBytes": 1810,
+      "sourceGitBlob": "0c36278fee2179be4e00c17c497f5bacc82dd177",
+      "sourceSha256": "ce8a48722bf95adc4f2a7ccbc4b1564e0cc61156ff09cb860ffd6c3e5e98a42c",
+      "vendoredSha256": "ce8a48722bf95adc4f2a7ccbc4b1564e0cc61156ff09cb860ffd6c3e5e98a42c"
+    },
+    {
+      "path": "upstream/modules/transient/manifest.py",
+      "sourcePath": "modules/transient/manifest.py",
+      "sourceBytes": 3997,
+      "sourceGitBlob": "36aee1636f527d9e4c0612b874f91d041a365a5d",
+      "sourceSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3",
+      "vendoredSha256": "b2eb22efc5833b07b7a75690ddfac877af7ceade69fdc2a9bc8cbf96465b80f3"
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    }
+  ]
+}

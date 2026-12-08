@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First Modwerk draft: Hteah's PAGE LOOP, imported from octabam with its author credited.",
+      "In GRID RECORDING hold PAGE and press trig 1-4: the current track loops that page while the others play on, and comes back in time.",
+      "Modwerk changed how the keys are read (the base's key event) and keeps the sequencer patches guarded; the behaviour is Hteah's.",
+      "Known issue: with a loop on, the first step after PLAY is the pattern's step 1, not the page's first step."
+    ]
+  }
+]

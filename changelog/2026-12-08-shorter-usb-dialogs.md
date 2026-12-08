@@ -1,0 +1,1 @@
+Site: the "Modules now load over USB" welcome and the base download step say less and read in order: two promises instead of four, one-line steps that line up, no heading that repeats the step tab, and the recovery advice in one line under the flashing risks.

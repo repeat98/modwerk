@@ -165,7 +165,7 @@
     {
       "path": "media/euclidean-entry.png",
       "kind": "screenshot",
-      "caption": "Stock Euclidean page",
+      "caption": "On an audio track press FUNC + AMP, turn EUC on and set the pulses with PL1.",
       "alt": "Stock Euclidean controls and the first of two page dots",
       "credit": "Claptom-music",
       "license": "GPL-3.0-or-later",
@@ -181,7 +181,7 @@
     {
       "path": "media/scf-rnn.png",
       "kind": "screenshot",
-      "caption": "Euclidean Scale page",
+      "caption": "Press FUNC + AMP again: turn A for SCF to keep the notes in scale, press B for RNN to reroll the melody.",
       "alt": "Second page with SCF, RNN, LO set to minus one, HI set to plus two, and four disabled slots",
       "credit": "Claptom-music",
       "license": "GPL-3.0-or-later",

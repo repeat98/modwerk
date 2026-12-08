@@ -186,7 +186,7 @@
     {
       "path": "media/dist-page.png",
       "kind": "screenshot",
-      "caption": "The FX track's DISTORTION page: D (STE) and E (IFX) raised, F (SHPF) just turned to 14Hz.",
+      "caption": "Press FX, then FLTR, and turn STE up to run AUDIO IN through the distortion and compressor; IFX feeds the delay and reverb.",
       "alt": "DISTORTION page: AMT, SYM, DOV, STE, IFX, 14Hz, DEL, REV; header SIDE HPF.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -202,7 +202,7 @@
     {
       "path": "media/dist-mono.png",
       "kind": "screenshot",
-      "caption": "After a tap of encoder D: D reads MNO, the input summed to mono.",
+      "caption": "Tap encoder D to sum AUDIO IN to mono; it reads MNO, and another tap goes back to stereo.",
       "alt": "DISTORTION page: AMT, SYM, DOV, MNO, IFX, SHPF, DEL, REV.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
