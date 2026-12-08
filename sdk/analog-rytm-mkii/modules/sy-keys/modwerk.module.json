@@ -100,7 +100,7 @@
       "summary": "0.2.0-experimental on chevyone's Analog Rytm MKII, OS 1.74, on a development voices base from main (d90eb8a9): SK03 flashed, SK04 to SK07 RAM-booted over the development link (SK07, whose sha256 this is, is this source). Over the link: SY KEYS in the SY section of BD's machine list, the SYNTH page with MODE and OCT shown as their labels, DEP and RAT, the G tap stepping FREE and SYNC; the audio load 46.7 % at rest and 55.6 % two seconds into a held three-note MIDI chord. On SK07, SY KEYS in the RS, LT and MT lists too, picked on all six tracks, and 79.3 % with a three-note chord held on all six at once. The author played it: 'sounds very good'.",
       "limitations": [
         "Ran on a development base with a USB test link, not the published base.",
-        "Not run: three tracks on SY KEYS at once, a kit save and reload, a power cycle, sound locks of MODE and OCT, rytm-emu.",
+        "Not run: listening to six SY KEYS tracks at once, the RS/CP and MT/HT shared voices, sound locks of MODE and OCT, rytm-emu. A project saved with six SY KEYS tracks came back whole after a power cycle.",
         "mw_voice_meter not read; the load is the link's whole-block window."
       ]
     },

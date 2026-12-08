@@ -12,9 +12,10 @@ Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--
 - **Audio load** (SK06, the link's half-second window, sequencer stopped, BD on POLY 32', SUB 0): 46.7 % at rest; 55.6 % (peak 60.9 %) 2 s into a held three-note MIDI chord (48, 52, 55 on channel 1); 47.8 % 2 s into one note. `mw_voice_meter` not read (its address moved with this base).
 - **SK07** (RAM boot, flash SK03): voices widened to RS, LT and MT. SY KEYS is in the machine lists of RS, LT and MT (on LT and MT just above XT CLASSIC; on BD, SD, RS and BT after SY RAW, before UT NOISE) and YES picks it on each; all six tracks then showed the SYNTH page (POLY, SUB, DEP, POR / 8', DET, RAT, LEV).
 - **Audio load, six voices** (SK07, sequencer stopped, BD, SD, RS, BT, LT and MT on SY KEYS POLY 8', MIDI channels 1, 2, 3, 5, 6, 7): chord 48, 52, 55 held on BD 55.7 %; on BD and RS 60.5 %; plus LT 64.7 %; plus MT 71.4 %; on all six 79.3 %. One note on all six: 67.7 %. Nothing to cap.
+- **Save, power cycle, reload** (SK07, then SK03, then SK07): chevyone saved the project with SY KEYS on all six tracks (BD POLY 32' SYNC, the others POLY 8' FREE) and power-cycled. The flashed SK03, which offers SY KEYS on BD, SD and BT only, came up with BD and SD on SY KEYS (its old labels) and RS, LT and MT showing an empty page, with no error. SK07 RAM-booted on top read all six tracks back on SY KEYS with the same MODE, footage and FREE/SYNC.
 - **Captures** (SK06): media/capture.json.
 - **By ear (chevyone, on SK04):** "sounds very good". On MODE OCT with 32', SUB is quiet; kept as it is by the author's choice.
-- **Not tested:** listening to six voices at once, a kit save and reload, a power cycle, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
+- **Not tested:** listening to six voices at once, the RS/CP and MT/HT shared voices, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
 
 ## Test procedure: sy-keys 0.2.0-experimental, 2026-12-08
 
@@ -44,12 +45,12 @@ Build: revision `4777d17c91d9`, package `sy-keys-SK07.syx` SHA-256 `b832df0e23bf
 | AMP gate ends the hit | a voice left on the machine must stop rendering once its AMP closes | load back to 46.7-47.8 % within seconds after the chord | pass (whole-block load only) |
 | Six tracks on SY KEYS at once | six voices of three oscillators each, now that RS, LT and MT take it | SK07: picked on BD, SD, RS, BT, LT and MT; a three-note chord held on all six over MIDI, load read over the link | pass by load: 79.3 %; not listened to |
 | RS and MT, which share a voice with CP and HT | the shared pair's other track may cut the voice | not run | not tested (SY MONO and SY RAVE take the same tracks) |
-| Kit save, reload and power cycle | the type and knobs live in the sound | not run | not tested |
+| Kit save, reload and power cycle | the type and knobs live in the sound | project saved on SK07 with six SY KEYS tracks, power cycle (to the flashed SK03), SK07 RAM-booted, six pages read | pass: MODE, footage and FREE/SYNC back on all six; on SK03 RS, LT and MT show an empty page |
 
 #### For the pull request
 
 Tested on a unit: SK03 to SK07, the author's MKII, OS 1.74, by hand over the link (steps 6, 9, 11, 12).
-Edge cases: the table above; six tracks at once by load only; listening to them, the RS/CP and MT/HT pairs, and save, reload and power cycle not tested.
+Edge cases: the table above; six tracks at once by load only; save and power cycle pass; listening to six at once and the RS/CP and MT/HT pairs not tested.
 
 ## Host tests (0.2.0-experimental, 30 Nov 2026, Europe/London)
 
