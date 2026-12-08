@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-08",
+    "changes": [
+      "First release: Bryan T's in-tune comb filter, for FX1 or FX2 of any track.",
+      "The note is the one PTCH and FINE name, at any LP and FB: closing LP darkens the ring without pulling it flat.",
+      "FB is a decay time, the same at every note: about 0.05 s next to 64, up to 30 s at either end.",
+      "Below 64 on FB the ring flips polarity and sounds an octave down, as on the stock comb.",
+      "Known issue: FUNC + turn steps as on the stock COMB FILTER, not through octaves, quarter tones and set decay times as in Bryan's octabam build."
+    ]
+  }
+]

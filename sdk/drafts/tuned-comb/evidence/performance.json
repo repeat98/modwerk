@@ -2,6 +2,7 @@
   "schema": 1,
   "module": "tuned-comb",
   "version": "0.1.0-experimental",
+  "sourceSha256": "a0d5050560a2546e780d4b0bc85dafd687d2f195b1c28721c67734bbddaf37d8",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
@@ -22,12 +23,12 @@
     "instancesPerCore": 8,
     "tracks": 8,
     "lfosPerTrack": 3,
-    "lockedSlots": 10,
+    "lockedSlots": 12,
     "seconds": 32,
     "guard": true,
     "dirty": true,
     "clobbers": 0,
     "hangs": 0,
-    "method": "modules/tuned-comb/perf.py stress. The load stress_project.py describes, driven straight into dsp_host on the private native image 84daa407... (2 Dec 2026): TUNED COMB on FX1 and FX2 of all eight tracks (eight per core, the most it supports); per block, three LFOs (sine, triangle, square) on LP, FB and FINE of each FX1 instance and on PTCH, FINE and MIX of each FX2 instance, and a new random value on every named slot of both effects each sixteenth at 120 BPM: 10 slots changed per step; trig splits of 1, 3, 7, 8, 12 and 15 frames on six tracks; eight different 32 s stems plus a 2 s tail; dsp_host -guard 0x4000 -guard-shared -dirty 0x5a. Result: host exit 0, no hang; all sixteen instances 0 stray write regions and 0 clobbers; 16 guarded instances; per-core peak 2292.0 and 2291.8 executed instructions/sample. It exercises the DSP side only: the firmware's own LFO and lock delivery, Part switches and the ColdFire side are not in it."
+    "method": "stress.py (Modwerk's tool) on the shared harness sdk/octatrack/tools/dsp_gate.py, a synthetic image with no firmware (the code at P:0x2000, its 175-word table at P:0x3000 where the build places the ptable, a 1,024-word sine at X:0x6c00 in place of stock's), 8 December 2026. Sixteen instances, FX1 and FX2 of all eight tracks, eight a core, on stock's buffer layout (FX1 at Y:0x1000, 0x1c00, 0x2800, 0x3400; FX2 at 0x4000, 0x8000, 0xc000, 0x30000), each track on its own 32 s stem plus a 2 s tail; all twelve parameter words of every instance given a new random value each sixteenth at 120 BPM (the seven it does not read too), three LFOs a slot on top (sine, triangle, square) on LP, FB and FINE of each FX1 and PTCH, FINE and MIX of each FX2; trig splits of 1, 3, 7, 8, 12 and 15 frames on six tracks; dsp_host -guard -dirty 0x5a. Result: host exit 0, no hang, 16 guarded instances, 0 stray write regions, 0 clobbers; per-core peak 2599.6 and 2597.5 executed instructions/sample (of 3,120 usable), means 2009.1 and 1944.1. The earlier run on the private native image 84daa407 (2 December 2026, the same sixteen, the ten named slots changing each step) was also clean: peaks 2292.0 and 2291.8. It exercises the DSP side only; the firmware's LFO and lock delivery, Part switches and the ColdFire are the unit's (test procedure, TESTING.md)."
   }
 }

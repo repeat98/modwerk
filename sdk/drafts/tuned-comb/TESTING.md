@@ -9,7 +9,44 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 ## On the unit
 
-Not tested. The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026, FX1 of all eight tracks), are recorded in `manifest.py`'s `proof_note` as he reported them.
+The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026, FX1 of all eight tracks), are recorded in `manifest.py`'s `proof_note` as he reported them. The runs below are Modwerk's, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of base 0.8.5 (nothing flashed), 8 December 2026.
+
+### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-08
+
+Build: revision `c8361cf785f6` with this draft's uncommitted changes, package SHA-256 `77ecdfce81b5e1a98ce30a504abb7f2a723b23f38b748974e40ef71b1a9930fc` (`npm run module:dev -- tuned-comb --build-only --cycles 334 --cycles-kind executed`: the default 600-cycle budget is refused by the base, RUNTIME_CYCLES). `npm run test:procedure -- tuned-comb --package FILE --no-emulator --price-base 'development twin 17abd3e0 of base 0.8.5, MKII'`, 565 s.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed (`module:doctor -- --draft`) |
+| 2 | Beside every other module | not run for a draft: module:doctor's compatibility line, step 1 |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (no ot_emu session) |
+| 6 | Read the unit | passed: Part 1 on C02, working = saved |
+| 7 | Scripted unit pass | passed: self-test with the module intact, peaks CPU 44 %, T1-4 43.6 %, T5-8 54.7 %, longest frame 412 µs |
+| 8 | Soak | passed: 2,400 operations in 122 s, pattern and Part changes, worst CPU 52.4 %; no crash, stall, freeze or skipped track |
+| 9 | Cost on the unit | passed; written by a second `device:price --write` run on the same package named `tuned-comb.mwrm` (the procedure's run read the same, but takes the module id from the file name): at rest frame +0, CPU -0.1; in use on T1 FX2 frame +0.1, CPU +0.1, DSP T1-4 +8.7; curve on T1, T3, T6, T7 first 0, each 0; admitted on the empty pattern (longest frame 39.4 %) and the medium one (C05, 76.8 %), 0 dropped, 0 stalls |
+| 10 | Put back | passed: back on C02, Part 1 reloaded |
+| 11 | Agent by hand | done, below |
+| 12 | Submitter's own stage | to do: the owner's listening, Keep and power cycle |
+
+By hand (step 11), in RAM trials of the same package:
+
+- The page draws as stock's comb does, PTCH, FINE, LP / FB, MIX, titled TUNED COMB; the FX1 chooser lists it last (media/).
+- Picked by keys on T1 FX1, T1 FX2 and T5 FX1 at once (both slots, both DSP cores) while the pattern played; on T1 FX1 MIX up, LP closed, FB to both ends, PTCH and FINE to both ends. No incident in the unit's log for that boot. CPU 41.2 % before, 43.4 % with the three.
+- The pick by name (`--pick T1:FX1:TUNED COMB`) did not find it: the chooser names a USB effect from a descriptor outside the development MEM window. `pickid:T1:FX1:30` by its id works.
+- When a trial ends, the slots that ran it read NONE; picking the stock effect again or reloading the Part brings them back.
+- Not done: MAIN and CUE recorded over USB and checked for dropouts; listening.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX1 and FX2, both DSP cores | Modwerk's port makes FX2 live, which octabam's FX1-only build never ran | T1 FX1, T1 FX2 and T5 FX1 at once, playing, knobs moving | ran; no incident |
+| Eight instances a core | it is 3.1x the stock comb | dsp_host stress, sixteen instances (evidence/performance.json) | clean, peak 2,599.6 of 3,120 a sample; not run on the unit |
+| The link lost mid-trial | the session's serve loop exited during a trial | observed, not planned: the base rolled the unaccepted trial back by itself, same boot | rolled back, no incident |
+| DSP FULL | a dear effect fills a core | not tested | |
+| Saved in a Part, project reload, power cycle; removed while a saved Part names it | persistence | not tested: needs a Keep, the owner's | |
 
 ## Stock flows
 
@@ -42,7 +79,7 @@ In dsp_host (emulated DSP, executed instructions, not chip cycles), 2 December 2
 
 - Static: `tools/build/cycle_count.py --verify`, 190 cycles a sample for the sample loop; eight a core 1,520 of 3,120 usable.
 - `python3 -B modules/tuned-comb/perf.py bench` (Modwerk's tool, Vibrato's adapted): worst of 34 cases 333.44 a sample (the dearest knobs, trig split at frame 1); the moving-knob pattern 290.12 unsplit, 333.19 split; fixed knobs 237.62. Stock on the original image, same cases: COMB FILTER 107.94, SPRING REV 314.19, DJ EQ 330.94. So 1.06x SPRING REV, the cost target for new FX, and 3.1x the stock comb it improves on.
-- `python3 -B modules/tuned-comb/perf.py stress --seconds 32`: sixteen instances (FX1 and FX2 of all eight tracks), three LFOs a track, every named slot redrawn each sixteenth, six trig splits, `-guard 0x4000 -guard-shared -dirty 0x5a`: no hang, 0 stray writes, 0 clobbers; per-core peak 2,292 a sample.
-- `npm run perf:audit -- check`: fails one line, `lockedSlots must be at least 12`. TUNED COMB has five knobs, so a track carrying it on FX1 and FX2 has ten slots to lock; the stress locks all ten. The audit's 12 assumes an effect with six knobs a page.
+- `python3 -B stress.py` (8 December 2026, the shared firmware-free harness `sdk/octatrack/tools/dsp_gate.py`, a synthetic image with the table at P:0x3000 and a 1,024-word sine at X:0x6c00): sixteen instances, FX1 and FX2 of all eight tracks on stock's buffer layout, all twelve parameter words of every instance redrawn each sixteenth with three LFOs a slot, six trig splits, `-guard -dirty 0x5a`, 32 s: no hang, 0 stray writes, 0 clobbers, 16 guarded instances; per-core peak 2,599.6 and 2,597.5 a sample. `perf:audit` wants twelve locked slots and TUNED COMB has five knobs, so the stress changes the seven words it does not read as well, as Flanger's does. The earlier `perf.py stress` (2 December, the private native image) changed only the ten named slots of a track: clean, peak 2,292.
+- `npm run perf:audit -- check evidence/performance.json --stamp`: no check failed; stamped.
 
-Not measured on a unit yet: the CPU price, cost at rest and the frame curve (npm run device:price).
+On the unit: the CPU price, cost at rest and the frame curve, above (test procedure step 9; evidence/cpu-price.json and frame-cost.json).

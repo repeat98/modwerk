@@ -1,6 +1,6 @@
 # Tuned Comb
 
-A stereo comb filter whose note stays in tune, for any audio track, on FX1 or FX2, by Bryan T (@bryantysinger). Version 0.1.0-experimental · a port in progress, not yet tried on a unit here.
+A stereo comb filter whose note stays in tune, for any audio track, on FX1 or FX2, by Bryan T (@bryantysinger). Version 0.1.0-experimental · ran on the owner's MKII on the Modwerk base; not yet listened to there.
 
 ## Overview
 
@@ -36,7 +36,7 @@ Select an audio track, hold FUNC and press FX1 (or FX2) for its SETUP page, turn
 - **No FUNC stops yet:** in octabam, holding FUNCTION while turning a knob steps through stops (octaves, quarter tones, octave-spaced LP, set decay times). Those are ColdFire knob handlers, and a Modwerk USB package's page cannot carry one yet, so here FUNCTION + turn does what it does on the stock comb.
 - Runs on FX1 or FX2 of any audio track, on both DSP cores. It uses all 3,072 words of an FX1 slot's buffer for its two delay lines.
 - **Modwerk differs from octabam here:** octabam's SLOTS build setting chose between an FX1-only build (an FX2 instance a dry pass, so it could sit beside octabam's bus servers) and FX1+FX2. Modwerk has no bus servers and its base places an effect on either slot, so this port is the FX1+FX2 build, always.
-- Heavier than the stock comb: Bryan T measured about 6.5 % of a frame a slot with an LFO on LP in his octabam build, against 2.7 % for stock COMB FILTER. Its cost on the Modwerk base is not measured yet (TESTING.md).
+- Heavier than the stock comb on the DSP: at most 333 executed instructions a sample in dsp_host, 3.1x stock COMB FILTER and level with SPRING REV. On the owner's MKII it adds 0.1 points of the frame interrupt on one slot and nothing at rest, and it was admitted on a busy pattern (TESTING.md).
 - A project that selects TUNED COMB on a unit without it falls back to no effect on that slot.
 
 ## Tests and measurements
@@ -57,4 +57,16 @@ The author's README and usage page are kept unchanged in `upstream/`.
 
 ## Screens and audio
 
-None yet.
+Captured from the unit's LCD over USB on 8 December 2026 (media/capture.json): the FX1 chooser, the FX1 page and the FX2 page. No audio preview yet.
+
+![Octatrack FX1 SETUP: the effect list with TUNED COMB selected at the bottom.](media/tuned-comb-fx1-setup.png)
+
+Select an audio track, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES.
+
+![Octatrack FX1 page of TUNED COMB on track 2: PTCH, FINE, LP, FB and MIX at their defaults.](media/tuned-comb-fx1-page.png)
+
+Press FX1 for its page. PTCH (A) sets the note, FINE (B) tunes it by up to a semitone, LP (C) darkens the ring, FB (D) sets how long it rings and MIX (F) how much comb.
+
+![Octatrack FX2 page of TUNED COMB on track 2: the same five knobs under FX2.](media/tuned-comb-fx2-page.png)
+
+It runs on FX2 too: FUNC + FX2, LEVEL to TUNED COMB, YES.

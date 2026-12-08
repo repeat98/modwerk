@@ -1,0 +1,55 @@
+{
+  "module": "tuned-comb",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80.7 % with stock alone",
+  "seconds": 8,
+  "measuredAt": "2026-12-08T13:51:39.433Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    81.2,
+    77.7,
+    80.4,
+    76.9,
+    80.4
+  ],
+  "adds": [
+    -3.5,
+    -0.8,
+    -4.3,
+    -0.8
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 39.4,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 5,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 76.8,
+      "frame": 37.8,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}
