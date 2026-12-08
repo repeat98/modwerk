@@ -98,7 +98,7 @@ function nativeChange(change, machine) {
     || /^sdk\/imports\/packages\/.*\.elemod$/.test(path)
     || /^src\/catalog\/(?:module-contract(?:-v3)?|module-folder|module-authors|versions|zoom-effect-ids|elemod-site-recipe)\.ts$/.test(path)
     || /^src\/devices\/(?:machine-contract\.ts|machines\.generated\.json)$/.test(path)
-    || /^scripts\/(?:elemod-audio-stack|elemod-compiler-flags|elemod-dependencies|machine-folders)\.mjs$/.test(path)
+    || /^scripts\/(?:elemod-audio-stack|elemod-compiler-flags|elemod-dependencies|machine-folders|python)\.mjs$/.test(path)
 }
 function compilerJob(text, name) {
   const lines = text?.split('\n') ?? [], start = lines.indexOf('  ' + name + ':')
@@ -116,7 +116,7 @@ function workerCatalog(value) {
 // Whole trees the Worker compiles from: a test checks that every file worker.ts imports falls under these, so a new
 // import cannot silently miss the deploy. A few frontend-only files here only cause a harmless extra deploy.
 const workerTrees = /^(server|migrations|src\/(community|catalog|devices|config|legal))\//
-const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'sdk/catalog.json', 'sdk/approvals/zoom-release-waivers.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json', 'sdk/machines/octatrack/base-versions.json']
+const workerFiles = ['worker.ts', 'wrangler.worker.jsonc', 'package-lock.json', 'src/hosting.ts', 'src/support.ts', 'src/news/news-threads.ts', 'src/components/base-releases.ts', 'sdk/machines/octatrack/base-releases.json', 'sdk/catalog.json', 'sdk/approvals/zoom-release-waivers.json', 'docs/news/008-beta-invitation.draft.json', '.github/workflows/worker.yml', '.github/module-authors.json', 'sdk/machines/octatrack/base-versions.json']
 function workerChange({ path, before, after }) {
   if (catalogs.has(path) && before !== null && after !== null) return canonical(workerCatalog(json(before))) !== canonical(workerCatalog(json(after)))
   // The Worker bundles the generated (uncommitted) list of every machine's modules but the Octatrack's
@@ -151,6 +151,9 @@ export function classifyChanges(changes) {
 // src/engine, src/catalog and src/config included. Keep the list short and certain; a path left off only costs time.
 const outsideSdkSuite = /^(?:src\/(?:components|hooks|projects|legal|overview|storage)\/|src\/community\/(?!module-|ot-log|octatrack-diagnostics)|src\/(?:devices\/)?[^/]+\.(?:tsx|css|test\.ts)$|server\/|worker\.ts$|changelog\/|docs\/.+\.md$)/
 export const reachesSdkSuite = path => !outsideSdkSuite.test(path)
+/** Whether a changed path can alter the own-builder parity tests (sdk/tests/test_own_builder_*.py): they judge sdk/firmware_builder
+ * alone, and with the owner's stock files take over fifteen minutes, so npm run check leaves them out of sdk:check otherwise. */
+export const reachesOwnBuilder = path => /^sdk\/(?:firmware_builder\/|tests\/test_own_builder_)/.test(path)
 
 /** Compare exact Git trees; local checks also include unstaged and untracked edits. */
 export function readChangeScope({ root, base, head = null, includeFiles = false }) {

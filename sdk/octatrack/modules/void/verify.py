@@ -176,6 +176,16 @@ def main():
     err = max(abs(a - b) for a, b in zip(L, q23(ref_l)))
     check("AM noise vs ref", err <= 64, f"max|LSB|={err}")
 
+    # #2610: loud dry against opposite-polarity noise; noise − dry must not clip before BAL scales it.
+    loud = [0.95 * math.sin(2 * math.pi * 55 * i / FS) for i in range(n)]
+    for bal in (1, 64, 127):
+        L, R = render(work, mem, syms, q23(loud), BAL=bal, REL=90, MODE=0, DRV=0, FDBK=0,
+                      COLR=127, HPF=0, WID=0, SRC=0)
+        ref_l, ref_r = REF.process_block(loud, loud, bal=bal, rate=90, shape=0,
+                                         drive=0, fdbk=0, color=127, hpf=0, wid=0)
+        err = max(abs(a - b) for a, b in zip(L + R, q23(ref_l + ref_r)))
+        check(f"BAL{bal} loud opposite polarity vs ref", err <= 64, f"max|LSB|={err}")
+
     L, R = render(work, mem, syms, q23(sine), BAL=127, REL=60, MODE=0, DRV=40, FDBK=0,
                   COLR=127, HPF=0, WID=0, SRC=0)
     ref_l, _ = REF.process_block(sine, sine, bal=127, rate=60, shape=0, depth=80,

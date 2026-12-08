@@ -258,7 +258,7 @@
     {
       "path": "media/perform-page.png",
       "kind": "screenshot",
-      "caption": "The Perform page: TRIG pressed again on the TRIG page",
+      "caption": "On the TRIG page press TRIG again to open the Perform page, with eight empty knobs.",
       "alt": "The Perform page with eight empty knobs on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; ROMsets module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -274,7 +274,7 @@
     {
       "path": "media/assign-track.png",
       "kind": "screenshot",
-      "caption": "Perform Quick Assign: FUNC and a knob’s push, then turn to choose the track",
+      "caption": "Hold FUNC and push an empty knob, turn to choose the track and push, then choose the parameter and push again.",
       "alt": "Knob A being assigned: a solid ring with the track number 1 in it, the other knobs empty, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; ROMsets module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -290,7 +290,7 @@
     {
       "path": "media/assigned.png",
       "kind": "screenshot",
-      "caption": "Seven knobs assigned: A and C move a parameter of all tracks, B a MIDI track’s CC, D to G one track’s",
+      "caption": "Play the pattern and turn an assigned knob, such as A on every track's TUNE; tap TRIG to put the sound back.",
       "alt": "Knobs A and C show the letter A for all tracks, with TUNE and LEN under them; B shows 9 with VAL3, a MIDI track’s CC; D, E, F and G show the track numbers 8, 3, 2 and 2 with F.TYP, PLAY, PLAY and STRT; knob H is empty, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; ROMsets module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -306,7 +306,7 @@
     {
       "path": "media/settings.png",
       "kind": "screenshot",
-      "caption": "SETTINGS > PERFORM EDIT is the last row of the SETTINGS list",
+      "caption": "Press SETTINGS and go down to PERFORM EDIT to see every knob's assignment for this pattern.",
       "alt": "The SETTINGS list with the PERFORM EDIT row selected on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; ROMsets module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -322,7 +322,7 @@
     {
       "path": "media/perform-edit.png",
       "kind": "screenshot",
-      "caption": "Perform Edit lists the knobs: A and C move one parameter of all tracks, B a CC of MIDI track 9, D to F a parameter of tracks 8, 3 and 2, all direction +",
+      "caption": "Choose a row with UP and DOWN, then turn knob B for the parameter and knob C for its direction.",
       "alt": "Perform Mode Edit with rows A and C set to ALL with SRC.TUNE and SRC.LEN, row B to T9 CC.VAL3, row D to T8 FLT.TYPE, row E to T3 SRC.PLAY and row F to T2 SRC.PLAY, all with +, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; ROMsets module",
       "license": "LicenseRef-Digi-UI-Documentation",

@@ -119,6 +119,12 @@ function needBoardUser(user: Awaited<ReturnType<typeof boardUser>>) {
   if (!user) throw new HttpError(401, 'Sign in for the board first: npm run board -- login')
   return user
 }
+/** The hourly write limit keeps one developer's agents from flooding the board. The owner, whose agents renew every claim of a
+ * large release on each pr:ready run, has none, as with the claim limit (8 Dec 2026). */
+async function throttleBoardWrite(db: Database, user: { id: string; github_id: string }) {
+  if (user.github_id === String(authors.accounts.repeat98)) return
+  await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+}
 async function expireKey(db: Database, kind: ClaimKind, key: string, now: string) {
   await db.prepare("UPDATE agent_claims SET released_at=?,released_reason='expired' WHERE kind=? AND claim_key=? AND released_at IS NULL AND expires_at IS NOT NULL AND expires_at<=?").bind(now, kind, key, now).run()
 }
@@ -236,7 +242,7 @@ async function messageRoutes(request: Request, url: URL, env: Env, db: Database,
   }
   if (path === '/api/agent-board/messages' && request.method === 'POST') {
     const user = needBoardUser(await boardUser(request, env, db))
-    await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+    await throttleBoardWrite(db, user)
     const body = await jsonBody(request)
     if (!MESSAGE_KINDS.includes(body.kind as MessageKind)) throw new HttpError(400, 'Choose question or finding.')
     const kind = body.kind as MessageKind, about = topicOf(body.topic, body.key), text = messageBody(body.body), pr = pullRequest(body.pullRequest)
@@ -276,7 +282,7 @@ async function messageRoutes(request: Request, url: URL, env: Env, db: Database,
   }
   if (!action || request.method !== 'POST') throw new HttpError(405, 'Method not allowed.')
   const user = action === 'replies' || !adminId ? needBoardUser(await boardUser(request, env, db)) : null
-  if (user) await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+  if (user) await throttleBoardWrite(db, user)
   const row = await liveThread(db, id, nowMs)
   if (!row) throw new HttpError(404, 'No open board thread has that id.')
   const body = await jsonBody(request), pr = pullRequest(body.pullRequest)
@@ -432,7 +438,7 @@ export async function agentBoardRoutes(request: Request, env: Env, db: Database,
   if (path === '/api/agent-board/collections/zoom-multistomp' && request.method === 'POST') {
     const user = needBoardUser(await boardUser(request, env, db))
     if (user.github_id !== String(authors.accounts.repeat98)) throw new HttpError(403, 'This reservation belongs to the release owner.')
-    await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+    await throttleBoardWrite(db, user)
     return await reserveZoomCollection(db, user.id, now, nowMs)
   }
   if (path === '/api/agent-board/claims' && request.method === 'GET') {
@@ -449,7 +455,7 @@ export async function agentBoardRoutes(request: Request, env: Env, db: Database,
   }
   if (path === '/api/agent-board/claims' && request.method === 'POST') {
     const user = needBoardUser(await boardUser(request, env, db))
-    await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+    await throttleBoardWrite(db, user)
     const body = await jsonBody(request), kind = claimKind(body.kind), key = claimKey(kind, body.key)
     const branch = branchName(body.branch), pr = pullRequest(body.pullRequest), note = claimNote(body.note)
     await expireKey(db, kind, key, now)
@@ -489,7 +495,7 @@ export async function agentBoardRoutes(request: Request, env: Env, db: Database,
   const claim = await db.prepare(SELECT + ' WHERE c.id=? AND c.released_at IS NULL').bind(match[1]).first<ClaimRow>()
   if (match[2] && request.method === 'POST') {
     const user = needBoardUser(await boardUser(request, env, db))
-    await throttle(db, 'agent-board:' + user.id, CLAIM_WRITES_PER_HOUR)
+    await throttleBoardWrite(db, user)
     if (!claim || claim.user_id !== user.id || (claim.expires_at && claim.expires_at <= now)) throw new HttpError(404, 'You hold no active claim with that id.')
     const body = await jsonBody(request), branch = branchName(body.branch), pr = pullRequest(body.pullRequest), note = body.note === undefined ? claim.note : claimNote(body.note)
     const linked = (pr ?? claim.pull_request) !== null

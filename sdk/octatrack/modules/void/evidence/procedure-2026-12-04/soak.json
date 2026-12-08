@@ -1,0 +1,32 @@
+{
+  "run": {
+    "seed": 442974154,
+    "profile": "mix",
+    "rate": 20,
+    "seconds": 120,
+    "programs": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "pcChannel": 1,
+    "autoChannel": 1,
+    "opsCount": 2400
+  },
+  "status": "passed",
+  "failure": null,
+  "summary": {
+    "operations": 2400,
+    "seconds": 122,
+    "perSecond": 19.7,
+    "patternChanges": 0,
+    "patternChangesPerMinute": 0,
+    "healthMs": {
+      "median": 12,
+      "p95": 13,
+      "most": 133
+    },
+    "cpuMost": 443
+  }
+}

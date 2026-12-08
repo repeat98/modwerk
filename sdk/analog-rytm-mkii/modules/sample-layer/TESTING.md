@@ -1,0 +1,163 @@
+# Sample Layer testing
+
+Record only what was observed, on a named build.
+
+## Probe SL01 (26 November 2026, Analog Rytm MKII, OS 1.74)
+
+A probe, not a release: core-ar2 0.7 plus a gate over stock's call of the voice mixer (0x4012129a) that cleared the stream at 0x800067f8 for all eight voices. Image `sample-layer-probe-SL01.syx`, sha256 `12c69ead…fcaba1`, flashed over Transfer.
+
+- Reported by @chevyone on their unit: the sample went silent. The stream is the sample.
+
+## Build SL02 (0.1.0-experimental)
+
+Modwerk's plain development base (dev, `6844766f`) plus sample-layer, sha256 `d2429d082d55c8deca4cb9944f313b7f8276b83df7a362ca1befed4e05ef059d`, ramSpare 106,344 B.
+
+Off the unit: the filter's fixed-point maths, modelled in Python from the same integer steps, measured -6 dB at FRQ with RES 0 for FRQ 20 to 127, 12 dB per octave, +12 dB at RES 15, and no runaway with a full-scale input at resonance (it saturates).
+
+On the unit (26 November 2026, Analog Rytm MKII, OS 1.74, flashed over Transfer): reported by @chevyone as "todo funciona" (everything works) after the steps below. The agent did not observe the unit; the per-case results are the tester's single report, not separate measurements.
+
+| Case | Result |
+| --- | --- |
+| SMPL steps SAMPLE, waveform, SMPL LAYER, and back | reported working |
+| TYP OFF, DEC INF: the sample as stock | reported working |
+| LP, BP, HP and FRQ, RES heard on the sample alone | reported working |
+| DEC restarts at each trig, on BD and on a shared voice (RS/CP) | reported working |
+| Settings kept after a kit save and a power cycle | reported working |
+| A sound reset sets the defaults | not tested |
+| Every voice with TYP and DEC on: no dropouts | not tested |
+| Beside other modules (LFO RND, Improved AMP, Improved SMPL) | not tested |
+| Audio load measured | not tested |
+
+## Builds SL28 and SL29: PCH on hidden id 459, beside Improved FX Routing (3 December 2026)
+
+Improved FX Routing 0.3.0 reached `main` with LOW MONO on hidden id 447, which TRANSIENT's PCH also took. PCH moves to id 459 (stock's unused CB_8ENV record); the other ids are unchanged (448 to 456 and 458). Package `sample-layer-0.1.0-experimental-os1.74.elemod`, sha256 `e112d4380d8135c98e73641ab9cbc03335fcdcd1c8b4dca3fddde7080e169533`. Base: Modwerk's plain development base built from `main` after the Rytm base-next merge (#2554, which carries #2515), dev `9c6ab798`.
+
+- SL28: that base + Sample Layer, image sha256 `292310660718b5c4f4f6ef36cab768ffe547d39df2eef5b9831f94cec7703431`.
+- SL29: that base + Improved FX Routing 0.3.1 (sha256 `fe7a8405…5c8f`) + Sample Layer, image sha256 `6f250d6d7042050d1d5b5b63a817f28177c6375555eac985190bfbd5cac06ecf`. The two link beside each other.
+
+Both RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build. The fixed steps (`npm run test:procedure -- analog-rytm-mkii:sample-layer --link`) on each: 1, 3, 6 and 10 passed; 2, 4, 5, 7, 8 and 9 not run, as the Rytm has no tool for them yet.
+
+Observed by the agent over the link (screen captures):
+
+- SL28: SMPL steps through stock's knobs and waveform to ENGINE, the cursor on SAMPLER. DOWN and YES: TRANSIENT's page (PCH, DEC, BAS/WID band, SHF). Knob A turned up and down: the title reads PUNCH and the value moves 0, +8, -12 and back to 0.
+- SL29: the same ENGINE and TRANSIENT pages, PCH turned to +4. On the FX track, DISTORTION shows Improved FX Routing's IFX and knob F; turned, the title reads LOW MONO and the knob shows 43Hz. Back on BD, PCH still reads +4; back on DISTORTION, knob F still reads 43Hz. Then PCH to 0, UP and YES on ENGINE to SAMPLER (stock's first SMPL page), LOW MONO to OFF.
+
+Not run: how PCH and LOW MONO sound together, and a kit save with both.
+
+## Build SL27: an SHF tail on the fixed base (2 December 2026)
+
+With the Rytm base's lean engine (#1934), an idle sample voice's buffer was not cleared every block, so TRANSIENT's SHF or band tail could keep looping after a sample ended. The base fix (#2515, `base/analog-rytm-mkii-next` at `0479d8368`) clears it every block. SL27: a plain development base built from that branch (dev, `99ab1777`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`); image sha256 `e40662b288a09ffba5847e9ddf334e4f12a396a07aa5fdc41913654611cb69cc`. RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
+
+@chevyone set the sound up by hand: BD with a one-shot sample, the analog body off, TRANSIENT with SHF at its top and DEC INF. The agent played the BD pad once over the link and recorded the USB audio (OVERBRIDGE, 12 channels, 8 s). Peak levels in 100 ms windows after the hit, main L:
+
+| 0 s | 0.5 s | 1 s | 2 s | 2.5 s | 3.5 s | 5 s | 6.5 s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| -16.7 | -16.3 | -25.3 | -23.9 | -19.3 | -22.1 | -84.4 | -84.1 |
+
+The sound held until 3.85 s after the hit, then fell to the noise floor (-84 dBFS) within 0.1 s and stayed there to the end of the take: no stuck loop. The sample was longer than a short hit (about 3.9 s with the tail). Not run: the same sound on the old base as a control (#2515 has that comparison on another MKII), and SHF with a band (BAS/WID) on.
+
+## Build SL25: the pinned package beside LFO RND (1 December 2026)
+
+The review on #2253 asked for one run of the pinned package beside LFO RND, which also adds a page through the core's page list and uses the sound's storage. SL25: Modwerk's plain development base (dev, `6844766f`) + the committed package `sample-layer-0.1.0-experimental-os1.74.elemod` (sha256 `593a10d8a8f244f25490f3cef8f254d1006e37fb3cc2dfbf9f35392505364799`) + LFO RND 1.2.0 from source; image sha256 `37ab42939ab40bb31df560f085f408f8c0d5d9542892279de0359156904dbb04`, ramSpare 46,380 B. It links (40 + LFO RND's bits fit the sound's 56). RAM-booted over the USB link on @chevyone's MKII (OS 1.74); the flash kept an earlier test build.
+
+Observed by the agent over the link (screen captures, one key sequence):
+
+- SMPL: stock's knobs, stock's waveform, then ENGINE with the SAMPLE ENGINE window, the cursor on SAMPLER.
+- LFO, LFO: the LFO page, then LFO RND's page with its values.
+- On ENGINE, DOWN and YES: TRANSIENT's page with the BAS/WID band.
+- LFO, then SMPL: back on TRANSIENT's page, band and values unchanged; SMPL again goes straight to ENGINE.
+- UP and YES: SAMPLER again, stock's first SMPL page.
+
+Not run: sound by ear, LFO RND's modifiers playing on a TRANSIENT track, kit save and reload with both.
+
+## Build SL24 (0.1.0-experimental, commit 230c1b92f): the list on SMPL's ENGINE page
+
+The review on #2253 asked to leave FUNC + SMPL to stock. SL22 to SL24 move the list to a third SAMPLE page (ENGINE, through `core_view_pages`). SL24: Modwerk's plain development base (dev, `6844766f`) plus sample-layer, sha256 `99cf7c7fccdddeb64597dd7e71c3880f0d7c7c01448e86b8296af9243a27a756`, ramSpare 48,136 B. RAM-booted over the USB link on 28 November 2026 (Analog Rytm MKII, OS 1.74); the flash kept an earlier test build.
+
+Observed by the agent over the link (screen captures, SL22 to SL24):
+
+- On SAMPLER, SMPL steps through stock's knobs, stock's waveform, then ENGINE (SL22, SL24).
+- ENGINE shows the centred SAMPLE ENGINE window with the cursor on the track's engine; DOWN moves it to TRANSIENT (SL24).
+- YES on TRANSIENT returns to SMPL's first page, which is TRANSIENT's page with the BAS/WID band (SL24).
+- SMPL on TRANSIENT's page goes straight to ENGINE, over the waveform page (SL24).
+- UP and YES on ENGINE set SAMPLER again and return to stock's first page (SL24).
+
+Reported by @chevyone after playing SL23 and SL24: "Funciona bien" (the ENGINE page, YES returning to the engine's page, NO and FUNC + SMPL). This is the tester's single report.
+
+## Build SL20 (0.1.0-experimental, commit 108b8e4a8)
+
+Modwerk's plain development base (dev, `6844766f`) plus sample-layer, sha256 `3aa46eb277a64ad0196576ad041a11b9e41b6598e14dd3d19bfb7c7e539dceb8`, ramSpare 48,360 B. RAM-booted over the USB link on 28 November 2026 (Analog Rytm MKII, OS 1.74); the flash kept an earlier test build.
+
+Observed by the agent over the link (screen captures): FUNC + SMPL opens the engine list as a panel like SRC's machine list, with SAMPLER and TRANSIENT only, the cursor's engine in the title bar; NO closes it onto TRANSIENT's page (PCH DEC BR SMP / BAS WID SHF LEV), with the BAS/WID band in rows 34 to 45 like the SHF dial, and the band stays under the open list (SC09, the same drawing code).
+
+Reported by @chevyone after playing SL20: "all working on the transient". This is the tester's single report, not separate measurements. The cases they were asked to check:
+
+| Case | Result |
+| --- | --- |
+| PCH right (snap) and left (soft attack) | reported working |
+| DEC, and INF | reported working |
+| BAS and WID | reported working |
+| SHF | reported working |
+| Back to SAMPLER: the sample as stock | reported working |
+| Kit save and power cycle keep the engine and its settings | reported working |
+| Every screen goes dark with the screen saver | @chevyone saw the list stay lit on SG03 (27 November 2026); fixed since, not rechecked on SL20 |
+| A sound saved with a prototype engine (GRANULAR, SLICER) plays as SAMPLER | not tested |
+| Beside other modules (LFO RND, Improved AMP, Improved SMPL) | not tested |
+| Audio load | measured on SL21 (below) |
+
+## Load, test build SL21 (28 November 2026)
+
+SL20 with `-DSL_LOAD_READOUT`, which draws the peak of `core_audio_load` over each second in TRANSIENT's title bar (sha256 `666d96bbe6cddc146a419c5ab297664325e723e904968048f8854cd7d92ff698`, ramSpare 47,880 B). RAM-booted on @chevyone's MKII, OS 1.74; the agent read the screen over the link while the author played.
+
+| Condition | Peak load |
+| --- | --- |
+| Stopped | 78 % |
+| One pattern, 6 tracks on SAMPLER, one on TRANSIENT with every control neutral | 81 to 82 % |
+| The same pattern, 7 tracks on TRANSIENT, every control away from neutral | 93 % |
+
+About 11 points for 7 voices, 1.6 % of the block a voice. At 93 % the author found the screen and keys slow, as with stock's own load near the top.
+
+## Test procedure: sample-layer 0.1.0-experimental, 2026-11-28
+
+Build: revision `55b327d1380d`, package `sample-layer-SL20.syx` SHA-256 `3aa46eb277a64ad0196576ad041a11b9e41b6598e14dd3d19bfb7c7e539dceb8`. `npm run test:procedure -- analog-rytm-mkii:sample-layer --package /Users/chevyone/.modwerk/builds/sample-layer-SL20.syx`, 5 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- sample-layer` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only; Analog Rytm MKII has no gate beside every other module yet: its link refuses two modules on one site, so link the image beside the modules it must work with |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | not run: the DSP cycle scan models the Octatrack's DSP only |  |  |
+| 5 | Emulator rehearsal | emulator | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sample-layer/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
+| 6 | Read the unit | unit | not run: no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner's OK) | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 7 | Scripted unit pass | unit | not run: no cases: write them in sdk/machines/analog-rytm-mkii/tools/cases/sample-layer/ (TEST_RUNNER.md) or pass --cases DIR |  |  |
+| 8 | Soak | unit | not run: no soak for Analog Rytm MKII yet (scripts/octatrack-soak.mjs drives the Octatrack) |  |  |
+| 9 | Cost on the unit | unit | read by hand on SL21 (SL20 with a load readout): 81-82 % without, 93 % with 7 voices on TRANSIENT (Load, above) |  |  |
+| 10 | Put back | unit | not run: no --link: pass it to drive the unit over its development link (a RAM boot restarts it: with its owner's OK) | `python3 -B sdk/machines/analog-rytm-mkii/tools/rytm_link.py ident` |  |
+| 11 | Agent by hand | unit | the list and TRANSIENT's page captured over the link on SL20 and compared with the README (media/) |  |  |
+| 12 | Submitter's own stage | unit | @chevyone on SL20: "all working on the transient", kit save and power cycle included (Build SL20, above) |  |  |
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| SAMPLER plays bit for bit as stock | the voice mixer's call is patched for every voice | host test of the render on neutral settings; played on the unit | pass |
+| SMPL through stock's pages to ENGINE and back | a page added to stock's SAMPLE view | on the unit, SL22 and SL24, captured | pass |
+| YES on ENGINE, then SMPL on TRANSIENT's page | the module moves the view's page | on the unit, SL24, captured | pass |
+| NO on ENGINE, and FUNC + SMPL | the list must leave stock's keys alone | on the unit, SL23 and SL24 | pass (reported) |
+| A stock window (µTIME, RETRIG) over TRANSIENT's page | the band is drawn over stock's page | on the unit, SL14 | pass (reported) |
+| Kit save and power cycle | the engine lives in mod storage | on the unit, SL20 | pass (reported) |
+| Audio load with TRANSIENT on many voices | per-voice DSP in the audio interrupt | SL21's readout | pass: 93 % with 7 voices, the UI slow there |
+| A sound saved with a prototype engine | GRANULAR and SLICER are hidden | reasoned: no released sound can hold one | not run: only the author's test kits hold one |
+| Beside Improved FX Routing (LOW MONO on knob F of the FX track's DISTORTION page) | it shared hidden id 447 with PCH before PCH moved to 459 | SL29 on the unit: both knobs turned, each keeps its own value, captured | pass |
+| PCH on hidden id 459 | the id moved from 447 | SL28 on the unit: PUNCH named, turned both ways, captured | pass |
+| A one-shot ends with SHF at its top and DEC INF | the module shapes the sample buffer in place; the lean base kept an idle voice's last block (#2515) | SL27 on the unit (fixed base), USB audio measured | pass: noise floor 0.1 s after the sound ends |
+| The pinned package beside LFO RND | both add a page through the core and use the sound's storage | SL25 on the unit: both pages, engine change and back, captured | pass |
+| Beside Improved AMP and Improved SMPL | shared SMPL pages and audio time | not run | not run: not asked for this release; Voice DAC is declared a conflict |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)

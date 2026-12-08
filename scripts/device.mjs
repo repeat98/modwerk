@@ -9,7 +9,8 @@
 //       if needed; --share lets the frontend MCP use the unit through it, --device-socket that path); send it
 //       scripts/device-send.py part2 pick:T1:FX2:E-Verb stats png:/tmp/s.png   # or 'try FILE', 'remove FILE', 'boot DIR'
 //   npm run device -- try MODULE.mwrm [--seconds 5] [--accept]   # ends with a verdict from the unit's log: a crash, stall,
-//       frozen UI or skipped track during the trial fails it (exit 1) and it is rolled back even with --accept
+//       frozen UI or skipped track during the trial fails it (exit 1) and it is rolled back even with --accept;
+//       --pick T1:FX2:NAME runs the pick: step once the trial runs, and a pick that does not take fails it too (exit 1)
 //   npm run device -- remove [MODULE.mwrm] [--accept]   # that file's module, else module 0
 //   npm run device -- set A.mwrm,B.mwrm,-C.mwrm [--accept]  # one whole-set offer, as the site's Sync sends it: files to install, -FILE
 //       to remove that file's module, +refuse for two test modules of which the base refuses the second (so the set rolls back);
@@ -40,7 +41,7 @@
 // Each command is one whole transaction. A trial is rolled back unless --accept
 // is given; Ctrl-C rolls back early. If this process dies mid-trial, unplug USB:
 // the base rolls back any module that was not accepted.
-import { panelInput, panelKeys } from './device-panel.mjs'
+import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { basename, join, resolve } from 'node:path'
@@ -52,10 +53,11 @@ import { parseArgs } from 'node:util'
 import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
-import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { setBudget, UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
+import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
@@ -74,6 +76,7 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
   seconds: { type: 'string', default: '5' },
   accept: { type: 'boolean', default: false },
+  pick: { type: 'string' }, // try: T1:FX2:NAME, picked once the trial runs (module:dev --pick)
   split: { type: 'boolean', default: false },
   costs: { type: 'string' }, // set: the frame cost table to send, in frame-costs.json's shape (device:price's measuring table)
   emulator: { type: 'boolean', default: false },
@@ -88,7 +91,7 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
   serve [--share PATH]
   status | stats | usb | state | missing | inuse | ui | loader | report
   screen [--png FILE] [--scale 1-4]
-  try MODULE.mwrm | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
+  try MODULE.mwrm [--pick T1-8:FX1|FX2:NAME] | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
   boot BUILD_DIR [--chunk 1-4096] [--spend-tries] | flash BUILD_DIR
   key NAME[+NAME] | enc A+3 | fader 0-255 | do SEQUENCE
@@ -102,6 +105,7 @@ if (values.help) {
 let seconds = Number(values.seconds)
 if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
   (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||
+  (values.pick !== undefined && (command !== 'try' || !/^T[1-8]:FX[12]:.+$/i.test(values.pick))) ||
   !Number.isInteger(seconds) || seconds < 1 || seconds > 3600 || (values.chunk && !(Number(values.chunk) >= 1 && Number(values.chunk) <= 4096 && Number.isInteger(Number(values.chunk))))) {
   console.error(usage)
   process.exit(2)
@@ -316,11 +320,15 @@ async function part(n) {
   else await run(`FUNC+MIDI w300 ${arrow} w150 YES`)
   if (!await until(async () => (await mem(0x80000003, 1))[0] === n - 1)) throw new Error('Part ' + n + ' did not become active.')
 }
-/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then `steps` in it. FUNC + PART on an MKII; on an MKI, FUNC + BANK in
- * the Part window (FUNC + MIDI), which NO closes afterwards (#2099). The menu keeps its cursor and stops at RENAME. */
-async function partMenu(steps) {
-  if (await mkii()) await run('FUNC+PART w600 ' + steps)
-  else await run('FUNC+MIDI w300 FUNC+BANK w600 ' + steps + ' w300 NO w200')
+/** The Part menu (RENAME, RELOAD, SAVE, SAVE ALL), then YES on `row` (1 RELOAD, 2 SAVE), read back first (choosePartRow).
+ * FUNC + PART on an MKII; on an MKI, FUNC + BANK in the Part window (FUNC + MIDI), which NO closes afterwards (#2099). */
+async function partMenu(row) {
+  const choose = () => choosePartRow(row, { run, until, read32: async at => { const b = await mem(at, 4); return new DataView(b.buffer, b.byteOffset, 4).getUint32(0) } })
+  // With a module's Part Edit row (ot_part_menu) the base opens two columns and remembers the cursor, on BOUNCE say: LEFT,
+  // UP past every row the table holds (PART and up to 8 modules) and RIGHT put it on PART's actions first. Stock's
+  // one-column menu ignores LEFT and RIGHT (MKII, 3 Dec 2026).
+  if (await mkii()) { await run('FUNC+PART w600 LEFT w200 ' + 'UP w150 '.repeat(8) + 'RIGHT w200'); await choose() }
+  else { await run('FUNC+MIDI w300 FUNC+BANK w600'); try { await choose() } finally { await run('w300 NO w200') } }
 }
 /** Pick an effect by name through the stock chooser, then wait until the track runs it (effectTables: id -> descriptor
  * and id -> chooser row); what runs, 0x80000ec4 (FX1 T1-8, FX2). */
@@ -329,10 +337,15 @@ async function pick(track, slot, wanted) {
   let id = typeof wanted === 'number' ? wanted : -1 // a number: that effect id, through its chooser row (pickid)
   if (id < 0) { // a name: the chooser's own, or shortened there to its 12 letters (chooser-name.mjs)
     const names = []
-    for (let i = 0; i < tables.count; i++) names.push(ids[i] ? Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '') : null)
+    for (let i = 0; i < tables.count; i++) {
+      if (!ids[i]) { names.push(null); continue }
+      if (ids[i] + 22 > 0x40d00000) { names.push(null); continue } // the development MEM window ends at 0x40cfffff
+      try { names.push(Buffer.from(await mem(ids[i] + 9, 13)).toString('latin1').replace(/\0.*$/s, '')) }
+      catch { names.push(null) } // names outside the twin's MEM window cannot identify a pick; numeric inventory picks still work
+    }
     id = chooserIndex(names, wanted)
   }
-  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
+  if (id < 0 || id >= tables.count || (typeof wanted === 'number' && id !== 0 && !rows[id])) throw new Error('No ' + wanted + ' in the FX' + slot + ' chooser.')
   // NO first: right after a pick on another track the next FUNC+FX can be lost, and the LEVEL turn below then changes that
   // track's level in the Part instead of scrolling (owner's MKII, 20 October 2026)
   await run(`NO w300 T${track + 1} FX${slot} FUNC+FX${slot} w150`)
@@ -555,9 +568,9 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
     else if ((m = /^streamb(?::(on|off|zero))?$/.exec(step))) await streamRead(m[1])
     else if (step === 'gap') { const g = Buffer.from(await devIn(23, 0, 4)).readUInt32BE(0); console.log(`gap ${g} counts ${(g / 132).toFixed(0)} us`) } // since the last read
     // RELOAD from the Part menu, which keeps its cursor and stops at RENAME. Never PART+FUNC+PLAY: that is CLEAR.
-    else if (step === 'reload') await partMenu('UP w150 UP w150 UP w150 DOWN w200 YES w1000')
+    else if (step === 'reload') await partMenu(1)
     // SAVE from the same menu: only on a Part whose working copy equals its saved one (device:test, device:qualify).
-    else if (step === 'savepart') await partMenu('UP w150 UP w150 UP w150 DOWN w150 DOWN w200 YES w1000')
+    else if (step === 'savepart') await partMenu(2)
     else if ((m = /^hold:(\d)$/.exec(step))) await devIn(22, Number(m[1]), 1) // development bases: host frames wait N seconds, as after a boot
     else if (step === 'saved') { // the self-test record's card set, read without starting a test (modset.c's result)
       const b = Buffer.from(await devIn(21, 0, 96))
@@ -600,7 +613,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       else {
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
-          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; '))
+          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; ') +
+          freezeStack(r).map((w, i) => `${i ? '' : '; its stack held'} 0x${w.toString(16)}${withName(namesFor(identity.base), w)}`).join(''))
         else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
         else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
         else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
@@ -653,10 +667,10 @@ process.once('SIGINT', () => { console.log('interrupted: rolling back'); process
  * the loader could not switch yet answers `needs-recovery` and stays in recovery, from where it rolls back again
  * (OctatrackLink.whenStopped); given up at once, it left the unit in recovery until the base's own timeout.
  * A set rolls back one engine turn a row: at 3 s a 24-module trial stopped 16 rows in (MKII, 17 November 2026).
- * shortcut: 20 s covers about 100 rows; take the site's setBudget(rows) when a set here grows past that. */
-async function stopping(step) {
+ * A set's rollback gets the site's setBudget(rows), 20 s at least (OctatrackLink.rollback); its publication too (trialOn). */
+async function stopping(step, recoverMs = 20000) {
   for (const start = Date.now(); ; await wait(200)) {
-    try { return await step() } catch (error) { if (!['unsafe', 'needs-recovery'].includes(error.status?.result) || Date.now() - start > (error.status.result === 'needs-recovery' ? 20000 : 3000)) throw error }
+    try { return await step() } catch (error) { if (!['unsafe', 'needs-recovery'].includes(error.status?.result) || Date.now() - start > (error.status.result === 'needs-recovery' ? recoverMs : 3000)) throw error }
   }
 }
 
@@ -675,13 +689,26 @@ async function retried(step) {
 }
 /** The verdict comes from the unit's log before the trial and again before it is kept or undone (src/dev/trial-verdict.ts): a trial
  * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
-async function trial(session, pkg) {
+async function trial(session, pkg, rows = 1) {
+  try { return await trialOn(session, pkg, rows) } catch (error) {
+    // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
+    if (!session.connectionTrusted) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
+    throw error
+  }
+}
+async function trialOn(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
-  await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
+  // A set publishes one row per engine turn: the site's budget, not the session's 10 s (58 rows ran past it, 7 December 2026).
+  await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(setBudget(rows)); await session.startTrial()
   await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
+  // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
+  // passed over: a slot left on its old effect or NONE sounds like a module that does nothing (#2550: until a Part RELOAD).
+  const missed = values.pick && await run('pick:' + values.pick.replace(/ /g, '_')).then(() => '', error =>
+    `pick ${values.pick} did not take: ${error.message} This trial plays without it. On the unit, a Part RELOAD and picking it there may help (#2550).`)
+  if (missed) console.log(missed)
   for (let second = 1; second <= seconds && !interrupt.signal.aborted; second++) {
     await wait(1000)
     const d = await diag()
@@ -691,10 +718,11 @@ async function trial(session, pkg) {
   const verdict = trialVerdict(before, await logged(), namesFor(identity.base))
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
+  if (missed) { console.log(missed); process.exitCode = 1 }
   if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
-    try { await stopping(() => session.rollback()) }
+    try { await stopping(() => session.rollback(), Math.max(20000, setBudget(rows))) }
     catch (error) {
       const last = session.status
       if (!mayReconnect || !baseline || !(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'rollback' ||
@@ -912,10 +940,7 @@ if (command === 'serve') {
     console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }))))
   }
   if (command === 'recover') {
-    const phase = session.status.phase
-    if (phase === 'receiving' || phase === 'verified') { session.adopt(); await session.cancel() }
-    else if (['pending', 'trial', 'recovery', 'publishing'].includes(phase)) { session.adopt(); if (phase === 'trial') await stopping(() => session.holdTrial()); await stopping(() => session.rollback()) }
-    if (phase !== 'normal') await session.leaveUploadMode()
+    const phase = await recover(session, stopping)
     console.log(phase === 'normal' ? 'nothing to recover' : 'recovered from ' + phase, '\n' + state(session.status))
   }
   if (command === 'set') {
@@ -933,7 +958,7 @@ if (command === 'serve') {
     const offer = async packages => {
       const data = encodeModuleSet(identity.base, await transport.setIdentity(), packages, costs)
       console.log(`set: ${packages.length} changes, ${data.length} bytes${costs ? `, ${costs.length} frame costs` : ''}`)
-      try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) })))) }
+      try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
       catch (error) {
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)

@@ -38,7 +38,7 @@ export function CardSetButton({ set, onInstall }: { set?: InventoryTarget; onIns
   }
   return <>
     <button type="button" className="button button-primary" disabled={!modules || state.busy} title={modules ? undefined : 'Add modules to your set first.'} onClick={() => void download()}><Icon name="download" size={16} />{state.busy ? 'Writing the file…' : 'Load from the card'}</button>
-    {(state.written || state.error) && <CardSetDialog name={set?.name} written={state.written} error={state.error} notice={followNotice} onDownload={ids => { trackModuleDownloads(ids); followDownloads(ids, installedOnOctatrack(ids)) }} onInstall={onInstall} onClose={() => setState({})} />}
+    {(state.written || state.error) && <CardSetDialog name={set?.name} written={state.written} error={state.error} notice={followNotice} onDownload={ids => { trackModuleDownloads(ids); followDownloads(ids, installedOnOctatrack(ids, 'card')) }} onInstall={onInstall} onClose={() => setState({})} />}
   </>
 }
 

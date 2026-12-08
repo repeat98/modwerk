@@ -1,0 +1,1 @@
+- Octatrack base: `build_core.py --dev` no longer refuses a development twin that is bigger than a flash slot. A twin only boots from RAM, and the beta base's flags plus `--dev` came out about 2.5 KB over. Were such a base written to NOR, `flash.c` refuses the oversized container before it erases anything.

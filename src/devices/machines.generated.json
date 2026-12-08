@@ -247,8 +247,8 @@
         {
           "name": "Shared mod memory",
           "unit": "bytes",
-          "value": 1310720,
-          "note": "Core 5.4’s area, shared by the core (about 110 KB) and every mod: the builder’s ram_area for core-dn1-5.4. Sets that build on core 2.0a or 2.2 keep their 131,072 bytes."
+          "value": 131072,
+          "note": "0x47BE0000–0x47C00000, shared by the core and every mod: Modwerk’s Digitone base (version 3.0, about 8 KB) and interface 2.2’s area. While site builds still take the catalogue’s cores, a set built on core-dn1 4.0 or newer gets that core’s 1.25 MiB (about 110 KB of it the core’s own)."
         },
         {
           "name": "Parameter slots",
@@ -321,9 +321,9 @@
         "note": "Released core, perform-direct and perform-levels packages for OS 1.17. The author reports individual hardware results, including an earlier perform-direct version; the combined build is not hardware-tested. Modwerk listings remain to be added."
       },
       {
-        "label": "core-dt2 1.1 source (Elekloader PR #221)",
+        "label": "core-dt2 1.1 interface (Elekloader PR #221)",
         "url": "https://github.com/elekloader/elekloader/tree/0df84098c8e29472208c9629e70d24012fe82555/mods/core-dt2",
-        "note": "Adds frame values, key LEDs and project and kit data to core 1.0's events. Modwerk's base uses this reviewed source and adds its own sequencer and project hooks."
+        "note": "Adds frame values, key LEDs and project and kit data to core 1.0's events. Modwerk's own core keeps this interface and its saved formats, so mods built for it link unchanged, and the base adds its own sequencer and project hooks."
       }
     ],
     "sdk": {
@@ -346,8 +346,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 28302,
-          "note": "Pinned Modwerk base: 15,638 bytes .run plus 12,664 bytes .bss. The linker measures each selected set."
+          "value": 27810,
+          "note": "Pinned Modwerk base: 15,574 bytes .run plus 12,236 bytes .bss. The linker measures each selected set."
         },
         {
           "name": "Fast SRAM for code",
@@ -356,10 +356,10 @@
           "note": "SRAM tail 0x8000F100–0x80010000; core copies .fast code here on its first UI tick."
         },
         {
-          "name": "Per-event subscriptions",
+          "name": "Mixer pages and machines",
           "unit": "slots",
           "value": 4,
-          "note": "The Modwerk base allocates four hook entries per shared event collection."
+          "note": "core_mixer_pages and core_machines read at most four entries. Event hooks have no fixed count: the linker sizes each table for the selected set."
         }
       ]
     },
@@ -1057,23 +1057,23 @@
     "order": 150,
     "name": "Model:Cycles",
     "family": "elektron",
-    "status": "research",
-    "summary": "Six-track FM groovebox. Its OS file is rebuilt byte for byte and modified builds boot on units. Modwerk's own base, with a key-LED hook, runs on a unit; no modules yet.",
+    "status": "preview",
+    "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB.",
     "steps": {
       "format": "done",
       "rebuild": "done",
       "boot": "done",
-      "core": "started",
-      "mods": "open"
+      "core": "done",
+      "mods": "done"
     },
     "stack": {
-      "base": "started",
-      "link": "started",
-      "flash": "started",
-      "loader": "started",
+      "base": "done",
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
       "status": "started",
       "diagnostics": "started",
-      "tools": "started"
+      "tools": "done"
     },
     "art": {
       "body": "model",
@@ -1094,7 +1094,7 @@
           ]
         }
       ],
-      "flash": "Normal OS updates use Elektron Transfer with the owner's own stock OS file. The site builds Modwerk's Model:Cycles base from that file as a local preview; beta testers can download it and send it over USB, everyone else once it is reviewed.",
+      "flash": "Normal OS updates use Elektron Transfer with the owner's own stock OS file. The site builds Modwerk's Model:Cycles base and the chosen modules from that file, to download or send over USB.",
       "recovery": "Hold FUNC while powering on for the STARTUP MENU, press TRIG 4 (OS UPGRADE), then send the owner's stock .syx to MIDI IN, the 3.5 mm TRS jack (a DIN interface through a TRS-to-DIN adapter); recovery mode does not use USB."
     },
     "research": [
@@ -1144,8 +1144,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 154046,
-          "note": "Pinned Modwerk base: 38250 bytes .run plus 115796 bytes .bss (and 94 bytes .boot): the link, the audio load, the log and the runtime loader, whose 64 KiB module pool and 32 KiB staging take most of the .bss. The linker measures each selected set."
+          "value": 180517,
+          "note": "Pinned Modwerk base: 55161 bytes .run plus 125356 bytes .bss (and 94 bytes .boot): the link, the audio load, the log, the runtime loader (its 64 KiB pool and 32 KiB staging), the machine table, its switches and params, voice hooks and the sound word, read from the build and the loader."
         }
       ]
     },
