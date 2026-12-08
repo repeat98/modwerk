@@ -173,7 +173,7 @@ export const SHADOW_LINE = /^scope shadow: .+$/gm
 /** The module-pr.yml jobs a plan runs besides the contract part. */
 export function planJobs(plan, scope) {
   return ['module-contract', ...plan.parts.length ? ['module-suites'] : [], ...scope?.windows ? ['module-paths-windows'] : [], ...scope?.logger ? ['core-logger-host'] : [],
-    ...scope?.elemod ? ['elemod-source'] : [], ...scope?.modules ? ['octatrack-source'] : []]
+    ...scope?.elemod ? ['elemod-source'] : [], ...scope?.modules ? ['octatrack-source'] : [], ...plan.sdk ? ['coldfire-cases'] : []]
 }
 /** A step this computer does not run: where it runs instead, or that nothing runs it for this pull request. */
 export const notRunLine = (step, job, jobs) => jobs.includes(job) ? 'Not run here, runs in CI job ' + job + ': ' + step : 'Not run anywhere for this PR: ' + step
@@ -184,7 +184,7 @@ export function notRunHere({ plan, scope, sdkHere, compiler, platform = process.
   if (scope?.modules) lines.push(notRunLine('the Octatrack packages rebuilt from source in the pinned image', 'octatrack-source', jobs))
   if (scope?.elemod) lines.push(notRunLine('the elemod packages rebuilt from source in the pinned image', 'elemod-source', jobs))
   if (scope?.windows && platform !== 'win32') lines.push(notRunLine('the module gates and sdk:check on Windows', 'module-paths-windows', jobs))
-  // sdk:check's ColdFire cases skip themselves without m68k-elf-gcc on PATH; no CI job has the toolchain yet.
+  // sdk:check's ColdFire cases skip themselves without m68k-elf-gcc on PATH; CI runs them in coldfire-cases wherever it runs the suite.
   if (sdkHere && !compiler) lines.push(notRunLine('the ColdFire cases of sdk:check (no m68k-elf-gcc on PATH)', 'coldfire-cases', jobs))
   return lines
 }

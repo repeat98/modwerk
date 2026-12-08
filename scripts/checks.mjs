@@ -69,6 +69,8 @@ const SITE = [...MODULE_AREA, ...TOOLING_AREA, 'src/**', 'public/**', 'index.htm
 // the page renderer.
 const PAGES = [...MODULE_AREA, 'public/module-sleeves/**', 'index.html', 'scripts/module-pages.*', 'scripts/sleeve-cache.*', 'scripts/page-html.*', 'scripts/seo.*', 'scripts/seo-content.*']
 const DOCTOR = [...NATIVE, ...DOCTOR_TOOLING]
+// What the SDK suite reads (sdk:check), and so the ColdFire cases CI runs beside it (ci:coldfire-cases).
+const SDK_SUITE = ['**', '!src/components/**', '!src/hooks/**', '!src/projects/**', '!src/legal/**', '!src/overview/**', '!src/storage/**', '!server/**', '!worker.ts', '!changelog/**', '!docs/**/*.md']
 
 export const CHECKS = [
   { id: 'prepare', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 239 },
@@ -108,7 +110,7 @@ export const CHECKS = [
     // Tests that start a whole gate: the cost of each is a library-wide run. K is the first counted run (8 December 2026, full
     // plan, draft doctor included: two modules:check and four modules:compat runs on the whole library).
     units: { gateRunsInTests: { library: '<= K', changed: '<= K' } }, constants: { K: 6 } },
-  { id: 'sdk:check', class: 'pr', covers: ['**', '!src/components/**', '!src/hooks/**', '!src/projects/**', '!src/legal/**', '!src/overview/**', '!src/storage/**', '!server/**', '!worker.ts', '!changelog/**', '!docs/**/*.md'],
+  { id: 'sdk:check', class: 'pr', covers: SDK_SUITE,
     scaling: { library: 'N^2', changed: 'N^2' }, memoryMb: 444,
     // sdk/tests/test_module_compat.py runs the all-pairs check three times, whatever the scope: quadratic until those
     // tests are narrowed (decision D3). K is the first counted run (8 December 2026: eight check() runs on the whole library).
@@ -137,6 +139,8 @@ export const CHECKS = [
   { id: 'ci:octatrack-source', class: 'pr', covers: ['sdk/**', 'public/octatrack-modules/**', 'src/engine/assets/**', 'scripts/build-module-packages.py', 'scripts/build-utility-packages.py',
     'scripts/build-usb-audio-packages.py', 'scripts/build-modules-isolated.sh', 'scripts/import-module-build.mjs', 'scripts/mirror-octatrack-modules.mjs', 'scripts/module-source.mjs', 'scripts/test-base-bound.sh'],
     scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-modules-isolated.sh', 'scripts/test-base-bound.sh', 'scripts/import-module-build.mjs'] },
+  // sdk:check's cases that skip without m68k-elf-gcc, in the pinned image wherever the suite runs: every one in scripts/coldfire-cases.json must pass.
+  { id: 'ci:coldfire-cases', class: 'pr', covers: SDK_SUITE, scaling: { library: 'N', changed: 'N' }, commands: ['scripts/test-coldfire-cases.sh'] },
   // What main runs before it deploys (pages.yml): the same steps on the whole library, and the build.
   { id: 'build', class: 'release', covers: ['**'], scaling: { library: 'N', changed: 'N' }, twinOf: 'build:bundle' },
 ]

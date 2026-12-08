@@ -247,6 +247,7 @@ const UPPER_BOUND = {
   'base:bound': 'planned with base:size',
   'base:sources': 'skipped for a change that is documentation alone',
   'build:bundle': 'skipped for test files, which the globs of the site folders hold',
+  'ci:coldfire-cases': 'planned with sdk:check, whose ColdFire cases it runs',
   'ci:elemod-source': 'planned when a manifest\'s firmware fields change (scripts/change-scope.mjs), not for its prose',
   'ci:octatrack-source': 'planned when a manifest\'s build fields change (scripts/change-scope.mjs), not for its prose',
   docs: 'skipped for test files under the tooling scripts',

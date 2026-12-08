@@ -25,14 +25,14 @@ const FULL = [
   'docs/vector-reboot-2026-10-09.json', 'docs/verification/**',
   'public/auth/NOTICE.txt', 'public/machines/*.m4a', 'public/octatrack-base-packages/*.mwrm',
   // Scripts no family names: device and unit tools, renderers, probes, exporters and helpers.
-  ...['admin-key.mjs', 'asan-preflight.mjs', 'capture-digi-module-ui.py', 'capture-euclid-filter.py', 'capture-module-ui.py', 'changelog.mjs', 'chooser-name.mjs',
+  ...['admin-key.mjs', 'asan-preflight.mjs', 'capture-digi-module-ui.py', 'capture-euclid-filter.py', 'capture-module-ui.py', 'changelog.mjs', 'chooser-name.mjs', 'coldfire-cases.json',
     'community-backup.mjs', 'conflict-ids.mjs', 'cycle-scan.mjs', 'device-panel.mjs', 'device-send.py', 'digi-link-all.ts', 'docs.mjs', 'domain-check.mjs', 'draft-stage.mjs',
     'dt2-link-preflight.mjs', 'dt2-render-probe.ts', 'engine-asset.mjs', 'export-dsp-packages.py', 'export-module-menus.py', 'export-stock-dsp-metadata.py',
     'forum-preview-seed.mjs', 'fx-audit-analysis.mjs', 'fx-audit.mjs', 'link-image.mjs', 'loader-refusals.mjs', 'm68k-preflight.mjs', 'midistomp-import.ts',
     'platform-licenses.mjs', 'platform-licenses.node-test.mjs', 'pr-body.mjs', 'project-thumbnails.mjs', 'published-elemod-rollback.mjs', 'push-keys.mjs', 'python.mjs',
     'render-email-brand.py', 'render-email-sleeves.ts', 'render-favicon.mjs', 'render-page-preview.mjs', 'render-social-preview.mjs', 'repitch-original-tempo-probe.cpp',
     'require-node.mjs', 'retained-evidence.mjs', 'scaffold-machine.mjs', 'scaffold-module.mjs', 'site-live.mjs', 'social-cards.ts', 'source-runtime-package.py',
-    'stamp-module-build.mjs', 'stream-probe.mjs', 'synth-release.mjs', 'test-base-bound.sh', 'unit-queue.mjs', 'unit_turn.py', 'upload-recovery.mjs', 'upstream-tools.py',
+    'stamp-module-build.mjs', 'stream-probe.mjs', 'synth-release.mjs', 'test-base-bound.sh', 'test-coldfire-cases.sh', 'unit-queue.mjs', 'unit_turn.py', 'upload-recovery.mjs', 'upstream-tools.py',
     'usb-bench.mjs', 'usb-rollback-confirmation.mjs', 'zdl-binaries.mjs', 'zdl-vendor.ts', 'zoom.ts'].map(name => 'scripts/' + name),
   // The sleeve cache renders beside scripts/module-pages.ts (site tooling); it stays full until the owner moves it there.
   'scripts/sleeve-cache.*', 'scripts/fixtures/**',
@@ -120,7 +120,7 @@ export function plannedSteps(plan, scope) {
     // It runs on every CI contract run, and can only refuse a change that holds a module folder.
     'module-scope': files.some(file => covered(check('module-scope').covers, file)),
     'sdk:imports:check': plan.docContracts && !plan.sdk, lint: plan.lint, typecheck: plan.types, 'build:bundle': plan.bundle, 'sdk:check': plan.sdk,
-    'module:doctor': plan.doctor, 'ci:elemod-source': !!scope?.elemod, 'ci:octatrack-source': !!scope?.modules, 'ci:core-logger-host': !!scope?.logger,
+    'module:doctor': plan.doctor, 'ci:elemod-source': !!scope?.elemod, 'ci:octatrack-source': !!scope?.modules, 'ci:core-logger-host': !!scope?.logger, 'ci:coldfire-cases': plan.sdk,
   }
   return CHECKS.filter(row => row.class !== 'release' && (UNCONDITIONAL.includes(row.id) || (row.gateTest ? plan.gateTests.includes(row.gateTest) : runs[row.id])))
     .map(row => row.id).sort()

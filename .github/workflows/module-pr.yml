@@ -34,6 +34,7 @@ jobs:
       elemod: ${{ steps.scope.outputs.elemod }}
       parts: ${{ steps.scope.outputs.parts }}
       logger: ${{ steps.scope.outputs.logger }}
+      sdk: ${{ steps.sdk.outputs.sdk }}
     steps:
       # Read the public deployment record before checking out or running contributor code.
       # Ordinary PRs can proceed if the API is down. Rollbacks still require a verified record.
@@ -80,6 +81,14 @@ jobs:
         # Two SDK parts (sdk:1/2, sdk:2/2): each shard computes the whole partition and prints its fingerprint (scripts/sdk-shards.mjs).
         # An empty plan for a non-empty change exits 1 here, which fails scope and so module-pr-ok.
         run: node scripts/pr-check-plan.mjs --sdk-shards 2 --base "$OCTAMOD_PR_BASE" --head HEAD >> "$GITHUB_OUTPUT"
+      # Whether the plan runs the SDK suite (a part "sdk" or "sdk:i/n"): coldfire-cases runs its ColdFire cases then.
+      - id: sdk
+        name: Read whether the plan runs the SDK suite
+        env:
+          PARTS: ${{ steps.scope.outputs.parts }}
+        run: |
+          case "$PARTS" in *'"sdk'*) sdk=true ;; *) sdk=false ;; esac
+          echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
   module-contract:
     needs: scope
     runs-on: ubuntu-24.04
@@ -305,12 +314,44 @@ jobs:
       - run: npm ci --prefer-offline --ignore-scripts
       - name: Require compiled packages to reproduce the committed, native-verified packages
         run: node scripts/import-module-build.mjs "$RUNNER_TEMP/octatrack-source/packages" --development --check-only --verify-existing
+  # The SDK suite's ColdFire cases skip without m68k-elf-gcc, which the suite jobs lack: wherever the plan runs the suite, they run
+  # here in the pinned toolchain image, compiler only (no firmware, no network), and each case in scripts/coldfire-cases.json must pass.
+  coldfire-cases:
+    needs: scope
+    if: needs.scope.outputs.sdk == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The Dockerfile still verifies the exact pinned image digests.
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+      # The same image as octatrack-source, from the layers main's release workflow saved. Read only: a pull request saves none.
+      - name: Prepare the pinned ColdFire toolchain
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: sdk/build/Dockerfile
+          tags: modwerk-source-tools
+          load: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=source-tools
+      - name: Run the ColdFire cases the SDK suite skips without the toolchain
+        run: bash scripts/test-coldfire-cases.sh "$(docker image inspect modwerk-source-tools --format '{{.Id}}')"
   # The one check the main ruleset requires, so nothing merges while a check is running or red. It judges what the scope's
   # plan promised: scope and module-contract must pass, a job may be skipped only where the plan does not run it, and every
   # other job must pass. A cancelled job fails it too and says the run was superseded.
   module-pr-ok:
     if: always()
-    needs: [scope, module-contract, module-suites, module-paths-windows, core-logger-host, elemod-source, octatrack-source]
+    needs: [scope, module-contract, module-suites, module-paths-windows, core-logger-host, elemod-source, octatrack-source, coldfire-cases]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -336,6 +377,7 @@ jobs:
           LOGGER: ${{ needs.scope.outputs.logger }}
           ELEMOD: ${{ needs.scope.outputs.elemod }}
           MODULES: ${{ needs.scope.outputs.modules }}
+          SDK: ${{ needs.scope.outputs.sdk }}
           SCOPE_RESULT: ${{ needs.scope.result }}
           CONTRACT_RESULT: ${{ needs.module-contract.result }}
           SUITES_RESULT: ${{ needs.module-suites.result }}
@@ -343,13 +385,15 @@ jobs:
           LOGGER_RESULT: ${{ needs.core-logger-host.result }}
           ELEMOD_RESULT: ${{ needs.elemod-source.result }}
           OCTATRACK_RESULT: ${{ needs.octatrack-source.result }}
+          COLDFIRE_RESULT: ${{ needs.coldfire-cases.result }}
         run: |
-          # Each job in the order to fix them (scope, contract, suites, sources), its result, and whether the plan runs it.
+          # Each job in the order to fix them (scope, contract, suites, sources, ColdFire cases), its result, and whether the plan runs it.
           plans() { if [ "$1" = true ]; then echo yes; else echo no; fi; }
           suites=yes; if [ "$PARTS" = '[]' ]; then suites=no; fi
           set -- scope "$SCOPE_RESULT" yes module-contract "$CONTRACT_RESULT" yes module-suites "$SUITES_RESULT" "$suites" \
             module-paths-windows "$WINDOWS_RESULT" "$(plans "$WINDOWS")" core-logger-host "$LOGGER_RESULT" "$(plans "$LOGGER")" \
-            elemod-source "$ELEMOD_RESULT" "$(plans "$ELEMOD")" octatrack-source "$OCTATRACK_RESULT" "$(plans "$MODULES")"
+            elemod-source "$ELEMOD_RESULT" "$(plans "$ELEMOD")" octatrack-source "$OCTATRACK_RESULT" "$(plans "$MODULES")" \
+            coldfire-cases "$COLDFIRE_RESULT" "$(plans "$SDK")"
           first='' superseded=''
           while [ $# -gt 0 ]; do
             job=$1 result=$2 planned=$3; shift 3
