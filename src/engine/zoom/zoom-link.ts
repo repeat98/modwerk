@@ -558,8 +558,15 @@ export class ZoomLink {
     if (!wanted.size) return effects
     const list = await this.effectList(), records = listRecords(list), byName = new Map(files.map(file => [file.name.toUpperCase(), file]))
     this.keepFor(list)
+    // Progress counts the headers that may have to be read: at most every file in the patch's groups. On a list that
+    // isn't in ID order (the MS-50G's is alphabetical) every one of them is read the first time, about 0.75 s each, so
+    // each header is kept in the browser as it comes, not only when the patch is done: a tab closed midway loses none.
+    const groups = new Set([...wanted.values()].map(slot => slot.gid))
+    const total = records.filter(r => groups.has(r.gid) && /\.zdl$/i.test(r.name)).length, seen = new Set<string>()
     const match = async (file: ZoomFile | undefined, key: string) => {
+      if (file && !seen.has(file.name)) { seen.add(file.name); this.progress('Finding the patch’s effects', seen.size, total) }
       const effect = file && await this.head(file, true)
+      this.saveEffectCache()
       if (!effect || patchEffectKey(effect) !== key) return effect
       const same = matches.get(key) ?? []
       if (!same.some(f => f.name === file.name)) matches.set(key, [...same, { ...file, inEffectList: true, effect }])

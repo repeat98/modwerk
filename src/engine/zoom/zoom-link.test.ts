@@ -242,6 +242,22 @@ describe('the Zoom link', () => {
       const pedal = fakeZoomPedal({ files: effects([...names].reverse()) }), link = await connected(pedal), files = await link.listFiles()
       expect((await link.patchEffects(patch(8 * 21), files)).get('6/168')?.file.name).toBe('E20.ZDL')
     })
+    it('shows how many headers it reads out of ID order, and keeps each one as it comes', async () => {
+      // As on an MS-50G, whose list is alphabetical: the first lookup reads the group header by header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const pedal = fakeZoomPedal({ files: effects([...names].reverse()) })
+      const link = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await link.connect()
+      const files = await link.listFiles(), labels: string[] = [], writes: number[] = []
+      const stop = link.subscribe(() => { const { progress } = link.getState(); if (progress?.label === 'Finding the patch’s effects') labels.push(progress.done + '/' + progress.total) })
+      const setItem = storage.setItem
+      storage.setItem = (k, v) => { writes.push(JSON.parse(v).heads.length); setItem(k, v) }
+      await link.patchEffects(patch(8 * 21), files)
+      stop()
+      expect(labels.at(-1)).toBe('32/32')
+      // Kept header by header, not once at the end.
+      expect(writes.filter(n => n > 0).length).toBeGreaterThan(10)
+    })
     it('still refuses to guess between two files with the same ID', async () => {
       const files = effects(), twin = withFakeEffectControls(fakeEffect('E20B.ZDL', 6, 168, '2.00'), 'Twin', [['Rate', 100]])
       const pedal = fakeZoomPedal({ files: [...files.slice(0, 21), twin, ...files.slice(21, -1), fakeEffectList({ 6: [...names.slice(0, 21), 'E20B.ZDL', ...names.slice(21)] })] })
