@@ -31,6 +31,47 @@ function growth(expression, constants) {
 }
 const order = value => SCALING.indexOf(value === 'changed' ? '1' : value)
 
+// How the twin test reads a workflow. A path counts from the repository root, written plainly or after the workspace
+// ($GITHUB_WORKSPACE/, "$GITHUB_WORKSPACE"/, ${{ github.workspace }}/; any variable counts there).
+const WORKSPACE = String.raw`(?:\$\w+|\$\{\w+\}|\$\{\{\s*github\.workspace\s*\}\})"?/`
+const START = String.raw`(?:^|[;&|(]|\b(?:then|do|else)\b)[ \t]*`
+// A script runs through node, bash, sh or python (flags may come first), or by its path: ./scripts/x anywhere, a workspace
+// path where a command starts. A workspace path elsewhere is data (source=$GITHUB_WORKSPACE/sdk/x) and not read at all.
+const SCRIPT = new RegExp(String.raw`(?:\b(?:node|bash|sh|python3?)\s+(?:-[\w-]+\s+)*"?(?:${WORKSPACE})?|${START}"?${WORKSPACE}|(?<![\w/$.-])\.\/)((?:scripts|sdk)\/[\w./-]+)`, 'gm')
+const NAMED = /(?<![\w/$.-])(?:\.\/)?((?:scripts|sdk)\/[\w./-]+)/g
+const CD = new RegExp(String.raw`${START}(?:cd|pushd)[ \t]+([^\s;&|)]+)`, 'gm')
+/** The commands the run steps of a workflow start, and what the patterns cannot read: a path that is no command, and a step
+ * that leaves the repository root (cd, working-directory), after which no path is read from the root. */
+function workflowCommands(file, text) {
+  const workflow = parse(text), commands = [], unread = []
+  for (const [job, { steps = [], defaults }] of Object.entries(workflow.jobs)) for (const step of steps) {
+    if (typeof step.run !== 'string') continue
+    const where = file + ' job ' + job
+    for (const folder of [workflow.defaults?.run?.['working-directory'], defaults?.run?.['working-directory'], step['working-directory']]) if (folder !== undefined) unread.push(where + ' runs in ' + folder)
+    for (const [, folder] of step.run.matchAll(CD)) unread.push(where + ' changes to ' + folder)
+    const scripts = [...step.run.matchAll(SCRIPT)].map(match => match[1])
+    for (const [, path] of step.run.matchAll(NAMED)) if (!scripts.includes(path)) unread.push(where + ' names ' + path)
+    commands.push(
+      ...[...step.run.matchAll(/\bnpm run ([\w:-]+)/g)].map(match => ({ job, kind: 'npm', name: match[1] })),
+      ...scripts.map(name => ({ job, kind: 'script', name })),
+      ...[...step.run.matchAll(/\bnpx\s+(?:-[\w-]+\s+)*([\w@./:-]+)/g)].map(match => ({ job, kind: 'npx', name: 'npx ' + match[1] })),
+    )
+  }
+  return { commands, unread }
+}
+// Main's commands need a twin on pull requests: a row of class pr or owed, or a row whose twinOf names one.
+const onPulls = row => !!row && (['pr', 'owed'].includes(row.class) || !!row.twinOf && ['pr', 'owed'].includes(check(row.twinOf)?.class))
+/** Whether rows know a command (`known`), and whether one that runs on pull requests does (`twinned`). A script or an npx
+ * program is known by a row's `commands`. */
+function commandRows(rows) {
+  const commandsOf = list => new Set(list.flatMap(row => row.commands ?? []))
+  const anyRow = commandsOf(rows), pullRows = commandsOf(rows.filter(onPulls)), rowIds = rows.map(row => row.id)
+  return {
+    known: ({ kind, name }) => kind === 'npm' ? rowIds.includes(name) || ENTRY_POINTS.includes(name) : anyRow.has(name),
+    twinned: ({ kind, name }) => kind === 'npm' ? onPulls(rows.find(row => row.id === name)) || ENTRY_POINTS.includes(name) : pullRows.has(name),
+  }
+}
+
 describe('the table of checks', () => {
   it('holds well-formed rows', () => {
     expect(new Set(ids).size).toBe(ids.length)
@@ -63,7 +104,8 @@ describe('the table of checks', () => {
       if (row.memoryMb !== undefined) expect(Number.isInteger(row.memoryMb) && row.memoryMb > 0, row.id + ' memoryMb').toBe(true)
       if (row.twinOf !== undefined) { expect(ids, row.id + ' twinOf').toContain(row.twinOf); expect(row.twinOf).not.toBe(row.id) }
       if (row.gateTest !== undefined) expect(existsSync(resolve(root, row.gateTest)), row.id + ' gateTest ' + row.gateTest).toBe(true)
-      for (const command of row.commands ?? []) expect(existsSync(resolve(root, command)), row.id + ' command ' + command).toBe(true)
+      // A script by its path from the repository root, or a package's program as `npx <program>`.
+      for (const command of row.commands ?? []) expect(command.startsWith('npx ') ? /^npx [\w@./:-]+$/.test(command) : existsSync(resolve(root, command)), row.id + ' command ' + command).toBe(true)
     }
     expect(check('modules:check').units.gitSpawns).toEqual({ library: '<= 30', changed: '<= 30' })
     expect(check('no-such-step')).toBeUndefined()
@@ -85,35 +127,39 @@ describe('the table of checks', () => {
     }
   })
 
+  it('reads the commands of a run step, and refuses what it cannot read', () => {
+    const step = (run, more = {}) => workflowCommands('w.yml', JSON.stringify({ jobs: { j: { steps: [{ run, ...more }] } } }))
+    const names = run => { const { commands, unread } = step(run); return [commands.map(command => command.kind === 'npx' ? command.name : command.kind + ' ' + command.name), unread] }
+    expect(names('python3 -B scripts/a.py')).toEqual([['script scripts/a.py'], []])
+    expect(names('./scripts/b.sh')).toEqual([['script scripts/b.sh'], []])
+    expect(names('node --flag scripts/c.mjs sdk/d.json')).toEqual([['script scripts/c.mjs'], ['w.yml job j names sdk/d.json']])
+    // A path after the workspace is a command where a command starts, and data anywhere else.
+    expect(names('bash "$GITHUB_WORKSPACE/scripts/e.sh"')).toEqual([['script scripts/e.sh'], []])
+    expect(names('node ${{ github.workspace }}/scripts/f.mjs')).toEqual([['script scripts/f.mjs'], []])
+    expect(names('npm ci && "$GITHUB_WORKSPACE"/sdk/g.sh --flag')).toEqual([['script sdk/g.sh'], []])
+    expect(names('if true; then ${GITHUB_WORKSPACE}/scripts/h.sh; fi')).toEqual([['script scripts/h.sh'], []])
+    expect(names('source=$W/sdk/i\ndocker run --mount "type=bind,source=$GITHUB_WORKSPACE/sdk/j,target=/source" image')).toEqual([[], []])
+    // After a change of folder no path is read from the repository root.
+    expect(names('cd sdk && python3 -m pytest tests/test_k.py')).toEqual([[], ['w.yml job j changes to sdk']])
+    expect(names('(cd "$RUNNER_TEMP" && make)')).toEqual([[], ['w.yml job j changes to "$RUNNER_TEMP"']])
+    expect(step('python3 -m pytest tests/test_l.py', { 'working-directory': 'sdk' }).unread).toEqual(['w.yml job j runs in sdk'])
+    expect(names('npx -y playwright install chromium && npm run lint')).toEqual([['npm lint', 'npx playwright'], []])
+    // A row's commands entry makes a script or an npx program known, and twinned when the row runs on pull requests.
+    const rows = commandRows([{ id: 'ci:x', class: 'pr', commands: ['npx playwright', 'scripts/m.mjs'] }, { id: 'y', class: 'release', commands: ['scripts/n.mjs'] }])
+    for (const [kind, name, known, twinned] of [['npx', 'npx playwright', true, true], ['script', 'scripts/m.mjs', true, true], ['script', 'scripts/n.mjs', true, false], ['npx', 'npx other', false, false], ['npm', 'y', true, false], ['npm', 'check', true, true]]) {
+      expect([rows.known({ kind, name }), rows.twinned({ kind, name })], kind + ' ' + name).toEqual([known, twinned])
+    }
+  })
+
   // The twin test: what main runs before a deploy must also run on the pull request, or say why it cannot.
   it('has a row, or a reason why only main runs it, for every command of pages.yml and module-pr.yml', () => {
-    // A script runs through node, bash, sh or python (flags may come first) or by its path; npx runs a package's program.
-    const SCRIPT = /(?:\b(?:node|bash|sh|python3?)\s+(?:-[\w-]+\s+)*|(?<![\w/$.-])\.\/)((?:scripts|sdk)\/[\w./-]+)/g
-    const NAMED = /(?<![\w/$.-])(?:\.\/)?((?:scripts|sdk)\/[\w./-]+)/g
-    const unread = []
-    const commandsOf = file => Object.entries(parse(read('.github/workflows/' + file)).jobs).flatMap(([job, { steps = [] }]) => steps.filter(step => typeof step.run === 'string').flatMap(step => {
-      const scripts = [...step.run.matchAll(SCRIPT)].map(match => match[1])
-      // A path the patterns do not read as a command would need neither a row nor a reason: the test refuses it instead.
-      for (const [, path] of step.run.matchAll(NAMED)) if (!scripts.includes(path)) unread.push(file + ' job ' + job + ' names ' + path)
-      return [
-        ...[...step.run.matchAll(/\bnpm run ([\w:-]+)/g)].map(match => ({ job, kind: 'npm', name: match[1] })),
-        ...scripts.map(name => ({ job, kind: 'script', name })),
-        ...[...step.run.matchAll(/\bnpx\s+(?:-[\w-]+\s+)*([\w@./:-]+)/g)].map(match => ({ job, kind: 'npx', name: 'npx ' + match[1] })),
-      ]
-    }))
-    // Main's commands need a twin on pull requests: a row of class pr or owed, or a row whose twinOf names one.
-    const onPulls = row => !!row && (['pr', 'owed'].includes(row.class) || !!row.twinOf && ['pr', 'owed'].includes(check(row.twinOf)?.class))
-    const commandsOfRows = rows => new Set(rows.flatMap(row => row.commands ?? []))
-    const anyRow = commandsOfRows(CHECKS), pullRows = commandsOfRows(CHECKS.filter(onPulls))
-    const known = ({ kind, name }) => kind === 'npm' ? ids.includes(name) || ENTRY_POINTS.includes(name) : kind === 'script' && anyRow.has(name)
-    const twinned = ({ kind, name }) => kind === 'npm' ? onPulls(check(name)) || ENTRY_POINTS.includes(name) : kind === 'script' && pullRows.has(name)
-    const read1 = line => [[...line.matchAll(SCRIPT)].map(match => match[1]), [...line.matchAll(NAMED)].map(match => match[1])]
-    expect(['python3 -B scripts/a.py', './scripts/b.sh', 'node --flag scripts/c.mjs sdk/d.json', 'source=$W/sdk/e'].map(read1))
-      .toEqual([[['scripts/a.py'], ['scripts/a.py']], [['scripts/b.sh'], ['scripts/b.sh']], [['scripts/c.mjs'], ['scripts/c.mjs', 'sdk/d.json']], [[], []]])
-    const pull = commandsOf('module-pr.yml'), main = commandsOf('pages.yml')
+    const { known, twinned } = commandRows(CHECKS)
+    const pullRead = workflowCommands('module-pr.yml', read('.github/workflows/module-pr.yml')), mainRead = workflowCommands('pages.yml', read('.github/workflows/pages.yml'))
+    const pull = pullRead.commands, main = mainRead.commands
     expect(pull.length).toBeGreaterThan(5)
     expect(main.length).toBeGreaterThan(8)
-    expect(unread, 'run it with node, bash, sh or python, or by its path, so this test reads it as a command').toEqual([])
+    // A path the patterns do not read as a command would need neither a row nor a reason: the test refuses it instead.
+    expect([...pullRead.unread, ...mainRead.unread], 'run it from the repository root with node, bash, sh or python, or by its path, so this test reads it as a command').toEqual([])
     for (const command of pull) expect(known(command), 'module-pr.yml job ' + command.job + ' runs ' + command.name + ': give it a row (or a row\'s commands entry) in scripts/checks.mjs').toBe(true)
     for (const command of main) expect(twinned(command) || typeof MAIN_ONLY[command.name] === 'string', 'pages.yml job ' + command.job + ' runs ' + command.name
       + ', which no pull request runs: give it a row of class pr in scripts/checks.mjs (or a twinOf one) and plan it, or a reason in MAIN_ONLY').toBe(true)

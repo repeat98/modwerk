@@ -96,7 +96,7 @@ export const CHECKS = [
   { id: 'test:module-pages', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-pages.test.mjs' },
   { id: 'test:module-publication', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'src/catalog/module-publication.test.ts' },
   // Jobs of module-pr.yml that are not steps of npm run check.
-  // `commands`: the scripts the job starts itself (node, bash or sh), for the test that reads the workflows.
+  // `commands`: what the job starts itself (a script by its path, or `npx <program>`), for the test that reads the workflows.
   { id: 'ci:scope', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' }, commands: ['scripts/pr-check-plan.mjs'] },
   { id: 'ci:core-logger-host', class: 'pr', covers: ['sdk/runtime/logging/**'], scaling: { library: '1', changed: '1' }, commands: ['sdk/runtime/logging/tests/run_host.sh'] },
   // The two compiler jobs run on the scope's elemod and modules flags (scripts/change-scope.mjs, nativeChange).
@@ -180,8 +180,9 @@ export const VERDICT_FILES = [
 ]
 
 /** Files the module gates (scripts/modules.mjs, scripts/machine-modules.mjs) import that the planner runs no gate for: a change
- * to one means the whole library to scripts/changed-modules.mjs. Computed from the gates' import closure on 8 December 2026
- * (static imports, and the literal dynamic ones, which add the release notes); scripts/gate-closure.test.mjs is to keep it whole. */
+ * to one means the whole library to scripts/changed-modules.mjs. scripts/changed-modules.test.mjs walks the gates' imports
+ * (static, literal dynamic, URLs from import.meta.url) and fails when a file they reach is missing here or a listed one is
+ * no longer reached. */
 export const GATE_INPUTS = [
   'src/community/module-release-notes.ts',
   'src/release/author-updates.ts',

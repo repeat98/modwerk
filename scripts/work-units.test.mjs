@@ -203,6 +203,12 @@ describe('verifyWorkUnits', () => {
     expect(verifyWorkUnits([record('test', 'gateRunsInTests', 3)], ran('test'))).toEqual([
       { step: 'test', unit: 'gateRunsInTests', count: 3, allowed: null, formula: '<= K', problem: 'cannot work out the allowed count: K has no value' },
     ])
+    // Nor can the step give K a value by counting under its name.
+    for (const step of ['test', 'sdk:check']) {
+      expect(verifyWorkUnits([record(step, 'gateRunsInTests', 500), record(step, 'pairsInTests', 0), record(step, 'K', 1000)], ran(step))).toEqual([
+        { step, unit: 'gateRunsInTests', count: 500, allowed: null, formula: '<= K', problem: 'cannot work out the allowed count: K has no value' },
+      ])
+    }
   })
 
   it('asks for the scope the gates judged', () => {

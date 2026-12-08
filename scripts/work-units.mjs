@@ -87,8 +87,9 @@ export function verifyWorkUnits(records, { changed, N, scope, ran, changedSleeve
       if (counts === undefined) { broken.push({ step: row.id, unit, count: null, allowed: null, formula, problem: 'the step ran and counted no ' + unit }); continue }
       const { atMost, expression } = parseFormula(formula)
       let allowed
-      // The caller's values come last: a count the step made under one of their names is never its bound.
-      try { allowed = evaluate(expression, { ...counted, ...Object.fromEntries(Object.entries(row.constants ?? {}).filter(([, value]) => value !== null)), ...external }) }
+      // The row's constants and the caller's values come last: a count the step made under one of their names is never its
+      // bound, not even under a constant that has no value yet (null, which evaluate() refuses).
+      try { allowed = evaluate(expression, { ...counted, ...row.constants, ...external }) }
       catch (error) { broken.push({ step: row.id, unit, count: counts, allowed: null, formula, problem: 'cannot work out the allowed count: ' + error.message }); continue }
       if (atMost ? counts > allowed : counts !== allowed) broken.push({ step: row.id, unit, count: counts, allowed, formula, problem: counts + ' ' + unit + ', ' + (atMost ? 'at most ' : 'exactly ') + allowed + ' allowed' })
     }

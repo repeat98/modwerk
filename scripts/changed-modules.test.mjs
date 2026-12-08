@@ -1,17 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { changedModules, moduleMachines } from './changed-modules.mjs'
+import { changedModules, moduleMachines, reachesGates } from './changed-modules.mjs'
 import { GATE_INPUTS } from './checks.mjs'
 import { diffEntries } from './diff-entries.mjs'
 import { readWorkUnits } from './work-units.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const json = value => JSON.stringify(value, null, 2) + '\n'
+
+// The module gates whose imports GATE_INPUTS (scripts/checks.mjs) answers for.
+const GATE_ENTRIES = ['scripts/modules.mjs', 'scripts/machine-modules.mjs']
+const IMPORT = /\bfrom\s*(['"])([^'"]+)\1|\bimport\s*(['"])([^'"]+)\3|\bimport\s*\(\s*([^)]*?)\s*\)|\bnew URL\(\s*([^,)]*?)\s*,\s*import\.meta\.url\s*\)/g
+/** The files under `root` the entries reach through relative imports; the folders they read a computed file of through
+ * new URL('<folder>/' + name, import.meta.url); and the imports the walk cannot follow (a path that is no literal, or names
+ * no file and none Git ignores). All sorted. Packages are not followed; a literal folder (new URL('..', import.meta.url)) is no input. */
+function importClosure(root, entries) {
+  const seen = new Set(), queue = [...entries], unfollowed = [], folders = new Set()
+  const kind = path => { try { return statSync(join(root, path)) } catch { return null } }
+  const file = path => [path, path + '.ts', path + '.tsx', path + '.mjs', path + '.js', path + '/index.ts'].find(candidate => kind(candidate)?.isFile())
+  while (queue.length) {
+    const path = queue.pop()
+    if (seen.has(path)) continue
+    seen.add(path)
+    if (!/\.(?:[cm]?js|tsx?)$/.test(path)) continue
+    for (const match of readFileSync(join(root, path), 'utf8').matchAll(IMPORT)) {
+      const written = match[5] ?? match[6]
+      const literal = written === undefined ? match[2] ?? match[4] : /^(['"`])([^'"`$]*)\1$/.exec(written)?.[2]
+      if (literal === undefined) {
+        // Data read by a computed name: the folder its literal start names. Code imported by one cannot be walked.
+        const folder = match[6] !== undefined && /^(?:(['"])([^'"]*\/)\1\s*\+|`([^`$]*\/))/.exec(written)
+        if (folder) folders.add(posix.normalize(posix.join(posix.dirname(path), folder[2] ?? folder[3])))
+        else unfollowed.push(path + ': ' + (match[5] !== undefined ? 'import(' + written + ')' : 'new URL(' + written + ', import.meta.url)'))
+        continue
+      }
+      if (!literal.startsWith('.')) continue
+      const target = posix.normalize(posix.join(posix.dirname(path), literal)).replace(/\/$/, '')
+      if (kind(target)?.isDirectory()) continue
+      const found = file(target)
+      if (found) queue.push(found)
+      // A file Git ignores is generated (npm ci's prepare writes src/community/module-changelogs.json) and never in a diff.
+      else if (spawnSync('git', ['check-ignore', '--quiet', target], { cwd: root }).status !== 0) unfollowed.push(path + ': ' + literal)
+    }
+  }
+  return { files: [...seen].sort(), folders: [...folders].sort(), unfollowed: unfollowed.sort() }
+}
 
 // A library small enough to read: two Octatrack modules, an id two machines share, the pair of names
 // "digitakt-ii-foo" can mean, a Zoom effect, two drafts and a submission, with the aggregates that list them.
@@ -334,6 +371,35 @@ describe('every other path', () => {
 
   // src/release/author-updates.ts decides whether an owner-approved update is valid for every module, and the planner runs no
   // gate for it alone: it must never pass for a path the gates ignore.
+  it('knows every file the module gates import that the planner misses', () => {
+    // GATE_INPUTS is kept by hand; the walk keeps it whole. A gate that starts importing a file the planner runs no gate for
+    // fails here until the file is listed, and a listed file no gate reaches any more is named too.
+    const { files, folders, unfollowed } = importClosure(repo, GATE_ENTRIES)
+    expect(unfollowed, 'the walk cannot follow these imports: write them as literal relative paths').toEqual([])
+    expect(files.length).toBeGreaterThan(50)
+    // A computed name stays inside its folder; GATE_INPUTS lists files, so such a folder must be one the planner runs the gates for.
+    expect(folders.filter(folder => !reachesGates(folder + 'x')), 'the module gates read files by a computed name here and the planner runs no gate for them: read them by literal paths and list those in GATE_INPUTS').toEqual([])
+    expect(files.filter(path => !reachesGates(path) && !GATE_INPUTS.includes(path)), 'the module gates import these and the planner runs no gate for them: add them to GATE_INPUTS in scripts/checks.mjs').toEqual([])
+    expect(GATE_INPUTS.filter(path => !files.includes(path)), 'no module gate imports these any more: remove them from GATE_INPUTS in scripts/checks.mjs').toEqual([])
+  })
+
+  it('walks static imports, re-exports, literal dynamic imports and import.meta.url paths, and names the rest', () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'gate-closure-'))
+    try {
+      const files = {
+        'scripts/gate.mjs': "import { a } from './a.mjs'\nimport './side.mjs'\nexport * from '../src/b'\nconst c = await import('./c.mjs')\nconst d = new URL('../src/d.json', import.meta.url)\nconst root = new URL('..', import.meta.url)\nimport('node:fs')\nawait import(name)\nawait import('./' + name)\nnew URL(other, import.meta.url)\nnew URL('../data/' + id + '.json', import.meta.url)\nnew URL(`./more/${id}`, import.meta.url)\n",
+        'scripts/a.mjs': "import x from 'yaml'\nexport const a = 1\n", 'scripts/side.mjs': '', 'src/b.ts': "export type { E } from './e'\n", 'src/e.tsx': '',
+        'scripts/c.mjs': "import './missing.mjs'\n", 'src/d.json': '{}', 'src/unused.ts': '',
+      }
+      for (const [path, text] of Object.entries(files)) { mkdirSync(dirname(join(scratch, path)), { recursive: true }); writeFileSync(join(scratch, path), text) }
+      expect(importClosure(scratch, ['scripts/gate.mjs'])).toEqual({
+        files: ['scripts/a.mjs', 'scripts/c.mjs', 'scripts/gate.mjs', 'scripts/side.mjs', 'src/b.ts', 'src/d.json', 'src/e.tsx'],
+        folders: ['data/', 'scripts/more/'],
+        unfollowed: ['scripts/c.mjs: ./missing.mjs', "scripts/gate.mjs: import('./' + name)", 'scripts/gate.mjs: import(name)', 'scripts/gate.mjs: new URL(other, import.meta.url)'],
+      })
+    } finally { rmSync(scratch, { recursive: true, force: true }) }
+  })
+
   it('judges the whole library for a file the module gates import that the planner misses', () => {
     expect(GATE_INPUTS).toContain('src/release/author-updates.ts')
     for (const path of GATE_INPUTS) {

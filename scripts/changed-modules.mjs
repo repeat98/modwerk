@@ -42,7 +42,7 @@ export function moduleMachines(root) {
 }
 
 /** Whether the planner would run the module gates for a change to this path alone. A path it would not is inert here. */
-function reachesGates(path) {
+export function reachesGates(path) {
   let flags
   // classifyChanges reads the manifests and catalogues it is handed; those paths are never inert.
   try { flags = classifyChanges([{ path, before: '', after: '', regular: true }]) } catch { return true }
