@@ -6,7 +6,7 @@
   "changes": [
     "First release. SY KEYS, a digital voice machine (slot 37, SY section) on the base's digital voices, offered on the BD, SD, RS, BT, LT and MT tracks: three oscillators with POLY paraphony on up to three MIDI notes, unison, octave, fifth and two digital ring modes, footage, detune, glide, a sine sub and a triangle pitch LFO free or synced. A read-only ev_amp_record follower at order 80 lets a voice stop once its AMP has closed."
   ],
-  "runtimeSourceSha256": "2d00981d8078d468b4eb279cf6f140de1f276de81c14e098aeb690f27927c001",
+  "runtimeSourceSha256": "0c8f140ad97e7495dda3f2e15daaafdac3aa4dd5be105803009ac1b3c9678e1a",
   "packages": [
     {
       "os": "1.74",
