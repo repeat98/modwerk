@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "vca160",
   "version": "0.1.0-experimental",
-  "sourceSha256": "2933f4fa1f540961fe7b3a1bdeeddfcff3f4c66cdcc0d61b62aab8fdd7bc93a2",
+  "sourceSha256": "c652defee2072112bbcc2c69c963701559802b3d36c7ff72a7470b1dcb78d4e7",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

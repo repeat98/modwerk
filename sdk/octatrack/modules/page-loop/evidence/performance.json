@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "page-loop",
   "version": "0.1.0-experimental",
-  "sourceSha256": "8b9ade3ed6c3d955c6e53a17cd797253f10714a49691d2290e4aefe80f4c497e",
+  "sourceSha256": "abbc49a4e86e8e95016ae4753cb30498c3700d9c814ad498d44729c0151ba27f",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",

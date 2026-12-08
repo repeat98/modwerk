@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "transient",
   "version": "0.1.0-experimental",
-  "sourceSha256": "fbff48fdd315f747bbd40339f9ffa4cdd87c224e3557e652d75dc9b518b65d68",
+  "sourceSha256": "c4b6f7bca9cc83c16265205e82d84de3632cde06f66353fd2ec607c942258709",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

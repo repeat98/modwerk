@@ -2,21 +2,30 @@
   "schema": 1,
   "module": "track-trig-mode",
   "version": "0.1.0-experimental",
-  "sourceSha256": "a0a50ad87c43340d1b28cc2a7eb8ca87dbe93eef4346b54c3f71bb6c29c97ccc",
+  "sourceSha256": "18089bf4116cb7a67d22dcaa9e257971be1ac70b2a7a7f179bbdba63483b2925",
   "kind": "coldfire",
-  "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
-    "static": null,
-    "measured": 2320,
-    "budget": 26600000,
-    "_events": 218,
-    "method": "Track Trig Mode works only on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line, never in the frame interrupt. The dearest event is the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions by the static count of the assembled unit (tm_line about 85, tm_ln_claims 65, tm_up 55, tm_trk 27); priced at 16 cycles an instruction: 2,320 cycles, under 0.01 ms. An upper bound from the code, not an instruction count of a save in ot_emu. Measured in the flood below: 218 track selects through tm_trk, at most 8 module instructions each. The FUNC + UP / DOWN presses there opened stock's trig-mode list without moving it, so tm_up and tm_down did not run; on the unit (8 December 2026, step 11) picks moved the list and each track kept its own mode."
+    "static": 2320,
+    "measured": 128,
+    "budget": 96505,
+    "method": "Track Trig Mode does no work in the frame interrupt: the flood below saw no module instruction there. Its work is on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line. One event is the dearest of these: the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions by the static count of the assembled unit (tm_line about 85, tm_ln_claims 65, tm_up 55, tm_trk 27); an upper bound from the code, not an instruction count of a save in ot_emu. Priced at 16 cycles an instruction against one 362.8 us frame at 266 MHz as the budget, though none of it runs there. Measured in the flood: 218 track selects through tm_trk, at most 8 module instructions each. The FUNC + UP / DOWN presses there opened stock's trig-mode list without moving it, so tm_up and tm_down did not run; on the unit (8 December 2026, step 11) picks moved the list and each track kept its own mode."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 178.1,
+    "moduleLongestUs": 177.8,
+    "stockIdlePercent": 57.3,
+    "moduleIdlePercent": 57.33,
+    "method": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 17abd3e0 of base 0.8.5 (the build the unit runs of 7 and 8 December 2026 used), the DRUMS fixture card, transport playing, 8 December 2026. The package c675513f installed as a trial over the emulated USB link, exactly the one the unit tests ran. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and the module's own gestures during it: a track select or FUNC + UP / DOWN every 550 ms (21 presses) across T1-T4. Longest frame interrupt: the base's guard read after the flood (49.1 % of the frame on stock, 49.0 % with the module). Idle: 100 x (1 - executed instructions / (3,990 x samples)) over the flood (57.30 % and 57.33 %)."
   },
   "stress": {
-    "events": 218,
-    "playing": true,
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 15,
+    "stuckNotes": 0,
     "hangs": 0,
-    "method": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 17abd3e0 of base 0.8.5 (the build the unit runs of 7 and 8 December 2026 used), the DRUMS fixture card, transport playing, 8 December 2026. The package c675513f installed as a trial over the emulated USB link, exactly the one the unit tests ran. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and the module's own gestures during it: a track select or FUNC + UP / DOWN every 550 ms (21 presses) across T1-T4. No hang: the frames ran to the end, health after it: 93934 frames, 0 stalls, 0 crashes; every MIDI message of the flood reached stock's handlers (-1 lost)."
+    "dropped": 0,
+    "droppedExplanation": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 17abd3e0 of base 0.8.5 (the build the unit runs of 7 and 8 December 2026 used), the DRUMS fixture card, transport playing, 8 December 2026. The package c675513f installed as a trial over the emulated USB link, exactly the one the unit tests ran. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and the module's own gestures during it: a track select or FUNC + UP / DOWN every 550 ms (21 presses) across T1-T4. Sent 5001 note on, 5001 note off, 5000 CC and 1500 clock bytes; PC watches on stock's MIDI handlers counted 5001, 5001, 5001 and 1500. Every note on has its note off (none stuck). No hang: the frames ran to the end, health after it: 93934 frames, 0 stalls, 0 crashes. The module has no MIDI path of its own. The handlers also counted 1 cc more than the flood sent; the stock run counted exactly what it sent. Not explained, and not a loss."
   }
 }

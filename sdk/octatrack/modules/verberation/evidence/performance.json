@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "verberation",
   "version": "0.1.0-experimental",
-  "sourceSha256": "f3f03d7312e16403ec0811295b24b0a13277c4666d478c5467ac3e61c1910dc1",
+  "sourceSha256": "acdafe2636a5829b2a537c257b52003e827e10134386e3028627e8293d607d99",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

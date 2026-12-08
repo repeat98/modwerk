@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "fet76",
   "version": "0.1.0-experimental",
-  "sourceSha256": "10663535d6f5e240b0059bf19698dcf0505500c1f741c03146f6e54956d44545",
+  "sourceSha256": "753f014f96c29b5315885ec8da10cb02da94f466a143961097f7c065e4d989e3",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

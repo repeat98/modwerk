@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "trig-mute",
   "version": "0.1.0-experimental",
-  "sourceSha256": "20df6a5ad37dcdf65a61c28ad3ccf05b52884f660bfc0356ddda2036b54f2e97",
+  "sourceSha256": "92e44c55d6b4abcdee848c991024b7f709229d5f5027e8e454132c35b57ec203",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",

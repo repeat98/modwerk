@@ -2,14 +2,14 @@
   "schema": 1,
   "module": "phaser",
   "version": "0.1.0-experimental",
-  "sourceSha256": "d4be39737df8f16caa83b41f736cbe93b805848288a6ed7bd0316296410ea882",
+  "sourceSha256": "33ab630944c807a45938baf9a82d1e1cc5d0a17e212ed0ff8428a4e76f423783",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",
     "static": 264,
     "measured": 274.6,
     "instancesPerCore": 4,
-    "method": "static: perf.py, one cycle a word for straight-line code as tools/build/cycle_count.py prices it: the per-sample loop's 10 words, the 64-word ph_sw (four glides, the 48-bit phase, the triangle, the table read) and twice ph_ch at 12 stages (its 29 words plus 11 more trips of the 6-word stage loop), 264 cycles/sample; do-loop and bsr/rts overhead not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise, 120 BPM in the tempo word: the defaults (4 stages, FREE), the dearest setting (12 stages, BEAT) and a moving pattern (SPD, DEP, FB, CENT, MIX swept by triangles, STGS stepped through 4/6/8/12, SYNC flipped, everything jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit defaults 167.90, dearest 265.10, moving 265.40; worst 274.60, moving with a split of 1 frame, where the per-call setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled."
+    "method": "static: perf.py, one cycle a word for straight-line code as tools/build/cycle_count.py prices it: the per-sample loop's 10 words, the 64-word ph_sw (four glides, the 48-bit phase, the triangle, the table read) and twice ph_ch at 12 stages (its 29 words plus 11 more trips of the 6-word stage loop), 264 cycles/sample; do-loop and bsr/rts overhead not modelled. measured: perf.py, executed instructions from dsp_host's meter, one instance on verify.py's synthetic image, 4,096 blocks of 16 frames of stereo noise, 120 BPM in the tempo word: the defaults (4 stages, FREE), the dearest setting (12 stages, BEAT) and a moving pattern (SPD, DEP, FB, CENT, MIX swept by triangles, STGS stepped through 4/6/8/12, SYNC flipped, everything jumped every 37 blocks), each unsplit and with a trig split at every position 1-15: 48 cases. Unsplit defaults 167.90, dearest 265.10, moving 265.40; worst 274.60, moving with a split of 1 frame, where the per-call setup runs twice a block. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Run again with python3 -B perf.py on 8 December 2026 on the released source (after the last fix to its processing): every number above came out the same, the stress run included."
   },
   "stock": {
     "comparator": "CHORUS",
