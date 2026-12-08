@@ -8,16 +8,19 @@ const runner = new URL('../../scripts/check.mjs', import.meta.url)
 const generators = ['licenses:generate', 'machines:generate', 'modules:generate']
 const preflight = ['prepare', 'licenses:check', 'machines:check', 'modules:check', 'elekloader:check', 'modules:compat', ...generators]
 const appChecks = ['lint', 'typecheck', 'build:bundle']
+// scripts/check-policy.json at the values it ships with; a test overrides one switch at a time.
+const CONSERVATIVE = { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' }
 
-// The real runner takes its root from import.meta.url. Keep its fixture and last-run record
+// The real runner takes its root from import.meta.url. Keep its fixture, policy and last-run record
 // in the scratch repository while importing the same check implementations as the CLI.
-function writeRunner(folder: string) {
+function writeRunner(folder: string, policy: Record<string, unknown> = {}) {
   const scripts = join(folder, 'scripts')
   mkdirSync(scripts)
   const path = join(scripts, 'check.mjs')
   const source = readFileSync(runner, 'utf8').replace(/from '(\.\/[^']+)'/g, (_, specifier: string) =>
     'from ' + JSON.stringify(new URL(specifier, runner).href))
   writeFileSync(path, source)
+  writeFileSync(join(scripts, 'check-policy.json'), JSON.stringify({ ...CONSERVATIVE, ...policy }))
   return path
 }
 
@@ -34,14 +37,22 @@ if (python && hasCompiler(python) && process.platform !== 'win32') {
 }
 const PATH = reachable.join(delimiter)
 
-function check(failure = '', buildOnly = false, args: string[] = [], env: Record<string, string> = {}) {
+type Seen = { name: string, sleeves: string | null, generateOnly: string | null }
+type Run = { failure?: string, buildOnly?: boolean, args?: string[], env?: Record<string, string> }
+
+/** A scratch checkout for the runner; `repo` makes it a Git repository with a base commit and one commit on top. The fake npm and
+ * its logs sit beside it, so they never change the tree a --rerun-failed run compares. */
+function fixture({ repo = false, policy = {} }: { repo?: boolean, policy?: Record<string, unknown> } = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'octamod-check-test.'))
-  const log = join(folder, 'scripts.log')
-  const npm = join(folder, 'npm.mjs')
+  const tools = mkdtempSync(join(tmpdir(), 'octamod-check-tools.'))
+  const log = join(tools, 'scripts.log')
+  const npm = join(tools, 'npm.mjs')
   writeFileSync(npm, `
     import { appendFileSync } from 'node:fs'
     const name = process.argv[3]
     appendFileSync(process.env.CHECK_TEST_LOG, JSON.stringify(process.argv.slice(3)) + '\\n')
+    // What each step saw of the variables the runner sets for one step only.
+    appendFileSync(process.env.CHECK_TEST_LOG + '.env', JSON.stringify({ name, sleeves: process.env.MODWERK_SLEEVES ?? null, generateOnly: process.env.MODWERK_GENERATE_ONLY ?? null }) + '\\n')
     process.exitCode = process.env.CHECK_TEST_FAIL === name ? 1 : 0
     // A failed check prints its error far above the verdict, with a passing test's expected error after it.
     if (process.exitCode && name === 'sdk:check') console.log('test_a ... ok\\nSDK checks FAILED: test_base_bound.py\\nError: an expected error a passing test printed')
@@ -53,8 +64,9 @@ function check(failure = '', buildOnly = false, args: string[] = [], env: Record
       else { console.log('\\x1b[41m FAIL \\x1b[49m src/a.test.ts > waits out a reply timer'); process.exitCode = 1 }
     }
   `)
+  const remove = () => { for (const dir of [folder, tools]) rmSync(dir, { recursive: true, force: true }) }
   try {
-    const entry = writeRunner(folder)
+    const entry = writeRunner(folder, policy)
     mkdirSync(join(folder, 'src/catalog'), { recursive: true })
     mkdirSync(join(folder, 'src/community/module-changelogs'), { recursive: true })
     for (const file of ['module-documents.json', 'machine-modules.json']) {
@@ -69,16 +81,35 @@ function check(failure = '', buildOnly = false, args: string[] = [], env: Record
     const packages = 'src/engine/assets/octatrack-module-packages.json'
     mkdirSync(join(folder, 'src/engine/assets'), { recursive: true })
     copyFileSync(new URL('../' + packages, runner), join(folder, packages))
-    const result = spawnSync(process.execPath, [entry, ...(buildOnly ? ['--build'] : []), ...args], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0', ...env },
-    })
-    if (result.error) throw result.error
-    const calls: string[][] = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
-    return { ...result, calls, scripts: calls.map(([name]) => name) }
-  } finally {
-    rmSync(folder, { recursive: true, force: true })
-  }
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: folder, encoding: 'utf8', stdio: 'pipe' }).trim()
+    if (repo) {
+      git('init', '-q'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com')
+      // The checkout's own ignore rules: the in-process changelog step writes the combined module changelog, never committed.
+      copyFileSync(new URL('../.gitignore', runner), join(folder, '.gitignore'))
+      writeFileSync(join(folder, 'package.json'), '{}\n')
+      git('add', '.'); git('commit', '-qm', 'base')
+      // A package.json change plans every check.
+      writeFileSync(join(folder, 'package.json'), '{ "private": true }\n')
+      git('commit', '-qam', 'change')
+    }
+    const run = ({ failure = '', buildOnly = false, args = [], env = {} }: Run = {}) => {
+      rmSync(log, { force: true }); rmSync(log + '.env', { force: true })
+      const result = spawnSync(process.execPath, [entry, ...(buildOnly ? ['--build'] : []), ...args], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0', ...env },
+      })
+      if (result.error) throw result.error
+      const lines = (file: string) => readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      const calls: string[][] = lines(log), seen: Seen[] = lines(log + '.env')
+      return { ...result, calls, seen, scripts: calls.map(([name]) => name) }
+    }
+    return { git, run, remove }
+  } catch (error) { remove(); throw error }
+}
+
+function check(failure = '', buildOnly = false, args: string[] = [], env: Record<string, string> = {}) {
+  const scratch = fixture()
+  try { return scratch.run({ failure, buildOnly, args, env }) } finally { scratch.remove() }
 }
 
 it('writes the uncommitted module list and changelog before anything reads them', () => {
@@ -156,7 +187,66 @@ it('runs as CI\'s contract part with the draft doctor last', () => {
   expect(result.scripts.slice(0, preflight.length)).toEqual(preflight)
   expect(result.scripts.slice(preflight.length, -1).sort()).toEqual([...appChecks].sort())
   expect(result.calls.at(-1)).toEqual(['test', '--', 'scripts/module-doctor.test.mjs', '-t', 'draft doctor \\('])
+  // The check's bundle reads the sleeve cache; a build renders every sleeve fresh (below).
+  expect(result.seen.filter(step => step.name === 'build:bundle').map(step => step.sleeves)).toEqual(['cache'])
 }, 15_000) // The contract launches 13 npm subprocesses, even with the recording fixture.
+
+it.each(['test:1/2', 'sdk:1/2'])('passes MODWERK_GENERATE_ONLY to modules:generate alone in CI\'s %s part, never to a step that judges', part => {
+  const result = check('', false, ['--part', part], { MODWERK_GENERATE_ONLY: '1' })
+  expect(result.status).toBe(0)
+  expect(result.seen.filter(step => step.generateOnly !== null).map(step => [step.name, step.generateOnly])).toEqual([['modules:generate', '1']])
+})
+
+// The runs below compare their last-run record, which needs a Git checkout; GitHub's variables would change their plan and lines.
+const plain = { GITHUB_ACTIONS: '', GITHUB_EVENT_PATH: '', MODWERK_EVIDENCE_PENDING: '' }
+const NOTHING_CARRIED = 'Nothing to carry from the last run (the last run had another base, part, kind or draft setting)'
+
+it('carries a passed step only to a rerun of the same base name, part and draft setting, and still regenerates', () => {
+  const repo = fixture({ repo: true })
+  try {
+    const rerun = (args: string[]) => repo.run({ args: [...args, '--rerun-failed'], env: plain })
+    // A draft's run, whose gates may pass with release evidence still owed: a ready run judges them again.
+    expect(repo.run({ failure: 'lint', args: ['--base', 'HEAD~1'], env: { ...plain, MODWERK_EVIDENCE_PENDING: '1' } }).status).toBe(1)
+    const afterDraft = rerun(['--base', 'HEAD~1'])
+    expect(afterDraft.stdout).toContain(NOTHING_CARRIED)
+    expect(afterDraft.scripts).toContain('modules:check')
+    // The same run again carries the gates, and the generators still write the files the carried modules:check did not sync.
+    const same = rerun(['--base', 'HEAD~1'])
+    expect(same.status).toBe(0)
+    expect(same.stdout).toContain('modules:check: skipped (passed in the last run)')
+    expect(same.scripts).toEqual(['prepare', ...generators])
+    // The same commit named another way, then another part.
+    const sha = repo.git('rev-parse', 'HEAD~1')
+    for (const args of [['--base', sha], ['--base', sha, '--part', 'contract']]) {
+      const result = rerun(args)
+      expect(result.stdout, args.join(' ')).toContain(NOTHING_CARRIED)
+      expect(result.scripts, args.join(' ')).toContain('modules:check')
+    }
+  } finally { repo.remove() }
+}, 40_000) // Four full runs of the runner.
+
+it('fails on a Budget line under "budget": "fail", and a rerun counts again', () => {
+  const repo = fixture({ repo: true, policy: { budget: 'fail' } })
+  try {
+    // The fake steps count nothing, so modules:check breaks its formulas.
+    const first = repo.run({ args: ['--base', 'HEAD~1'], env: plain })
+    expect(first.status).toBe(1)
+    expect(first.stdout).toContain('Budget: modules:check: the step ran and counted no gitSpawns')
+    expect(first.stdout).toMatch(/\nFailed: Budget\n/)
+    const rerun = repo.run({ args: ['--base', 'HEAD~1', '--rerun-failed'], env: plain })
+    expect(rerun.status).toBe(1)
+    expect(rerun.scripts).toContain('modules:check')
+  } finally { repo.remove() }
+}, 20_000)
+
+it('counts nothing outside a step under "scope": "changed"', () => {
+  const repo = fixture({ repo: true, policy: { scope: 'changed' } })
+  try {
+    const result = repo.run({ args: ['--base', 'HEAD~1'], env: plain })
+    expect(result.stdout).toContain('Budget lines are reported, not failed')
+    expect(result.stdout).not.toContain('a count with no step')
+  } finally { repo.remove() }
+}, 15_000)
 
 it.each([['sdk', 'sdk:check'], ['sdk:1/2', 'sdk:check'], ['test:1/2', 'test'], ['test:2/2', 'test']])('runs as CI\'s %s part', (part, suite) => {
   const result = check('', false, ['--part', part])
@@ -179,6 +269,8 @@ it('builds through the same generation, typecheck and bundling gates', () => {
   const result = check('', true)
   expect(result.status).toBe(0)
   expect(result.scripts).toEqual(['prepare', 'licenses:generate', 'machines:generate', 'modules:generate', 'typecheck', 'build:bundle'])
+  // What a build publishes never depends on the sleeve cache, whatever the environment says.
+  expect(check('', true, [], { MODWERK_SLEEVES: 'cache' }).seen.filter(step => step.name === 'build:bundle').map(step => step.sleeves)).toEqual([''])
   const failure = check('modules:generate', true)
   expect(failure.status).toBe(1)
   expect(failure.scripts).toEqual(['prepare', 'licenses:generate', 'machines:generate', 'modules:generate'])

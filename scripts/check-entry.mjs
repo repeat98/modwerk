@@ -59,14 +59,16 @@ export const treeChanges = root => (from, to) => {
 /**
  * The steps of the last run that a --rerun-failed run skips: { keys, reason }. A step is carried only when the last run had the
  * same base, named the same way (`ref`, as the earlier rule asked) and resolving to the same commit, the same part and kind (build
- * or check), its tree can be compared with this one, no path changed since then that plans every check, and no path changed since
+ * or check), judged a draft exactly when this one does (scripts/owed.mjs: a draft's gates pass with evidence owed), its tree can
+ * be compared with this one, no path changed since then that plans every check, and no path changed since
  * then that the step covers (scripts/checks.mjs). A write step always runs. So a step the change since the last run could reach
  * runs again, which the earlier rule (same base text only) did not ensure.
  */
-export function carriedSteps(previous, { base, ref = null, part, build, tree }, changes) {
+export function carriedSteps(previous, { base, ref = null, part, build, draft, tree }, changes) {
   const none = reason => ({ keys: new Set(), reason })
   if (!previous || !Array.isArray(previous.passed)) return none('no earlier run in this work tree')
-  if (previous.base !== base || (previous.ref ?? null) !== ref || (previous.part ?? null) !== (part ?? null) || previous.build !== build) return none('the last run had another base, part or kind')
+  if (previous.base !== base || (previous.ref ?? null) !== ref || (previous.part ?? null) !== (part ?? null) || previous.build !== build
+    || previous.draft !== draft) return none('the last run had another base, part, kind or draft setting')
   if (!tree || !previous.tree) return none('the tree of the work tree cannot be read')
   const paths = previous.tree === tree ? [] : changes(previous.tree, tree)
   if (!paths) return none('the last run\'s tree is gone')

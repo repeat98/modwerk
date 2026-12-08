@@ -15,6 +15,7 @@ import { checkChangelog } from './changelog.mjs'
 import { CPU_PARENT, OWED_LINE, RECORD, SHADOW_LINE, carriedSteps, changedSleeves, draftDoctorFilter, generateOnlyProblem, gitDir, judgeUnits, libraryCounts,
   notRunHere, passedWith, recordMeasured, treeChanges, worktreeTree } from './check-entry.mjs'
 import { policy } from './check-policy.mjs'
+import { draft } from './owed.mjs'
 import { check as checkRow, measuredText } from './checks.mjs'
 import { checkDocs } from './docs.mjs'
 import { appStagesFit, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
@@ -45,6 +46,13 @@ const recordIndex = process.argv.indexOf('--record'), recordStep = recordIndex <
 if (recordIndex >= 0 && !checkRow(recordStep ?? '')) throw new Error('--record needs a step of scripts/checks.mjs: npm run check -- --record build:bundle')
 const generateOnly = generateOnlyProblem(part)
 if (generateOnly) { console.error(generateOnly); process.exit(1) }
+// In CI's suite parts it reaches modules:generate alone: a test that runs scripts/modules.mjs --write must still judge.
+const generateOnlyEnv = process.env.MODWERK_GENERATE_ONLY === '1' ? { MODWERK_GENERATE_ONLY: '1' } : {}
+delete process.env.MODWERK_GENERATE_ONLY
+// This run counts into its own file, under each step's name, once that file is named below: until then nothing is counted,
+// neither the work that belongs to no step nor into the file of a run that started this one.
+delete process.env.MODWERK_WORK_STEP
+delete process.env.MODWERK_WORK_UNITS
 const scope = !buildOnly && base ? readChangeScope({ root, base, head: part && process.env.GITHUB_ACTIONS ? 'HEAD' : null, includeFiles: true }) : null
 const plan = planPrChecks(scope)
 const documentationOnly = plan.docs
@@ -65,7 +73,8 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
 // What each step counted (scripts/work-units.mjs), judged against scripts/checks.mjs at the end. A build counts nothing.
 const gitDirectory = gitDir(root)
 const unitsFile = buildOnly ? null : gitDirectory ? join(gitDirectory, 'modwerk-check-units.jsonl') : join(tmpdir(), 'modwerk-check-units-' + process.pid + '.jsonl')
-delete process.env.MODWERK_WORK_STEP
+// Under "scope": "changed" the formulas count the changed modules (scripts/changed-modules.mjs); the shipped "library" needs no count.
+const changes = !buildOnly && base && policy(root).scope === 'changed' ? (() => { try { return changedModules({ root, base, warn: () => {} }) } catch { return null } })() : null
 if (unitsFile) { writeFileSync(unitsFile, ''); process.env.MODWERK_WORK_UNITS = unitsFile }
 // Each step's seconds and CPU, the CPU from a Python parent where there is one (not on Windows, whose Python has no resource).
 const timed = [], cpuPython = process.platform === 'win32' ? null : findPython().command
@@ -181,11 +190,9 @@ async function rerunAlone(args) {
 }
 let previous = null
 try { previous = JSON.parse(readFileSync(record, 'utf8')) } catch { /* no earlier run */ }
-const rerun = process.argv.includes('--rerun-failed') ? carriedSteps(previous, { base: baseCommit, ref: base, part, build: buildOnly, tree }, treeChanges(root)) : null
+const rerun = process.argv.includes('--rerun-failed') ? carriedSteps(previous, { base: baseCommit, ref: base, part, build: buildOnly, draft: draft(), tree }, treeChanges(root)) : null
 const carried = rerun?.keys ?? new Set()
 if (rerun && !carried.size) console.log('Nothing to carry from the last run (' + (rerun.reason ?? 'no step that passed is untouched since') + '): running every check.')
-// Under "scope": "changed" the formulas count the changed modules (scripts/changed-modules.mjs); the shipped "library" needs no count.
-const changes = !buildOnly && base && policy().scope === 'changed' ? (() => { try { return changedModules({ root, base, warn: () => {} }) } catch { return null } })() : null
 // sdk:check leaves the own-builder parity tests out unless the builder or the tests changed (scripts/change-scope.mjs).
 if (scope?.files.length && !scope.files.some(reachesOwnBuilder)) process.env.MODWERK_SKIP_OWN_BUILDER = '1'
 if (scope) console.log('PR check scope: ' + (plan.full ? 'full (shared, removed or unknown inputs)' : plan.areas.join(', ')))
@@ -245,7 +252,7 @@ if (!buildOnly && !suiteOnly && !documentationOnly && passed) {
 if (passed && !documentationOnly && (plan.metadata || plan.bundle)) {
   const synced = gateArgs.includes('--sync-media') && results.get(['modules:check', ...gateArgs].join(' ')) === true
   passed = await run('licenses:generate') && await run('machines:generate')
-    && (synced ? skip('modules:generate', 'modules:check judged the generated files current and synced public/module-media') : await run('modules:generate'))
+    && (synced ? skip('modules:generate', 'modules:check judged the generated files current and synced public/module-media') : await run('modules:generate', [], generateOnlyEnv))
 }
 // Every path, including documentation-only checks and release builds, requires current-version notes and documents within their size.
 if (passed && !suiteOnly) passed = await changelogs()
@@ -308,11 +315,6 @@ if (passed && !documentationOnly) {
   if (!buildOnly && !suiteOnly && draftDoctor) results.push(await run('test', ['scripts/module-doctor.test.mjs', '-t', draftDoctor]))
   passed = results.every(Boolean) && !interrupted
 }
-const passedNow = [...carried, ...[...results].filter(([, ok]) => ok).map(([key]) => key)].filter(key => results.get(key) !== false)
-try {
-  if (record && tree) writeFileSync(record, JSON.stringify({ base: baseCommit, ref: base, part, build: buildOnly, tree, passed: [...new Set(passedNow)] }) + '\n')
-} catch { /* the record only speeds up a rerun */ }
-
 // Seconds and CPU per step. They vary with the computer, so they are printed and never judged.
 const byStep = new Map()
 for (const { name, seconds, cpu, passed: ok } of timed) {
@@ -326,24 +328,32 @@ if (byStep.size) {
 for (const line of shadows) console.log(line)
 // The work each step counted, against scripts/checks.mjs. A broken formula is a Budget problem; it fails the check only while
 // scripts/check-policy.json sets "budget" to "fail" (docs/CHECKS.md).
+let budgetFailed = false
 if (unitsFile && !interrupted) {
   let lines
   try {
     const counts = libraryCounts(root), set = changes && !changes.all ? changes.modules : null
     const changed = changes ? { 'modules:check': set ? set.length : counts.folders, 'modules:compat': set ? set.filter(module => module.machine === 'octatrack').length : counts.octatrack } : {}
     const judged = [...byStep].filter(([name, step]) => step.passed && checkRow(name)).map(([name]) => name)
-    lines = judgeUnits(readWorkUnits(unitsFile), { judged, scope: policy().scope, counts, changed, changedSleeves: sleeveBound })
+    lines = judgeUnits(readWorkUnits(unitsFile), { judged, scope: policy(root).scope, counts, changed, changedSleeves: sleeveBound })
   } catch (error) { lines = { problems: ['Budget: the counts of this run cannot be judged (' + error.message + '); see docs/CHECKS.md'], headroom: [] } }
   for (const line of lines.headroom) console.log(line)
-  if (lines.problems.length && policy().budget === 'fail') {
+  if (lines.problems.length && policy(root).budget === 'fail') {
     for (const line of lines.problems) problem('Budget', line)
     passed = false
+    budgetFailed = true
   } else if (lines.problems.length) {
     for (const line of lines.problems) console.log(line)
     console.log('Budget lines are reported, not failed, while scripts/check-policy.json sets "budget" to "report".')
   }
   if (!gitDirectory) rmSync(unitsFile, { force: true })
 }
+// The record of what passed, for --rerun-failed. A run its counts failed carries nothing: a carried step counts nothing, so its
+// rerun would pass. A draft's gates pass with evidence owed, so the record says whether this run judged a draft.
+const passedNow = budgetFailed ? [] : [...carried, ...[...results].filter(([, ok]) => ok).map(([key]) => key)].filter(key => results.get(key) !== false)
+try {
+  if (record && tree) writeFileSync(record, JSON.stringify({ base: baseCommit, ref: base, part, build: buildOnly, draft: draft(), tree, passed: [...new Set(passedNow)] }) + '\n')
+} catch { /* the record only speeds up a rerun */ }
 // What this computer did not run, and where it runs instead.
 const compiler = (process.env.PATH ?? '').split(delimiter).some(dir => dir && ['m68k-elf-gcc', 'm68k-elf-gcc.exe'].some(name => existsSync(join(dir, name))))
 const notRun = buildOnly || interrupted ? [] : notRunHere({ plan, scope, sdkHere: byStep.has('sdk:check'), compiler })

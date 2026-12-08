@@ -29,9 +29,9 @@ describe('the rerun hint', () => {
 })
 
 describe('the last run\'s record', () => {
-  const last = { base: 'b1', ref: 'origin/main', part: 'contract', build: false, tree: 't1',
+  const last = { base: 'b1', ref: 'origin/main', part: 'contract', build: false, draft: false, tree: 't1',
     passed: ['prepare', 'modules:generate', 'lint src/a.ts', 'modules:check --base b1 --sync-media', 'test scripts/module-doctor.test.mjs -t x', 'gone:step'] }
-  const run = { base: 'b1', ref: 'origin/main', part: 'contract', build: false, tree: 't1' }
+  const run = { base: 'b1', ref: 'origin/main', part: 'contract', build: false, draft: false, tree: 't1' }
   const never = () => { throw new Error('an identical tree is never diffed') }
 
   it('carries the checks that passed on an identical tree, never a step that writes files or one the table does not know', () => {
@@ -48,6 +48,9 @@ describe('the last run\'s record', () => {
     ['another part', last, { ...run, part: 'sdk:1/2' }],
     ['no part against a part', last, { ...run, part: null }],
     ['a build against a check', last, { ...run, build: true }],
+    ['a draft\'s run against a ready one', { ...last, draft: true }, run],
+    ['a ready run against a draft\'s', last, { ...run, draft: true }],
+    ['a record without the draft setting (written before this rule)', { ...last, draft: undefined }, run],
     ['an unreadable tree', last, { ...run, tree: null }],
     ['a record without a tree (written before this rule)', { ...last, tree: undefined }, run],
   ])('carries nothing after %s', (_, previous, now) => {
