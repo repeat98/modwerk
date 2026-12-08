@@ -287,3 +287,38 @@ On the submitter's Model:Cycles, as reported (all steps "passt"):
   TRACK + REC and pasted onto track 2 (which had a trig) plays the same sample there, and the pattern copied into an
   empty one plays it on both tracks.
 - Not run on a unit: a stereo file, a full pool, a file moved on the +Drive, more than one sample machine.
+
+## The sample pool in passes (base ec235d95, 8 December 2026)
+
+The base no longer looks at every sound in every UI tick. It looks at all of them in the tick after a choice
+(`mw_sample_choose`), a loaded record (`mw_sample_loaded`) or a change of the machine table. Otherwise it looks at one
+part per tick: a kit, the working kit or the live sounds, 98 ticks (about 3.3 s) for a pass, which catches a copy, a
+paste or an undo that does not pass the base. A slot goes back after a whole pass, or two passes in parts, that found no
+sound naming it. A RETIRING slot still gives its memory back as soon as no voice played from it for two blocks, now
+checked every tick. It reads 64 KB per tick instead of 128 KB. `test_sample.c` adds the passes: no more than 70 sounds
+looked at per tick without an event and all after one, a copy the base never saw keeps its sample, a cleared copy
+keeps it for one pass and loses it within three, a choice of no sample frees it the next tick, and a change of the
+machine table looks at everything. Host tests pass.
+
+Measured on the submitter's Model:Cycles, as reported, with DMA timer 0 stamps around the tick's parts. The images
+were development bases with those stamps and a test machine that is not in this repository: `TM01` is the pool of
+6417185c, `TM02` (`31a7864a…`) this change. Elapsed time, so the audio interrupt's blocks (about 0.5 ms) fall into it;
+medians unless stated. Pattern stopped, one 48 MB sample loading:
+
+| | before (TM01) | after (TM02) |
+| --- | --- | --- |
+| looking at sounds, per tick | 3420 µs | 14 µs (a whole look 3454 µs, once, in the tick of the choice) |
+| the pool's tick without loading | 3463 µs | 69 µs |
+| the pool's tick while loading, median / max | 25.3 / 26.5 ms | 11.3 / 12.0 ms |
+| the 48 MB file | 12.6 s | 25.4 s |
+| gap between UI ticks while loading, max | 1.07 s | 33.4 ms |
+| audio interrupt's share of the CPU, session mean / busiest block (idle: 66.4 / 72.1–73.1 %) | 71.1 / 75.9 % | 68.9 / 77.0 % |
+
+With the pattern playing: looking at sounds 14 µs per tick (before 3.43–3.94 ms), the tick while loading 11.4 ms
+(before 25.3), the longest gap between UI ticks 34.0 ms (before 1.05 s), the audio interrupt 69.2 / 78.4 % (idle
+67.3 / 73.6–74.4 %, before 71.8 / 77.0). The two stalls of about 1 s before came from the test machine's file lookup,
+not from the pool. The submitter found TM02 much smoother than TM01 (turning the file knob, the screen, the timing
+while a sample loads) and noticed nothing wrong.
+
+- Not run on a unit: the package `ec235d95…` itself (only the development image with the same pool code), a stereo
+  file, a full pool, a file moved on the +Drive, more than one sample machine, the stock Model:Samples for comparison.

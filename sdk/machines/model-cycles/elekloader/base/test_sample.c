@@ -3,7 +3,9 @@
 // audio side takes a loaded sample by the note's sound or the preview copy and keeps it; slots nobody names go back
 // once no voice played from them; a moved file is found by its id, a missing one is tried again; a locked or busy
 // drive waits; a full pool waits for room; without a sample machine nothing is scanned or kept. A sound names its
-// sample by a number in k 27 that a saved record's +96 turns into the file's id and back.
+// sample by a number in k 27 that a saved record's +96 turns into the file's id and back. A choice, a loaded record or a
+// change of the machine table makes the next tick look at every sound; otherwise a tick looks at one part, and a copy
+// that passes the base is found within a pass in parts.
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -20,6 +22,8 @@
 void mw_sample_tick(void *ctrl);
 void mw_sample_saved(uint8_t *rec, const uint8_t *sound);
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec);
+extern uint32_t mw_test_notes;
+#define PARTS (96 + 2)
 
 // ---------------------------------------------------------------- the OS, played by the test
 
@@ -204,7 +208,7 @@ int main(void)
     name(live[0], 6, 0x3003);
     ticks(2);
     CHECK(mw_sample_state(0x3003) == MW_SAMPLE_LOADING);
-    ticks(4);
+    ticks(6);                                    // 360 KB at 64 KB a tick, after the header's tick
     CHECK(mw_sample_state(0x3003) == MW_SAMPLE_READY);
     mw_test_playing_sound[0] = live[0];
     s2 = mw_sample_take(voice(0));
@@ -302,6 +306,56 @@ int main(void)
     name(kit_pool(7, 0), 6, 0);                  // the stereo one goes, its room comes back
     ticks(8);
     CHECK(mw_sample_state(0x3003) == MW_SAMPLE_NONE && mw_sample_state(0xa011) == MW_SAMPLE_READY);
+
+    // Without a choice or a loaded record a tick looks at one part (at most a kit's 70 sounds); after one, at all.
+    ticks(1);
+    mw_test_notes = 0;
+    mw_sample_tick(0);
+    CHECK(mw_test_notes <= 70);
+    name(kit_sound(20, 0), 6, 0x4005);
+    mw_test_notes = 0;
+    mw_sample_tick(0);
+    CHECK(mw_test_notes >= 96 * 70);
+    ticks(3);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_READY);
+
+    // A copy that passes the base (a paste) and the original overwritten: the copy keeps the sample over passes.
+    memcpy(kit_pool(60, 9), kit_sound(20, 0), 100);
+    kit_sound(20, 0)[74] = kit_sound(20, 0)[75] = 0;
+    ticks(3 * PARTS);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_READY);
+    // The copy overwritten too, again without the base: still kept for a pass, gone within three.
+    kit_pool(60, 9)[74] = kit_pool(60, 9)[75] = 0;
+    ticks(PARTS);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_READY);
+    ticks(2 * PARTS + 1);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_NONE);
+    // A copy that names a sample nobody loaded yet: found within a pass in parts.
+    name(kit_sound(21, 0), 6, 0x4005);
+    ticks(3);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_READY);
+    memcpy(kit_pool(61, 2), kit_sound(21, 0), 100);
+    mw_sample_choose(kit_sound(21, 0), 0);       // a choice: no sample; the copy still names it
+    ticks(3 * PARTS);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_READY);
+    // A choice that leaves no sound naming it: back at the next tick (whole pass, never played).
+    kit_pool(61, 2)[74] = kit_pool(61, 2)[75] = 0;
+    mw_sample_choose(kit_sound(21, 0), 0);
+    mw_sample_tick(0);
+    CHECK(mw_sample_state(0x4005) == MW_SAMPLE_NONE);
+    // A change of the machine table: the next tick looks at all, and the one after at one part again.
+    ticks(1);
+    other.flags = MW_MACHINE_SAMPLES;
+    mw_test_notes = 0;
+    mw_sample_tick(0);
+    CHECK(mw_test_notes >= 96 * 70);
+    mw_test_notes = 0;
+    mw_sample_tick(0);
+    CHECK(mw_test_notes <= 70);
+    CHECK(mw_sample_state(0x2001) != MW_SAMPLE_NONE);    // kit 0's sound on machine 7 now plays samples
+    other.flags = 0;
+    ticks(3);
+    CHECK(mw_sample_state(0x2001) == MW_SAMPLE_NONE);
 
     // Without a sample machine in the table, every slot goes back and nothing is read.
     installed = 0;

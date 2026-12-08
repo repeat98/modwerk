@@ -45,6 +45,12 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-08 with the sample pool looking at its sounds in passes: every sound in the tick after a choice, a
+  loaded record or a change of the machine table, otherwise one kit, the working kit or the live sounds per tick (98
+  ticks, about 3.3 s); a slot goes back after a whole pass, or two passes kit by kit, that found no sound naming it.
+  64 KB read per tick instead of 128 KB. Package `ec235d95…` ([base-binding.json](../base-binding.json)), 94 bytes
+  `.boot`, 58221 `.run`, 136668 `.bss`, 136 sites. Host test `test_sample.c`; on a unit as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-sample-pool-in-passes-base-ec235d95-8-december-2026)).
 - Built 2026-12-07 with the sample pool for sample machines (`mc/sample.h`, `base/sample.c`): a sound names its
   sample by a number in k 27, its id saved at the record's +96 (`switches.s` calls `mw_sample_saved` and
   `mw_sample_loaded`), and the ids that sounds on a machine with `MW_MACHINE_SAMPLES` name load from the +Drive into

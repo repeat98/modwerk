@@ -18,9 +18,10 @@
  * k 27; a track that changes machines keeps it, so a sample machine after another one plays the same sample.
  *
  * The base owns the sample pool, 0x43000000 to 0x46000000 (48 MB); no module addresses it. About 30 times a second its
- * UI tick looks at every sound that can play (the 96 kits with their pools, the working kit the audio side plays, the
- * six tracks' sounds), loads into the pool the samples the sounds on sample machines name, 128 KB a tick, and gives
- * back the memory of samples no sound names any more once no voice plays from them. Samples are held as mono 16-bit
+ * UI tick looks at the sounds that can play (the 96 kits with their pools, the working kit the audio side plays, the
+ * six tracks' sounds): all of them in the tick after a sample is chosen or a record loaded, otherwise one kit a tick,
+ * so a full pass takes about 3.3 s. It loads into the pool the samples the sounds on sample machines name, 64 KB a
+ * tick, and gives back the memory of samples no sound names any more once no voice plays from them. Samples are held as mono 16-bit
  * frames: a stereo file is mixed down as it loads (channels says what the file was). A file needs the +Drive's sample
  * format (the Model:Samples' and Elektron Transfer's): a 64-byte header, big-endian 16-bit frames, 4 to 192 kHz.
  *

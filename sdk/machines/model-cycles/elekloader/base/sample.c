@@ -1,9 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Modwerk's Model:Cycles base: the sample pool for machines that play samples (include/mc/sample.h), OS 1.13.
  *
- * The UI tick (ev_tick, about 30 times a second, never two at once) is the only writer of the slot table. It looks at
- * every sound that can play, keeps a slot for each id a sound on a sample machine names, loads the file into the pool
- * and gives a slot back once no sound names it and no voice has played from it for two blocks. The audio side only
+ * The UI tick (ev_tick, about 30 times a second, never two at once) is the only writer of the slot table. It keeps a
+ * slot for each id a sound on a sample machine names, loads the file into the pool and gives a slot back once no sound
+ * names it and no voice has played from it for two blocks. It looks at the sounds in passes: after a choice
+ * (mw_sample_choose), a loaded record (mw_sample_loaded) or a change of the machine table, the next tick looks at every
+ * sound at once; otherwise each tick looks at one part (a kit, the working kit, the tracks' live sounds), so a pass
+ * takes 98 ticks (about 3.3 s) and catches what changed without passing the base (a copy, a paste, an undo). A slot
+ * goes back after a whole pass in one tick that saw no sound naming it, or after two passes in parts. The audio side only
  * reads READY slots: a slot becomes READY once its frames are complete, and leaves READY (RETIRING) before its memory
  * is looked at for reuse, so neither side sees the other's half-done work. The audio side stamps a slot with the
  * audio block counter (mw_load_blocks, load.c) when a voice takes it and every block it plays from it.
@@ -42,7 +46,8 @@
 #define KITS 96
 #define POOL_SOUNDS 64
 #define HEADER 64
-#define READ_BUDGET (128u * 1024u)       /* bytes read a tick */
+#define READ_BUDGET (64u * 1024u)        /* bytes read a tick */
+#define PARTS (KITS + 2)                 /* a pass in parts: the kits, the working kit, the live sounds */
 #define RATE_MIN 4000u
 #define RATE_MAX 192000u
 #define REST_BLOCKS 2u                   /* blocks no voice played from a slot before its memory goes back */
@@ -103,8 +108,15 @@ struct slot {
 };
 
 static struct slot slots[SLOTS];
-static uint32_t generation;
+static uint32_t generation;                      /* the pass the sounds are looked at in */
+static uint32_t part;                            /* the next part of a pass in parts */
+static uint32_t tick_count;
+static volatile uint8_t whole = 1;               /* set by a choice or a loaded record: the next tick looks at all */
 static uint8_t takes[MACHINES];                  /* this tick: the slots whose machine plays samples */
+static uint8_t took[MACHINES];                   /* the last tick's */
+#ifdef MODWERK_HOST
+uint32_t mw_test_notes;                          /* sounds looked at, for the host test */
+#endif
 static volatile uint8_t busy;
 
 static uint32_t be32(const uint8_t *p)
@@ -157,8 +169,11 @@ uint32_t mw_sample_of(const uint8_t *sound)
 void mw_sample_choose(uint8_t *sound, uint32_t id)
 {
     unsigned n = (id & 1) ? number_of(id) : 0;
-    if (sound)
+    if (sound) {
         sound[NUMBER_AT] = (uint8_t)(n >> 8), sound[NUMBER_AT + 1] = (uint8_t)n;
+        BARRIER();
+        whole = 1;
+    }
 }
 
 /* After a save that did its work (switches.s): the sound's id at +96, over stock's end mark; none, the mark stays. */
@@ -179,6 +194,8 @@ void mw_sample_loaded(uint8_t *sound, const uint8_t *rec)
     uint32_t id = be32(rec + MW_SAMPLE_RECORD);
     unsigned n = (id & 1) ? number_of(id) : 0;
     sound[NUMBER_AT] = (uint8_t)(n >> 8), sound[NUMBER_AT + 1] = (uint8_t)n;
+    BARRIER();
+    whole = 1;
 }
 
 /* ---------------------------------------------------------------- the audio side */
@@ -296,6 +313,9 @@ static void note(const uint8_t *sound)
     unsigned m = sound[FW_SOUND_MACHINE], i;
     uint32_t id;
     struct slot *s;
+#ifdef MODWERK_HOST
+    mw_test_notes++;
+#endif
     if (m >= MACHINES || !takes[m])
         return;
     id = mw_sample_of(sound);
@@ -326,35 +346,54 @@ static void scan_kit(const uint8_t *kit)
         note(FW_KIT_POOL(kit, i));
 }
 
-/* Every sound that can play: the 96 kits, the working kit and the tracks' live sounds. */
-static void scan(void)
+/* One part of the sounds that can play: kit n of the 96, the working kit (KITS) or the tracks' live sounds (KITS + 1). */
+static void scan_part(unsigned n)
 {
     const uint8_t *kit = fw_play_kit;
-    for (unsigned n = 0; n < KITS; n++)
+    if (n < KITS)
         scan_kit(FW_KIT(n));
-    if (kit)
-        scan_kit(kit);
-    for (int32_t t = 0; t < 6; t++) {
-        const uint8_t *s = TRACK_SOUND(t);
-        if (s)
-            note(s);
-    }
+    else if (n == KITS) {
+        if (kit)
+            scan_kit(kit);
+    } else
+        for (int32_t t = 0; t < 6; t++) {
+            const uint8_t *s = TRACK_SOUND(t);
+            if (s)
+                note(s);
+        }
 }
 
-/* Slots no sound names give their memory back once no voice played from them for REST_BLOCKS blocks. */
-static void retire(void)
+/* Every sound that can play, in one tick. */
+static void scan(void)
+{
+    for (unsigned n = 0; n < PARTS; n++)
+        scan_part(n);
+}
+
+/* At the end of a pass: slots no sound named stop taking new notes (RETIRING) or go back at once if the audio side
+ * never saw them. A pass in parts can miss a sound that moved from a part not yet looked at to one already looked at,
+ * so after one a slot must have been missed by the pass before as well. */
+static void retire(int in_parts)
 {
     for (unsigned i = 0; i < SLOTS; i++) {
         struct slot *s = &slots[i];
-        if (s->state == FREE || s->seen == generation)
+        if (s->state == FREE || s->seen == generation || (in_parts && s->seen == generation - 1))
             continue;
         if (s->state == READY || s->state == RETIRING) {
             s->state = RETIRING;                 /* first: no voice takes it any more */
             BARRIER();
-            if (BLOCKS - s->used >= REST_BLOCKS)
-                release(s);
         } else
             release(s);                          /* never READY: the audio side never saw it */
+    }
+}
+
+/* Every tick: a RETIRING slot gives its memory back once no voice played from it for REST_BLOCKS blocks. */
+static void rest(void)
+{
+    for (unsigned i = 0; i < SLOTS; i++) {
+        struct slot *s = &slots[i];
+        if (s->state == RETIRING && BLOCKS - s->used >= REST_BLOCKS)
+            release(s);
     }
 }
 
@@ -487,12 +526,13 @@ static int lock(void)
 #endif
 }
 
-/* ev_tick (order 245): which slots play samples, every sound looked at, unnamed slots retired, one load step. Without a
- * sample machine in the table nothing is scanned and every slot goes back. */
+/* ev_tick (order 245): which slots play samples, all sounds or one part of them looked at, unnamed slots retired at the
+ * end of a pass, one load step. Without a sample machine in the table nothing is scanned and every slot goes back. */
 void mw_sample_tick(void *ctrl);
 void mw_sample_tick(void *ctrl)
 {
-    unsigned any = 0;
+    unsigned any = 0, changed = 0;
+    int end = 0, in_parts = 0;
     (void)ctrl;
     if (!lock())
         return;
@@ -500,15 +540,32 @@ void mw_sample_tick(void *ctrl)
         const struct mw_machine *r = m >= MW_MACHINE_FIRST ? mw_machine_at(m) : 0;
         takes[m] = r && (r->flags & MW_MACHINE_SAMPLES);
         any |= takes[m];
+        changed |= takes[m] != took[m];
+        took[m] = takes[m];
     }
-    generation++;
-    if (!(generation & 63))                      /* about every 2 s: a missing file may have arrived since */
+    if (!(++tick_count & 63))                    /* about every 2 s: a missing file may have arrived since */
         for (unsigned i = 0; i < SLOTS; i++)
             if (slots[i].state == FAILED)
                 slots[i].state = WANT;
-    if (any)
-        scan();
-    retire();
+    if (!any || whole || changed) {
+        generation++;                            /* a pass of its own: marks from parts already looked at are old */
+        part = 0;
+        end = 1;
+        if (any) {                               /* without, nothing plays samples: no sound names a slot */
+            whole = 0;                           /* first: a choice made while we look is looked at next tick */
+            BARRIER();
+            scan();
+        }
+    } else {
+        scan_part(part++);
+        end = in_parts = part == PARTS;
+    }
+    if (end) {
+        retire(in_parts);
+        generation++;
+        part = 0;
+    }
+    rest();
     if (any && drive_ok())
         load_step();
     busy = 0;
