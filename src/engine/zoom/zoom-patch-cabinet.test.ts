@@ -63,7 +63,26 @@ describe('the bit-100 field', () => {
     expect(slotOf(edited, 2)).toEqual({ index: 2, ...DELAY, enabled: true, values: [10, 20, 30, 0, 0, 0, 0, 40, 0] })
     expect(getBits(rawOf(edited), 2 * 144 + 100, 28)).toBe(40)
     expect(slotOf(edited, 4)).toBeUndefined()
-    expect(getBits(rawOf(edited), 4 * 144, 136)).toBe(0)
+    // An emptied slot is written as the pedal writes one: only its on bit set.
+    expect(getBits(rawOf(edited), 4 * 144, 1)).toBe(1)
+    expect(getBits(rawOf(edited), 4 * 144 + 1, 135)).toBe(0)
+  })
+
+  it('clears the pedal’s DSP pass-through flags on an effect change, and drops emptied slots at the end as Delete does', () => {
+    // Over budget, the pedal set slot 1's pass-through bit (byte 108, bit 0); slot 3 is then emptied over USB.
+    const raw = Array(122).fill(0)
+    const message = reply([{ index: 0, id: 0x08000150 }, { index: 1, id: 0x04000060 }, { index: 2, id: 0x04000060 }], raw)
+    const flagged = rawOf(message); flagged[108] = 0x41; flagged[109] = 3 << 2
+    const before = [...message.slice(0, 5), ...pack7(flagged), 0xf7]
+    const after = rawOf(editCurrentPatch(before, [{ slot: 2, gid: 0, fxid: 0, values: [] }]))
+    expect(after[108] & 0x3f).toBe(0)
+    expect(after[108] & 0xc0).toBe(0x40)   // the rest of the byte is kept
+    expect((after[109] >> 2) & 7).toBe(2)
+    // An empty slot before a used one stays a unit: the count keeps covering the used slot after it.
+    const middle = rawOf(editCurrentPatch(before, [{ slot: 1, gid: 0, fxid: 0, values: [] }]))
+    expect((middle[109] >> 2) & 7).toBe(3)
+    // A knob change leaves the pedal's flags alone.
+    expect(rawOf(editCurrentPatch(before, [{ slot: 0, parameter: 0, value: 5 }]))[108]).toBe(0x41)
   })
 
   it('writes an effect id with bits above the tenth whole, and clears them for the next effect', () => {

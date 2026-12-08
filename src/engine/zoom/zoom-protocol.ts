@@ -115,6 +115,11 @@ const PATCH_CONTROLS = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8],
 const KNOB_WIDTHS = [12, 11, 11, 8, 8, 8, 8, 9, 8]
 const SLOT_BYTES = 18, FXID_BITS = 24
 const PATCH_NAME_AT = 111, PATCH_COUNT_AT = 109
+/** Bits 0-5 of byte 108: the slots the pedal plays through because the patch went over its DSP budget, one bit a slot
+ * (bit 0 = slot 1). The pedal sets them when a patch it is sent is over budget and keeps them until told otherwise: a
+ * slot emptied over USB left its neighbour passed through until the pedal's own Delete Effect Unit (MS-50G, Zoom 3.10,
+ * 7 December 2026). An effect change clears them, so the pedal checks the budget again. */
+const PATCH_DSP_OFF_AT = 108, PATCH_DSP_OFF_BITS = 0x3f
 
 /** A little-endian bit field of up to 32 bits that may start anywhere in a byte. */
 function readBits(raw: readonly number[], at: number, width: number): number {
@@ -158,15 +163,20 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
       const used = !!(change.gid || change.fxid)
       write(change.slot, 25, 4, change.gid)
       write(change.slot, 1, FXID_BITS, change.fxid)
-      write(change.slot, 0, 1, Number(used))
+      // An empty slot keeps its on bit, as the pedal writes one (MS-50G 3.10, and the MS-70CDR's OS under MIDISTOMP).
+      write(change.slot, 0, 1, 1)
+      raw[PATCH_DSP_OFF_AT] &= ~PATCH_DSP_OFF_BITS
       // Wide fields are set whole, so no group bits of the slot's last effect stay behind (the bit-100 cabinet id).
       PATCH_CONTROLS.forEach(([bit, width], parameter) => write(change.slot, bit,
         width > KNOB_WIDTHS[parameter] ? width : knobWidth(change.slot, parameter), used ? change.values[parameter] ?? 0 : 0))
-      // The slot count only grows, to cover a slot given an effect: lowering it would drop the slots past it.
+      // The count grows to cover a slot given an effect.
       const count = (raw[PATCH_COUNT_AT] >> 2) & 7
       if (used && change.slot >= count) raw[PATCH_COUNT_AT] = (raw[PATCH_COUNT_AT] & ~0x1c) | ((change.slot + 1) << 2)
       if (used) slots.add(change.slot)
       else slots.delete(change.slot)
+      // Emptying the last slots drops them, as the pedal's Delete Effect Unit does; an empty slot before a used one
+      // stays (a THRU unit), since lowering the count past a used slot would drop it.
+      if (!used && change.slot === count - 1) raw[PATCH_COUNT_AT] = (raw[PATCH_COUNT_AT] & ~0x1c) | (Math.max(1, ...[...slots].map(slot => slot + 1)) << 2)
       continue
     }
     if (!slots.has(change.slot)) throw new Error('The effect slot is no longer in the active patch.')
