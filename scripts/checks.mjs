@@ -135,6 +135,22 @@ export const QUADRATIC_WAIVED = [
   { step: 'test:module-doctor', unit: null, scope: 'library', until: 'D1' },
 ]
 
+/** The CPU one module host test may take in sdk:check (decision D10), local and on CI (three times, as for the sleeves). Over it
+ * sdk:check prints the test; it fails only while scripts/check-policy.json sets hostTestCap to "fail". `exceptions`: the tests
+ * over the cap when it was set (8 December 2026: the six pure-Python reference models, 13 to 113 CPU-seconds each on a 16 GB
+ * Mac, 12 to 243 s on CI). This list only shrinks: a test leaves it when it is made faster, none joins it. */
+export const HOST_TEST_CAP = {
+  capCpuMs: { local: 10000, ci: 30000 },
+  exceptions: [
+    'sdk/octatrack/modules/cassettebox/test_reference.py',
+    'sdk/octatrack/modules/fuzzbox/test_reference.py',
+    'sdk/octatrack/modules/glitchbox/test_reference.py',
+    'sdk/octatrack/modules/grainbox/test_reference.py',
+    'sdk/octatrack/modules/loopbox/test_reference.py',
+    'sdk/octatrack/modules/mackity/test_reference.py',
+  ],
+}
+
 /** The files that decide a verdict, one sorted path per line (a path ending in "/" is a folder). `full`: a change plans every
  * check (the planner's checker pattern). `gate`: a pull request that adds or changes a module may not edit it (GATE in
  * scripts/pr-ready.mjs). Both patterns are generated from this list, so two pull requests that each add a file here touch two lines. */
