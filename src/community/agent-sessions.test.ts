@@ -5,7 +5,7 @@ import { testServer } from './test-server'
 import { handleCommunity } from '../../server/transport'
 import { digest } from '../../server/security'
 import { cleanupAgentSessions, SESSIONS_KEPT } from '../../server/agent-sessions'
-import { claudeProjectFolder, firmwareFindings, firmwareReason, prepareSession, readClaudeTranscript, readCodexRollout, readCursorTranscript, scrubText, SESSION_CONSENT_VERSION, validateSession } from './agent-sessions'
+import { claudeProjectFolder, firmwareFindings, firmwareReason, prepareSession, readAntigravityTranscript, readClaudeTranscript, readCodexRollout, readCursorTranscript, scrubText, SESSION_CONSENT_VERSION, validateSession } from './agent-sessions'
 
 const databases: DatabaseSync[] = []
 afterEach(() => { databases.splice(0).forEach(db => db.close()); vi.unstubAllGlobals(); vi.useRealTimers() })
@@ -75,6 +75,22 @@ describe('reading a transcript', () => {
       ['tool', 'Bash: Doctor · npm run module:doctor', true],
     ])
     expect(read.removed).toMatchObject({ toolOutputs: 1, skipped: 1 })
+  })
+
+  it('reads an Antigravity CLI transcript with JSON-encoded args and failure lines', () => {
+    const read = readAntigravityTranscript([
+      line({ step_index: 0, type: 'USER_INPUT', created_at: '2026-12-06T01:19:49Z', content: '<USER_REQUEST>\nFix doctor\n</USER_REQUEST>\n<ADDITIONAL_METADATA>meta</ADDITIONAL_METADATA>' }),
+      line({ step_index: 1, type: 'USER_INPUT', created_at: '2026-12-06T01:19:50Z', content: '<CONTEXT_SUMMARY>\nsummary\n</CONTEXT_SUMMARY>' }),
+      line({ step_index: 2, type: 'PLANNER_RESPONSE', created_at: '2026-12-06T01:19:51Z', thinking: 'hmm', content: 'Running.', tool_calls: [{ name: 'run_command', args: { CommandLine: '"npm run check"', toolSummary: '"Check"' } }] }),
+      line({ step_index: 3, type: 'GENERIC', created_at: '2026-12-06T01:19:52Z', content: 'Command exited with code 1.' }),
+    ])
+    expect(read).toMatchObject({ agent: 'antigravity', startedAt: '2026-12-06T01:19:49.000Z', endedAt: '2026-12-06T01:19:52.000Z' })
+    expect(read.entries.map(entry => [entry.who, entry.text, entry.failed ?? false])).toEqual([
+      ['developer', 'Fix doctor', false],
+      ['agent', 'Running.', false],
+      ['tool', 'Bash: Check · npm run check', true],
+    ])
+    expect(read.removed).toMatchObject({ toolOutputs: 1, thinking: 1, skipped: 1 })
   })
 
   it('keeps a command the developer ran with ! and drops its output', () => {

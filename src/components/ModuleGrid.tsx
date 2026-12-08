@@ -30,15 +30,17 @@ export function ModuleGrid({ ids, inventory, describe, onOpen, onRemove, onKeep,
   if (!tiles.length) return <div className="module-grid-empty">
     <a className="button button-primary" href={add.href}><Icon name="plus" size={16} />{add.label}</a>
   </div>
-  const changing = tiles.some(tile => tile.state === 'load' || tile.state === 'leaving')
+  // On the unit at an older release than the site publishes: the next sync replaces it.
+  const updating = (id: string, state?: UnitState) => state === 'on' && !!inventory?.outdated?.includes(id)
+  const changing = tiles.some(tile => tile.state === 'load' || tile.state === 'leaving' || updating(tile.id, tile.state))
   const chip: Record<UnitState, string> = { on: changing ? 'Stays' : 'On it', load: 'Adds', leaving: 'Leaves', off: 'Off on it' }
   const tooMany = overLimitMessage(ids, 'sync', machine), full = atLimit(ids, machine)
   return <>
     {tooMany && <p className="service-note module-grid-limit" role="note">{tooMany}</p>}
     <ul className="module-tiles" aria-label="Modules">
       {tiles.map(({ id, state }) => { const module = find(id), name = module?.name ?? id
-        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && <StateChip state={state}>{chip[state]}</StateChip>}{module ? describe(id) : 'Not in the library'}</small></>
-        return <li key={id} className={'module-tile' + (state ? ' is-' + state : '')}>
+        const face = <>{module ? module.preview : <span className="compact-preview" />}<strong>{name}</strong><small>{state && (updating(id, state) ? <StateChip state="update">Updates</StateChip> : <StateChip state={state}>{chip[state]}</StateChip>)}{module ? describe(id) : 'Not in the library'}</small></>
+        return <li key={id} className={'module-tile' + (updating(id, state) ? ' is-update' : state ? ' is-' + state : '')}>
           {module?.href ? <a className="module-tile-open" href={module.href}>{face}</a> : <button type="button" className="module-tile-open" aria-haspopup="dialog" disabled={!module} onClick={() => onOpen?.(id)}>{face}</button>}
           <div className="module-tile-controls">
             {state === 'leaving' ? module && (machine === 'octatrack' && PAUSED_MODULE_NOTICES[id] ? <button type="button" className="module-tile-action text-button" disabled aria-label={'Keep ' + name + ': ' + PAUSED_MODULE_NOTICES[id].detail} title={PAUSED_MODULE_NOTICES[id].detail}>Keep</button>

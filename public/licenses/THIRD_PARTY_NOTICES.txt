@@ -96,6 +96,7 @@ src/community/report-closure.ts
 src/community/support-report.ts
 src/community/usage-contract.ts
 src/community/usage-pages.ts
+src/components/base-releases.ts
 src/config/beta-invitation.ts
 src/config/development-discord.ts
 src/config/octatrack-base.ts
@@ -105,6 +106,7 @@ src/dev/address-names.ts
 src/devices/registry.ts
 src/hosting.ts
 src/legal/policy.ts
+src/news/news-threads.ts
 src/support.ts
 
 Full Elastic License 2.0 terms:

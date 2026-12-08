@@ -151,6 +151,8 @@ struct as_state {
     uint8_t redraw;          /* a switch finished: the UI task chooses the book's arrangement and redraws the list */
     uint8_t reapply;         /* the switch was a return after a load: rebuild the arranger as stock's end of a load does */
     uint8_t select_tries;    /* frames stock refused that choice (a change of its own still pending, as after RELOAD) */
+    uint8_t select_due;      /* a return in pattern mode: the book's choice is made once arranger mode is on */
+    uint8_t due_index;       /* stock's index then: another means the musician chose one meanwhile */
     uint8_t last[BOOKS];     /* the arrangement last chosen in each book (0 = arrangement 1), kept in arrbook.work */
     int8_t restore;          /* a project was loaded on this book: the UI task switches to it once stock is done, -1 none */
     uint16_t restore_ticks;
@@ -1292,7 +1294,8 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
         unsigned to = (unsigned)s->pending;
         switched = 1;
         if (rc >= 0) {
-            s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u);     /* the book left: which arrangement was chosen */
+            if (!s->select_due)                               /* (left for later: stock's index is not it) */
+                s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u); /* the book left: which arrangement was chosen */
             /* Leaving book 1: its backup, which counts only when all eight files were written: a partial one is never
              * read back (book 1 then comes from arr01-08 themselves). */
             if (s->book == 0) s->backup = !s->damaged && write_book(s, 0);
@@ -1313,7 +1316,7 @@ static int as_writer_(struct as_state *s, uint32_t a1, uint32_t a2, uint32_t a3,
         s->pending = -1;
     }
     ev(switched ? 9u : 0xau);
-    if (!switched) s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u);   /* the choice in the book in use, as saved */
+    if (!switched && !s->select_due) s->last[s->book] = (uint8_t)(rd8(INDEX) & 7u);   /* the choice in the book in use, as saved */
     sl_names(s);                                          /* the setlists: names as the book in the slots has them */
     write_lists(s);
     write_place(s);                                       /* where the project is: a load comes back here */
@@ -1380,6 +1383,7 @@ void as_project_load(void)
     ev(1);
     s->since_hook = 0;
     s->pending = -1;
+    s->select_due = 0;
     /* Not yet book 1: this is stock's first load job, which only checks the files; its second job, after the
      * new-project step (ev_project_new), puts arr01-08 in the slots (0x4008fd28). Until then the slots still hold the
      * book in use, so the module keeps it: a write in between must not save them as arr01-08. */
@@ -1420,6 +1424,7 @@ void as_project_new(void)
     struct as_state *s = ready();
     ev(0xe);
     s->pending = -1;
+    s->select_due = 0;
     s->ready = 1;
     sl_drop(s);                                           /* the slots are stock's again, in a load too */
     s->reloading = 0;
@@ -1964,7 +1969,12 @@ void as_tick(void *api)
         /* A project going back into a setlist: its first song is chosen when the setlist starts, so the book's own
          * choice is not made first (the developer's MKI, 24 November 2026: the pattern changed several times while
          * the project came back). */
-        int r = s->reapply && (s->resume >= 0 || s->sl_go || s->sl_active) ? 0 : select_arr(s->last[s->book]);
+        /* A return after a load in pattern mode: select_arr also applies the arrangement's first row (its mutes, tempo
+         * and pattern) with the arranger off, where nothing shows or clears them (the developer's MKI, 7 December
+         * 2026: after RELOAD every track but T5 silent, 60 BPM, until a power cycle). Chosen once arranger mode is on. */
+        int later = s->reapply && !rd32(ARR_MODE) && s->resume < 0 && !s->sl_go && !s->sl_active;
+        if (later) { s->select_due = 1; s->due_index = (uint8_t)(rd8(INDEX) & 7u); }
+        int r = later || (s->reapply && (s->resume >= 0 || s->sl_go || s->sl_active)) ? 0 : select_arr(s->last[s->book]);
         /* Returning after a LOAD of another project, the arranger's run state can stay set with nothing playing (the
          * developer's MKI, 24 November 2026: the book came back on arrangement 1, every choice refused): once half a
          * second of refusals has passed, stopped, the arranger is reset as stock resets it for each new project, and
@@ -1978,6 +1988,7 @@ void as_tick(void *api)
         else {
             s->select_tries = 0;
             s->redraw = 0;
+            if (!later) s->select_due = 0;               /* chosen now */
             /* After a load, stock's end of the load may already have put arranger mode on over book 1's slots (the
              * developer's MKI, RELOAD): the arranger and the main screen still show book 1. Apply the mode again as
              * stock does then, now over this book. Only for a return after a load, never for LEFT/RIGHT. */
@@ -2035,6 +2046,16 @@ void as_tick(void *api)
     /* Arranger mode as the musician leaves it. Stock's LOAD switches it off and saves that before it loads; only a
      * FUNC + PATTERN of the musician's own records it as off. */
     { uint8_t now = rd32(ARR_MODE) ? 1 : 0; if (now != s->mode_seen) { s->mode_seen = now; s->quiet = 0; ev(now ? 0xcu : 0xdu); } }
+    /* The book's choice a return in pattern mode left for later: made once arranger mode is on, stopped (stock may
+     * refuse it for a few frames, as after a RELOAD). */
+    if (s->select_due && (rd8(INDEX) & 7u) != s->due_index) s->select_due = 0;   /* the musician's own choice stands */
+    if (s->select_due && rd32(ARR_MODE) && stopped() && s->pending < 0 && !s->redraw && !s->sl_active && !s->sl_go) {
+        if (select_arr(s->last[s->book]) >= 0 || ++s->select_tries >= 120) {
+            s->select_due = 0;
+            s->select_tries = 0;
+            if (rd32(CHANGE_WINDOW)) draw_change();
+        }
+    }
     if (slots_are_foreign() && s->sl_active && !s->sl_go) {   /* the setlist's slots: which mode a power cycle comes back to */
         uint8_t r = (uint8_t)rd8(RECORD + 7), want = (uint8_t)(rd32(ARR_MODE) ? r & ~0x40u : r | 0x40u);
         if (want != r) wr8(RECORD + 7, want);

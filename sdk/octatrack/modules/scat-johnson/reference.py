@@ -14,7 +14,7 @@ FULL = 0x7fffff
 
 KNOBS = ("SEED", "DENS", "SIZE", "LEN", "GATE", "MIX", "MODE", "VARY", "PTCH", "REV", "FILT", "SWAP")
 MODE_SLOT = 6
-DEFAULTS = (0, 32, 3, 3, 127, 127, 0, 32, 64, 0, 64, 0)
+DEFAULTS = (0, 32, 3, 0, 127, 127, 0, 32, 64, 0, 64, 0)
 DEAREST = (0, 127, 0, 7, 127, 127, 1, 127, 127, 127, 0, 127)
 MODE_NAMES = ("EVEN", "RAND", "FILL")
 SIZE_LABELS = ("1/64", "1/32", "1/24", "1/16", "1/8", "1/4")
@@ -26,7 +26,7 @@ R = 15870               # the ring: words of the FX2 slot's buffer, ending at +$
 LMAX = R - 48           # a capture: the writer freezes here, 48 words short of lapping its own start
 HEAD_WRAP = R - 128     # the read head moves by R once past this: a 16-frame call at twice the speed stays in reach
 STEP_DIVIDEND = (1, 0xe47f40)   # 2 x samples a 1/16 x tempo24 (63,504,000 / 4 x 2): floor(N / 2D) gives samples a step
-CYCLE = 16              # the seeded pattern repeats every 16 steps (the base's step clock will give the pattern's length)
+CYCLE = 16              # the seeded pattern repeats every 16 steps
 MARKS = 8
 RATE_UP = (0x300000, 0x400000)      # Q21: a fifth up (1.5) and an octave up (2)
 RATE_DOWN = (0x180000, 0x100000)    # a fourth down (0.75) and an octave down (0.5)
@@ -152,7 +152,8 @@ class Model:
         return self.hash(self.x[0x23] ^ ((j << 16) | (salt << 8)))
 
     # -- the call
-    def call(self, frames, p, a=1):
+    def call(self, frames, p, a=1, stopped=None):
+        """stopped: the transport word the base's stream carries this call (1 stopped), None without a lane."""
         x = self.x
         if x[0x01] == 0:
             return list(frames)
@@ -204,6 +205,28 @@ class Model:
             if x[0x0f]:
                 self.end_event()
             x[0x09] = CYCLE - 1
+        # the transport (the base's stream; no lane reads as running): a stop ends the event, and while stopped with
+        # no event the clock waits at the cycle's end, armed, so the cycle starts at step 0 on the first hit or as
+        # the transport runs again
+        st = 1 if stopped else 0
+        if st and not x[0x36] and x[0x0f]:
+            self.end_event()
+        if st and x[0x38]:                              # a hit under the flag counts as PLAY's for 8 calls only:
+            x[0x38] -= 1                                # the flag falling later (a hit played while stopped) is
+        if not st and x[0x36] and not x[0x38]:          # PLAY all the same, step 0
+            if x[0x0f]:
+                self.end_event()
+            x[0x37] = 1
+            x[0x09] = CYCLE - 1
+        x[0x36] = st
+        x[0x0e] = st
+        if not st:
+            x[0x38] = 0
+        if st and not x[0x0f] and not x[0x38]:
+            x[0x06] = 0
+            x[0x08] = 0
+            x[0x09] = CYCLE - 1
+            x[0x37] = 1
         # the trig: this call starts at the track's own hit (a = 1 after the dispatcher's split)
         trig = s24(p.get(0x12, 0)) < 0
         boundary = False
@@ -211,8 +234,20 @@ class Model:
             into = x[0x08] * x[0x0a] + x[0x06]
             x[0x06] = 0
             x[0x08] = 0
-            if into >= x[0x57]:
+            if into >= x[0x57] or x[0x0c] >= SILENT_STOP or x[0x37]:   # the first hit after a stop is step 0
                 boundary = True
+                if x[0x37]:                             # PLAY: the same start however long the stop or its silence,
+                    x[0x0c] = 0                         # and no SWAP from before it; a hit ahead of the stream's
+                    x[0x44] = 0                         # flag runs the clock, the flag's fall is no second step 0
+                    x[0x38] = 8 if st else 0
+                x[0x37] = 0
+        elif x[0x37] and not st:                        # the transport runs again before any hit: step 0 now
+            x[0x37] = 0
+            x[0x0c] = 0
+            x[0x44] = 0
+            x[0x06] = 0
+            x[0x08] = 0
+            boundary = True
         elif x[0x06] >= x[0x0a]:
             x[0x06] -= x[0x0a]
             if x[0x06] >= x[0x0a]:
@@ -226,6 +261,10 @@ class Model:
         if boundary:
             x[0x09] = (x[0x09] + 1) & (CYCLE - 1)
             self.tick(step=True)
+        # a unit held back until the gate closed starts now: the head never jumps while the gate is open
+        if x[0x22] and x[0x1e] == 0:
+            x[0x22] = 0
+            self.start_unit()
         # the gate: release once the unit has played its share
         if x[0x0f] and not x[0x56]:
             if x[0x13] >= x[0x19]:
@@ -260,6 +299,9 @@ class Model:
                 x[0x10] += 1
                 if x[0x10] >= x[0x11]:
                     self.end_event()
+                elif x[0x1e]:                           # the gate still open: close it, the unit waits for it
+                    x[0x1f] = s24(-RELEASE)
+                    x[0x22] = 1
                 else:
                     self.start_unit()
         if step and not x[0x0f] and x[0x0c] < SILENT:
@@ -382,6 +424,7 @@ class Model:
         x = self.x
         x[0x0f] = 0
         x[0x56] = 0
+        x[0x22] = 0
         x[0x1f] = s24(-RELEASE)
         x[0x21] = s24(-RELEASE)
         x[0x03] = 1
@@ -436,8 +479,10 @@ def pblock(values, raw=None):
     return p
 
 
-def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16):
-    """What dsp_host renders: rows {block: knobs} from that block on, a trig split every block, raw words every call."""
+def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16, stream=False):
+    """What dsp_host renders: rows {block: knobs} from that block on, a trig split every block, raw words every call.
+    stream: the gate's lane, whose in-block is the block's first left input word: its bit 0 is the transport's
+    stopped flag (no split, so the one call reads the block as the host wrote it)."""
     model = Model(base)
     n = len(left)
     outl, outr = [], []
@@ -452,7 +497,7 @@ def render(left, right, rows, split=0, raw=None, base=0x4000, frames=16):
             rest = model.call(list(zip(lb[split:], rb[split:])), p, a=1)
             out = first + rest
         else:
-            out = model.call(list(zip(lb, rb)), p, a=1)
+            out = model.call(list(zip(lb, rb)), p, a=1, stopped=(lb[0] & 1) if stream else None)
         outl += [o[0] for o in out]
         outr += [o[1] for o in out]
     return outl, outr
