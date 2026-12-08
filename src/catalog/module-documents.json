@@ -21069,7 +21069,7 @@
           "key:RIGHT@BOUNCE"
         ],
         "limitations": [
-          "Experimental: 0.5.0 has run in the emulator only so far. 0.4.0 (package ad2b4cfe) passed the test procedure on one MKII (a development twin in RAM), and its developer's own test, as reported.",
+          "Experimental: 0.5.0 passed the test procedure on one MKII (a development twin in RAM), and its developer's own trials on the same unit, as reported. Not yet run on an MKI.",
           "The WAV is saved and loaded into a slot at once, but the project names it only after you save the project (as stock's own SAVE THIS RECORDING).",
           "A full card, no free slot or full Flex memory: BOUNCE says why and the take stays in the recorder buffer; save it from the Audio Editor.",
           "CLEAN BOUNCES deletes only Bounce's own files in the current project's BOUNCES folder that no slot holds, the saved project does not name and UNDO does not need, after a YES. Other projects are not checked: a take another project loaded from this folder is deleted too.",
@@ -21083,10 +21083,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-06",
+        "recorded": "2026-12-08",
         "storage": {
           "label": "ColdFire code",
-          "display": "36884 bytes",
+          "display": "37044 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -21095,7 +21095,7 @@
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "3563102 cycles/event",
+          "display": "12783269 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
@@ -21128,8 +21128,8 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-06",
-          "conditions": "MKII, OS 1.40C, a new project, A01 playing, Part 1 (test:procedure); base development twin 7d1223b1 of base 0.8.5 (USB MIDI), RAM-booted; 3 readings of 8 s a state. Frame interrupt 23.8 % before, 23.8 % installed and used nowhere; CPU meter 36.4 % before, 36.1 % at rest.",
+          "date": "2026-12-08",
+          "conditions": "MKII, OS 1.40C, a new project, A01 playing, Part 1 (test:procedure); base development twin 7d1223b1 of base 0.8.5 (USB MIDI), RAM-booted; 3 readings of 8 s a state. Frame interrupt 25.8 % before, 25.8 % installed and used nowhere; CPU meter 38.4 % before, 38.4 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -21137,7 +21137,7 @@
         "report": "TESTING.md",
         "summary": "npm run test:procedure on the developer's MKII (4 December 2026, development twin 7d1223b1 of base 0.8.5): steps 1-10 passed on package ad2b4cfe, including a 120 s soak of 2,400 operations and a CPU price of 0 points at rest. By hand on the same package: bounce, merge, cancel (UNDO, the recorder setup and the player's mutes kept) and UNDO, restoring the Part byte for byte; on 196de6d7 also RESET TRACK. The developer's own test of the same package (bounces, cancel and UNDO, mutes, a project save, reload and power cycle, a machine track) worked, as reported. perf:audit: worst event 2,447,620 instructions in ot_emu.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "7be327b3c1cd3d2a0a6d9ef33a1259a3e4c22161",
+        "evidenceRevision": "6794a61fec074990bdd31cfd6982057a572ec43b",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -21166,21 +21166,21 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.5.0-experimental",
-          "sourceSha256": "b46a160dedef55ca67e0ee064980938905b52475ed5cb17038d941af05f9cba5",
-          "imageSha256": "ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae",
+          "sourceSha256": "8c68eda82daee6584600cf1ed4f224eb721419a0a833031ab341f3dabf8a448b",
+          "imageSha256": "fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 3563102,
-              "maxConfiguration": 3563102,
+              "worstCase": 12783269,
+              "maxConfiguration": 12783269,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "The dearest event: a UI tick at a take's end or during CLEAN BOUNCES' deletes, 3,563,102 executed instructions (the take's end: UNDO's copy, the conversion, the slot choice that scans every bank's Parts and sample locks, the start of stock's save and load); the dearest key press, CLEAN BOUNCES' YES with 10 unused files on the card, 1,605,660 (it grows with the files it checks); the window's keys at most 73,311. Read with ot_emu's watch/hits between the base's core_key (0x40061dc8-0x40061dce) and core_tick (0x40061e94-0x40061e9a) calls and their returns (octabam f7d72906, --dsp --frame, MKII panel, twin 4813a3e5 of base 0.8.5, package 4d6723e5, the same code as ee1885ce, 6 December 2026: a FLEX and a STATIC bounce, UNDO and CLEAN with A01 playing); each count includes stock code and interrupts inside the call. Instructions, not cycles.",
+                "parameterExtremes": "The dearest event: one UI tick of 12,783,269 executed instructions just after a STATIC bounce was armed, seen once (a run on the earlier package 9da15c83 gave 1,326,908 there; the cause is not pinned down, a card read in the emulator is likely); then 2,792,931 at a STATIC take's end and about 1,467,000 at UNDO and a FLEX take's end (UNDO's copy, the conversion, the slot choice that scans every bank's Parts and sample locks, the start of stock's save and load); the dearest key press, CLEAN BOUNCES' YES, 1,732,181 (it grows with the files it checks); median tick 8,015, median key 273. Read with ot_emu's watch/hits between the base's core_key (0x40061dc8-0x40061dce) and core_tick (0x40061e94-0x40061e9a) calls and their returns (octabam f7d72906, --dsp --frame, MKII panel, twin 4813a3e5 of base 0.8.5, package fdaee766, 7 December 2026: a FLEX and a STATIC bounce, UNDO and CLEAN with A01 playing); each count includes stock code and interrupts inside the call. Instructions, not cycles.",
                 "parameterModulation": "Not applicable: the module has no parameters, LFO destinations or MIDI CCs; it acts on key presses, and once per UI tick only while a take is armed or a card job of its own runs. SETTINGS > BOUNCE's three rows are read when a take is armed.",
-                "modeSwitching": "In ot_emu, STOP, PLAY and a Part change (Part 1 to Part 2) between the stress run's two halves of ten RESET TRACK and UNDO pairs; on the unit, device:test's Part switches with the package installed (test:procedure step 7, package ee1885ce).",
+                "modeSwitching": "In ot_emu, STOP, PLAY and a Part change (Part 1 to Part 2) between the stress run's two halves of ten RESET TRACK and UNDO pairs; on the unit, device:test's Part switches with the package installed (test:procedure step 7, package fdaee766).",
                 "maxLoad": "One instance (a ColdFire key and tick handler). The dearest edit touches one track's Part and pattern record and the merged tracks' mutes, at most eight tracks, and scans every bank's Parts for a free slot; CLEAN deletes one file a tick. The pattern kept playing throughout.",
                 "inputConditions": "Not applicable to the cost: no audio passes through the module's code. The take itself is stock's recorder, at most 64 master steps."
               },
@@ -21192,43 +21192,40 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 15400,
+                "words": 15532,
                 "wordBits": 8,
-                "bytes": 15400,
+                "bytes": 15532,
                 "scope": "shared"
               },
               {
                 "name": "ColdFire bss of the USB package",
                 "space": "cpu-ram",
-                "words": 21484,
+                "words": 21512,
                 "wordBits": 8,
-                "bytes": 21484,
+                "bytes": 21512,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 36884,
+            "sharedBytes": 37044,
             "maxInstances": 1,
-            "totalBytes": 36884,
-            "conditions": "From the header of the USB package ee1885ce (ABI 8): code and data 15,400 bytes, bss 21,484 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes, a copy of the Part for the recorder setup, and the names and paths of the WAV). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written and loaded by stock's own save and load jobs.",
+            "totalBytes": 37044,
+            "conditions": "From the header of the USB package fdaee766 (ABI 8): code and data 15,532 bytes, bss 21,512 (the UNDO snapshot of one track's Part bytes, its 2,330-byte pattern record and the mutes, a copy of the Part for the recorder setup, and the names and paths of the WAV). No DSP memory and no stock blocks reused; the stack is the UI task's own; the WAV is written and loaded by stock's own save and load jobs.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-06",
+            "testedOn": "2026-12-08",
             "tester": "seniorspiz",
-            "sourceRevision": "7be327b3c1cd3d2a0a6d9ef33a1259a3e4c22161",
-            "imageSha256": "ee1885ced7e132d11179b9bde30ed6ed9a2476858b25e945df9c76c4e6b402ae",
-            "summary": "On the developer's Octatrack MKII (OS 1.40C), 6 December 2026, npm run test:procedure ran on package ee1885ce built from 7be327b3 on development twin 7d1223b1 of base 0.8.5 (USB MIDI, RAM-booted, never flashed), in a new project on A01: software checks, beside every other module, cost model, unit read, scripted pass, a soak, the CPU price (0 points of the frame interrupt at rest: 23.8 % before and installed) and put back passed. The developer ran the same package in two trials and reported every step working: a track bounced twice in a row, a second track bounced twice, CLEAN BOUNCES then a bounce, and PROJECT > SAVE during a take followed by another bounce; after a power cycle the project loaded without a PARSE ERROR. Earlier 0.5.0 builds on the same unit: the loop click gone with the default fades, FLEX and STATIC takes, BOUNCE TO STATIC from SETTINGS, takes in bank A and B, CLEAN and SECURE on a copy of a 0.4.0 project (TESTING.md).",
+            "sourceRevision": "6794a61fec074990bdd31cfd6982057a572ec43b",
+            "imageSha256": "fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C), 8 December 2026, npm run test:procedure ran on package fdaee766 built from 6794a61f, on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed): software checks, beside every other module, the DSP cost model, the unit read, the scripted pass, the soak, the CPU price (0 % of a frame) and put back passed; the emulator rehearsal ran outside it (evidence/performance.json). The developer tested the same package fdaee766 on the flashed base 0.8.5 (ddb56b72), as reported: a bounce and UNDO on a Grain, an FM Synth and an Ungemach track each gave back only the machine's own sound at its old level; bounce, UNDO, CLEAN BOUNCES, bounce worked; and bounce, UNDO, CLEAN BOUNCES at once, PROJECT > SAVE, a power cycle and a reload loaded without a PARSE ERROR. Earlier 0.5.0 packages on the same unit: a second bounce of the same track saved, the loop point without a click, CHROMATIC lamps right while BOUNCE is open.",
             "limitations": [
-              "The developer's results are as reported, without a record of each step.",
-              "Not run: the emulator rehearsal inside test:procedure (the cost and double-bounce runs were done in ot_emu separately, not hardware evidence).",
-              "Not done on ee1885ce: a screenshot of every screen compared with the README, and MAIN and CUE recorded over USB to check for dropouts; no audio was recorded for evidence.",
-              "Not tested: a WAV save onto a full card, Studio cue mode, MAIN TO CUE, MIDI and scenes during a take, another module with Part Edit rows installed at the same time, and an MKI.",
-              "Open: bank A's T2 sound heard during a bounce in bank B on an earlier build until a double STOP; trig lamps in CHROMATIC mode keep the keyboard layout; a bank file damaged after CLEAN and a rebounce on build 809d4cb6 (restored from its .strd) was not seen again, and the engine gate that may prevent it is not proven.",
-              "Not done: Keep, two instances (one instance only: a ColdFire key handler) and the settings after a power cycle."
+              "The developer's tests are as reported, step by step in TESTING.md, without audio recorded for evidence.",
+              "Not tested: BOUNCE TO after a Keep and a power cycle (no Keep on the author's unit), a WAV save onto a full card, Studio cue mode, MAIN TO CUE, and an MKI.",
+              "Not tested: another module with Part Edit rows (Kits, Pattern Sample Locks) installed at the same time."
             ],
             "report": "TESTING.md"
           }
