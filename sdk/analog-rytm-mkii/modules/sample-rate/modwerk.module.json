@@ -142,7 +142,7 @@
       "param:FIN (id 40) is RATE: its names read RATE and its default is +63",
       "param:TUN (id 39) turn and value text: fine in cents",
       "screen:SAMPLE knob page (the SMPL key shows SMPL WAVEFORM only)",
-      "screen:SMPL WAVEFORM layout: one value row and a taller waveform",
+      "screen:SMPL WAVEFORM layout: top-row values, LOP and LEV over a taller waveform",
       "ui:SAMPLE page LOP value PIPO and its three-position switch",
       "param:LOP range OFF/ON/PIPO, its value text and icon",
       "ui:FUNC + SAMPLE STA turn",
