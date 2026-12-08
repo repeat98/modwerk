@@ -59,7 +59,8 @@ export function LibraryTools({ family, families, onFamilyChange, liveOnly = fals
     {machine}
     <div className="catalog-commands">
       {categoryNav && <div className="catalog-filter" onBlur={event => {
-        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        // Safari does not focus a clicked link or button, so focus drops to nothing on mousedown: close only when focus moves to another element (useActionsMenu closes on a click outside).
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}>
         <button type="button" ref={buttonRef} className="catalog-command" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
           <Icon name="filter" size={16} /><span>{categoryLabel || 'Category'}</span>
