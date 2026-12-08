@@ -114,6 +114,24 @@ describe('activity notifications', () => {
     expect((await items(fan.session)).items).toMatchObject([{kind:'reply',thread_id:'module-miniverb',excerpt:'Thanks!'}])
   })
 
+  it('tells the maintainer once about a bookmark, the old like included, and withdraws it when the bookmark goes', async () => {
+    const { call, db, member, items } = await fixture(), maintainer = await member('bookmaint'), fan = await member('fanfour')
+    const developerId = crypto.randomUUID(), author = (await import('./modules')).communityModule('miniverb')!.author
+    db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(developerId, '@' + author, '4242', author)
+    db.prepare('INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES(?,?,?)').run('miniverb', developerId, author)
+    db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES(?,?,'github',?,?,?)").run(crypto.randomUUID(), '4242', maintainer.id, new Date().toISOString(), new Date().toISOString())
+    expect((await call('/bookmarks/miniverb', 'PUT', undefined, fan.session)).status).toBe(200)
+    expect((await call('/bookmarks/miniverb', 'PUT', undefined, fan.session)).status).toBe(200)
+    expect((await call('/modules/miniverb/like', 'POST', { liked: true }, fan.session)).status).toBe(200) // a page from before is the same bookmark
+    const listed = (await items(maintainer.session)).items
+    expect(listed.map(item => item.kind)).toEqual(['module_like'])
+    expect(notificationLines(listed).map(line => line.text)).toEqual(['@fanfour bookmarked Mini Verb'])
+    expect(await (await call('/modules/miniverb', 'GET', undefined, fan.session)).json()).toMatchObject({ likes: 1, liked: true })
+    expect(await (await call('/modules/miniverb/like', 'POST', { liked: false }, fan.session)).json()).toEqual({ ok: true })
+    expect(await (await call('/bookmarks', 'GET', undefined, fan.session)).json()).toEqual({ ids: [] })
+    expect((await items(maintainer.session)).items).toEqual([])
+  })
+
   it('mails activity on a developer identity to the member it is linked to, by GitHub sign-in or by name', async () => {
     const { call, db, member, digests } = await fixture(), signIn = await member('signinmaint'), named = await member('namedmaint'), fan = await member('fanthree'), idle = await member('idleone')
     const author = (await import('./modules')).communityModule('miniverb')!.author, viaGithub = crypto.randomUUID(), viaName = crypto.randomUUID()
