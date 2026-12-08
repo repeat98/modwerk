@@ -2628,7 +2628,10 @@ h1 { font-size: var(--text-xl); }
 .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 18px; }
 .category-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: inherit; text-decoration: none; overflow: hidden; transition: background .15s; }
 .category-card:hover { background: var(--surface-raised); }
-.category-sleeve { display: block; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
+.category-card.has-selected { border-color: var(--accent-line); }
+.category-picked { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #1e1c1a; color: var(--sleeve-paper); font-size: .75rem; font-weight: 600; }
+.category-picked::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.category-sleeve { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
 .category-sleeve img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
 .category-card:hover .category-sleeve img { transform: scale(1.03); }
 .category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }

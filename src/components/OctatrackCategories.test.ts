@@ -11,11 +11,14 @@ describe('Octatrack categories page', () => {
   })
   it('lists only categories with modules, biggest first, and links to the full list', () => {
     const html = renderToStaticMarkup(createElement(OctatrackCategories, { modules: [
-      { name: 'Echo', category: 'effects' }, { name: 'Verb', category: 'effects' }, { name: 'Steps', category: 'sequencing' },
-    ] }))
+      { id: 'echo', name: 'Echo', category: 'effects' }, { id: 'verb', name: 'Verb', category: 'effects' }, { id: 'steps', name: 'Steps', category: 'sequencing' },
+    ], selected: ['verb', 'other'] }))
     expect(html.indexOf('href="#effects"')).toBeLessThan(html.indexOf('href="#sequencing"'))
     expect(html).not.toContain('href="#machines"')
     expect(html).toContain('category-sleeves/effects.svg')
     expect(html).toContain('href="#library"')
+    // The set's picks show on their category and on no other.
+    expect(html.match(/1 selected/g)).toHaveLength(1)
+    expect(html.indexOf('1 selected')).toBeLessThan(html.indexOf('href="#sequencing"'))
   })
 })

@@ -20,17 +20,21 @@ const DESCRIPTIONS: Record<ModuleCategory, string> = {
   standalone: 'Whole programs that take over the unit until you restart it.',
 }
 
-// The Octatrack's machine page: one sleeve per category that has modules, biggest first, and a way to the full list.
-export function OctatrackCategories({ modules }: { modules: readonly Pick<ModwerkModule, 'name' | 'category'>[] }) {
-  const categories = LIBRARY_CATEGORIES.map(category => ({ category, names: modules.filter(module => module.category === category).map(module => module.name) }))
+// The Octatrack's machine page: one sleeve per category that has modules, biggest first, how many of each are in the
+// set being edited, and a way to the full list.
+export function OctatrackCategories({ modules, selected = [] }: { modules: readonly Pick<ModwerkModule, 'id' | 'name' | 'category'>[]; selected?: readonly string[] }) {
+  const categories = LIBRARY_CATEGORIES.map(category => {
+    const inCategory = modules.filter(module => module.category === category)
+    return { category, names: inCategory.map(module => module.name), picked: inCategory.filter(module => selected.includes(module.id)).length }
+  })
     .filter(item => item.names.length).sort((a, b) => b.names.length - a.names.length)
   return <div className="library-page octatrack-categories">
     <BackLink href="#overview">All machines</BackLink>
     <div className="page-heading"><div><h1>Octatrack modules</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
       <a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a></div>
-    <div className="category-grid">{categories.map(({ category, names }) =>
-      <a key={category} className="category-card" href={'#' + category} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>
-        <span className="category-sleeve" aria-hidden="true"><img src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" /></span>
+    <div className="category-grid">{categories.map(({ category, names, picked }) =>
+      <a key={category} className={'category-card' + (picked ? ' has-selected' : '')} href={'#' + category} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>
+        <span className="category-sleeve"><img src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" />{picked > 0 && <span className="category-picked">{picked} selected</span>}</span>
         <span className="category-card-body">
           <strong><span className="card-kind-ink category-ink" aria-hidden="true" />{LIBRARY_CATEGORY_LABELS[category]}<small>{names.length}</small></strong>
           <span>{DESCRIPTIONS[category]}</span>
