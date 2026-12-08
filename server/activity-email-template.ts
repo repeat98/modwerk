@@ -1,9 +1,9 @@
-import { dot, escape, FOOTER_LINK, heading, kicker, LINK, MAIL, OFFICIAL_AVATAR, shell, TEXT } from './email-layout'
+import { dot, escape, FOOTER_LINK, heading, kicker, LINK, MAIL, OFFICIAL_AVATAR, shell, SITE, TEXT } from './email-layout'
 import { SUPPORT_EMAIL } from '../src/support'
 import { notificationLines } from '../src/community/notification-text'
 import type { NotificationItem } from '../src/community/notification-contract'
 import type { ReleaseNotes } from '../src/community/module-release-notes'
-import { memberHash, SPOTS } from '../src/community/member-hash'
+import { sleevePath } from '../src/community/member-sleeve'
 
 type ActivityEmailItem = NotificationItem & { releaseNotes?: ReleaseNotes }
 const KIND_LABELS: Record<string, string> = { reply: 'Reply', mention: 'Mention', post_like: 'Like', module_like: 'Like', message: 'Message', bug_report: 'Bug report',
@@ -13,15 +13,13 @@ const kindLabel = (kind: string) => KIND_LABELS[kind] ?? (kind.startsWith('issue
 const disc = (fill: string, ink: string, letter: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="${fill}" style="width:32px;height:32px;border-radius:16px;background-color:${fill};color:${ink};font-size:14px;line-height:32px;font-weight:bold;">${letter}</td></tr></table>`
 const picture = (src: string, fill: string) => `<img src="${escape(src)}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:16px;background-color:${fill};">`
 /** Modwerk's mark for official items; a member's public picture from the API (the same URL the forum shows); a GitHub
- * actor's own GitHub picture, since the line names them "on GitHub"; else a disc in the member's sleeve ink with their first letter. */
+ * actor's own GitHub picture, since the line names them "on GitHub"; else the member's sleeve, as the site draws it, pre-drawn as a PNG. */
 function avatar(line: { actor: string | null; official: boolean; avatar: string | null; github?: string | null }, api?: string) {
   if (line.official) return picture(OFFICIAL_AVATAR, MAIL.ink)
   if (!line.actor) return disc(MAIL.control, MAIL.muted, '?')
   if (api && line.avatar && /^[a-f0-9-]{36}$/.test(line.avatar)) return picture(new URL('forum/avatars/' + line.avatar, api).href, MAIL.control)
   if (line.github && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(line.github)) return picture(`https://github.com/${line.github}.png?size=64`, MAIL.control)
-  const fill = SPOTS[memberHash(line.actor) % 8], [r, g, b] = [1, 3, 5].map(at => parseInt(fill.slice(at, at + 2), 16))
-  // Dark ink on the lighter inks, white on the deep blues and violet.
-  return disc(fill, 0.299 * r + 0.587 * g + 0.114 * b > 120 ? MAIL.ink : '#ffffff', escape([...line.actor][0].toUpperCase()))
+  return picture(SITE + sleevePath(line.actor), MAIL.control)
 }
 
 /** The shared scriptless shell (email-layout.ts); the only images are members' public pictures, from `urls.api` when given. User content is escaped and never linked directly. */
