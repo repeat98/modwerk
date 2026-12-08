@@ -42,7 +42,7 @@ import { AdminPage } from './community/AdminPage'
 import { isAdminRoute } from './community/admin-navigation'
 import { useModulePauses } from './community/module-pauses'
 import { PublishedModulePage } from './community/PublishedModulePage'
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, MODULES, type ModuleCategory } from './catalog/modules'
@@ -611,6 +611,9 @@ export default function App() {
   // An Octatrack category list (#effects …) sits under the Octatrack's page in the breadcrumb.
   const octatrackCategory = octatrackCategoryRoute
   const moduleTitle = detailModule?.name ?? digiMod?.title ?? zoomEffect?.name ?? communityModule?.title
+  // The trail above a page: an Octatrack module sits under its machine and category, as its list does.
+  const breadcrumbParents: [string, string][] = detailModule ? [['Octatrack', deviceHref('octatrack')], [LIBRARY_CATEGORY_LABELS[detailModule.category], deviceHref('octatrack', detailModule.category)]]
+    : moduleTitle ? [['Modules', libraryHref()]] : octatrackCategory ? [['Octatrack', deviceHref('octatrack')]] : []
   const breadcrumbSection = categoriesRoute ? 'Octatrack' : bookmarksRoute ? 'Bookmarked' : stabilityViewRoute ? 'Stability' : hubRoute ? 'Your Octatrack' : unitPageName ? 'Your ' + unitPageName
     : projectsRoute ? PROJECT_TITLE : faqRoute ? 'Help & FAQ' : route === 'credits' ? 'Credits' : route === 'support' ? 'Support Modwerk' : route === 'news' ? 'News'
     : route === 'base' ? 'Base firmware' : configuration || machineView === 'configuration' ? w.Set
@@ -731,7 +734,7 @@ export default function App() {
                 <Icon name="home" size={16} /><span>Overview</span>
               </a>
               {!overviewRoute && <><span className="breadcrumb-divider" aria-hidden="true">/</span>
-                {moduleTitle ? <><a className="breadcrumb-parent" href={libraryHref()}>Modules</a><span className="breadcrumb-divider" aria-hidden="true">/</span></> : octatrackCategory ? <><a className="breadcrumb-parent" href={deviceHref('octatrack')}>Octatrack</a><span className="breadcrumb-divider" aria-hidden="true">/</span></> : null}
+                {breadcrumbParents.map(([label, href]) => <Fragment key={href}><a className="breadcrumb-parent" href={href}>{label}</a><span className="breadcrumb-divider" aria-hidden="true">/</span></Fragment>)}
                 <span className="breadcrumb-current" aria-current="page">{moduleTitle ?? (octatrackCategory ? LIBRARY_CATEGORY_LABELS[octatrackCategory] : breadcrumbSection)}</span>
               </>}
             </nav>

@@ -85,6 +85,12 @@ describe('desktop navigation', () => {
     expect(container.querySelectorAll('main [aria-label="Project independence"]')).toHaveLength(1)
   })
 
+  it('puts an Octatrack module under its machine and category in the breadcrumb', async () => {
+    await open('module/airwindows-chorus')
+    const trail = container.querySelector('nav[aria-label="Breadcrumb"]')!
+    expect(Array.from(trail.querySelectorAll('a.breadcrumb-parent'), link => [link.textContent, link.getAttribute('href')])).toEqual([['Octatrack', '#octatrack/categories'], ['Effects', '#octatrack/effects']])
+  })
+
   it('sends an old Octatrack category link (#effects) to its place under the machine (#octatrack/effects)', async () => {
     await open('effects')
     expect(window.location.hash).toBe('#octatrack/effects')
