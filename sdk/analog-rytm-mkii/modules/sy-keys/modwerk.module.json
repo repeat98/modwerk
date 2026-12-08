@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 3,
+  "id": "sy-keys",
+  "name": "SY KEYS",
+  "version": "0.2.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SY KEYS",
+    "family": "Machine",
+    "summary": "SY KEYS: three independently tuned digital oscillators into one analogue filter and AMP, with six voicings including three-note paraphony, a sine sub, and a triangle pitch LFO.",
+    "overview": "An original three-oscillator lead voice computed on the Rytm's ColdFire at 48 kHz. MODE chooses paraphony, unison, octave, fifth, or an experimental digital ring; its knob is labelled with the mode. OCT is footage from 32' to 1', labelled with it. DET spreads the three oscillators, POR glides, RAT and DEP are an internal triangle pitch LFO (tap G for free or note-sync), SUB is a sine an octave below and LEV the level. The track's own analog filter, AMP and OVR come after the mix. The stock LFO page stays.",
+    "highlights": [
+      "Three independently tuned oscillators into one analog filter and AMP.",
+      "POLY follows up to three overlapping MIDI notes, with stolen-note recovery.",
+      "MODE and OCT show their setting on the knob: POLY, UNI, 5TH ... and 32' to 1'.",
+      "A sine sub an octave below, and a triangle pitch LFO free or synced to each note."
+    ],
+    "usage": [
+      "Select the BD track, press FUNC + SRC, scroll to SY KEYS in the SY section and press YES.",
+      "MODE starts on POLY. Play overlapping MIDI notes on the track's channel: up to three pitches through one filter and AMP.",
+      "Turn OCT for the footage, DET for beating, POR for glide. Shorten AMP decay for a pluck; open the filter envelope for a sweep.",
+      "Turn up DEP for vibrato, then tap G to switch the LFO between FREE and SYNC. It takes effect on the next note.",
+      "Turn up SUB for a sine an octave down."
+    ]
+  },
+  "access": {
+    "location": "The machine list of the BD, SD or BT track: SY KEYS, in the SY section. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose SY KEYS and press YES.",
+      "On the SYNTH page, tap encoder G (RAT) to step the internal LFO between FREE and SYNC."
+    ],
+    "screenshots": [
+      "media/machine-list.png",
+      "media/synth-poly.png",
+      "media/synth-free.png"
+    ]
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
+      "Offered on the BD, SD and BT tracks only.",
+      "One analog AMP and filter per track: each Note On retriggers the AMP and the oscillators hold the last chord through its tail. No legato in this version.",
+      "The LFO's FREE/SYNC is the sound's type field and cannot be p-locked.",
+      "URNG and PRNG are an experimental digital product of squares, not an analog ring circuit."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record"
+    ],
+    "claims": [
+      "machine:37",
+      "ui:SYNTH page of the SY KEYS machine",
+      "param:the value text of slot 37's MODE and OCT records"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 7996,
+    "fastBytes": null,
+    "load": {
+      "display": "About 9 points of the audio block for a three-note POLY chord, about 1 for one note",
+      "method": "hardware",
+      "conditions": "The link's audio load (last half second) on the author's MKII, OS 1.74, SK06 RAM-booted, sequencer stopped, BD on SY KEYS POLY 32', SUB 0: 46.7 % at rest, 55.6 % (peak 60.9 %) 2 s into a held three-note MIDI chord, 47.8 % 2 s into one note (8 December 2026). mw_voice_meter not read."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.2.0-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: 46 checks of pitch, MODE, the POLY allocator, stolen recover, fade, freeze, PORT, the LFO, SUB, RING and the AMP gate (tools/host_test.c). Unit (author's MKII, SK03 flashed, SK04 to SK06 RAM-booted): the machine list, the SYNTH page and its labels, the G tap, the audio load at rest and under a chord; played by the author.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Select the BD track, press FUNC + SRC, scroll to SY KEYS in the SY section and press YES.",
+          "MODE starts on POLY. Play overlapping MIDI notes on the track's channel: up to three pitches through one filter and AMP.",
+          "Turn OCT for the footage, DET for beating, POR for glide. Shorten AMP decay for a pluck; open the filter envelope for a sweep.",
+          "Turn up DEP for vibrato, then tap G to switch the LFO between FREE and SYNC. It takes effect on the next note.",
+          "Turn up SUB for a sine an octave down."
+        ]
+      },
+      "screenshots": [
+        "media/machine-list.png",
+        "media/synth-poly.png",
+        "media/synth-free.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument. Oscillator and AMP-follow algorithms copied from SY MONO / SY RAVE in this repository, not linked."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "SY KEYS",
+      "alt": "Three saw waves stacked into one analogue filter, a lead chord through a single envelope.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    },
+    {
+      "path": "media/machine-list.png",
+      "kind": "screenshot",
+      "caption": "Select BD, press FUNC + SRC, pick SY KEYS, the last in the SY section, and press YES.",
+      "alt": "The machine list over the SYNTH page: BD ACOUSTIC, then the SY section with SY DUAL VCO, SY CHIP, SY RAW and SY KEYS under the cursor.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f",
+        "setup": "The author's Analog Rytm MKII running SK06 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY KEYS 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-poly.png",
+      "kind": "screenshot",
+      "caption": "MODE on POLY: play up to three overlapping MIDI notes. A and E show the mode and the footage.",
+      "alt": "SYNTH page: POLY, SUB, DEP, POR above 32', DET, RAT, LEV; the bottom bar shows SYNC.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f",
+        "setup": "The author's Analog Rytm MKII running SK06 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY KEYS 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    },
+    {
+      "path": "media/synth-free.png",
+      "kind": "screenshot",
+      "caption": "Tap encoder G to switch the internal LFO between SYNC and FREE.",
+      "alt": "The SYNTH page with the header TRIANGLE LFO, F, G's value 0 and FREE in the bottom bar.",
+      "credit": "chevyone documentation capture; Elektron interface",
+      "license": "LicenseRef-Rytm-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.74",
+        "moduleVersion": "0.2.0-experimental",
+        "imageSha256": "8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f",
+        "setup": "The author's Analog Rytm MKII running SK06 from RAM: the Modwerk development base's voices variant (d90eb8a9) and this folder's SY KEYS 0.2.0-experimental, linked by Modwerk on stock OS 1.74. The unit's 128x64 screen read over the development link at 3x. UI documentation only."
+      }
+    }
+  ]
+}

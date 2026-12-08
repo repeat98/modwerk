@@ -1,0 +1,58 @@
+# SY KEYS testing
+
+Record only what was observed, on a named build.
+
+## Unit, 8 December 2026 (Europe/London)
+
+Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--lock-in` of SK02 so its kits read the same. Driven over the USB link through the unit queue.
+
+- **SK03** (flashed by chevyone with Transfer, label SK03, set CRC `3bfecc1d`): BD track, FUNC + SRC: SY KEYS sits in the SY section after SY RAW; YES picks it (screen read over the link). The SYNTH page reads A MOD, B SUB, C PIN, D POR / E OCT, F DET, G FRE, H LEV, not the 35/36 map the source assumed. Pushing G showed RATE's value and changed nothing; pushing E stepped FREE/SYNC on the bottom bar. Cause: `TAP_ENCODER` 4 (E); RATE is on G. Audio load with the sequencer stopped: 46.8 % (half-second window), 64.8 % dearest since boot.
+- **SK04** (RAM boot, flash SK03): `TAP_ENCODER` 6. Pushing G steps SYNC and FREE (bottom bar and G's header); pushing E shows OCTAVE only.
+- **SK06** (RAM boot): MOD and OCT show their zone as the knob's label (UNI, then OCT after a turn of A; 32'), C reads DEP and G RAT in both types.
+- **Audio load** (SK06, the link's half-second window, sequencer stopped, BD on POLY 32', SUB 0): 46.7 % at rest; 55.6 % (peak 60.9 %) 2 s into a held three-note MIDI chord (48, 52, 55 on channel 1); 47.8 % 2 s into one note. `mw_voice_meter` not read (its address moved with this base).
+- **Captures** (SK06): media/capture.json.
+- **By ear (chevyone, on SK04):** "sounds very good". On MODE OCT with 32', SUB is quiet; kept as it is by the author's choice.
+- **Not tested:** three voices at once on BD, SD and BT, a kit save and reload, a power cycle, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
+
+## Host tests (0.2.0-experimental, 30 Nov 2026, Europe/London)
+
+`tools/run_host_test.sh` with `SK_CFLAGS="-isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"`: **46/46** passed, UBSan clean.
+
+- 2^x within 0.02 cents over ±6 octaves; note 60 at 8' is 261.63 Hz; 32' two octaves down; 1' three octaves up.
+- TYPE 2–7 read as FREE; MODE zones POLY/UNI/URNG/PRNG; OCT 48 is 8'; PINT 0 and SUB 0 are off.
+- UNISON: three oscs at the note, all open. OCTAVE osc 2 is +12. FIFTH osc 2 is +7. POLY one note is one osc.
+- POLY 48/52/55: 24 HELD reads over 8 blocks (3 a block); HELD 9 on 48 still sounding.
+- Fourth note steals 48; Off of 52 recovers 48 without a new hit.
+- Fade on Off: largest sample step 0.004.
+- Freeze keeps last pitches and still renders.
+- PORT 0 snaps the new osc this block; PORT 100 still −1198.7 cents off after one block.
+- PINT 0: LFO does not change pitch.
+- SYNC hit resets triangle LFO to centre; stolen recover does not force a reset.
+- UNISON DET 127 peaks at 0.356, never wraps.
+- AMP gate: decay `0xb01a7b2d` plays its estimate (704 blocks).
+- POLY with HELD 0 plays the sequencer note on one oscillator.
+- SUB 0 silent; SUB 127 on UNI is −12 from the root; SUB 0 after 127 fades out.
+- POLY SUB tracks lowest note 48 at −12.
+- SK01 MODE 86 is UNI RING (not converted). URNG three oscs. PRNG one note one osc; two notes two oscs.
+
+Host `-fstack-usage` `-O1` (not ColdFire): `sk_render` **272 B**. Audio interrupt limit is 512 B.
+
+## Build SK02 (30 Nov 2026, Europe/London)
+
+`~/.modwerk/builds/sy-keys-SK02.syx`, sha256 `e287c8a90a5252a926c68e3902759054553475fbffcbeb9a9ca37d1c46f1aee8`, voices base `879c6c23`, ramSpare 97,260 B, lockfile `~/.modwerk/builds/SK02.store-lock.json` from SK01 layout `0x92b7e214`. `ramboot-args`: unpacked `0x2e4c55` / CRC32 **`0x3be5d32d`**, container `0x15cd40` / `0x1d7bf425`. RAM-booted 21:00 Europe/London.
+
+## Build SK01 (30 Nov 2026, Europe/London)
+
+`~/.modwerk/builds/sy-keys-SK01.syx`, sha256 `5ef3cf961d8be8ee3b7eed643641fe9562e713a247bf093f1fd6d72843e87b54`, voices base `879c6c23`, ramSpare 98,468 B, layout `0x92b7e214`. `ramboot-args`: unpacked CRC32 `0xc44556ab`.
+
+## Unit
+
+RAM-boot SK01 20:07 Europe/London: `boot=1`, image CRC `c44556ab`. Chevy: POLY works, CPU low, EG unsatisfactory, encoder tap for LFO not working. RAM-boot SK02 21:00 Europe/London: queue wait none; venv Python + `--port 'Elektron Analog Rytm MKII'`; **ok** `boot=1`, image CRC `3be5d32d`, SRAM probe `6e29194e`. Flash still DV01. `mw_voice_meter` not read.
+
+## Shared AMP
+
+Chevy heard overlapping MIDI as one note at a time on stock. This implementation does **not** assume AMP stays gated until the last Off. Each accepted Note On still retriggers AMP (**stock firmware**). The digital mix freezes the last chord through whatever AMP tail remains. No firmware workaround.
+
+## Stack
+
+Host `-fstack-usage` (not ColdFire) is recorded after the host test run. Audio interrupt limit is 512 B; render locals are three oscillators of state plus a sine sub, not a 128-pitch table.
