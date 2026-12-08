@@ -39,6 +39,9 @@ while [ "$k" -lt 120 ]; do
   "$out/usb-tx-test" "mode-switch-$k" >/dev/null || { echo "mode-switch-$k failed" >&2; exit 1; }
   k=$((k + 1)); n=$((n + 1))
 done
+# Native conservative policy: pending-loan reset/drain/cancel must remain quarantined across reconnect.
+"$CC" $CFLAGS -std=c11 -O2 -Wall -Wextra -Werror -Wconversion "$here/tests/usb-tx-native-policy.c" -o "$out/native-orders"
+"$out/native-orders"
 # ColdFire: the adapter and the unlinked OS 1.17 bindings build, and the bindings call nothing but fixed addresses.
 if command -v m68k-elf-gcc >/dev/null 2>&1; then
   for f in usb-tx usb-tx-os117; do

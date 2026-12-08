@@ -28,9 +28,9 @@ struct dt2_tx_counters {
 
 enum dt2_tx_result dt2_tx_try_send(const uint8_t *sysex, uint32_t len);
 
-/* Native callbacks, written into our descriptor's +0x24 and +0x28 and called by stock in the USB interrupt after it
- * released the descriptor: completion with the bytes transferred, drain (host stopped reading, deconfigure) with the
- * requested length. */
+/* Native callbacks installed at descriptor +0x24 and +0x28. Stock may call them from the USB IRQ or its periodic
+ * task. Completion normally follows release; cancellation/drain can callback before release or head clearing.
+ * The native policy masks/rechecks ownership and quarantines an ambiguous callback. */
 void dt2_tx_complete(uint32_t transferred, const void *buf);
 void dt2_tx_error(uint32_t len, const void *buf);
 

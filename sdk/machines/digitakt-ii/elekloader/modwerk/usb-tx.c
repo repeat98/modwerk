@@ -89,8 +89,8 @@ static enum dt2_tx_result busy(enum dt2_tx_result why)
 
 /* A bus reset rebuilds the pool and clears the queue heads without calling back, after flushing every endpoint and
  * waiting for the controller. Our loan is gone when our descriptor is no longer the queue head or no longer carries
- * our callback (the allocator clears +0x24 on reuse). Completion and drain run in the USB interrupt, so a task never
- * sees them half-done. */
+ * our callback (the allocator clears +0x24 on reuse). The stock periodic task can also drain callbacks before clearing heads. The native policy masks
+ * and rechecks every observation below, and quarantines an ambiguous loan; only the host model may recover. */
 static void retire_if_dropped(void)
 {
     uint32_t level = dt2_stock_irq_mask();

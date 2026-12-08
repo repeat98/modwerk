@@ -71,6 +71,12 @@ Each line is labelled **C** (confirmed in the stock code), **S** (strong inferen
 - **Lifetime:** FIFO, immutable buffer in flight, short transfer, a host that stops reading, cancellation, a callback before its release, a reset that drops the loan, the ABA reuse after a reset, a pre-reset callback arriving after the next loan, completion before the loan check, double callbacks, mode-change drain and foreign callbacks.
 - **Fuzz:** 200,000 random steps mixing stock states, completions, drains, resets, cancellations, stock's own transfers and stale and late callbacks. About 21,600 replies sent, 19,500 completed, 2,000 drained, 41 lost to resets and 85 released after a callback came first, with no quarantine. Masks, the mutex, cache pushes, the single loan, one ending per loan and buffer immutability are checked at every step.
 
+The historical recovery model drives the broad fault/fuzz scenarios above; it is not the native policy. The
+native runner additionally executes `usb-tx-native-policy.c`: 120 event orders at eight lengths (960 traces,
+4,800 event boundaries), requiring terminal quarantine after pending-loan reset/drain/cancel and no buffer
+rewrite across reconnect or late callbacks, followed by 200 clean completion/error cycles. These are host
+stock fakes, not measurements of DMA coherency, USB token ordering, interrupt timing or reset on a unit.
+
 Both policies also pass under UBSan and ASan (`CFLAGS='-fsanitize=address,undefined'`). `tests/usb-tx-mutations.py` holds 18 mutation controls, each removing one guard (cache push, each admission condition, both lost-loan checks, the release proof, the reserve, the unlock order, the SysEx check, the allocator identity check, the submit result, the short and drain retirements, packetizing before the lock, the active check, the recheck under the mask). Each must fail a named assertion. `scripts/dt2-link-preflight.test.mjs` runs the harness and the mutations in `npm run check`.
 
 On ColdFire (`m68k-elf-gcc` 16.2.0, `-mcpu=54455 -Os`) the adapter, its timing counters and its bindings are 1,614 bytes of code and 1,024 bytes of `.bss`.
