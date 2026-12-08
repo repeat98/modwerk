@@ -1,5 +1,5 @@
 // Read-only qualification checks. Never import/evaluate submitted native source.
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -12,6 +12,8 @@ import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 import { requireModuleDocumentation } from './module-documentation.mjs'
 import { CPU_PRICE_RECORD, manifestWithoutPrice } from './module-cpu-price.mjs'
+import { baseSnapshot, shallowRepository } from './base-snapshot.mjs'
+import { count } from './work-units.mjs'
 
 export const BASELINE_PATH = 'sdk/approvals/module-qualification-baseline.json'
 export const WAIVERS_PATH = 'sdk/approvals/module-release-waivers.json'
@@ -193,32 +195,36 @@ export async function requireFolderQualification(folder, document, baseline, wai
 }
 
 /** A module new to the library was never on main, so a tested commit already on main cannot be the one its tests ran on (DATAMATIC, #1103,
- * named a main commit without its draft). Commits from the author's own repository or octabam are not judged: this clone does not know them. */
-export function evidenceOnBaseProblem({ root, base }) {
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 })
-  const succeeds = (...args) => { try { git(...args); return true } catch { return false } }
-  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json']
-  const changed = (git('diff', '--name-only', '--diff-filter=AM', base, '--', ...specs) + git('ls-files', '--others', '--exclude-standard', '--', ...specs)).split('\n').filter(Boolean)
-  for (const path of new Set(changed)) {
+ * named a main commit without its draft). Commits from the author's own repository or octabam are not judged: this clone does not know them.
+ * In a shallow clone Git cannot tell a commit it does not know from one whose history was cut off, so there the question fails
+ * instead of passing unanswered. `snapshot` is the base read once for a whole run (scripts/base-snapshot.mjs). */
+export function evidenceOnBaseProblem({ root, base, snapshot = baseSnapshot(root, base) }) {
+  const manifests = /^sdk\/(?:drafts|octatrack\/modules)\/[^/]*\/octamod\.module\.json$/
+  for (const path of snapshot.addedOrModified(path => manifests.test(path))) {
     const id = path.split('/').at(-2), rev = JSON.parse(readFileSync(resolve(root, path), 'utf8')).tests?.evidenceRevision
     if (!/^[a-f0-9]{40}$/.test(rev ?? '')) continue
-    const listedOnBase = ['sdk/drafts/' + id, 'sdk/octatrack/modules/' + id, 'sdk/octabam/modules/' + id].some(folder => succeeds('cat-file', '-e', base + ':' + folder + '/octamod.module.json'))
-    if (!listedOnBase && succeeds('merge-base', '--is-ancestor', rev, base)) return path + ': tests.evidenceRevision names ' + rev.slice(0, 8) + ', a commit already on main, which has no ' + id + '. Name the commit your tests ran on: one of this branch\'s, or your own repository\'s (docs/MODULE_QUALIFICATION.md).'
+    const listedOnBase = ['sdk/drafts/' + id, 'sdk/octatrack/modules/' + id, 'sdk/octabam/modules/' + id].some(folder => snapshot.has(folder + '/octamod.module.json'))
+    if (listedOnBase) continue
+    count('gitSpawns')
+    // 0: an ancestor of the base. 1: not one. Anything else: Git does not know the commit, or cannot walk to it.
+    const ancestor = spawnSync('git', ['merge-base', '--is-ancestor', rev, snapshot.commit], { cwd: root, stdio: 'ignore' }).status
+    if (ancestor === 0) return path + ': tests.evidenceRevision names ' + rev.slice(0, 8) + ', a commit already on main, which has no ' + id + '. Name the commit your tests ran on: one of this branch\'s, or your own repository\'s (docs/MODULE_QUALIFICATION.md).'
+    if (ancestor !== 1 && shallowRepository(root)) return path + ': cannot tell whether tests.evidenceRevision ' + rev.slice(0, 8) + ' is a commit already on main, because this clone is shallow. Fetch the whole history, then run the check again: git fetch --unshallow'
   }
   return null
 }
 
 /** The module folders this branch gives a new version, every machine's manifests and drafts: { folder, version, text } with text its TESTING.md. */
-function newVersions({ root, base }) {
-  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 })
-  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json', ':(glob)sdk/*/modules/*/modwerk.module.json']
-  const changed = (git('diff', '--name-only', '--diff-filter=AM', base, '--', ...specs) + git('ls-files', '--others', '--exclude-standard', '--', ...specs)).split('\n').filter(Boolean)
+function newVersions({ root, base, snapshot = baseSnapshot(root, base) }) {
+  const manifests = /^sdk\/(?:(?:drafts|octatrack\/modules)\/[^/]*\/octamod\.module\.json|[^/]*\/modules\/[^/]*\/modwerk\.module\.json)$/
   const found = []
-  for (const path of new Set(changed)) {
+  for (const path of snapshot.addedOrModified(path => manifests.test(path))) {
     const version = JSON.parse(readFileSync(resolve(root, path), 'utf8')).version
     let before = null
     // An Octatrack module's manifest sat under sdk/octabam/modules/ before the folders moved (12 November 2026).
-    for (const at of [path, path.replace(/^sdk\/octatrack\/modules\//, 'sdk/octabam/modules/')]) { try { before = JSON.parse(git('show', base + ':' + at)).version; break } catch { /* new here */ } }
+    for (const at of [path, path.replace(/^sdk\/octatrack\/modules\//, 'sdk/octabam/modules/')]) {
+      try { const text = snapshot.text(at); if (text === null) continue; before = JSON.parse(text).version; break } catch { /* new here */ }
+    }
     if (version === before || typeof version !== 'string') continue
     const folder = path.slice(0, path.lastIndexOf('/'))
     found.push({ folder, version, text: (() => { try { return readFileSync(resolve(root, folder, 'TESTING.md'), 'utf8') } catch { return '' } })() })
@@ -228,9 +234,9 @@ function newVersions({ root, base }) {
 
 /** A pull request that gives a module a new version also says in its TESTING.md what was tested at that version: 84 of 87 modules
  * name their current version there, and a report left at the old one reads as evidence for the new. */
-export function testingVersionProblem({ root, base }) {
+export function testingVersionProblem({ root, base, snapshot }) {
   const problems = []
-  for (const { folder, version, text } of newVersions({ root, base })) {
+  for (const { folder, version, text } of newVersions({ root, base, snapshot })) {
     const short = version.replace(/-experimental$/, '')
     if (!text.includes(version) && !new RegExp('(?<![\\d.])' + short.replaceAll('.', '\\.') + '(?![\\d.])').test(text))
       problems.push(folder + '/TESTING.md does not name ' + version + '.')
@@ -242,9 +248,9 @@ export function testingVersionProblem({ root, base }) {
 /** Every new version, first release or update, goes through docs/TEST_PROCEDURE.md (owner, 26 November 2026): its TESTING.md holds the
  * record of `npm run test:procedure -- <id>`, and for an Octatrack module the shipped package's SHA-256, so the record is of the build
  * that ships. Five of the ten Octatrack releases before this had only a typed "Tested on a unit" line. Drafts in sdk/drafts/ ship nothing. */
-export function procedureRecordProblem({ root, base }) {
+export function procedureRecordProblem({ root, base, snapshot }) {
   const problems = [], see = ' Every new version goes through the test procedure on the build it ships, with a unit or without one, and its record goes in TESTING.md (docs/TEST_PROCEDURE.md#where-the-record-goes).'
-  for (const { folder, version, text } of newVersions({ root, base })) {
+  for (const { folder, version, text } of newVersions({ root, base, snapshot })) {
     if (folder.startsWith('sdk/drafts/')) continue
     const id = folder.split('/').at(-1)
     if (!new RegExp('test:procedure -- (?:[a-z0-9-]+:)?' + id + '(?![\\w-])').test(text)) { problems.push(folder + '/TESTING.md has no record of `npm run test:procedure -- ' + id + '` for ' + version + '.'); continue }
