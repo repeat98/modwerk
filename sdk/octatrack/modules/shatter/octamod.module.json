@@ -307,7 +307,7 @@
       "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "SHATTER controls on FX2: DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
+      "caption": "Press FX2 and raise FOLD or CRSH for harsh harmonics or a stepped, lo-fi sound. MIX 0 is dry.",
       "alt": "Octatrack FX2 controls page showing SHATTER, with DRV, FOLD, CLIP, CRSH, FDBK and MIX.",
       "otUi": {
         "page": "FX2",
@@ -324,7 +324,7 @@
       "credit": "Ilia Murzinov (USB LCD capture on his MKII)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "SHATTER selected in FX2 SETUP; MODE, TONE, RATE and LIM appear on its setup controls.",
+      "caption": "Choose SHATTER in FX2 SETUP; its MODE picks hard or soft clipping, or CHAOS feedback.",
       "alt": "Octatrack FX2 SETUP with SHATTER selected and controls MODE, TONE, RATE and LIM.",
       "otUi": {
         "page": "FX2 SETUP",
