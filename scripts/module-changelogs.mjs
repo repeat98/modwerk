@@ -41,9 +41,12 @@ export async function checkModuleChangelogs(root, base = null) {
   const { parseModuleChangelogs } = await import('../src/community/module-changelogs.ts')
   const notes = parseModuleChangelogs(data, catalog)
   // The base's tree is listed once (scripts/base-snapshot.mjs), not asked once for each module with notes. A base Git cannot
-  // read holds no notes, as before: every module then counts as new.
-  let snapshot = null
-  const onBase = id => { try { snapshot ??= baseSnapshot(root, base); return snapshot.has(NOTES + '/' + id + '.json') } catch { return false } }
+  // read holds no notes, as before: every module then counts as new, and Git is asked once.
+  let tree
+  const onBase = id => {
+    if (tree === undefined) { try { const snapshot = baseSnapshot(root, base); snapshot.has(NOTES); tree = snapshot } catch { tree = null } }
+    return tree?.has(NOTES + '/' + id + '.json') ?? false
+  }
   const problem = base && firstReleaseProblem(notes, id => !onBase(id))
   if (problem) throw new Error(problem)
   return { modules: catalog.length, releases: Object.values(notes).reduce((count, entries) => count + entries.length, 0) }

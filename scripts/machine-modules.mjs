@@ -17,13 +17,13 @@ import { requireDistinctHandlers, requireFlaggedOverlaps, requireKnownConflicts 
 import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
 import { USB_AUDIO_LAYOUTS } from '../src/config/usb-audio.ts'
 import { requireDistinctZdl, requireZdlBinary, unlistedZdl, zdlPath } from './zdl-binaries.mjs'
-import { baseSnapshot, printedName } from './base-snapshot.mjs'
+import { baseSnapshot } from './base-snapshot.mjs'
 const json=async path=>JSON.parse(await readFile(path,'utf8'))
 async function walk(folder){const paths=[];for(const entry of await readdir(folder,{withFileTypes:true})){if(entry.name==='__pycache__')continue;if(entry.isSymbolicLink())throw new Error('Module symlinks are not allowed: '+entry.name);if(entry.isDirectory())paths.push(...(await walk(resolve(folder,entry.name))).map(p=>entry.name+'/'+p));else paths.push(entry.name)}return paths.sort()}
 // Nothing in _submissions/ reaches the library, so a merged submission never goes live: a pull request may only move one out.
 export function requireNoSubmissions(root,baseCommit,snapshot=baseSnapshot(root,baseCommit)){
  const submission=/^sdk\/[^/]*\/modules\/_submissions\/./
- const paths=snapshot.notRemoved(path=>submission.test(path)).map(printedName)
+ const paths=snapshot.notRemoved(path=>submission.test(path))
  if(paths.length)throw new Error(paths[0]+': _submissions/ takes no new modules or changes, because nothing there goes live. Put the module in modules/<id> with its pinned .elemod package and release notes, and it is live once merged (sdk/machines/analog-rytm-mkii/README.md#create-a-mod; npm run module:doctor -- <id> names what is missing).')
 }
 // The template's thumbnail is scaffolding, and the library card shows whatever the folder holds, so a library module must replace it.
@@ -93,6 +93,8 @@ if(report)Object.assign(report,{judged:0,scoped:new Set(),also:new Set(),media:[
 const machineProfiles=[]
 // Repositories without machine profiles (such as minimal test fixtures) have no elemod machines.
 for(const entry of await readdir(resolve(root,'sdk/machines'),{withFileTypes:true}).catch(error=>{if(error.code==='ENOENT')return [];throw error}))if(entry.isDirectory())machineProfiles.push(parseMachineProfile(await json(resolve(root,'sdk/machines',entry.name,'machine.json'))))
+// The base's manifests, read in one Git process for every folder below.
+if(baseCommit)snapshot.load(snapshot.paths(path=>/^sdk\/[^/]+\/modules\/(?:_submissions\/)?[^/]+\/modwerk\.module\.json$/.test(path)))
 let machineModules=0
 const machineDocuments=[],machineDependencies=[],handlerModules=[]
 let verifyRollback
@@ -138,7 +140,7 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
    const prefix=place(dir,entry.name)+'/',oldPath=prefix+'modwerk.module.json'
    const baseText=snapshot.has(oldPath)?snapshot.text(oldPath):null
    newVersion=publishesNewVersion({inLibrary:dir===folderRoot,baseVersion:baseText===null?null:JSON.parse(baseText).version,version:document.version})
-   // One difference for the whole run, with renames shown as a removal and an addition (scripts/base-snapshot.mjs).
+   // The names `git diff --name-only` printed for this folder, from one difference for the whole run (scripts/base-snapshot.mjs).
    const changedPaths=snapshot.changedUnder(prefix),changed=changedPaths.length>0
    if(changed&&!document.tests.documentation)throw new Error(label+': new and updated modules require complete documentation, tutorial and capture provenance')
    if(baseText!==null){
@@ -181,7 +183,8 @@ for(const machine of machineProfiles.filter(profile=>profile.sdk?.platform==='el
   for(const entry of rules?build?.contribute.filter(entry=>entry.to==='mw_machine_sections')??[]:[]){
    const bytes=entry.data.match(/../g).map(pair=>parseInt(pair,16)),key=machine.id+':'+bytes[0]
    if(entry.relocs.length||bytes.length!==4||bytes[0]<34||bytes[0]>43||![1,2,4,5,6,7,8,9,10,11].includes(bytes[1])||bytes[2]||bytes[3]||!build.contribute.some(other=>other.to==='core_machines'))throw new Error(label+': a mw_machine_sections entry is four bytes with no relocation: the slot (34 to 43) of the machine the module adds through core_machines, a stock section (1 BD, 2 SD, 4 CP, 5 BT, 6 RS, 7 HH, 8 CY, 9 CB, 10 UT, 11 SY) and two zero bytes')
-   if(sectionSlots.has(key))throw new Error(label+': '+sectionSlots.get(key)+' already names the section of machine slot '+bytes[0])
+   // A clash of two modules: outside the change only when neither is in the set it reaches.
+   if(sectionSlots.has(key))throw tagProblem(new Error(label+': '+sectionSlots.get(key)+' already names the section of machine slot '+bytes[0]),{folder:place(dir,entry.name),outside:seeds!==null&&!scoped.has(entry.name)&&!scoped.has(sectionSlots.get(key))})
    sectionSlots.set(key,document.id)
   }
   const media=document.media.map(item=>item.path),reports=document.evidence.reports

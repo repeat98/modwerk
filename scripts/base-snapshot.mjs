@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the module gates ask Git about a base commit, read in a fixed number of Git processes however many modules there are.
 // Before this file each gate asked per module folder (does the manifest exist at the base, what did it say, what changed
-// under this folder, what is untracked there): about ten `git` starts a folder, 741 for 180 folders.
+// under this folder, what is untracked there): about four `git` starts a folder, 741 for 180 folders.
 //
 //   const snapshot = baseSnapshot(root, base)
 //   snapshot.commit              the base commit
@@ -9,15 +9,23 @@
 //   snapshot.text(path)          the file's text at the base, null when it holds none     (was: git show)
 //   snapshot.files(prefix)       [path, blob id] of every file under a folder at the base (was: git ls-tree -r)
 //   snapshot.changed()           what differs from the base, untracked files included     (was: git diff + git ls-files --others)
-//   snapshot.changedUnder(dir)   the names of those under a folder, as `git diff --name-only` prints them
+//   snapshot.changedUnder(dir)   the names `git diff --name-only <base> -- dir` and `git ls-files --others -- dir` printed
+//   snapshot.addedOrModified(specs, test)  ... and `git diff --name-only --diff-filter=AM <base> -- specs` with the untracked files
 //   snapshot.index()             path -> blob id of the index                             (was: git ls-files -s)
 //   snapshot.unstaged()          the paths whose working file differs from the index      (was: git diff --name-only)
+//   snapshot.printed(path)       a path as those commands print it without -z
 //   snapshot.load(paths)         reads these files of the base in one Git process, so the text() calls that follow start none
 //
 // One `git ls-tree -r` lists the base, one `git cat-file --batch` reads the files asked for, one difference
-// (scripts/diff-entries.mjs, the planner's own definition) says what changed. Each part is read when first asked for and
-// once. The base's tree and files never change, so they are kept per commit for the life of the process; the difference
-// and the index are the working tree's and belong to one snapshot: make a new snapshot after the working tree changed.
+// (scripts/diff-entries.mjs, the planner's own definition, which counts its own Git processes) says what changed. Each part
+// is read when first asked for and once. The base's tree and files never change, so they are kept per commit for the life of
+// the process; the difference and the index are the working tree's and belong to one snapshot: make a new snapshot after the
+// working tree changed.
+//
+// The names are the old commands' to the byte, renames included. `git diff` without --no-renames pairs a removal and an
+// addition among the paths it was asked about and then names only the new path; the planner's difference shows both. So a
+// folder that holds both asks `git diff` itself (one process for that folder: only folders the change renamed in), and the
+// manifest questions run the old command once per set of paths. Names are quoted as core.quotePath quotes them.
 import { execFileSync } from 'node:child_process'
 import { lstatSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -25,7 +33,7 @@ import { diffEntries } from './diff-entries.mjs'
 import { count } from './work-units.mjs'
 
 const MAX = 512 * 1024 * 1024
-const trees = new Map(), blobs = new Map()
+const trees = new Map(), blobs = new Map(), quotePaths = new Map()
 
 /** Runs Git and counts the start (scripts/work-units.mjs, unit gitSpawns). */
 export function git(root, args, input) {
@@ -33,18 +41,30 @@ export function git(root, args, input) {
   return execFileSync('git', args, { cwd: root, input, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: MAX })
 }
 
-/** A path as `git diff --name-only` and `git ls-files` print it without -z (core.quotePath at its default): in double quotes
- * with C escapes when it holds a control character, a quote, a backslash or a byte outside ASCII. The gates compared and
- * classified these printed names before this file, so the names they see stay the same ones. */
-export function printedName(path) {
+/** A path as `git diff --name-only` and `git ls-files` print it without -z: in double quotes with C escapes when it holds a
+ * control character, a quote, a backslash or DEL, and, with core.quotePath on (`fully`, Git's default), a byte above 0x7f.
+ * The gates compared and classified these printed names before this file, so the names they see stay the same ones. */
+export function printedName(path, fully = true) {
   const named = { 7: 'a', 8: 'b', 9: 't', 10: 'n', 11: 'v', 12: 'f', 13: 'r', 34: '"', 92: '\\' }
-  let out = '', quoted = false
-  for (const byte of Buffer.from(path, 'utf8')) {
-    if (named[byte]) { out += '\\' + named[byte]; quoted = true }
-    else if (byte < 0x20 || byte >= 0x7f) { out += '\\' + byte.toString(8).padStart(3, '0'); quoted = true }
-    else out += String.fromCharCode(byte)
+  const bytes = Buffer.from(path, 'utf8'), out = []
+  let quoted = false
+  for (const byte of bytes) {
+    if (named[byte]) { out.push(...Buffer.from('\\' + named[byte])); quoted = true }
+    else if (byte < 0x20 || byte === 0x7f || (byte > 0x7f && fully)) { out.push(...Buffer.from('\\' + byte.toString(8).padStart(3, '0'))); quoted = true }
+    else out.push(byte)
   }
-  return quoted ? '"' + out + '"' : path
+  return quoted ? '"' + Buffer.from(out).toString('utf8') + '"' : path
+}
+
+/** core.quotePath of the repository at `root`, asked once and only when a name holds a byte above 0x7f. */
+function quotePath(root) {
+  if (!quotePaths.has(root)) {
+    let fully = true
+    // Unset (exit 1) means Git's default, on.
+    try { fully = git(root, ['config', '--type=bool', '--get', 'core.quotePath']).toString('utf8').trim() !== 'false' } catch { /* unset */ }
+    quotePaths.set(root, fully)
+  }
+  return quotePaths.get(root)
 }
 
 function readTree(root, commit) {
@@ -71,14 +91,24 @@ function readBlobs(root, ids) {
   }
 }
 
-/** The snapshot of `base` (a commit or anything that names one) in the repository at `root`. `warn` is told when the base is
- * not an ancestor of HEAD (scripts/diff-entries.mjs); silent by default, because several gates of one run read one base. */
+/** The snapshot of `base` (a commit or anything that names one) in the repository at `root`, which is the repository's top.
+ * `warn` is told when the base is not an ancestor of HEAD (scripts/diff-entries.mjs); silent by default, because several gates
+ * of one run read one base. */
 export function baseSnapshot(root, base, { warn = () => {} } = {}) {
   const commit = git(root, ['rev-parse', '--verify', base + '^{commit}']).toString('utf8').trim()
   const key = resolve(root) + '\0' + commit
   const tree = () => { if (!trees.has(key)) trees.set(key, readTree(root, commit)); return trees.get(key) }
   const blob = path => { const entry = tree().get(path); return entry?.type === 'blob' ? entry.id : null }
-  let difference = null, entries = null, index = null, unstaged = null
+  const asked = new Map()
+  // `git diff --name-only <commit> <args>` as Git names the paths (renames as configured), raw; once per set of arguments.
+  const diffNames = args => {
+    const name = args.join('\0')
+    if (!asked.has(name)) asked.set(name, git(root, ['diff', '--name-only', '-z', commit, ...args]).toString('utf8').split('\0').filter(Boolean))
+    return asked.get(name)
+  }
+  let entries = null, index = null, unstaged = null
+  // What `git ls-files --others --exclude-standard` lists among the paths the test accepts, in its order (by bytes).
+  const others = test => snapshot.changed().filter(entry => (entry.untracked || entry.present) && test(entry.path)).map(entry => entry.path).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
 
   const snapshot = {
     commit,
@@ -96,23 +126,34 @@ export function baseSnapshot(root, base, { warn = () => {} } = {}) {
     files(prefix) { return [...tree()].filter(([path, entry]) => entry.type !== 'tree' && path.startsWith(prefix)).map(([path, entry]) => [path, entry.id]) },
     /** Every path under the base's tree that the test accepts (files only). */
     paths(test) { return [...tree()].filter(([path, entry]) => entry.type === 'blob' && test(path)).map(([path]) => path) },
-    /** Whether the base is not an ancestor of HEAD: true, false, or null when Git cannot tell. */
-    behind() { snapshot.changed(); return difference.behind },
+    printed: path => printedName(path, /[^\p{ASCII}]/u.test(path) ? quotePath(root) : true),
     /** { path, status, oldMode, newMode, untracked, present }: `present` marks a path that left the index while a file still
-     * stands there, which `git ls-files --others` lists as untracked. */
+     * stands there and `git ls-files --others --exclude-standard` lists it (diff-entries.mjs lists such a path once, as removed).
+     * Git is asked only when such a file stands there (`git rm --cached`). */
     changed() {
       if (!entries) {
-        // diff-entries.mjs starts four Git processes (the commit, the difference, the untracked files, the ancestor test).
-        difference = diffEntries({ root, base: commit, warn })
-        entries = difference.entries.map(entry => ({ ...entry, present: entry.status === 'D' && exists(root, entry.path) }))
+        entries = diffEntries({ root, base: commit, warn }).entries
+        const kept = entries.filter(entry => entry.status === 'D' && exists(root, entry.path)).map(entry => entry.path)
+        const others = new Set(kept.length ? git(root, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...kept.map(path => ':(literal)' + path)]).toString('utf8').split('\0') : [])
+        entries = entries.map(entry => ({ ...entry, present: entry.status === 'D' && others.has(entry.path) }))
       }
       return entries
     },
-    changedUnder(prefix) { return snapshot.changed().filter(entry => entry.path.startsWith(prefix)).map(entry => printedName(entry.path)) },
-    /** The changed paths `git diff --diff-filter=AM` and `git ls-files --others` named together: added, modified or untracked. */
-    addedOrModified(test) { return snapshot.changed().filter(entry => (entry.status === 'A' || entry.status === 'M' || entry.present) && test(entry.path)).map(entry => entry.path) },
-    /** ... and those of `git diff --diff-filter=d` with the untracked files: everything but a removal. */
-    notRemoved(test) { return snapshot.changed().filter(entry => (entry.status !== 'D' || entry.present) && test(entry.path)).map(entry => entry.path) },
+    changedUnder(prefix) {
+      const under = snapshot.changed().filter(entry => entry.path.startsWith(prefix)), tracked = under.filter(entry => !entry.untracked)
+      // Only a removal and an addition under this folder can be one rename to `git diff`, which then names the new path alone.
+      const names = tracked.some(entry => entry.status === 'D') && tracked.some(entry => entry.status === 'A') ? diffNames(['--', prefix]) : tracked.map(entry => entry.path)
+      return [...names, ...under.filter(entry => entry.untracked).map(entry => entry.path)].map(snapshot.printed)
+    },
+    /** What the gates asked with `git diff --name-only --diff-filter=AM <base> -- specs` and `git ls-files --others
+     * --exclude-standard -- specs`, in that order and once each: a manifest renamed among the specs is no addition there.
+     * `test` accepts the paths the specs match. */
+    addedOrModified(specs, test) {
+      return [...new Set([...diffNames(['--diff-filter=AM', '--', ...specs]), ...others(test)].map(snapshot.printed))]
+    },
+    /** ... and those of `git diff --diff-filter=d` with the untracked files: everything but a removal. A rename among these
+     * paths names its new path either way, so the planner's difference gives the same names. */
+    notRemoved(test) { return [...snapshot.changed().filter(entry => !entry.untracked && entry.status !== 'D' && test(entry.path)).map(entry => entry.path), ...others(test)].map(snapshot.printed) },
     index() {
       if (!index) {
         index = new Map()
@@ -125,8 +166,9 @@ export function baseSnapshot(root, base, { warn = () => {} } = {}) {
       return index
     },
     unstaged() {
-      // Working files against the index: no file is added there, so no rename can be found and --no-renames changes nothing.
-      unstaged ??= git(root, ['diff', '--name-only', '--no-renames', '-z', '--']).toString('utf8').split('\0').filter(Boolean)
+      // Working files against the index. shortcut: one difference for the whole tree, so a file added with `git add -N` may pair
+      // with a removal in another folder; only a folder moved since the base asks (none since 12 November 2026).
+      unstaged ??= git(root, ['diff', '--name-only', '-z', '--']).toString('utf8').split('\0').filter(Boolean)
       return unstaged
     },
   }
@@ -135,9 +177,4 @@ export function baseSnapshot(root, base, { warn = () => {} } = {}) {
 
 function exists(root, path) {
   try { lstatSync(resolve(root, path)); return true } catch { return false }
-}
-
-/** Whether the clone at `root` is shallow (history cut off), as Git says it; false when Git cannot say. */
-export function shallowRepository(root) {
-  try { return git(root, ['rev-parse', '--is-shallow-repository']).toString('utf8').trim() === 'true' } catch { return false }
 }

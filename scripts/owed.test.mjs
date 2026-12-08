@@ -129,7 +129,7 @@ describe('the draft switch', () => {
   // scripts/owed.mjs is to be the only file that reads or sets MODWERK_EVIDENCE_PENDING, so one place decides what a draft may
   // owe. The two below did so before this file; take each out of the list when it moves to owed.mjs (pr-ready.mjs sets it
   // with markDraft()), and add none. Tests, guides and the workflows that set it for a run are not readers.
-  const STILL_DIRECT = ['scripts/modules.mjs', 'scripts/pr-ready.mjs']
+  const STILL_DIRECT = ['scripts/pr-ready.mjs']
   it('is read by owed.mjs and by no file that did not read it before, anywhere in the tree', () => {
     const mentions = execFileSync('git', ['grep', '--untracked', '-l', 'MODWERK_EVIDENCE_PENDING', '--', '.', ':!*.test.mjs', ':!*.test.ts', ':!*.node-test.mjs', ':!*.md', ':!docs/', ':!.github/workflows/'],
       { cwd: repo, encoding: 'utf8' }).split('\n').filter(Boolean).sort()

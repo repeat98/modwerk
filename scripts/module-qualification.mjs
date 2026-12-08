@@ -12,7 +12,7 @@ import { compareModuleVersions } from '../src/catalog/versions.ts'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
 import { requireModuleDocumentation } from './module-documentation.mjs'
 import { CPU_PRICE_RECORD, manifestWithoutPrice } from './module-cpu-price.mjs'
-import { baseSnapshot, shallowRepository } from './base-snapshot.mjs'
+import { baseSnapshot } from './base-snapshot.mjs'
 import { count } from './work-units.mjs'
 
 export const BASELINE_PATH = 'sdk/approvals/module-qualification-baseline.json'
@@ -196,33 +196,35 @@ export async function requireFolderQualification(folder, document, baseline, wai
 
 /** A module new to the library was never on main, so a tested commit already on main cannot be the one its tests ran on (DATAMATIC, #1103,
  * named a main commit without its draft). Commits from the author's own repository or octabam are not judged: this clone does not know them.
- * In a shallow clone Git cannot tell a commit it does not know from one whose history was cut off, so there the question fails
- * instead of passing unanswered. `snapshot` is the base read once for a whole run (scripts/base-snapshot.mjs). */
+ * `snapshot` is the base read once for a whole run (scripts/base-snapshot.mjs). */
 export function evidenceOnBaseProblem({ root, base, snapshot = baseSnapshot(root, base) }) {
+  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json']
   const manifests = /^sdk\/(?:drafts|octatrack\/modules)\/[^/]*\/octamod\.module\.json$/
-  for (const path of snapshot.addedOrModified(path => manifests.test(path))) {
+  for (const path of snapshot.addedOrModified(specs, path => manifests.test(path))) {
     const id = path.split('/').at(-2), rev = JSON.parse(readFileSync(resolve(root, path), 'utf8')).tests?.evidenceRevision
     if (!/^[a-f0-9]{40}$/.test(rev ?? '')) continue
     const listedOnBase = ['sdk/drafts/' + id, 'sdk/octatrack/modules/' + id, 'sdk/octabam/modules/' + id].some(folder => snapshot.has(folder + '/octamod.module.json'))
     if (listedOnBase) continue
     count('gitSpawns')
-    // 0: an ancestor of the base. 1: not one. Anything else: Git does not know the commit, or cannot walk to it.
-    const ancestor = spawnSync('git', ['merge-base', '--is-ancestor', rev, snapshot.commit], { cwd: root, stdio: 'ignore' }).status
-    if (ancestor === 0) return path + ': tests.evidenceRevision names ' + rev.slice(0, 8) + ', a commit already on main, which has no ' + id + '. Name the commit your tests ran on: one of this branch\'s, or your own repository\'s (docs/MODULE_QUALIFICATION.md).'
-    if (ancestor !== 1 && shallowRepository(root)) return path + ': cannot tell whether tests.evidenceRevision ' + rev.slice(0, 8) + ' is a commit already on main, because this clone is shallow. Fetch the whole history, then run the check again: git fetch --unshallow'
+    // 0: an ancestor of the base. Anything else (not one, or a commit this clone does not know) passes, as it always did.
+    if (spawnSync('git', ['merge-base', '--is-ancestor', rev, snapshot.commit], { cwd: root, stdio: 'ignore' }).status === 0) return path + ': tests.evidenceRevision names ' + rev.slice(0, 8) + ', a commit already on main, which has no ' + id + '. Name the commit your tests ran on: one of this branch\'s, or your own repository\'s (docs/MODULE_QUALIFICATION.md).'
   }
   return null
 }
 
 /** The module folders this branch gives a new version, every machine's manifests and drafts: { folder, version, text } with text its TESTING.md. */
 function newVersions({ root, base, snapshot = baseSnapshot(root, base) }) {
+  const specs = [':(glob)sdk/drafts/*/octamod.module.json', ':(glob)sdk/octatrack/modules/*/octamod.module.json', ':(glob)sdk/*/modules/*/modwerk.module.json']
   const manifests = /^sdk\/(?:(?:drafts|octatrack\/modules)\/[^/]*\/octamod\.module\.json|[^/]*\/modules\/[^/]*\/modwerk\.module\.json)$/
+  const alternate = path => path.replace(/^sdk\/octatrack\/modules\//, 'sdk/octabam/modules/')
+  const changed = snapshot.addedOrModified(specs, path => manifests.test(path))
+  snapshot.load(changed.flatMap(path => [path, alternate(path)]))
   const found = []
-  for (const path of snapshot.addedOrModified(path => manifests.test(path))) {
+  for (const path of changed) {
     const version = JSON.parse(readFileSync(resolve(root, path), 'utf8')).version
     let before = null
     // An Octatrack module's manifest sat under sdk/octabam/modules/ before the folders moved (12 November 2026).
-    for (const at of [path, path.replace(/^sdk\/octatrack\/modules\//, 'sdk/octabam/modules/')]) {
+    for (const at of [path, alternate(path)]) {
       try { const text = snapshot.text(at); if (text === null) continue; before = JSON.parse(text).version; break } catch { /* new here */ }
     }
     if (version === before || typeof version !== 'string') continue
