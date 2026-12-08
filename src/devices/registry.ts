@@ -5,6 +5,7 @@
 import MACHINES from './machines.generated.json'
 import MACHINE_MODULES from '../catalog/machine-modules.json'
 import type { MachineFamily, MachineProfile } from './machine-contract'
+import { deviceModulePath } from '../catalog/module-links'
 import { assetUrl } from '../hosting'
 
 export type DeviceStatus = 'available' | 'preview' | 'research' | 'open'
@@ -148,7 +149,7 @@ export function rememberDevice(id: string) {
   } catch { /* the choice is a convenience only */ }
 }
 
-// Library and configuration views keep hash routes; Digitakt/Digitone module pages have public paths.
+// A machine's library has a public path (PATH_PAGES); categories and configuration views keep hash routes.
 export type DeviceRoute = { device: DeviceProfile; view: 'library' | 'module' | 'configuration'; category?: string; moduleId?: string }
 
 export function parseDeviceRoute(route: string): DeviceRoute | undefined {
@@ -167,9 +168,12 @@ export const MC_UNIT_ROUTE = 'model-cycles/unit'
 /** The Analog Rytm MKII's own page (ModelCyclesUnit.tsx's RytmUnit), beside its machine page. */
 export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
 
+/** Routes the build gives a static page at `<route>/` (scripts/site-pages.ts, scripts/forum-pages.ts), so search engines can index them; src/routing.ts moves a bare hash link to one to its path. */
+export const PATH_PAGES: readonly string[] = ['submit', 'support', 'news', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]
+
 export function deviceHref(id: string, path = '') {
   if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || 'library')
   if (id === ALL_MACHINES) return '#all'
-  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(`${id}/${path}/`)
+  if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(deviceModulePath(id, path.slice(7)))
   return '#' + id + (path ? '/' + path : '')
 }

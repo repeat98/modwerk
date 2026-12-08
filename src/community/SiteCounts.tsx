@@ -13,6 +13,7 @@ export function SiteCounts({ data }: { data: UsageStatistics }) {
   const of = (event: string) => data.siteCounts!.filter(row => row.event === event)
   const sources = of('visit_source'), total = sources.reduce((sum, row) => sum + row.count, 0)
   const prompt = new Map(of('sign_in_prompt').map(row => [row.detail, row.count]))
+  const bookmark = new Map(of('bookmark_prompt').map(row => [row.detail, row.count])), marked = (outcome: string) => bookmark.get(outcome) ?? 0
   const support = new Map(of('support_prompt').map(row => [row.detail, row.count])), thanks = (outcome: string) => support.get(outcome) ?? 0
   const started = `Counting began ${data.siteCountsStarted.slice(0, 10)}; the first day and today are partial.`
   return <section className="page-traffic" aria-labelledby="site-counts-title">
@@ -29,6 +30,13 @@ export function SiteCounts({ data }: { data: UsageStatistics }) {
       <tbody>{(['gate', 'other'] as const).map(kind => { const n = (outcome: string) => prompt.get(`${kind}-${outcome}`) ?? 0
         return <tr key={kind}><th scope="row">{kind === 'gate' ? 'Before a build' : 'Member actions'}</th><td>{format(n('shown'))}</td><td>{format(n('sign-in'))}</td><td>{format(n('create-account'))}</td><td>{kind === 'gate' ? format(n('skipped')) : '—'}</td><td>{format(n('closed'))}</td><td>{percent(n('create-account'), n('shown'))}</td></tr> })}</tbody>
     </table></div>
+    <h3>Bookmarks</h3>
+    <div className="statistics-table" role="region" aria-label="Bookmark sign-ups" tabIndex={0}><table>
+      <caption>Bookmarks need an account. A visitor meets the prompt when they press a card’s ribbon, or the invitation on the empty Bookmarked page. The held bookmark is saved once they are signed in: a sign-up counts when the account is under a day old, otherwise it is a sign-in. Sign-up rate = Sign-ups ÷ Shown.</caption>
+      <thead><tr><th scope="col">Where</th><th scope="col">Shown</th><th scope="col">Sign in</th><th scope="col">Create account</th><th scope="col">Closed</th></tr></thead>
+      <tbody>{([['prompt', 'Card ribbon'], ['page', 'Bookmarked page']] as const).map(([kind, name]) => <tr key={kind}><th scope="row">{name}</th><td>{format(marked(kind + '-shown'))}</td><td>{format(marked(kind + '-sign-in'))}</td><td>{format(marked(kind + '-create-account'))}</td><td>{kind === 'prompt' ? format(marked('prompt-closed')) : '—'}</td></tr>)}</tbody>
+    </table></div>
+    <p className="service-note">{format(marked('signup-completed'))} sign-ups and {format(marked('sign-in-completed'))} sign-ins completed from a bookmark · sign-up rate {percent(marked('signup-completed'), marked('prompt-shown') + marked('page-shown'))}.</p>
     <h3>Support thank-you</h3>
     <div className="statistics-table" role="region" aria-label="Support thank-you answers" tabIndex={0}><table>
       <caption>Shown on a later visit, at most once in 60 days per browser: after the 5th, 25th, 100th… install, on the 10th and 30th day of use, after a base install or update. Closed = Escape. Click rate = Ko-fi ÷ Shown.</caption>

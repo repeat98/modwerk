@@ -6,14 +6,14 @@ import { stripVTControlCharacters } from 'node:util'
 import { checkBaseBound } from './base-bound.mjs'
 import { checkBaseSources } from './base-sources.mjs'
 import { checkBaseSize } from './base-size.mjs'
-import { readChangeScope } from './change-scope.mjs'
+import { reachesOwnBuilder, readChangeScope } from './change-scope.mjs'
 import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
 import { checkChangelog } from './changelog.mjs'
 import { checkDocs } from './docs.mjs'
 import { appStagesFit, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { checkModuleChangelogs } from './module-changelogs.mjs'
-import { localPythonProblem, moduleScopeProblems } from './pr-ready.mjs'
+import { BASE_NEXT, localPythonProblem, moduleScopeProblems } from './pr-ready.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const npmCli = process.env.npm_execpath
@@ -127,6 +127,8 @@ if (process.argv.includes('--rerun-failed') && !carried.size) console.log('No ea
 const scope = !buildOnly && base ? readChangeScope({ root, base, head: part && process.env.GITHUB_ACTIONS ? 'HEAD' : null, includeFiles: true }) : null
 const plan = planPrChecks(scope)
 const documentationOnly = plan.docs
+// sdk:check leaves the own-builder parity tests out unless the builder or the tests changed (scripts/change-scope.mjs).
+if (scope?.files.length && !scope.files.some(reachesOwnBuilder)) process.env.MODWERK_SKIP_OWN_BUILDER = '1'
 if (scope) console.log('PR check scope: ' + (plan.full ? 'full (shared, removed or unknown inputs)' : plan.areas.join(', ')))
 async function changelogs() {
   let passed = true
@@ -193,7 +195,8 @@ if (passed && !suiteOnly) passed = await changelogs()
 if (passed && !suiteOnly && base && process.env.GITHUB_EVENT_PATH) {
   const pull = (() => { try { return JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request ?? null } catch { return null } })()
   const files = execFileSync('git', ['diff', '--name-only', '--no-renames', base + '...HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).split('\n').filter(Boolean)
-  const problems = pull ? moduleScopeProblems(files, { author: pull.user?.login, owner: process.env.GITHUB_REPOSITORY_OWNER, openedAt: pull.created_at }) : []
+  const problems = pull ? moduleScopeProblems(files, { author: pull.user?.login, owner: process.env.GITHUB_REPOSITORY_OWNER, openedAt: pull.created_at,
+    promotion: pull.base?.ref === 'main' && BASE_NEXT.test(pull.head?.ref ?? '') && pull.head?.repo?.full_name === pull.base?.repo?.full_name }) : []
   for (const line of problems) problem('Module scope', 'Module scope: ' + line)
   if (problems.length) passed = false
 }

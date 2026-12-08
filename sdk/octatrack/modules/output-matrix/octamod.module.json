@@ -242,7 +242,7 @@
     {
       "path": "media/ot-out-cfg-menu.png",
       "captureType": "emulator",
-      "caption": "PROJECT > CONTROL > AUDIO: move right into the OUT CFG box, select MATRIX and press YES. NORMAL and STUDIO behave as stock.",
+      "caption": "In PROJECT > CONTROL > AUDIO, set OUT CFG to MATRIX and press YES.",
       "alt": "Actual Octatrack LCD: CONTROL AUDIO page with a TRACK 8 box and a OUT CFG box listing NORMAL, STUDIO and MATRIX, MATRIX checked.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -259,7 +259,7 @@
     {
       "path": "media/ot-cue-held.png",
       "captureType": "emulator",
-      "caption": "In MATRIX the LEV box is labelled with where the track plays, with or without CUE held. MN means MAIN, the starting point after switching from NORMAL.",
+      "caption": "The LEV box now names where the track plays; MN is MAIN.",
       "alt": "Actual Octatrack LCD: a track's SRC page with the LEV box labelled MN above its level bar.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -276,7 +276,7 @@
     {
       "path": "media/ot-cue-level-phn.png",
       "captureType": "emulator",
-      "caption": "Keep CUE held and turn LEVEL to step through MN, CUE, PHN, M+C, M+P, C+P, ALL, the six mono jacks and OFF. PHN puts the track in the headphones only.",
+      "caption": "Hold CUE and turn LEVEL to choose the output; PHN sends the track to the headphones only.",
       "alt": "Actual Octatrack LCD: the same SRC page with the LEV box labelled PHN.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -293,7 +293,7 @@
     {
       "path": "media/ot-mixer-phn.png",
       "captureType": "emulator",
-      "caption": "In MATRIX the MIXER's MIX knob is labelled PHN: it sets the headphone output's level, centre 0 dB. MAIN and CUE work as stock.",
+      "caption": "In the MIXER, the MIX knob, now PHN, sets the headphone level.",
       "alt": "Actual Octatrack LCD: the MIXER with the first box labelled PHN over a slider marked - and +, beside MAIN and CUE at +0.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",

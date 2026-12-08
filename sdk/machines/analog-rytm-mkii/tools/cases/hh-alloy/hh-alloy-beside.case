@@ -1,0 +1,111 @@
+# HH Alloy (0.1.0-experimental): beside other digital voices playing at once. SY RAVE (slot 39) on BD and
+# SY MONO (slot 40) on SD run through mw_voices in the same audio block as HH ALLOY on CH. The CH output is
+# recorded alone, then with all three hit together: the hat keeps its peak and length and is never cut
+# (no dip), and the stream lost no audio. Needs an image with all three modules (HA25: the pinned
+# packages of hh-alloy, rave-stab and mono-synth on a voices development base).
+# Each track: CC 15 chooses its machine on the active track; a neutral voice path as voice_rig.py sets it
+# (filter open as LP2, AMP held, no overdrive or sends, sample layer off). HH ALLOY's SYNTH page by CC
+# (16 LEV, 17 TUN, 18 COL, 20 DEC, 22 STK: CC 7 + sound index) at the README defaults. Changes the BD,
+# SD and CH tracks' sounds in the active kit and does not put them back: run it in a scratch project.
+name: hh-alloy-beside
+state: changes
+target: unit
+
+hold TRK
+key BD
+release TRK
+cc 15 39
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+hold TRK
+key SD
+release TRK
+cc 15 40
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+hold TRK
+key CH
+release TRK
+cc 15 41
+wait 500
+cc 27 0
+cc 31 0
+cc 70 0
+cc 71 64
+cc 72 127
+cc 73 127
+cc 74 127
+cc 75 0
+cc 76 0
+cc 77 64
+cc 78 0
+cc 79 127
+cc 80 127
+cc 81 0
+cc 82 0
+cc 83 0
+cc 10 64
+cc 7 100
+cc 16 100
+cc 17 64
+cc 18 64
+cc 20 127
+cc 22 64
+wait 300
+audio alone CH 1200
+wait 50
+note CH
+wait 1250
+audio both CH 1200
+wait 50
+note BD
+note SD
+note CH
+wait 1250
+audio main MAIN 1200
+wait 50
+note BD
+note SD
+note CH
+wait 1250
+
+expect alone.hits == 1
+expect both.hits == 1
+expect both.dips == 0
+expect both.peak == alone.peak within 1
+expect both.len20 == alone.len20 within 30
+expect main.hits > 0

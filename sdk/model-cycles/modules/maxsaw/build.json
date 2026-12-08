@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/maxsaw.c",
+    "src/maxsaw_cf.s"
+  ],
+  "defsym": {},
+  "cflags": [
+    "-fno-tree-loop-distribute-patterns"
+  ],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [
+    {
+      "to": "mw_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:maxsaw_machine",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "mw_machine_switches",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:maxsaw_switch",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:6"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.13": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

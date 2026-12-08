@@ -1,0 +1,1 @@
+Docs: the Octatrack driving guide says how to build a development twin for a stream module (`--stream-channel`, without `--sample-editor` under `--dev`), and that an audio comparison between PLAYs compares 10 ms envelopes, not samples.

@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.4.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "Hold DOWN and press REC (or FUNC+PART > BOUNCE) to record the active track for one pattern length, with its FX, without setting up the recorder.",
+      "Trig keys 1-8 merge other tracks into the take; the keys light red for the track you bounce into, green for merged tracks, yellow for the rest.",
+      "The track becomes a Flex machine playing the take, saved as a WAV in the project's BOUNCES folder; save the project to keep the link.",
+      "FUNC+PART > BOUNCE > RESET TRACK makes a track a fresh STATIC track, and UNDO brings back the last bounced or reset track.",
+      "Known issue: a pass longer than 4 bars at 1X is refused, and a Grain or synth track needs FLEX picked by hand after the take."
+    ]
+  }
+]

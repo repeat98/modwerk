@@ -5,6 +5,8 @@
 //   npm run module:doctor -- --draft <id>  # a draft under sdk/drafts/, copied under sdk/octatrack/modules/ for the run and removed after:
 //                                          # its experimental lines (try it, share it), with the release lines listed as still to do
 //   npm run module:doctor -- --draft <id> --release  # the same draft judged as a release: every line counts
+//   npm run module:doctor -- <id> --base REF  # the module rules against the branch's merge base with REF (default origin/main),
+//                                         as pr:ready runs them: a new version's publication gates count
 //   npm run module:doctor -- --all        # every catalog module and every Digitakt/Digitone module; CI runs this. It ends with
 //                                         # the modules due for a re-run on the unit (scripts/retest-queue.mjs), a report only
 //
@@ -12,9 +14,12 @@
 // it is green, then walk the checklist in docs/module-guides/<category>.md, which covers what a program cannot see.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { availableModules, PAUSED_MODULE_IDS, isBetaModule } from '../src/catalog/availability.ts'
+import { CATEGORY_INKS, SLEEVE_INK, SLEEVE_PAPER } from '../src/catalog/module-sleeves.ts'
+import { libraryClassification } from '../src/catalog/library-classification.ts'
 import { MODULE_V3_CATEGORIES } from '../src/catalog/module-contract-v3.ts'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
@@ -43,8 +48,36 @@ const UI_CLAIMS_REQUIRED_FROM = '2026-10-14'
 // Octatrack modules first listed on or after this day, and every draft judged as a release, build a machine page's controls with modwerk_page_control()
 // (sdk/machines/octatrack/include/modwerk_page.h), which gives a control stock's widget for its number of values.
 const PAGE_CONTROLS_REQUIRED_FROM = '2026-11-11'
+
+/** What keeps a module sleeve SVG from passing src/catalog/module-sleeves.test.ts; [] when clean. */
+export function sleeveProblems(svg, category) {
+  const problems = [], ink = CATEGORY_INKS[category]
+  const allowed = [SLEEVE_PAPER, SLEEVE_INK, ink, '#000', '#fff'].filter(Boolean).map(c => c.toLowerCase())
+  for (const colour of svg.match(/#[0-9a-f]{3,8}\b/gi) ?? []) {
+    if (!allowed.includes(colour.toLowerCase())) { problems.push('uses disallowed colour ' + colour + ' (allowed: paper, black, ' + (ink ?? 'category ink') + ', #000, #fff)'); break }
+  }
+  if (ink && !svg.includes(ink)) problems.push('missing category ink ' + ink + ' for ' + category)
+  if (!svg.includes('viewBox="-200 -39 700 250"')) problems.push('missing viewBox="-200 -39 700 250"')
+  if (!/feTurbulence[^>]*baseFrequency="0\.75"/.test(svg)) problems.push('missing paper grain filter (baseFrequency="0.75")')
+  if (/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i.test(svg)) problems.push('contains disallowed text, image, script or external reference')
+  return problems
+}
+
+// A row a listing writes by hand names the version before npm run octatrack:module-packages builds it, so it has no sha256 yet.
+export function unbuiltUsbRow(usbRow, version) {
+  return usbRow?.version === version && !usbRow.sha256 ? 'the USB package row is at ' + version + ' but not built yet (no sha256)' : null
+}
+
+/** Warns when an Octatrack display name exceeds the 15-char .mwrm header cap without an explicit unitName override. */
+export function unitNameProblem(name, usbRow) {
+  if (typeof name !== 'string' || name.length <= 15 || usbRow?.unitName) return null
+  return 'display name "' + name + '" is ' + name.length + ' chars (>15-char .mwrm cap); module:dev truncates it unless "unitName" is set in src/engine/assets/octatrack-module-packages.json'
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release'), ids = args.filter(arg => !arg.startsWith('--'))
+const args = process.argv.slice(2), all = args.includes('--all'), draft = args.includes('--draft'), release = args.includes('--release')
+const ids = args.filter((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--base')
 // --procedure: test:procedure's step 1 for a listed module's update, whose qualification record that very run writes (npm run module:qualify).
 const procedure = args.includes('--procedure')
 if ((all && ids.length) || (!all && ids.length !== 1) || (all && draft) || (release && !draft)) throw new Error('Usage: npm run module:doctor -- <module-id>   or   npm run module:doctor -- --draft <id> [--release]   or   npm run module:doctor -- --all')
@@ -68,15 +101,23 @@ const MODULE_FOLDERS = ['sdk/octatrack/modules', ...ELEMOD_MACHINES.map(item => 
 // An unknown id is answered before any check runs: the rules below take seconds on a large catalogue.
 if (!all && !exists('sdk/octatrack/modules/' + ids[0]) && !machineModules.some(item => item.id === ids[0])) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 
-// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once.
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs'], { cwd: root, encoding: 'utf8' })
+// The module and catalog rules every PR already enforces (versions, documentation, qualification, gauges, media): run once,
+// against the branch's merge base with main (or --base REF) as pr:ready and CI run them, so a new version's own gates (the
+// publication evidence tier, its test procedure record) show here too; without a base they never ran, and doctor said green.
+const baseIndex = args.indexOf('--base'), baseRef = baseIndex < 0 ? 'origin/main' : args[baseIndex + 1]
+const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
+// A draft is judged as a module in the making (no base) unless --release asks for every release gate.
+const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
 // Cross-compatibility of every active Octatrack module with every other and the base (scripts/module-compat.py): run once.
 // A single run also compares the module asked about when the catalogue does not list it yet (a draft, a new folder) or pauses it.
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
-const compat = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId], { cwd: root, encoding: 'utf8' })
+const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId],
+  // UTF-8 mode: octabam's composition ledger reads module sources with the default encoding, the ANSI code page on Windows.
+  { cwd: root, encoding: 'utf8', env: { PYTHONUTF8: '1', ...process.env } })
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
@@ -187,9 +228,11 @@ function octatrack(id) {
   } else if (performanceRequired) fail('performance', 'a new module, and every release from ' + RELEASE_COST_FROM + ', needs ' + folder + '/evidence/performance.json: worst-case cycles, a benchmark against stock and a stress run', 'npm run perf:audit -- template dsp|coldfire, measure (docs/MODULE_PERFORMANCE.md), then npm run perf:audit -- check')
   else info('performance', 'no evidence/performance.json. Not required for a module listed before ' + PERFORMANCE_REQUIRED_FROM + ' until its next release (from ' + RELEASE_COST_FROM + '); npm run perf:audit measures the same three things')
 
-  const art = readFileSync(resolve(root, 'src/components/ModulePreview.tsx'), 'utf8')
-  if (exists(folder + '/presentation/thumbnail.svg') || new RegExp("^\\s+'?" + id + "'?: \\(\\) =>", 'm').test(art)) ok('thumbnail', 'the library card has art')
-  else fail('thumbnail', 'no presentation/thumbnail.svg and no hand-drawn art', 'add a 320x192 presentation/thumbnail.svg that shows what the module does')
+  if (exists('public/module-sleeves/' + id + '.svg')) {
+    const problems = sleeveProblems(readFileSync(resolve(root, 'public/module-sleeves/' + id + '.svg'), 'utf8'), libraryClassification('octatrack', document)[0])
+    if (problems.length) fail('sleeve', problems[0], 'update public/module-sleeves/' + id + '.svg to docs/MODULE_SLEEVES.md and run npx vitest run src/catalog/module-sleeves.test.ts')
+    else ok('sleeve', 'the library card has its cover')
+  } else fail('sleeve', 'no public/module-sleeves/' + id + '.svg', 'draw the cover to docs/MODULE_SLEEVES.md')
 
   // Git stores text with LF (.gitattributes). The evidence hashes read files as Git stores them; the compiled-package fingerprint, here
   // and in the compiler, reads them as they are, so a CRLF file the compiler reads is a different package fingerprint here than in CI.
@@ -227,7 +270,12 @@ function octatrack(id) {
 
   // Every module names its CPU price; a machine's is also its descriptor's reserved[0] (scripts/module-cpu-price.mjs, docs/MODULE_PERFORMANCE.md).
   const price = cpuPriceStatus({ root, document, pending: cpuPending })
-  if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
+  // In the test procedure an update's price and curve are the version before it's: step 9 measures this one's, and
+  // module:qualify -- <id> --procedure DIR --write records both from that run, as it does the qualification record.
+  const priceWaits = procedure && document.tests?.qualification?.moduleVersion !== document.version
+  const waitsForStep9 = ', waits for this run: step 9 measures it and npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write records it'
+  if (price.state === 'fail' && price.stale && priceWaits) info('cpu price', price.detail + waitsForStep9)
+  else if (price.state === 'fail') fail('cpu price', price.detail, price.fix)
   else if (price.state === 'pending') info('cpu price', price.detail)
   else ok('cpu price', price.detail)
   // What it costs installed and used nowhere (test procedure step 9): above the limit it must rest (answer ev_in_use), unless a machine.
@@ -237,20 +285,23 @@ function octatrack(id) {
   else info('cost at rest', rest.detail + (rest.fix ? '. Fix: ' + rest.fix : ''))
   // What one more instance costs on a Part (base 0.8 admission): a release of an effect or a machine measures its curve on a unit.
   const curve = frameCostStatus({ root, document })
-  if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
+  if (curve.state === 'fail' && curve.stale && priceWaits) info('frame cost', curve.detail + waitsForStep9)
+  else if (curve.state === 'fail') fail('frame cost', curve.detail, curve.fix)
   else if (curve.state === 'ok') ok('frame cost', curve.detail)
   else info('frame cost', curve.detail + (curve.fix ? '. Fix: ' + curve.fix : ''))
 
   // The release record against the source it was tested on, and drafted words nobody has read yet (npm run module:qualify).
   const qualified = qualifyChecks.get(id) ?? []
   // In the test procedure an update's record still names the version before it: the run's own evidence replaces it (Midiverb 0.2.0, 27 November 2026).
-  const recordWaits = procedure && document.tests.qualification?.moduleVersion !== document.version
+  // So does a first release whose code changed after its qualification, before it was published: same version, an earlier source.
+  const update = document.tests.qualification?.moduleVersion !== document.version, sourceOnly = qualified.length > 0 && qualified.every(problem => problem.stale)
+  const recordWaits = procedure && (update || sourceOnly)
   const waits = 'waits for this run: npm run module:qualify -- ' + id + ' --procedure DIR --base TEXT --write'
-  if (qualified.length && recordWaits) info('qualification', 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' + waits)
+  if (qualified.length && recordWaits) info('qualification', (update ? 'the record is ' + document.tests.qualification?.moduleVersion + '\'s, ' : 'the record names an earlier source of this version, ') + waits)
   else if (qualified.length) fail('qualification', qualified.map(problem => problem.detail).join('; '), qualified[0].fix)
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
-  if (rulesProblem && recordWaits && rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:')) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
+  if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
   else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base origin/main')
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
@@ -258,7 +309,8 @@ function octatrack(id) {
   // A C runtime module (its USB package row has "sources") or one marked "usbOnly" is not in the source compile: only its
   // USB package is built (src/catalog/usb-only.ts).
   const usbRow = json('src/engine/assets/octatrack-module-packages.json').packages.find(row => row.id === id), cOnly = moduleCardless(id)
-  if (cOnly && usbRow.version === document.version) ok('packages', 'USB package at ' + document.version + ' (' + (usbRow.sources ? 'a C runtime' : 'a USB-only') + ' module)')
+  if (cOnly && unbuiltUsbRow(usbRow, document.version)) fail('packages', unbuiltUsbRow(usbRow, document.version), 'npm run octatrack:module-packages, then -- --check')
+  else if (cOnly && usbRow.version === document.version) ok('packages', 'USB package at ' + document.version + ' (' + (usbRow.sources ? 'a C runtime' : 'a USB-only') + ' module)')
   else if (cOnly) fail('packages', 'the USB package is ' + usbRow.version + ', not ' + document.version, 'npm run octatrack:module-packages, then -- --check')
   else if (!buildable) info('packages', 'build status is pending, so the packages do not include it yet')
   else if (build.moduleVersions?.[id] !== document.version) fail('packages', 'the committed packages lack ' + id + '@' + document.version, 'rebuild and import the packages (docs/ADD_A_MODULE.md, step 4)')
@@ -266,18 +318,23 @@ function octatrack(id) {
   // The package for the Modwerk base is how a module reaches a unit, over USB or in the card file: every module needs one at
   // its version (Track Mutes and Play Start were sent back for it, #931, #947). A paused module waits without one.
   if (!cOnly) {
-    if (usbRow?.version === document.version) ok('usb package', 'at ' + document.version + ' (npm run octatrack:module-packages -- --check)')
+    if (unbuiltUsbRow(usbRow, document.version)) fail('usb package', unbuiltUsbRow(usbRow, document.version), 'npm run octatrack:module-packages, then -- --check')
+    else if (usbRow?.version === document.version) ok('usb package', 'at ' + document.version + ' (npm run octatrack:module-packages -- --check)')
     else if (usbRow?.lagsBehind === document.version) info('usb package', 'kept at ' + usbRow.version + ' by a declared lag: ' + usbRow.lagReason)
     else if (usbRow) fail('usb package', 'the USB package is ' + usbRow.version + ', not ' + document.version, 'npm run octatrack:module-packages, then -- --check')
     else if (paused) info('usb package', 'none: paused until it has one')
     else if (id === 'usb-audio-out-tracks-main-cue') info('usb package', 'none: USB Audio comes with the base, as one of its layouts (src/engine/elekloader/base-variants.ts)')
     else fail('usb package', 'none. An Octatrack module ships as a package for the Modwerk base: install, Keep/Undo and removal, tested on a unit', 'build it as docs/ADD_A_MODULE.md#octatrack-base-and-usb-lifecycle describes, then npm run octatrack:module-packages')
   }
+  if (!cOnly && !paused && buildable && id !== 'usb-audio-out-tracks-main-cue') {
+    const longName = unitNameProblem(document.name, usbRow)
+    if (longName) info('unit name', longName)
+  }
 
   // The hardware record against the package that ships. A base relink rebuilds a package without new source, so a mismatch is a line
   // to read, never a red one: run the shipped package, or say in TESTING.md why the earlier run covers it (Bar LED, #1173).
   const hardware = document.tests?.qualification?.hardware
-  if (hardware?.status === 'reported' && usbRow?.version === document.version) {
+  if (hardware?.status === 'reported' && usbRow?.version === document.version && usbRow.sha256) {
     if (hardware.imageSha256 === usbRow.sha256) ok('tested package', 'the hardware record names the shipped USB package (' + usbRow.sha256.slice(0, 8) + ')')
     else {
       const due = retest([document]).due[0]
@@ -367,7 +424,7 @@ let green = true
 const octatrackIds = all ? catalog.modules.map(item => item.id) : ids.filter(id => exists('sdk/octatrack/modules/' + id))
 function dspReports(script) {
   if (!octatrackIds.length) return { modules: {} }
-  const result = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', script, '--json-modules', ...octatrackIds], {
+  const result = spawnSync(pythonCommand(), ['-B', script, '--json-modules', ...octatrackIds], {
     cwd: root, encoding: 'utf8', maxBuffer: octatrackIds.length * 1024 * 1024,
   })
   if (result.status === 0) return { modules: JSON.parse(result.stdout) }
@@ -391,7 +448,9 @@ for (const id of octatrackIds) {
   lines.push(...boardLines('octatrack', id, draft ? 'sdk/drafts/' + id : 'sdk/octatrack/modules/' + id))
   green = report(id + ' (Octatrack)', lines, draft && !release) && green
 }
-const machineIds = all ? machineModules : machineModules.filter(item => ids.includes(item.id))
+// A draft is an Octatrack draft (sdk/drafts/): another machine's module of the same name is not judged with it, since the draft's
+// unlisted record makes npm run modules:check fail on purpose (temp-save and quick-fill-trig-condition are on two machines).
+const machineIds = all ? machineModules : draft ? [] : machineModules.filter(item => ids.includes(item.id))
 for (const item of machineIds) green = report(item.id + ' (' + item.machine + ')', [...machineModule(item), ...boardLines(item.machine, item.id, item.folder)]) && green
 if (!all && !octatrackIds.length && !machineIds.length) { console.error('No module named ' + ids[0] + ' under ' + MODULE_FOLDERS + '.'); process.exit(2) }
 if (all) console.log(formatRetestQueue(retest(octatrackIds.map(id => parseModuleDocument(json('sdk/octatrack/modules/' + id + '/octamod.module.json')))), { history: Object.keys(packageRows ?? {}).length > 0 }))
@@ -399,3 +458,4 @@ const tiered = draft && !release
 if (tiered) console.log(green ? '\nThe experimental lines are green: try it with npm run module:dev, and share the branch; a tester runs the same command on it. The ○ lines are what listing it needs.' : '\nFix the lines marked ✗, then run this again. The ○ lines can wait until you list it.')
 else console.log(green ? '\nEvery integration point is green. Now walk the category checklist in docs/module-guides/.' : '\nFix the lines marked ✗, then run this again.')
 process.exitCode = green ? 0 : 1
+}

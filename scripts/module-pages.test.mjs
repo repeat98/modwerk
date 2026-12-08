@@ -3,13 +3,12 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import sharp from 'sharp'
 import { MODULES } from '../src/catalog/modules.ts'
-import { digiModulePageHtml, modulePageHtml, modulePages, moduleThumbnail, notFoundPageHtml } from './module-pages.ts'
+import { digiModulePageHtml, modulePageHtml, modulePages, notFoundPageHtml, sleeveThumbnail } from './module-pages.ts'
 import { escapeHtml } from './page-html.ts'
 import { DIGI_MODS, digiModuleDocument } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace('%BASE_URL%', './')
-const stylesheet = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 const analog = MODULES.find(module => module.id === 'analog-bassdrum')
 
 it('provides module-specific cards to crawlers without executing JavaScript', () => {
@@ -20,7 +19,7 @@ it('provides module-specific cards to crawlers without executing JavaScript', ()
   expect(page).toContain('<link rel="canonical" href="https://modwerk.app/module/analog-bassdrum/" />')
   expect(page).toContain('<meta property="og:image" content="https://modwerk.app/module-thumbnails/analog-bassdrum-hash.jpg" />')
   expect(page).toContain('<meta name="twitter:image" content="https://modwerk.app/module-thumbnails/analog-bassdrum-hash.jpg" />')
-  expect(page).not.toContain('modwerk-social-preview-v2.jpg')
+  expect(page).not.toContain('modwerk-social-preview-v3.jpg')
   expect(page.match(/property="og:image"/g)).toHaveLength(1)
   expect(page).toContain('<h1>Analog BD for Elektron Octatrack</h1>')
   expect(page).toContain('<h2>Controls</h2>')
@@ -121,8 +120,6 @@ describe('the generated module catalog', () => {
     expectThumbnail(`module-thumbnails/${mod.device}-${mod.id}.jpg`))
 })
 
-it('uses different module artwork and responds to thumbnail palette changes', async () => {
-  const image = await moduleThumbnail('analog-bassdrum', stylesheet)
-  expect(image.equals(await moduleThumbnail('tapeecho', stylesheet))).toBe(false)
-  expect(image.equals(await moduleThumbnail('analog-bassdrum', stylesheet.replaceAll('#e9ab83', '#83c7bc')))).toBe(false)
+it('renders each module\'s own sleeve as its share image', async () => {
+  expect((await sleeveThumbnail('analog-bassdrum')).equals(await sleeveThumbnail('tapeecho'))).toBe(false)
 })
