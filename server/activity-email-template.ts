@@ -6,7 +6,7 @@ import type { ReleaseNotes } from '../src/community/module-release-notes'
 import { sleevePath } from '../src/community/member-sleeve'
 
 type ActivityEmailItem = NotificationItem & { releaseNotes?: ReleaseNotes }
-const KIND_LABELS: Record<string, string> = { reply: 'Reply', mention: 'Mention', post_like: 'Like', module_like: 'Like', message: 'Message', bug_report: 'Bug report',
+const KIND_LABELS: Record<string, string> = { reply: 'Reply', mention: 'Mention', post_like: 'Like', module_like: 'Bookmark', message: 'Message', bug_report: 'Bug report',
   module_comment: 'Comment', request_status: 'Feature request', module_update: 'Update', module_rating: 'Rating', module_milestone: 'Milestone', announcement: 'News' }
 const kindLabel = (kind: string) => KIND_LABELS[kind] ?? (kind.startsWith('issue_') ? 'Report' : 'Activity')
 

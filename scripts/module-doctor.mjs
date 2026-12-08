@@ -64,6 +64,11 @@ export function sleeveProblems(svg, category) {
   return problems
 }
 
+// A row a listing writes by hand names the version before npm run octatrack:module-packages builds it, so it has no sha256 yet.
+export function unbuiltUsbRow(usbRow, version) {
+  return usbRow?.version === version && !usbRow.sha256 ? 'the USB package row is at ' + version + ' but not built yet (no sha256)' : null
+}
+
 /** Warns when an Octatrack display name exceeds the 15-char .mwrm header cap without an explicit unitName override. */
 export function unitNameProblem(name, usbRow) {
   if (typeof name !== 'string' || name.length <= 15 || usbRow?.unitName) return null
@@ -305,7 +310,8 @@ function octatrack(id) {
   // A C runtime module (its USB package row has "sources") or one marked "usbOnly" is not in the source compile: only its
   // USB package is built (src/catalog/usb-only.ts).
   const usbRow = json('src/engine/assets/octatrack-module-packages.json').packages.find(row => row.id === id), cOnly = moduleCardless(id)
-  if (cOnly && usbRow.version === document.version) ok('packages', 'USB package at ' + document.version + ' (' + (usbRow.sources ? 'a C runtime' : 'a USB-only') + ' module)')
+  if (cOnly && unbuiltUsbRow(usbRow, document.version)) fail('packages', unbuiltUsbRow(usbRow, document.version), 'npm run octatrack:module-packages, then -- --check')
+  else if (cOnly && usbRow.version === document.version) ok('packages', 'USB package at ' + document.version + ' (' + (usbRow.sources ? 'a C runtime' : 'a USB-only') + ' module)')
   else if (cOnly) fail('packages', 'the USB package is ' + usbRow.version + ', not ' + document.version, 'npm run octatrack:module-packages, then -- --check')
   else if (!buildable) info('packages', 'build status is pending, so the packages do not include it yet')
   else if (build.moduleVersions?.[id] !== document.version) fail('packages', 'the committed packages lack ' + id + '@' + document.version, 'rebuild and import the packages (docs/ADD_A_MODULE.md, step 4)')
@@ -313,7 +319,8 @@ function octatrack(id) {
   // The package for the Modwerk base is how a module reaches a unit, over USB or in the card file: every module needs one at
   // its version (Track Mutes and Play Start were sent back for it, #931, #947). A paused module waits without one.
   if (!cOnly) {
-    if (usbRow?.version === document.version) ok('usb package', 'at ' + document.version + ' (npm run octatrack:module-packages -- --check)')
+    if (unbuiltUsbRow(usbRow, document.version)) fail('usb package', unbuiltUsbRow(usbRow, document.version), 'npm run octatrack:module-packages, then -- --check')
+    else if (usbRow?.version === document.version) ok('usb package', 'at ' + document.version + ' (npm run octatrack:module-packages -- --check)')
     else if (usbRow?.lagsBehind === document.version) info('usb package', 'kept at ' + usbRow.version + ' by a declared lag: ' + usbRow.lagReason)
     else if (usbRow) fail('usb package', 'the USB package is ' + usbRow.version + ', not ' + document.version, 'npm run octatrack:module-packages, then -- --check')
     else if (paused) info('usb package', 'none: paused until it has one')
@@ -328,7 +335,7 @@ function octatrack(id) {
   // The hardware record against the package that ships. A base relink rebuilds a package without new source, so a mismatch is a line
   // to read, never a red one: run the shipped package, or say in TESTING.md why the earlier run covers it (Bar LED, #1173).
   const hardware = document.tests?.qualification?.hardware
-  if (hardware?.status === 'reported' && usbRow?.version === document.version) {
+  if (hardware?.status === 'reported' && usbRow?.version === document.version && usbRow.sha256) {
     if (hardware.imageSha256 === usbRow.sha256) ok('tested package', 'the hardware record names the shipped USB package (' + usbRow.sha256.slice(0, 8) + ')')
     else {
       const due = retest([document]).due[0]

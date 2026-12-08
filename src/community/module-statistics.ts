@@ -11,7 +11,7 @@ export const MODULE_SORTS = [
   { value: 'name', label: 'Name A–Z', short: 'A–Z' },
   { value: 'author', label: 'Author', short: 'Author' },
   { value: 'working', label: 'Most reported working', short: 'Working' },
-  { value: 'liked', label: 'Most liked', short: 'Likes' },
+  { value: 'liked', label: 'Most bookmarked', short: 'Bookmarks' },
   { value: 'downloaded', label: 'Most downloaded', short: 'Downloads' },
 ] as const
 // Most downloaded is one sort with a period beside it: 'downloaded' counts all time, 'downloaded-30' the last 30 days.
