@@ -1,0 +1,53 @@
+# Proposal: audio tracks that also send MIDI notes (Digitakt II base)
+
+Status: proposed for the Digitakt II cumulative base draft (#2566), for owner review. No base code, no stock site found yet. The design was chosen with the developer on 8 December 2026. The module is claimed on the agent board as `digitakt-ii/note-out`.
+
+## Why
+
+A musician sequences outboard gear, here a modular kick through a MIDI-to-CV converter on the DIN output, from the same pattern that plays a sample. Stock needs a second, MIDI track carrying the same trigs, kept in step by hand. The musician wants one trig to do both: the audio track plays its sample as it already does and also sends the note on MIDI. With the track's stock output routing set to nothing, the same sample is a silent trigger source that the stock sidechain tools and Sidechain Comp can duck other tracks from.
+
+## What the musician gets
+
+- **A per-track switch.** Any of the sixteen audio tracks can be set to NOTE OUT. A track that is switched on sends each of its note trigs as a MIDI note on DIN, on the MIDI channel stock already assigns that audio track. Switched off, nothing changes: a fresh install is a bit-exact passthrough.
+- **The same note.** The pitch, velocity and length are those the trig plays, after parameter locks, chords, scale and any other module's pitch change (`ev_seq_note`). The note-off follows the trig's length, and a stop, a pattern change, a mute or removing the module ends every sounding note.
+- **Stock timing.** The note leaves on the sequencer's own step, tempo, track speed and swing ([sequencing.md](../module-guides/sequencing.md)): no clock of its own.
+- **Where to look.** One row in SETTINGS, NOTE OUT, that opens a sixteen-track mask on the TRIG keys, lit as on the FX page. It is saved with the project (`core_projdata`, two bytes). The developer to confirm: this row, or a per-track gesture.
+- **Silent kick.** Stock output routing already sends a track to nothing and needs no module.
+
+## Interfaces proposed
+
+### `ev_seq_note_out` (event, ColdFire, sequencer context)
+
+Read-only observer, called after the audio note is constructed and the `ev_seq_note` pitch chain has settled, before the note enters the stock queue, with the note's track, final pitch, velocity, length in stock ticks, step and deadline. Subscribers run in ascending contribution order, up to four, and cannot change the note. The base fills in the context, so a module never reads stock structures. Same sites and shapes as `ev_seq_note`; if the base can pass velocity and length from that site, this is an extension of its context, not a second site.
+
+### `core_midi_out` (export, ColdFire)
+
+`int core_midi_out(uint8_t status, uint8_t d1, uint8_t d2)`: queues one channel message for DIN. It is bounded: a fixed ring of 64 messages, returns 0 when full and counts the drop in `core_midi_out_dropped`. It never waits, never sleeps on a mutex and never calls a stock routine that can block (the [USB record](2026-11-26-digitakt-ii-bounded-transmit.md) found stock's serializer waits without a deadline). The base drains the ring from the MIDI task or a tick the stock OS already runs, so stock's own MIDI messages keep their order and real-time bytes pass through between ours. USB MIDI is not part of this proposal.
+
+Note-offs belong to the module: it keeps up to sixteen sounding notes (one per track) and sends every outstanding note-off on stop, pattern change, mute and removal.
+
+## Stock site
+
+Not found. The OS 1.17 sites for (a) the note construction after `ev_seq_note`, with velocity and length, and (b) a DIN transmit that is safe to call from the sequencer context have to be found from the owner's own `Digitakt_II_OS1.17.syx`, locally, and recorded here as addresses, lengths and SHA-256 guards only, no stock bytes. Until then this is a design, not a hook.
+
+## Who patches this site today
+
+Nobody. `ev_seq_note` is pitch only; the Chord Arp module uses `ev_seq_audio_phrase`. No library module sends MIDI. The board holds `digitakt-ii/tables/6-7` (core_fx and core_filters) and the native USB receive and transmit work (#2524, #2525) in the same area. This proposal takes neither, and the DIN path must not collide with the USB transmit work. The base owner decides whether one bounded MIDI ring serves both.
+
+## Open questions for the owner
+
+1. Is a DIN-only bounded ring acceptable first, with USB MIDI joining it when the USB link lands?
+2. Can the base pass velocity and length in the existing `ev_seq_note` context, or does it need its own site?
+3. Which MIDI channel does stock assign an audio track (the AUTO channel and the track channels)? The module follows it; it adds no private channel setting.
+4. Does the stock sequencer use the same DIN output for clock? Clock stays stock's and passes through.
+
+## Acceptance before release
+
+1. Builder tests with the owner's OS: with no subscriber, the image is byte-identical in behaviour to today's base.
+2. Emulator, coupled ColdFire and sound chip: a track switched on sends note-on and note-off at the stock step times (compare to the audio note onsets as `ev_seq_note` does), with swing and track speed at 2X. A ring that fills drops and counts, and a flood leaves stock's own MIDI untouched.
+3. Unit, OS 1.17, exact image named by SHA-256, a MIDI monitor on DIN: notes arrive on the track's channel with the trig's pitch and velocity; a stop and a pattern change leave no stuck note; track routed to nothing is silent; the settings come back after Save Project, reload and a power cycle. Not tested until run.
+
+## Stated limits
+
+- OS 1.17 only. The developer's unit is on 1.16 until they upgrade, so nothing here has run on it.
+- Microtimed trigs, and playback through source rests, fall back to stock in the base's note path today ([README](../../sdk/machines/digitakt-ii/elekloader/modwerk/README.md)). The proposal inherits that until the owner decides otherwise.
