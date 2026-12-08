@@ -8,7 +8,7 @@ No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock g
 
 ### USB RAM trial 1, 8 December 2026
 
-Build: revision `a2b33aed2`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5` (`npm run module:dev -- play-start --build-only`). Unit: the author's Octatrack (MKI/MKII not recorded) on the flashed Modwerk base 0.8.5 (`ddb56b72…`) with 24 kept modules, Mute Modes among them, over the Windows USB bridge. The flashed base answers no development requests, so no driving steps, screen reads or `device:test` ran.
+Build: Play Start 0.2.0-experimental, revision `a2b33aed2`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5` (`npm run module:dev -- play-start --build-only`). Unit: the author's Octatrack (MKI/MKII not recorded) on the flashed Modwerk base 0.8.5 (`ddb56b72…`) with 24 kept modules, Mute Modes among them, over the Windows USB bridge. The flashed base answers no development requests, so no driving steps, screen reads or `device:test` ran.
 
 Agent's stage: `npm run device -- try play-start.mwrm --seconds 600`. The trial installed and ran for 600 s. Verdict **FAIL**: the frame guard skipped 33 renders during the trial (on T3). The project in use was heavy (T5-8 DSP about 48 %, ColdFire peaks of 80 to 100 %). The unit's diagnostic log shows the same frame-guard shedding on earlier boots of this project without Play Start. Play Start has no DSP code and acts only on [PLAY], so the project's load is the likely cause, but this run does not prove it. The rollback at the end was refused (`unsafe`, the transport still playing); `recover` rolled it back, and the inventory afterwards matched the one read before, all 24 modules.
 
@@ -37,7 +37,7 @@ The five-minute load records over both runs read alike (CPU 67.8 % average, 84.5
 
 ### Keep, power cycle, USB sync and Undo, 8 December 2026
 
-Same unit, flashed base 0.8.5 (`ddb56b72…`), build `a2b33aed2`, package SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`, transport stopped.
+Same unit, flashed base 0.8.5 (`ddb56b72…`), Play Start 0.2.0-experimental, build `a2b33aed2`, package SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`, transport stopped.
 
 - **Keep:** a 20 s trial with `--accept`. Verdict: no crash, stall, freeze or skipped track. Accepted, so Play Start joined the kept set, 25 modules.
 - **Power cycle,** by the author, with PLAY START ON. The inventory read afterwards held all 25 modules, Play Start included. The author reported the row still read ON and [PLAY] restarted from step 1: "everything behaves as expected".
