@@ -43,7 +43,18 @@ class Dt2RuntimeBindings(unittest.TestCase):
         # RB01 (#2641): 0x43164f94 is 0 only when stopped; any other value must refuse.
         text = BINDINGS.read_text()
         self.assertIn('#define PLAYING 0x43164f94u', text)
-        self.assertIn('int modwerk_machine_stopped(void) { return U32(PLAYING) == 0u; }', text)
+        function = re.search(r'int modwerk_machine_stopped\(void\)\s*\{[^}]*\}', text)
+        self.assertIsNotNone(function)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            source = '#include <stdint.h>\nstatic uint32_t flag;\n'
+            source += '#define PLAYING 0x43164f94u\n#define U32(a) flag\n' + function.group(0)
+            source += '\nint main(void) { uint32_t values[] = {0, 1, 2, 0x80000000u, 0xffffffffu};'
+            source += 'for (unsigned i=0; i<5; ++i) { flag=values[i]; if (modwerk_machine_stopped() != (i==0)) return 1; } return 0; }'
+            for name, code, expected in [('actual', source, 0), ('inverted', source.replace('== 0u', '!= 0u'), 1)]:
+                (tmp / (name + '.c')).write_text(code)
+                subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', tmp / (name + '.c'), '-o', tmp / name], check=True)
+                self.assertEqual(subprocess.run([tmp / name]).returncode, expected)
 
     def test_lock_raises_to_level_4_and_never_lowers(self):
         # Time slice at level 1, frame interrupt at 5 (OS 1.17 ICR writes): the lock must sit in [1, 4].
