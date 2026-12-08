@@ -35,7 +35,15 @@ Same unit, kept set and heavy project, one pattern played for about 2 minutes ea
 
 The five-minute load records over both runs read alike (CPU 67.8 % average, 84.5 % peak, and 72.8 %, 84.3 %; T5-8 DSP about 50 %). Both counts are small beside the 3174 of trial 2, so Play Start did not cause that: trial 2 also covered recording, saving and reloading a project and Mute Modes on this project. One short run each cannot say whether 1 against 4 is Play Start or chance. The trial rolled back by itself, and the inventory matched the one read before, all 24 modules.
 
-Not tested: the power cycle, a USB sync and an Undo with ON (they need a Keep or the card).
+### Keep, power cycle, USB sync and Undo, 8 December 2026
+
+Same unit, flashed base 0.8.5 (`ddb56b72…`), build `a2b33aed2`, package SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`, transport stopped.
+
+- **Keep:** a 20 s trial with `--accept`. Verdict: no crash, stall, freeze or skipped track. Accepted, so Play Start joined the kept set, 25 modules.
+- **Power cycle,** by the author, with PLAY START ON. The inventory read afterwards held all 25 modules, Play Start included. The author reported the row still read ON and [PLAY] restarted from step 1: "everything behaves as expected".
+- **USB sync and Undo:** a whole-set offer of the same package, left unaccepted (`device set`, 15 s). Verdict clean; the base rolled it back; the inventory still held the 25 modules. The author reported the row still read ON, [PLAY] restarted from step 1 and [STOP] stopped.
+
+Play Start stays in the author's kept set. To take it out: `npm run device -- remove play-start.mwrm --accept`.
 
 Intended checks (do not mark pass until reported):
 
@@ -62,7 +70,7 @@ Unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the set
 
 ## Hardware
 
-USB RAM trials 1 and 2 (8 December 2026, above): checks 1 to 6 reported working by the author; both trial verdicts FAIL on skipped renders under a heavy project; an A/B on one pattern then counted 1 skipped render without Play Start and 4 with it (above); Keep and power cycle not tested.
+USB RAM trials 1 and 2 (8 December 2026, above): checks 1 to 6 reported working by the author; both trial verdicts FAIL on skipped renders under a heavy project; an A/B on one pattern then counted 1 skipped render without Play Start and 4 with it (above). Keep, power cycle, USB sync and Undo with ON (above): passed, the power cycle and the behaviour as reported by the author.
 
 ## OT UI capture evidence
 
