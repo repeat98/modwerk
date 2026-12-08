@@ -275,8 +275,8 @@ static void waveform_page(char *view)
 // The widest text of LOP and LEV in stock's font, in pixels: PIPO 16, and 13
 // for LEV's 100..127 (rytm-emu, every value). Stock's knob text routine places
 // a text from x - width / 2, so any narrower one sits inside the box too.
-// Stock's other routine (a relative edit's signed value, its own font) is not
-// measured: its text gets stock's 27-wide box.
+// Stock's other knob text routine (a signed value in its own font; when stock
+// picks it is not read here) is not measured: its text gets stock's 27-wide box.
 #define W_PIPO 16
 #define W_LEV 13
 static const unsigned char over_w[OVER] = {W_PIPO, W_LEV};

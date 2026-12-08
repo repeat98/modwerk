@@ -61,7 +61,9 @@ void pipo_loop_marks(void *bmp, char *w)
     if (h >= 2 * BOX_H) {
         int left = box_left(x0 + *(int *)(w + W_STA)), bottom = y0 + 1;
         int above = sample_rate_over_above(left, left + BOX_W - 1);
-        box(bmp, left, above > bottom ? above : bottom, GLYPH_S);
+        if (above > bottom && above + BOX_H <= y0 + h - 1 - BOX_H)
+            bottom = above;     // only where it stays below E's place: a short widget keeps stock's spot
+        box(bmp, left, bottom, GLYPH_S);
         box(bmp, box_left(x0 + *(int *)(w + W_END)), y0 + h - 1 - BOX_H, GLYPH_E);
     }
     sample_rate_over(bmp);

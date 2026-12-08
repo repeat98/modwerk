@@ -1,11 +1,12 @@
 # Improved SMPL (0.7.1-experimental): SMPL WAVEFORM's layout. TUN, RATE and BR show as values in stock's
 # top-row places and SMP as its name; LOP and LEV show as values in stock's lower places, over the waveform, each
 # on a cleared box as wide as its widest text (PIPO, 127); a lock inverts that box; STA's S label steps up above
-# the box when its line reaches it. Screens are compared over the body (y 9 to 55) with unit references.
+# the box when its line reaches it. Screens are compared over the body (y 9 to 54) with unit references.
 # Sets BD's sample page by CC: TUN +0, RATE +63, BR 0, SMP OFF (so the waveform is the widget's centre line only,
-# whatever the project's samples), STA 0, END 127, LOP ON, LEV 100; then LOP PIPO and LEV 127, STA by CC 98 (its line under LEV). Places a
+# whatever the project's samples), STA 0, END 127, LOP ON, LEV 100; then LOP PIPO and LEV 127, STA by CC 110 (its line through LEV's text, so S sits above LEV's box). Places a
 # trig on BD step 1 of the active pattern for a LEV lock and takes it off again; leaves GRID RECORDING.
-# Ends with BD's SMP OFF, LOP ON, LEV 100, STA 0, END 127. Run stopped. Needs BD step 1 of the active pattern
+# Ends with BD's SMP OFF, LOP ON, LEV 100, STA 0, END 127, TUN +0, RATE +63, BR 0: the kit's own values are not put
+# back (they are not read), so reload the kit afterwards (nothing is saved). Run stopped. Needs BD step 1 of the active pattern
 # empty (a trig there would be taken off and put back without its locks). If the run stops inside this case,
 # GRID RECORDING may be on with a trig on BD step 1: press RECORD, then T1.
 # SMPL is pressed from AMP, never on its own page.
@@ -34,7 +35,7 @@ cc 31 127
 wait 300
 screen widest
 expect widest == ref region 0 9 128 46
-cc 28 98
+cc 28 110
 wait 300
 screen sta
 expect sta == ref region 0 9 128 46

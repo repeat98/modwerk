@@ -244,8 +244,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -260,8 +260,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -276,8 +276,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -292,8 +292,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated 23,777-frame ramp, RATE set to +63 by CC 25. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -308,8 +308,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -324,8 +324,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -340,8 +340,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -356,8 +356,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -372,8 +372,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated ramp sample. Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -388,8 +388,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -404,8 +404,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -420,8 +420,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -436,8 +436,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     },
     {
@@ -452,8 +452,8 @@
         "type": "emulator",
         "release": "1.74",
         "moduleVersion": "0.7.1-experimental",
-        "imageSha256": "324aed7fc03dfdc965e8ca2c6fe6ac1db9dff14029d881b8e5ef93f29fe20b23",
-        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA4: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
+        "imageSha256": "88235aa51e1174f686882f5b55456273d187d203eb806dca0670326b338aca1b",
+        "setup": "Headless rytm-emu c5732f0 (dtboot) running SSA5: core-ar2 0.7 and this folder's Improved SMPL 0.7.1-experimental, linked by Modwerk on stock OS 1.74, BD playing a generated slow sine (PIPO_SLOW). Firmware-rendered 128x64 screen at 3x. UI documentation only."
       }
     }
   ]
