@@ -30,7 +30,9 @@ it('opens only the overview and keeps every tool reachable when counts fail', as
   mockApi.mockRejectedValueOnce(new Error('Service unavailable')).mockResolvedValueOnce({ issues: 7, forum: 0, requests: 2 })
   await open('admin')
   expect(container.querySelector('[role=alert]')?.textContent).toContain('Service unavailable')
-  expect(container.querySelectorAll('a[href^="#admin/"]')).toHaveLength(13)
+  // Every section, Paused modules included.
+  expect(container.querySelectorAll('a[href^="#admin/"]')).toHaveLength(14)
+  expect(container.querySelector('a[href="#admin/pauses"]')).not.toBeNull()
   await act(async () => container.querySelector('button')!.click())
   expect(container.querySelector('[role=alert]')).toBeNull()
   expect(container.querySelector('a[href="#admin/forum"] strong')?.textContent).toBe('0')

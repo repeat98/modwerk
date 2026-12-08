@@ -28,6 +28,7 @@ import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
 import { adminInsights } from './admin-insights'
+import { listModulePauses, modulePauseRoutes } from './module-pauses'
 import { adminAccounts } from './admin-accounts'
 import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
@@ -115,6 +116,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
     if (path === '/api/news/latest' && request.method === 'GET') return response({ latest: await latestNewsActivity(db) })
+    // Modules an administrator paused from the site: every visitor's library reads them (src/community/module-pauses.ts).
+    if (path === '/api/module-pauses' && request.method === 'GET') return response({ pauses: await listModulePauses(db) })
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)
@@ -314,6 +317,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       }
       if(path==='/api/admin/account-mail'&&request.method==='GET')return response((await db.prepare('SELECT day,purpose,accepted,failed,limited FROM account_mail_daily ORDER BY day DESC,purpose LIMIT 60').all()).results)
       if((match=path.match(/^\/api\/admin\/account-requests\/([a-zA-Z0-9-]+)$/))&&request.method==='PATCH')return reviewAccountRequest(request,db,match[1])
+      const pauses = await modulePauseRoutes(request, db, path, admin)
+      if (pauses) return pauses
       const announcements = await adminAnnouncements(request, db, path)
       if (announcements) return announcements
       const news = await adminNews(request, env, db, path, adminId)
