@@ -77,6 +77,16 @@ describe('phone sheet keyboard interaction', () => {
       expect(container.hasAttribute('inert')).toBe(false)
     } finally { covered.remove() }
   })
+  it('lists Bookmarked under Browse with a New badge, then its count once the page was opened', async () => {
+    const bookmarked = () => document.querySelector<HTMLAnchorElement>('#mobile-menu-panel a[href="#bookmarks"]')!
+    await act(() => root.render(createElement(MobileMenu, { route: 'all', selectedCount: 0, admin: false, bookmarks: { count: 0, fresh: true } })))
+    await click(container.querySelector('[aria-label="Menu"]')!)
+    expect(bookmarked().textContent).toBe('BookmarkedNew')
+    expect(bookmarked().previousElementSibling?.getAttribute('href')).toBe('#all')
+    await act(() => root.render(createElement(MobileMenu, { route: 'bookmarks', selectedCount: 0, admin: false, bookmarks: { count: 2, fresh: false } })))
+    expect(bookmarked().textContent).toBe('Bookmarked2')
+    expect(bookmarked().getAttribute('aria-current')).toBe('page')
+  })
   it('moves focus into a modal menu and restores its trigger on scrim dismissal', async () => {
     await act(() => root.render(createElement(MobileMenu, { route: 'all', selectedCount: 0, admin: false })))
     const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Menu"]')!

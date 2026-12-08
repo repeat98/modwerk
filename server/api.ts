@@ -18,11 +18,12 @@ import { communityModule, moduleThreadId } from '../src/community/modules'
 import { ensureDiscussionThread, ensureModuleThreadsOnce } from './module-threads'
 import { validateDigiIssueContext } from '../src/community/digi-issue-context'
 import { recordAnonymousCount, recordUsage, recordModuleDownload, usageStatistics } from './usage'
-import { kofiCoverage, kofiWebhook } from './kofi'
+import { kofiCoverage, kofiSupporters, kofiWebhook } from './kofi'
 import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
 import { sharedModuleStatistics } from './module-statistics'
 import { readStability } from './stability'
 import { sharedStability, stabilityShareRoutes } from './stability-shares'
+import { moduleBookmarkRoutes } from './module-bookmarks'
 import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
@@ -32,6 +33,7 @@ import { adminActivity, unansweredThreads } from './admin-activity'
 import { adminOctatrack } from './admin-octatrack'
 import { adminAnnouncements, publicAnnouncementItems, publicAnnouncementRoutes } from './announcements'
 import { adminNews, newsUnsubscribe } from './news-mail'
+import { ensureNewsThreads, latestNewsActivity, newsThreadCounts } from './news-threads'
 import { adminDiagnosticsMail, diagnosticsMailUnsubscribe } from './diagnostics-mail'
 import recipes from '../src/catalog/module-sets.json'
 import type { Database, Env, Media, User } from './platform'
@@ -107,10 +109,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if (path === '/api/usage/count' && request.method === 'POST') return await recordAnonymousCount(request,env,db)
     if (path === '/api/support/coverage' && request.method === 'GET') return await kofiCoverage(env,db)
     if (path === '/api/support/maintainers' && request.method === 'GET') return await maintainerSupportRoute(db)
+    if (path === '/api/support/supporters' && request.method === 'GET') return await kofiSupporters(db)
     if (path === '/api/catalog' && request.method === 'GET') return response((await db.prepare("SELECT s.module_id,s.title,s.repository_url,s.description,s.usage,s.resource_notes,s.test_report_url,s.reviewed_at,strftime('%Y-%m-%dT%H:%M:%SZ',s.reviewed_at) AS updated_at,(SELECT strftime('%Y-%m-%dT%H:%M:%SZ', MIN(first.reviewed_at)) FROM submissions first WHERE first.module_id=s.module_id AND first.status='approved') AS added_at,u.github_login AS author FROM module_publications p JOIN submissions s ON s.id=p.submission_id JOIN users u ON u.id=s.owner_id ORDER BY s.reviewed_at DESC").all()).results)
     if(path==='/api/community/summary'&&request.method==='GET')return response(await sharedModuleStatistics(db,url.searchParams.get('fresh')==='1'&&await throttle(db,'summary-fresh:'+(request.headers.get('CF-Connecting-IP')??'local'),30).then(()=>true,()=>false))) // past the limit, the shared answer
     if(path==='/api/community/online'&&request.method==='GET')return response(await membersOnline(db))
     if (path === '/api/announcements' && request.method === 'GET') return response({ items: await publicAnnouncementItems(db) })
+    if (path === '/api/news/latest' && request.method === 'GET') return response({ latest: await latestNewsActivity(db) })
     // A private Stability link (server/stability-shares.ts): its secret, not a session, opens it.
     if (path === '/api/stability/shared' && request.method === 'GET') return await sharedStability(request,db)
     const developerAuth = await developerAuthentication(request,env,db)
@@ -120,6 +124,12 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     const publicReply = request.method === 'POST' ? await publicIssueReplies(request,env,db,user) : null
     if (publicReply) return publicReply
     if (path === '/api/working-reports') return await workingReportRoute(request,db,user)
+    // Public, with the member's own likes when signed in. Reading the page creates the discussion thread of any new post.
+    if (path === '/api/news' && request.method === 'GET') {
+      const { mails } = await ensureNewsThreads(db)
+      const [announcements, threads] = await Promise.all([publicAnnouncementItems(db, undefined, 100), newsThreadCounts(db, user?.id)])
+      return response({ mails, announcements: announcements.filter(item => !item.module_id && !/^#(?:[a-z0-9-]+\/)?module\//.test(item.url ?? '')), threads })
+    }
     const announcements = await publicAnnouncementRoutes(request,db,user)
     if(announcements)return announcements
     // Private history rows name the administrator account that acted; the key falls back to the fixed administrator row.
@@ -157,6 +167,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     if(discussion)return discussion
     const notifications = await notificationRoutes(request,env,db,user)
     if(notifications)return notifications
+    const bookmarks = await moduleBookmarkRoutes(request,db,user)
+    if(bookmarks)return bookmarks
     let match: RegExpMatchArray | null
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/changelog$/)) && request.method === 'GET') return await moduleChangelogRoute(db,match[1])
     if ((match = path.match(/^\/api\/modules\/([a-z0-9-]+)\/download$/)) && request.method === 'POST') return await moduleDownloadRoute(request,env,db,match[1],user)

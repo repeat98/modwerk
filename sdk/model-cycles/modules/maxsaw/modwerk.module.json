@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 3,
+  "id": "maxsaw",
+  "name": "MAXSAW",
+  "version": "0.1.0-experimental",
+  "machine": "model-cycles",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "durchgemacht",
+    "credits": [
+      "durchgemacht",
+      "Adam Szabo (analysis the model is based on)"
+    ]
+  },
+  "maintainers": [
+    "durchgemacht"
+  ],
+  "presentation": {
+    "label": "MAXSAW",
+    "family": "Machine",
+    "summary": "Adds a machine of seven detuned sawtooths with a sub. Press MACHINES and turn to MAXSAW.",
+    "overview": "MAXSAW adds a machine to the MACHINES list, after CHORD: seven sawtooths, one at the note and six around it, based on Adam Szabo's analysis. COLOR spreads the six, SHAPE mixes them in and SWEEP moves a high-pass against the note. CONTOUR brings in a sub one octave below the note. Hold MACHINES and press PUNCH to move the sub two octaves down. Hold MACHINES and turn CONTOUR to set how far the phases scatter at each trig. DECAY, GATE and PUNCH work as on TONE.",
+    "highlights": [
+      "Seven sawtooths on every track",
+      "A sub with its own level, one or two octaves below the note",
+      "Every knob can be locked to a step and moved by the LFO"
+    ],
+    "usage": [
+      "Press MACHINES, turn to MAXSAW and play a few notes with a long DECAY.",
+      "Turn COLOR up for a wider sound. Turn SHAPE to bring in the six side sawtooths.",
+      "Turn CONTOUR up to add the sub.",
+      "Hold MACHINES and press PUNCH. The sub drops another octave.",
+      "Hold MACHINES and turn CONTOUR to 0. Every note now starts the same, with a hard attack."
+    ]
+  },
+  "access": {
+    "location": "MACHINES list, after CHORD",
+    "steps": [
+      "Press MACHINES and turn to MAXSAW.",
+      "COLOR, SHAPE, SWEEP and CONTOUR turn Detune, Mix, Tone and Sub.",
+      "Hold MACHINES and turn CONTOUR for Phase.",
+      "Hold MACHINES and press PUNCH to switch the sub between one and two octaves down."
+    ],
+    "screenshots": [
+      "media/maxsaw-list.png",
+      "media/maxsaw-sub.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "DET",
+      "default": 64,
+      "doc": "COLOR: how far the six side sawtooths lie from the centre, after Szabo's curve: little up to the middle, then steeply.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 95,
+      "doc": "SHAPE: from the centre sawtooth alone to all seven; centre and sides are about as loud at 95.",
+      "labels": null
+    },
+    {
+      "name": "TONE",
+      "default": 32,
+      "doc": "SWEEP: the high-pass against the note, 16 steps an octave. 32 is at the note; lower is fuller, higher is thinner.",
+      "labels": null
+    },
+    {
+      "name": "SUB",
+      "default": 0,
+      "doc": "CONTOUR: the sub's level. 0 is off. Hold MACHINES and press PUNCH to switch it from one octave below the note to two.",
+      "labels": null
+    },
+    {
+      "name": "PHAS",
+      "default": 127,
+      "doc": "MACHINES + CONTOUR: how far the seven phases scatter at a trig. 127 is a new random start each time, 0 starts all together: a hard attack, the same every time. MIDI CC 23 sets it.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.13"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.13 only, on Modwerk's Model:Cycles base with the machine table and its switches read from the build (base 50a44d75 or later).",
+      "It takes machine slot 6: only one module that claims it can be installed.",
+      "The sub's octave is set for the whole track: a step cannot lock it. Its level can be locked.",
+      "On the base without the module, a MAXSAW track reads ---- and stays silent. Stock 1.13 plays it as CHORD.",
+      "The sawtooths are not band-limited, as in Szabo's model: high notes alias."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.3",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:6"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 10864,
+    "fastBytes": 0,
+    "load": {
+      "display": "About 1,900 instructions a block and track, 2,600 with the sub; 192 while silent",
+      "method": "emulator",
+      "conditions": "Counted on an instruction interpreter for the ColdFire with the package's flags (-O2): update and render of one track for a 32-frame block, without the OS's amp chain. Sub off 1,886, sub on 2,589, envelope closed and no trig 192. Not measured on the unit."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "16c084a433eb9a1b22cd8ef3a6e53ea655edc0a64389caf8563b478d03108123",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Model:Cycles",
+      "release": "1.13",
+      "testedOn": "2026-12-07",
+      "tester": "durchgemacht",
+      "durationMinutes": null,
+      "summary": "0.1.0-experimental on the author's Model:Cycles, OS 1.13. This source linked into image MX05 (sha256 1edb5562…, Modwerk's base 6ecdd4b9, beside Attack and Control All Config), 7 December 2026: the module's icon in the MACHINES list and its track icon in the preset dialog, the other machines' pictures unchanged. The same sound code without the icons (MX03), 3 and 7 December 2026: the sub from 0 to 127 an octave below the note, MACHINES + PUNCH two octaves, MaxSaw Phase on MACHINES + CONTOUR with a hard attack at 0, the sub's level locked on single steps without a click, six tracks with the sub without dropouts, a project through a power cycle, and on the base alone a MAXSAW track reads ---- and stays silent, then plays again with the module.",
+      "limitations": [
+        "Not loaded over USB.",
+        "The load on the unit is not measured."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "On the submitter's Model:Cycles (OS 1.13, base 6ecdd4b9, beside Attack and Control All Config): the sub's level and both octaves, Phase, a locked sub, six tracks with the sub, a project through a power cycle and on the base alone, and the module's own icons.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial",
+        "steps": [
+          "Press MACHINES, turn to MAXSAW and play a few notes with a long DECAY.",
+          "Turn COLOR up for a wider sound. Turn SHAPE to bring in the six side sawtooths.",
+          "Turn CONTOUR up to add the sub.",
+          "Hold MACHINES and press PUNCH. The sub drops another octave.",
+          "Hold MACHINES and turn CONTOUR to 0. Every note now starts the same, with a hard attack."
+        ]
+      },
+      "screenshots": [
+        "media/maxsaw-list.png",
+        "media/maxsaw-sub.png",
+        "media/maxsaw-phase.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "The sound core is the author's own Max Saw from model27 (durchgemacht and Claude, MIT), the model after Adam Szabo's published formulas; the sub's level and octave, the glue and the icons (drawn by src/gen_pictures.py) are new. No firmware code or data; the machine card is CHORD's, borrowed at run time."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "MAXSAW: seven sawtooths, one at the note and six around it",
+      "alt": "Seven sawtooth lines fanned out around a bright one in the middle",
+      "credit": "durchgemacht",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style."
+    },
+    {
+      "path": "media/maxsaw-list.png",
+      "kind": "screenshot",
+      "caption": "Press MACHINES and turn to MAXSAW. It has its own icon: three sawtooths, one behind the other.",
+      "alt": "Display: the MACHINES list with MAXSAW, CLASS SYNTH, STYLE MULTI, and an icon of three layered sawtooths",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with image MX05 flashed (Modwerk's Model:Cycles base 6ecdd4b9, this folder's MAXSAW 0.1.0-experimental, package f112f8f2…, Attack and Control All Config linked in). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    },
+    {
+      "path": "media/maxsaw-sub.png",
+      "kind": "screenshot",
+      "caption": "Turn CONTOUR to bring in the sub.",
+      "alt": "Display: MaxSaw Sub with a knob, the value 84",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with image MX05 flashed (Modwerk's Model:Cycles base 6ecdd4b9, this folder's MAXSAW 0.1.0-experimental, package f112f8f2…, Attack and Control All Config linked in). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    },
+    {
+      "path": "media/maxsaw-phase.png",
+      "kind": "screenshot",
+      "caption": "Hold MACHINES and turn CONTOUR for Phase.",
+      "alt": "Display: MaxSaw Phase, the value 58",
+      "credit": "durchgemacht capture; Elektron interface",
+      "license": "LicenseRef-Model-Cycles-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.13",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "1edb55624d3cbd2cc39f5a785a90eb0dbbf727893179fcaf02cb9fb112452e5b",
+        "setup": "The submitter's Model:Cycles on OS 1.13 with image MX05 flashed (Modwerk's Model:Cycles base 6ecdd4b9, this folder's MAXSAW 0.1.0-experimental, package f112f8f2…, Attack and Control All Config linked in). The unit's own screenshot reply over USB, 128x64, unmodified pixels at 6x in two grays."
+      }
+    }
+  ]
+}

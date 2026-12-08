@@ -99,7 +99,7 @@
     },
     {
       "id": "scat-johnson",
-      "version": "0.1.0-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-12-06T12:23:06Z"
     },
     {
@@ -111,6 +111,11 @@
       "id": "grainbox",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-06T09:29:03Z"
+    },
+    {
+      "id": "cassettebox",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-06T18:24:36Z"
     },
     {
       "id": "analog-bassdrum",
@@ -294,7 +299,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.1.0-experimental",
+      "version": "0.2.1-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
