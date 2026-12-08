@@ -295,17 +295,22 @@ export default function App() {
   const unitPageName = zoomHub?.device.name ?? (unitDevice ? DEVICES_BY_ID[unitDevice].name : undefined)
   useEffect(() => { if (zoomHub && !mobileWorkspace) void beta().then(module => setZoomLink(link => link ?? module.createZoomLink())).catch(console.error) }, [!!zoomHub, mobileWorkspace]) // eslint-disable-line react-hooks/exhaustive-deps
   const missingRoute=!zoomHub&&!mcUnit&&!faqRoute&&!projectsRoute&&!overviewRoute&&!allRoute&&!devicesRoute&&!machineView&&route!=='octatrack'&&!route.startsWith('octatrack/')&&!route.startsWith('device/')&&!forumRoute&&!accountRoute&&!developerRoute&&!adminRoute&&!stabilityViewRoute&&!['library',...LIBRARY_CATEGORIES,'module-sets','faq','credits','support','news','base','privacy','impressum','community-rules','modding-guidelines','report-content'].includes(route)&&!route.startsWith('submit')&&!detailModule&&!communityModule&&!route.startsWith('module-set/')
-  const filter = LIBRARY_CATEGORIES.find(category => category === route) ?? 'all'
+  // The Octatrack's machine page (#octatrack/categories) and its category lists (#octatrack/effects …) are open to
+  // everyone; the rest of #octatrack/ is the beta unit pages. The old #effects … links redirect.
   const categoriesRoute = route === OCTATRACK_CATEGORIES
-  const hubRoute = octatrackUi && !categoriesRoute && (route === 'octatrack' || route.startsWith('octatrack/'))
+  const octatrackCategoryRoute = LIBRARY_CATEGORIES.find(category => route === 'octatrack/' + category)
+  const legacyCategory = LIBRARY_CATEGORIES.find(category => category === route)
+  const octatrackPublic = categoriesRoute || !!octatrackCategoryRoute
+  const filter = octatrackCategoryRoute ?? 'all'
+  const hubRoute = octatrackUi && !octatrackPublic && (route === 'octatrack' || route.startsWith('octatrack/'))
   // The Octatrack page's list: the unit's own pages (#octatrack is Status), and #octatrack/set for the set you edit.
   const hubView: HubView = (['backups', 'setup', 'screen', 'diagnostics', 'set'] as const).find(view => route === 'octatrack/' + view) ?? 'status'
   useEffect(countVisitSource, []) // where this page load came from, once
   useEffect(() => {
     // Wait for access/catalog resolution; redirecting unit routes do not render a page.
-    if (!sessionLoading && !((route === 'octatrack' || route.startsWith('octatrack/')) && !categoriesRoute && !octatrackUi)) trackPageView(route, missingRoute && !pausedModule)
-  }, [route, sessionLoading, octatrackUi, missingRoute, pausedModule, categoriesRoute])
-  const octatrackRoute = hubRoute || route === 'library' || categoriesRoute || route === 'module-sets' || route.startsWith('module') || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])
+    if (!sessionLoading && !((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackPublic && !octatrackUi) && !legacyCategory) trackPageView(route, missingRoute && !pausedModule)
+  }, [route, sessionLoading, octatrackUi, missingRoute, pausedModule, octatrackPublic, legacyCategory])
+  const octatrackRoute = hubRoute || route === 'library' || octatrackPublic || !!legacyCategory || route === 'module-sets' || route.startsWith('module')
   // The selected machine follows library routes and is remembered for the rest of the app.
   const remembered = rememberedDevice()
   // All machines is a library view; machine-specific panels fall back to the last machine (or the Octatrack).
@@ -324,14 +329,14 @@ export default function App() {
   // A beta-only core build preview's configuration route opens the machine's page for everyone else, once the session
   // has loaded: until then betaUi is false for everyone on the live site, beta testers included.
   useEffect(() => { if (!sessionLoading && !betaUi && machineRoute?.view === 'configuration' && isCoreBuildPreview(machineRoute.device.id)) window.location.replace(deviceHref(machineRoute.device.id)) }, [sessionLoading, betaUi, machineRoute?.view, machineRoute?.device.id])
-  useEffect(() => { if (devicesRoute) window.location.replace('#overview'); else if ((route === 'octatrack' || route.startsWith('octatrack/')) && !categoriesRoute && !octatrackUi) window.location.replace('#library'); else if (!betaUi && parseZoomHubRoute(route) && !isZoomSetDevice(parseZoomHubRoute(route)!.device.id)) window.location.replace('#' + parseZoomHubRoute(route)!.device.id); else if (route.startsWith('device/')) window.location.replace(DEVICES_BY_ID[route.slice(7)] ? deviceHref(route.slice(7)) : '#devices') }, [route, devicesRoute, octatrackUi, betaUi, categoriesRoute])
+  useEffect(() => { if (devicesRoute) window.location.replace('#overview'); else if (legacyCategory) window.location.replace(deviceHref('octatrack', legacyCategory)); else if ((route === 'octatrack' || route.startsWith('octatrack/')) && !octatrackPublic && !octatrackUi) window.location.replace('#library'); else if (!betaUi && parseZoomHubRoute(route) && !isZoomSetDevice(parseZoomHubRoute(route)!.device.id)) window.location.replace('#' + parseZoomHubRoute(route)!.device.id); else if (route.startsWith('device/')) window.location.replace(DEVICES_BY_ID[route.slice(7)] ? deviceHref(route.slice(7)) : '#devices') }, [route, devicesRoute, octatrackUi, betaUi, octatrackPublic, legacyCategory])
   const libraryCount = (category?: ModuleCategory) =>
     (allMachines || currentDevice.id === 'octatrack' ? accessibleModules.filter(module => !category || module.category === category).length : 0)
     + DIGI_MODS.filter(mod => (allMachines || mod.device === currentDevice.id) && (!category || mod.libraryCategory === category)).length
     + ZOOM_EFFECTS.filter(effect => (allMachines || effect.machine === currentDevice.id) && (!category || effect.category === category)).length
-  const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? '#' + (category ?? 'library') : deviceHref(currentDevice.id, category ?? '')
+  const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? (category ? deviceHref('octatrack', category) : '#library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
-  const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || LIBRARY_CATEGORIES.includes(route as ModuleCategory) : machineView === 'library'
+  const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
   // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
   const overview = machineOverview(availableModules(betaAccess, modulePauses))
   const machineCounts: Record<string, number> = { octatrack: accessibleModules.length, ...Object.fromEntries(DIGI_DEVICES.map(id => [id, DIGI_MODS.filter(mod => mod.device === id).length])) }
@@ -467,7 +472,7 @@ export default function App() {
     && (!liveOnly || allRoute || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))
     && octatrackMatchesQuery(module, query),
   ).sort((a,b)=>compareModules(a,b,sort,statistics))
-  const displayedModules = detailModule ? [detailModule] : allRoute || route === 'library' || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number]) ? visibleModules : []
+  const displayedModules = detailModule ? [detailModule] : allRoute || route === 'library' || octatrackCategoryRoute ? visibleModules : []
   const { viewed: viewedModuleVersions, baseline: moduleBaseline } = useModuleUpdates(displayedModules, MODULES, detailModule?.id)
 
   function toggleComparison(id: string) { setComparison(current=>current.includes(id)?current.filter(value=>value!==id):current.length<3?[...current,id]:current) }
@@ -604,7 +609,7 @@ export default function App() {
   const bookmarkCount = listedBookmarks(bookmarkIds, id => accessibleModules.some(module => module.id === id)).length
   const resourcesRef = useRef<HTMLDetailsElement>(null)
   // An Octatrack category list (#effects …) sits under the Octatrack's page in the breadcrumb.
-  const octatrackCategory = !allMachines && currentDevice.id === 'octatrack' ? LIBRARY_CATEGORIES.find(category => category === route) : undefined
+  const octatrackCategory = octatrackCategoryRoute
   const moduleTitle = detailModule?.name ?? digiMod?.title ?? zoomEffect?.name ?? communityModule?.title
   const breadcrumbSection = categoriesRoute ? 'Octatrack' : bookmarksRoute ? 'Bookmarked' : stabilityViewRoute ? 'Stability' : hubRoute ? 'Your Octatrack' : unitPageName ? 'Your ' + unitPageName
     : projectsRoute ? PROJECT_TITLE : faqRoute ? 'Help & FAQ' : route === 'credits' ? 'Credits' : route === 'support' ? 'Support Modwerk' : route === 'news' ? 'News'

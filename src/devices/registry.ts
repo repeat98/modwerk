@@ -7,6 +7,7 @@ import MACHINE_MODULES from '../catalog/machine-modules.json'
 import type { MachineFamily, MachineProfile } from './machine-contract'
 import { deviceModulePath } from '../catalog/module-links'
 import { assetUrl } from '../hosting'
+import { LIBRARY_CATEGORIES, type ModuleCategory } from '../catalog/library-classification'
 
 export type DeviceStatus = 'available' | 'preview' | 'research' | 'open'
 export type StepState = 'done' | 'started' | 'open'
@@ -176,7 +177,7 @@ export const OCTATRACK_CATEGORIES = 'octatrack/categories'
 
 export function deviceHref(id: string, path = '') {
   // The Octatrack's machine page is its categories; the sidebar's Module library stays the full list (#library).
-  if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : path || OCTATRACK_CATEGORIES)
+  if (id === 'octatrack') return '#' + (path === 'configuration' ? 'octatrack/set' : !path ? OCTATRACK_CATEGORIES : LIBRARY_CATEGORIES.includes(path as ModuleCategory) ? 'octatrack/' + path : path)
   if (id === ALL_MACHINES) return '#all'
   if (hasDeviceModulePages(id) && /^module\/[a-z0-9-]+$/.test(path)) return assetUrl(deviceModulePath(id, path.slice(7)))
   return '#' + id + (path ? '/' + path : '')
