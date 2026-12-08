@@ -5,14 +5,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import sharp from 'sharp'
+import { policy } from './check-policy.mjs'
 import { check } from './checks.mjs'
-import { RECIPE, USABLE, cacheDir, codeHash, keyInputs, openSleeves, sha256, sleeveCapCpuMs, sleeveKey, sleeveMode, unusable } from './sleeve-cache.mjs'
+import { RECIPE, UNUSED_MS, USABLE, cacheDir, codeHash, keyInputs, keySpace, openSleeves, sha256, sleeveKey, sleeveMode, sleevePrice, unusable } from './sleeve-cache.mjs'
 import { readWorkUnits, verifyWorkUnits } from './work-units.mjs'
 
 const scratch = mkdtempSync(join(tmpdir(), 'modwerk-sleeves-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
-const INPUTS = { recipe: RECIPE, code: 'c'.repeat(64), versions: { sharp: '1.0.0', vips: '8.0.0', rsvg: '2.0.0' }, platform: 'linux', arch: 'x64', cpu: 'Test CPU' }
+const INPUTS = { recipe: RECIPE, code: 'c'.repeat(64), versions: { sharp: '1.0.0', vips: '8.0.0', rsvg: '2.0.0' }, platform: 'linux', arch: 'x64' }
 const SVG = Buffer.from('<svg width="1200" height="630" viewBox="-130 -14 560 200"><rect/></svg>')
 
 // Real cards without a renderer: noise is a picture by every rule of unusable(), and no two are the same bytes.
@@ -25,7 +26,9 @@ beforeEach(() => { dir = mkdtempSync(join(scratch, 'cache-')); calls = 0 })
 /** A render that gives the next card and counts itself. */
 const render = async () => cards[calls++ % cards.length]
 const open = (mode, inputs = INPUTS) => openSleeves({ dir, mode, inputs })
-const files = () => readdirSync(dir).sort()
+/** The folder of a key space, and what it holds. */
+const space = (inputs = INPUTS) => join(dir, keySpace(inputs))
+const files = (inputs = INPUTS) => readdirSync(space(inputs)).sort()
 
 describe('the key', () => {
   it('is one hash that changes with every input', () => {
@@ -41,7 +44,6 @@ describe('the key', () => {
       'the code hash': { code: 'd'.repeat(64) },
       'the platform': { platform: 'darwin' },
       'the architecture': { arch: 'arm64' },
-      'the processor': { cpu: 'Another CPU' },
     }
     const keys = Object.entries(changes).map(([name, change]) => [name, sleeveKey({ ...INPUTS, svg: SVG, ...change })])
     for (const [name, other] of keys) expect(other, name).not.toBe(key)
@@ -54,14 +56,25 @@ describe('the key', () => {
   })
 
   it('refuses to be made without one of its inputs', () => {
-    for (const name of ['recipe', 'code', 'versions', 'platform', 'arch', 'cpu']) expect(() => sleeveKey({ ...INPUTS, svg: SVG, [name]: undefined }), name).toThrow(name)
+    for (const name of ['recipe', 'code', 'versions', 'platform', 'arch']) {
+      expect(() => sleeveKey({ ...INPUTS, svg: SVG, [name]: undefined }), name).toThrow(name)
+      expect(() => keySpace({ ...INPUTS, [name]: null }), name).toThrow(name)
+    }
   })
 
-  it('takes its inputs from the rendering code, every library sharp carries, and this machine', () => {
+  it('has a key space for everything but the sleeve, which names the folder of its entries', () => {
+    const name = keySpace(INPUTS)
+    expect(name).toMatch(/^[0-9a-f]{64}$/)
+    expect(keySpace({ ...INPUTS, versions: { ...INPUTS.versions, rsvg: '2.0.1' } })).not.toBe(name)
+    expect(keySpace({ ...INPUTS, code: 'd'.repeat(64) })).not.toBe(name)
+    expect(open('cache').folder).toBe(join(dir, name))
+  })
+
+  it('takes its inputs from the rendering code, every library sharp carries, the platform and the architecture', () => {
     const a = join(dir, 'a.ts'), b = join(dir, 'b.mjs')
     writeFileSync(a, 'one'); writeFileSync(b, 'two')
     const inputs = keyInputs([a, b])
-    expect(inputs).toEqual({ recipe: RECIPE, code: codeHash([a, b]), versions: sharp.versions, platform: process.platform, arch: process.arch, cpu: expect.any(String) })
+    expect(inputs).toEqual({ recipe: RECIPE, code: codeHash([a, b]), versions: sharp.versions, platform: process.platform, arch: process.arch })
     expect(Object.keys(inputs.versions)).toEqual(expect.arrayContaining(['sharp', 'vips', 'rsvg', 'cairo', 'pixman', 'mozjpeg']))
     writeFileSync(b, 'two.')
     expect(codeHash([a, b])).not.toBe(inputs.code)
@@ -83,8 +96,8 @@ describe('reading and rendering', () => {
     const miss = await first.thumbnail('alpha', SVG, render)
     expect(miss).toEqual({ image: cards[0], entry: sleeveKey({ ...INPUTS, svg: SVG }) + '-' + sha256(cards[0]) + '.jpg', rendered: true })
     expect(files()).toEqual([miss.entry])
-    expect(readFileSync(join(dir, miss.entry)).equals(cards[0])).toBe(true)
-    expect(first.close()).toEqual({ renders: 1, changed: 1, hits: 0, pruned: 0 })
+    expect(readFileSync(join(space(), miss.entry)).equals(cards[0])).toBe(true)
+    expect(first.close()).toEqual({ renders: 1, hits: 0, pruned: 0 })
 
     const second = open('cache')
     expect(second.listed(SVG)).toBe(true)
@@ -93,7 +106,7 @@ describe('reading and rendering', () => {
     expect(hit.entry).toBe(miss.entry)
     expect(hit.image.equals(cards[0])).toBe(true)
     expect(calls).toBe(1)
-    expect(second.close()).toEqual({ renders: 0, changed: 0, hits: 1, pruned: 0 })
+    expect(second.close()).toEqual({ renders: 0, hits: 1, pruned: 0 })
   })
 
   it('serves an entry within the build that wrote it', async () => {
@@ -110,20 +123,20 @@ describe('reading and rendering', () => {
     ['an entry that holds another card', path => writeFileSync(path, cards[3])],
   ])('never serves %s: it is deleted and rendered again', async (_name, damage) => {
     const { entry } = await open('cache').thumbnail('alpha', SVG, render)
-    damage(join(dir, entry))
+    damage(join(space(), entry))
     const again = await open('cache').thumbnail('alpha', SVG, render)
     expect(again.rendered).toBe(true)
     expect(again.image.equals(cards[1])).toBe(true)
     expect(calls).toBe(2)
     // The damaged file is gone, and the one entry of the key holds what its name says.
     expect(files()).toEqual([again.entry])
-    expect(sha256(readFileSync(join(dir, again.entry)))).toBe(again.entry.slice(65, 129))
+    expect(sha256(readFileSync(join(space(), again.entry)))).toBe(again.entry.slice(65, 129))
   })
 
   it('renders when an entry was removed after the folder was listed (another build pruned it)', async () => {
     const { entry } = await open('cache').thumbnail('alpha', SVG, render)
     const sleeves = open('cache')
-    rmSync(join(dir, entry))
+    rmSync(join(space(), entry))
     expect((await sleeves.thumbnail('alpha', SVG, render)).rendered).toBe(true)
     expect(calls).toBe(2)
   })
@@ -135,7 +148,6 @@ describe('reading and rendering', () => {
     ['a changed code hash', { inputs: { ...INPUTS, code: 'e'.repeat(64) } }],
     ['another platform', { inputs: { ...INPUTS, platform: 'win32' } }],
     ['another architecture', { inputs: { ...INPUTS, arch: 'arm64' } }],
-    ['another processor', { inputs: { ...INPUTS, cpu: 'Another CPU' } }],
   ])('misses after %s, and leaves the other entry for the build it belongs to', async (_name, { svg = SVG, inputs = INPUTS }) => {
     const before = await open('cache').thumbnail('alpha', SVG, render)
     const changed = open('cache', inputs)
@@ -144,7 +156,9 @@ describe('reading and rendering', () => {
     expect(after.rendered).toBe(true)
     expect(after.entry.slice(0, 64)).not.toBe(before.entry.slice(0, 64))
     expect(calls).toBe(2)
-    expect(files()).toEqual([before.entry, after.entry].sort())
+    // A changed sleeve stays in its key space; anything else moves to another one.
+    if (inputs === INPUTS) expect(files()).toEqual([before.entry, after.entry].sort())
+    else expect([files(), files(inputs)]).toEqual([[before.entry], [after.entry]])
     expect((await open('cache').thumbnail('alpha', SVG, render)).rendered).toBe(false)
   })
 
@@ -154,7 +168,7 @@ describe('reading and rendering', () => {
     const again = await fresh.thumbnail('alpha', SVG, async () => { calls++; return cards[0] })
     expect(again.rendered).toBe(true)
     expect(calls).toBe(1)
-    expect(fresh.close()).toEqual({ renders: 1, changed: 1, hits: 0, pruned: 0 })
+    expect(fresh.close()).toEqual({ renders: 1, hits: 0, pruned: 0 })
     expect(files()).toEqual([again.entry])
   })
 
@@ -212,31 +226,63 @@ describe('what may enter the cache', () => {
 describe('pruning and forgetting', () => {
   const other = Buffer.from('<svg id="other"/>'), third = Buffer.from('<svg id="third"/>')
 
-  it('removes in fresh mode the entries the build did not use, and stale temporary files, and nothing else', async () => {
-    const seed = open('cache')
-    const kept = await seed.thumbnail('alpha', SVG, async () => cards[0])
-    const unused = await seed.thumbnail('other', other, async () => cards[1])
-    const young = join(dir, '.' + kept.entry + '.1.abc.tmp'), old = join(dir, '.' + unused.entry + '.2.def.tmp'), foreign = join(dir, 'README')
-    for (const path of [young, old, foreign]) writeFileSync(path, 'x')
-    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
-    utimesSync(old, twoHoursAgo, twoHoursAgo)
+  const ANOTHER = { ...INPUTS, code: 'a'.repeat(64) }, THIRD = { ...INPUTS, code: 'b'.repeat(64) }
+  const age = (path, ms) => { const then = new Date(Date.now() - ms); utimesSync(path, then, then) }
 
+  /** This space holding alpha and other, a young and an old temporary file and a foreign file; two other spaces, one unused for longer than UNUSED_MS; a foreign file and folder beside them. */
+  async function seed() {
+    const sleeves = open('cache')
+    const kept = await sleeves.thumbnail('alpha', SVG, async () => cards[0])
+    const unused = await sleeves.thumbnail('other', other, async () => cards[1])
+    const young = '.' + kept.entry + '.1.abc.tmp', old = '.' + unused.entry + '.2.def.tmp'
+    for (const name of [young, old, 'README']) writeFileSync(join(space(), name), 'x')
+    age(join(space(), young), UNUSED_MS - 60_000)
+    age(join(space(), old), UNUSED_MS + 60_000)
+    for (const inputs of [ANOTHER, THIRD]) await open('cache', inputs).thumbnail('alpha', SVG, async () => cards[2])
+    age(space(ANOTHER), UNUSED_MS - 60_000)
+    age(space(THIRD), UNUSED_MS + 60_000)
+    mkdirSync(join(dir, 'notes'))
+    age(join(dir, 'notes'), UNUSED_MS + 60_000)
+    writeFileSync(join(dir, 'README'), 'x')
+    return { kept, unused, young }
+  }
+
+  it('removes in fresh mode the entries of its space the build did not use, and what nobody used for UNUSED_MS, and nothing else', async () => {
+    const { kept, unused, young } = await seed()
     const fresh = open('fresh')
     await fresh.thumbnail('alpha', SVG, async () => cards[0])
     const added = await fresh.thumbnail('third', third, async () => cards[2])
-    expect(existsSync(join(dir, unused.entry))).toBe(true)
-    expect(fresh.close()).toEqual({ renders: 2, changed: 2, hits: 0, pruned: 2 })
-    expect(files()).toEqual([young, foreign, join(dir, kept.entry), join(dir, added.entry)].map(path => path.slice(dir.length + 1)).sort())
+    expect(existsSync(join(space(), unused.entry))).toBe(true)
+    // The unused entry, the old temporary file and the space unused for longer than UNUSED_MS.
+    expect(fresh.close()).toEqual({ renders: 2, hits: 0, pruned: 3 })
+    expect(files()).toEqual([young, 'README', kept.entry, added.entry].sort())
+    expect(readdirSync(dir).sort()).toEqual([keySpace(INPUTS), keySpace(ANOTHER), 'README', 'notes'].sort())
+    expect(files(ANOTHER)).toHaveLength(1)
   })
 
-  it('prunes nothing in cache mode', async () => {
-    const seed = open('cache')
-    await seed.thumbnail('alpha', SVG, render)
-    await seed.thumbnail('other', other, render)
+  it('removes no entry of its space in cache mode, but what nobody used for UNUSED_MS', async () => {
+    const { kept, unused, young } = await seed()
     const sleeves = open('cache')
     await sleeves.thumbnail('alpha', SVG, render)
-    expect(sleeves.close()).toEqual({ renders: 0, changed: 0, hits: 1, pruned: 0 })
-    expect(files()).toHaveLength(2)
+    expect(sleeves.close()).toEqual({ renders: 0, hits: 1, pruned: 2 })
+    expect(files()).toEqual([young, 'README', kept.entry, unused.entry].sort())
+    expect(readdirSync(dir).sort()).toEqual([keySpace(INPUTS), keySpace(ANOTHER), 'README', 'notes'].sort())
+  })
+
+  it('marks its space used when it opens it, so another build does not remove it', async () => {
+    await open('cache', ANOTHER).thumbnail('alpha', SVG, render)
+    age(space(ANOTHER), UNUSED_MS + 60_000)
+    open('cache', ANOTHER)
+    expect(open('cache').close().pruned).toBe(0)
+    expect(files(ANOTHER)).toHaveLength(1)
+  })
+
+  it('renders and keeps an entry when another build removed its space after it was opened', async () => {
+    const sleeves = open('cache')
+    rmSync(space(), { recursive: true })
+    const { entry, rendered } = await sleeves.thumbnail('alpha', SVG, render)
+    expect(rendered).toBe(true)
+    expect(files()).toEqual([entry])
   })
 
   it('forgets entries this build wrote, so the next build renders them again, and no entry it only read', async () => {
@@ -245,7 +291,7 @@ describe('pruning and forgetting', () => {
     await sleeves.thumbnail('alpha', SVG, render)
     const written = await sleeves.thumbnail('other', other, render)
     const foreign = 'f'.repeat(64) + '-' + 'a'.repeat(64) + '.jpg'
-    writeFileSync(join(dir, foreign), 'x')
+    writeFileSync(join(space(), foreign), 'x')
     sleeves.forget([written.entry, foreign, 'README'])
     expect(files()).toEqual([read.entry, foreign].sort())
     expect(sleeves.listed(other)).toBe(false)
@@ -272,8 +318,8 @@ describe('where and how', () => {
     const repo = join(dir, 'repo'), tree = join(dir, 'tree')
     mkdirSync(repo)
     git(repo, 'init', '-q', '-b', 'main')
-    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'first')
-    git(repo, 'worktree', 'add', '-q', tree, '-b', 'other')
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '--allow-empty', '-m', 'first')
+    git(repo, '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '-q', tree, '-b', 'other')
     const expected = join(git(repo, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'modwerk-cache', 'sleeves')
     expect(expected).toContain(join('repo', '.git', 'modwerk-cache'))
     expect(cacheDir(repo, {})).toBe(expected)
@@ -287,11 +333,15 @@ describe('where and how', () => {
     expect(cacheDir(plain, {})).toBe(join(plain, 'node_modules', '.tmp', 'sleeves'))
   })
 
-  it('takes the price cap of a render from the check table: local, or CI\'s', () => {
+  it('judges the price of a render only in a build that reads the cache, with the check table\'s cap and the policy\'s switch', () => {
     const { capCpuMs } = check('build:bundle').perUnit.sleeveRenders
-    expect(sleeveCapCpuMs({})).toBe(capCpuMs.local)
-    expect(sleeveCapCpuMs({ CI: 'true' })).toBe(capCpuMs.ci)
+    const fail = policy().sleevePrice === 'fail'
+    expect(sleevePrice('cache', {})).toEqual({ capCpuMs: capCpuMs.local, fail })
+    expect(sleevePrice('cache', { CI: 'true' })).toEqual({ capCpuMs: capCpuMs.ci, fail })
     expect(capCpuMs.local).toBeLessThanOrEqual(capCpuMs.ci)
+    // The deploy and a plain build render every sleeve fresh and judge none, on any setting.
+    expect(sleevePrice('fresh', {})).toBeNull()
+    expect(sleevePrice('fresh', { CI: 'true' })).toBeNull()
   })
 })
 
@@ -317,13 +367,10 @@ describe('the counts a build reports', () => {
     warm.close()
     const records = readWorkUnits(units)
     rmSync(units)
-    expect(records).toEqual([
-      { step: 'build:bundle', unit: 'sleeveRenders', n: 2 }, { step: 'build:bundle', unit: 'changedSleeves', n: 2 },
-      { step: 'build:bundle', unit: 'sleeveRenders', n: 0 }, { step: 'build:bundle', unit: 'changedSleeves', n: 0 },
-    ])
-    // The table's formula for the step holds for these counts, and breaks for a render nothing asked for.
+    // Only the renders: the bound, the sleeves the change touched, comes from the entry point, never from the cache.
+    expect(records).toEqual([{ step: 'build:bundle', unit: 'sleeveRenders', n: 2 }, { step: 'build:bundle', unit: 'sleeveRenders', n: 0 }])
     const judged = { scope: 'library', N: 145, changed: 1, ran: ['build:bundle'] }
-    expect(verifyWorkUnits(records, judged)).toEqual([])
-    expect(verifyWorkUnits([...records, { step: 'build:bundle', unit: 'sleeveRenders', n: 1 }], judged)).toMatchObject([{ step: 'build:bundle', unit: 'sleeveRenders', count: 3, allowed: 2 }])
+    expect(verifyWorkUnits(records, { ...judged, changedSleeves: 2 })).toEqual([])
+    expect(verifyWorkUnits(records, { ...judged, changedSleeves: 1 })).toMatchObject([{ step: 'build:bundle', unit: 'sleeveRenders', count: 2, allowed: 1 }])
   })
 })

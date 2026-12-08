@@ -11,7 +11,7 @@ import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
 import { digiContent, octatrackContent } from './seo-content.ts'
-import { RECIPE, cacheDir, keyInputs, openSleeves, sleeveCapCpuMs, type SleeveKeyInputs, type SleeveMode, type Sleeves } from './sleeve-cache.mjs'
+import { RECIPE, cacheDir, keyInputs, openSleeves, sleevePrice, type SleeveKeyInputs, type SleeveMode, type SleevePrice, type Sleeves } from './sleeve-cache.mjs'
 
 /** A module's sleeve (public/module-sleeves, by library id) as the SVG its card is rendered from: the recipe's size, cropped to the drawing without the card's extra paper. */
 export function sleeveSvg(key: string): Buffer {
@@ -26,7 +26,7 @@ export function renderSleeve(svg: Buffer): Promise<Buffer> {
   return sharp(svg).jpeg({ quality: RECIPE.quality }).toBuffer()
 }
 
-/** What a cached card is keyed by besides its sleeve: this file and the cache's own, the recipe, sharp's libraries and the machine. */
+/** What a cached card is keyed by besides its sleeve: this file and the cache's own, the recipe, sharp's libraries, the platform and architecture. */
 export function sleeveInputs(): SleeveKeyInputs {
   return keyInputs(['./module-pages.ts', './sleeve-cache.mjs'].map(file => fileURLToPath(new URL(file, import.meta.url))))
 }
@@ -80,17 +80,17 @@ export function digiModulePageHtml(html: string, mod: DigiMod, imagePath: string
 export type SleeveRender = { name: string; entry: string; rendered: boolean; cpuMs: number }
 export type SleeveReport = { sleeves: SleeveRender[]; renders: number; hits: number; pruned: number; averageCpuMs: number }
 
-export type RenderOptions = { capCpuMs?: number | null; svg?: (name: string) => Buffer; render?: (svg: Buffer) => Promise<Buffer> }
+export type RenderOptions = { price?: SleevePrice | null; svg?: (name: string) => Buffer; render?: (svg: Buffer) => Promise<Buffer> }
 
 /**
  * The cards of the named sleeves, through the cache: an entry is read, a miss is rendered, checked and kept.
- * `capCpuMs` is the CPU a render may cost on average over this call's renders (scripts/checks.mjs); above it the call
- * fails and names the dearest sleeve, so a change that makes sleeves dearer to draw fails in its own pull request. The
- * entries of a failed call are dropped: the next build renders and judges them again instead of reading them.
- * The clock is the whole process's, so the cap is judged where the process does nothing else: pass null where other
+ * `price` (sleevePrice) judges each render's CPU against its cap, so a change that makes a sleeve dearer to draw shows in
+ * its own pull request: `problem` names the renders above the cap, and with `fail` the call throws it instead and drops
+ * the entries it wrote, so the next build renders and judges them again instead of reading them.
+ * The clock is the whole process's, so the price is judged where the process does nothing else: pass null where other
  * work shares the process (a test worker beside other test files).
  */
-export async function renderThumbnails(names: readonly string[], sleeves: Sleeves, { capCpuMs = null, svg = sleeveSvg, render = renderSleeve }: RenderOptions = {}): Promise<{ thumbnails: Buffer[]; report: SleeveRender[] }> {
+export async function renderThumbnails(names: readonly string[], sleeves: Sleeves, { price = null, svg = sleeveSvg, render = renderSleeve }: RenderOptions = {}): Promise<{ thumbnails: Buffer[]; report: SleeveRender[]; problem: string | null }> {
   // Sharp and filesystem reads share libuv's worker pool. Only queue two images at a time.
   const batchSize = 2
   const thumbnails: Buffer[] = [], report: SleeveRender[] = []
@@ -118,27 +118,25 @@ export async function renderThumbnails(names: readonly string[], sleeves: Sleeve
       report.push({ name, entry, rendered, cpuMs: rendered ? (wallTotal > 0 ? cpuMs * wallMs.get(name)! / wallTotal : cpuMs / wallMs.size) : 0 })
     }
   }
-  const problem = capCpuMs === null ? null : sleevePriceProblem(report, capCpuMs)
-  if (problem) {
+  const problem = price ? sleevePriceProblem(report, price.capCpuMs) : null
+  if (problem && price?.fail) {
     sleeves.forget(report.filter(sleeve => sleeve.rendered).map(sleeve => sleeve.entry))
     throw new Error(problem)
   }
-  return { thumbnails, report }
+  return { thumbnails, report, problem }
 }
 
-/** Why the renders of a build cost too much, naming the dearest sleeve; null while their average CPU is within the cap. */
+/** Why renders cost too much, naming the dearest sleeve above the cap; null while every render is within it. Entries read from the cache are not judged. */
 export function sleevePriceProblem(report: readonly SleeveRender[], capCpuMs: number): string | null {
-  const rendered = report.filter(sleeve => sleeve.rendered)
-  if (!rendered.length) return null
-  const average = rendered.reduce((sum, sleeve) => sum + sleeve.cpuMs, 0) / rendered.length
-  if (average <= capCpuMs) return null
-  const dearest = rendered.reduce((worst, sleeve) => (sleeve.cpuMs > worst.cpuMs ? sleeve : worst))
-  return `Rendering a sleeve costs ${Math.round(average)} ms of CPU on average over ${rendered.length} render${rendered.length === 1 ? '' : 's'}, above the cap of ${capCpuMs} ms `
-    + `(scripts/checks.mjs, build:bundle sleeveRenders). The dearest is public/module-sleeves/${dearest.name}.svg at ${Math.round(dearest.cpuMs)} ms. `
-    + 'Make the sleeve or its rendering (scripts/module-pages.ts) cheaper; every build that misses the cache and every deploy pays this price for each sleeve.'
+  const over = report.filter(sleeve => sleeve.rendered && sleeve.cpuMs > capCpuMs).sort((a, b) => b.cpuMs - a.cpuMs)
+  if (!over.length) return null
+  const [dearest, ...more] = over
+  return `Rendering the sleeve public/module-sleeves/${dearest.name}.svg costs ${Math.round(dearest.cpuMs)} ms of CPU, above the cap of ${capCpuMs} ms a render `
+    + `(scripts/checks.mjs, build:bundle sleeveRenders)${more.length ? `; ${more.length} more render${more.length === 1 ? ' is' : 's are'} above it` : ''}. `
+    + 'Make the sleeve or its rendering (scripts/module-pages.ts) cheaper: every deploy and every build that misses the cache pays this price.'
 }
 
-export type SleeveOptions = { dir?: string; mode?: SleeveMode; capCpuMs?: number | null }
+export type SleeveOptions = { dir?: string; mode?: SleeveMode; price?: SleevePrice | null }
 
 /** `sleeves` overrides where and how the cards are cached (MODWERK_SLEEVES and the checkout decide otherwise); `api.sleeves()` is the last build's report. */
 export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions } = {}): Plugin<{ sleeves(): SleeveReport | null }> {
@@ -157,11 +155,13 @@ export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions
       this.emitFile({ type: 'asset', fileName: '404.html', source: notFoundPageHtml(html, config.base) })
       const sleeves = openSleeves({ dir: options.dir ?? cacheDir(config.root), mode: options.mode, inputs: sleeveInputs() })
       const names = [...MODULES.map(module => module.id), ...DIGI_MODS.map(mod => mod.device + '-' + mod.id)]
-      const { thumbnails: images, report } = await renderThumbnails(names, sleeves, { capCpuMs: options.capCpuMs === undefined ? sleeveCapCpuMs() : options.capCpuMs })
+      const { thumbnails: images, report, problem } = await renderThumbnails(names, sleeves, { price: options.price === undefined ? sleevePrice(sleeves.mode) : options.price })
       const thumbnails = images.slice(0, MODULES.length), cards = images.slice(MODULES.length)
       const { renders, hits, pruned } = sleeves.close()
       last = { sleeves: report, renders, hits, pruned, averageCpuMs: renders ? report.reduce((sum, sleeve) => sum + sleeve.cpuMs, 0) / renders : 0 }
       config.logger?.info(`module pages: ${renders} sleeve${renders === 1 ? '' : 's'} rendered${renders ? ` at ${Math.round(last.averageCpuMs)} ms of CPU each` : ''}, ${hits} read from the cache${pruned ? `, ${pruned} unused removed` : ''}`)
+      // Under sleevePrice "report" (scripts/check-policy.json) the price is printed and fails nothing.
+      if (problem) config.logger?.warn(problem)
       for (const [index, module] of MODULES.entries()) {
         const thumbnail = thumbnails[index]
         const hash = createHash('sha256').update(thumbnail).digest('hex').slice(0, 12)

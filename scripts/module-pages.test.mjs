@@ -1,13 +1,13 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import sharp from 'sharp'
 import { MODULES } from '../src/catalog/modules.ts'
 import { digiModulePageHtml, modulePageHtml, modulePages, notFoundPageHtml, renderThumbnails, sleeveInputs, sleevePriceProblem, sleeveSvg } from './module-pages.ts'
 import { escapeHtml } from './page-html.ts'
-import { RECIPE, cacheDir, openSleeves, sha256 } from './sleeve-cache.mjs'
+import { RECIPE, cacheDir, openSleeves, sha256, unusable } from './sleeve-cache.mjs'
 import { DIGI_MODS, digiModuleDocument } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 
@@ -79,16 +79,22 @@ describe('the generated module catalog', () => {
   const served = new Map()
   let peak = 0
   let report
-  // The cards come through the sleeve cache, as in the check's build: a sleeve is rendered here only when the cache has
-  // no entry for it. The setup budget follows those misses, never the size of the library.
-  const dir = cacheDir(root)
-  const listing = openSleeves({ dir, mode: 'cache', inputs: sleeveInputs() })
+  // The cards come through the sleeve cache, as in the check's build: a sleeve is rendered here only when the shared cache
+  // has no entry for it. The setup budget follows those misses, never the size of the library.
+  const listing = openSleeves({ dir: cacheDir(root), mode: 'cache', inputs: sleeveInputs() })
   // A module without a sleeve counts as a miss here; the build below fails for it and names it.
   const misses = sleeveNames.filter(name => { try { return !listing.listed(sleeveSvg(name)) } catch { return true } })
   beforeAll(async () => {
-    // No price cap here: the CPU clock is the whole process's, and other test files share this one. The build:bundle step
-    // judges the price of the real renders; "the price of a render" below judges the rule with renders of a known cost.
-    const plugin = modulePages({ sleeves: { dir, mode: 'cache', capCpuMs: null } })
+    // The shared cache is only read here: its entries are copied to a scratch cache, and the misses are rendered into that.
+    // No price is judged here (the CPU clock is the whole process's, and other test files share this one), so nothing
+    // rendered here may enter the shared cache: the build:bundle step still renders and judges each of these sleeves.
+    // "the price of a render" below judges the rule with renders of a known cost.
+    const dir = join(scratch, 'cache'), folder = join(dir, basename(listing.folder))
+    mkdirSync(folder, { recursive: true })
+    for (const name of readdirSync(listing.folder)) {
+      try { copyFileSync(join(listing.folder, name), join(folder, name)) } catch (error) { if (error.code !== 'ENOENT') throw error }
+    }
+    const plugin = modulePages({ sleeves: { dir, mode: 'cache', price: null } })
     plugin.configResolved({ root, base: './' })
     const toBuffer = sharp.prototype.toBuffer
     let active = 0
@@ -134,13 +140,9 @@ describe('the generated module catalog', () => {
     // Read or rendered, the card is the bytes its cache entry is named after, under this sleeve's key.
     const { entry, rendered } = served.get(name)
     expect(entry, name).toBe(listing.key(sleeveSvg(name)) + '-' + sha256(image) + '.jpg')
-    // An entry was judged when it was rendered and the hash proves it unchanged. A card rendered here is judged here.
-    if (!rendered) return
-    const metadata = await sharp(image).metadata()
-    expect(metadata).toMatchObject({ format: 'jpeg', width: 1200, height: 630 })
-    expect(image.length).toBeGreaterThan(10000)
-    const statistics = await sharp(image).stats()
-    expect(statistics.channels.some(channel => channel.stdev > 10)).toBe(true)
+    // An entry was judged when it was rendered and the hash proves it unchanged. A card rendered here is judged here, by
+    // the rules in scripts/sleeve-cache.mjs: that file is in the key, so a changed rule makes every entry a miss.
+    if (rendered) expect(await unusable(image), name).toBeNull()
   }
 
   it.each(MODULES)('serves a usable JPEG of $name from the library thumbnail', module => expectThumbnail(module.id))
@@ -149,7 +151,6 @@ describe('the generated module catalog', () => {
 
   it('renders each module\'s own sleeve as its share image', () => {
     expect(assets.get('module-thumbnails/analog-bassdrum.jpg').equals(assets.get('module-thumbnails/tapeecho.jpg'))).toBe(false)
-    expect(new Set(report.sleeves.map(sleeve => sleeve.entry)).size).toBe(sleeveNames.length)
   })
 
   // The same four on every run: the first and last Octatrack module and the first and last of the other machines.
@@ -162,7 +163,7 @@ describe('the generated module catalog', () => {
       const sleeves = openSleeves({ dir: join(scratch, 'sample-' + run), mode: 'fresh', inputs: sleeveInputs() })
       const { thumbnails, report: renders } = await renderThumbnails(sample, sleeves)
       expect(renders.map(sleeve => sleeve.rendered)).toEqual([true, true, true, true])
-      for (const [index, sleeve] of renders.entries()) expect(readFileSync(join(sleeves.dir, sleeve.entry)).equals(thumbnails[index]), sleeve.name).toBe(true)
+      for (const [index, sleeve] of renders.entries()) expect(readFileSync(join(sleeves.folder, sleeve.entry)).equals(thumbnails[index]), sleeve.name).toBe(true)
       fresh.push(thumbnails)
     }
     for (const [index, name] of sample.entries()) {
@@ -179,7 +180,7 @@ describe('rendering through the sleeve cache', () => {
   const open = (mode = 'cache') => openSleeves({ dir: join(scratch, 'renders-' + count), mode, inputs: sleeveInputs() })
   const svg = name => Buffer.from(`<svg id="${name}"/>`)
   // Busy until the process has used that much CPU: the clock the price is measured with, so the bounds below hold under any load.
-  const burn = ms => { const from = process.cpuUsage(); for (let used = from; used.user + used.system < ms * 1000;) used = process.cpuUsage(from) }
+  const burn = ms => { const from = process.cpuUsage(); for (let used = process.cpuUsage(from); used.user + used.system < ms * 1000;) used = process.cpuUsage(from) }
 
   it('gives the cards in the order asked, two renders in flight at most, and reads them from the cache the next time', async () => {
     count++
@@ -224,35 +225,47 @@ describe('rendering through the sleeve cache', () => {
     const names = ['quick', 'other', 'slow']
     const render = async bytes => { burn(String(bytes).includes('slow') ? 150 : 30); return card }
 
-    it('fails above the cap, names the dearest sleeve, and keeps no entry of the failed build', async () => {
+    const above = /^Rendering the sleeve public\/module-sleeves\/slow\.svg costs \d+ ms of CPU, above the cap of 100 ms a render \(scripts\/checks\.mjs, build:bundle sleeveRenders\)[;.] /
+
+    it('fails above the cap under "fail", names the dearest sleeve, and keeps no entry of the failed build', async () => {
       count++
-      await expect(renderThumbnails(names, open(), { capCpuMs: 20, svg, render })).rejects.toThrow(
-        /^Rendering a sleeve costs \d+ ms of CPU on average over 3 renders, above the cap of 20 ms \(scripts\/checks\.mjs, build:bundle sleeveRenders\)\. The dearest is public\/module-sleeves\/slow\.svg at \d+ ms\./)
+      await expect(renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: true }, svg, render })).rejects.toThrow(above)
       // Nothing was kept: the same build fails again instead of reading what it was not allowed to render.
       expect(names.map(name => open().listed(svg(name)))).toEqual([false, false, false])
-      await expect(renderThumbnails(names, open(), { capCpuMs: 20, svg, render })).rejects.toThrow(/above the cap of 20 ms/)
+      await expect(renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: true }, svg, render })).rejects.toThrow(above)
+    })
+
+    it('reports above the cap under "report", naming the sleeve, and keeps the judged entries', async () => {
+      count++
+      const { problem, report } = await renderThumbnails(names, open(), { price: { capCpuMs: 100, fail: false }, svg, render })
+      expect(problem).toMatch(above)
+      expect(report.map(sleeve => sleeve.rendered)).toEqual([true, true, true])
+      expect(names.map(name => open().listed(svg(name)))).toEqual([true, true, true])
     })
 
     it('passes within the cap, records the CPU of each render, and judges nothing when nothing was rendered', async () => {
       count++
-      const { report } = await renderThumbnails(names, open(), { capCpuMs: 60_000, svg, render })
+      const { report, problem } = await renderThumbnails(names, open(), { price: { capCpuMs: 60_000, fail: true }, svg, render })
+      expect(problem).toBeNull()
       expect(report.map(sleeve => sleeve.rendered)).toEqual([true, true, true])
       const [quick, other, slow] = report.map(sleeve => sleeve.cpuMs)
       expect(slow).toBeGreaterThanOrEqual(150)
       expect(quick + other).toBeGreaterThanOrEqual(60)
       expect(slow).toBeGreaterThan(Math.max(quick, other))
-      const warm = await renderThumbnails(names, open(), { capCpuMs: 0, svg, render })
+      const warm = await renderThumbnails(names, open(), { price: { capCpuMs: 0, fail: true }, svg, render })
       expect(warm.report.map(sleeve => [sleeve.rendered, sleeve.cpuMs])).toEqual([[false, 0], [false, 0], [false, 0]])
+      expect(warm.problem).toBeNull()
     })
 
-    it('judges the average of the renders, not the sleeves read from the cache', () => {
+    it('judges each render on its own, not an average a cheap majority hides a dear sleeve in, nor the sleeves read from the cache', () => {
       const report = [
-        { name: 'read', entry: 'r', rendered: false, cpuMs: 0 }, { name: 'plain', entry: 'p', rendered: true, cpuMs: 1000 },
-        { name: 'ornate', entry: 'o', rendered: true, cpuMs: 3000 },
+        { name: 'read', entry: 'r', rendered: false, cpuMs: 9000 }, { name: 'plain', entry: 'p', rendered: true, cpuMs: 1000 },
+        { name: 'ornate', entry: 'o', rendered: true, cpuMs: 3000 }, { name: 'gilded', entry: 'g', rendered: true, cpuMs: 2500 },
+        ...Array.from({ length: 20 }, (_, index) => ({ name: 'cheap' + index, entry: 'c' + index, rendered: true, cpuMs: 100 })),
       ]
-      expect(sleevePriceProblem(report, 2000)).toBeNull()
-      expect(sleevePriceProblem(report, 1999)).toMatch(/costs 2000 ms of CPU on average over 2 renders, above the cap of 1999 ms .* The dearest is public\/module-sleeves\/ornate\.svg at 3000 ms\./)
-      expect(sleevePriceProblem(report.slice(0, 2), 999)).toMatch(/over 1 render, .*plain\.svg at 1000 ms/)
+      expect(sleevePriceProblem(report, 3000)).toBeNull()
+      expect(sleevePriceProblem(report, 2000)).toMatch(/^Rendering the sleeve public\/module-sleeves\/ornate\.svg costs 3000 ms of CPU, above the cap of 2000 ms a render .*; 1 more render is above it\. /)
+      expect(sleevePriceProblem(report, 999)).toMatch(/ornate\.svg costs 3000 ms .*; 2 more renders are above it\. /)
       expect(sleevePriceProblem(report.slice(0, 1), 0)).toBeNull()
       expect(sleevePriceProblem([], 0)).toBeNull()
     })
