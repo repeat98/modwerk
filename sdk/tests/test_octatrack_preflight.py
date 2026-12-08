@@ -17,10 +17,17 @@ BANK_BASE = 0x46d00000
 
 
 class Unit:
-    """A session's answers: `state`, and `mem:` reads of the bank and pattern, the Part number, the bank pointer and trig masks."""
+    """A session's answers: `state`, and `mem:` reads of arranger mode, the bank and pattern, the Part number, the bank pointer and trig masks."""
 
-    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True):
+    def __init__(self, state='stopped', bank=2, pattern=0, part=0, busy=8, equal=True, arranger=False, saved_byte=None):
         self.state, self.bank, self.pattern, self.part, self.busy, self.equal, self.sent = state, bank, pattern, part, busy, equal, []
+        self.arranger, self.saved_byte = arranger, saved_byte  # saved_byte: (offset, working, saved) for a one-byte difference
+
+    def part_copy(self, part, saved=False):
+        copy = bytearray(16)
+        if self.saved_byte: at, working, kept = self.saved_byte; copy[at] = kept if saved else working
+        elif not self.equal and saved: copy[:] = bytes(range(16))
+        return bytes(copy)
 
     def send(self, sequence):
         self.sent.append(sequence)
@@ -29,6 +36,7 @@ class Unit:
 
     def mem(self, addr, n):
         self.sent.append('mem:%#x:%d' % (addr, n))
+        if addr == preflight.ARR_MODE: return bytes([0, 0, 0, int(self.arranger)])
         if addr == preflight.CURRENT: return bytes([self.bank, self.pattern])
         if addr == qualify.PART: return bytes([self.part])
         if addr == qualify.BANK: return BANK_BASE.to_bytes(4, 'big')
@@ -37,7 +45,7 @@ class Unit:
 
     def __enter__(self):
         self.patches = [mock.patch.object(qualify, 'send', self.send), mock.patch.object(qualify, 'mem', self.mem),
-                        mock.patch.object(qualify, 'part_saved_equal', lambda: self.equal)]
+                        mock.patch.object(qualify, 'part_copy', self.part_copy)]
         for p in self.patches: p.start()
         return self
 
@@ -67,6 +75,35 @@ class Preflight(unittest.TestCase):
         self.assertEqual(len(problems), 2)
         self.assertIn('the transport plays', problems[0])
         self.assertIn('Part 3 of bank C differs from its saved copy', problems[1])
+
+    def test_a_part_saved_with_a_module_lfo_destination_says_to_save_it_again(self):
+        # A Part saved with an LFO on TMPO (40) read DEL SEND (29) without the module: the preflight refused it three times.
+        with Unit(busy=0, saved_byte=(2, 29, 40)):
+            [problem] = preflight.unit_problems(pick=2)
+        self.assertIn('differs from its saved copy in 1 byte(s)', problem)
+        self.assertIn('29 working, 40 saved', problem)
+        self.assertIn('Save it again', problem)
+        with Unit(busy=0, equal=False):
+            [problem] = preflight.unit_problems(pick=2)
+        self.assertNotIn('Save it again', problem)
+
+    def test_arranger_mode_is_named_with_the_way_out(self):
+        # A unit left in arranger mode passed the preflight and failed test:procedure step 7, twice.
+        with Unit(arranger=True, busy=0) as unit:
+            [problem] = preflight.unit_problems(pick=2)
+        self.assertIn('the unit is in arranger mode', problem)
+        self.assertIn('npm run device -- do FUNC+PATTERN', problem)
+        self.assertIn('mem:%#x:4' % preflight.ARR_MODE, unit.sent)
+
+    def test_the_soak_bank_must_be_one_a_program_change_reaches(self):
+        # 6 December 2026: a run on bank J passed steps 1-7 and stopped at step 8, its programs 144-147 past 127.
+        with Unit(bank=9, busy=0):
+            [problem] = preflight.unit_problems(pick=2, soak_bank=True)
+            self.assertEqual(preflight.unit_problems(pick=2), [])  # soak programs given: the bank is the caller's
+        self.assertIn('the unit is on bank J', problem)
+        self.assertIn('--soak-programs', problem)
+        with Unit(bank=7, busy=0):
+            self.assertEqual(preflight.unit_problems(pick=2, soak_bank=True), [])  # bank H: programs 112-115
 
     def test_a_busy_pattern_fails_unless_it_is_the_pick_pattern(self):
         # 25 November 2026: C01 with all eight tracks playing refused the pick (CPU FULL); the empty pattern 2 took it.

@@ -8,10 +8,10 @@ from pathlib import Path
 import argparse, hashlib, importlib.util, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 APP = Path(__file__).resolve().parents[1]
-ORDER = ['miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', 'bbd', 'lofi2', 'ring-sc', 'vibrato', 'resonator', 'mackity', 'midiverb', 'ringbank', 'void']
+ORDER = ['miniverb', 'tapeecho', 'euclid', 'repitch', 'tapehead', 'airwindows-chorus', 'everb', 'bbd', 'lofi2', 'ring-sc', 'vibrato', 'resonator', 'mackity', 'midiverb', 'ringbank', 'void', 'fuzzbox', 'glitchbox', 'loopbox', 'scat-johnson', 'shred', 'grainbox', 'cassettebox', 'shatter', 'transient', 'fet76', 'vca160', 'verberation', 'flanger', 'phaser']
 # DSP code that stock code reaches through hooks. Output Matrix has no FX menu entry and is also a requested ColdFire module.
 HOOKED = ['sidechain-compressor', 'output-matrix']
-REQUESTED = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector', 'playmodes', 'mute-modes', 'recorder-loop-fix', 'poly8', 'output-matrix', 'quantize-live-rec-toggle', 'apply-scene', 'direct-jump-kyoti', 'dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'scope', 'slow-lfo', 'bar-led', 'stem-rec', 'songbook', 'arr-rows', 'smart-reload']
+REQUESTED = ['analog-bassdrum', 'usb-audio-out-tracks-main-cue', 'quantizer', 'synth', 'vector', 'playmodes', 'mute-modes', 'recorder-loop-fix', 'poly8', 'output-matrix', 'quantize-live-rec-toggle', 'apply-scene', 'direct-jump-kyoti', 'dejavu', 'arp-key-locks', 'temp-save', 'tuner', 'scope', 'slow-lfo', 'bar-led', 'stem-rec', 'songbook', 'arr-rows', 'smart-reload', 'defrost', 'bounce']
 UTILITIES = ['previewvol', 'cc-map']
 ASSET_NAMES = ['dsp-packages.json', 'coldfire-packages.json', 'resident-dsp.json', 'rom-packages.json',
                'bootstrap-package.json', 'menu-recipes.json', 'descriptor-recipes.json', 'platform-writes.json', 'requested-packages.json', 'utility-packages.json', 'usb-audio-packages.json']
@@ -101,23 +101,32 @@ def requested_release_scope(buildable):
 
 def retain_pending_requested(compiled, baseline, ids):
     """Keep inactive, previously verified objects unchanged; never compile their pending source."""
+    def row_key(field, row):
+        return (row['moduleId'], row['label']) if field == 'objects' else row['moduleId']
+
     pending = set(REQUESTED) - set(ids)
     if pending & set(json_file(APP / 'src/engine/assets/module-build.json')['moduleVersions']):
         raise ValueError('Pending modules must be absent from verified version pins')
-    for field, key in [('objects', 'label'), ('groups', 'moduleId')]:
-        actual = {row[key]: row for row in compiled[field]}
-        expected = {row[key] for row in baseline[field] if row['moduleId'] not in pending}
-        previous = {row[key] for row in baseline[field]}
-        new = {row[key] for row in compiled[field] if row[key] not in previous and row['moduleId'] in ids}
+    for field in ('objects', 'groups'):
+        actual = {row_key(field, row): row for row in compiled[field]}
+        expected = {row_key(field, row) for row in baseline[field] if row['moduleId'] not in pending}
+        previous = {row_key(field, row) for row in baseline[field]}
+        new = {row_key(field, row) for row in compiled[field] if row_key(field, row) not in previous and row['moduleId'] in ids}
         if len(actual) != len(compiled[field]) or set(actual) != expected | new:
             raise ValueError('Compiled requested package scope differs from the verified baseline')
-        compiled[field] = [row if row['moduleId'] in pending else actual[row[key]] for row in baseline[field]] + [actual[k] for k in actual if k in new]
+        compiled[field] = [row if row['moduleId'] in pending else actual[row_key(field, row)] for row in baseline[field]] + [actual[k] for k in actual if k in new]
     return compiled
 
 
 def compile_requested(root, known, documents, versions, revision, native, sources, assembler, disassembler, ids):
     """Authored objects and runtime recipes only; inherited USB spans are masked."""
-    byid = {m.name: m for m in known.values()}
+    def workdir(module_id, label):
+        path = root / 'requested' / f'{module_id}__{label}'
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    # Stock effects share the registry and some share a module's name (stock FLANGER is "flanger"): map modules only.
+    byid = {m.name: m for m in known.values() if not m.is_stock}
     selected = [byid[id] for id in ids + (['repitch'] if 'poly8' in ids else [])] + [known['USB MIDI']]
     selection = {m.key: m for m in selected}
     from remix.machine_composition import POLICY
@@ -126,7 +135,7 @@ def compile_requested(root, known, documents, versions, revision, native, source
     for m in selected:
         author = documents[m.name]['author']['github'] if m.name in documents else 'markandrus'
         for u in m.linked:
-            work = root / 'requested' / u.label; work.mkdir(parents=True)
+            work = workdir(m.name, u.label)
             text = (root / u.source).read_text(); validate_source(text.replace('.include "remix.inc"', ''))
             extra = []
             if u.include:
@@ -157,8 +166,8 @@ def compile_requested(root, known, documents, versions, revision, native, source
         if m.name in ('repitch', 'mute-modes'):
             for unit in m.linked:
                 if unit.label not in ('repitch','mm_softmute'): continue
-                work = root / 'requested' / unit.label
-                pkg = next(row for row in objects if row['label'] == unit.label)
+                work = workdir(m.name, unit.label)
+                pkg = next(row for row in objects if row['moduleId'] == m.name and row['label'] == unit.label)
                 for sidechain in ([False,True] if m.name=='mute-modes' else [False]):
                     extra=[]
                     if unit.include:
@@ -178,8 +187,8 @@ def compile_requested(root, known, documents, versions, revision, native, source
             for unit in m.linked:
                 exports=recipe.get('runtimeExports',{}).get(unit.label,{})
                 if not exports: continue
-                pkg=next(row for row in objects if row['label']==unit.label)
-                work=root/'requested'/unit.label;obj=work/'poly8-exported.o'
+                pkg=next(row for row in objects if row['moduleId']==m.name and row['label']==unit.label)
+                work=workdir(m.name, unit.label);obj=work/'poly8-exported.o'
                 obj.write_bytes(bytes.fromhex(pkg['code']))
                 from remix.platform_build import promote_symbols
                 promote_symbols(obj,exports['symbols'])
@@ -187,12 +196,12 @@ def compile_requested(root, known, documents, versions, revision, native, source
                 pkg['variants'].append(dict(whenModules=['poly8'],withoutModules=[],bytes=len(raw),code=raw.hex(),sha256=HASH(raw)))
         if m.name == 'mute-modes':
             unit = next(u for u in m.linked if u.label == 'mm_softmute')
-            work = root / 'requested' / unit.label
+            work = workdir(m.name, unit.label)
             (work / 'remix.inc').write_text(unit.include({**selection, 'SIDECHAIN_COMPRESSOR': known['SIDECHAIN_COMPRESSOR']}))
             obj = work / 'sidechain.o'
             run(['m68k-elf-as', '-mcpu=' + unit.cpu, '-I', work, '-o', obj, root / unit.source], root)
             raw = obj.read_bytes()
-            pkg = next(row for row in objects if row['label'] == unit.label)
+            pkg = next(row for row in objects if row['moduleId'] == m.name and row['label'] == unit.label)
             pkg['variants'].append(dict(whenModules=['sidechain-compressor'],withoutModules=['poly8'],bytes=len(raw),code=raw.hex(),sha256=HASH(raw)))
         for index, patch in enumerate(m.cf_patches if m.name == 'recorder-loop-fix' else ()):
             label = 'recorder_cave_' + str(index)
@@ -322,7 +331,8 @@ def main():
         stock_guard._verified_image = deny_stock
         registry.PLATFORM_NAMES = ('dsp-dynload-stock', 'dsp-dynload-stock-b') + (('usb-midi',) if include_requested else ())
         known = registry.modules()
-        byid = {module.name: module for module in known.values()}
+        # Stock effects share the registry and some share a module's name (stock FLANGER is "flanger"): map modules only.
+        byid = {module.name: module for module in known.values() if not module.is_stock}
         public = sorted(module.name for module in known.values() if not module.is_stock and module.name not in registry.PLATFORM_NAMES)
         if public != sorted(set(ORDER + requested_ids + utility_ids + hooked_ids)): raise ValueError('Unexpected module scope')
         for id in ORDER + hooked_ids:
@@ -607,6 +617,116 @@ def main():
             # The same DARK REV donor and stock NONE at unused FX2 id 0x0a (checked against the private OS 1.40C,
             # 25 Nov 2026, hashes only). Never retain stock bytes. On USB the base gives it an id of its own.
             descriptor_guards.append(dict(id='midiverb', key='MIDIVERB', author='repeat98',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'fuzzbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='fuzzbox', key='FUZZBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'glitchbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='glitchbox', key='GLITCHBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'loopbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='loopbox', key='LOOPBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'grainbox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='grainbox', key='GRAINBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'scat-johnson' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='scat-johnson', key='SCAT JOHNSON', author='repeat98',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'shred' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='shred', key='SHRED', author='GnocchiBalboa',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'cassettebox' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='cassettebox', key='CASSETTEBOX', author='jrs1717',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'shatter' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='shatter', key='SHATTER', author='ilia-murzinov',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'verberation' for row in descriptor_guards):
+            # The PLATE REV donor (its 0x192-byte guard at 0x400d55cc), hashed on a private OS 1.40C beside DARK REV's
+            # recorded hash, which matched; FX2 id 0x22 is past stock's table, so no slot guard. Never retain stock bytes.
+            descriptor_guards.append(dict(id='verberation', key='VERBERATION', author='sambanks',
+                fxId=0x22, donorAddress=0x400d55cc,
+                donorSha256='ccdad9ee37dfa4b52bdb1dabfba5805ff6f581615dab348b5f255a0bb7aacfa2'))
+        if not any(row['id'] == 'transient' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='transient', key='TRANSIENT', author='Ignorato',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'fet76' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='fet76', key='FET76', author='braikomarko-hub',
+                fxId=0x0a, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6004,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'vca160' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x1b, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='vca160', key='VCA160', author='braikomarko-hub',
+                fxId=0x1b, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6048,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'flanger' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x17, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='flanger', key='TZ FLANGER', author='repeat98',
+                fxId=0x17, donorAddress=0x400d58f0,
+                donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
+                fx2Slot=0x400d6038,
+                slotSha256='79bc740214b4d029e385d06d21e224d04e8f91b53fb26ea08ffa4e5d70964b7a'))
+        if not any(row['id'] == 'phaser' for row in descriptor_guards):
+            # The DARK REV donor and stock NONE at unused FX2 id 0x0a, with the hashes the effects above recorded for
+            # them (npm run module:list); the build checks both against the private OS 1.40C. Never retain stock bytes.
+            descriptor_guards.append(dict(id='phaser', key='PHASER 4-12', author='repeat98',
                 fxId=0x0a, donorAddress=0x400d58f0,
                 donorSha256='3b3f9b15f2f6addfea9fc281f5b9fdf054bf305778059b8d43db41d390f0401f',
                 fx2Slot=0x400d6004,

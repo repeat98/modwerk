@@ -39,6 +39,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [MODULE_PERFORMANCE.md](MODULE_PERFORMANCE.md): how to measure a module before it is listed: worst-case cycles, a benchmark against stock and a stress run.
 - [MODULE_RESOURCE_GAUGES.md](MODULE_RESOURCE_GAUGES.md): the CPU, DSP and memory gauges a release needs.
 - [MODULE_UI_CAPTURES.md](MODULE_UI_CAPTURES.md): screenshots and the capture tool.
+- [MODULE_SLEEVES.md](MODULE_SLEEVES.md): the recipe for a library card's sleeve cover.
 - [MODULE_AUDIO_PREVIEWS.md](MODULE_AUDIO_PREVIEWS.md): a module's audio clip.
 - [ELEMOD_SOURCE_BUILDS.md](ELEMOD_SOURCE_BUILDS.md): Digitakt and Digitone source builds in the pinned toolchain.
 - [BUILDER_MEMORY.md](BUILDER_MEMORY.md): Octatrack DRAM regions and patch contracts.
@@ -48,6 +49,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 - [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md): what fails on a real unit: the base, the USB link, RAM boot, the DSP loader.
 - [OCTATRACK_LFO_PMTR_EXTENSION.md](OCTATRACK_LFO_PMTR_EXTENSION.md): base-owned audio LFO SETUP destinations past stock 0–29 (`ot_lfo_pmtr_dest`).
+- [OCTATRACK_MIDI_CTRL_HOOKS.md](OCTATRACK_MIDI_CTRL_HOOKS.md): proposed hooks on a MIDI track's CTRL SETUP and knob send, for NRPN (design).
 - [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md): cold starts, card-write interrupts and every path that writes the card.
 - [OCTATRACK_TWO_SLOT_BASE.md](OCTATRACK_TWO_SLOT_BASE.md): base updates a power cut can't brick: two slots, a boot stub, the update on the unit's screen.
 - [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md): working a unit over USB from an agent.
@@ -65,6 +67,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [STARTUP_ANIMATION.md](STARTUP_ANIMATION.md): the docking startup animation.
 - [OCTABAM_INFRASTRUCTURE.md](OCTABAM_INFRASTRUCTURE.md): pinned backports of octabam's infrastructure.
 - [PRIVATE_RUNTIME_CAVES.md](PRIVATE_RUNTIME_CAVES.md): private cave packages for CC Map and Recorder Loop Fix.
+- [OCTATRACK_POST_FX_AND_CC_HOOKS.md](OCTATRACK_POST_FX_AND_CC_HOOKS.md): design, decided by the owner: site 2 as a shared post-FX2 chain and an `ev_midi_cc` hook, with a per-track filter as first subscriber and MIDI NRPN (#2540) as the hook's second.
 
 ## Other machines and research
 
@@ -105,6 +108,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 History, not current instructions.
 
+- [What the Octatrack's wake figure is](verification/2026-12-04-octatrack-wake-cost.md): FM Synth, Amiga, Analog BD and SYNTIZ picked from rest, already awake and twice, 4 December 2026. Only FM Synth's wake is real, and it is the awake module's cost on stock tracks, not wake work.
 - [What hurts Octatrack musicians](verification/2026-11-27-octatrack-ux-findings.md): refusals, dropped renders, late frames, sync failures and stalls on bases 0.8 to 0.8.2, recounted from shared diagnostics, Discord and the issues, 27 November 2026.
 - [Syntakt native sequencer contracts](verification/2026-11-27-syntakt-sequencer.md): native step, queued request and accepted-trigger layers, ownership and bounded test evidence for a shared provider; [OS 1.42 guard ledger](verification/2026-11-27-syntakt-sequencer-guards.json).
 - [Syntakt Project file and A/B LOAD boundaries](verification/2026-11-28-syntakt-project-lifecycle.md): full-buffer controls and native slot-128 readback after success or post-activation write failure; static, emulator and hardware limits.

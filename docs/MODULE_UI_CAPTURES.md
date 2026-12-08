@@ -10,11 +10,14 @@ different route or control page; keep those under **More screenshots** on the
 site so the main walkthrough stays short. All required capture evidence must
 still be supplied, even when some pages are supplementary in the gallery.
 
-Write two or three short sentences per caption, naming the button/menu/encoder
-to use and what the change does. Include a small concrete example when it
-helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced pulses per
-cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does not teach
-usage. Neither does a description of the capture fixture. Keep capture
+Write one short sentence per caption, about 20 words, naming the button/menu/encoder
+to use and what the change does. Name only the one or two controls that
+matter for that step: the module page lists every control under **Controls &
+defaults** below the gallery and sets each all-caps word as a key label, so a
+caption full of labels reads as a row of boxes. Include a small concrete
+example when it helps, such as “Try STEPS 16 and PULSE 5 for five evenly spaced
+pulses per cycle.” A list such as “FREQ, RES, DEPTH, DEC, STEPS and PULSE” does
+not teach usage. Neither does a description of the capture fixture. Keep capture
 metadata in its evidence record and provenance line; mention a limitation in
 the caption when it affects how the pictured step should be understood.
 
@@ -32,6 +35,11 @@ with the module tutorial and control documentation. For website-only copy
 improvements to retained releases, edit `src/catalog/module-media-guides.ts`;
 bind each guide to the exact version and real declared paths, preserve media
 credits/licences and evidence, and review the guide when that version changes.
+A guide bound to an older version is ignored, so fold its wording into the new
+release's manifest. Change captions there too when a reviewed recipe pins the
+whole manifest (`standalone-recipes.json`, `candidate-recipes.json`: Play
+Modes, Tape Echo, Euclid, Mute Modes): a manifest edit makes their package
+rebuild refuse its inputs.
 
 
 The steps for a whole module are in [Add or port a module](ADD_A_MODULE.md); this document defines the capture contract.
@@ -376,3 +384,59 @@ plan; keep it in `capture.json` with the PNG hashes and the built `.syx` hash.
   instead. `--trace N` adds the last N PCs to a fault report.
 - `--profile-after` never samples a mod's own code; to measure it, see
   [the audio block](../sdk/machines/analog-rytm-mkii/README.md#the-audio-block).
+
+## Model:Cycles
+
+Model:Cycles modules use the same manifest fields and `media/capture.json` as
+the Digitakt and Digitone, with `hardware` as the capture type: the unit sends
+its own screen over USB. Stock OS 1.13 answers Elektron's screenshot request,
+so this works on stock and on every base, and popups are in the picture. The
+request only reads.
+
+Open the page or popup on the unit, keep it open, and run this from the
+repository root (Python 3 with `mido` and `python-rtmidi`). It writes
+`screen.png`, 128×64 at six times the size in the documentation grays:
+
+```python
+import struct, sys, time, zlib
+import mido
+sys.path.insert(0, 'sdk/machines/model-cycles/tools')
+from mc_link import pack, unpack  # Elektron's 7-bit coding
+
+HEAD = [0x00, 0x20, 0x3C, 0x10, 0x00]
+def port(names):
+    return next((n for n in names if 'model:cycles' in n.lower()), None) or sys.exit(f'No Model:Cycles among the MIDI ports {names}')
+
+with mido.open_input(port(mido.get_input_names())) as unit, mido.open_output(port(mido.get_output_names())) as out:
+    out.send(mido.Message('sysex', data=HEAD + pack([0, 1, 0, 0, 0x04])))  # message ID 1, reply to 0, command 0x04
+    body, end = b'', time.time() + 2
+    while not body and time.time() < end:
+        m = unit.poll()
+        if m and m.type == 'sysex' and list(m.data[:5]) == HEAD:
+            data = m.data[5:]
+            body = unpack(data, len(data) * 7 // 8)
+            body = body if body[4] == 0x84 else b''
+        time.sleep(0.002)
+if not body:
+    sys.exit('No screenshot reply within 2 s')
+width, height, size = struct.unpack('>HHI', body[6:14])
+assert (width, height, size) == (128, 64, 1024)
+columns = struct.unpack('>128Q', body[14:14 + size])
+rows = [bytes(24 if column >> y & 1 else 240 for column in columns for _ in range(6)) for y in range(64)]
+chunk = lambda kind, d: struct.pack('>I', len(d)) + kind + d + struct.pack('>I', zlib.crc32(kind + d))
+with open('screen.png', 'wb') as f:
+    f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 768, 384, 8, 0, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(b''.join((b'\0' + row) * 6 for row in rows))) + chunk(b'IEND', b''))
+```
+
+- The reply (command `0x84`) holds a version byte, width, height, the length
+  and the pixels, all big-endian: column by column from the left, 64 bits a
+  column, bit 0 the top row.
+- **A set bit is a dark pixel** on the Model:Cycles.
+  [screendump](https://github.com/jakobbak/screendump) (MIT), which documents
+  the format, reads a set bit as lit on the Digitakt; its colours come out
+  inverted here. Compare your first picture with the unit's screen.
+- In `capture.json`, `imageSha256` is the image flashed on the unit. For a
+  module loaded over USB that image does not contain it, so also record the
+  package's SHA-256 and how it was loaded. Each capture's `plan` names the
+  keys held and the knobs turned.

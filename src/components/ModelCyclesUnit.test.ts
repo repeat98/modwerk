@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { pack7 } from '../engine/elektron/dn2-link'
 import type { MidiAccessLike, MidiIn, MidiOut } from '../engine/elektron/os-upgrade-midi'
-import { ElektronUnit, ModelCyclesUnit, RYTM_UNIT, RytmUnit } from './ModelCyclesUnit'
+import { ElektronUnit, MC_UNIT, ModelCyclesUnit, RYTM_UNIT, RytmUnit } from './ModelCyclesUnit'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 // The diagnostics collector (octatrack-diagnostics.ts): whether the member shares, and what the page hands it.
 const diagnostics = vi.hoisted(() => ({ sharing: false, on: { enabled: true }, off: { enabled: false }, report: vi.fn(async () => {}) }))
@@ -134,3 +134,25 @@ describe('the Analog Rytm MKII page and diagnostics', () => {
   })
 })
 
+describe('the Model:Cycles page and diagnostics', () => {
+  const log: DeviceLog = { version: 2, nonce: 9, boot: 1, seq: 4, stallSeen: 0, loads: [], incidents: [] }
+  const renderWith = (read: () => Promise<{ log: DeviceLog | undefined }>) => act(() => root.render(createElement(ElektronUnit,
+    { device: DEVICES_BY_ID['model-cycles'], request: async () => unit({ 0x01: IDENT, 0x33: [...MODS], 0x23: [738, 801, 849, 10, 9000].flatMap(put32) }),
+      kind: { ...MC_UNIT, log: { ...MC_UNIT.log!, read } } })))
+  it('hands its log, with the set, to a member who shares', async () => {
+    expect(MC_UNIT.log?.machine).toBe('model-cycles')
+    diagnostics.sharing = true
+    const read = vi.fn(async () => ({ log }))
+    await renderWith(read)
+    await connect(); await settle()
+    expect(text()).toContain('Its own log (load, overloads, freezes) goes with your diagnostics')
+    expect(diagnostics.report).toHaveBeenCalledWith('model-cycles', log, { crc: 0xf2fe7324, bytes: 5764 })
+  })
+  it('reads no log without sharing', async () => {
+    const read = vi.fn(async () => ({ log }))
+    await renderWith(read)
+    await connect(); await settle()
+    expect(text()).toContain('Its own log stays on the unit.')
+    expect(read).not.toHaveBeenCalled()
+  })
+})

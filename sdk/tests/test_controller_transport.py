@@ -187,7 +187,7 @@ class ControllerTransport(unittest.TestCase):
             compile_result = subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-pedantic',
                 *SANITIZE, '-fno-omit-frame-pointer', '-DDL_NATIVE_TEST', '-DMW_CONTROLLER_TRANSPORT_TEST',
                 '-DMODWERK_FX_IDS=64', '-DMODWERK_DSP_TABLE0=4096', '-DMODWERK_DSP_TABLE1=4096',
-                '-DMODWERK_DSP_WORDS0=2000', '-DMODWERK_DSP_WORDS1=2000', '-I' + str(work), '-I' + str(POLICY),
+                '-DMODWERK_DSP_WORDS0=2000', '-DMODWERK_DSP_WORDS1=2000', '-I' + str(work), '-I' + str(POLICY), '-I' + str(ADAPTER / 'resident-runtime'),
                 '-I' + str(ROOT / 'sdk/runtime/loader'), '-I' + str(ROOT / 'sdk/runtime/upload'),
                 str(work / 'fixture.c'), str(POLICY / 'controller_transport.c'), str(POLICY / 'controller_association.c'),
                 '-o', str(executable)], capture_output=True, text=True)

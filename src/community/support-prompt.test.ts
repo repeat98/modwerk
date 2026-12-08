@@ -6,7 +6,7 @@ import { testServer } from './test-server'
 import { SUPPORT_PROMPT_COOLDOWN, answerSupportPrompt, dueSupportPrompt, isDayMilestone, isInstallMilestone, noteSupportBase, noteSupportInstall, noteSupportVisit, readSupportPrompt } from './support-prompt'
 import { SUPPORT_PROMPT_COUNTS, type UsageStatistics } from './usage-contract'
 import { SiteCounts } from './SiteCounts'
-import { SupportCosts, SupportLine, SupportMilestoneDialog } from '../components/SupportDialog'
+import { SupportCosts, SupportGoalChip, SupportLine, SupportMilestoneDialog, costsProgress, goalState, monthElapsed } from '../components/SupportDialog'
 
 const DAY = 86400000, START = Date.UTC(2026, 10, 1, 12)
 function memory() {
@@ -87,6 +87,49 @@ describe('support thank-you', () => {
     expect(split).toContain('Ko-fi covered €25 of €100 in November 2026')
     expect(split).toContain('width:25%')
     expect(renderToStaticMarkup(createElement(SupportCosts, { costs: { monthly: 100, month: '2026-12', covered: 250 } }))).toContain('width:100%')
+  })
+
+  it('shows the month’s share of the running costs in the sidebar chip, with what is still needed or over', () => {
+    const NOW = new Date(Date.UTC(2026, 11, 7)) // 6 of December's 31 days gone, about 19%
+    const chip = (euros: number | null, costs = { monthly: 145 }) => renderToStaticMarkup(createElement(SupportGoalChip, { costs, coverage: { month: '2026-12', euros }, now: NOW }))
+    expect(chip(null)).toBe('')
+    expect(chip(10, { monthly: 0 })).toBe('')
+    const none = chip(0)
+    expect(none).toContain('>0%<')
+    expect(none).toContain('data-state="behind"')
+    expect(none).toContain('€0 of €145 running costs in December 2026: €145 still needed, behind with the month 19% gone')
+    const part = chip(53.5)
+    expect(part).toContain('>36%<')
+    expect(part).toContain('width:36%')
+    expect(part).toContain('data-state="on-pace"')
+    expect(part).toContain('€92 still needed, on pace with the month 19% gone')
+    expect(costsProgress({ monthly: 145 }, { month: '2026-12', euros: 144.9 }, NOW)).toMatchObject({ percent: 99, needed: 1, over: 0 })
+    const met = chip(145)
+    expect(met).toContain('data-state="covered"')
+    expect(met).toContain('>100%<')
+    expect(met).toContain('running costs in December 2026: covered, thank you!')
+    const over = chip(168.4)
+    expect(over).toContain('>116%<')
+    expect(over).toContain('width:100%')
+    expect(over).toContain('€23 over, thank you!')
+    expect(chip(217)).toContain('data-state="covered"')
+    const rainbow = chip(218)
+    expect(rainbow).toContain('data-state="rainbow"')
+    expect(rainbow).toContain('support-goal-diamond')
+    expect(rainbow).toContain('>150%<')
+  })
+
+  it('colours the chip by pace: a month’s first days never look behind, its last days need nearly all of it', () => {
+    expect(monthElapsed('2026-12', new Date(Date.UTC(2026, 11, 1)))).toBe(0)
+    expect(monthElapsed('2026-11', new Date(Date.UTC(2026, 11, 7)))).toBe(1)
+    expect(monthElapsed('2027-01', new Date(Date.UTC(2026, 11, 7)))).toBe(0)
+    expect(goalState(0, 0.1)).toBe('on-pace')
+    expect(goalState(0, 0.11)).toBe('behind')
+    expect(goalState(80, 0.9)).toBe('on-pace')
+    expect(goalState(79, 0.9)).toBe('behind')
+    expect(goalState(100, 0.2)).toBe('covered')
+    expect(goalState(149, 1)).toBe('covered')
+    expect(goalState(150, 1)).toBe('rainbow')
   })
 
   it('renders dialogs that close at once and a line that opens Ko-fi in a new tab', () => {

@@ -8,7 +8,7 @@ import type { MidiAccessLike, MidiIn, MidiOut } from '../engine/zoom/zoom-link'
 export type FakePedalFile = { name: string; data: number[] }
 const BLOCK = 512
 
-export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', files = [] as FakePedalFile[], free = 400_000, portName = 'ZOOM MS Series', silent = false, slow = undefined as { cmd: number; nth: number; ms: number | null } | undefined, latency = 0, failWriteOf = '', keepOnDelete = '', badCrcAt = 0, patch: startPatch = undefined as number[] | undefined, patches = undefined as number[][] | undefined, program: startProgram = 0, midistomp = undefined as { version: number[]; features: number; load?: Omit<MidistompLoad, 'window'> } | undefined } = {}) {
+export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', files = [] as FakePedalFile[], free = 400_000, portName = 'ZOOM MS Series', silent = false, slow = undefined as { cmd: number; nth: number; ms: number | null } | undefined, latency = 0, failWriteOf = '', keepOnDelete = '', badCrcAt = 0, badReadBlocks = 0, patch: startPatch = undefined as number[] | undefined, patches = undefined as number[][] | undefined, program: startProgram = 0, midistomp = undefined as { version: number[]; features: number; load?: Omit<MidistompLoad, 'window'> } | undefined } = {}) {
   const sent: number[][] = [], flash = new Uint8Array(0x400000).fill(0xff)
   let firmware = started, starting = 0
   // With `patches` (fifty replies, fakeCurrentPatch), a program change (C0) loads one into the edit buffer (`patch`), store (32)
@@ -39,10 +39,12 @@ export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', fil
     size5(file.data.length).forEach((b, i) => { m[30 + i] = b })
     reply(m)
   }
+  let badSent = 0
   function block() {
     const data = reading ? reading.data.slice(readAt, readAt + BLOCK) : []
     readAt += data.length
-    const v = (crc32(data) ^ 0xffffffff) >>> 0
+    // badReadBlocks: that many of the first blocks read arrive with a wrong checksum, as if damaged on the way.
+    const v = ((crc32(data) ^ 0xffffffff) ^ (data.length && badSent++ < badReadBlocks ? 1 : 0)) >>> 0
     reply([...head, 0x22, 0, 0, data.length & 0x7f, (data.length >> 7) & 0x7f, ...pack7(data), v & 0x7f, (v >>> 7) & 0x7f, (v >>> 14) & 0x7f, (v >>> 21) & 0x7f, (v >>> 28) & 0x0f, 0xf7])
   }
   const output: MidiOut & { state: string } = {

@@ -1,6 +1,6 @@
 # SEQ
 
-Version 0.1.1-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.2-experimental · by @ilia-murzinov · MKII and emulator results recorded.
 
 ## Overview
 
@@ -31,7 +31,10 @@ Rhythm page (**`1>`** at top right when Harmony is available):
 | F | | empty |
 
 Harmony page (**`<2`**), reached with **`[RIGHT]`** when D is **PTCH** on an
-audio track or **NOTE** on a MIDI track:
+audio track or **NOTE** on a MIDI track. PTCH locks follow each machine's own
+semitones: Flex and Static units, FM Synth, UNGEMACH. Analog BD and THRU have
+no Harmony page; their slot-0 locks move around the Part's value like any
+other parameter.
 
 | cell | label | does |
 |---|---|---|
@@ -155,11 +158,11 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ![SEQ rhythm page on track 1 (MKII hardware capture).](media/seq-rhythm-open.png)
 
-![SEQ Rhythm on an audio track (emulator).](media/seq-rhythm-audio-emulator.png)
+![SEQ Harmony after RIGHT from SRC/PTCH on a STATIC track (MKII).](media/seq-harmony-ptch.png)
 
-![SEQ Harmony on an audio track with RAND selected (emulator).](media/seq-harmony-audio-emulator.png)
+![SEQ on a THRU track with DEST IN A B (MKII).](media/seq-thru-inab.png)
 
-![SEQ Harmony on a MIDI track with RAND selected (emulator).](media/seq-harmony-midi-emulator.png)
+![SEQ on THRU after RIGHT: Harmony stays closed (MKII).](media/seq-thru-harmony-closed.png)
 
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
 

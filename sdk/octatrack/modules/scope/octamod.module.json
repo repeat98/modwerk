@@ -253,7 +253,7 @@
     {
       "path": "media/scope-all-live.png",
       "captureType": "hardware",
-      "caption": "SCOPE open while B02 played, with a live trace and the SCOPE ALL toast visible.",
+      "caption": "Hold DOWN and press TEMPO for SCOPE; the ALL view shows all eight tracks at once.",
       "alt": "Octatrack SCOPE window showing a live waveform, a center crosshair and a SCOPE ALL toast.",
       "credit": "SCOPE by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -270,7 +270,7 @@
     {
       "path": "media/scope-live-trace.png",
       "captureType": "hardware",
-      "caption": "SCOPE's waveform after pressing DOWN once from the ALL capture, while B02 played.",
+      "caption": "Press UP or DOWN to change the view and turn A for GAIN; TEMPO closes SCOPE.",
       "alt": "Octatrack SCOPE window showing a diagonal live waveform trace and the gain and peak readout.",
       "credit": "SCOPE by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",

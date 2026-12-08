@@ -1,0 +1,68 @@
+{
+  "module": "defrost",
+  "version": "0.1.0-experimental",
+  "base": "development twin 46c30886 of base 0.8.2, MKI, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-02T10:03:19.652Z",
+  "result": {
+    "id": "defrost",
+    "version": "0.1.0-experimental",
+    "packageSha256": "76244f074431f376cffe0bad79097c82f9ea3e91a0430e06b97331d7c009c61a",
+    "before": {
+      "frame": 56.3,
+      "frameMax": 100.5,
+      "frames": 67088,
+      "skipped": 0,
+      "cpu": 65.2,
+      "dsp1to4": 48.3,
+      "dsp5to8": 47.8,
+      "dsp1to4Peak": 50.1,
+      "dsp5to8Peak": 55.5,
+      "readings": 3,
+      "spread": {
+        "frame": 1.3,
+        "cpu": 1.1,
+        "dsp1to4": 0.9,
+        "dsp5to8": 0.6,
+        "frameMax": 9.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 7.1
+      }
+    },
+    "atRest": {
+      "frame": 56.3,
+      "frameMax": 97.1,
+      "frames": 67128,
+      "skipped": 0,
+      "cpu": 65.2,
+      "dsp1to4": 48.1,
+      "dsp5to8": 47.3,
+      "dsp1to4Peak": 50.1,
+      "dsp5to8Peak": 49.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0.6,
+        "cpu": 0.5,
+        "dsp1to4": 1.1,
+        "dsp5to8": 0.4,
+        "frameMax": 3.9,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0,
+      "cpu": 0,
+      "dsp1to4": -0.2,
+      "dsp5to8": -0.5,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": -6.2
+    },
+    "rolledBack": true
+  }
+}

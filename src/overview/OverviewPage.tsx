@@ -76,7 +76,7 @@ function AddMachineTile() {
 // A temporary easter egg after the last machine: the Elektron Fridge, locked like every machine without mods.
 function FridgeTile() {
   return <article className="overview-tile is-locked is-open">
-    <a className="overview-art" href="#forum?category=requests" aria-label="Help unfreeze: Elektron Fridge">
+    <a className="overview-art" href="#forum?category=requests" aria-label="Help unfreeze: Elektron Fridge" onClick={() => { void new Audio(import.meta.env.BASE_URL + 'machines/elektron-fridge.m4a').play().catch(() => {}) }}>
       <img className="device-photo is-cutout" src={import.meta.env.BASE_URL + 'machines/elektron-fridge.webp'} alt="" loading="lazy" decoding="async" />
       <span className="overview-lock" aria-hidden="true"><Icon name="lock" size={22} /></span>
       <span className="overview-cta" aria-hidden="true"><span><Icon name="plus" size={15} />Help unfreeze</span></span>

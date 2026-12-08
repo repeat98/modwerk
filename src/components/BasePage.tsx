@@ -7,6 +7,7 @@ import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { MODULE_SKIP_HINT } from '../firmware-notices'
 import { Icon, type IconName } from './Icon'
 import { BaseChangelog } from './BaseChangelog'
+import { DeviceText } from './DeviceText'
 import './base-page.css'
 
 /** A picture of the unit's own display: a real capture (emulator or module media), never a mock-up. */
@@ -106,7 +107,7 @@ function ScreenGallery({ screens, label }: { screens: Screen[]; label: string })
       <div className="base-lcd"><img src={item.src} alt={item.alt} loading="lazy" decoding="async" /></div>
       <figcaption>
         <h4>{item.title}</h4>
-        <p>{item.caption}</p>
+        <p><DeviceText text={item.caption} /></p>
         {item.keys && <p className="base-keys"><span className="sr-only">Open with: </span><kbd>{item.keys}</kbd></p>}
       </figcaption>
     </figure>

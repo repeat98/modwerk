@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, pythonProblem, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
+import { BASE_NEXT, MODULE_SCOPE_REQUIRED_FROM, authorRefusal, baseEdits, checkAndCommit, forkVisibilityNote, gateEdits, mergeMain, moduleScopeProblems, readiness, releaseBranchNotes, targetBranch, PACKAGE_ONLY } from './pr-ready.mjs'
 
 describe('pr:ready verdict', () => {
   it('merges a clean main itself and leaves a conflicting one untouched, naming its files', () => {
@@ -64,17 +64,10 @@ describe('pr:ready verdict', () => {
     expect(readiness({}).ok).toBe(true)
     for (const state of [{ dirty: ['a.ts'] }, { behind: true }, { regenerated: ['src/catalog/module-documents.json'] }, { checkPassed: false }]) expect(readiness(state).ok).toBe(false)
   })
-  it('says the checks need Python 3.12+ instead of letting an older one crash inside them', () => {
-    for (const version of ['3.12.0', '3.12.4', '3.14.0', '4.0.0']) expect(pythonProblem({ version })).toBeNull()
-    expect(pythonProblem({ version: '3.11.0' })).toContain('python3 is 3.11.0')   // sdk:check parses 3.12 f-strings
-    const old = pythonProblem({ command: 'python3', version: '3.9.6' })
-    expect(old).toContain('needs Python 3.12 or newer')
-    expect(old).toContain('python3 is 3.9.6')
-    expect(pythonProblem({ command: 'python', error: 'spawn python ENOENT' })).toContain('python did not run (spawn python ENOENT)')
-    expect(pythonProblem({ version: null })).toContain('an unknown version')
-    const verdict = readiness({ python: old })
+  it('stops on the Python refusal before anything else', () => {
+    const verdict = readiness({ python: 'needs Python 3.12 or newer' })
     expect(verdict.ok).toBe(false)
-    expect(verdict.problems[0]).toBe(old)
+    expect(verdict.problems[0]).toBe('needs Python 3.12 or newer')
   })
   it('makes npm run check name an old Python before the module gates crash in it', () => {
     const check = readFileSync(new URL('./check.mjs', import.meta.url), 'utf8')
@@ -105,6 +98,22 @@ describe('pr:ready verdict', () => {
     const refused = readiness({ author: 'octo', scope: { error: 'Licence text changes require owner review.' } })
     expect(refused.ok).toBe(false)
     expect(refused.problems[0]).toContain('Licence text changes require owner review.')
+  })
+  it('tells an author whose machine the bot does not release code or packages for to run without --author', () => {
+    const packages = 'Other elekloader modules, cores, OS targets and licences require owner review.'
+    const sourceOnly = 'A Digitakt/Digitone runtime update needs matching authored elekloader packages; source or version changes alone cannot replace the downloaded code.'
+    const rytm = ['sdk/analog-rytm-mkii/modules/audio-in-fx/src/audio-in-fx.c', 'sdk/imports/elekloader-audio-in-fx-2026-11-03.json', 'vendor/elekloader/catalog/audio-in-fx-0.3.1-experimental-os1.74.elemod']
+    expect(authorRefusal(packages, rytm)).toMatch(/Octatrack, the Digitakt and the Digitone only.*sdk\/analog-rytm-mkii\/modules\. Run npm run pr:ready without --author; a maintainer merges it\.$/)
+    expect(authorRefusal(sourceOnly, rytm.slice(0, 1))).toContain('without --author')
+    expect(authorRefusal('The authored package must retain its approved module, author, licence and stock target.', ['sdk/model-cycles/modules/some/src/a.c'])).toContain('sdk/model-cycles/modules')
+    expect(readiness({ author: 'octo', scope: { error: packages }, changed: rytm }).problems[0]).toContain('without --author')
+    // On a machine the bot covers, and on a branch that also changes one, the refusal is about what it says; every other refusal keeps its own words.
+    const digitakt = ['sdk/digitakt/modules/digieq/src/eq.c', 'vendor/elekloader/catalog/other.elemod']
+    expect(authorRefusal(packages, digitakt)).toContain('(' + packages + ')')
+    expect(authorRefusal(sourceOnly, digitakt.slice(0, 1))).toContain('(' + sourceOnly + ')')
+    expect(authorRefusal(packages, [...digitakt, ...rytm])).toContain('(' + packages + ')')
+    expect(authorRefusal(packages, ['sdk/octatrack/modules/digieq/octamod.module.json'])).toContain('(' + packages + ')')
+    expect(authorRefusal('Another author owns analog-rytm-mkii-audio-in-fx.', rytm)).toContain('(Another author owns')
   })
   it('tells everyone else who reviews first releases, and to rerun when main moves', () => {
     const { notes } = readiness({})
@@ -262,7 +271,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       // What runs on an instrument is defined once, beside the description check that also asks about it.
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
-      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
+      for (const file of ['lane.mjs', 'machine-slots.mjs', 'python.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first and finds Python
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // --body checks the description against the template, as CI's describe check does.
@@ -322,7 +331,7 @@ describe('pr:ready verdict', () => {
       copyFileSync(new URL('./pr-ready.mjs', import.meta.url), script)
       copyFileSync(new URL('./machine-folders.mjs', import.meta.url), join(checkout, 'scripts', 'machine-folders.mjs'))
       copyFileSync(new URL('./pr-body.mjs', import.meta.url), join(checkout, 'scripts', 'pr-body.mjs'))
-      for (const file of ['lane.mjs', 'machine-slots.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first
+      for (const file of ['lane.mjs', 'machine-slots.mjs', 'python.mjs']) copyFileSync(new URL('./' + file, import.meta.url), join(checkout, 'scripts', file)) // pr:ready tidies worktrees first and finds Python
       mkdirSync(join(checkout, 'src', 'devices'), { recursive: true })
       copyFileSync(new URL('../src/devices/machines.generated.json', import.meta.url), join(checkout, 'src', 'devices', 'machines.generated.json'))
       // The fixture files leave the checkout uncommitted, so the run stops before any generator or check.

@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octatrack/modules/verberation",
+  "modules": [
+    "verberation"
+  ],
+  "author": {
+    "github": "sambanks",
+    "contributors": [
+      "yvesrosius",
+      "Zac-Kyoti"
+    ]
+  },
+  "files": [
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/verberation/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/README.md",
+      "sourceBytes": 11661,
+      "sourceGitBlob": "f16fdc21bdb097e9ba4c8938ce605efee5dcc8e6",
+      "sourceSha256": "8a276cfc75b6fe19aa6ad607dfb1197f8a7a0966ffb2a0ee81de7ae754e2c195",
+      "vendoredSha256": "8a276cfc75b6fe19aa6ad607dfb1197f8a7a0966ffb2a0ee81de7ae754e2c195",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/verberation/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/manifest.py",
+      "sourceBytes": 8186,
+      "sourceGitBlob": "ba9058587e7617fa3a72094ed0686c7b26af09fb",
+      "sourceSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6",
+      "vendoredSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/verberation/kill.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/kill.s",
+      "sourceBytes": 1472,
+      "sourceGitBlob": "77fab9ac71827b23d58e862976cee53b692542a3",
+      "sourceSha256": "d0418221fa3c7961a47cea1bdc221f2f901c38e94828ea1c223a6af35610d1aa",
+      "vendoredSha256": "d0418221fa3c7961a47cea1bdc221f2f901c38e94828ea1c223a6af35610d1aa",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/verberation/verberation.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/verberation.asm",
+      "sourceBytes": 25068,
+      "sourceGitBlob": "70e9d95529c12e8d8edbb38a00a8778bb6c3ec06",
+      "sourceSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
+      "vendoredSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/tools/verify/verify_verberation.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_verberation.py",
+      "sourceBytes": 27120,
+      "sourceGitBlob": "082a51917b7dc4a7efa0ab07ab8a18a177a37e4f",
+      "sourceSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60",
+      "vendoredSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "verberation.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/verberation.asm",
+      "sourceBytes": 25068,
+      "sourceGitBlob": "70e9d95529c12e8d8edbb38a00a8778bb6c3ec06",
+      "sourceSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
+      "vendoredSha256": "72da14eaa1ef9ee8f3f0423758e34685dd15d83b36a9afbc767d55f042852fc3",
+      "note": "Imported unchanged; the module's DSP source."
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/manifest.py",
+      "sourceBytes": 8186,
+      "sourceGitBlob": "ba9058587e7617fa3a72094ed0686c7b26af09fb",
+      "sourceSha256": "6b739e007d24a3aeda92147de525329137f253f1f8f63ecd2949d4bc00def1f6",
+      "vendoredSha256": "64bee0b799bb2217c9df6c8519fe79e9194116dd73eb3c056bfd31b7a9c19604",
+      "transforms": [
+        "one module: Kind.HYBRID, octabam's VERB PLATE/ROOM/HALL rows (rows.py) and VERB PARTS dropped; TYPE's four modes kept",
+        "preferred FX2 id 0x22 (no stock reverb id; upstream 0x1a is another Modwerk module's), pinned because stopkill.s names it",
+        "the stop kill as a linked DRAM unit (stopkill.s) for the base's ev_tail_kill; the 0x40004d0c detour and its VB_IDS include dropped",
+        "Evidence/Level replaced by proof/proof_note; gate path module-local"
+      ]
+    },
+    {
+      "path": "stopkill.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/verberation/kill.s",
+      "sourceBytes": 1472,
+      "sourceGitBlob": "77fab9ac71827b23d58e862976cee53b692542a3",
+      "sourceSha256": "d0418221fa3c7961a47cea1bdc221f2f901c38e94828ea1c223a6af35610d1aa",
+      "vendoredSha256": "87cdacede89000dd7d861f7d3ef61ebd5d5de9736db12349339d815c705579a9",
+      "transforms": [
+        "rewritten as the ev_tail_kill subscriber void f(uint8_t *record, unsigned track): checks +56 against VB_ID and marks TYPE (+48) 127, as kill.s did; no stock-site detour, no displaced instructions"
+      ]
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_verberation.py",
+      "sourceBytes": 27120,
+      "sourceGitBlob": "082a51917b7dc4a7efa0ab07ab8a18a177a37e4f",
+      "sourceSha256": "4d1eb6bddf1a6a045cd1f76afcb7368b4b38e4cee47c346d23551f506f322d60",
+      "vendoredSha256": "4c65e0a197f8a04972dd03152aa488de6abd294af78f3d4b6c776138935d5c23",
+      "transforms": [
+        "the model and every gate kept; harness moved to sdk/octatrack/tools/dsp_gate.py (assemble verberation.asm, dsp_host one instance) instead of octabam's build_bus/send_probe image dump",
+        "kill gate's paramfile as dsp_gate rows; dirty gate as dsp_gate two_seeds; results through dsp_gate.Gates"
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f56ef500d0b2787fcb98aa0aef6fdacfa547b40bdff8ea5ba79ce654d6d511c5",
+      "transforms": [
+        "octabam's MIT licence unchanged, followed by the Mutable Instruments Clouds reverb notice (Emilie Gillet, MIT) the design follows."
+      ]
+    }
+  ],
+  "status": "Draft port; verify.py passes in dsp_host. Not built as a package, not run on a unit."
+}

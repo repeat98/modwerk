@@ -1,0 +1,1 @@
+Bases: on the Model:Cycles, a machine module can take PUNCH and GATE as switches of its own: hold MACHINES and press PUNCH or GATE on a track that plays it. The switches are saved with the sound. A machine's record also keeps room for four parameters of its own, for a later base. Nothing changes for musicians until the next base release, which is tested on a unit first.
