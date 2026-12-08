@@ -298,7 +298,7 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "FM SYNTH is the dedicated sixth machine row in SRC SETUP.",
+      "caption": "Hold FUNC and press SRC, choose FM SYNTH and press YES; it needs no sample.",
       "alt": "Actual Octatrack LCD: FM SYNTH is the dedicated sixth machine row in SRC SETUP.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -315,7 +315,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "PTCH, RATO, INDX, FINE, FDBK and DEC replace the FLEX source controls.",
+      "caption": "Press SRC, place a trig and turn INDX up from 0 for brighter FM tones; DEC sets how fast they fade.",
       "alt": "Actual Octatrack LCD: PTCH, RATO, INDX, FINE, FDBK and DEC replace the FLEX source controls.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -332,7 +332,7 @@
     {
       "path": "media/ot-voices.png",
       "captureType": "emulator",
-      "caption": "VOIC and CHRD occupy the third LFO speed and depth controls.",
+      "caption": "Press LFO and turn C (VOIC) to 2-4 voices, then F (CHRD) for a chord on each trig.",
       "alt": "Actual Octatrack LCD: VOIC and CHRD occupy the third LFO speed and depth controls.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -349,7 +349,7 @@
     {
       "path": "media/ot-legato.png",
       "captureType": "emulator",
-      "caption": "LEG selects OFF, MONO or POLY on an FM track.",
+      "caption": "Hold FUNC and press AMP and set LEG to MONO or POLY for legato; OFF restarts every note.",
       "alt": "Actual Octatrack LCD: LEG selects OFF, MONO or POLY on an FM track.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -366,7 +366,7 @@
     {
       "path": "media/ot-scale.png",
       "captureType": "emulator",
-      "caption": "The privately bundled quantizer adds SCALE; this example selects MAJOR.",
+      "caption": "In PROJECT > CONTROL > SEQUENCER, set SCALE to keep pitch turns and chromatic keys in key; OFF turns it off.",
       "alt": "Actual Octatrack LCD: The privately bundled quantizer adds SCALE; this example selects MAJOR.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -383,7 +383,7 @@
     {
       "path": "media/ot-root.png",
       "captureType": "emulator",
-      "caption": "ROOT chooses the key; this example uses C.",
+      "caption": "Select ROOT and turn LEVEL to set the key, here C.",
       "alt": "Actual Octatrack LCD: ROOT chooses the key; this example uses C.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -400,7 +400,7 @@
     {
       "path": "media/ot-glide.png",
       "captureType": "emulator",
-      "caption": "GLIDE sets pitch slide time; this example shows OFF.",
+      "caption": "Turn GLIDE up from OFF to make legato notes slide into each other.",
       "alt": "Actual Octatrack LCD: GLIDE sets pitch slide time; this example shows OFF.",
       "credit": "Modwerk contributors",
       "license": "LicenseRef-OT-UI-Documentation",

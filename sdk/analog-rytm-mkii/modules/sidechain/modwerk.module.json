@@ -146,7 +146,7 @@
     {
       "path": "media/page.png",
       "kind": "screenshot",
-      "caption": "The SC SHAPER page: the shape full width, the knobs' names where the knobs are.",
+      "caption": "On the FX track press COMP twice, then press the trig keys of the tracks to pump while a pattern plays.",
       "alt": "SC SHAPER page: 1/4, INV, PHS, KEY over a rising ramp; SHP, SYM, SMO, MIX under it.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -162,7 +162,7 @@
     {
       "path": "media/key-list.png",
       "kind": "screenshot",
-      "caption": "Turning D opens KEY's list; YES or a press of D takes the row.",
+      "caption": "Turn D, choose 1:BD and press YES: the shape now restarts on every kick.",
       "alt": "KEY's list over the right of the page: 0:OFF highlighted, 1:BD to 5:BT, a scroll bar.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -178,7 +178,7 @@
     {
       "path": "media/inv-list.png",
       "kind": "screenshot",
-      "caption": "Turning B opens INV's list.",
+      "caption": "Turn B and press YES to flip the shape: HORIZONTAL plays it backwards, VERTICAL upside down.",
       "alt": "INV's list: 0:OFF highlighted, 1:HORIZONTAL, 2:VERTICAL, 3:BOTH.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -249,7 +249,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "hardware",
-      "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. This SETUP page also holds MODE (EVEN, RAND or FILL), VARY, PTCH, REV, FILT and SWAP: try RAND with PTCH at 100 for repeats that jump up a fifth or an octave.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES.",
       "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -266,7 +266,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
-      "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 1 while a loop plays; turn MIX to 0 to hear the track dry.",
+      "caption": "Press FX2 and play a loop: DENS sets how often it repeats, SEED picks the pattern.",
       "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
       "credit": "repeat98",
       "license": "LicenseRef-OT-UI-Documentation",

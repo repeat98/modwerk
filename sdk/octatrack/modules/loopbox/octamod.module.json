@@ -329,7 +329,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Hold FUNC and press FX2: Loopbox is chosen at the end of the effect list, with TYPE (here SLIDE), DIRT and VAR on the top row and WIDE, RAND and DGRD below.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to LOOPBOX and press YES; TYPE picks layered, overdubbed or gliding loops.",
       "alt": "FX2 SETUP page with an effect list ending in Loopbox, selected; knobs labelled SLIDE, DIRT, VAR, WIDE, RAND and DGRD.",
       "otUi": {
         "page": "FX2 SETUP",
@@ -346,7 +346,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Press FX2 for the main page: TIME, ACT and SHAP on top, RPT, MIX and TAIL below.",
+      "caption": "Press FX2 on a drum loop and turn ACT and MIX to 127 to hear only the loops.",
       "alt": "FX2 main page titled Loopbox with knobs TIME, ACT, SHAP, RPT, MIX and TAIL.",
       "otUi": {
         "page": "FX2",

@@ -89,7 +89,7 @@
   .is-intro .base-install-stage h3 { margin-bottom: 8px; font-size: 16px; letter-spacing: 0; }
   .is-intro .base-install-stage p { margin: 0 0 4px; }
   .is-intro .base-update-plan { gap: 8px; margin: 0 0 10px; }
-  .is-intro .base-update-plan li { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 4px; align-items: center; padding: 10px 0 0; font-size: var(--text-sm); line-height: 1.45; }
+  .is-intro .base-update-plan li { display: grid; grid-template-columns: 22px 1fr; align-content: start; column-gap: 8px; row-gap: 4px; align-items: center; padding: 10px 0 0; font-size: var(--text-sm); line-height: 1.45; }
   .is-intro .base-update-plan li p { grid-column: 1 / -1; margin: 0; }
   .is-intro .base-update-plan strong { font-size: 14px; }
   .is-intro .base-update-mark { width: 22px; height: 22px; }

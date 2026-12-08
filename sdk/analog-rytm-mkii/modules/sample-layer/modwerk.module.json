@@ -259,7 +259,7 @@
     {
       "path": "media/engine-list.png",
       "kind": "screenshot",
-      "caption": "The engine list on SMPL's ENGINE page: a SAMPLE ENGINE window with SAMPLER, TRANSIENT, STRETCH and ELASTIC, ELASTIC under the cursor.",
+      "caption": "Press SMPL until the ENGINE page, pick an engine with UP/DOWN and press YES; SAMPLER plays the sample as stock.",
       "alt": "A window titled SAMPLE ENGINE in the middle of the screen: SAMPLER, TRANSIENT, STRETCH and ELASTIC, each with an icon; ELASTIC is highlighted.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -275,7 +275,7 @@
     {
       "path": "media/elastic-page.png",
       "kind": "screenshot",
-      "caption": "ELASTIC's page: SPD, GRN, PIT, SMP above LOOP, POS, the TRIG/GATE switch and LEV.",
+      "caption": "Put a loop on the track and pick ELASTIC: it plays in time with the project. Turn G to GATE to play the part where the pattern is.",
       "alt": "Dials SPD, GRN and PIT and SMP 27 on the top row; dials LOOP and POS, a framed box with TRIG over GATE, GATE lit, and the LEV bar below.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -291,7 +291,7 @@
     {
       "path": "media/stretch-page.png",
       "kind": "screenshot",
-      "caption": "STRETCH's page: LEN, GRN, PIT, SMP above HP, LP, STA and LEV.",
+      "caption": "Pick STRETCH on a one-shot and turn LEN up: the sound lasts longer at its own pitch.",
       "alt": "Dials LEN, GRN and PIT and SMP 1 on the top row; dials HP, LP and STA and the LEV bar below.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -307,7 +307,7 @@
     {
       "path": "media/transient-page.png",
       "kind": "screenshot",
-      "caption": "TRANSIENT's page: PCH, DEC, BR, SMP above the BAS/WID band, SHF and LEV.",
+      "caption": "Turn PCH right while a pattern plays for a sharper click, or DEC down so the sample is only the attack.",
       "alt": "Dials PCH, DEC, BR and SMP 1; a framed band over BAS and WID; the SHF dial and the LEV bar.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

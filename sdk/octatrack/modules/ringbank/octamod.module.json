@@ -304,7 +304,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "hardware",
-      "caption": "Press FX2 for the performance page: place four band pitches, set decay and wet mix.",
+      "caption": "Press FX2 and play a drum hit: PIT1 to PIT4 tune the four rings, DECY sets how long they sing.",
       "alt": "FX2 performance page with PIT1–PIT4, DECY and MIX.",
       "credit": "Ilia Murzinov",
       "license": "LicenseRef-OT-UI-Documentation",
