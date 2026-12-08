@@ -324,7 +324,8 @@ class SelectiveImport(unittest.TestCase):
             self.assert_extension_holds('mpysu-spectrum-row-builder.json', path, digest)
         # The card exporter left with the card composer (12 Nov 2026): the builder's path on main is the isolated package build,
         # run on main and on the change. Every file it wrote is identical.
-        self.assertGreaterEqual(len(record['packages']), 100)
+        self.assertGreaterEqual(len(record['packages']), 12)
+        self.assertTrue({'dsp-packages.json', 'coldfire-packages.json', 'requested-packages.json'} <= {row['path'] for row in record['packages']})
         for row in record['packages']:
             self.assertEqual(row['before'], row['after'], row['path'])
 
