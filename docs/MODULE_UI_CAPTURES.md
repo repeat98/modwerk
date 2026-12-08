@@ -11,7 +11,7 @@ site so the main walkthrough stays short. All required capture evidence must
 still be supplied, even when some pages are supplementary in the gallery.
 
 Write one short sentence per caption, about 20 words, naming the button/menu/encoder
-to use and what the change does. Name only the two or three controls that
+to use and what the change does. Name only the one or two controls that
 matter for that step: the module page lists every control under **Controls &
 defaults** below the gallery and sets each all-caps word as a key label, so a
 caption full of labels reads as a row of boxes. Include a small concrete
