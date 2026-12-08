@@ -41,9 +41,6 @@
           "path": "sdk/digitakt/dependencies/machine-pages/NOTICE"
         },
         {
-          "path": "sdk/digitakt/dependencies/seq-events/provenance.json"
-        },
-        {
           "path": "sdk/digitakt/dependencies/dt-support/provenance.json"
         },
         {

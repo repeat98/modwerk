@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/control_all_config.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_key",
+      "fn": "cac_key",
+      "order": 50
+    },
+    {
+      "event": "ev_tick",
+      "fn": "cac_tick",
+      "order": 50
+    },
+    {
+      "event": "ev_key_leds",
+      "fn": "cac_leds",
+      "order": 50
+    }
+  ],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "key:TRACK+TRIG1",
+    "key:TRACK+TRIG2",
+    "key:TRACK+TRIG3",
+    "key:TRACK+TRIG4",
+    "key:TRACK+TRIG5",
+    "key:TRACK+TRIG6"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.13": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [
+        {
+          "addr": "0x4001d6f8",
+          "len": 6,
+          "stockSha256": "0abf8354bd52e96096a83bdf899cac84b0ffb1682799fcb19a3154de3a968186",
+          "op": "jmp",
+          "target": "cac_loop1"
+        },
+        {
+          "addr": "0x4001d5a2",
+          "len": 6,
+          "stockSha256": "244e8fe0bf99967647d19e70582721e12cacb8d4ec62366233b144d3fa8cd9b0",
+          "op": "jmp",
+          "target": "cac_loop2"
+        },
+        {
+          "addr": "0x4001ebd2",
+          "len": 6,
+          "stockSha256": "9612f3fcfab4f62f269ebcea43462aa80293f40d2358ba39efdc6f8940921895",
+          "op": "jmp",
+          "target": "cac_loop3"
+        },
+        {
+          "addr": "0x4001ac7a",
+          "len": 6,
+          "stockSha256": "699913823cbdd17c15350c37736656cf860662d0c32258562a3bf4037ae2f05e",
+          "op": "jmp",
+          "target": "cac_loop4"
+        },
+        {
+          "addr": "0x400a2798",
+          "len": 6,
+          "stockSha256": "ed646d036d3d2ce7249a6a3961d62a56f5c49d7fa6028b8555f9feb4be254e48",
+          "op": "jmp",
+          "target": "cac_loop5"
+        }
+      ]
+    }
+  }
+}
