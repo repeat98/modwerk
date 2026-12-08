@@ -1,0 +1,1 @@
+SDK: an Octatrack module whose name is also a stock effect's (a module called `flanger` beside stock FLANGER) is now built and checked as itself. The package build stopped with "website metadata differs from its native declaration", and `npm run modules:compat` judged the stock effect's declarations in the module's place.
