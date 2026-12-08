@@ -6619,7 +6619,7 @@
       "id": "scat-johnson",
       "key": "SCAT JOHNSON",
       "name": "Scat Johnson",
-      "version": "0.1.0-experimental",
+      "version": "0.1.3-experimental",
       "category": "effects",
       "access": {
         "location": "FX2 SETUP page of any audio track (the effect list).",
@@ -6654,7 +6654,7 @@
         ],
         "usage": [
           "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. Press FX2 for SEED, DENS, SIZE, LEN, GATE and MIX; hold FUNC and press it again for MODE, VARY, PTCH, REV, FILT and SWAP.",
-          "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 4 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
+          "Start with MODE EVEN, DENS 32, SIZE 1/16, LEN 1 and MIX 127 on a drum loop, then turn SEED until a pattern fits and raise DENS, PTCH and REV for more."
         ]
       },
       "controls": [
@@ -6688,7 +6688,7 @@
         },
         {
           "name": "LEN",
-          "default": 3,
+          "default": 0,
           "count": 8,
           "doc": "How many steps an event lasts, 1 to 16; the slice repeats until it ends. An event plays at least two slices, so at SIZE 1/8 and 1/4 the shortest LENs last two slices.",
           "labels": [
@@ -6775,68 +6775,68 @@
           "FX2 only: the capture ring needs an FX2 slot's buffer (15,870 words). On FX1 it passes the track dry.",
           "Mono capture: the repeats are the track's mono sum on both sides.",
           "The step grid follows the project's tempo, re-anchored by the track's trigs; swing, track speed and the pattern's own step position wait for the base step clock asked for on issue #2491.",
-          "Not run on a unit yet (the owner waived it for this version): results are from dsp_host and the octemu emulator.",
+          "Qualified on an MKII with the test procedure (a development twin of the base, every trial rolled back): its Keep, a Part reload and a power cycle with it saved are not tested yet, nor an MKI.",
           "Analog BD currently requires stock DSP effects; Scat Johnson is declared incompatible with it like other custom DSP effects.",
           "A 1/4 slice is cut to the ring's 0.36 s below about 167 BPM, a 1/8 below about 84 BPM; the rest of each repeat is silent.",
           "The 16-step cycle is not tied to PLAY or the pattern: it starts at the first sound after 4 s of silence and keeps the track's trigs, so the same SEED gives the same order of events, not always the same beats."
         ]
       },
       "resources": {
-        "recorded": "2026-12-06",
+        "recorded": "2026-12-07",
         "storage": {
-          "label": "Storage",
-          "display": "1306 words / 96-word state",
+          "label": "DSP program / state",
+          "display": "1362 words / 96-word state",
           "value": null,
-          "unit": "unknown",
+          "unit": "see display",
           "method": "static",
-          "conditions": "1,306 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
+          "conditions": "1,332 program words on each DSP core it runs on; 96 words of state per instance in its own r7 block (init clears them); 15,870 words of the FX2 slot's 16K Y delay buffer per instance, stopping short of Sidechain Compressor's key window.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "DSP instruction peak",
-          "display": "152 instructions/sample per instance",
+          "display": "153 instructions/sample per instance",
           "value": null,
           "unit": "see display",
           "method": "emulator",
-          "conditions": "perf.py in dsp_host: worst 151.8 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.2 to 139.8 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Not priced on a unit.",
+          "conditions": "perf.py in dsp_host: worst 152.7 executed instructions a sample (a moving pattern at 300 BPM with a trig split every block), unsplit 126.6 to 140.2 across the defaults, every MODE's dearest setting and a moving pattern at 120 and 300 BPM; 16 a sample in the listening loop. SPRING REV 314.19 on the same stock image. Executed instructions, not chip cycles. Its frame-interrupt price is in cpuPrice.",
           "source": "evidence/performance.json"
         },
         "impact": {
-          "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py); the frame-interrupt price in the octemu emulator (not a unit) on its fixture project, pattern 1 with a trig every four steps on T1-T6, T1 FX2 and the curve on T1, T3, T6, T7. Not run on a unit (owner waiver, 6 Dec 2026).",
+          "conditions": "One instance at the dearest setting of each MODE in dsp_host (verify.py, perf.py); the frame-interrupt price and the curve on the owner's MKII (test:procedure step 9, a development twin of base 0.8.5): bank C test bank, C04 medium (trigs on T1-T4, T6, T7) and C02 empty, played on Part 2, T1 FX2 and the curve on T1, T5, T6, T7, 7 December 2026.",
           "cpu": {
             "level": "minimal",
             "basis": "measured-comparison",
-            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. In octemu (not a unit) the instance curve on a medium pattern (a trig every four steps on six tracks, stock alone 81 % of a frame) read +3.4 on the fourth instance and less or below zero on the others, the emulator's scatter; booked first 3.4, each 3.4, admitted on the empty and the medium pattern with nothing dropped.",
+            "rationale": "No ColdFire work besides the effect's descriptor: the ColdFire only forwards the knob words, as for any effect. On an MKII: 0.1 % of a frame and -0.2 on the CPU meter installed and used nowhere, +0.1 in use on T1 FX2; the curve on a medium pattern read +0.8, +0.3, +0.3 and +0.1 for one to four instances, booked first 0.8, each 0, admitted on the empty and the medium pattern with nothing dropped.",
             "source": "evidence/cpu-price.json"
           },
           "dsp": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "151.8 executed instructions a sample worst case, with a trig split every block (0.48 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
+            "rationale": "152.7 executed instructions a sample worst case, with a trig split every block (0.49 of SPRING REV's 314.19), 35.2 while no repeat plays: a ring write, a pitched and possibly reversed read with an interpolated step, a one-pole filter, a gate envelope and MIX, every sample. Chip timing is unmeasured.",
             "source": "evidence/performance.json"
           },
           "memory": {
             "level": "low",
             "basis": "source-estimate",
-            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,306 program words shared on each DSP core.",
+            "rationale": "Per instance 288 bytes of state and the FX2 slot's own delay buffer (15,870 words, which every stock reverb or delay on that slot would also take); 1,332 program words shared on each DSP core.",
             "source": "TESTING.md"
           }
         },
         "cpuPrice": {
-          "value": 3.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-06",
-          "conditions": "octemu (windowed emulator, run headless; NOT a unit) with the DTIM audio-clock fix, MKII panel, OS 1.40C, RAM twin of base 0.8.4 (guard build 470342f3); fixture project, pattern 1 with a trig every four steps on T1-T6; owner waived the hardware run on 6 Dec 2026; base 470342f3a7e70417; 3 readings of 8 s a state. Frame interrupt 55.9 % before, 56.7 % installed and used nowhere, 59 % on T1 FX2; CPU meter 63 % before, 63.6 % at rest, 65.4 % in use.",
+          "date": "2026-12-07",
+          "conditions": "the owner's project, bank C, Part 1, 150 BPM, stopped; C05 built as the medium pattern (T1-T6 a trig every four steps, 78.1 % of a frame with stock alone), C02 empty; base development twin 5ac74d6943c7ff7c of main's base 0.8.5 (ddb56b72), RAM boot, without the sample editor; MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.3 % before, 35.1 % installed and used nowhere, 35.2 % on T1 FX2; CPU meter 54.6 % before, 50.8 % at rest, 51 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops. Not run on a unit.",
-        "hardwareStatus": "untested",
-        "evidenceRevision": "abd566fc20d7c2839bd9f4a005375209cb8715f1",
+        "summary": "verify.py is bit-exact against reference.py in dsp_host: every MODE, SIZE and LEN, three tempos, every knob swept while events play, a tempo change, a trig split and a trig word every frame, an LFO's fraction bits, garbage state, two seeds, an FX1-sized slot passing dry; silence in gives silence out, DENS 0 and MIX 0 leave the track bit for bit, every MODE falls silent within 6 s after the input stops; the read head stays within one ring length of its anchor (#2756). npm run test:procedure on an MKII (7 December 2026, development twin of base 0.8.5) passed every unit step on 0.1.2: scripted pass, soak, CPU price 0 % of a frame, curve first 0.5, each 0 on a medium pattern. By hand on 0.1.1: six instances at SIZE 1/4, pitched and reversed, at 125, 80 and 60 BPM with no DSP stall.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "b2ea0d63592aff41a86e406ec62792c106e312bd",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -6846,7 +6846,7 @@
           "tutorial": {
             "title": "Quick tutorial",
             "steps": [
-              "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: 1/16 slices repeated for 4 steps.",
+              "Put Scat Johnson on FX2 of a track playing a drum loop: select the track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. At the defaults it plays EVEN at DENS 32: a 1/16 slice repeated over the next step.",
               "Press FX2 and turn SEED until a pattern fits the loop, then raise DENS for more repeats and change SIZE and LEN for bigger or longer ones.",
               "Hold FUNC and press FX2, turn PTCH right of centre for repeats a fifth or an octave up, raise REV for reversed ones and turn FILT left for a low-pass that closes repeat by repeat.",
               "Turn MIX to 0 to hear the track alone again, or DENS to 0 to stop new repeats: either leaves the track untouched."
@@ -6876,7 +6876,7 @@
         },
         {
           "path": "media/ot-setup.png",
-          "captureType": "emulator",
+          "captureType": "hardware",
           "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to SCAT JOHNSON and press YES. This SETUP page also holds MODE (EVEN, RAND or FILL), VARY, PTCH, REV, FILT and SWAP: try RAND with PTCH at 100 for repeats that jump up a fifth or an octave.",
           "alt": "FX2 SETUP: the effect list with SCAT JOHNSON highlighted, and six knobs labelled EVEN, VARY, PTCH, REV, FILT and SWAP.",
           "credit": "repeat98",
@@ -6886,15 +6886,15 @@
             "page": "FX2 SETUP",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "df944a39f3f07b156d4e903b2e5d3f75421efd1fce94650a0c3c84a63458017c",
-            "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "694422eacb9d705a0285192873c473d1f3362b6cd4da5c501175d159c7ea3ef7",
+            "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
           }
         },
         {
           "path": "media/ot-controls.png",
-          "captureType": "emulator",
-          "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 4 while a loop plays; turn MIX to 0 to hear the track dry.",
+          "captureType": "hardware",
+          "caption": "Press FX2 for the main page: SEED picks the pattern, DENS how many steps fire, SIZE the slice length, LEN how long a repeat lasts, GATE how much of each slice plays and MIX the wet level. Start with DENS around 40 and LEN 1 while a loop plays; turn MIX to 0 to hear the track dry.",
           "alt": "Track page with FX2 SCAT JOHNSON and six knobs labelled SEED, DENS, SIZE, LEN, GATE and MIX.",
           "credit": "repeat98",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -6903,9 +6903,9 @@
             "page": "FX2",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "074fc10e357e868f325b6f3526a1672b8c0fdf93e1239792b805274a972e1017",
-            "setup": "octemu headless, MKII panel, stopped transport; RAM twin base 470342f3 (0.8.4); fixture project Part 1, T1 STATIC SINE440; Scat Johnson package SHA d0c2aff7; actual LCD pixels read over USB."
+            "moduleVersion": "0.1.3-experimental",
+            "imageSha256": "149e9bfe7c9f734bda2deaa3240c982e33f3186018973ce139ee13dc94bb4b3a",
+            "setup": "Real unit (MKII), OS 1.40C, development twin 5ac74d69 (RAM boot of main's base built with --dev); a trial of the 0.1.2 package (SHA-256 2a526e68), removed afterwards; bank C pattern 01, Part 1, T2; actual LCD pixels read over USB (png:)."
           }
         }
       ]
@@ -7616,6 +7616,359 @@
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
             "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Grainbox 0.1.0-experimental (package 7ee24439) kept beside 27 modules; the author's project, pattern A01, a track's FX2 on Grainbox with TYPE ORBIT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's and Loopbox's captures on the same base."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "cassettebox",
+      "key": "CASSETTEBOX",
+      "name": "Cassettebox",
+      "version": "0.1.0-experimental",
+      "category": "effects",
+      "access": {
+        "location": "FX1 or FX2 SETUP page of any audio track (the effect list).",
+        "steps": [
+          "Select an audio track with its TRACK key.",
+          "Hold FUNC and press FX1 (or FX2) to open the effect's SETUP, turn LEVEL to CASSETTEBOX at the end of the list and press YES.",
+          "Press FX1 for DRFT, FLUT, DRIV, HISS, GAPS and MIX; hold FUNC and press FX1 again for DECK (A), WIDE (B), DUST (C), GLCH (D), TONE (E) and AGE (F)."
+        ],
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ]
+      },
+      "author": {
+        "github": "jrs1717",
+        "credits": [
+          "jrs1717"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "CASS",
+        "family": "Tape",
+        "summary": "An '80s cassette deck, or an aged VHS tape's sound, on FX1 or FX2: drift and flutter, tape saturation, hiss, crackle, dropouts and glitches, and tape that wears as it plays.",
+        "overview": "Cassettebox puts the track on a short tape and plays it back through a moving head. DRFT and FLUT bend the speed, DRIV saturates the tape, and the playback rolls off the top and lifts a bump in the lows. HISS and DUST ride on it, and GAPS and GLCH bring dropouts, speed hiccups and lost head contact. DECK picks the machine: HIFI, HOME, POCKT, or VHS for an aged videotape's narrow, warbly sound. WIDE parts the channels, TONE darkens the top, and AGE wears the tape while it plays, as a loop recorded over again and again. MIX blends the tape with the dry track, which is read at the tape's centre delay so the two never comb.",
+        "highlights": [
+          "Four decks: HIFI, HOME, POCKT and VHS",
+          "Drift, flutter, saturation and a head bump; loud highs dull out and the hiss breathes, as on real tape",
+          "Dropouts, speed swoops, lost head contact and soft crackle, rare at low settings",
+          "AGE: the tape starts clean and degrades toward your knob settings, then beyond",
+          "Runs on FX1 or FX2"
+        ],
+        "usage": [
+          "Start on HOME with the defaults on a pad, a drum loop or a whole mix, then raise DRFT and FLUT for warble and DRIV for saturation.",
+          "Turn up AGE and let it play: the tape wears over a minute or two; turn AGE down to 1-10 to hold it."
+        ]
+      },
+      "controls": [
+        {
+          "name": "DRFT",
+          "default": 44,
+          "count": 128,
+          "doc": "Drift: the tape speed's slow wander and sway; 0 steady.",
+          "labels": null
+        },
+        {
+          "name": "FLUT",
+          "default": 16,
+          "count": 128,
+          "doc": "Flutter: the fast shimmering wobble and a worn pinch roller's thump; 0 none.",
+          "labels": null
+        },
+        {
+          "name": "DRIV",
+          "default": 44,
+          "count": 128,
+          "doc": "Drive: saturation and compression, the tape pushed harder (and louder); loud highs dull out more.",
+          "labels": null
+        },
+        {
+          "name": "HISS",
+          "default": 40,
+          "count": 128,
+          "doc": "Tape hiss, shaped by the deck; it breathes with the track, quieter in the gaps; 0 none.",
+          "labels": null
+        },
+        {
+          "name": "GAPS",
+          "default": 0,
+          "count": 128,
+          "doc": "Dropouts and creases: how often the level dips and muffles, or a crease crinkles past the head; 0 none.",
+          "labels": null
+        },
+        {
+          "name": "MIX",
+          "default": 127,
+          "count": 128,
+          "doc": "Dry/tape blend; 127 the tape alone, 0 the dry track (5.8 ms late, as the tape is).",
+          "labels": null
+        },
+        {
+          "name": "DECK",
+          "default": 1,
+          "count": 4,
+          "doc": "The machine: HIFI (a good deck), HOME (a home stereo), POCKT (a pocket recorder) or VHS (an aged videotape's sound).",
+          "labels": [
+            "HIFI",
+            "HOME",
+            "POCKT",
+            "VHS"
+          ]
+        },
+        {
+          "name": "WIDE",
+          "default": 72,
+          "count": 128,
+          "doc": "Stereo: left and right drift and flutter apart, the right head slightly misaligned.",
+          "labels": null
+        },
+        {
+          "name": "DUST",
+          "default": 0,
+          "count": 128,
+          "doc": "Crackle and clicks; 0 none.",
+          "labels": null
+        },
+        {
+          "name": "GLCH",
+          "default": 0,
+          "count": 128,
+          "doc": "Glitches: now and then a speed hiccup or a lost head contact; 0 none.",
+          "labels": null
+        },
+        {
+          "name": "TONE",
+          "default": 0,
+          "count": 128,
+          "doc": "Darkens the top end, as worn heads or a cheap copy do; 0 the deck's own.",
+          "labels": null
+        },
+        {
+          "name": "AGE",
+          "default": 0,
+          "count": 128,
+          "doc": "Wear over time: 0 applies the knobs at once; 1-10 hold the tape as worn as it is; from 11 the tape starts clean and the artifacts grow toward the knobs (reached at half wear, about 43 s at 127, 4 minutes at 11), then on to twice them worn out, quieter and thinner.",
+          "labels": null
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": 10,
+        "location": "FX1 / FX2",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "Checked only in dsp_host, not measured on the unit: exact silence in and after a burst with HISS, DUST and AGE at 0, and a trig split every block (verify.py, bit for bit). The test procedure and the author's stage ran on the unit (package ab55aa03).",
+          "The tape sits 5.8 ms (256 samples) behind the track, and MIX 0 is the dry track at the same delay, so the two blend without combing."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-07",
+        "storage": {
+          "label": "DSP program / state",
+          "display": "1235 words / 112-word state",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "1,235 program words on each DSP core it runs on in the USB package ab55aa03, ABI 6 (1,229 after the 6 December 2026 cost pass in 716461fc, 1,408 before it in 534be9f6); 112 words of state per instance in its own r7 block (init clears them); 1,024 words of the slot's own delay buffer per instance (the tape: left and right lines of 512), on FX1 or FX2; 908 bytes of ColdFire code and data (the effect's descriptor and menu), no bss.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "DSP instruction peak",
+          "display": "264 instructions/sample per instance",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit record (perf.py in dsp_host): worst 264.1 executed instructions a sample at the dearest HIFI setting with a trig split of 1 frame, unsplit 219.6 to 220.2, static loop floor 192 (after the 6 December 2026 cost pass; 339.2 before); SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94 on the same stock image. Executed instructions, not chip cycles. On the author's MKII the DSP load of T1-T4 rose 11.6 points (peak 20.6) with it on T1 FX2, measured on 534be9f6 before the cost pass.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance at the dearest setting in dsp_host; on the author's MKII (twin 117eb07f of base ddb56b72) the frame-interrupt price on the test bank (Part 1, pattern A01, transport stopped), and six instances admitted at once while playing (device:test).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No ColdFire work besides the effect's descriptor: on the author's MKII the frame interrupt read 0.1 points lower installed and unused and 0.5 lower in use (within the meter's noise), and the instance curve on T1, T3, T6 and T7 read first 0, each 0; admitted alone on the empty and the medium pattern (longest frame 88.4 %).",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "moderate",
+            "basis": "measured-comparison",
+            "rationale": "264.1 executed instructions a sample worst case (0.84 of SPRING REV's 314.19, 0.80 of DJ EQ's 330.94): a tape line written and read with two modulated heads, saturation, head bump, hiss, dropouts, crackle and glitches every sample. Four a core is 1,060 of 3,120; six were admitted at once on the unit.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "1,235 program words once a core, 112 state words and 1,024 words of the slot's own delay buffer per instance, 908 bytes of ColdFire code and data.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-07",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 117eb07f of base ddb56b72, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 51.2 % before, 51.1 % installed and used nowhere, 51.1 % on T1 FX2; CPU meter 67.8 % before, 68 % at rest, 68.2 % in use.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the author's MKII (OS 1.40C, development twin 117eb07f of base ddb56b72), 7 December 2026: npm run test:procedure on package ab55aa03 (the 6 December hiss and synthwave rework) passed steps 1-10: the software checks, the DSP cost model, the scripted pass (self-test, both DSP cores, six instances at once while playing, Part switches), a 120 s soak with MIDI programs and AUTO changes, the price and the put-back. Step 11 by hand passed on ab55aa03: HISS 0 to 127 raised MAIN's quietest moments by 3 to 5 dB on T1 FX2, T6 FX2 (core 0) and T1 FX1, and DECK stepped through every voice while the pattern played with no gap or stall. Step 12, as reported by the author: kept ab55aa03 on the flashed base, listened, saved the Part with it and power-cycled: \"Sounds great, everything survived\". The earlier packages 716461fc (the cost pass) and 534be9f6 each passed steps 1-11 and the author's stage. perf:audit worst 264.1 instructions a sample (0.84x SPRING REV).",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
+        "gates": [
+          "Worst-case cycles under parameter modulation and maximum load",
+          "Exact memory region and maximum-instance totals",
+          "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Put Cassettebox on FX1 of a track playing a pad, a drum loop or a whole mix. At the defaults it is a HOME deck with a little warble and hiss.",
+                "Raise DRFT and FLUT for a seasick warble, and DRIV to push the tape into saturation.",
+                "Hold FUNC and press FX1, and try DECK on HIFI, POCKT and VHS.",
+                "Raise GAPS, DUST and GLCH for a worn, dropout-prone tape.",
+                "Set GAPS, DUST and the others where you'd like the tape to end up, then turn AGE up and let the pattern play. The tape starts clean and degrades toward those settings over a minute or two (up to about 4 minutes at low AGE), then keeps getting worse. When it sounds right, turn AGE down to between 1 and 10 to hold it there."
+              ]
+            },
+            "screenshots": [
+              "media/ot-location.png",
+              "media/ot-controls.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "13174ef777753b6fbd55de32d4978ca5f88a209e9418d2a4bf0a19df590ebaa6",
+          "imageSha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921",
+          "cycles": [
+            {
+              "processor": "dsp",
+              "worstCase": 265,
+              "maxConfiguration": 1060,
+              "maxInstances": 8,
+              "budget": 3120,
+              "unit": "cycles/sample",
+              "method": "static",
+              "conditions": {
+                "parameterExtremes": "265 cycles a sample covers the measured worst case in dsp_host, 264.1 executed instructions at the dearest HIFI setting (every knob at 127) with a trig split of 1 frame (the per-call setup runs twice a block), over the defaults, the dearest setting for each DECK and a moving pattern, unsplit and with a split at every position 1-15 (perf.py). The static floor of the sample loop alone is 192; unsplit 219.6 to 220.2. Executed instructions, not chip cycles.",
+                "parameterModulation": "perf.py's stress run gives all twelve parameter words a new value every block (3 LFOs a track, 12 locked slots) with trig splits of 1, 3, 7, 8, 12 and 15 frames: 0 clobbers, 0 hangs, 0 stray writes. Knob words are read once a call and MIX and the drive step to their targets, so modulation adds no work beyond the measured per-call setup; verify.py renders every knob swept and an LFO's fraction bits bit for bit.",
+                "modeSwitching": "DECK is read once a call (its tables through r1/n1), inside the measured per-call setup; perf.py's moving case steps it and verify.py sweeps it bit for bit. On the unit device:test ran 12 Part switches, each running its own effects within 3 s, and the soak changed programs while it ran. There is no bypass: MIX 0 is the dry track.",
+                "maxLoad": "4 instances a core, 8 on both: 4 x 265 = 1,060 of the 3,120 cycles a core can spend a sample. Stress in dsp_host: four a core on eight stems, per-core peaks 1056.0 and 968.8 (0 clobbers). On the unit six were admitted at once while playing (CPU 731, core peaks 575 and 750 per mille); the base refused two.",
+                "inputConditions": "perf.py measures on stereo noise at 0.7 of full scale; the stress stems are decaying noise bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, full-scale DC steps, silence and a three-note chord. The sample loop has no data-dependent branch, so the input changes no cost; verify.py checks exact silence in and after a burst with HISS, DUST and AGE at 0."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "DSP program, the package's effect on each core it runs on",
+                "space": "dsp-p",
+                "words": 1235,
+                "wordBits": 24,
+                "bytes": 3705,
+                "scope": "shared"
+              },
+              {
+                "name": "DSP state per instance, the package's state words",
+                "space": "dsp-x",
+                "words": 112,
+                "wordBits": 24,
+                "bytes": 336,
+                "scope": "instance"
+              },
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 908,
+                "wordBits": 8,
+                "bytes": 908,
+                "scope": "shared"
+              },
+              {
+                "name": "The slot's own delay buffer reused as the tape: two 512-word lines (modulus $3ff)",
+                "space": "dsp-y",
+                "words": 1024,
+                "wordBits": 24,
+                "bytes": 3072,
+                "scope": "instance"
+              }
+            ],
+            "perInstanceBytes": 3408,
+            "sharedBytes": 4613,
+            "maxInstances": 8,
+            "totalBytes": 31877,
+            "conditions": "From the header of the USB package ab55aa03 (ABI 6), checked against the source: the effect uses its own r7 block for its 112 state words and 1,024 words of its slot's stock delay buffer for the tape (r5 with m5 = $3ff), on FX1 or FX2; verify.py runs it at FX1 bases $1c00 and $3400. No stack beyond the effect's own bsr calls, no other Y memory, no scratch outside the r7 block.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-07",
+            "tester": "jrs1717",
+            "sourceRevision": "bf2dc93413d0b3f639474ae1727394ad685451e5",
+            "imageSha256": "ab55aa032ecbc96a74f9592181144828d702446777989890793158def46f5921",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 7 December 2026: npm run test:procedure on package ab55aa03 built from bf2dc934 (the hiss and synthwave rework), on development twin 117eb07f of base ddb56b72 with the test bank, passed the software checks, the check beside every other module, the DSP cost model, reading the unit, the scripted pass (six instances at once on both DSP cores while playing), the soak, the cost on the unit (0 % of a frame at rest, instance curve first 0 and each 0, admitted on the empty and the medium pattern) and the put-back. By hand on the same build: HISS 0 to 127 on T1 alone raised the quietest moments by about 3 dB, as the new hiss floor predicts. The author kept it on the flashed base, played it, saved the Part and power-cycled: \"Sounds great, everything survived\".",
+            "limitations": [
+              "Not run: emulator rehearsal (no emulator session).",
+              "Every control and screen was checked by hand with screenshots on the cost pass's package 716461fc (6 December 2026); the rework changed only constants and defaults (no control, count or screen) and that check was not repeated on ab55aa03.",
+              "MAIN recorded on ab55aa03 with T1 alone (the hiss check), and on 716461fc for 45 s with every knob moving (no gap); CUE not judged (nothing in the test Part is sent to it).",
+              "How it sounds is the author's judgement (\"Sounds great\"), not measured.",
+              "Not tested: MIDI, scenes and recording with it.",
+              "Beside other modules: kept with 18 other modules on the author's card and the static check beside every module passed; no other custom effect ran beside it in this run.",
+              "Several instances: six at once on both DSP cores with the same settings (step 7); different settings per instance not tested on this build.",
+              "Persistence: the author's Part save, Part reload and power cycle survived; a project save and reload not tested."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Replace with accurate authorship, attribution and original/licensed source and media rights. Never include Elektron firmware, extracted routines or tables."
+      },
+      "media": [
+        {
+          "path": "media/ot-location.png",
+          "captureType": "hardware",
+          "caption": "Hold FUNC and press FX1: Cassettebox is chosen at the end of the effect list, with DECK (here POCKT), WIDE and DUST on the top row and GLCH, TONE and AGE below.",
+          "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.",
+          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1 SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base."
+          }
+        },
+        {
+          "path": "media/ot-controls.png",
+          "captureType": "hardware",
+          "caption": "Press FX1 for the main page: DRFT, FLUT and DRIV on top, HISS, GAPS and MIX below.",
+          "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
+          "credit": "jrs1717 (USB screen capture on the author's unit)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX1",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "2f7286525f0a4e84fc70fc6d48f8dab2171b6afd386be59a40a8b96eecfe3237",
+            "setup": "The author's Octatrack on its flashed Modwerk base ddb56b72, Cassettebox 0.1.0-experimental (package 534be9f6) kept beside 20 modules; the author's project, pattern A01, a track's FX1 on Cassettebox with DECK POCKT and the other knobs as the author set them; transport stopped. The author pressed the keys; the agent read each frame over USB. imageSha256 is the MAIN image of base 0.8.5 ddb56b72, as recorded for Fuzzbox's, Glitchbox's, Loopbox's and Grainbox's captures on the same base."
           }
         }
       ]
@@ -19355,7 +19708,7 @@
       "id": "songbook",
       "key": "SONGBOOK",
       "name": "Songbook",
-      "version": "0.1.0-experimental",
+      "version": "0.2.1-experimental",
       "category": "system",
       "access": {
         "location": "ARR > CHANGE",
@@ -19367,7 +19720,11 @@
           "Before removing the module, step back to book 1."
         ],
         "screenshots": [
-          "media/ot-change-book.png"
+          "media/ot-books-list.png",
+          "media/ot-books-added.png",
+          "media/ot-setlists-page.png",
+          "media/ot-setlist-main.png",
+          "media/ot-setlist-window.png"
         ]
       },
       "author": {
@@ -19380,20 +19737,25 @@
       "presentation": {
         "label": "128 arrangements per project",
         "family": "Arranger",
-        "summary": "16 books of 8 arrangements per project, every one a stock arrangement file: book 1 is arr01 to arr08, book 16 is arr121 to arr128.",
-        "overview": "Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays exactly as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files in the project folder, written and read by the Octatrack's own code. In ARR > CHANGE, with the transport stopped, LEFT and RIGHT step through the books; inside a book every stock arrangement function works as usual. Setlists of up to 16 songs from any books follow in a later version.",
+        "summary": "128 arrangements per project as 16 books of 8, each a stock arrangement file, and 16 setlists of up to 16 songs from any book, played one after another without a gap.",
+        "overview": "Songbook works in two modes. In book mode the arranger plays the open book's arrangements as stock does; in setlist mode it plays a setlist's songs, taken from any book, one after another. A setlist starts from the SETLSTS page and ends when you open ARR > BOOKS with the transport stopped; while it is on, the main screen's Part box shows the setlist's name instead of the Part. The arranger menu's title shows which: ARR B2:3:NAME is book 2, arrangement 3 and its name; STL:GIG:2:NAME is the setlist GIG, its song 2 and that song's name. Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files written and read by the Octatrack's own code. In ARR > BOOKS (stock's CHANGE, renamed), with the transport stopped, LEFT and RIGHT step through the books, and the trig keys pick a book directly; inside a book every stock arrangement function works as usual. A setlist plays songs from any book in your order, each following the last without a gap. CUE + YES in ARR > BOOKS adds the arrangement under the cursor to the open setlist, and the SETLSTS page in the arranger menu (stock's CHAIN, replaced) holds 16 setlists to start, reorder, copy and name. While a setlist plays, the main screen shows its name, the song's place and the next song; hold CUE and press YES there to pick the next song, or, stopped, the song to start from. A project comes back on its book after LOAD or RELOAD, and into its setlist after a power cycle.",
         "highlights": [
           "128 arrangements: 16 books of 8, book 1 untouched.",
           "Every arrangement is a stock file, arr01 to arr128.",
-          "Switch books with LEFT/RIGHT in ARR > CHANGE, stopped.",
+          "Two modes: one book's arrangements, or a setlist across books; the Part box shows which.",
+          "16 setlists of up to 16 songs from any book, played without a gap.",
+          "The main screen shows the setlist, the song's place and the next song.",
           "A project opens on book 1, also on a unit without the module."
         ],
         "usage": [
-          "Open ARR > CHANGE (MKII: ARR, then CHANGE; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then CHANGE), with the transport stopped.",
-          "Press RIGHT or LEFT to step to the next or previous book (1 to 16); BOOK 2 and so on shows at the top right.",
-          "Pick one of the book's 8 arrangements as usual and edit, save or chain it: stock's arrangement functions work inside the book.",
-          "Save the project as usual: every book is saved with it.",
-          "Before removing the module, step back to book 1."
+          "Open ARR > BOOKS (MKII: ARR, then BOOKS; MKI: FUNC + PATTERN for arrangement mode, FUNC + BANK, then BOOKS), with the transport stopped.",
+          "Press RIGHT or LEFT, or a trig key, to change the book (1 to 16); BOOK 2 and so on shows at the top right.",
+          "Pick, edit, save or chain the book's 8 arrangements as usual.",
+          "To build a setlist, press CUE + YES on an arrangement in ARR > BOOKS; it goes to the end of the open setlist.",
+          "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
+          "Hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
+          "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open.",
+          "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
         ]
       },
       "controls": [],
@@ -19405,42 +19767,57 @@
         "uiClaims": [
           "key:LEFT@ARR CHANGE",
           "key:RIGHT@ARR CHANGE",
-          "screen:ARR CHANGE"
+          "screen:ARR CHANGE",
+          "key:CUE+YES@ARR CHANGE",
+          "key:CUE+LEFT@ARR CHANGE",
+          "key:CUE+RIGHT@ARR CHANGE",
+          "screen:ARR MENU CHAIN",
+          "screen:SETLSTS",
+          "screen:ARR MENU CHANGE",
+          "key:CUE+YES@MAIN",
+          "screen:MAIN PART BOX",
+          "screen:ARR MENU TITLE",
+          "screen:ARR ROWS CHAIN LINE",
+          "key:TRIG@ARR CHANGE",
+          "key:TRIG@SETLSTS",
+          "screen:MAIN ARR NAME BAR",
+          "screen:MAIN ARR POSITION"
         ],
         "limitations": [
-          "OS 1.40C, tested on an MKI (the developer's own checks, build f068cd608, base 0.7.13); not tested on an MKII.",
+          "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
           "Books change only while the transport is stopped: the switch writes and reads the card, which stock itself does only stopped.",
           "Switch back to book 1 before removing the module: without it, stock's next save writes the book in use into arr01 to arr08. Book 1 is kept in a backup (arr01.bak to arr08.bak) and comes back the next time the module is installed and book 1 is chosen.",
           "A project comes back to the book and arrangement it was saved or left on; a power cycle keeps the book in use. Without the module a project opens on book 1.",
-          "Stock's project copy functions copy book 1 only; copying the project folder copies every book."
+          "Setlists borrow the open book's arrangements 7 and 8 while they play; end a setlist (open ARR > BOOKS) before removing the module, or stock's next save writes the setlist's copies into those two arrangements.",
+          "Edits made while a setlist plays are written when it ends; a RELOAD or power cycle before that drops them, as stock drops unsaved changes."
         ]
       },
       "resources": {
-        "recorded": "Not measured",
+        "recorded": "2026-12-06",
         "storage": {
-          "label": "Storage",
-          "display": "Not measured",
+          "label": "ColdFire code",
+          "display": "133216 bytes",
           "value": null,
-          "unit": "unknown",
-          "method": "unmeasured",
-          "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package e06c9f98 (builder's report): 28,252 bytes of ColdFire code and data and 101,156 of bss, 90,432 of it the setlist's 16 song blocks (5,652 bytes each) held ready so the next song starts without a gap; plus the 20-byte battery RAM record. No DSP memory.",
           "source": "TESTING.md"
         },
         "processing": {
-          "label": "CPU / DSP load",
-          "display": "Not measured",
+          "label": "ColdFire worst event",
+          "display": "13963370 cycles/event",
           "value": null,
-          "unit": "unknown",
-          "method": "unmeasured",
-          "conditions": "No measurements exist yet. Add exact conditions and source evidence when available.",
-          "source": "TESTING.md"
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit record (evidence/performance.json): the dearest event, a book switch from book 1 to 2 while stopped, 13,950,460 executed ColdFire instructions under ot_emu on the 0.8.2 twin, of a 26,600,000 budget (100 ms at 266 MHz); back to book 1, 7,817,335. It runs in stock's SYNC TO CARD job on the card task, never in the audio frame; at rest the unit's frame interrupt did not rise (evidence/cpu-price.json).",
+          "source": "evidence/performance.json"
         },
         "impact": {
           "conditions": "A book switch at its dearest (book 1 to another, stopped): stock's save of arr01-08, book 1's backup, the next book read and the slots fingerprinted. Between switches the UI tick re-fingerprints the slots every 2 s off book 1.",
           "cpu": {
             "level": "low",
             "basis": "measured-comparison",
-            "rationale": "A switch runs inside stock's SYNC TO CARD job, stopped: 13.8 million executed ColdFire instructions under ot_emu from book 1 to 2, 7.8 million back, most of it stock's own file writes and reads. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit). Time on the unit is not measured.",
+            "rationale": "A switch runs inside stock's SYNC TO CARD job, stopped: 14.0 million executed ColdFire instructions under ot_emu from book 1 to 2, 7.8 million back, most of it stock's own file writes and reads. Off book 1 the UI tick fingerprints the 8 slots every 2 s (about 543,000 instructions, counted from the unit). Time on the unit is not measured.",
             "source": "TESTING.md"
           },
           "dsp": {
@@ -19450,9 +19827,9 @@
             "source": "TESTING.md"
           },
           "memory": {
-            "level": "minimal",
+            "level": "low",
             "basis": "measured-comparison",
-            "rationale": "7,292 bytes of ColdFire code and data and 4,728 of state, plus a 20-byte battery RAM record; on the card, stock arrangement files for books 2-16, book 1's backup and a 24-byte place file per project.",
+            "rationale": "28,252 bytes of ColdFire code and data and 101,156 of state (90,432 of it the setlist's 16 songs held ready), plus a 20-byte battery RAM record; on the card, stock arrangement files for books 2-16, book 1's backup, a place file and the setlists per project.",
             "source": "TESTING.md"
           }
         },
@@ -19460,9 +19837,9 @@
           "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
-          "tool": "npm run device:price",
-          "date": "2026-11-24",
-          "conditions": "MKI (OS 1.40C), the developer's test project in pattern mode, transport stopped, T1 selected; installed as a trial and used by no key press; development twin 4c7eb79b of the beta base (main 3043f8339); 8 s per reading. Frame interrupt 58.1 % before, 57.7 % installed; CPU meter 68.3 % before, 66.9 % at rest: within the reading's noise. On that twin the module's UI hooks were not seen to run (no BOOK label in ARR > CHANGE, RIGHT switched nothing): re-measure on a twin where they do.",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-06",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72); 3 readings of 8 s a state. Frame interrupt 38.8 % before, 38.8 % installed and used nowhere; CPU meter 55.9 % before, 56.2 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -19470,7 +19847,7 @@
         "report": "TESTING.md",
         "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "c642ca25548f9248a4059f2c5a2e004484447903",
+        "evidenceRevision": "789191b64093db2f8ee6455c16c19e508ea767b8",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -19481,33 +19858,33 @@
             "tutorial": {
               "title": "Quick tutorial",
               "steps": [
-                "In ARR > CHANGE, press RIGHT: BOOK 2, with 8 empty arrangements.",
+                "In ARR > BOOKS, press RIGHT: BOOK 2, with 8 empty arrangements.",
                 "Choose arrangement 1, open the editor and add a few rows.",
-                "Back in ARR > CHANGE, press LEFT: BOOK 1, your original arrangements.",
+                "Back in ARR > BOOKS, press LEFT: BOOK 1, your original arrangements.",
                 "Press RIGHT again: book 2's rows are back.",
                 "Press LEFT to return to book 1 before you finish."
               ]
             },
             "screenshots": [
-              "media/ot-change-book.png"
+              "media/ot-books-list.png"
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "688b91a1b0fb9361b1adf43b92942dada8c88e56b27ff1c9fe049ff4096fca49",
-          "imageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
+          "moduleVersion": "0.2.1-experimental",
+          "sourceSha256": "3a5c837c283a96672fb968de97ba366a025e9d0f4ce5fa6bd384c734955870ff",
+          "imageSha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 13754188,
-              "maxConfiguration": 13754188,
+              "worstCase": 13950460,
+              "maxConfiguration": 13950460,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,754,188 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,849,450.",
-                "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT press in ARR > CHANGE, stopped, or one return after a project load.",
+                "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,950,460 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,817,335.",
+                "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped, or one return after a project load.",
                 "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
                 "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's SYNC TO CARD job on the card task, refused while playing.",
                 "inputConditions": "Empty arrangements; the arrangement blocks are fixed-size, so their content does not change the writes, reads or the fingerprint. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
@@ -19520,17 +19897,17 @@
               {
                 "name": "ColdFire code and data (one linked unit)",
                 "space": "sdram",
-                "words": 7292,
+                "words": 28252,
                 "wordBits": 8,
-                "bytes": 7292,
+                "bytes": 28252,
                 "scope": "shared"
               },
               {
                 "name": "ColdFire state (bss)",
                 "space": "sdram",
-                "words": 4728,
+                "words": 101156,
                 "wordBits": 8,
-                "bytes": 4728,
+                "bytes": 101156,
                 "scope": "shared"
               },
               {
@@ -19543,25 +19920,26 @@
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 12040,
+            "sharedBytes": 129428,
             "maxInstances": 1,
-            "totalBytes": 12040,
-            "conditions": "The unit as the USB package carries it: 7,292 bytes of code and data and 4,728 of bss (the builder's report), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak and arrbook.work/.strd in the project folder. No DSP memory.",
+            "totalBytes": 129428,
+            "conditions": "The unit as the USB package e06c9f98 carries it: 28,252 bytes of code and data and 101,156 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKI",
-            "testedOn": "2026-11-24",
+            "testedOn": "2026-12-07",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "c642ca25548f9248a4059f2c5a2e004484447903",
-            "imageSha256": "84a8ba8ac39f74aaa8cd842f3179a1f8b0d38a24ffb32b56765daeb417c4ac47",
-            "summary": "On the developer's Octatrack MKI (OS 1.40C, base 0.7.13 6d23e888), this exact package kept over USB beside USB AUDIO and Arr Rows: switching books, the per-book choice with the CHANGE list's cursor and YES on it after a switch and after closing and reopening the list, a LOAD of another project and back (each on its own book and arrangement, one card job of the module's, no NOW SAFE TO EJECT!), PLAY from the returned arrangement. Earlier builds of the same lineage covered SAVE/RELOAD PROJECT, ARR SAVE/RELOAD, FUNC + PLAY clears and undo, a power cycle and arranger mode (TESTING.md). As the developer reported them.",
+            "sourceRevision": "789191b64093db2f8ee6455c16c19e508ea767b8",
+            "imageSha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c",
+            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 47745c2a built from e97ab842 (the module's source as in 789191b64): npm run test:procedure steps 1-4 and 6-10 passed on the development twin 17abd3e0 of main, booted in RAM over the flashed release base 0.8.5 (scripted pass, 90 s soak, cost at rest, put back; the emulator rehearsal ran in ot_emu by hand). By hand on the flashed base 0.8.5 in the developer's set of 14 modules (Arr Rows 0.2.0 and Smart Reload 0.1.0 among them): a rename on book 2, unsaved, then a power cycle keeps book 2 with the new name and book 1 unchanged; LOAD and RELOAD in a setlist start it from song 1; a power cycle on song 3 comes back on song 3; CUE + YES while playing picks the next song as before; stock's name bar keeps no dot after the name (these on package 0aba35d8, the same code but CUE + YES stopped). CUE + YES stopped, a song chosen, CUE released: the setlist starts from that song, and the next song comes in the setlist (on fa7c656b; on 0aba35d8 it came in book mode). Stopped, YES on the next-song row of a long song shows that song from its first row with the play position unchanged (on b1f58a84; on fa7c656b and 3ff79858 it showed the song's end). Saved on D02 at 70 BPM in pattern mode on book 2, then RELOAD: D02, every track playing, 70 BPM (on 47745c2a; on 0.1.0 and b1f58a84 the return chose book 2's arrangement with the arranger off, and its first row left every track but T5 muted at 60 BPM until a power cycle). Version 0.2.1-experimental builds to the same package bytes, 47745c2a; the run above was recorded under 0.2.0-experimental.",
             "limitations": [
-              "No MKII.",
-              "The test procedure's scripted pass, soak and cost on the unit (steps 7-9) have not run yet (#2099, fixed in #2103); a trial of this package under the scripted pass ran about two minutes twice with no crash, stall, freeze or skipped track.",
-              "Removing the module on a book other than 1 is a documented limitation, not tested."
+              "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
+              "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",
+              "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
+              "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried."
             ],
             "report": "TESTING.md"
           }
@@ -19574,20 +19952,88 @@
       },
       "media": [
         {
-          "path": "media/ot-change-book.png",
+          "path": "media/ot-books-list.png",
           "captureType": "emulator",
-          "caption": "ARR > CHANGE after returning to book 1: BOOK 1 at the top right, the list redrawn with book 1's names, arrangement 3 chosen with the cursor on it. LEFT and RIGHT step the book, stopped.",
-          "alt": "ARR > CHANGE list of book 1 with SONG ALPHA, BRAVO and CHARLIE and BOOK 1 at the top right.",
+          "caption": "ARR > BOOKS (stock's CHANGE, renamed): BOOK 1 at the top right, the open setlist (LIST 1) at the bottom right. LEFT/RIGHT step the book.",
+          "alt": "ARR > BOOKS list of book 1 with SONG ALPHA, BRAVO and CHARLIE, BOOK 1 top right and LIST 1 bottom right.",
           "credit": "Andrey Sidorkin (headless capture)",
           "license": "LicenseRef-OT-UI-Documentation",
           "source": "original",
           "otUi": {
-            "page": "ARR > CHANGE",
+            "page": "ARR > BOOKS",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-books-added.png",
+          "captureType": "emulator",
+          "caption": "CUE + YES on an arrangement adds it to the open setlist.",
+          "alt": "ARR > BOOKS with the message B1 1 ADDED TO LIST 1.",
+          "credit": "Andrey Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "ARR > BOOKS",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-setlists-page.png",
+          "captureType": "emulator",
+          "caption": "The SETLSTS page from the Arranger menu: the setlist's songs as book.arrangement and name. YES starts it from the cursor.",
+          "alt": "SETLIST 1 page with 1.1 SONG ALPHA and 1.2 SONG BRAVO, 2/16.",
+          "credit": "Andrey Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "SETLSTS",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.1.0-experimental",
-            "imageSha256": "9c861d6f30aa6adeab6d536ae91b2a926405857495e16b422b5e74acd4d3cc24",
-            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.5 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-setlist-main.png",
+          "captureType": "emulator",
+          "caption": "While a setlist plays: its name in the Part box, its sign and the song's place on the pattern line, the next song on the chain line.",
+          "alt": "Main screen with SETLIST 1 in the Part box, 1/2 under it and >SONG BRAVO after the rows.",
+          "credit": "Andrey Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MAIN",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
+          }
+        },
+        {
+          "path": "media/ot-setlist-window.png",
+          "captureType": "emulator",
+          "caption": "Hold CUE and press YES on the main screen: the setlist, the playing song (filled triangle) and the next one (>). Playing, YES makes the song under the cursor the next; stopped, the setlist starts from it once CUE is released.",
+          "alt": "Setlist window over the main screen with song 1 playing and song 2 next.",
+          "credit": "Andrey Sidorkin (headless capture)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "MAIN",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.1-experimental",
+            "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
+            "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
         }
       ]
