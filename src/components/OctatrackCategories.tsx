@@ -33,7 +33,7 @@ export function OctatrackCategories({ modules, selected = [], buildHref }: { mod
       <div className="discovery-actions"><a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a><BuildButton href={buildHref} label="Build firmware for Octatrack" /></div></div>
     <div className="category-grid">{categories.map(({ category, names, picked }) =>
       <a key={category} className={'category-card' + (picked ? ' has-selected' : '')} href={deviceHref('octatrack', category)} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>
-        <span className="category-sleeve"><img src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" />{picked > 0 && <span className="category-picked">{picked} selected</span>}</span>
+        <span className="category-sleeve"><img src={assetUrl('category-sleeves/' + category + '-mono.svg')} alt="" decoding="async" /><img className="category-sleeve-ink" src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" />{picked > 0 && <span className="category-picked">{picked} selected</span>}</span>
         <span className="category-card-body">
           <strong><span className="card-kind-ink category-ink" aria-hidden="true" />{LIBRARY_CATEGORY_LABELS[category]}<small>{names.length}</small></strong>
           <span>{DESCRIPTIONS[category]}</span>

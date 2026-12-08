@@ -2633,9 +2633,12 @@ h1 { font-size: var(--text-xl); }
 .category-card.has-selected { border-color: var(--accent-line); }
 .category-picked { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #1e1c1a; color: var(--sleeve-paper); font-size: .75rem; font-weight: 600; }
 .category-picked::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
-.category-sleeve { position: relative; display: block; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
-.category-sleeve img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
-.category-card:hover .category-sleeve img { transform: scale(1.03); }
+.category-sleeve { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
+/* The accent prints in grey until you point at the card: its category ink fades in over the mono copy (-mono.svg). */
+.category-sleeve img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s, opacity .25s; }
+.category-sleeve-ink { opacity: 0; }
+.category-card:is(:hover, :focus-visible) .category-sleeve img { transform: scale(1.03); }
+.category-card:is(:hover, :focus-visible) .category-sleeve-ink { opacity: 1; }
 .category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .category-card-body strong { display: flex; align-items: center; font-size: 1rem; }
 .category-card-body strong small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8125rem; }

@@ -29,8 +29,12 @@ describe('module sleeves', () => {
 
 describe('category sleeves', () => {
   const categories = fileURLToPath(new URL('../../public/category-sleeves/', import.meta.url))
-  it('has one cover in public/category-sleeves for every library category, and no other', () => {
-    expect(readdirSync(categories).map(name => name.replace(/\.svg$/, '')).sort()).toEqual(Object.keys(CATEGORY_INKS).sort())
+  it('has one cover and its mono copy in public/category-sleeves for every library category, and no other', () => {
+    expect(readdirSync(categories).sort()).toEqual(Object.keys(CATEGORY_INKS).flatMap(category => [category + '-mono.svg', category + '.svg']).sort())
+  })
+  it.each(Object.keys(CATEGORY_INKS))('prints the %s mono copy as the cover with its accent in grey', category => {
+    const ink = readFileSync(categories + category + '.svg', 'utf8'), mono = readFileSync(categories + category + '-mono.svg', 'utf8')
+    expect(mono).toBe(ink.replace(/\.s\{fill:#[0-9a-f]{6};/, '.s{fill:' + CATEGORY_INKS.system + ';'))
   })
   it.each(Object.entries(CATEGORY_INKS))('prints the %s category sleeve by the recipe', (category, ink) => {
     const svg = readFileSync(categories + category + '.svg', 'utf8')
