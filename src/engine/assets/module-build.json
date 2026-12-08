@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "6b7e8f4145aeac956ba8f61ce9e8817bc5efd2d6",
+  "sourceCommit": "9028e201e029ac70d883ba4cba2fa5bb33f06aae",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "cf59d04bac66a47013019ab6429c5196ee9fd46f89479eeebe8bb23a12b2a6d1",
-  "compilerSha256": "5921b7665bdd4a7c1b6423e3834750d49b325f30baf0a974175a44d8bff76771",
+  "sourceTreeSha256": "f730cc60bb2c896ebae576906518db178bbae16c4fbf2cf1a87e7b3c1929f591",
+  "compilerSha256": "0db5d3a614c5b07a05cabea5044d6275205dec92008d9fa1bdcb8ec607bdb356",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -30,6 +30,12 @@
     "grainbox": "0.1.0-experimental",
     "cassettebox": "0.1.0-experimental",
     "shatter": "0.1.0-experimental",
+    "transient": "0.1.0-experimental",
+    "fet76": "0.1.0-experimental",
+    "vca160": "0.1.0-experimental",
+    "verberation": "0.1.0-experimental",
+    "flanger": "0.1.0-experimental",
+    "phaser": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -62,8 +68,8 @@
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 178844,
-      "sha256": "29ad22ed041f4980b99dec97868ae71fe5be9156155d878ea71554e30ae8eb85"
+      "bytes": 202920,
+      "sha256": "9729125159868192771058c67eeaea9001142b90b6f4bc4f2b8283de4fa19118"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -82,12 +88,12 @@
       "sha256": "f4b17e0eb4e297e6dbfc61781fe5aed41262c1e7263e42579184c7cc15fa843e"
     },
     "menu-recipes.json": {
-      "bytes": 46625,
-      "sha256": "7fa7be0d3d7653fc3f0829c32c71ac645be149d7564da751aec61d26482828c9"
+      "bytes": 52522,
+      "sha256": "6f57f47350f66121ee6e94b7fba96a9d9f141c967e8aef6e6468d3da16ce145e"
     },
     "descriptor-recipes.json": {
-      "bytes": 164144,
-      "sha256": "a978ab6204047233f5f9a5ea264b4929f38261985d83405e08200e8e4b271189"
+      "bytes": 204533,
+      "sha256": "0da2e3ce60ce91fed4284e427d63897a04169384634bf54c55020e0478efe1b2"
     },
     "platform-writes.json": {
       "bytes": 15585,
