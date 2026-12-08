@@ -5,6 +5,7 @@ import { assetUrl } from '../hosting.ts'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, type ModuleCategory } from '../catalog/library-classification.ts'
 import { CATEGORY_INKS } from '../catalog/module-sleeves.ts'
 import { Icon } from './Icon'
+import { BuildButton } from './LibraryTools'
 import { deviceHref } from '../devices/registry'
 
 const DESCRIPTIONS: Record<ModuleCategory, string> = {
@@ -21,7 +22,7 @@ const DESCRIPTIONS: Record<ModuleCategory, string> = {
 
 // The Octatrack's machine page: one sleeve per category that has modules, biggest first, how many of each are in the
 // set being edited, and a way to the full list.
-export function OctatrackCategories({ modules, selected = [] }: { modules: readonly { id: string; name: string; category: ModuleCategory }[]; selected?: readonly string[] }) {
+export function OctatrackCategories({ modules, selected = [], buildHref }: { modules: readonly { id: string; name: string; category: ModuleCategory }[]; selected?: readonly string[]; buildHref?: string }) {
   const categories = LIBRARY_CATEGORIES.map(category => {
     const inCategory = modules.filter(module => module.category === category)
     return { category, names: inCategory.map(module => module.name), picked: inCategory.filter(module => selected.includes(module.id)).length }
@@ -29,7 +30,7 @@ export function OctatrackCategories({ modules, selected = [] }: { modules: reado
     .filter(item => item.names.length).sort((a, b) => b.names.length - a.names.length)
   return <div className="library-page octatrack-categories">
     <div className="page-heading"><div><h1>Octatrack modules</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
-      <a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a></div>
+      <div className="category-actions"><a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a><BuildButton href={buildHref} label="Build firmware for Octatrack" /></div></div>
     <div className="category-grid">{categories.map(({ category, names, picked }) =>
       <a key={category} className={'category-card' + (picked ? ' has-selected' : '')} href={deviceHref('octatrack', category)} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>
         <span className="category-sleeve"><img src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" />{picked > 0 && <span className="category-picked">{picked} selected</span>}</span>
