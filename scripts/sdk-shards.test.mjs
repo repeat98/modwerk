@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { HOST_TEST_CAP } from './checks.mjs'
 import { listedModuleTests } from './module-tests.mjs'
-import { PEAKS_SEEN, RECORDED_PEAK_MB, WEIGHTS_PATH, coverageProblems, fingerprint, hashShard, inOrder, namesEmulator, parseShard, partition, planRun, readWeights, recordedPeakMb, runAdmitted, weightsText } from './sdk-shards.mjs'
+import { KEPT_BYTES, PEAKS_SEEN, RECORDED_PEAK_MB, WEIGHTS_PATH, coverageProblems, fingerprint, hashShard, inOrder, jobFile, memoryPlan, namesEmulator, parseShard, partition, planRun, readWeights, recordedPeakMb, runAdmitted, weightsText } from './sdk-shards.mjs'
 import { sdkJobReserve } from './machine-slots.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const weights = readWeights(root)
 // The jobs sdk:check runs at HEAD on this platform, as it lists them itself.
-const listed = (...args) => execFileSync(process.execPath, ['scripts/sdk-check.mjs', '--list', ...args], { cwd: root, encoding: 'utf8' }).trim().split('\n')
+const listedWith = (env, ...args) => execFileSync(process.execPath, ['scripts/sdk-check.mjs', '--list', ...args], { cwd: root, encoding: 'utf8', env }).trim().split('\n')
+const listed = (...args) => listedWith(process.env, ...args)
 let names
 beforeAll(() => { names = listed() })
 
@@ -80,6 +82,15 @@ describe('sdk:check shards', () => {
     expect(jobs.sort()).toEqual([...names].sort())
   })
 
+  it('splits the same whether or not npm run check leaves the own-builder tests out, which then run in no shard', () => {
+    const own = name => name.startsWith('test_own_builder_'), without = { ...process.env }, left = { ...process.env, MODWERK_SKIP_OWN_BUILDER: '1' }
+    delete without.MODWERK_SKIP_OWN_BUILDER
+    const all = ['1/2', '2/2'].map(shard => listedWith(without, '--shard', shard)), skipped = ['1/2', '2/2'].map(shard => listedWith(left, '--shard', shard))
+    expect(all.flat().filter(own).length).toBeGreaterThan(0)
+    expect(skipped.map(lines => lines[0])).toEqual(all.map(lines => lines[0]))
+    expect(skipped.map(lines => lines.slice(1))).toEqual(all.map(lines => lines.slice(1).filter(name => !own(name))))
+  })
+
   it('names what a broken partition misses or repeats', () => {
     expect(coverageProblems(['a', 'b', 'c'], [['a', 'b'], ['b', 'x']])).toEqual(['c is in no shard', 'b is in shards 1 and 2', 'x is no job of this run'])
     expect(() => partition(['a', 'a'], {}, 2)).toThrow(/share a name: a/)
@@ -87,7 +98,7 @@ describe('sdk:check shards', () => {
   })
 
   it.each([['1/2', { index: 1, count: 2 }], ['3/3', { index: 3, count: 3 }]])('reads --shard %s', (text, shard) => expect(parseShard(text)).toEqual(shard))
-  it.each(['0/2', '3/2', '1/0', 'a/b', '1', '', undefined])('refuses --shard %s', text => expect(() => parseShard(text)).toThrow(/--shard takes i\/n/))
+  it.each(['0/2', '3/2', '1/0', 'a/b', '1', '', undefined, '1/2x', '1/2 ', '1/2\n', ' 1/2', '+1/2', '1/2.0'])('refuses --shard %j', text => expect(() => parseShard(text)).toThrow(/--shard takes i\/n/))
 })
 
 describe('sdk:check memory', () => {
@@ -138,9 +149,65 @@ describe('sdk:check memory', () => {
     expect(heldPeak).toBeLessThanOrEqual(6)
   })
 
+  it('admits no more at once than the workers when the memory would take more', async () => {
+    let running = 0, peak = 0
+    const run = () => new Promise(done => { peak = Math.max(peak, ++running); setTimeout(() => { running--; done() }, 2) })
+    await runAdmitted([1, 2, 3, 4, 5], { workers: 2, budget: 100, reserve: () => 1, run })
+    expect(peak).toBe(2)
+  })
+
+  it('reserves 1 GiB for a job that names an emulator, was seen above 400 MB or was never measured, and sizes the workers by memory', () => {
+    const MB = 1024 ** 2, GB = 1024 ** 3, all = [...names, 'test_a_job_nobody_weighed.py']
+    const text = name => name === 'test_a_job_nobody_weighed.py' ? 'a host test' : readFileSync(resolve(root, jobFile(name)), 'utf8')
+    const plan = available => memoryPlan(all, { weights, text, available, most: 4 })
+    const { reserves, line } = plan(64 * GB)
+    // An emulator named in the file, a peak seen above 400 MB (test_dsp_programs.py names neither emulator nor "emu"), a weighed job, a new one.
+    expect(Object.fromEntries(['test_resident_engines.py', 'test_dsp_programs.py', 'test_usb_hardware_probe.py', 'test_module_compat.py', 'test_a_job_nobody_weighed.py']
+      .map(name => [name, reserves.get(name).bytes / MB]))).toEqual({
+      'test_resident_engines.py': 1024, 'test_dsp_programs.py': 1024, 'test_usb_hardware_probe.py': 1024, 'test_module_compat.py': 512, 'test_a_job_nobody_weighed.py': 1024,
+    })
+    expect(reserves.size).toBe(all.length)
+    expect(line).toMatch(/^SDK jobs: up to \d+ at a time .* reserve 512 MiB .* reserve 1 GiB \(\d+ name an emulator, \d+ seen above 400 MB, \d+ never measured\)\.$/)
+    // The smallest reserve sizes the count, and memory binds before the cap of four does.
+    expect(plan(KEPT_BYTES + 600 * MB).workers).toBe(1)
+    expect(plan(KEPT_BYTES + 1100 * MB).workers).toBe(Math.min(2, availableParallelism()))
+    expect(plan(KEPT_BYTES + 1100 * MB).budget).toBe(1100 * MB)
+  })
+
   it('lists only module host tests that exist as exceptions to the CPU cap', () => {
     const tests = listedModuleTests(root)
     for (const name of HOST_TEST_CAP.exceptions) expect(tests, name).toContain(name)
     expect(HOST_TEST_CAP.capCpuMs.ci).toBeGreaterThanOrEqual(HOST_TEST_CAP.capCpuMs.local)
   })
+})
+
+describe('sdk:check verdict', () => {
+  // A checkout of its own: sdk:check's scripts, one machine with one module, a failing SDK test and a module host test that fails and
+  // one that dies by a signal (module host tests run under the CPU parent, whose exit code is their verdict). Windows runs neither.
+  it.skipIf(process.platform === 'win32')('fails each shard that holds a failing SDK test or module host test, names it, and passes the others', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'modwerk-sdk-check-'))
+    try {
+      cpSync(resolve(root, 'scripts'), join(dir, 'scripts'), { recursive: true })
+      const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text) }
+      const test = body => 'import os, signal, unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        ' + body + '\nif __name__ == "__main__":\n    unittest.main()\n'
+      write('scripts/sdk-weights.json', '{}\n')
+      write('src/devices/machines.generated.json', JSON.stringify([{ id: 'octatrack', sdk: { platform: 'octabam', modules: 'sdk/octatrack/modules' } }]))
+      write('sdk/tests/test_fails.py', test('self.fail("on purpose")'))
+      write('sdk/tests/test_passes.py', test('pass'))
+      write('sdk/octatrack/modules/demo/tests/test_fails.py', test('self.fail("on purpose")'))
+      write('sdk/octatrack/modules/demo/tests/test_killed.py', test('os.kill(os.getpid(), signal.SIGKILL)'))
+      write('sdk/octatrack/modules/demo/tests/test_passes.py', test('pass'))
+      write('sdk/runtime/upload/tests/run_host.sh', 'exit 0\n')
+      write('sdk/machines/octatrack/elekloader/test_recipe.py', test('pass'))
+      const env = { ...process.env, MODWERK_SLOTS: '0' }
+      delete env.MODWERK_SKIP_OWN_BUILDER
+      const runs = ['1/2', '2/2'].map(shard => spawnSync(process.execPath, ['scripts/sdk-check.mjs', '--shard', shard], { cwd: dir, env, encoding: 'utf8' }))
+      const named = runs.map(run => /^SDK checks FAILED: (.+)$/m.exec(run.stderr)?.[1].split(', ') ?? [])
+      expect(named.flat().sort()).toEqual(['sdk/octatrack/modules/demo/tests/test_fails.py', 'sdk/octatrack/modules/demo/tests/test_killed.py', 'test_fails.py'])
+      for (const [i, run] of runs.entries()) {
+        expect(run.stdout.split('\n')[0]).toMatch(new RegExp(`^shard ${i + 1}/2: \\d of 7 jobs, partition [0-9a-f]{64}$`))
+        expect(run.status, run.stdout + run.stderr).toBe(named[i].length ? 1 : 0)
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }, 120_000)
 })

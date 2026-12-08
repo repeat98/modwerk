@@ -7,13 +7,13 @@ import { skipsOf, skipReport } from './sdk-skips.mjs'
 import { listedModuleTests, moduleTestCommand } from './module-tests.mjs'
 import { fileURLToPath } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { availableMemory, sdkJobReserve, takeSlot, workersFor } from './machine-slots.mjs'
+import { availableMemory, takeSlot } from './machine-slots.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { asanToolchain } from './asan-preflight.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { HOST_TEST_CAP } from './checks.mjs'
 import { policy } from './check-policy.mjs'
-import { namesEmulator, parseShard, planRun, readWeights, recordedPeakMb, runAdmitted } from './sdk-shards.mjs'
+import { jobFile, memoryPlan, parseShard, planRun, readWeights, runAdmitted } from './sdk-shards.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // --shard i/n runs one shard of a partition every shard computes whole (scripts/sdk-shards.mjs); --list prints the jobs, runs none.
 let shard, list = false
@@ -33,8 +33,9 @@ const python = pythonCommand()
 const unittest = { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' }
 // One unittest process per test file, up to four at once: in one process, the suite took minutes.
 // npm run check sets MODWERK_SKIP_OWN_BUILDER when the change cannot reach the own-builder parity tests; alone, every file runs.
+// They are left out of the run, never out of the partition, so every shard splits the same whatever the variable says.
 const ownBuilder = file => process.env.MODWERK_SKIP_OWN_BUILDER === '1' && file.startsWith('test_own_builder_')
-const jobs = readdirSync(resolve(root, 'sdk/tests')).filter(file => /^test.*\.py$/.test(file) && !ownBuilder(file))
+const jobs = readdirSync(resolve(root, 'sdk/tests')).filter(file => /^test.*\.py$/.test(file))
   .map(file => ({ name: file, command: python, args: ['-X', 'utf8', '-B', '-m', 'unittest', 'discover', '-s', 'sdk/tests', '-p', file, '-v'], env: unittest }))
 // Each listed module's host tests (scripts/module-tests.mjs), so a shared-SDK change that breaks one fails itself. They compile with
 // the host's C compiler, as the host checks below do.
@@ -54,7 +55,7 @@ try {
   weights = readWeights(root)
   plan = planRun({ names, weights, times, shard })
 } catch (error) { console.error('SDK checks FAILED before any job: ' + error.message); process.exit(1) }
-const byName = new Map(jobs.map(job => [job.name, job])), queue = plan.run.map(name => byName.get(name))
+const byName = new Map(jobs.map(job => [job.name, job])), queue = plan.run.filter(name => !ownBuilder(name)).map(name => byName.get(name))
 if (plan.line) console.log(plan.line)
 if (list) {
   for (const job of queue) console.log(job.name)
@@ -75,20 +76,11 @@ if (m68k) { console.error('SDK checks FAILED before any job: ' + m68k); process.
 let toolchain
 try { toolchain = asanToolchain() } catch (error) { console.error('SDK checks FAILED before any job: ' + error.message); process.exit(1) }
 if (toolchain.note) console.log(toolchain.note)
-// Up to four jobs at once, while their reserves fit in the free memory (scripts/machine-slots.mjs, sdkJobReserve): 512 MiB for a
-// job with a recorded peak below 400 MB (scripts/sdk-shards.mjs), 1 GiB for one whose test file names an emulator, one seen above
-// 400 MB and one never measured.
-const reserves = new Map(queue.map(job => {
-  const emulator = namesEmulator(readFileSync(resolve(root, job.name.includes('/') ? job.name : 'sdk/tests/' + job.name), 'utf8')), peakMb = recordedPeakMb(job.name, weights)
-  return [job, { emulator, peakMb, bytes: sdkJobReserve({ peakMb, namesEmulator: emulator }) }]
-}))
-const available = availableMemory(), most = Math.min(4, availableParallelism()), kept = 1024 ** 3
-const workers = workersFor({ most, each: Math.min(...[...reserves.values()].map(reserve => reserve.bytes)), keep: kept, available })
-const large = [...reserves.values()].filter(reserve => reserve.bytes >= 1024 ** 3)
-const emulators = large.filter(reserve => reserve.emulator).length, unrecorded = large.filter(reserve => !reserve.emulator && reserve.peakMb === undefined).length
-console.log(`SDK jobs: up to ${workers} at a time (${workersFor({ most, each: 1024 ** 3, keep: kept, available })} if each reserved 1 GiB), ${Math.round(available / 1024 ** 2)} MB free, 1024 kept: `
-  + `${reserves.size - large.length} reserve 512 MiB (recorded peak below 400 MB), ${large.length} reserve 1 GiB (${emulators} name an emulator, `
-  + `${large.length - emulators - unrecorded} seen above 400 MB, ${unrecorded} never measured).`)
+// Up to four jobs at once, while their reserves fit in the free memory (scripts/sdk-shards.mjs, memoryPlan): 512 MiB for a job
+// with a recorded peak below 400 MB, 1 GiB for one whose test file names an emulator, one seen above 400 MB and one never measured.
+const memory = memoryPlan(queue.map(job => job.name), { weights, text: name => readFileSync(resolve(root, jobFile(name)), 'utf8'), available: availableMemory(), most: Math.min(4, availableParallelism()) })
+const workers = memory.workers
+console.log(memory.line)
 // A module host test runs under this Python parent: it passes signals on, exits as the test did, and writes to descriptor 3 the CPU
 // time of the test and of everything it waited for, compilers included (decision D10, scripts/checks.mjs HOST_TEST_CAP).
 const CPU_PARENT = ['import os, resource, signal, subprocess, sys', 'child = subprocess.Popen(sys.argv[1:])',
@@ -128,7 +120,7 @@ async function runJob(job) {
   skips.push(...skipped.map(reason => ({ job: job.name, reason })))
   if (code !== 0) failed.push(job.name)
 }
-await runAdmitted(queue, { workers, budget: available - kept, reserve: job => reserves.get(job).bytes, run: runJob })
+await runAdmitted(queue, { workers, budget: memory.budget, reserve: job => memory.reserves.get(job.name).bytes, run: runJob })
 try {
   mkdirSync(dirname(record), { recursive: true })
   // Merged, never replaced: a shard keeps the other shards' times; a job that is no longer listed drops out.

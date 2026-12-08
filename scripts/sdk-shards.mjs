@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { sdkJobReserve, workersFor } from './machine-slots.mjs'
 
 export const WEIGHTS_PATH = 'scripts/sdk-weights.json'
 
@@ -96,12 +97,35 @@ export const namesEmulator = text => /emulat|(?<![a-z])emu(?![a-z])|unicorn/i.te
  * emulators peaked at 42 to 197 MB. Weigh a new job there only with a measurement that stays below this. */
 export const RECORDED_PEAK_MB = 282
 
-/** Jobs whose largest process was seen above that since, with what was seen in MB: each job of the suite alone under
- * /usr/bin/time -l on the owner's 16 GB Mac, 8 December 2026 (macOS runs tools that phase 1's Linux run skipped or ran smaller). */
-export const PEAKS_SEEN = { 'test_dsp_gate.py': 598, 'test_usb_hardware_probe.py': 863 }
+/** Jobs whose largest process was seen above 400 MB since, with what was seen in MB: each job of the suite alone under
+ * /usr/bin/time -l on the owner's 16 GB Mac, 8 December 2026 (macOS runs tools that phase 1's Linux run skipped or ran smaller;
+ * test_dsp_programs.py with the upstream:tools DSP toolchain, ELEKLOADER_DSP_ASM and ELEKLOADER_DSP56300 set). */
+export const PEAKS_SEEN = { 'test_dsp_gate.py': 598, 'test_dsp_programs.py': 416, 'test_usb_hardware_probe.py': 863 }
 
 /** A job's recorded peak in MB: what PEAKS_SEEN holds for it, else RECORDED_PEAK_MB when scripts/sdk-weights.json weighs it, else none. */
 export const recordedPeakMb = (name, weights) => Object.hasOwn(PEAKS_SEEN, name) ? PEAKS_SEEN[name] : Object.hasOwn(weights, name) ? RECORDED_PEAK_MB : undefined
+
+/** The memory sdk:check leaves to everything else. */
+export const KEPT_BYTES = 1024 ** 3
+
+/** A job's test file: a module host test by its path, any other in sdk/tests. */
+export const jobFile = name => name.includes('/') ? name : 'sdk/tests/' + name
+
+/** How sdk:check's jobs share the memory: what each reserves (sdkJobReserve, from its file's text, `text(name)`, and its recorded
+ * peak), how many may run at once (sized by the smallest reserve; runAdmitted holds the rest to `budget`) and the line saying why. */
+export function memoryPlan(names, { weights, text, available, most }) {
+  const reserves = new Map(names.map(name => {
+    const emulator = namesEmulator(text(name)), peakMb = recordedPeakMb(name, weights)
+    return [name, { emulator, peakMb, bytes: sdkJobReserve({ peakMb, namesEmulator: emulator }) }]
+  }))
+  const workers = workersFor({ most, each: Math.min(...[...reserves.values()].map(reserve => reserve.bytes)), keep: KEPT_BYTES, available })
+  const large = [...reserves.values()].filter(reserve => reserve.bytes >= 1024 ** 3)
+  const emulators = large.filter(reserve => reserve.emulator).length, unrecorded = large.filter(reserve => !reserve.emulator && reserve.peakMb === undefined).length
+  const line = `SDK jobs: up to ${workers} at a time (${workersFor({ most, each: 1024 ** 3, keep: KEPT_BYTES, available })} if each reserved 1 GiB), `
+    + `${Math.round(available / 1024 ** 2)} MB free, ${KEPT_BYTES / 1024 ** 2} kept: ${reserves.size - large.length} reserve 512 MiB (recorded peak below 400 MB), `
+    + `${large.length} reserve 1 GiB (${emulators} name an emulator, ${large.length - emulators - unrecorded} seen above 400 MB, ${unrecorded} never measured).`
+  return { reserves, workers, budget: available - KEPT_BYTES, line }
+}
 
 /** Runs `jobs` in their order, at most `workers` at once, each holding `reserve(job)` bytes of `budget` while it runs. The next job
  * waits until it fits, unless nothing runs: a job larger than the whole budget still runs, alone. */
