@@ -7,13 +7,27 @@ import { skipsOf, skipReport } from './sdk-skips.mjs'
 import { listedModuleTests, moduleTestCommand } from './module-tests.mjs'
 import { fileURLToPath } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { takeSlot, workersFor } from './machine-slots.mjs'
+import { availableMemory, sdkJobReserve, takeSlot, workersFor } from './machine-slots.mjs'
 import { mirrorOctatrackModules } from './mirror-octatrack-modules.mjs'
 import { asanToolchain } from './asan-preflight.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
+import { HOST_TEST_CAP } from './checks.mjs'
+import { policy } from './check-policy.mjs'
+import { namesEmulator, parseShard, planRun, readWeights, recordedPeakMb, runAdmitted } from './sdk-shards.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// --shard i/n runs one shard of a partition every shard computes whole (scripts/sdk-shards.mjs); --list prints the jobs, runs none.
+let shard, list = false
+try {
+  for (let i = 2; i < process.argv.length; i++) {
+    const arg = process.argv[i]
+    if (arg === '--list') list = true
+    else if (arg === '--shard') shard = parseShard(process.argv[++i])
+    else if (arg.startsWith('--shard=')) shard = parseShard(arg.slice('--shard='.length))
+    else throw new Error('Unknown argument ' + JSON.stringify(arg) + ': sdk:check takes --shard i/n and --list, such as npm run sdk:check -- --shard 1/2')
+  }
+} catch (error) { console.error(error.message); process.exit(2) }
 // octabam's tools read the untracked mirror of sdk/octatrack/modules; make it current first.
-mirrorOctatrackModules(root)
+if (!list) mirrorOctatrackModules(root)
 const python = pythonCommand()
 // Repository text is UTF-8, including on Windows hosts with an ANSI locale.
 const unittest = { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' }
@@ -24,7 +38,7 @@ const jobs = readdirSync(resolve(root, 'sdk/tests')).filter(file => /^test.*\.py
   .map(file => ({ name: file, command: python, args: ['-X', 'utf8', '-B', '-m', 'unittest', 'discover', '-s', 'sdk/tests', '-p', file, '-v'], env: unittest }))
 // Each listed module's host tests (scripts/module-tests.mjs), so a shared-SDK change that breaks one fails itself. They compile with
 // the host's C compiler, as the host checks below do.
-if (process.platform !== 'win32') jobs.push(...listedModuleTests(root).map(file => ({ name: file, ...moduleTestCommand(file) })))
+if (process.platform !== 'win32') jobs.push(...listedModuleTests(root).map(file => ({ name: file, ...moduleTestCommand(file), hostTest: true })))
 // Shared Octatrack host checks (no firmware, a few seconds): here, on every pull request, so a change that breaks them
 // fails itself instead of every later module pull request (they ran only in module-pr.yml's octatrack-source before).
 if (process.platform !== 'win32') jobs.push(
@@ -34,15 +48,25 @@ if (process.platform !== 'win32') jobs.push(
 const record = resolve(root, 'node_modules/.cache/sdk-check-times.json')
 let times = {}
 try { times = JSON.parse(readFileSync(record, 'utf8')) } catch { /* no earlier run */ }
-jobs.sort((a, b) => (times[b.name] ?? Infinity) - (times[a.name] ?? Infinity))
+const names = jobs.map(job => job.name)
+let weights, plan
+try {
+  weights = readWeights(root)
+  plan = planRun({ names, weights, times, shard })
+} catch (error) { console.error('SDK checks FAILED before any job: ' + error.message); process.exit(1) }
+const byName = new Map(jobs.map(job => [job.name, job])), queue = plan.run.map(name => byName.get(name))
+if (plan.line) console.log(plan.line)
+if (list) {
+  for (const job of queue) console.log(job.name)
+  process.exit(0)
+}
 
 const children = new Set()
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
   for (const child of children) child.kill(signal)
   process.exit(signal === 'SIGINT' ? 130 : 143)
 })
-// Alone it takes a slot (scripts/machine-slots.mjs); inside npm run check, which holds one, it takes none. Then up to four
-// jobs, fewer when free memory is short: a test that starts a compiler or an emulator needs about a gigabyte.
+// Alone it takes a slot (scripts/machine-slots.mjs); inside npm run check, which holds one, it takes none.
 await takeSlot('npm run sdk:check')
 // Before any job: a compiler without its binutils would fail every ColdFire test, one file at a time (scripts/m68k-preflight.mjs).
 const m68k = m68kToolchainProblem()
@@ -51,43 +75,80 @@ if (m68k) { console.error('SDK checks FAILED before any job: ' + m68k); process.
 let toolchain
 try { toolchain = asanToolchain() } catch (error) { console.error('SDK checks FAILED before any job: ' + error.message); process.exit(1) }
 if (toolchain.note) console.log(toolchain.note)
-const workers = workersFor({ most: Math.min(4, availableParallelism()), each: 1024 ** 3 }), started = performance.now(), failed = [], count = jobs.length, taken = {}
+// Up to four jobs at once, while their reserves fit in the free memory (scripts/machine-slots.mjs, sdkJobReserve): 512 MiB for a
+// job with a recorded peak below 400 MB (scripts/sdk-shards.mjs), 1 GiB for one whose test file names an emulator, one seen above
+// 400 MB and one never measured.
+const reserves = new Map(queue.map(job => {
+  const emulator = namesEmulator(readFileSync(resolve(root, job.name.includes('/') ? job.name : 'sdk/tests/' + job.name), 'utf8')), peakMb = recordedPeakMb(job.name, weights)
+  return [job, { emulator, peakMb, bytes: sdkJobReserve({ peakMb, namesEmulator: emulator }) }]
+}))
+const available = availableMemory(), most = Math.min(4, availableParallelism()), kept = 1024 ** 3
+const workers = workersFor({ most, each: Math.min(...[...reserves.values()].map(reserve => reserve.bytes)), keep: kept, available })
+const large = [...reserves.values()].filter(reserve => reserve.bytes >= 1024 ** 3)
+const emulators = large.filter(reserve => reserve.emulator).length, unrecorded = large.filter(reserve => !reserve.emulator && reserve.peakMb === undefined).length
+console.log(`SDK jobs: up to ${workers} at a time (${workersFor({ most, each: 1024 ** 3, keep: kept, available })} if each reserved 1 GiB), ${Math.round(available / 1024 ** 2)} MB free, 1024 kept: `
+  + `${reserves.size - large.length} reserve 512 MiB (recorded peak below 400 MB), ${large.length} reserve 1 GiB (${emulators} name an emulator, `
+  + `${large.length - emulators - unrecorded} seen above 400 MB, ${unrecorded} never measured).`)
+// A module host test runs under this Python parent: it passes signals on, exits as the test did, and writes to descriptor 3 the CPU
+// time of the test and of everything it waited for, compilers included (decision D10, scripts/checks.mjs HOST_TEST_CAP).
+const CPU_PARENT = ['import os, resource, signal, subprocess, sys', 'child = subprocess.Popen(sys.argv[1:])',
+  'for number in (signal.SIGINT, signal.SIGTERM): signal.signal(number, lambda n, _: child.send_signal(n))',
+  'code = child.wait()', 'usage = resource.getrusage(resource.RUSAGE_CHILDREN)',
+  "os.write(3, b'%.3f' % (usage.ru_utime + usage.ru_stime))", 'sys.exit(code if code >= 0 else 128 - code)'].join('\n')
+const started = performance.now(), failed = [], count = queue.length, taken = {}, cpu = {}
 let executed = 0
 const skips = []
-async function worker() {
-  for (let job; (job = jobs.shift());) {
-    const output = [], begun = performance.now()
-    const code = await new Promise(done => {
-      const child = spawn(job.command, job.args, { cwd: root, env: { ...process.env, ...toolchain.env, ...job.env } })
-      children.add(child)
-      // Below normal priority (the compilers and emulators a test starts inherit it), so Vitest's five-second tests, from another
-      // worktree's check too, get the cores first. Alone, these processes still take every free core.
-      try { setPriority(child.pid, 10) } catch { /* already exited */ }
-      child.stdout.on('data', chunk => output.push(chunk))
-      child.stderr.on('data', chunk => output.push(chunk))
-      child.on('error', error => { output.push(Buffer.from(error.message + '\n')); done(1) })
-      child.on('close', code => { children.delete(child); done(code) })
-    })
-    taken[job.name] = Math.round(performance.now() - begun) / 1000
-    // Each job's output whole, so concurrent results stay readable. A test may run unittest itself: its own count is the last.
-    const text = Buffer.concat(output).toString()
-    process.stdout.write(text)
-    const total = Number([...text.matchAll(/^Ran (\d+) tests? in /gm)].at(-1)?.[1] ?? 0)
-    const skipped = skipsOf(text)
-    // unittest counts fixture skips separately from the individual cases in "Ran N tests".
-    const skippedFixtures = [...text.matchAll(/^(?:setUp|tearDown)(?:Class|Module) .*? \.\.\. skipped /gm)].length
-    executed += Math.max(0, total - skipped.length + skippedFixtures)
-    skips.push(...skipped.map(reason => ({ job: job.name, reason })))
-    if (code !== 0) failed.push(job.name)
-  }
+async function runJob(job) {
+  const output = [], begun = performance.now()
+  let cpuText = ''
+  const code = await new Promise(done => {
+    const child = job.hostTest
+      ? spawn(python, ['-B', '-c', CPU_PARENT, job.command, ...job.args], { cwd: root, env: { ...process.env, ...toolchain.env, ...job.env }, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] })
+      : spawn(job.command, job.args, { cwd: root, env: { ...process.env, ...toolchain.env, ...job.env } })
+    children.add(child)
+    // Below normal priority (the compilers and emulators a test starts inherit it), so Vitest's five-second tests, from another
+    // worktree's check too, get the cores first. Alone, these processes still take every free core.
+    try { setPriority(child.pid, 10) } catch { /* already exited */ }
+    child.stdout.on('data', chunk => output.push(chunk))
+    child.stderr.on('data', chunk => output.push(chunk))
+    child.stdio[3]?.on('data', chunk => { cpuText += chunk })
+    child.on('error', error => { output.push(Buffer.from(error.message + '\n')); done(1) })
+    child.on('close', code => { children.delete(child); done(code) })
+  })
+  taken[job.name] = Math.round(performance.now() - begun) / 1000
+  if (cpuText) cpu[job.name] = Number(cpuText)
+  // Each job's output whole, so concurrent results stay readable. A test may run unittest itself: its own count is the last.
+  const text = Buffer.concat(output).toString()
+  process.stdout.write(text)
+  const total = Number([...text.matchAll(/^Ran (\d+) tests? in /gm)].at(-1)?.[1] ?? 0)
+  const skipped = skipsOf(text)
+  // unittest counts fixture skips separately from the individual cases in "Ran N tests".
+  const skippedFixtures = [...text.matchAll(/^(?:setUp|tearDown)(?:Class|Module) .*? \.\.\. skipped /gm)].length
+  executed += Math.max(0, total - skipped.length + skippedFixtures)
+  skips.push(...skipped.map(reason => ({ job: job.name, reason })))
+  if (code !== 0) failed.push(job.name)
 }
-await Promise.all(Array.from({ length: workers }, worker))
+await runAdmitted(queue, { workers, budget: available - kept, reserve: job => reserves.get(job).bytes, run: runJob })
 try {
   mkdirSync(dirname(record), { recursive: true })
-  writeFileSync(record, JSON.stringify(taken) + '\n')
+  // Merged, never replaced: a shard keeps the other shards' times; a job that is no longer listed drops out.
+  const others = Object.fromEntries(Object.entries(times).filter(([name]) => names.includes(name) && !Object.hasOwn(taken, name)))
+  writeFileSync(record, JSON.stringify({ ...others, ...taken }) + '\n')
 } catch { /* the record only orders the next run */ }
 for (const line of skipReport(skips).lines) console.log(line)
 if (process.env.MODWERK_SKIP_OWN_BUILDER === '1') console.log('Left out: sdk/tests/test_own_builder_*.py (no change to sdk/firmware_builder or to them). npm run sdk:check runs them.')
+// Decision D10: a module host test over its CPU cap is reported, and fails only while scripts/check-policy.json says "fail".
+const cap = HOST_TEST_CAP.capCpuMs[process.env.CI ? 'ci' : 'local'] / 1000, measured = Object.entries(cpu).sort((a, b) => b[1] - a[1])
+if (measured.length) {
+  const heavy = measured.filter(([, seconds]) => seconds >= 1).map(([name, seconds]) => name + ' ' + seconds.toFixed(1))
+  console.log(`Module host tests: ${measured.length}, ${measured.reduce((sum, [, seconds]) => sum + seconds, 0).toFixed(1)} CPU-seconds, cap ${cap} each${heavy.length ? '; 1 or more: ' + heavy.join(', ') : ''}.`)
+}
+const over = measured.filter(([name, seconds]) => seconds > cap && !HOST_TEST_CAP.exceptions.includes(name))
+if (over.length) {
+  const fail = policy(root).hostTestCap === 'fail'
+  for (const [name, seconds] of over) console.log(`${name} took ${seconds.toFixed(1)} CPU-seconds, over the ${cap} a module host test may take${fail ? '' : ' (reported only)'}. Make it cheaper, then time it: ${python} -B ${name}`)
+  if (fail) failed.push(...over.map(([name]) => name))
+}
 console.log(`SDK checks: ${executed} unittest cases executed, ${skips.length} skips in ${count} jobs, ${workers} at a time, in ${((performance.now() - started) / 1000).toFixed(1)}s`)
 if (failed.length) {
   console.error('SDK checks FAILED: ' + failed.join(', '))

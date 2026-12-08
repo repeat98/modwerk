@@ -44,6 +44,10 @@ export function workersFor({ most, each, keep = GB, available = availableMemory(
   return Math.max(1, Math.min(most, cores, Math.floor((available - keep) / each)))
 }
 
+/** The memory one sdk:check job reserves: 512 MiB when its recorded peak is below 400 MB, 1 GiB when its test file names an
+ * emulator or nothing was recorded for it. Measured 8 December 2026: 230 to 282 MB a job, against the 1 GiB each reserved before. */
+export const sdkJobReserve = ({ peakMb, namesEmulator }) => !namesEmulator && Number.isFinite(peakMb) && peakMb < 400 ? 512 * MB : GB
+
 // Lint and typecheck peaked at 1.1 and 1.3 GiB on a busy WSL host. Reserve room for their children and the system
 // before running them alongside Vitest, using the same per-worker estimate as the check runner.
 export const vitestWorkerBytes = 700 * MB

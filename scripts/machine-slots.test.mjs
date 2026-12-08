@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { appStagesFit, availableMemory, holders, slotCount, slotDirectory, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
+import { appStagesFit, availableMemory, holders, sdkJobReserve, slotCount, slotDirectory, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
 
 const GB = 1024 ** 3
 const goneProcess = () => Number(spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' }).stdout)
@@ -27,6 +27,18 @@ describe('machine slots', () => {
     expect(workersFor({ most: 4, each: GB, keep: GB, available: 3.5 * GB, cores: 12 })).toBe(2)
     expect(workersFor({ most: 4, each: GB, keep: GB, available: 0.5 * GB, cores: 12 })).toBe(1)
     expect(workersFor({ most: 4, each: GB, keep: GB, available: 64 * GB, cores: 2 })).toBe(2)
+  })
+
+  it.each([
+    [{ peakMb: 282, namesEmulator: false }, 512, 'a recorded peak below 400 MB'],
+    [{ peakMb: 399, namesEmulator: false }, 512, 'just below the line'],
+    [{ peakMb: 400, namesEmulator: false }, 1024, 'a recorded peak of 400 MB'],
+    [{ peakMb: 900, namesEmulator: false }, 1024, 'a recorded peak far above'],
+    [{ peakMb: 282, namesEmulator: true }, 1024, 'a file that names an emulator, whatever its record'],
+    [{ peakMb: undefined, namesEmulator: false }, 1024, 'no record'],
+    [{ peakMb: Number.NaN, namesEmulator: false }, 1024, 'a record that is no number'],
+  ])('reserves memory for an SDK job: %o -> %i MiB (%s)', (job, mib) => {
+    expect(sdkJobReserve(job)).toBe(mib * 1024 ** 2)
   })
 
   it('budgets for lint, the build and each simultaneous test worker', () => {
