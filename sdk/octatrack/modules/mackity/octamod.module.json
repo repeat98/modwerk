@@ -233,7 +233,7 @@
     {
       "path": "media/mackity-chooser.png",
       "captureType": "hardware",
-      "caption": "Select an audio track, hold FUNC and press FX1. Turn LEVEL down the list to Mackity and press YES to put it on FX1 (FX2 works the same).",
+      "caption": "Hold FUNC and press FX1, turn LEVEL to Mackity and press YES; FX2 works the same.",
       "alt": "Octatrack FX1 SETUP: the effect list from FLANGER to LO-FI with the cursor on Mackity.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -250,7 +250,7 @@
     {
       "path": "media/mackity-main.png",
       "captureType": "hardware",
-      "caption": "Press FX1 for its page: TRIM (knob A) drives the desk, 13 is 0 dB; PAD (knob B) sets the output level, 127 is 0 dB.",
+      "caption": "Turn TRIM to 40 to drive a drum loop into the desk's clip, then PAD to about 90 to tame the level.",
       "alt": "Octatrack FX1 page of track 2 running Mackity: knobs TRIM and PAD, FX1 Mackity in the bottom line.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

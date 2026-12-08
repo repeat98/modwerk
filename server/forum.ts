@@ -44,7 +44,7 @@ async function threadById(db: Database, id: string, admin: boolean) {
 async function maintainsModule(db: Database, moduleId: string|null, userId: string) {
   const module = moduleId ? communityModule(moduleId) : undefined, handles = module?.maintainers.map(login => login.toLowerCase()) ?? []
   if (!module || !handles.length) return false
-  return !!await db.prepare(`SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND m.revoked=0 AND d.suspended=0 AND lower(d.github_login)=lower(m.github_login) AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (m.user_id=? OR EXISTS(SELECT 1 FROM auth_accounts g WHERE g.userId=? AND g.providerId='github' AND g.accountId=d.github_id))`).bind(module.id, ...handles, userId, userId).first()
+  return !!await db.prepare(`SELECT 1 FROM module_maintainers m JOIN users d ON d.id=m.user_id WHERE m.module_id=? AND m.revoked=0 AND d.suspended=0 AND lower(d.github_login)=lower(m.github_login) AND lower(m.github_login) IN (${handles.map(() => '?').join(',')}) AND (m.user_id=? OR EXISTS(SELECT 1 FROM member_developers l WHERE l.member_id=? AND l.developer_id=d.id))`).bind(module.id, ...handles, userId, userId).first()
 }
 function bool(value: unknown) { if (typeof value !== 'boolean') throw new HttpError(400,'Choose on or off.'); return Number(value) }
 function cleanBody(value: unknown) { return required(value,'Post',12000) }

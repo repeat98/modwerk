@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
-import { costsCovered, useKofiCoverage, type KofiCoverage } from './SupportDialog'
+import { GoalDiamond, costsCovered, goalState, monthElapsed, useKofiCoverage, type KofiCoverage } from './SupportDialog'
 import { countSupportPrompt, trackUsage } from '../community/usage'
 import { answerSupportPrompt } from '../community/support-prompt'
 import { COMMUNITY_MODULES } from '../community/modules'
@@ -12,7 +12,8 @@ import { SUPPORT_COSTS, SUPPORT_OWNER, SUPPORT_URL } from '../config/support'
 import { DeviceImage, MachinePhotoCredits } from '../devices/DeviceImage'
 import { DEVICES, DEVICES_BY_ID, type DeviceProfile } from '../devices/registry'
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../support'
-import { apiUrl } from '../hosting'
+import { apiUrl, assetUrl } from '../hosting'
+import { ForumAvatar } from '../community/ForumIdentity'
 import './support-page.css'
 
 const monthName = (month: string) => { const date = new Date(month + '-01T00:00:00Z'); return Number.isNaN(date.getTime()) ? month : date.toLocaleString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
@@ -33,10 +34,12 @@ function readMaintainers(value: unknown): Maintainers | null {
 /** This month's tips against a goal: the amount raised, the goal, a bar and the month. Without a goal, the amount alone. */
 function Meter({ raised, goal, currency, month, goalLabel = 'goal' }: { raised: number; goal: number | null; currency: string; month: string; goalLabel?: string }) {
   const amount = money(raised, currency), target = goal ? money(goal, currency) : '', name = monthName(month)
-  return <div className="support-meter">
-    <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span></p>
+  // The same colours as the sidebar's chip: red behind the month, ochre on pace, green covered, a rainbow from 150%.
+  const state = goal ? goalState(Math.floor(raised / goal * 100), monthElapsed(month)) : undefined
+  return <div className="support-meter" data-state={state}>
+    <p className="support-meter-figures"><strong>{amount}</strong> <span>{goal ? `of ${target} ${goalLabel}` : 'in tips'}</span>{state === 'rainbow' && <> <GoalDiamond size={14} /></>}</p>
     {goal ? <div className="support-meter-bar" role="img" aria-label={`${amount} of ${target} ${goalLabel} in ${name}`}><span style={{ width: Math.min(100, Math.round(raised / goal * 100)) + '%' }} /></div> : null}
-    <p className="support-meter-month">{name}</p>
+    <p className="support-meter-month">{name}{goal ? ' · ' + (raised < goal ? `${money(Math.ceil(goal - raised), currency)} still needed` : raised - goal >= 1 ? `${money(Math.floor(raised - goal), currency)} over the ${goalLabel}` : 'covered') : null}</p>
   </div>
 }
 
@@ -61,10 +64,51 @@ function SiteSupport({ coverage }: { coverage: KofiCoverage | null }) {
   return <section className="support-site" aria-labelledby="support-site-title">
     <div className="support-site-copy">
       <h2 id="support-site-title">The site</h2>
-      <p>The site is run in free time, with a lot of work going into the base firmware and into reviewing code submissions. Tips cover the hosting and the tokens it is built with{costs.monthly > 0 ? <>, about <strong>{money(costs.monthly, 'EUR')} a month</strong></> : null}.</p>
+      <p>I run Modwerk in my free time, most of it on the base firmware and on reviewing code. Tips cover hosting and the tokens it is built with{costs.monthly > 0 ? <>, about <strong>{money(costs.monthly, 'EUR')} a month</strong></> : null}.</p>
     </div>
     {covered && <Meter raised={covered.covered} goal={costs.monthly} currency="EUR" month={covered.month} goalLabel="running costs" />}
     <KofiButton href={SUPPORT_URL} label="Support the site on Ko-fi" primary onClick={siteKofi} />
+  </section>
+}
+
+type Supporters = { month: string; thisMonth: string[]; allTime: string[] }
+const names = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string') ? value as string[] : null
+export function readSupporters(value: unknown): Supporters | null {
+  const data = value as Partial<Supporters> | null, thisMonth = names(data?.thisMonth), allTime = names(data?.allTime)
+  return data && typeof data.month === 'string' && thisMonth && allTime ? { month: data.month, thisMonth, allTime } : null
+}
+
+/** Public Ko-fi supporters of the site and the device maintainers, by name only and newest first: this month or all time. */
+export function SupporterBoard({ initial = null }: { initial?: Supporters | null }) {
+  const [data, setData] = useState<Supporters | null>(initial), [view, setView] = useState<'month' | 'all'>('month')
+  useEffect(() => {
+    if (initial) return
+    let live = true
+    fetch(apiUrl('/support/supporters'), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(reply => reply.ok ? reply.json() : null).then(readSupporters).catch(() => null)
+      .then(value => { if (live) setData(value) })
+    return () => { live = false }
+  }, [initial])
+  if (!data) return null
+  const list = view === 'month' ? data.thisMonth : data.allTime
+  return <section className="support-supporters" aria-labelledby="support-supporters-title">
+    <div className="support-supporters-head">
+      <div>
+        <h2 id="support-supporters-title">Supporters</h2>
+        <p>Thank you! These people keep Modwerk and its maintainers going.</p>
+      </div>
+      <div className="support-supporters-tabs" role="group" aria-label="Period">
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>{monthName(data.month)}</button>
+        <button type="button" aria-pressed={view === 'all'} onClick={() => setView('all')}>All time</button>
+      </div>
+    </div>
+    {/* Everyone alike, newest first: a wall of thanks, not a ranking. */}
+    <ul className="support-wall">
+      {list.map(name => <li key={name}><ForumAvatar username={name} /><span className="support-wall-name">{name}</span></li>)}
+      <li className="is-open"><a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={siteKofi} aria-label="Add your name: support on Ko-fi (opens in a new tab)"><span className="support-wall-face" aria-hidden="true">+</span><span className="support-wall-name">Your name here</span></a></li>
+    </ul>
+    {!list.length && <p className="support-supporters-empty">{view === 'month' ? 'No public supporters yet this month.' : 'No public supporters yet.'}</p>}
+    <p className="support-supporters-note">Everyone who tipped the site or a device maintainer publicly on Ko-fi, newest first. Amounts are never shown; tips marked private stay off.</p>
   </section>
 }
 
@@ -114,7 +158,7 @@ function OpenTile({ device }: { device: DeviceProfile }) {
   </a>
 }
 
-/** #support: ways to help, the site's own running costs, and each device maintainer with their Ko-fi and their month's goal. */
+/** #support: the site's own running costs and Ko-fi first, its supporters, each device maintainer with their Ko-fi and their month's goal, the devices still looking for one, then other ways to help. */
 export function SupportPage() {
   const coverage = useKofiCoverage()
   const [data, setData] = useState<Maintainers | null>(null), [failed, setFailed] = useState(false)
@@ -132,20 +176,14 @@ export function SupportPage() {
   const supportOf = (login: string) => data?.maintainers.find(item => item.login.toLowerCase() === login.toLowerCase())
   return <div className="support-page">
     <header className="page-heading support-heading"><div>
-      <h1><span className="support-heart"><Icon name="heart" size={22} /></span>Support Modwerk</h1>
-      <p>Modwerk grew out of octabam and the work of people who build, test and share modules for their instruments. It is free to use.</p>
-    </div></header>
-
-    <section className="support-ways-section" aria-labelledby="support-ways-title">
-      <h2 id="support-ways-title">Help out</h2>
-      <ul className="support-ways-list">
-        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions or help someone get a module running.</span></li>
-        <li><a href="#forum">Share a test or bug report</a><span>In the forum. Include the machine, OS version and what you heard or saw.</span></li>
-        <li><a href="#submit">Contribute code</a><span>The guide covers building a module and submitting your changes for review.</span></li>
-      </ul>
-    </section>
+      <h1>Support Modwerk</h1>
+      <p>Modwerk is free to use. It grew out of octabam and the people who build, test and share modules.</p>
+    </div><img className="support-jar" src={assetUrl('support-jar.svg')} alt="" /></header>
 
     <SiteSupport coverage={coverage} />
+
+    <SupporterBoard />
+
 
     <section className="support-maintainers-section" aria-labelledby="support-maintainers-title">
       <div className="support-section-heading">
@@ -162,6 +200,15 @@ export function SupportPage() {
       </div>
       <div className="support-open-tiles">{open.map(device => <OpenTile key={device.id} device={device} />)}</div>
     </section>}
+
+    <section className="support-ways-section" aria-labelledby="support-ways-title">
+      <h2 id="support-ways-title">Help out</h2>
+      <ul className="support-ways-list">
+        <li><a href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noopener noreferrer">Join the Discord<span aria-hidden="true"> ↗</span></a><span>Trade ideas, ask questions, help others.</span></li>
+        <li><a href="#forum">Share a test or bug report</a><span>In the forum: the machine, OS version and what you heard.</span></li>
+        <li><a href="#submit">Contribute code</a><span>The guide to building and submitting a module.</span></li>
+      </ul>
+    </section>
 
     <footer className="support-footer">
       <p>Module authors have their own Ko-fi cups on their module pages.</p>

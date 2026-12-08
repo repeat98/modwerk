@@ -17,6 +17,7 @@ import { VERSION as BUILDER_VERSION } from '../elektron/builder-version.ts'
 import { sha } from '../elektron/bytes.ts'
 import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
+import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
 import { carryDevices } from './carried-devices.ts'
 import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
 
@@ -35,9 +36,13 @@ export function createMachineBuilder(): Builder {
   })
 }
 
-/** A machine whose site builds use Modwerk's own base: its variants by identity (base-binding.json), and the variant a
- * selection needs. The catalogue lists every variant as a core of the same version; the build takes only that one. */
-const MODWERK_BASES: Partial<Record<ElekloaderMachine, { variants: Record<string, string>; variant: (moduleIds: readonly string[]) => string }>> = {
+/** A machine whose site builds use Modwerk's own base: its variants by identity (base-binding.json; one per OS where the
+ * base has one per OS), and the variant a selection needs. The catalogue lists every variant as a core of the same
+ * version; the build takes only that one. A `beta` base is taken only with the beta interface (hasBetaUi): other builds
+ * take the catalogue's cores as before (beta-bases.ts). */
+const MODWERK_BASES: Partial<Record<ElekloaderMachine, { variants: Record<string, string | readonly string[]>; variant: (moduleIds: readonly string[]) => string; beta?: true }>> = {
+  digitakt: { variants: { base: Object.values(BETA_BASES.digitakt.identities) }, variant: () => 'base', beta: true },
+  digitone: { variants: { base: Object.values(BETA_BASES.digitone.identities) }, variant: () => 'base', beta: true },
   'digitakt-ii': {
     variants: { base: DT2_BASE.identity },
     variant: () => 'base',
@@ -66,20 +71,23 @@ export function rytmVariant(moduleIds: readonly string[], fxIds: readonly string
   return moduleIds.some(id => voiceIds.includes(id)) ? 'voices' : 'plain'
 }
 /** The Modwerk base variant a selection builds on, or undefined for a machine that builds on a catalogue core. */
-export function baseVariant(machine: ElekloaderMachine, moduleIds: readonly string[]) {
-  return MODWERK_BASES[machine]?.variant(moduleIds)
+export function baseVariant(machine: ElekloaderMachine, moduleIds: readonly string[], betaUi = false) {
+  const base = MODWERK_BASES[machine]
+  return base && (!base.beta || betaUi) ? base.variant(moduleIds) : undefined
 }
 /** The catalogue with this machine's cores cut to the base variant the selection needs (by identity): none when the
- * catalogue does not serve it, so the build fails closed. Other machines' cores and every mod stay. */
-export function selectionCatalog(machine: ElekloaderMachine, moduleIds: readonly string[], catalog: Catalog = BUILDER_CATALOG): Catalog {
+ * catalogue does not serve it, so the build fails closed. Other machines' cores and every mod stay. Without the beta
+ * interface, no beta base and none of its companions. */
+export function selectionCatalog(machine: ElekloaderMachine, moduleIds: readonly string[], catalog: Catalog = BUILDER_CATALOG, betaUi = false): Catalog {
   const base = MODWERK_BASES[machine]
   if (!base) return catalog
-  const identity = base.variants[base.variant(moduleIds)]
-  return { ...catalog, cores: catalog.cores.filter(core => core.device !== MACHINE_DEVICE[machine] || core.sha256 === identity) }
+  if (base.beta && !betaUi) return withoutBetaBases(catalog)
+  const identities = [base.variants[base.variant(moduleIds)]].flat()
+  return { ...catalog, cores: catalog.cores.filter(core => core.device !== MACHINE_DEVICE[machine] || identities.includes(core.sha256)) }
 }
 
-export function planBuild(machine: ElekloaderMachine, release: string, moduleIds: readonly string[], catalog: Catalog = BUILDER_CATALOG): Plan {
-  return kitPlanBuild(selectionCatalog(machine, moduleIds, catalog), MACHINE_DEVICE[machine], release, moduleIds)
+export function planBuild(machine: ElekloaderMachine, release: string, moduleIds: readonly string[], catalog: Catalog = BUILDER_CATALOG, betaUi = false): Plan {
+  return kitPlanBuild(selectionCatalog(machine, moduleIds, catalog, betaUi), MACHINE_DEVICE[machine], release, moduleIds)
 }
 
 export function builderReleases(machine: ElekloaderMachine, moduleId: string, catalog: Catalog = BUILDER_CATALOG) {
@@ -90,9 +98,9 @@ export type PreparedBuild = Prepared
 /** The kit's prepare on the newest core new enough; if the mods do not combine with it, again on each older core in turn,
  * since a newer core can take a stock place an older mod patches (elekloader 0.11's pick_core). Refused on every core,
  * it answers the newest core's refusal. */
-export async function prepareBuild(builder: Builder, input: { machine: ElekloaderMachine; release: string; stock: File; moduleIds: readonly string[] }, catalog: Catalog = BUILDER_CATALOG): Promise<PreparedBuild> {
+export async function prepareBuild(builder: Builder, input: { machine: ElekloaderMachine; release: string; stock: File; moduleIds: readonly string[]; betaUi?: boolean }, catalog: Catalog = BUILDER_CATALOG): Promise<PreparedBuild> {
   const device = MACHINE_DEVICE[input.machine], forOs = (core: Catalog['cores'][number]) => core.device === device && core.os === input.release
-  let cut = selectionCatalog(input.machine, input.moduleIds, catalog), first: PreparedBuild | undefined
+  let cut = selectionCatalog(input.machine, input.moduleIds, catalog, input.betaUi), first: PreparedBuild | undefined
   if (input.machine === 'digitakt-ii') {
     const plan = kitPlanBuild(cut, device, input.release, input.moduleIds)
     const problem = dt2KitProblem(dt2KitBudget(plan.mods))

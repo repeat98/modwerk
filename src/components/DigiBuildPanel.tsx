@@ -33,17 +33,18 @@ const kib = (bytes: number) => (bytes / 1024).toFixed(0) + ' KB'
 
 export function DigiBuildPanel({ device, firmware, moduleIds, kitProblem, storage, onExport, exported, canExport, results }: { device: { id: DigiMod['device']; name: string; firmware?: { recovery: string } }; firmware: ReturnType<typeof useDigiFirmware>; moduleIds: readonly string[]; kitProblem?: string; storage?: BuildStorage; onExport: () => void; exported: boolean; canExport: boolean; results: HTMLElement | null }) {
   const w = useSetWords()
-  // Released machines for everyone; a beta-download machine (the Model:Cycles) for beta testers only.
-  const downloadsEnabled = digiDownloadsOpen(device.id, hasBetaUi(useCommunity().session))
+  // Released machines for everyone; a beta-download machine (the Model:Cycles) for beta testers only. The Digitakt and
+  // Digitone mk1 build on Modwerk's base with the beta interface only (machine-build.ts).
+  const betaUi = hasBetaUi(useCommunity().session), downloadsEnabled = digiDownloadsOpen(device.id, betaUi)
   const ready = firmware.state === 'ready' && !!firmware.file, release = ready ? firmware.firmware?.release : undefined
-  const plan = release ? planBuild(device.id, release, moduleIds) : undefined
+  const plan = release ? planBuild(device.id, release, moduleIds, undefined, betaUi) : undefined
   const missing = plan?.missing.map(id => DIGI_MODS.find(mod => mod.device === device.id && mod.id === id)?.title ?? id) ?? []
-  const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length && !kitProblem ? firmware.file : undefined, release, moduleIds, storage)
+  const { state, check, build, cancel } = useDigiBuild(device.id, ready && !missing.length && !kitProblem ? firmware.file : undefined, release, moduleIds, storage, betaUi)
   const [version, setVersion] = useState(''), [accepted, setAccepted] = useState(''), [downloaded, setDownloaded] = useState(''), [recoveryKnown, setRecoveryKnown] = useState('')
   const {followDownloads,followNotice}=useDownloadFollows()
   // Machines whose stock OS upgrade over USB the page can send (usb-upgrade.ts), behind the same approval as downloads,
   // and beta first, as every piece of a machine's stack (docs/MACHINE_RECIPE.md): the Rytm's downloads are open to all.
-  const usbPort = usbSendPort(device.id, hasBetaUi(useCommunity().session)), [sending, setSending] = useState(false)
+  const usbPort = usbSendPort(device.id, betaUi), [sending, setSending] = useState(false)
   const deviceInfo = 'device' in state ? state.device : undefined, key = 'key' in state ? state.key : ''
   const shown = version || deviceInfo?.default_version || '2.0a', length = deviceInfo?.version_len ?? 4
   const result = state.phase === 'built' && state.result.version === shown ? state.result : undefined

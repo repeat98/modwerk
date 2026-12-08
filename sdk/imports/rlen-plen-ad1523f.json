@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/drafts/rlen-plen",
+  "modules": [
+    "rlen-plen"
+  ],
+  "author": {
+    "github": "sambanks",
+    "name": "Sam Banks"
+  },
+  "notes": "Port of Sam Banks's RLEN PLEN. Files imported unchanged; manifest.py translated to Modwerk's form (stock guards by address, length and SHA-256), verify.py is Modwerk's.",
+  "files": [
+    {
+      "path": "plen_cave.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/plen_cave.s",
+      "sourceBytes": 4575,
+      "sourceGitBlob": "fbc4dd1c3ece33f2d9109f40a474a34d290c7f16",
+      "sourceSha256": "bff4aa8d1f7d118f19e8b36ceb6dd8eef0ae5db2f750d9d099ac41b5770a335a",
+      "vendoredSha256": "bff4aa8d1f7d118f19e8b36ceb6dd8eef0ae5db2f750d9d099ac41b5770a335a"
+    },
+    {
+      "path": "upstream/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/README.md",
+      "sourceBytes": 2161,
+      "sourceGitBlob": "544fb43f844cf16421ea5ab665606e49d75f6c7b",
+      "sourceSha256": "c89fa090df0506f12ff81a104d1df294cb13bc83b00a4f54b9724f035161cc0c",
+      "vendoredSha256": "c89fa090df0506f12ff81a104d1df294cb13bc83b00a4f54b9724f035161cc0c"
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113"
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/rlen-plen/manifest.py",
+      "sourceBytes": 7184,
+      "sourceGitBlob": "2fcf2db89df7b68d5b00263f78ce65b2b7a3dc85",
+      "sourceSha256": "870db6bdec64580448c61b60f45cf42d256ed3444a4d1707c310b9230d63f538",
+      "vendoredSha256": "1e7b57aecd7e989697e6a5bbe770a9334dbfc08603c0877e229db6d38d04e9ea",
+      "transforms": [
+        "Translated to this SDK's form: every Detour and Poke keeps upstream's site, length and write, with the stock bytes replaced by stock_guard(address, length, SHA-256); the cave's inline bytes become PLEN_CAVE_SHA256, the hash of the author's linked cave.",
+        "octabam's Evidence record is dropped (proof UNTESTED, upstream's MKII report named as reported); the gate is modules/rlen-plen/verify.py.",
+        "The docstring says where the module comes from and what changed."
+      ]
+    }
+  ]
+}

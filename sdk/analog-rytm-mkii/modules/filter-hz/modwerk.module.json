@@ -189,7 +189,7 @@
     {
       "path": "media/filter-page.png",
       "kind": "screenshot",
-      "caption": "Press FILTER on any track to open its FILTER page. FRQ is knob E, at the left of the lower row.",
+      "caption": "Press FLTR on any track; FRQ, knob E at the left of the lower row, is the cutoff.",
       "alt": "FILTER page with ATK, DEC, SUS and REL above FRQ, RES, TYP and ENV.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -205,7 +205,7 @@
     {
       "path": "media/frq-440hz.png",
       "kind": "screenshot",
-      "caption": "Turn FRQ: the popup now reads the cutoff in hertz. At the stock value 60 it shows 440Hz; each step is one semitone.",
+      "caption": "Turn FRQ and its value reads in hertz, 440Hz at 60, one semitone a step.",
       "alt": "FREQUENCY popup with the FRQ label reading 440Hz and the filter curve cut off in the middle.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -253,7 +253,7 @@
     {
       "path": "media/reverb-frq.png",
       "kind": "screenshot",
-      "caption": "On the FX track's REVERB page (SMPL), turn FRQ: it reads the corner of the reverb's treble shelf, 5.85kHz at the stock value 64. HPF and LPF read in Hz too.",
+      "caption": "On the FX track press SMPL for REVERB and turn FRQ: it reads the treble shelf's corner, 5.85kHz at 64.",
       "alt": "REVERB page with PRE, DEC, the shelf graph and GAI above HPF, LPF and VOL; FRQ's label reads 5.85kHz and the title SHELVING FREQ.",
       "credit": "Modwerk documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -269,7 +269,7 @@
     {
       "path": "media/delay-locked.png",
       "kind": "screenshot",
-      "caption": "On the DELAY page, HPF and LPF locked on a held trig: 79.0Hz and 1.34kHz, each in its own wide box with a black column between them. LPF follows the trig's locked HPF, as the stock filter does.",
+      "caption": "On the DELAY page, hold a trig and turn HPF and LPF to lock their corners, shown in hertz.",
       "alt": "DELAY page with a held trig; HPF and LPF read 79.0Hz and 1.34kHz in two white inverted boxes, a black column between them, under the HPF/LPF graph.",
       "credit": "Modwerk documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

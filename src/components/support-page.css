@@ -5,7 +5,10 @@
 
 .support-heading { margin-bottom: 36px; }
 .support-heading > div { max-width: 720px; }
-.support-heading h1 { display: flex; align-items: center; gap: 12px; text-wrap: balance; }
+.support-heading h1 { text-wrap: balance; }
+/* The tip jar from the page's link preview, printed like a module sleeve; it carries the page's one red. */
+.support-jar { flex-shrink: 0; width: 200px; aspect-ratio: 26 / 27; border-radius: 14px; }
+@media (max-width: 600px) { .support-jar { display: none; } }
 .support-heading p { margin-top: 10px; font-size: 14px; line-height: var(--reading-line-height); text-wrap: pretty; }
 
 .support-page h2 { font-size: var(--text-lg); line-height: 1.3; letter-spacing: -.2px; }
@@ -13,6 +16,7 @@
 .support-section-heading p { max-width: 62ch; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
 
 /* Help out: three ways in a row, each a link and one line, no boxes */
+.support-ways-section { margin: 52px 0; }
 .support-ways-section h2 { margin-bottom: 14px; }
 .support-ways-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin: 0; padding: 0; list-style: none; }
 .support-ways-list li { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -21,7 +25,7 @@
 .support-ways-list span { color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); }
 
 /* The site: one wide panel with its copy, the month's meter and the site's Ko-fi */
-.support-site { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr) auto; align-items: center; gap: 20px 36px; margin: 44px 0 52px; padding: 24px 26px; border: 1px solid #ffffff0d; border-radius: 14px; background: linear-gradient(180deg, #ffffff09, #ffffff02 70%); box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #00000080; }
+.support-site { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr) auto; align-items: center; gap: 20px 36px; margin: 0 0 44px; padding: 24px 26px; border: 1px solid #ffffff0d; border-radius: 14px; background: linear-gradient(180deg, #ffffff09, #ffffff02 70%); box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #00000080; }
 .support-site-copy p { max-width: 60ch; margin-top: 8px; color: var(--muted); font-size: var(--text-base); line-height: var(--reading-line-height); text-wrap: pretty; }
 .support-site-copy strong { color: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -33,6 +37,14 @@
 .support-meter-bar { height: 6px; overflow: hidden; border-radius: 3px; background: #ffffff14; }
 .support-meter-bar span { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--support-pink); }
 .support-meter-month { color: var(--faint); font-size: var(--text-sm); }
+/* Coloured like the sidebar's chip (goalState in SupportDialog.tsx). */
+.support-meter[data-state="behind"] .support-meter-bar span { background: var(--brand); }
+.support-meter[data-state="on-pace"] .support-meter-bar span { background: var(--warn); }
+.support-meter[data-state="covered"] .support-meter-bar span { background: #6fae86; }
+.support-meter[data-state="rainbow"] .support-meter-bar { box-shadow: 0 0 10px color-mix(in srgb, #f3d27a 35%, transparent); }
+.support-meter[data-state="rainbow"] .support-meter-bar span { background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; }
+.support-meter-figures .support-goal-diamond { vertical-align: -2px; color: #f3d27a; }
+@media (prefers-reduced-motion: reduce) { .support-meter-bar span { animation: none; } }
 
 .support-kofi { gap: 7px; }
 .support-kofi svg { flex: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -97,10 +109,46 @@
   .support-heading { margin-bottom: 28px; }
   .support-ways-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .support-ways-list li { padding: 12px 0; }
-  .support-site { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 32px 0 40px; padding: 20px 18px; }
+  .support-site { grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0 0 32px; padding: 20px 18px; }
+  .support-ways-section { margin-block: 40px; }
   .support-site .button, .support-tile-action .button { min-height: 44px; }
   .support-site .button { width: 100%; }
+}
+/* Phones: a short heading, the Ko-fi card in the first screen, the help rows as bare 44px links (their titles say enough) */
+@media (max-width: 600px) {
+  .support-heading { margin-bottom: 18px; }
+  .support-heading p { margin-top: 6px; }
+  .support-site { gap: 14px; margin-bottom: 28px; padding: 16px; }
+  .support-site-copy p { margin-top: 6px; }
+  .support-ways-section { margin-block: 32px; }
+  .support-ways-section h2 { margin-bottom: 4px; }
+  .support-ways-list li { padding: 0; }
+  .support-ways-list a { display: flex; align-items: center; width: 100%; min-height: 44px; }
+  .support-ways-list li > span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .support-tile, .support-tile-art::before, .support-open-tile, .support-open-art::before, .support-open-art > *, .support-open-cta svg { transition: none; }
 }
+
+/* The supporters wall: everyone alike, newest first, never ranked, on the same panel as the site's Ko-fi box. */
+.support-supporters { margin: 0 0 52px; padding: 24px 26px 20px; border: 1px solid #ffffff0d; border-radius: 14px; background: linear-gradient(180deg, #ffffff09, #ffffff02 70%); box-shadow: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #00000080; }
+.support-supporters-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; margin-bottom: 18px; }
+.support-supporters-head p { margin: 6px 0 0; color: var(--muted); font-size: var(--text-base); }
+.support-supporters-tabs { display: inline-flex; padding: 2px; border-radius: var(--radius-sm); background: var(--surface); }
+.support-supporters-tabs button { padding: 4px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.support-supporters-tabs button[aria-pressed="true"] { background: var(--surface-hover); color: var(--text); }
+.support-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.support-wall li, .support-wall li > a { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 240px; }
+.support-wall li { padding: 4px 12px 4px 4px; border-radius: 999px; background: #ffffff0a; box-shadow: inset 0 0 0 1px #ffffff0d; }
+/* The forum's own default avatar (a sleeve seeded by the name), at chip size; the open spot keeps a dashed "+" circle. */
+.support-wall .forum-avatar { width: 28px; height: 28px; }
+.support-wall-face { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; }
+.support-wall-name { overflow: hidden; color: var(--text-secondary); font-size: var(--text-base); text-overflow: ellipsis; white-space: nowrap; }
+.support-wall li.is-open { background: transparent; box-shadow: none; outline: 1px dashed #ffffff26; outline-offset: -1px; }
+.support-wall li.is-open .support-wall-face { background: transparent; color: var(--faint); box-shadow: inset 0 0 0 1px #ffffff26; font-size: 15px; font-weight: 500; }
+.support-wall li.is-open .support-wall-name { color: var(--muted); }
+.support-wall li.is-open:hover { outline-color: color-mix(in srgb, var(--brand) 60%, transparent); }
+.support-wall li.is-open:hover :is(.support-wall-name, .support-wall-face) { color: var(--text); }
+.support-wall li.is-open a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 999px; }
+.support-supporters-empty { margin: 12px 0 0; color: var(--muted); font-size: var(--text-sm); }
+.support-supporters-note { margin: 16px 0 0; color: var(--faint); font-size: var(--text-sm); }

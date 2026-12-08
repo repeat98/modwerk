@@ -1,0 +1,1 @@
+Site: every module's screenshot captions are one short instruction: where to go, the control that matters and one thing to try. Captions no longer list every control (Controls & defaults below the screenshots has them) or carry test notes.

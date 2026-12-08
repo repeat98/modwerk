@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 2,
+  "id": "vca160",
+  "key": "VCA160",
+  "name": "VCA160",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "braikomarko-hub",
+    "credits": [
+      "MaMarko (Marko Brajković, braikomarko-hub): VCA160, first dB666 in his own images: the idea, the listening and the tests on his unit; the code was written with Claude in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full.",
+      "Nathaniel Pavel (npp1993): RINGMOD SC's key bus reader, which KEY follows (MIT).",
+      "Zac-Kyoti: Sidechain Compressor's key tap and bus layout, which the Modwerk base's key bus is made of.",
+      "Modwerk: the port, by Jannik Aßfalg."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "VCA160",
+    "family": "Dynamics",
+    "summary": "A set-and-play VCA compressor after a 1976 true-RMS unit: threshold and ratio, attack and release follow the music; KEY ducks from any track.",
+    "overview": "One true-RMS detector with a single 34.7 ms time constant drives a VCA, so there are no attack or release knobs: a big jump is caught in a few milliseconds, a small one more gently, and the gain recovers at about 125 dB a second. THRS and RATI act in dB, from 1:1 through 120:1 and on to -1:1, where louder in comes out quieter. KNEE OVER softens the knee over 10 dB, OUT makes up the level and MIX blends the dry track back in. KEY lets another track's level drive the gain through the Modwerk base's key bus.",
+    "highlights": [
+      "Programme-dependent attack and release from one RMS detector",
+      "Ratio 1:1 to 120:1, then negative compression down to -1:1",
+      "HARD or OVER (10 dB soft) knee; MIX 0 is the input untouched",
+      "KEY: duck a track from any of T1-T8 through the base's key bus"
+    ],
+    "usage": [
+      "Pick VCA160 in a track's FX1 or FX2 list. Lower THRS until the loud notes come down, set RATI (50 is 2:1), raise OUT to match the level.",
+      "For ducking, put it on the bass track, set KEY to the kick's track and lower THRS until the bass dips on each kick."
+    ]
+  },
+  "controls": [
+    {
+      "name": "THRS",
+      "default": 96,
+      "count": 128,
+      "doc": "Threshold: -50 dBFS at 0 to 0 dBFS at 127, as an RMS level. 96 is about -12 dB.",
+      "labels": null
+    },
+    {
+      "name": "RATI",
+      "default": 50,
+      "count": 128,
+      "doc": "Ratio: 0 is 1:1, 50 is 2:1, 75 is 4:1, 100 is 120:1 (a limiter); 101 to 127 go past it to -1:1, where a louder input comes out quieter.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 64,
+      "count": 128,
+      "doc": "Output gain, -20 dB to +20 dB; the middle is 0 dB. Below the threshold at 0 dB the track passes untouched.",
+      "labels": null
+    },
+    {
+      "name": "KEY",
+      "default": 0,
+      "count": 9,
+      "doc": "What the detector hears: OFF is this track; T1 to T8 is that track's level, through the Modwerk base's key bus. While the bus is not running KEY acts as OFF.",
+      "labels": [
+        "OFF",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5",
+        "T6",
+        "T7",
+        "T8"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry to compressed: 0 returns the input bit for bit, 127 is the compressor alone, between is parallel compression.",
+      "labels": null
+    },
+    {
+      "name": "KNEE",
+      "default": 0,
+      "count": 2,
+      "doc": "HARD starts compressing exactly at the threshold; OVER eases in over 10 dB around it.",
+      "labels": [
+        "HARD",
+        "OVER"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [
+      "analog-bassdrum"
+    ],
+    "uiClaims": [],
+    "limitations": [
+      "KEY T1-T8 reads the Modwerk base's key bus, which only the USB base has. The package must require it (requiresFeatures keybus, RINGMOD SC's read claims) when it is listed; this draft's dev package does not, so KEY works only while another key-bus reader (RINGMOD SC, Sidechain Compressor) is in use, and otherwise acts as OFF.",
+      "The key is the key track's block before its own effects: exact when that track is dispatched before this one on the same DSP core, 16 samples late when after, 32 samples late across the cores (the key bus's latency).",
+      "Analog BD admits only the custom DSP effects on its companion list; declared incompatible like the other custom DSP effects.",
+      "The 10 dB width of the OVER knee is a choice: the original unit's soft-knee curves are not published.",
+      "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit, and KEY's ducking from another track not tried there. verify.py holds the DSP code to its model in dsp_host."
+    ],
+    "effectId": 27
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "374 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 24d2a20b: 374 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 792 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "167 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 166.9 executed instructions a sample (static floor 159), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 7.4 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.2 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.5 % before, 53.6 % at rest, 53.7 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 77.8 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "166.9 executed instructions a sample worst case, 2.32 of COMPRESSOR (72.06) and 0.50 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "5082 bytes at 8 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 166.9 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "2b4d704c8e17d0dabd1e83c563940555e0af1332c2802b8a6649f25a859c782b",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 167,
+          "maxConfiguration": 668,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 159 a sample from the perf:audit record; measured 166.9 at the dearest case. The measured worst (166.9, the per-call setup and a trig split included) is above the per-sample floor, so the worst case takes it, rounded up to 167. static: sdk/octabam/tools/build/cycle_count.py's measure() run on this draft's source (the draft is not in octabam's registry, so its .asm was put in the tool's source map): the per-sample loop (do n7,>dbc_end) is 159 words, straight-line. KEY's block mean square over the key bus's 32 words is per-call work outside it (about 70 instructions a call). One cycle a word for straight-line code; per-call setup (knob decode, the per-block work) is outside this floor and do/bsr overhead and stalls are not modelled. measured: executed instructions a sample, worst block, from dsp_host's meter through sdk/octatrack/tools/dsp_gate.py, one instance on core 0 of the synthetic image (no buffer; the key bus planted in Y as verify.py plants it, a seed mark, a counter and a live pattern in every slot of this core's bus and of both windows, X:$420 = track 0, so every KEY reads a live word), 4,096 blocks of 16 frames, two inputs (stereo noise at 0.7 and decaying full-scale noise bursts): the defaults, the manifest's dearest setting, the dearest setting with each other value of KEY (OFF, T1-T8) and KNEE, and a moving pattern (continuous knobs swept by triangles a quarter turn apart and jumped at random every 37 blocks, selects stepped through every value every 23 blocks), each unsplit and with a trig split at every position 1-15: 384 renders. Worst 166.90 with a split at the dearest setting (THRS 0, RATI 127, OUT 127, KEY T5 from the other core's window, KNEE OVER) and in the moving pattern; unsplit 156.40. KEY T1-T4 (this core's bus) read 166.00, KEY OFF 153.80 (149.90 unsplit, the defaults' figure). The harness's null stub (init and proc only return) reads 0.1 a sample and is not subtracted. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Private script and logs: perf.py measure, not in the repository.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "The measured run rendered the dearest setting with every KEY value (OFF, T1-T8) and the moving pattern stepped its selects. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 167 = 668 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: stereo noise at 0.7 and decaying full-scale noise bursts, with a live key bus planted in Y for every KEY, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 374,
+            "wordBits": 24,
+            "bytes": 1122,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 792,
+            "wordBits": 8,
+            "bytes": 792,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 396,
+        "sharedBytes": 1914,
+        "maxInstances": 8,
+        "totalBytes": 5082,
+        "conditions": "From the header of the USB package 24d2a20b (ABI 6). Its per-sample scratch words are inside its state. With KEY on a track it reads the base's key bus in Y memory ($7e00 on), which the base owns and it never writes; it keeps no buffer of its own, calls no subroutine and reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "24d2a20b4aef75abef0fc0d29669d6c2dc222c7371d4dcbb5a4adda1095f1625",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "24d2a20b4aef75abef0fc0d29669d6c2dc222c7371d4dcbb5a4adda1095f1625",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 24d2a20b built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put VCA160 on a drum or bass track and leave RATI at 50 (2:1).",
+            "Lower THRS until the loud hits come down, then raise OUT until the level matches with the effect bypassed.",
+            "For a duck, put it on the bass, set KEY to the kick's track, RATI to 100 and lower THRS until the bass dips on every kick.",
+            "Turn MIX down for parallel compression; MIX 0 is the track untouched."
+          ]
+        },
+        "screenshots": [
+          "media/vca160-fx2-setup.png",
+          "media/vca160-fx2-page.png",
+          "media/vca160-fx1-setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "VCA160 by MaMarko (braikomarko-hub), from octabam (sambanks/octabam, MIT). Upstream repository MIT licence, including Sam Banks and octamax notices, preserved verbatim; the Modwerk changes are under the same terms. KEY's key bus reader follows RINGMOD SC's (MIT, Copyright (c) 2026 Nathaniel Pawelczyk). Modelled from a 1976 compressor's published specifications and laws; no code, text or artwork of the original. No Elektron firmware included."
+  },
+  "media": [
+    {
+      "path": "media/vca160-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to VCA160 and press YES. Its SETUP page holds KNEE.",
+      "alt": "Octatrack FX2 SETUP: the effect list with VCA160 selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). VCA160 ran alone as a 150-second RAM trial of package 24d2a20b, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/vca160-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. THRS (A) sets the threshold, RATI (B) the ratio, OUT (C) the level, KEY (D) what the detector hears and MIX (E) dry and wet.",
+      "alt": "Octatrack FX2 page of VCA160 on track 2, pattern C02: THRS, RATI, OUT, KEY and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). VCA160 ran alone as a 150-second RAM trial of package 24d2a20b, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/vca160-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "It fits FX1 too: FUNC + FX1, LEVEL to VCA160, YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with VCA160 selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). VCA160 ran alone as a 150-second RAM trial of package 24d2a20b, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "FX1 or FX2 SETUP page of any audio track (the effect list).",
+    "steps": [
+      "Select an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to VCA160 and press YES.",
+      "Press FX1 or FX2 for THRS, RATI, OUT, KEY and MIX; hold FUNC and press it again for KNEE.",
+      "MIX 0 or NONE in FX SETUP returns to the dry track."
+    ],
+    "screenshots": [
+      "media/vca160-fx2-setup.png",
+      "media/vca160-fx2-page.png",
+      "media/vca160-fx1-setup.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/vca160"
+  }
+}

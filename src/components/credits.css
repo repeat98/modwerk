@@ -1,6 +1,7 @@
 .credits-page { width: 100%; max-width: 1040px; margin: 0 auto; }
 .credits-heading { margin-bottom: 26px; }
 .credits-heading > div > p:last-child { max-width: 660px; font-size: 14px; line-height: var(--reading-line-height); }
+.credits-origins { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; }
 .credits-origin { padding-top: 20px; border-top: 2px solid var(--brand); }
 .credits-origin h2 { font-size: var(--text-lg); line-height: 1.4; }
 .credit-author { margin-top: 4px; color: var(--muted); font-size: var(--text-sm); line-height: 1.7; }

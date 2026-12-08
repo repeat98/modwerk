@@ -85,16 +85,29 @@ describe('desktop navigation', () => {
     expect(container.querySelectorAll('main [aria-label="Project independence"]')).toHaveLength(1)
   })
 
-  it('keeps global destinations in the sidebar and category links with the library results', async () => {
+  it('puts an Octatrack module under its machine and category in the breadcrumb', async () => {
+    await open('module/airwindows-chorus')
+    const trail = container.querySelector('nav[aria-label="Breadcrumb"]')!
+    expect(Array.from(trail.querySelectorAll('a.breadcrumb-parent'), link => [link.textContent, link.getAttribute('href')])).toEqual([['Octatrack', '#octatrack/categories'], ['Effects', '#octatrack/effects']])
+  })
+
+  it('sends an old Octatrack category link (#effects) to its place under the machine (#octatrack/effects)', async () => {
     await open('effects')
+    expect(window.location.hash).toBe('#octatrack/effects')
+  })
+
+  it('keeps global destinations in the sidebar and category links with the library results', async () => {
+    await open('octatrack/effects')
     const sidebar = container.querySelector('aside[aria-label="App sidebar"]')!
     const main = container.querySelector('main')!
     const primary = sidebar.querySelector('nav[aria-label="Main navigation"]')!
-    expect(Array.from(primary.querySelectorAll('a'), link => link.textContent)).toEqual(['Overview', 'Module library'])
-    expect(main.querySelector('nav[aria-label="Module library"] [aria-current="page"]')?.getAttribute('href')).toBe('#effects')
-    expect(sidebar.querySelector('a[href="#effects"]')).toBeNull()
+    expect(Array.from(primary.querySelectorAll('a'), link => link.querySelector('span')?.textContent)).toEqual(['Overview', 'Module library', 'Bookmarked'])
+    expect(main.querySelector('nav[aria-label="Module library"] [aria-current="page"]')?.getAttribute('href')).toBe('#octatrack/effects')
+    expect(sidebar.querySelector('a[href="#octatrack/effects"]')).toBeNull()
     expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')).toBeNull()
-    expect(sidebar.querySelector('a[href="#support"] .sidebar-feature-new')?.textContent).toBe('New')
+    // Without a Ko-fi total (the stubbed fetch fails), Support Modwerk shows no goal chip and no New badge.
+    expect(sidebar.querySelector('a[href="#support"] :is(.sidebar-feature-new, .support-goal-chip)')).toBeNull()
+    expect(sidebar.querySelector('a[href="#news"]')?.textContent).toContain('News')
     const resources = sidebar.querySelector('details')!
     expect(resources.open).toBe(true)
     resources.open = false

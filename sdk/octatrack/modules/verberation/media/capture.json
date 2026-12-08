@@ -1,0 +1,50 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "cfd77ecd1d37b96d7ded457554c712ebc6d8a88c047989f678b9b8f9952a0a28",
+ "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+ "sourceDirty": true,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Verberation ran alone as a 150-second RAM trial of package cfd77ecd, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "pickid:T2:FX2",
+  "FUNC+FX2",
+  "capture verberation-fx2-setup.png",
+  "FX2",
+  "capture verberation-fx2-page.png"
+ ],
+ "images": [
+  {
+   "path": "verberation-fx2-setup.png",
+   "sha256": "591a1d6760711e8a60c042322a03a3880f24cdafe688b92bf7dcd6090f53f9af",
+   "scale": 2,
+   "page": "FX2 SETUP (effect chooser)",
+   "state": "Select an audio track, hold FUNC and press FX2, turn LEVEL to Verberation and press YES. Its SETUP page holds TYPE (labelled with the type it is set to, PLAT here), SIZE, PRE, MOD, RATE and GAIN."
+  },
+  {
+   "path": "verberation-fx2-page.png",
+   "sha256": "91fe1019084e0ab26327fa82dd0e2c92b5e65e1f5a1f285be51a4db976036caf",
+   "scale": 2,
+   "page": "FX2",
+   "state": "Press FX2 for its page. TIME (A), DIFF (B) and GATE (C) shape the tail, HP (D) and LP (E) filter it, MIX (F) sets dry and wet."
+  }
+ ]
+}

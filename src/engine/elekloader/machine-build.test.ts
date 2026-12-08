@@ -14,6 +14,17 @@ const localClient = () => {
   fake.addMod.mockImplementation(async (file: File) => ({ ok: true, mod: { path: '/work/mods/' + file.name } }))
   return fake
 }
+const catalogClient = (device: string, os: string, ...coreFiles: string[]) => {
+  const fake = {
+    ...client(),
+    addCatalogMod: vi.fn(async (file: string) => ({ ok: true, mod: { path: '/work/mods/' + file } })),
+    mods: vi.fn(async () => coreFiles.map(file => ({ id: 'core', builtin: true, file, path: '/work/core/' + file, fits: true }))),
+  }
+  fake.setStock.mockResolvedValue({ ok: true, os, dev: { key: device } })
+  fake.tick.mockImplementation(async (enabled: string[], path: string) => [...enabled, path])
+  fake.check.mockResolvedValue({ ok: true })
+  return fake
+}
 
 describe('one Elekloader builder for machine extensions', () => {
   it('uses the same device keys and fails closed until an Octatrack core is in the catalogue', async () => {
@@ -23,31 +34,38 @@ describe('one Elekloader builder for machine extensions', () => {
     await expect(prepareBuild(fake as unknown as Builder, { machine: 'octatrack', release: '1.40C', stock, moduleIds: [] })).resolves.toEqual({ ok: false, error: 'The catalog has no core for octatrack OS 1.40C.' })
     expect(fake.load).not.toHaveBeenCalled()
   })
-  it('refuses a confirmed DT2 Kit overflow without loading the worker', async () => {
+  it.each([
+    { betaUi: false, core: 'core-4.4-os1.54.elemod', pages: 'machine-pages-1.2-os1.54.elemod' },
+    { betaUi: true, core: 'modwerk-base-digitakt-0e922f15.elemod', pages: 'machine-pages-2.0-os1.54.elemod' },
+  ])('prepares the pinned Digitakt core and dependency with beta UI $betaUi', async ({ betaUi, core, pages }) => {
+    const fake = catalogClient('digitakt-mk1', '1.54', 'core-4.4-os1.54.elemod', 'modwerk-base-digitakt-0e922f15.elemod')
+    const digistring = 'digistring-0.9.0-os1.54.elemod'
+    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt', release: '1.54', stock, moduleIds: ['digistring'], betaUi }))
+      .resolves.toMatchObject({ ok: true })
+    expect(fake.addCatalogMod.mock.calls.flat()).toEqual([pages, digistring])
+    expect(fake.check).toHaveBeenCalledWith(['/work/core/' + core, '/work/mods/' + digistring, '/work/mods/' + pages])
+  })
+
+  it.each([false, true])('refuses a confirmed DT2 Kit overflow before loading the worker with beta UI %s', async betaUi => {
     const euclidean = BUILDER_CATALOG.mods.find(mod => mod.device === 'digitakt-mk2' && mod.id === 'euclidean-scale')!
     const catalog = { ...BUILDER_CATALOG, mods: [euclidean, { ...euclidean, id: 'extra', file: 'extra.elemod', kitDataBytes: 80 }] }
     const fake = client()
-    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'extra'] }, catalog))
+    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'extra'], betaUi }, catalog))
       .resolves.toEqual({ ok: false, error: 'Kit data exceeds the limit (144 / 143 bytes). Remove a module to build.' })
     expect(fake.load).not.toHaveBeenCalled()
   })
 
-  it('checks exactly the visible DT2 package plan with a shared dependency and an unknown size', async () => {
+  it.each([false, true])('checks exactly the 143 confirmed DT2 Kit bytes and unknown size with beta UI %s', async betaUi => {
     const plan = planBuild('digitakt-ii', '1.17', ['euclidean-scale'])
     const [euclidean] = plan.mods, core = plan.core!
     const catalog = { ...BUILDER_CATALOG, mods: [
       { ...euclidean, requires: ['core', 'shared'] },
       { ...euclidean, id: 'second', file: 'second.elemod', requires: ['core', 'shared'], kitDataBytes: null },
       { ...euclidean, id: 'shared', file: 'shared.elemod', kitDataBytes: 79 },
+      { ...euclidean, id: 'unused', file: 'unused.elemod', kitDataBytes: 144 },
     ] }
-    const fake = {
-      ...client(),
-      addCatalogMod: vi.fn(async (file: string) => ({ ok: true, mod: { path: '/work/mods/' + file } })),
-      mods: vi.fn(async () => [{ id: 'core', builtin: true, file: core.file, path: '/work/core/' + core.file, fits: true }]),
-    }
-    fake.setStock.mockResolvedValue({ ok: true, os: '1.17', dev: { key: 'digitakt-mk2' } })
-    fake.check.mockResolvedValue({ ok: true })
-    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'second'] }, catalog))
+    const fake = catalogClient('digitakt-mk2', '1.17', core.file)
+    await expect(prepareBuild(fake as unknown as Builder, { machine: 'digitakt-ii', release: '1.17', stock, moduleIds: ['euclidean-scale', 'second'], betaUi }, catalog))
       .resolves.toMatchObject({ ok: true })
     expect(fake.addCatalogMod.mock.calls.flat()).toEqual(['shared.elemod', euclidean.file, 'second.elemod'])
     expect(fake.tick).not.toHaveBeenCalled()

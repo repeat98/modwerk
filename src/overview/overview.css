@@ -1,6 +1,6 @@
 /* The landing page (#overview) and the temporary Start developing highlight. Colours reuse the app tokens;
-   apricot is the kicker colour and stands for "open for development" throughout. */
-.overview-page, .develop-card, .mobile-menu-panel a.is-highlight { --apricot: #c7a16c; --apricot-text: #ecd6b0; --done: #7fd1a0; }
+   "open for development" reads in the logo's two colours: cream words, a red mark. */
+.overview-page, .develop-card, .mobile-menu-panel a.is-highlight { --develop-mark: var(--brand); --develop-text: var(--accent); --done: #7fd1a0; }
 .overview-page { width: 100%; max-width: 75rem; margin: 0 auto; }
 @media (min-width: 1051px) {
   .overview-page { width: 90%; }
@@ -56,7 +56,7 @@
 .overview-tile.is-locked .overview-art::before { opacity: .3; }
 .overview-tile.is-locked:hover .overview-cta, .overview-tile.is-locked .overview-art:focus-visible .overview-cta { opacity: 1; }
 .overview-tile.is-locked:hover .overview-lock, .overview-tile.is-locked .overview-art:focus-visible .overview-lock { opacity: 0; }
-.overview-tile.is-locked .overview-art:focus-visible { outline: 2px solid var(--apricot); outline-offset: -2px; }
+.overview-tile.is-locked .overview-art:focus-visible { outline: 2px solid var(--develop-mark); outline-offset: -2px; }
 @media (hover: none) {
   .overview-lock { width: 44px; height: 44px; top: 44%; }
   .overview-cta { justify-content: flex-end; padding-bottom: 10px; opacity: 1; }
@@ -70,7 +70,7 @@
 .overview-tile-name small { color: var(--muted); font-size: 12.5px; font-weight: 400; letter-spacing: 0; }
 .overview-state { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .overview-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--done); }
-.overview-tile.is-preview .overview-state::before { background: var(--apricot); }
+.overview-tile.is-preview .overview-state::before { background: var(--develop-mark); }
 .overview-tile.is-research .overview-state::before { background: var(--accent); }
 .overview-tile.is-open .overview-state { color: var(--muted); }
 .overview-tile.is-open .overview-state::before { width: 4px; height: 4px; background: transparent; border: 1.5px dashed #8b8b8b; }
@@ -86,24 +86,24 @@
 .overview-waiting, .overview-pitch { position: relative; z-index: 1; }
 .overview-waiting { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .overview-waiting strong { font-size: 24px; font-weight: 680; line-height: 1.15; letter-spacing: -.4px; color: var(--text); }
-.overview-waiting small { color: var(--apricot-text); font-size: var(--text-sm); line-height: 1.5; }
+.overview-waiting small { color: var(--develop-text); font-size: var(--text-sm); line-height: 1.5; }
 .overview-pitch { max-width: 32ch; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; }
-.overview-tile.is-develop .overview-tile-name { color: var(--apricot-text); }
-.overview-tile.is-develop .overview-tile-line svg { flex-shrink: 0; align-self: center; color: var(--apricot); }
+.overview-tile.is-develop .overview-tile-name { color: var(--develop-text); }
+.overview-tile.is-develop .overview-tile-line svg { flex-shrink: 0; align-self: center; color: var(--develop-mark); }
 .overview-page > .photo-credits { margin-top: 24px; }
 
 /* The temporary Start developing highlight: a card under Overview in the sidebar, an accent row in the phone menu.
-   A plain surface; its red + tile is the logo's mod tile. */
+   A plain surface with a cream + tile. */
 .sidebar-home { margin-bottom: 20px; }
 .sidebar-home:has(+ .develop-card) { margin-bottom: 0; }
 .develop-card { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 1px 9px; margin: 6px 0 18px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: background .15s; }
 .develop-card:hover { background: var(--surface-hover); }
 .develop-card.active { background: var(--accent-soft); }
-.develop-card-icon { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--brand); color: var(--brand-ink); }
+.develop-card-icon { grid-row: span 2; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
 .develop-card strong { color: var(--text); font-size: 13px; font-weight: 650; }
 .develop-card small { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
 .mobile-menu-panel a.is-highlight { color: var(--text); }
-.mobile-menu-panel a.is-highlight svg { color: var(--apricot); }
+.mobile-menu-panel a.is-highlight svg { color: var(--develop-mark); }
 
 @media (max-width: 600px) {
   /* .sidebar raises it over .sidebar-nav's display, which styles.css sets after this file. */

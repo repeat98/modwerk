@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "subscribe": [
+    {"event": "module_key", "fn": "pm_key"},
+    {"event": "module_tick", "fn": "pm_tick"},
+    {"event": "module_draw", "fn": "pm_draw"},
+    {"event": "ev_voice_bind", "fn": "pm_voice_bind", "order": 55},
+    {"event": "ev_trig_muted", "fn": "pm_trig_muted", "order": 55},
+    {"event": "ev_in_use", "fn": "pm_in_use", "order": 55},
+    {"event": "ev_banks_load", "fn": "pm_ev_banks_load", "order": 55},
+    {"event": "ev_banks_loaded", "fn": "pm_ev_banks_loaded", "order": 55},
+    {"event": "ev_project_new", "fn": "pm_ev_project_new", "order": 55},
+    {"event": "ev_bank_written", "fn": "pm_ev_bank_written", "order": 55},
+    {"event": "ev_project_store", "fn": "pm_ev_project_store", "order": 55},
+    {"event": "ev_project_stored", "fn": "pm_ev_project_stored", "order": 55},
+    {"event": "ev_project_reloaded", "fn": "pm_ev_project_reloaded", "order": 55},
+    {"event": "ev_modules_ready", "fn": "pm_ev_modules_ready", "order": 55}
+  ]
+}

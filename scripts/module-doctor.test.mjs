@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sleeveProblems, unbuiltUsbRow, unitNameProblem } from './module-doctor.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
@@ -168,4 +169,22 @@ describe('module doctor', () => {
     // Every elemod machine's folder is searched, the Digitakt II's too (it was missing until 13 November 2026).
     for (const folder of ['sdk/digitakt/modules', 'sdk/digitakt-ii/modules', 'sdk/analog-four-mkii/modules']) expect(result.stderr).toContain(folder)
   }, moduleCheckTimeout + 5000)
+  it('validates sleeve SVGs against the recipe and flags >15-char display names without unitName', () => {
+    const valid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250"><rect fill="#cfc6b5"/><circle fill="#1e1c1a"/><path fill="#e3a428"/><feTurbulence baseFrequency="0.75"/></svg>'
+    expect(sleeveProblems(valid, 'playback')).toEqual([])
+    expect(sleeveProblems(valid.replace('viewBox="-200 -39 700 250"', 'viewBox="-130 -14 560 200"'), 'playback')).toEqual(['missing viewBox="-200 -39 700 250"'])
+    expect(sleeveProblems(valid.replace('#1e1c1a', '#123456'), 'playback')[0]).toContain('uses disallowed colour #123456')
+    expect(sleeveProblems(valid + '<text>hi</text>', 'playback')[0]).toContain('contains disallowed text')
+    expect(unitNameProblem('Short Name', {})).toBeNull()
+    expect(unitNameProblem('Pickup Free-Loop', {})).toContain('>15-char .mwrm cap')
+    expect(unitNameProblem('Pickup Free-Loop', { unitName: 'Pickup FreeLoop' })).toBeNull()
+  })
+  // A listing writes the package row with its version before octatrack:module-packages builds it: the doctor said "ok" for it,
+  // then crashed reading the missing sha256 once the module had a hardware record (#2746).
+  it('tells an unbuilt USB package row from a built one', () => {
+    expect(unbuiltUsbRow({ version: '0.1.0' }, '0.1.0')).toContain('not built yet')
+    expect(unbuiltUsbRow({ version: '0.1.0', sha256: 'ab'.repeat(32) }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow({ version: '0.0.9' }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow(undefined, '0.1.0')).toBeNull()
+  })
 })

@@ -8,7 +8,7 @@ import { publishedBinding as baseBinding } from './published-octatrack.fixture'
 import { removal } from '../../dev/octatrack-usb-lifecycle'
 import { RuntimeFeature } from './upload-usb'
 import { MODULES } from '../../catalog/modules'
-import { BASE_DSP_FEATURES, BaseUpdateRequired, PROGRAM_AREAS, ProgramAreasBaseRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
+import { BASE_DSP_FEATURES, BaseUpdateRequired, PROGRAM_AREAS, ProgramAreasBaseRequired, createRuntimeCatalogue, KEY_BUS_BASES, KeyBusBaseRequired, type MachineVariant, fetchPackage, inventoryFrom, ModuleSetError, moduleSetReview, prepareModuleSet, removalPackage, runtimeId, setDigest, SITE_EVENTS, USB_MODULE_IDS } from './module-set'
 
 const file = (path: string) => new Uint8Array(readFileSync(new URL('../../../public/' + path, import.meta.url)))
 const load = async (entry: { path: string }) => file(entry.path)
@@ -41,6 +41,35 @@ describe('the site’s runtime packages', () => {
     expect(runtimeId('everb')).toBe('873d83cc')
     expect(runtimeId('0000002a')).toBe('0000002a') // a module the catalogue does not know keeps its runtime id
     expect(removalPackage('everb')).toEqual(removal('', 0x873d83cc).data) // scripts/device.mjs's removal
+  })
+})
+
+describe('the running set’s digest', () => {
+  it('is the base’s runtime_journal_set_digest: MWS1, the count, then id and SHA-256 in rising id order', () => {
+    const a = '00000002', b = '00000001', sumA = 'aa'.repeat(32), sumB = 'bb'.repeat(32)
+    const bytes = Buffer.concat([Buffer.from('MWS1\x00\x00\x00\x02', 'latin1'), Buffer.from(b + sumB, 'hex'), Buffer.from(a + sumA, 'hex')])
+    expect(setDigest(new Map([[a, sumA], [b, sumB]]))).toBe(sha(new Uint8Array(bytes)))
+  })
+})
+
+describe('a single module at an older release on the unit', () => {
+  it('is found by its package’s SHA-256 and replaced in place by the next sync', async () => {
+    const entry = manifest.packages[0], catalogue = createRuntimeCatalogue({ packages: [entry] }), fetched = vi.fn(load)
+    const unit = { ...empty, moduleIds: [entry.id] }, target = { name: 'Set', moduleIds: [entry.id] }
+    // The unit names its running set by a digest of each package (journal.h): the published one gives that digest.
+    const sums = await catalogue.packageShas([{ handle: 255, layout: 0, module: runtimeId(entry.id), name: 'x' }])
+    expect(sums).toEqual(new Map([[runtimeId(entry.id), entry.sha256]]))
+    expect(await catalogue.packageShas([{ handle: 255, layout: 0, module: '0000002a', name: 'private' }])).toBeUndefined()
+    expect(catalogue.singles([entry.id, 'usb-audio'])).toEqual([entry.id])
+    expect(catalogue.review(target, unit)).toMatchObject({ needsSync: false, updates: [] })
+    const old = { ...unit, outdated: [entry.id] }
+    expect(catalogue.review(target, old)).toMatchObject({ needsSync: true, updates: [entry.id], changes: { add: [], remove: [] }, problem: undefined })
+    expect(catalogue.updates(old)).toEqual([entry.id])
+    const [change] = (await catalogue.prepare(target, old, fetched)).changes
+    expect(change).toMatchObject({ data: file(entry.path), replaces: true })
+    // A set that drops it removes it as before; one switched off on the unit stays as it is.
+    expect((await catalogue.prepare({ name: 'Set', moduleIds: [] }, old, fetched)).changes[0]).toMatchObject({ removes: true })
+    expect(catalogue.review(target, { ...empty, offIds: [entry.id], outdated: [entry.id] })).toMatchObject({ needsSync: false })
   })
 })
 
@@ -120,10 +149,10 @@ describe('preparing a module set', () => {
     const changes = await compose(USB_MODULE_IDS, events)
     expect(changes.map(change => change.module).sort()).toEqual([...manifest.packages.map(entry => entry.name), ...extraNames].sort())
     expect(changes.every(change => change.undo?.length === 32)).toBe(true)
-    // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Analog BD's engine package),
+    // An ABI 8 loader still takes every package but the ABI 9 and 10 ones (RINGMOD SC, Scat Johnson, Analog BD's engine package),
     // which ask for the base update.
     const abi9 = manifest.packages.filter(entry => ((entry as { abi?: number }).abi ?? 0) >= 9).map(entry => entry.id)
-    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc'])
+    expect([...abi9].sort()).toEqual(['analog-bassdrum', 'ring-sc', 'scat-johnson'])
     for (const id of abi9) await expect(prepareModuleSet({ name: id, moduleIds: [id] }, empty, fetched, { ...events, abi: 8 }, baseBinding.identity)).rejects.toBeInstanceOf(BaseUpdateRequired)
     const older = await compose(USB_MODULE_IDS.filter(id => !abi9.includes(id)), { ...events, abi: 8 })
     expect(older.map(change => change.module).sort()).toEqual([...manifest.packages.filter(entry => !abi9.includes(entry.id)).map(entry => entry.name), ...extraNames].sort())
@@ -165,6 +194,26 @@ describe('preparing a module set', () => {
     // Image and bss together up to 512 KiB (build_core.py RUNTIME_MODULE_BYTES), past the 256 KiB image limit.
     await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 524288 - 96)).resolves.toBeDefined()
     await expect(subscriber({ [index('ev_mute_keep')]: raise(8) }, 96, 0, 524288 - 95)).rejects.toThrow('inconsistent')
+  })
+  it('refuses an LFO destination whose MORE run reads past the image or past four records', async () => {
+    const lfo = siteEvents.events.find(event => event.event === 'ot_lfo_pmtr_dest')!.index
+    const events = { abi: 8, features: 7 | 128, maxSites: 128, maxCopies: 128 }
+    // Authored synthetic bytes only: an ABI 8 header, one table hook word and 16-byte records whose flags say MORE.
+    function destinations(offset: number, more: number[], image = 96) {
+      const hooks = lfo + 1, data = new Uint8Array(76 + 4 * hooks + image), v = new DataView(data.buffer)
+      v.setUint32(0, 0x4d57524d); v.setUint16(4, 8); v.setUint32(8, image); v.setUint32(20, hooks); v.setUint32(28, Number.parseInt(runtimeId('mute-modes'), 16))
+      for (let i = 0; i < hooks; i++) v.setUint32(76 + 4 * i, i === lfo ? 50 << 24 | offset : 0xffffffff)
+      for (const record of more) v.setUint16(76 + 4 * hooks + offset + 16 * record + 2, 0x8001)
+      const entry = { id: 'mute-modes', name: 'Mute Modes', abi: 8, features: 128, sites: 0, copies: 0, fills: 0, bytes: data.length, sha256: sha(data), path: 'test/lfo.mwrm' }
+      return createRuntimeCatalogue({ packages: [entry] }).prepare({ name: 'Set', moduleIds: ['mute-modes'] }, empty, async () => data, events)
+    }
+    await expect(destinations(80, [])).resolves.toBeDefined() // one record, the last 16 bytes of the image
+    await expect(destinations(48, [0])).resolves.toBeDefined() // two records, the second ends the image
+    await expect(destinations(16, [0, 1, 2])).resolves.toBeDefined() // four, the most a run may hold
+    await expect(destinations(84, [])).rejects.toThrow('inconsistent') // its after_store lies past the image
+    await expect(destinations(80, [0])).rejects.toThrow('inconsistent') // MORE on the image's last record
+    await expect(destinations(64, [0, 1])).rejects.toThrow('inconsistent') // the third record would start at the image end
+    await expect(destinations(0, [0, 1, 2, 3])).rejects.toThrow('inconsistent') // the fourth asks for a fifth
   })
   it('fetches the site’s copy and refuses one that did not arrive intact', async () => {
     const entry = manifest.packages[0], data = file(entry.path)
@@ -408,6 +457,10 @@ describe('machine groups over USB', () => {
     // every member is one it updates in place, refused only while one of its pages is open.
     expect(prepared.changes).toEqual([{ module: 'Machines', data: next.data, undo: old.data, replaces: true, heldAs: 'machine', keeps: ['VECTOR', 'FM Synth'] }])
     expect(catalogue.review(set, inventory(29), capable)).toMatchObject({ needsSync: false, updates: [], problem: undefined })
+    // The sidebar's count: what the unit has that a newer package replaces, whichever set is open.
+    expect(catalogue.updates(inventory(14))).toEqual(['vector', 'synth'])
+    expect(catalogue.updates({ ...inventory(14), moduleIds: [], offIds: ['vector', 'synth'] })).toEqual([])
+    expect(catalogue.updates(inventory(29))).toEqual([])
   })
   it('names only the members a machine package takes out as what a Part may hold, and the rest as updated', async () => {
     const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['synth'], 29)

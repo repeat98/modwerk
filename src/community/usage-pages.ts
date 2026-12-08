@@ -41,7 +41,7 @@ export function usagePage(route: string, missing = false): string | null {
   if (section === 'faq') return 'faq'
   if (path.startsWith('beta/join/')) return 'account'
   if (path === 'all' || path.startsWith('all/') && LIBRARY_CATEGORIES.some(category => path === 'all/' + category)) return 'library:all'
-  if (path === 'library' || LIBRARY_CATEGORIES.some(category => path === category)) return 'library:octatrack'
+  if (path === 'library' || path === 'octatrack/categories' || LIBRARY_CATEGORIES.some(category => path === 'octatrack/' + category) || LIBRARY_CATEGORIES.some(category => path === category)) return 'library:octatrack'
   if (path === 'configuration' || path === 'octatrack/set') return 'configuration:octatrack'
   if (path.startsWith('module/')) { const page = 'module:' + path.slice(7); return isUsagePage(page) ? page : 'unclassified' }
   const device = DEVICES.some(device => device.id === section) ? parseDeviceRoute(path) : undefined

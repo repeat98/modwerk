@@ -33,12 +33,12 @@ describe('module detail parity across machines', () => {
         'id="tab-Discussion" aria-selected="false"', 'id="tab-Changelog" aria-selected="false"', 'id="tab-Issues" aria-selected="false"', 'role="tabpanel" aria-labelledby="tab-Overview"',
         'class="module-showcase"', 'Screenshots', 'class="community-signals"',
         'Join the discussion', 'class="module-guide"', 'About &amp; credits',
-        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report"',
+        'Controls &amp; defaults', 'How to use it', 'Technical details &amp; safety', 'class="issue-report',
       ]) {
         expect(ot).toContain(markup)
         expect(html, mod.device + '/' + mod.id).toContain(markup)
       }
-      expect(html).toContain('aria-label="Like ' + mod.device + '-' + mod.id + '"')
+      expect(html).toContain('aria-label="Bookmark ' + mod.device + '-' + mod.id + '"')
       expect(html).toContain('href="#' + mod.device + '"')
       expect(html).toContain('aria-selected="true"')
       expect(html).not.toContain('comments-section')
