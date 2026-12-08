@@ -1711,6 +1711,301 @@
           "sha256": "5ab6fcba9e90e75e3b526d221ad8182a6140ca705a861b5c96ec309e4655a66a"
         }
       ]
+    },
+    {
+      "id": "shatter",
+      "key": "SHATTER",
+      "author": "ilia-murzinov",
+      "slot": 6,
+      "name": "MODE",
+      "labels": [
+        "HARD",
+        "SOFT",
+        "CHAOS"
+      ],
+      "renames": {
+        "0": {
+          "6": "HARD"
+        },
+        "1": {
+          "6": "SOFT"
+        },
+        "2": {
+          "6": "CHAOS"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 166,
+          "sha256": "cbd1fd91ee1625e107eb0be3586ff33cfc7b108369ffa8d1ee83550df9b6ed94"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 166,
+          "sha256": "611ca6cd93dfbe2a8a86f40cefe01624b99ccbe518c87bc1c514f3c802415193"
+        }
+      ]
+    },
+    {
+      "id": "fet76",
+      "key": "FET76",
+      "author": "braikomarko-hub",
+      "slot": 4,
+      "name": "RATI",
+      "labels": [
+        "4:1",
+        "8:1",
+        "12:1",
+        "20:1",
+        "ALL"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 72,
+          "sha256": "3f25776713cfd69846d6b32251f7374786f5dff5da42bd3d55b31c54ac6592ab"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 72,
+          "sha256": "3f25776713cfd69846d6b32251f7374786f5dff5da42bd3d55b31c54ac6592ab"
+        }
+      ]
+    },
+    {
+      "id": "fet76",
+      "key": "FET76",
+      "author": "braikomarko-hub",
+      "slot": 6,
+      "name": "REV",
+      "labels": [
+        "LN",
+        "BLUE"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "60aa5f635b306ec06f428e2b458b53dc2c2d119341a31761f8041882979a1017"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "60aa5f635b306ec06f428e2b458b53dc2c2d119341a31761f8041882979a1017"
+        }
+      ]
+    },
+    {
+      "id": "vca160",
+      "key": "VCA160",
+      "author": "braikomarko-hub",
+      "slot": 3,
+      "name": "KEY",
+      "labels": [
+        "OFF",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5",
+        "T6",
+        "T7",
+        "T8"
+      ],
+      "renames": {},
+      "wideMaximum": 8,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 86,
+          "sha256": "a846b92feefb3d700b0c1d49dec5a387a558b23a788ef15adfe8424757ce7492"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 86,
+          "sha256": "a846b92feefb3d700b0c1d49dec5a387a558b23a788ef15adfe8424757ce7492"
+        }
+      ]
+    },
+    {
+      "id": "vca160",
+      "key": "VCA160",
+      "author": "braikomarko-hub",
+      "slot": 6,
+      "name": "KNEE",
+      "labels": [
+        "HARD",
+        "OVER"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 54,
+          "sha256": "dbf81b3d8ceb22672aa71f542dda6c9a2e3acd53457c8d597ab25ebd3255cb9c"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 54,
+          "sha256": "dbf81b3d8ceb22672aa71f542dda6c9a2e3acd53457c8d597ab25ebd3255cb9c"
+        }
+      ]
+    },
+    {
+      "id": "verberation",
+      "key": "VERBERATION",
+      "author": "sambanks",
+      "slot": 6,
+      "name": "TYPE",
+      "labels": [
+        "ROOM",
+        "PLAT",
+        "HALL",
+        "80S"
+      ],
+      "renames": {
+        "0": {
+          "6": "ROOM"
+        },
+        "1": {
+          "6": "PLAT"
+        },
+        "2": {
+          "6": "HALL"
+        },
+        "3": {
+          "6": "80S"
+        }
+      },
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 190,
+          "sha256": "caa39cbbbb829bdf48cea42fcae3a5c1d07c149b32cc300901c7d84f3f046f8a"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 190,
+          "sha256": "54460ddf53b4afcd957f31b58e2b69176cd4bfa93339333b39a9f464dd9be38d"
+        }
+      ]
+    },
+    {
+      "id": "flanger",
+      "key": "TZ FLANGER",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "SYNC",
+      "labels": [
+        "FREE",
+        "8BAR",
+        "4BAR",
+        "2BAR",
+        "1BAR",
+        "1/2",
+        "1/4",
+        "1/8",
+        "1/16"
+      ],
+      "renames": {},
+      "wideMaximum": 8,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 100,
+          "sha256": "9fd36e118e7265e27f14022d216a6cd339ab03b412ccb8d0ddf91d2a35f7c8ba"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 100,
+          "sha256": "9fd36e118e7265e27f14022d216a6cd339ab03b412ccb8d0ddf91d2a35f7c8ba"
+        }
+      ]
+    },
+    {
+      "id": "flanger",
+      "key": "TZ FLANGER",
+      "author": "repeat98",
+      "slot": 8,
+      "name": "POL",
+      "labels": [
+        "POS",
+        "NEG"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 52,
+          "sha256": "c82814bdd9f25512aa03e1f76e8d6cfd02516e1252174adc8eadf2e45f35185a"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 52,
+          "sha256": "c82814bdd9f25512aa03e1f76e8d6cfd02516e1252174adc8eadf2e45f35185a"
+        }
+      ]
+    },
+    {
+      "id": "phaser",
+      "key": "PHASER 4-12",
+      "author": "repeat98",
+      "slot": 6,
+      "name": "STGS",
+      "labels": [
+        " 4 ",
+        " 6 ",
+        " 8 ",
+        " 12 "
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 66,
+          "sha256": "c371c2a78942ddf96cc56c39fee577f4c566168d1c31b8d130dd35720c8f72b2"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 66,
+          "sha256": "c371c2a78942ddf96cc56c39fee577f4c566168d1c31b8d130dd35720c8f72b2"
+        }
+      ]
+    },
+    {
+      "id": "phaser",
+      "key": "PHASER 4-12",
+      "author": "repeat98",
+      "slot": 8,
+      "name": "SYNC",
+      "labels": [
+        "FREE",
+        "BEAT"
+      ],
+      "renames": {},
+      "wideMaximum": null,
+      "proofs": [
+        {
+          "namesAddress": 1074621238,
+          "bytes": 54,
+          "sha256": "e25daa4000b2eb33d43d1847a27acb4794d66e2f6813d645faa9d7b9a97fb3e4"
+        },
+        {
+          "namesAddress": 1074623350,
+          "bytes": 54,
+          "sha256": "e25daa4000b2eb33d43d1847a27acb4794d66e2f6813d645faa9d7b9a97fb3e4"
+        }
+      ]
     }
   ],
   "repitchPatches": [

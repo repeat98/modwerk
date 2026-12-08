@@ -9,6 +9,7 @@ import { mentionedUsernames } from '../../server/notifications'
 import type { NotificationItem } from './notification-contract'
 import { notificationLines } from './notification-text'
 import { threadPath } from './forum-links'
+import { sleevePath } from './member-sleeve'
 
 type Sent = { to: string[]; subject: string; text: string; html: string; headers?: Record<string, string> }
 const databases: DatabaseSync[] = [], sent: Sent[] = [], password = 'a long original test passphrase'
@@ -113,6 +114,24 @@ describe('activity notifications', () => {
     expect((await items(fan.session)).items).toMatchObject([{kind:'reply',thread_id:'module-miniverb',excerpt:'Thanks!'}])
   })
 
+  it('tells the maintainer once about a bookmark, the old like included, and withdraws it when the bookmark goes', async () => {
+    const { call, db, member, items } = await fixture(), maintainer = await member('bookmaint'), fan = await member('fanfour')
+    const developerId = crypto.randomUUID(), author = (await import('./modules')).communityModule('miniverb')!.author
+    db.prepare('INSERT INTO users(id,display_name,github_id,github_login) VALUES(?,?,?,?)').run(developerId, '@' + author, '4242', author)
+    db.prepare('INSERT INTO module_maintainers(module_id,user_id,github_login) VALUES(?,?,?)').run('miniverb', developerId, author)
+    db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES(?,?,'github',?,?,?)").run(crypto.randomUUID(), '4242', maintainer.id, new Date().toISOString(), new Date().toISOString())
+    expect((await call('/bookmarks/miniverb', 'PUT', undefined, fan.session)).status).toBe(200)
+    expect((await call('/bookmarks/miniverb', 'PUT', undefined, fan.session)).status).toBe(200)
+    expect((await call('/modules/miniverb/like', 'POST', { liked: true }, fan.session)).status).toBe(200) // a page from before is the same bookmark
+    const listed = (await items(maintainer.session)).items
+    expect(listed.map(item => item.kind)).toEqual(['module_like'])
+    expect(notificationLines(listed).map(line => line.text)).toEqual(['@fanfour bookmarked Mini Verb'])
+    expect(await (await call('/modules/miniverb', 'GET', undefined, fan.session)).json()).toMatchObject({ likes: 1, liked: true })
+    expect(await (await call('/modules/miniverb/like', 'POST', { liked: false }, fan.session)).json()).toEqual({ ok: true })
+    expect(await (await call('/bookmarks', 'GET', undefined, fan.session)).json()).toEqual({ ids: [] })
+    expect((await items(maintainer.session)).items).toEqual([])
+  })
+
   it('mails activity on a developer identity to the member it is linked to, by GitHub sign-in or by name', async () => {
     const { call, db, member, digests } = await fixture(), signIn = await member('signinmaint'), named = await member('namedmaint'), fan = await member('fanthree'), idle = await member('idleone')
     const author = (await import('./modules')).communityModule('miniverb')!.author, viaGithub = crypto.randomUUID(), viaName = crypto.randomUUID()
@@ -165,7 +184,7 @@ describe('activity notifications', () => {
     expect(db.prepare('SELECT COUNT(*) AS count FROM notifications WHERE emailed=0').get()).toEqual({ count: 0 })
   })
 
-  it('shows each actor’s public picture in the digest, or a disc with their first letter', async () => {
+  it('shows each actor’s public picture in the digest, or their sleeve as on the site', async () => {
     const { call, db, member, digests } = await fixture(), author = await member('authorone'), pictured = await member('othertwo'), plain = await member('thirdone')
     const avatar = '0123abcd-0123-4abc-8def-0123456789ab'
     db.prepare('UPDATE users SET avatar_id=?,avatar_mime=? WHERE id=?').run(avatar, 'image/png', pictured.id)
@@ -175,11 +194,11 @@ describe('activity notifications', () => {
     await digests()
     const mail = sent.find(message => message.to[0] === author.email)!
     expect(mail.html).toContain(`<img src="https://api.example.test/api/forum/avatars/${avatar}" width="32" height="32" alt=""`)
-    // The shell's logo, then the one member picture.
-    expect(mail.html.match(/<img /g)).toHaveLength(2)
-    expect(mail.html).toMatch(/bgcolor="#[0-9a-f]{6}"[^>]*>T<\/td>/)
+    // The shell's logo, the one member picture, then the sleeve the site shows for a member without one.
+    expect(mail.html.match(/<img /g)).toHaveLength(3)
+    expect(mail.html).toContain(`<img src="https://modwerk.app/${sleevePath('thirdone')}" width="32" height="32" alt=""`)
     expect(mail.text).not.toContain('avatars')
-    expect(renderActivityEmail([{ ...(await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], actor: '<x>' }], { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }).html).toMatch(/>&lt;<\/td>/)
+    expect(renderActivityEmail([{ ...(await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], actor: '<x>' }], { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }).html).toContain(`<img src="https://modwerk.app/${sleevePath('<x>')}"`)
     // Activity on GitHub shows the actor's GitHub picture (a login only, never other text); Modwerk's own items its mark.
     const first = (await (await call('/notifications', 'GET', undefined, author.session)).json()).items[0], urls = { app: 'https://octamod.test/', notifications: '', settings: '', unsubscribe: '' }
     expect(renderActivityEmail([{ ...first, actor: null, actorAvatar: null, github_actor: 'repeat98' }], urls).html).toContain('<img src="https://github.com/repeat98.png?size=64" width="32" height="32"')

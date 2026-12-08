@@ -257,7 +257,7 @@
     {
       "path": "media/machine-choice.png",
       "kind": "screenshot",
-      "caption": "The machine list with LOOPER selected",
+      "caption": "On an empty audio track press FUNC + SRC, scroll down past SLICE to LOOPER and confirm with YES.",
       "alt": "The machine list: WERP, REPITCH, SLICE and LOOPER, with LOOPER selected and Confirm? Y/N in the title.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -273,7 +273,7 @@
     {
       "path": "media/loop-page2.png",
       "kind": "screenshot",
-      "caption": "LOOPER page 2: MODE CAPT, LEN 32, PLAY PICK",
+      "caption": "Press SRC again for page 2 and set MODE to CAPT, then press PLAY and turn fill on to catch the loop.",
       "alt": "LOOPER page 2 just after PLAY was turned: the header reads Play Mode=PICK; MODE CAPT, LEN 32 in a box, SRCE MAIN, an RLEV fader; BTN FILL, GLOB SND, PLAY PICK with PICK in place of its name, and LOOP WAIT.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",

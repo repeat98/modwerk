@@ -417,7 +417,7 @@ describe('installing and removing on the pedal page', () => {
     await click([...open().querySelectorAll('.zoom-files button')][0])
     await until(() => asked.length > 0)
     expect(asked).toHaveLength(1)
-    expect(asked[0]).toMatch(/does it say MS-70CDR\? A pedal running MIDISTOMP answers as an MS-70CDR/)
+    expect(asked[0]).toMatch(/does it say MS-70CDR\? A pedal answers with the model of the last updater run on it/)
     expect(fake.files.some(f => f.name === 'LOOP.ZDL'), 'Cancel removed nothing').toBe(true)
     answer = true
     await click([...open().querySelectorAll('.zoom-files button')][0])
@@ -588,7 +588,7 @@ describe('syncing the set to the pedal', () => {
   })
 })
 
-describe('the MS-50G’s pedal page (effect files read only)', () => {
+describe('the MS-50G’s pedal page', () => {
   const device = DEVICES_BY_ID['zoom-ms-50g']
   const files = [fakeEffect('DELAY.ZDL', 8, 8, '1.00'), fakeEffectList({ 8: ['DELAY.ZDL'] })]
   const render = (view: ZoomHubView, link: ZoomLink) => act(() => root.render(createElement(ZoomHub, { device, view, link })))
@@ -667,6 +667,37 @@ describe('the MS-50G’s pedal page (effect files read only)', () => {
     expect(confirm).not.toHaveBeenCalled()
     expect(fake.sent.some(m => m[0] === 0xc0 || (m[1] === 0x52 && [0x28, 0x29, 0x31, 0x32, 0x50].includes(m[4])))).toBe(false)
     await idle(link)
+  })
+
+  it('installs and removes effects on the MS-50G’s 3.10, and only reads one running an MS-70CDR build', async () => {
+    const until = async (done: () => boolean) => { for (let i = 0; i < 150 && !done(); i++) await settle() }
+    const asked: string[] = []
+    vi.stubGlobal('confirm', (text: string) => { asked.push(text); return true })
+    const added = [fakeEffect('DELAY.ZDL', 8, 8, '1.00'), fakeEffect('LOOP.ZDL', 8, 480, '0.03'), fakeEffectList({ 8: ['DELAY.ZDL', 'LOOP.ZDL'] })]
+    const stock = fakeZoomPedal({ deviceId: 0x58, firmware: '3.10', files: added }), link = new ZoomLink(() => Promise.resolve(stock.access), 200)
+    await link.connect()
+    await render('status', link)
+    for (let i = 0; i < 100 && !open().querySelector('.zoom-files'); i++) await settle()
+    expect(open().querySelector<HTMLInputElement>('.zoom-pick input')?.disabled).toBe(false)
+    const input = open().querySelector<HTMLInputElement>('input[type=file]')!
+    Object.defineProperty(input, 'files', { value: [new File([Uint8Array.from(fakeEffect('NAM1SMOK.ZDL', 8, 900, '0.26').data)], 'nam1smok.zdl')], configurable: true })
+    await act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    await until(() => /installed and read back/.test(open().textContent ?? ''))
+    expect(stock.files.some(f => f.name === 'NAM1SMOK.ZDL')).toBe(true)
+    expect(asked[0]).toMatch(/does it say MS-50G\?/)
+    await click([...open().querySelectorAll('.zoom-files button')].find(b => b.closest('li')?.textContent?.includes('LOOP.ZDL'))!)
+    await until(() => !stock.files.some(f => f.name === 'LOOP.ZDL'))
+    expect(asked.filter(text => /front of your pedal/.test(text))).toHaveLength(1)
+    expect(stock.sent.filter(m => m[1] === 0x52).every(m => m[3] === 0x58)).toBe(true)
+    await idle(link)
+    const flipped = new ZoomLink(() => Promise.resolve(fakeZoomPedal({ deviceId: 0x58, firmware: 'M204', files: added }).access), 200)
+    await flipped.connect()
+    await render('status', flipped)
+    for (let i = 0; i < 100 && !open().querySelector('.zoom-files'); i++) await settle()
+    expect(open().querySelector<HTMLInputElement>('.zoom-pick input')?.disabled).toBe(true)
+    expect(open().querySelector('.zoom-pick')?.getAttribute('title')).toMatch(/or the MS-50G with Zoom 3\.10/)
+    vi.unstubAllGlobals()
+    await idle(flipped)
   })
 
   it('shows an MS-50G in update mode as update mode', async () => {

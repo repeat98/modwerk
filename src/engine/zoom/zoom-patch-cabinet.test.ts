@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { editCurrentPatch, pack7, parseCurrentPatch, unpack7, zoomPatchParameterMax } from './zoom-protocol'
 
-// Synthetic edit-buffer replies: 122 unpacked bytes, six 18-byte slots of little-endian bit fields (on at bit 0, the
-// effect id at 1-28, knobs from bit 29; the eighth knob's field is bits 100-127), the slot count at byte 109, the name
-// at 111. Ids and values are invented.
+// Synthetic MS-50G edit-buffer replies (model byte 0x58): 122 unpacked bytes, six 18-byte slots of little-endian bit
+// fields (on at bit 0, the effect id at 1-28, knobs from bit 29; the eighth knob's field is bits 100-127), the slot count
+// at byte 109, the name at 111. Ids and values are invented.
 type Slot = { index: number; id: number; values?: number[] }
 const KNOB_AT = [29, 42, 55, 68, 76, 84, 92, 100, 128]
 const KNOB_WIDTH = [12, 11, 11, 8, 8, 8, 8, 28, 8]
@@ -16,7 +16,7 @@ function getBits(raw: number[], at: number, width: number) {
   for (let i = width - 1; i >= 0; i--) value = value * 2 + ((raw[(at + i) >> 3] >> ((at + i) & 7)) & 1)
   return value
 }
-function reply(slots: Slot[], raw = Array(122).fill(0)) {
+function reply(slots: Slot[], raw = Array(122).fill(0), deviceId = 0x58) {
   raw[109] = 6 << 2
   Array.from('Cab test  ', (c, i) => { raw[111 + i] = c.charCodeAt(0) })
   for (const { index, id, values = [] } of slots) {
@@ -24,7 +24,7 @@ function reply(slots: Slot[], raw = Array(122).fill(0)) {
     setBits(raw, index * 144 + 1, 28, id)
     values.forEach((value, k) => setBits(raw, index * 144 + KNOB_AT[k], KNOB_WIDTH[k], value))
   }
-  return [0xf0, 0x52, 0x00, 0x61, 0x28, ...pack7(raw), 0xf7]
+  return [0xf0, 0x52, 0x00, deviceId, 0x28, ...pack7(raw), 0xf7]
 }
 const rawOf = (message: number[]) => unpack7(message.slice(5, -1))
 const slotOf = (message: number[], index: number) => parseCurrentPatch(message)!.slots.find(slot => slot.index === index)!
@@ -93,5 +93,20 @@ describe('the bit-100 field', () => {
     const back = editCurrentPatch(withBass, [{ slot: 1, ...DELAY, values: [] }])
     expect(getBits(rawOf(back), 144 + 1, 28)).toBe(0x06000040)
     expect(() => editCurrentPatch(withBass, [{ slot: 1, gid: 6, fxid: 2 ** 24, values: [] }])).toThrow('does not fit')
+  })
+
+  it('leaves the MS-70CDR’s patches as they were: 10 bits of id, a 9-bit eighth knob, Zoom’s own empty slot', () => {
+    // The same bytes from an MS-70CDR (0x61) read and change as before the MS-50G's fields were mapped.
+    const raw = Array(122).fill(0)
+    const message = reply([{ index: 0, id: 0x08000150 }, { index: 1, id: 0x04000123, values: [0, 0, 0, 0, 0, 0, 0, OTHER_CABINET] }, { index: 2, id: 0x04000060 }], raw, 0x61)
+    expect(slotOf(message, 1)).toMatchObject({ gid: 4, fxid: 0x123, values: [0, 0, 0, 0, 0, 0, 0, OTHER_CABINET & 0x1ff, 0] })
+    const flagged = rawOf(message); flagged[108] = 0x41; flagged[109] = 3 << 2
+    const before = [...message.slice(0, 5), ...pack7(flagged), 0xf7]
+    const after = rawOf(editCurrentPatch(before, [{ slot: 2, gid: 0, fxid: 0, values: [] }]))
+    expect([after[108], (after[109] >> 2) & 7, getBits(after, 2 * 144, 1)]).toEqual([0x41, 3, 0])
+    // The fxid's bits 11-24 and the eighth knob's above the ninth stay as the pedal wrote them.
+    const swapped = rawOf(editCurrentPatch(before, [{ slot: 1, ...DELAY, values: [] }]))
+    expect([getBits(swapped, 144 + 1, 10), getBits(swapped, 144 + 11, 14), getBits(swapped, 144 + 109, 19)]).toEqual([0x40, getBits(flagged, 144 + 11, 14), getBits(flagged, 144 + 109, 19)])
+    expect(() => editCurrentPatch(before, [{ slot: 1, gid: 5, fxid: 1024, values: [] }])).toThrow('does not fit')
   })
 })

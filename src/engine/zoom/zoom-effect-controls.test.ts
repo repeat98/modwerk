@@ -45,11 +45,12 @@ const ampRows: Row[] = [
 const cabinetChunk = (id: number) => ({ tag: 'CABI', body: [...u32(id), ...Array(0xf4).fill(0)] })
 
 describe('zoomEffectControls', () => {
-  it('finds the ELF after an amp’s extra chunk and keeps the whole 24-bit effect id', () => {
+  it('finds the ELF after an amp’s extra chunk and keeps the whole 24-bit effect id on the MS-50G', () => {
     expect(effectInfo(syntheticEffect(4, AMP_ID, ampRows, [cabinetChunk(AMP_ID)]))).toEqual({ gid: 4, fxid: 0x123, version: '9.99' })
-    expect(effectInfo(syntheticEffect(5, 0x051000a0, ampRows, [{ tag: 'XCAB', body: Array(0xa8).fill(0) }]))?.fxid).toBe(0x1000a0)
+    const bass = syntheticEffect(5, 0x051000a0, ampRows, [{ tag: 'XCAB', body: Array(0xa8).fill(0) }])
+    expect([effectInfo(bass, { wideId: true })?.fxid, effectInfo(bass)?.fxid]).toEqual([0x1000a0, 0xa0])
     // When the id word's top byte isn't the group, only its low 16 bits are the id, as before.
-    expect(effectInfo(syntheticEffect(9, 0x013400a0, ampRows))?.fxid).toBe(0xa0)
+    expect(effectInfo(syntheticEffect(9, 0x013400a0, ampRows), { wideId: true })?.fxid).toBe(0xa0)
     // A header length that doesn't land on the ELF is not an effect file.
     const broken = syntheticEffect(4, AMP_ID, ampRows, [cabinetChunk(AMP_ID)])
     broken[0x0c] += 4

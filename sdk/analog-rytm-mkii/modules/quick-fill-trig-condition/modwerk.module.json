@@ -126,7 +126,7 @@
   {
    "path": "media/trc-ratio.png",
    "kind": "screenshot",
-   "caption": "TRIG page with step 1 held: TRC shows 3:8, set with DOWN twice, UP twice and DOWN five times.",
+   "caption": "In GRID RECORDING, hold a trig and press DOWN and UP for a ratio: 3:8 plays on the third of every eight loops.",
    "alt": "TRIG page; the TRC value box inverted and reading 3:8.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -142,7 +142,7 @@
   {
    "path": "media/trc-fill.png",
    "kind": "screenshot",
-   "caption": "TRIG page with step 3 held after one FILL press: TRC shows Fill.",
+   "caption": "Hold a trig and press FILL to lock it to Fill: it plays only while a fill is on.",
    "alt": "TRIG page; the TRC value box inverted and reading Fill.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -158,7 +158,7 @@
   {
    "path": "media/trc-not-fill.png",
    "kind": "screenshot",
-   "caption": "TRIG page with step 5 held after two FILL presses: TRC shows NOT FILL, an overlined Fill.",
+   "caption": "Press FILL again for NOT FILL, which skips the trig during fills; a third press clears the lock.",
    "alt": "TRIG page; the TRC value box inverted and reading Fill with a line over it.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",

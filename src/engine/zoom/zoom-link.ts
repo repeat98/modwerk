@@ -2,7 +2,7 @@
 // install or remove one effect file the way the project's editor proved safe on the MS-70CDR 2.10, and flash a base
 // in update mode the way zoomms' updater does.
 // The commands are in zoom-protocol.ts.
-import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
+import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, ZOOM_DEVICE_IDS, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
 import { zoomEffectControls, type ZoomEffectControls } from './zoom-effect-controls'
 import { storedZip } from './zip'
 
@@ -358,7 +358,7 @@ export class ZoomLink {
   private async head(file: ZoomFile, kept = false) {
     const key = file.name.toUpperCase(), known = this.heads.get(key) ?? (kept && this.keptChecked ? this.keptHeads.get(key) : undefined)
     if (known && known.size === file.size) return known.effect
-    const effect = effectInfo(await this.read(file.name, 1))
+    const effect = effectInfo(await this.read(file.name, 1), { wideId: this.state.identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] })
     this.heads.set(key, { size: file.size, effect })
     // Kept only once this connection's effect list was compared with the kept copy (keepFor): a header read
     // before that could belong to another pedal and be saved under the list the copy was made for.

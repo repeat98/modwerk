@@ -4,7 +4,9 @@ import MACHINES from '../../devices/machines.generated.json'
 import { BUILDER_CATALOG, BUILDER_SOURCE, buildLogText, buildStep, builderReleases, planBuild, prepareBuild, type Builder } from './digi-build'
 import type { Catalog } from '../elektron/builder-catalog'
 import { DIGI_DOWNLOADS_ENABLED, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './protocol'
-import { baseVariant, rytmVariant } from './machine-build'
+import { MACHINE_DEVICE, baseVariant, rytmVariant } from './machine-build'
+import { BETA_BASES, withoutBetaBases } from './beta-bases'
+import { planBuild as kitPlanBuild } from '../elektron/builder-catalog'
 import DT2_BASE from '../../../sdk/machines/digitakt-ii/base-binding.json'
 import RYTM_BASE from '../../../sdk/machines/analog-rytm-mkii/base-binding.json'
 import CYCLES_BASE from '../../../sdk/machines/model-cycles/base-binding.json'
@@ -126,6 +128,25 @@ describe('the vendored elekloader catalog', () => {
     expect(BUILDER_CATALOG.cores.some(core => core.file === 'core-ar2-0.7.elemod')).toBe(true)
     expect(baseVariant('analog-rytm-mkii', ['chorus'])).toBe('send-bus')
     expect(baseVariant('digitakt', ['chorus'])).toBeUndefined()
+  })
+  it('builds the Digitakt and Digitone mk1 on Modwerk\'s base with the beta interface only', () => {
+    const plain = withoutBetaBases(BUILDER_CATALOG)
+    for (const machine of ['digitakt', 'digitone'] as const) {
+      const releases = (MACHINES as { id: string; firmware?: { releases: { version: string }[] } }[]).find(item => item.id === machine)!.firmware!.releases.map(item => item.version)
+      const ids = [...new Set(DIGI_MODS.filter(mod => mod.device === machine).map(mod => mod.id))]
+      for (const release of releases) for (const selection of [[], ...ids.map(id => [id])]) {
+        // without the beta: what the catalogue gave before its beta bases, package for package
+        expect(planBuild(machine, release, selection), `${machine} ${release} ${selection}`).toEqual(kitPlanBuild(plain, MACHINE_DEVICE[machine], release, selection))
+        const beta = planBuild(machine, release, selection, undefined, true)
+        if (BETA_BASES[machine].identities[release as never]) expect(beta.core?.sha256, `${machine} ${release} ${selection}`).toBe(BETA_BASES[machine].identities[release as never])
+      }
+    }
+    expect(planBuild('digitakt', '1.54', ['digistring'], undefined, true)).toMatchObject({
+      core: { file: 'modwerk-base-digitakt-0e922f15.elemod', version: '5.0' },
+      mods: [{ file: 'machine-pages-2.0-os1.54.elemod' }, { id: 'digistring' }], missing: [],
+    })
+    expect(planBuild('digitone', '1.44', ['kitbank'], undefined, true).core?.file).toBe('modwerk-base-digitone-532ae3d0.elemod')
+    expect([baseVariant('digitakt', [], true), baseVariant('digitone', [], true), baseVariant('digitone', [])]).toEqual(['base', 'base', undefined])
   })
   it('fails closed when the catalogue does not serve the variant a set needs', () => {
     const catalog: Catalog = { ...BUILDER_CATALOG, cores: BUILDER_CATALOG.cores.filter(core => core.sha256 !== RYTM_BASE.variants['send-bus']) }

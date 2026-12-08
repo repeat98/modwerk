@@ -118,6 +118,41 @@
       "addedAt": "2026-12-06T18:24:36Z"
     },
     {
+      "id": "shatter",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T22:41:37Z"
+    },
+    {
+      "id": "transient",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:57:58Z"
+    },
+    {
+      "id": "fet76",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:12Z"
+    },
+    {
+      "id": "vca160",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:21Z"
+    },
+    {
+      "id": "verberation",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:39Z"
+    },
+    {
+      "id": "flanger",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:50Z"
+    },
+    {
+      "id": "phaser",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:59:00Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -336,6 +371,31 @@
       "id": "micro-timing",
       "version": "0.1.1-experimental",
       "addedAt": "2026-11-25T20:30:00Z"
+    },
+    {
+      "id": "trig-mute",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "page-loop",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "track-trig-mode",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "rlen-plen",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "pattern-mute",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T10:03:35Z"
     }
   ]
 }

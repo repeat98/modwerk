@@ -81,7 +81,7 @@ export function StagePlan({ stages, run, progressLabel, compact = false }: { sta
   })}</ol>
 }
 
-/** A progress bar that reads at a glance (owner, 13 November 2026: the browser's own was too faint to see): blue on a
+/** A progress bar that reads at a glance (owner, 13 November 2026: the browser's own was too faint to see): cream on a
  * framed track, with its percentage beside it when `percent`. Without a `value` its length isn't known and it runs
  * along; `busy` keeps a sheen moving over a bar that stands still, so a long step never looks hung. */
 export function ProgressBar({ value, label, busy = false, percent = false }: { value?: number; label: string; busy?: boolean; percent?: boolean }) {
