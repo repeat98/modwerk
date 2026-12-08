@@ -3,6 +3,7 @@ import { zoomControlChoices } from '../devices/zoom-control-choices'
 import { zoomPatchModule, type ZoomEffect } from '../devices/zoom-effects'
 import type { ZoomFile, ZoomLink, ZoomPatchEffect } from '../engine/zoom/zoom-link'
 import { PATCH_NAME_LENGTH, PATCH_PROGRAMS, PATCH_SLOTS, cleanPatchName, isAddedEffect, zoomPatchParameterMax, type ZoomCurrentPatch, type ZoomPatchChange, type ZoomPatchSlot } from '../engine/zoom/zoom-protocol'
+import { zoomCabinetLabel, zoomStartValues } from '../engine/zoom/zoom-effect-controls'
 import { useZoomLink } from '../hooks/useZoomLink'
 import { ZoomParameterInput } from './ZoomParameterInput'
 
@@ -219,7 +220,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
     if (!file) return setNotice({ text: name + ' is in the effect list but not on the pedal. Read the pedal again.', error: true })
     try {
       const entry = await link.slotEffect(file)
-      const values = Array.from({ length: 9 }, (_, p) => Math.min(entry.controls?.parameters[p]?.default ?? 0, zoomPatchParameterMax(index, p)))
+      const values = zoomStartValues(entry.controls, index)
       const { gid, fxid } = entry.file.effect!
       setPicked(now => ({ ...now, [index]: entry }))
       setChanges(current => ({ ...withoutSlot(current, index), [index + ':effect']: { slot: index, gid, fxid, values } }))
@@ -265,7 +266,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         const documented = catalogControls?.[parameter], label = documented?.name ?? control.name
         const max = Math.min(control.max, zoomPatchParameterMax(slot.index, parameter))
         const choices = module && catalogControls && zoomControlChoices(module.platform.effectId.fxid, control.name, max, documented?.labels)
-        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{documented?.labels?.[value] ?? value}</span></div>
+        const shown = control.kind === 'cabinet' ? zoomCabinetLabel(name, control, value) : documented?.labels?.[value] ?? value
+        if (max === 0 || value > max) return <div key={key} className="zoom-parameter"><span>{label}</span><span>{shown}</span></div>
         return <ZoomParameterInput key={key} name={label} value={value} max={max} choices={choices} disabled={editingDisabled}
           onChange={next => newEffect ? stage(key, { slot: slot.index, parameter, value: next }, next === slot.values[parameter]) : turn(slot, parameter, next)} />
       })}</div> : catalogControls?.length ? <dl>{catalogControls.slice(0, slot.values.length).map((control, index) =>

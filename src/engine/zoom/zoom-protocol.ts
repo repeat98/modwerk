@@ -103,14 +103,35 @@ export const patchEditRequirement = (identity?: ZoomIdentity) => identity?.devic
 /** A name the pedal can show: printable 7-bit characters, at most ten. */
 export const cleanPatchName = (name: string) => name.replace(/[^\x20-\x7e]/g, '').slice(0, PATCH_NAME_LENGTH).trimEnd()
 
-// Unpacking the SysEx collectors leaves the same little-endian bit fields in each 18-byte slot.
-const PATCH_CONTROLS = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8], [92, 8], [100, 9], [128, 8]]
+// Unpacking the SysEx collectors leaves the same little-endian bit fields in each 18-byte slot: bit 0 on, bits 1-28 the
+// effect id as its file's header gives it (fxid in bits 1-24, the group in 25-28), then the nine knobs, [first bit,
+// width]. The eighth knob's field is 28 bits: an MS-50G guitar amp keeps a whole cabinet id there (group 4 in its top
+// four bits over the index), every other effect a plain value with the upper bits clear (50 MS-50G patches, 7 December
+// 2026, last written under MIDISTOMP 2.0.4.2). A knob edit changes only KNOB_WIDTHS; a new effect sets whole fields.
+const PATCH_CONTROLS = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8], [92, 8], [100, 28], [128, 8]]
+const KNOB_WIDTHS = [12, 11, 11, 8, 8, 8, 8, 9, 8]
+const SLOT_BYTES = 18, FXID_BITS = 24
 const PATCH_NAME_AT = 111, PATCH_COUNT_AT = 109
 
-export function zoomPatchParameterMax(slot: number, parameter: number): number {
+/** A little-endian bit field of up to 32 bits that may start anywhere in a byte. */
+function readBits(raw: readonly number[], at: number, width: number): number {
+  let value = 0
+  for (let i = width - 1; i >= 0; i--) value = value * 2 + ((raw[(at + i) >> 3] >> ((at + i) & 7)) & 1)
+  return value
+}
+function writeBits(raw: number[], at: number, width: number, value: number) {
+  for (let i = 0; i < width; i++) {
+    const byte = (at + i) >> 3, bit = 1 << ((at + i) & 7)
+    raw[byte] = Math.floor(value / 2 ** i) % 2 ? raw[byte] | bit : raw[byte] & ~bit
+  }
+}
+
+const knobWidth = (slot: number, parameter: number) =>
   // The high bit of the ninth knob in slot 5 is unverified. Preserve it.
-  const width = slot === 4 && parameter === 8 ? 7 : PATCH_CONTROLS[parameter]?.[1] ?? 0
-  return (1 << width) - 1
+  slot === 4 && parameter === 8 ? 7 : KNOB_WIDTHS[parameter] ?? 0
+
+export function zoomPatchParameterMax(slot: number, parameter: number): number {
+  return 2 ** knobWidth(slot, parameter) - 1
 }
 
 /** Overlay changed fields on a fresh reply, preserving the IDs, the name and unmodelled bytes unless changed. Effect
@@ -119,14 +140,9 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
   const patch = parseCurrentPatch(message)
   if (!patch) throw new Error('The pedal did not return its active patch.')
   const raw = unpack7(message.slice(5, -1)), slots = new Set(patch.slots.map(slot => slot.index))
-  const write = (slot: number, bit: number, max: number, value: number) => {
-    if (!Number.isInteger(value) || value < 0 || value > max) throw new Error('The parameter value does not fit this patch slot.')
-    const at = slot * 18 + (bit >> 3), shift = bit & 7, mask = max << shift
-    const current = raw[at] | raw[at + 1] << 8 | raw[at + 2] << 16
-    const updated = (current & ~mask) | (value << shift)
-    raw[at] = updated & 255
-    raw[at + 1] = (updated >> 8) & 255
-    raw[at + 2] = (updated >> 16) & 255
+  const write = (slot: number, bit: number, width: number, value: number) => {
+    if (!Number.isInteger(value) || value < 0 || value >= 2 ** width) throw new Error('The parameter value does not fit this patch slot.')
+    writeBits(raw, slot * SLOT_BYTES * 8 + bit, width, value)
   }
   for (const change of [...changes.filter(c => 'gid' in c), ...changes.filter(c => !('gid' in c))]) {
     if ('name' in change) {
@@ -137,10 +153,12 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
     if (!Number.isInteger(change.slot) || change.slot < 0 || change.slot >= PATCH_SLOTS) throw new Error('There is no such slot in a patch.')
     if ('gid' in change) {
       const used = !!(change.gid || change.fxid)
-      write(change.slot, 25, 15, change.gid)
-      write(change.slot, 1, 1023, change.fxid)
+      write(change.slot, 25, 4, change.gid)
+      write(change.slot, 1, FXID_BITS, change.fxid)
       write(change.slot, 0, 1, Number(used))
-      PATCH_CONTROLS.forEach(([bit], parameter) => write(change.slot, bit, zoomPatchParameterMax(change.slot, parameter), used ? change.values[parameter] ?? 0 : 0))
+      // Wide fields are set whole, so no group bits of the slot's last effect stay behind (the bit-100 cabinet id).
+      PATCH_CONTROLS.forEach(([bit, width], parameter) => write(change.slot, bit,
+        width > KNOB_WIDTHS[parameter] ? width : knobWidth(change.slot, parameter), used ? change.values[parameter] ?? 0 : 0))
       // The slot count only grows, to cover a slot given an effect: lowering it would drop the slots past it.
       const count = (raw[PATCH_COUNT_AT] >> 2) & 7
       if (used && change.slot >= count) raw[PATCH_COUNT_AT] = (raw[PATCH_COUNT_AT] & ~0x1c) | ((change.slot + 1) << 2)
@@ -150,7 +168,7 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
     }
     if (!slots.has(change.slot)) throw new Error('The effect slot is no longer in the active patch.')
     if ('parameter' in change && !PATCH_CONTROLS[change.parameter]) throw new Error('The parameter value does not fit this patch slot.')
-    if ('parameter' in change) write(change.slot, PATCH_CONTROLS[change.parameter][0], zoomPatchParameterMax(change.slot, change.parameter), change.value)
+    if ('parameter' in change) write(change.slot, PATCH_CONTROLS[change.parameter][0], knobWidth(change.slot, change.parameter), change.value)
     else write(change.slot, 0, 1, Number(change.enabled))
   }
   return [...message.slice(0, 5), ...pack7(raw), 0xf7]
@@ -164,11 +182,8 @@ export function parseCurrentPatch(m: number[]): ZoomCurrentPatch | undefined {
   if (count > 6) return undefined
   const slots: ZoomPatchSlot[] = []
   for (let index = 0; index < count; index++) {
-    const read = (at: number, width: number) => {
-      const byte = 18 * index + (at >> 3)
-      return ((raw[byte] | raw[byte + 1] << 8 | raw[byte + 2] << 16) >>> (at & 7)) & ((1 << width) - 1)
-    }
-    const gid = read(25, 4), fxid = read(1, 10)
+    const read = (at: number, width: number) => readBits(raw, index * SLOT_BYTES * 8 + at, width)
+    const gid = read(25, 4), fxid = read(1, FXID_BITS)
     if (!gid && !fxid) continue
     slots.push({ index, gid, fxid, enabled: !!read(0, 1), values: PATCH_CONTROLS.map(([offset, width]) => read(offset, width)) })
   }
@@ -229,10 +244,21 @@ export function parseUsage(m: number[] | null): number | undefined {
   return size35(m.slice(1), 15)
 }
 
-/** An effect file's header: its group, effect id and version (Zoom's 76-byte header before the ELF). */
+const isElf = (b: ArrayLike<number>, at: number) => b.length >= at + 4 && b[at] === 0x7f && String.fromCharCode(b[at + 1], b[at + 2], b[at + 3]) === 'ELF'
+/** Where an effect file's ELF starts: right after INFO (0x4c) in most files. An MS-50G amp puts a cabinet chunk (CABI or
+ * BCAB) between, so its ELF is where the SIZE chunk's first word, the length of the chunks before the ELF, says. */
+export function effectElfAt(b: ArrayLike<number>): number | undefined {
+  if (b.length < 0x50 || String.fromCharCode(b[4], b[5], b[6], b[7]) !== 'SIZE') return undefined
+  const at = 0x14 + (b[0x0c] | b[0x0d] << 8 | b[0x0e] << 16) + b[0x0f] * 2 ** 24
+  return isElf(b, 0x4c) ? 0x4c : at > 0x4c && isElf(b, at) ? at : undefined
+}
+/** An effect file's header: its group (0x3c), effect id and version. The id is the low bytes of the word at 0x40, whose
+ * top byte repeats the group; when it does, its third byte belongs to the id too (an MS-50G bass amp sets bit 20 there,
+ * and patches keep it in the id's 24 bits). Where the two disagree only the low 16 bits are read. */
 export function effectInfo(b: ArrayLike<number>): { gid: number; fxid: number; version: string } | undefined {
-  if (b.length < 0x50 || String.fromCharCode(b[4], b[5], b[6], b[7]) !== 'SIZE' || b[0x4c] !== 0x7f || String.fromCharCode(b[0x4d], b[0x4e], b[0x4f]) !== 'ELF') return undefined
-  return { gid: b[0x3c], fxid: b[0x40] | (b[0x41] << 8), version: String.fromCharCode(b[0x44], b[0x45], b[0x46], b[0x47]) }
+  if (effectElfAt(b) === undefined) return undefined
+  const high = b[0x43] === b[0x3c] ? b[0x42] << 16 : 0
+  return { gid: b[0x3c], fxid: b[0x40] | (b[0x41] << 8) | high, version: String.fromCharCode(b[0x44], b[0x45], b[0x46], b[0x47]) }
 }
 
 /** The effect list (FLST_SEQ.ZDT, 4108 bytes): per group, '>>>' 00 <group> and 8 zero bytes, then 13-byte
@@ -271,8 +297,8 @@ export function listWithout(list: number[], name: string): number[] | undefined 
 /** A name the pedal accepts: at most 8 letters, digits or underscores, then .ZDL (it shortens longer ones, and two that shorten alike freeze it). */
 export const validEffectName = (name: string) => /^[A-Z0-9_]{1,8}\.ZDL$/.test(name)
 
-/** Effects this page may install or remove: added ones (group 8, IDs 403-1023; a patch stores 10 bits of ID, and an
- * MS-70CDR 2.10 ran, saved and recalled effects at 917, 1000 and 1023). Zoom's own effects are never offered for removal. */
+/** Effects this page may install or remove: added ones (group 8, IDs 403-1023; an MS-70CDR 2.10 ran, saved and
+ * recalled effects at 917, 1000 and 1023, and nothing above 1023 has been tried). Zoom's own effects are never offered for removal. */
 export const isAddedEffect = (effect?: { gid: number; fxid: number }) => !!effect && effect.gid === 8 && effect.fxid >= 403 && effect.fxid <= 1023
 
 export { CLASHING_EFFECT_IDS, LOCAL_IDS }

@@ -270,7 +270,7 @@ export class ZoomLink {
     this.cacheKey = EFFECT_CACHE + deviceId
     try {
       const stored = JSON.parse(this.storage?.getItem(this.cacheKey) ?? 'null') as StoredEffects | null
-      if (stored?.version !== 2) return
+      if (stored?.version !== 3) return
       this.keptList = stored.list
       for (const [name, head] of stored.heads) this.keptHeads.set(name, head)
       for (const [name, read] of stored.controls) this.controls.set(name, read)
@@ -279,7 +279,7 @@ export class ZoomLink {
   private saveEffectCache() {
     if (!this.cacheDirty || !this.cacheKey || this.keptList === undefined) return
     this.cacheDirty = false
-    const stored: StoredEffects = { version: 2, list: this.keptList, heads: [...this.keptHeads], controls: [...this.controls] }
+    const stored: StoredEffects = { version: 3, list: this.keptList, heads: [...this.keptHeads], controls: [...this.controls] }
     try { this.storage?.setItem(this.cacheKey, JSON.stringify(stored)) } catch { /* storage full or off: read again next time */ }
   }
   // The effect list just read: a kept copy made for another list is dropped.
@@ -816,7 +816,8 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 /** Where the effect files' headers and knobs are kept (localStorage in a browser, a stand-in in tests). */
 export type EffectCacheStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const EFFECT_CACHE = 'modwerk-zoom-effects-v1:'
-type StoredEffects = { version: 2; list: number; heads: [string, { size: number; effect?: ZoomFile['effect'] }][]; controls: [string, { size: number; controls?: ZoomEffectControls }][] }
+// `version` goes up whenever a header or knob table reads differently, so reads kept by an older page are taken again.
+type StoredEffects = { version: 3; list: number; heads: [string, { size: number; effect?: ZoomFile['effect'] }][]; controls: [string, { size: number; controls?: ZoomEffectControls }][] }
 // Only in a page: Node has a localStorage of its own, which would carry one test's or one command's effects into the next.
 function browserStorage(): EffectCacheStorage | null {
   try { return typeof window === 'undefined' ? null : globalThis.localStorage ?? null } catch { return null }
