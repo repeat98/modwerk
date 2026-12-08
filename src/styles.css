@@ -2310,6 +2310,10 @@ h1 { font-size: var(--text-xl); }
 .detail-notice { grid-area: notice; margin-bottom: 14px; display: grid; gap: 10px; }
 .detail-notice > p { margin: 0; }
 .detail-notice > p + p { margin-top: 0; }
+/* Administrators only: Pause downloads / Resume downloads on a module's page (src/community/ModulePauses.tsx). */
+.module-pause-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.module-pause-admin > p { margin: 0; }
+.module-pause-admin .module-pause-form { flex: 1 1 100%; }
 .module-guide-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 10px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); background: var(--surface-raised); color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; }
 .module-guide-link:hover { background: var(--surface-hover); text-decoration: underline; }
 .module-guide-note { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
