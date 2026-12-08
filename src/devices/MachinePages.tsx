@@ -27,6 +27,7 @@ import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type 
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
 import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
+import { BackLink } from '../components/BackLink'
 import { MACHINE_STACK } from './machine-contract'
 import { coreBuildPreviewOpen, isCoreBuildPreview } from '../engine/elekloader/protocol'
 import { useCommunity } from '../community/context'
@@ -210,6 +211,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     <BookmarksEmpty member={!!session.user?.verified} libraryHref={deviceHref(ALL_MACHINES)} />
   </div>
   return <DownloadPeriodContext.Provider value={days}><div className="library-page module-library">
+    {device?.id === 'octatrack' && category && !bookmarked && <BackLink href={deviceHref('octatrack')}>Octatrack</BackLink>}
     <header className={machinePicker || phone ? 'sr-only' : 'page-heading catalog-heading'}>
       <h1 ref={heading} tabIndex={-1}>{bookmarked ? 'Bookmarked' : category ? LIBRARY_CATEGORY_LABELS[category] : device ? 'Module library' : 'All mods'}</h1>
       {!machinePicker && !phone && <span className="catalog-count">{countLabel}</span>}

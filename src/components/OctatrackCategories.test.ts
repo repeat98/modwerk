@@ -6,7 +6,7 @@ import { OctatrackCategories } from './OctatrackCategories'
 
 describe('Octatrack categories page', () => {
   it('is the machine page, while the sidebar library stays the full list', () => {
-    expect(deviceHref('octatrack')).toBe('#categories')
+    expect(deviceHref('octatrack')).toBe('#octatrack/categories')
     expect(deviceHref('octatrack', 'effects')).toBe('#effects')
   })
   it('lists only categories with modules, biggest first, and links to the full list', () => {
