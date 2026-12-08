@@ -1,0 +1,1 @@
+- The experimental Syntakt development base can answer a Modwerk USB identity request when the stock USB transmitter is idle.

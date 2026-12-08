@@ -10,6 +10,8 @@ import { Icon } from '../components/Icon'
 import { assetUrl } from '../hosting'
 import { projectMachineForDevice } from '../projects/projects'
 import { issueRepository } from '../community/report-context'
+import { hasBetaUi } from '../community/beta-access'
+import { useCommunity } from '../community/context'
 import type { Configuration, StorageLock } from '../config/workspace'
 import { LIBRARY_CATEGORY_LABELS, STANDALONE_NOTE, type FirmwareModule, type ModuleCategory } from '../catalog/modules'
 import type { CatalogBrowse } from '../catalog/catalog-browse'
@@ -23,7 +25,7 @@ import { LibraryResultsBar } from '../components/LibraryResultsBar'
 import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
-import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
+import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, STATUS_LABELS, SYNTAKT_UNIT_ROUTE, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
 import { MACHINE_STACK } from './machine-contract'
 import { isCoreBuildPreview } from '../engine/elekloader/protocol'
 import { DIGI_CORES, DIGI_DEVICES, DIGI_MODS, estimateCombination, type DigiMod } from './digi-mods'
@@ -290,9 +292,11 @@ function Hero({ device, children, embedded = false }: { device: DeviceProfile; c
 
 // Where a machine stands on the way to the Octatrack's stack (docs/MACHINE_RECIPE.md): the road after the first mod.
 function StackLadder({ device }: { device: DeviceProfile }) {
+  const { session } = useCommunity()
+  const syntaktStatus = device.id === 'syntakt' && hasBetaUi(session)
   return <section className="configuration-section" aria-labelledby="stack-title">
     <div className="section-title"><h2 id="stack-title">Road to the Octatrack’s stack</h2><span className="subtle">{MACHINE_STACK.filter(piece => device.stack[piece.id] === 'done').length} of {MACHINE_STACK.length} done · <a href={issueRepository() + '/blob/main/docs/MACHINE_RECIPE.md'} target="_blank" rel="noreferrer">the recipe</a></span></div>
-    <ol className="device-ladder">{MACHINE_STACK.map((piece, index) => { const state = device.stack[piece.id]; return <li key={piece.id} className={'is-' + state}><span className="device-ladder-marker">{state === 'done' ? <Icon name="check" size={14} /> : index + 1}</span><span><strong>{piece.title}</strong><small>{piece.description}</small></span><span className={'device-step-state is-' + state}>{STEP_LABELS[state]}</span></li> })}</ol>
+    <ol className="device-ladder">{MACHINE_STACK.map((piece, index) => { const state = device.stack[piece.id]; return <li key={piece.id} className={'is-' + state}><span className="device-ladder-marker">{state === 'done' ? <Icon name="check" size={14} /> : index + 1}</span><span><strong>{piece.id === 'status' && syntaktStatus ? <a href={'#' + SYNTAKT_UNIT_ROUTE}>{piece.title}</a> : piece.title}</strong><small>{piece.description}</small></span><span className={'device-step-state is-' + state}>{STEP_LABELS[state]}</span></li> })}</ol>
   </section>
 }
 

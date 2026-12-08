@@ -15,11 +15,11 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | Resident memory | Verified on OS 1.42. The development base reserves 64 KiB of MAIN RAM. Boot, stock playback with all sample slots full and whole-window readback have unit evidence. The loader still needs a budget for module packages | [unit record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) |
 | Base | OS 1.42 resident development base builds with `machine:base` and relinks with `link-image.mjs`. It still needs its shared hook interface and browser build | [core](../../syntakt/core/README.md), [platform](../../../docs/SYNTAKT_OS_RESEARCH.md#8-platform-decision-brief) |
 | Hooks | None yet. The UI tick, key and encoder delivery, a SETTINGS menu row and the audio block are located and guarded in 1.40 and 1.42. The private 1.42 probe build can also check Synfact’s four UI hook sites against stock, including its draw call. Project save/load and sequencer step hooks still need investigation | [hook sites](../../../docs/SYNTAKT_OS_RESEARCH.md#44-main-cpu-ui-audio-and-project-sites) |
-| USB link | Not started. The Modwerk base link is planned over stock USB MIDI | [USB link](#usb-link) below |
+| USB link | Development identity prototype over stock USB MIDI. Offline checks cover deferred sends and stock router passthrough. Unit verification and diagnostics are pending | [USB link](LINK.md) |
 | Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
-| MCP device tools | Open for the Modwerk base. Developer CLI and MCP can read an existing Synfact core’s loader status for comparison; unit verification pending | [device tools](../../../docs/FRONTEND_MCP.md#then-test-the-connected-device) |
-| Machine page | Status only | [`OctatrackHub.tsx`](../../../src/components/OctatrackHub.tsx) is the model |
+| MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
+| Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
 | Modules | None. The linker refuses every module until a memory area and an interface exist | — |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json` in the same pull request.

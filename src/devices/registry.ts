@@ -154,6 +154,8 @@ export function parseDeviceRoute(route: string): DeviceRoute | undefined {
   return undefined
 }
 
+export const SYNTAKT_UNIT_ROUTE = 'syntakt/unit'
+
 export function deviceHref(id: string, path = '') {
   if (id === 'octatrack') return '#' + (path || 'library')
   if (id === ALL_MACHINES) return '#all'
