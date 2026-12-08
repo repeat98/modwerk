@@ -72,7 +72,13 @@ export function assembleCatalog(read: (path: string) => string | undefined, reco
 }
 /** Read the Kit bytes from the exact package named by a catalog pin. */
 export function readPinnedKitDataBytes(folder: string, pin: Pick<Pin, 'file' | 'sha256'>): number | null {
-  const data = readFileSync(resolve(folder, pin.file))
+  let data: Buffer
+  try {
+    data = readFileSync(resolve(folder, pin.file))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
   if (sha(data) !== pin.sha256) throw new Error('not the pinned file: ' + pin.file)
   try {
     const document = JSON.parse(data.toString('utf8'))
