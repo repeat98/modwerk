@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fakeCurrentPatch, fakeEffect, fakeEffectList, fakeZoomPedal } from '../../dev/zoom-pedal-fake'
+import { fakeCurrentPatch, fakeEffect, fakeEffectList, fakeZoomPedal, withFakeEffectControls } from '../../dev/zoom-pedal-fake'
 import { ZoomLink } from './zoom-link'
 import { MIDISTOMP_FEATURES, canEditPatches, crc32, editCurrentPatch, liveSlots, effectInfo, pack7, parseCurrentPatch, parseIdentity, parseLoad, unpack7 } from './zoom-protocol'
 
@@ -62,6 +62,14 @@ describe('the Zoom file protocol', () => {
 })
 
 describe('the Zoom link', () => {
+  it('reads a file again when a block fails its checksum, and stops after three tries', async () => {
+    const files = [fakeEffect('ONE.ZDL', 8, 480, '1.00'), fakeEffect('TWO.ZDL', 8, 481, '1.00')]
+    const once = await connected(fakeZoomPedal({ files, badReadBlocks: 1 }))
+    expect((await once.backup()).files).toBe(2)
+    expect(once.getState().notice?.tone).not.toBe('error')
+    const always = await connected(fakeZoomPedal({ files, badReadBlocks: 3 }))
+    await expect(always.backup()).rejects.toThrow(/ONE\.ZDL: a block failed its checksum 3 times/)
+  })
   it('identifies the pedal', async () => {
     const link = await connected(fakeZoomPedal())
     expect(link.getState()).toMatchObject({ status: 'ready', identity: { model: 'MS-70CDR', firmware: '2.10' } })
@@ -157,8 +165,33 @@ describe('the Zoom link', () => {
       pedal.patch!.splice(0, 146, ...edited)
       const before = pedal.sent.length
       await expect(link.readPatches()).rejects.toThrow('Patch changes require')
-      expect(pedal.sent.slice(before)).toEqual([])
+      // Only patch traffic counts: the link's MIDISTOMP hello after connecting (7D) waits on the shared lock behind
+      // earlier links' hellos, so it may go out inside this window or before it.
+      expect(pedal.sent.slice(before).filter(m => m[1] !== 0x7d)).toEqual([])
       expect(parseCurrentPatch(pedal.patch!)?.name).toBe('Edited')
+    })
+    it('saves nothing when the pedal plays another patch than the one the page shows', async () => {
+      const pedal = fakeZoomPedal({ patches: fifty() }), link = await connected(pedal)
+      const shown = await link.openPatch(12)
+      pedal.patch!.splice(0, 146, ...fifty()[20])   // chosen on the pedal: no program change comes
+      await expect(link.savePatch(12, shown)).rejects.toThrow('nothing was saved')
+      expect(pedal.patches![12]).toEqual(fifty()[12])
+      expect(pedal.sent.some(m => m[4] === 0x32)).toBe(false)
+      expect((await link.savePatch(12, parseCurrentPatch(fifty()[20])!)).name).toBe('Patch 21')
+    })
+    it('numbers programs as the firmware does: PC 0 opens patch 1 on Zoom’s, PC 1 on MIDISTOMP', async () => {
+      for (const [firmware, numbers] of [['2.10', [0, 12, 49]], ['M204', [1, 13, 50]]] as const) {
+        const pedal = fakeZoomPedal({ patches: fifty(), firmware }), link = await connected(pedal)
+        expect([(await link.openPatch(0)).name, (await link.openPatch(12)).name, (await link.openPatch(49)).name]).toEqual(['Patch 1', 'Patch 13', 'Patch 50'])
+        expect(pedal.sent.filter(m => m[0] === 0xc0).map(m => m[1])).toEqual(numbers)
+      }
+      // Read all on MIDISTOMP: each patch in its own row, patch 1 included.
+      const pedal = fakeZoomPedal({ patches: fifty(), firmware: 'M204' }), link = await connected(pedal)
+      expect((await link.readPatches()).patches.map(p => p?.name)).toEqual(fifty().map((_, at) => 'Patch ' + (at + 1)))
+      // Save stores into the patch it was given and reads that one back.
+      await link.openPatch(20)
+      expect((await link.savePatch(20, parseCurrentPatch(fifty()[20])!)).name).toBe('Patch 21')
+      expect(pedal.sent.filter(m => m[4] === 0x32).map(m => m[8])).toEqual([20])
     })
     it('turns knobs live in the first three slots on Zoom’s firmware, in all six from MIDISTOMP 2.0.4', async () => {
       const zoom = fakeZoomPedal({ patches: fifty() }), link = await connected(zoom)
@@ -167,6 +200,124 @@ describe('the Zoom link', () => {
       expect(zoom.sent.filter(m => m[4] === 0x50)).toHaveLength(1)
       const midistomp = await connected(fakeZoomPedal({ patches: fifty(), firmware: 'M204' }))
       expect(midistomp.liveKnob(5, 0, 1)).toBe(true)
+    })
+  })
+
+  describe('finding a patch’s effects', () => {
+    // 32 effects in group 6, listed in effect-ID order as on an MS-70CDR.
+    const names = Array.from({ length: 32 }, (_, i) => 'E' + String(i).padStart(2, '0') + '.ZDL')
+    const effects = (order = names) => [...names.map((name, i) => withFakeEffectControls(fakeEffect(name, 6, 8 * (i + 1), '1.00'), 'Fx' + i, [['Rate', 100]])), fakeEffectList({ 6: order })]
+    const patch = (fxid: number) => ({ name: 'P', slots: [{ index: 0, gid: 6, fxid, enabled: true, values: [] }] })
+    const opens = (pedal: ReturnType<typeof fakeZoomPedal>) => pedal.sent.filter(m => m[1] === 0x52 && m[4] === 0x60 && m[5] === 0x20).length
+
+    it('searches the group in ID order instead of reading every header', async () => {
+      const pedal = fakeZoomPedal({ files: effects() }), link = await connected(pedal), files = await link.listFiles()
+      const before = opens(pedal), found = await link.patchEffects(patch(8 * 21), files)
+      expect(found.get('6/168')).toMatchObject({ file: { name: 'E20.ZDL' }, controls: { name: 'Fx20', parameters: [{ name: 'Rate', max: 100 }] } })
+      // The effect list, at most log2(32) + 2 headers (the match's neighbours), and the knob table: not 32 headers.
+      expect(opens(pedal) - before).toBeLessThanOrEqual(1 + 7 + 1)
+    })
+    it('reads every header in the group when the list is out of ID order', async () => {
+      const pedal = fakeZoomPedal({ files: effects([...names].reverse()) }), link = await connected(pedal), files = await link.listFiles()
+      expect((await link.patchEffects(patch(8 * 21), files)).get('6/168')?.file.name).toBe('E20.ZDL')
+    })
+    it('still refuses to guess between two files with the same ID', async () => {
+      const files = effects(), twin = withFakeEffectControls(fakeEffect('E20B.ZDL', 6, 168, '2.00'), 'Twin', [['Rate', 100]])
+      const pedal = fakeZoomPedal({ files: [...files.slice(0, 21), twin, ...files.slice(21, -1), fakeEffectList({ 6: [...names.slice(0, 21), 'E20B.ZDL', ...names.slice(21)] })] })
+      const link = await connected(pedal), found = await link.patchEffects(patch(168), await link.listFiles())
+      expect(found.has('6/168')).toBe(true)
+      expect(found.get('6/168')).toBeUndefined()
+    })
+    it('keeps headers and knob tables for the next connection, until forgotten', async () => {
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const pedal = fakeZoomPedal({ files: effects() })
+      const first = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await first.connect()
+      const files = await first.listFiles()
+      await first.patchEffects(patch(8 * 21), files)
+      const second = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await second.connect()
+      const before = opens(pedal), found = await second.patchEffects(patch(8 * 21), files)
+      expect(found.get('6/168')).toMatchObject({ file: { name: 'E20.ZDL' }, controls: { name: 'Fx20' } })
+      expect(opens(pedal) - before).toBe(1)   // the effect list only
+      second.forgetEffects()
+      expect(kept.size).toBe(0)
+      const again = opens(pedal)
+      await second.patchEffects(patch(8 * 21), files)
+      expect(opens(pedal) - again).toBeGreaterThan(2)
+    })
+    it('finds a twin another tool added at the end of the group, not next to the match', async () => {
+      // Zoom's IDs in order in group 8, then what was added: the twin of E20's ID, then an added effect after it.
+      const zoom = names.map((name, i) => withFakeEffectControls(fakeEffect(name, 8, 8 * (i + 1), '1.00'), 'Fx' + i, [['Rate', 100]]))
+      const twin = withFakeEffectControls(fakeEffect('TWIN.ZDL', 8, 168, '2.00'), 'Twin', [['Rate', 100]])
+      const added = withFakeEffectControls(fakeEffect('ADDED.ZDL', 8, 600, '1.00'), 'Added', [['Rate', 100]])
+      const pedal = fakeZoomPedal({ files: [...zoom, twin, added, fakeEffectList({ 8: [...names, 'TWIN.ZDL', 'ADDED.ZDL'] })] })
+      const link = await connected(pedal), files = await link.listFiles()
+      const found = await link.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 168, enabled: true, values: [] }] }, files)
+      expect(found.has('8/168')).toBe(true)
+      expect(found.get('8/168')).toBeUndefined()
+    })
+    it('drops the kept headers when another tool changed the effect list', async () => {
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const pedal = fakeZoomPedal({ files: [...effects(), fakeEffect('NEW.ZDL', 6, 999, '1.00')] })
+      const first = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await first.connect()
+      const files = await first.listFiles()
+      await first.patchEffects(patch(8 * 21), files)
+      const at = pedal.files.findIndex(f => f.name === 'FLST_SEQ.ZDT')
+      pedal.files[at] = fakeEffectList({ 6: [...names, 'NEW.ZDL'] })
+      const second = new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      await second.connect()
+      const before = opens(pedal)
+      expect((await second.patchEffects(patch(8 * 21), files)).get('6/168')?.file.name).toBe('E20.ZDL')
+      // The effect list and the search's headers again (at least log2(33)), not just the list and a neighbour or two.
+      expect(opens(pedal) - before).toBeGreaterThanOrEqual(1 + 5)
+    })
+    it('keeps no header read from another pedal under this pedal’s effect list', async () => {
+      // A, then B (LOOP.ZDL at the same name and size, another ID, another list) seen only by the Pedal page's
+      // listFiles, then A again: A's Editor reads LOOP.ZDL from the pedal, not B's header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const a = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 480, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const b = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 481, '0.03'), fakeEffect('X.ZDL', 8, 500, '1.00'), fakeEffectList({ 8: ['LOOP.ZDL', 'X.ZDL'] })] })
+      const link = (pedal: typeof a) => new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      const first = link(a); await first.connect()
+      await first.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await first.listFiles())
+      const second = link(b); await second.connect()
+      expect((await second.listFiles({ versions: true })).find(f => f.name === 'LOOP.ZDL')?.effect?.fxid).toBe(481)
+      const again = link(a); await again.connect()
+      const found = await again.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await again.listFiles())
+      expect(found.get('8/480')?.file.name).toBe('LOOP.ZDL')
+    })
+    it('keeps no header under an effect list it wrote before checking the kept copy', async () => {
+      // A's headers are kept. B (LOOP.ZDL at the same name and size, another ID) installs an effect before any
+      // keepFor: the kept copy must stay A's, not be relabelled with B's new list, or B's Editor trusts A's header.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const a = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 480, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const b = fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, 481, '0.03'), fakeEffect('X.ZDL', 8, 500, '1.00'), fakeEffectList({ 8: ['LOOP.ZDL', 'X.ZDL'] })] })
+      const link = (pedal: typeof a) => new ZoomLink(() => Promise.resolve(pedal.access), 200, 1000, storage)
+      const first = link(a); await first.connect()
+      await first.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 480, enabled: true, values: [] }] }, await first.listFiles())
+      const second = link(b); await second.connect()
+      await second.installFile('NEW.ZDL', fakeEffect('NEW.ZDL', 8, 901, '1.00').data)
+      const again = link(b); await again.connect()
+      const found = await again.patchEffects({ name: 'P', slots: [{ index: 0, gid: 8, fxid: 481, enabled: true, values: [] }] }, await again.listFiles())
+      expect(found.get('8/481')?.file.name).toBe('LOOP.ZDL')
+    })
+    it('checks an install’s ID against the pedal’s headers, never the ones kept in the browser', async () => {
+      // Two MS-70CDRs in one browser: LOOP.ZDL has the same name and size on both, but another ID on the second.
+      const kept = new Map<string, string>(), storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v) }, removeItem: (k: string) => { kept.delete(k) } }
+      const on = (fxid: number) => fakeZoomPedal({ files: [fakeEffect('LOOP.ZDL', 8, fxid, '0.03'), fakeEffectList({ 8: ['LOOP.ZDL'] })] })
+      const a = on(480), b = on(481)
+      const first = new ZoomLink(() => Promise.resolve(a.access), 200, 1000, storage)
+      await first.connect()
+      await first.effectChoices()
+      expect((await first.listFiles({ versions: true })).find(f => f.name === 'LOOP.ZDL')?.effect?.fxid).toBe(480)
+      expect(kept.size).toBe(1)
+      const second = new ZoomLink(() => Promise.resolve(b.access), 200, 1000, storage)
+      await second.connect()
+      const { moved } = await second.installFile('GOOEY.ZDL', fakeEffect('GOOEY.ZDL', 8, 481, '1.00').data)
+      expect(moved).toMatchObject({ from: 481, clash: 'LOOP.ZDL' })
+      expect(effectInfo(b.files.find(f => f.name === 'GOOEY.ZDL')!.data)?.fxid).not.toBe(481)
     })
   })
 

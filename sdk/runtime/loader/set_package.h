@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-2.0-or-later
+/* SPDX-License-Identifier: GPL-3.0-or-later
  * MWMS v1: one stopped module-set transaction, over the production lifecycle.
  * Header: magic, version u16, count u16, total u32, reserved-zero u32,
  * exact base SHA-256, baseline MWS1 SHA-256. Then length u32 and an MWRM

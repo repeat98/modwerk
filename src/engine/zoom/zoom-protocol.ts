@@ -75,6 +75,13 @@ export function liveSlots(firmware: string | undefined) {
   const tag = /^M(\d{3})$/.exec((firmware ?? '').trim())
   return tag && +tag[1] >= 204 ? PATCH_SLOTS : 3
 }
+/** MIDISTOMP's tag in the identity reply's version bytes: `M201` = 2.0.1, `M204` = 2.0.4. */
+export const isMidistomp = (firmware: string | undefined) => /^M\d{3}$/.test((firmware ?? '').trim())
+/** The program change that loads patch `program` (0 to 49). Zoom's firmware loads patch 1 on PC 0. MIDISTOMP's PROG CH
+ * START NO. (SETTINGS > MIDI, default 1) loads patch 1 on PC 1 and drops PC 0 (its asm/midi_settings/settings.S,
+ * midi_gate): Zoom's numbers read every patch one late there and never patch 1 (an MS-70CDR on 2.0.4.2, 1 December
+ * 2026). A pedal set to 0 numbers as Zoom does; the link can't read that setting, so it assumes the default. */
+export const programChange = (program: number, firmware: string | undefined) => [0xc0, (program + (isMidistomp(firmware) ? 1 : 0)) & 0x7f]
 /** Where patches may be changed: where effect files may be written (canWriteFiles), and MIDISTOMP 2.0.4 or later,
  * whose live knobs reach every slot. */
 export const canEditPatches = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&

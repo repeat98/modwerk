@@ -3,89 +3,14 @@
   "sourceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
   "modules": [
     {
-      "id": "airwindows-chorus",
-      "version": "0.1.3-experimental",
-      "addedAt": "2026-10-08T21:00:00Z"
+      "id": "miniverb",
+      "version": "0.2.3-experimental",
+      "addedAt": "2026-10-01T06:53:41Z"
     },
     {
-      "id": "amiga",
-      "version": "0.3.0-experimental",
-      "addedAt": "2026-11-11T10:50:00Z"
-    },
-    {
-      "id": "analog-bassdrum",
-      "version": "0.1.7-experimental",
-      "addedAt": "2026-10-01T09:19:37Z"
-    },
-    {
-      "id": "apply-scene",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-10-15T16:00:00Z"
-    },
-    {
-      "id": "arp-key-locks",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-10-26T12:00:00Z"
-    },
-    {
-      "id": "arr-rows",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-11-29T14:04:33Z"
-    },
-    {
-      "id": "bar-led",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-05T13:00:00Z"
-    },
-    {
-      "id": "bbd",
-      "version": "0.1.2-experimental",
-      "addedAt": "2026-10-14T18:10:58Z"
-    },
-    {
-      "id": "beat-slicer",
-      "version": "0.1.68-experimental",
-      "addedAt": "2026-10-27T20:00:00Z"
-    },
-    {
-      "id": "bounce",
-      "version": "0.4.0-experimental",
-      "addedAt": "2026-12-03T22:31:23Z"
-    },
-    {
-      "id": "butter-fingers",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-18T16:04:00Z"
-    },
-    {
-      "id": "cassettebox",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-06T18:24:36Z"
-    },
-    {
-      "id": "cc-map",
-      "version": "0.1.2-experimental",
-      "addedAt": "2026-10-02T00:00:00Z"
-    },
-    {
-      "id": "cx-osc",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-03T22:36:54Z"
-    },
-    {
-      "id": "defrost",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-01T20:03:00Z"
-    },
-    {
-      "id": "dejavu",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-10-24T15:30:00Z"
-    },
-    {
-      "id": "direct-jump-kyoti",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-10-24T12:00:00Z"
+      "id": "tapeecho",
+      "version": "0.1.9-experimental",
+      "addedAt": "2026-10-01T06:53:41Z"
     },
     {
       "id": "euclid",
@@ -93,19 +18,69 @@
       "addedAt": "2026-10-01T06:53:41Z"
     },
     {
+      "id": "repitch",
+      "version": "0.2.1-experimental",
+      "addedAt": "2026-10-01T06:53:41Z"
+    },
+    {
+      "id": "tapehead",
+      "version": "0.1.2-experimental",
+      "addedAt": "2026-10-02T13:30:00Z"
+    },
+    {
+      "id": "airwindows-chorus",
+      "version": "0.1.3-experimental",
+      "addedAt": "2026-10-08T21:00:00Z"
+    },
+    {
       "id": "everb",
       "version": "0.1.2-experimental",
       "addedAt": "2026-10-09T18:16:15Z"
     },
     {
-      "id": "fet76",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T09:58:12Z"
+      "id": "bbd",
+      "version": "0.1.2-experimental",
+      "addedAt": "2026-10-14T18:10:58Z"
     },
     {
-      "id": "flanger",
+      "id": "lofi2",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-10-12T23:40:23Z"
+    },
+    {
+      "id": "ring-sc",
+      "version": "0.2.1-experimental",
+      "addedAt": "2026-10-20T12:00:00Z"
+    },
+    {
+      "id": "vibrato",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T09:58:50Z"
+      "addedAt": "2026-11-17T19:20:00Z"
+    },
+    {
+      "id": "resonator",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-24T11:32:33Z"
+    },
+    {
+      "id": "mackity",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-25T08:23:53Z"
+    },
+    {
+      "id": "midiverb",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-25T20:15:00Z"
+    },
+    {
+      "id": "ringbank",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "id": "void",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-01T20:48:00Z"
     },
     {
       "id": "fuzzbox",
@@ -118,9 +93,19 @@
       "addedAt": "2026-12-02T05:02:06Z"
     },
     {
-      "id": "grain",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-11-20T12:00:00Z"
+      "id": "loopbox",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-12-03T02:58:54Z"
+    },
+    {
+      "id": "scat-johnson",
+      "version": "0.1.3-experimental",
+      "addedAt": "2026-12-06T12:23:06Z"
+    },
+    {
+      "id": "shred",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-05T14:26:07Z"
     },
     {
       "id": "grainbox",
@@ -128,69 +113,39 @@
       "addedAt": "2026-12-06T09:29:03Z"
     },
     {
-      "id": "kits",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-11-16T21:00:00Z"
-    },
-    {
-      "id": "lofi2",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-10-12T23:40:23Z"
-    },
-    {
-      "id": "loopbox",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-12-03T02:58:54Z"
-    },
-    {
-      "id": "mackity",
+      "id": "cassettebox",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-11-25T08:23:53Z"
+      "addedAt": "2026-12-06T18:24:36Z"
     },
     {
-      "id": "micro-timing",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-11-25T20:30:00Z"
-    },
-    {
-      "id": "midi-scenes",
-      "version": "0.3.1-experimental",
-      "addedAt": "2026-11-16T20:00:00Z"
-    },
-    {
-      "id": "midiverb",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-11-25T20:15:00Z"
-    },
-    {
-      "id": "miniverb",
-      "version": "0.2.3-experimental",
-      "addedAt": "2026-10-01T06:53:41Z"
-    },
-    {
-      "id": "mute-modes",
-      "version": "0.2.4-experimental",
-      "addedAt": "2026-10-07T20:00:00Z"
-    },
-    {
-      "id": "output-matrix",
-      "version": "0.2.0-experimental",
-      "addedAt": "2026-10-08T21:55:32Z"
-    },
-    {
-      "id": "page-loop",
+      "id": "shatter",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T10:03:35Z"
+      "addedAt": "2026-12-05T22:41:37Z"
     },
     {
-      "id": "pattern-mute",
+      "id": "transient",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T10:03:35Z"
+      "addedAt": "2026-12-08T09:57:58Z"
     },
     {
-      "id": "pattern-sample-locks",
-      "version": "0.1.9-experimental",
-      "addedAt": "2026-11-10T12:00:00Z"
+      "id": "fet76",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:12Z"
+    },
+    {
+      "id": "vca160",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:21Z"
+    },
+    {
+      "id": "verberation",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:39Z"
+    },
+    {
+      "id": "flanger",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-08T09:58:50Z"
     },
     {
       "id": "phaser",
@@ -198,8 +153,58 @@
       "addedAt": "2026-12-08T09:59:00Z"
     },
     {
+      "id": "analog-bassdrum",
+      "version": "0.1.7-experimental",
+      "addedAt": "2026-10-01T09:19:37Z"
+    },
+    {
+      "id": "usb-audio-out-tracks-main-cue",
+      "version": "0.4.3-experimental",
+      "addedAt": "2026-10-01T09:19:37Z"
+    },
+    {
+      "id": "quantizer",
+      "version": "0.1.5-experimental",
+      "addedAt": "2026-10-01T09:19:37Z"
+    },
+    {
+      "id": "synth",
+      "version": "0.1.5-experimental",
+      "addedAt": "2026-10-06T08:00:28Z"
+    },
+    {
+      "id": "previewvol",
+      "version": "0.1.2-experimental",
+      "addedAt": "2026-10-02T00:00:00Z"
+    },
+    {
+      "id": "cc-map",
+      "version": "0.1.2-experimental",
+      "addedAt": "2026-10-02T00:00:00Z"
+    },
+    {
+      "id": "sidechain-compressor",
+      "version": "0.2.2-experimental",
+      "addedAt": "2026-10-05T12:00:00Z"
+    },
+    {
+      "id": "vector",
+      "version": "0.3.2-experimental",
+      "addedAt": "2026-10-06T08:02:00Z"
+    },
+    {
       "id": "playmodes",
       "version": "0.2.1-experimental",
+      "addedAt": "2026-10-07T20:00:00Z"
+    },
+    {
+      "id": "mute-modes",
+      "version": "0.2.4-experimental",
+      "addedAt": "2026-10-07T20:00:00Z"
+    },
+    {
+      "id": "recorder-loop-fix",
+      "version": "0.1.0-experimental",
       "addedAt": "2026-10-07T20:00:00Z"
     },
     {
@@ -208,9 +213,9 @@
       "addedAt": "2026-10-08T12:00:00Z"
     },
     {
-      "id": "previewvol",
-      "version": "0.1.2-experimental",
-      "addedAt": "2026-10-02T00:00:00Z"
+      "id": "output-matrix",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-10-08T21:55:32Z"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -218,54 +223,99 @@
       "addedAt": "2026-10-12T21:00:00Z"
     },
     {
-      "id": "quantizer",
-      "version": "0.1.5-experimental",
-      "addedAt": "2026-10-01T09:19:37Z"
+      "id": "apply-scene",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-10-15T16:00:00Z"
     },
     {
-      "id": "quick-fill-trig-condition",
+      "id": "direct-jump-kyoti",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-10-24T12:00:00Z"
+    },
+    {
+      "id": "dejavu",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-03T16:27:00Z"
+      "addedAt": "2026-10-24T15:30:00Z"
     },
     {
-      "id": "recorder-loop-fix",
+      "id": "arp-key-locks",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-10-07T20:00:00Z"
+      "addedAt": "2026-10-26T12:00:00Z"
     },
     {
-      "id": "repitch",
-      "version": "0.2.1-experimental",
-      "addedAt": "2026-10-01T06:53:41Z"
+      "id": "temp-save",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-10-28T12:00:00Z"
     },
     {
-      "id": "resonator",
+      "id": "beat-slicer",
+      "version": "0.1.68-experimental",
+      "addedAt": "2026-10-27T20:00:00Z"
+    },
+    {
+      "id": "tuner",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-11-24T11:32:33Z"
-    },
-    {
-      "id": "ring-sc",
-      "version": "0.2.1-experimental",
-      "addedAt": "2026-10-20T12:00:00Z"
-    },
-    {
-      "id": "ringbank",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-29T12:00:00Z"
-    },
-    {
-      "id": "rlen-plen",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T10:03:35Z"
-    },
-    {
-      "id": "scat-johnson",
-      "version": "0.1.3-experimental",
-      "addedAt": "2026-12-06T12:23:06Z"
+      "addedAt": "2026-10-26T02:02:14Z"
     },
     {
       "id": "scope",
       "version": "0.2.0-experimental",
       "addedAt": "2026-11-27T00:00:00Z"
+    },
+    {
+      "id": "slow-lfo",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": "bar-led",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-05T13:00:00Z"
+    },
+    {
+      "id": "stem-rec",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-05T15:55:00Z"
+    },
+    {
+      "id": "tiempos",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-10-30T12:00:00Z"
+    },
+    {
+      "id": "syntiz",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-10-29T21:00:00Z"
+    },
+    {
+      "id": "track-solo",
+      "version": "0.2.5-experimental",
+      "addedAt": "2026-11-04T17:16:39Z"
+    },
+    {
+      "id": "pattern-sample-locks",
+      "version": "0.1.9-experimental",
+      "addedAt": "2026-11-10T12:00:00Z"
+    },
+    {
+      "id": "amiga",
+      "version": "0.3.0-experimental",
+      "addedAt": "2026-11-11T10:50:00Z"
+    },
+    {
+      "id": "midi-scenes",
+      "version": "0.3.1-experimental",
+      "addedAt": "2026-11-16T20:00:00Z"
+    },
+    {
+      "id": "kits",
+      "version": "0.1.1-experimental",
+      "addedAt": "2026-11-16T21:00:00Z"
+    },
+    {
+      "id": "butter-fingers",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-18T16:04:00Z"
     },
     {
       "id": "screen-off",
@@ -278,29 +328,9 @@
       "addedAt": "2026-11-27T20:30:00Z"
     },
     {
-      "id": "shatter",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-05T22:41:37Z"
-    },
-    {
-      "id": "shred",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-05T14:26:07Z"
-    },
-    {
-      "id": "sidechain-compressor",
-      "version": "0.2.2-experimental",
-      "addedAt": "2026-10-05T12:00:00Z"
-    },
-    {
-      "id": "slow-lfo",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-05T12:00:00Z"
-    },
-    {
-      "id": "smart-reload",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-29T12:00:00Z"
+      "id": "grain",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-20T12:00:00Z"
     },
     {
       "id": "songbook",
@@ -308,54 +338,44 @@
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
-      "id": "stem-rec",
+      "id": "ungemach",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-11-05T15:55:00Z"
+      "addedAt": "2026-11-25T20:05:10Z"
     },
     {
-      "id": "synth",
-      "version": "0.1.5-experimental",
-      "addedAt": "2026-10-06T08:00:28Z"
+      "id": "arr-rows",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-11-29T14:04:33Z"
     },
     {
-      "id": "syntiz",
+      "id": "smart-reload",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-29T12:00:00Z"
+    },
+    {
+      "id": "defrost",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-01T20:03:00Z"
+    },
+    {
+      "id": "quick-fill-trig-condition",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T16:27:00Z"
+    },
+    {
+      "id": "bounce",
+      "version": "0.4.0-experimental",
+      "addedAt": "2026-12-03T22:31:23Z"
+    },
+    {
+      "id": "cx-osc",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-03T22:36:54Z"
+    },
+    {
+      "id": "micro-timing",
       "version": "0.1.1-experimental",
-      "addedAt": "2026-10-29T21:00:00Z"
-    },
-    {
-      "id": "tapeecho",
-      "version": "0.1.9-experimental",
-      "addedAt": "2026-10-01T06:53:41Z"
-    },
-    {
-      "id": "tapehead",
-      "version": "0.1.2-experimental",
-      "addedAt": "2026-10-02T13:30:00Z"
-    },
-    {
-      "id": "temp-save",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-10-28T12:00:00Z"
-    },
-    {
-      "id": "tiempos",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-10-30T12:00:00Z"
-    },
-    {
-      "id": "track-solo",
-      "version": "0.2.5-experimental",
-      "addedAt": "2026-11-04T17:16:39Z"
-    },
-    {
-      "id": "track-trig-mode",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T10:03:35Z"
-    },
-    {
-      "id": "transient",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T09:57:58Z"
+      "addedAt": "2026-11-25T20:30:00Z"
     },
     {
       "id": "trig-mute",
@@ -363,44 +383,24 @@
       "addedAt": "2026-12-08T10:03:35Z"
     },
     {
-      "id": "tuner",
+      "id": "page-loop",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-10-26T02:02:14Z"
+      "addedAt": "2026-12-08T10:03:35Z"
     },
     {
-      "id": "ungemach",
+      "id": "track-trig-mode",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-11-25T20:05:10Z"
+      "addedAt": "2026-12-08T10:03:35Z"
     },
     {
-      "id": "usb-audio-out-tracks-main-cue",
-      "version": "0.4.3-experimental",
-      "addedAt": "2026-10-01T09:19:37Z"
-    },
-    {
-      "id": "vca160",
+      "id": "rlen-plen",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T09:58:21Z"
+      "addedAt": "2026-12-08T10:03:35Z"
     },
     {
-      "id": "vector",
-      "version": "0.3.2-experimental",
-      "addedAt": "2026-10-06T08:02:00Z"
-    },
-    {
-      "id": "verberation",
+      "id": "pattern-mute",
       "version": "0.1.0-experimental",
-      "addedAt": "2026-12-08T09:58:39Z"
-    },
-    {
-      "id": "vibrato",
-      "version": "0.1.0-experimental",
-      "addedAt": "2026-11-17T19:20:00Z"
-    },
-    {
-      "id": "void",
-      "version": "0.1.1-experimental",
-      "addedAt": "2026-12-01T20:48:00Z"
+      "addedAt": "2026-12-08T10:03:35Z"
     }
   ]
 }

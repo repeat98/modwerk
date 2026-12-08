@@ -1,0 +1,1 @@
+The Model:Cycles base has room for eight more machines: a machine module loaded over USB shows up after CHORD in the MACHINES list, plays on its tracks and leaves them silent and named "----" when it is taken out.

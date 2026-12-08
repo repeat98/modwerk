@@ -1,6 +1,7 @@
+import { deviceModulePath } from './catalog/module-links'
 import { describe, expect, it } from 'vitest'
 import { canonicalRouteUrl, isStabilityViewRoute, moduleHref, profileHref, routeFromUrl, stabilityViewHref, stabilityViewToken, threadHref } from './routing'
-import { deviceHref } from './devices/registry'
+import { PATH_PAGES, deviceHref } from './devices/registry'
 import { DIGI_MODS } from './devices/digi-mods'
 
 const moduleIds = ['analog-bassdrum', 'miniverb', 'tapeecho', 'synth']
@@ -12,6 +13,15 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('module/analog-bassdrum/', appUrl), appUrl)).toBe('module/analog-bassdrum')
     expect(routeFromUrl(new URL('module/miniverb/index.html', appUrl), appUrl)).toBe('module/miniverb')
     expect(routeFromUrl(new URL('analog-rytm-mkii/module/filter-hz/', appUrl), appUrl)).toBe('analog-rytm-mkii/module/filter-hz')
+  })
+  it('canonicalizes the original Scale Loom link and resolves the new link to the same module ID', () => {
+    const legacy = 'analog-four-mkii/module/euclid-notes'
+    const canonical = 'analog-four-mkii/module/scale-loom/'
+    for (const path of [legacy + '/', legacy + '/index.html', '#' + legacy, canonical]) {
+      const url = new URL(path, appUrl)
+      expect(routeFromUrl(url, appUrl)).toBe(legacy)
+      expect(canonicalRouteUrl(url, appUrl, moduleIds).href).toBe(root + canonical)
+    }
   })
   it.each(['scenes', 'all/scenes', 'digitakt/scenes', 'analog-rytm-mkii/scenes'])('keeps old %s library links working', route => {
     const old = new URL('#' + route, appUrl)
@@ -38,8 +48,8 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
   it('can open every standalone Elekloader module page that the build generates', () => {
     for (const { device, id } of DIGI_MODS) {
       const path = `${device}/module/${id}`
-      expect(routeFromUrl(new URL(path + '/', appUrl), appUrl)).toBe(path)
-      expect(deviceHref(device, 'module/' + id)).toMatch('/' + path + '/')
+      expect(routeFromUrl(new URL(deviceModulePath(device, id), appUrl), appUrl)).toBe(path)
+      expect(deviceHref(device, 'module/' + id)).toMatch('/' + deviceModulePath(device, id))
     }
     const zoom = 'zoom-ms-70cdr/module/loop'
     expect(canonicalRouteUrl(new URL('#' + zoom, appUrl), appUrl, moduleIds).href).toBe(root + '#' + zoom)
@@ -115,13 +125,13 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(canonicalRouteUrl(new URL('?utm_source=mail#forum/thread/' + threadId + '?post=abc&page=2', appUrl), appUrl, moduleIds).href).toBe(root + 'forum/thread/' + threadId + '/?utm_source=mail&post=abc&page=2')
     expect(canonicalRouteUrl(new URL('#forum/thread/module-miniverb', appUrl), appUrl, moduleIds).href).toBe(root + 'forum/thread/module-miniverb/')
     expect(canonicalRouteUrl(new URL('#forum/profile/synth_fan?sort=newest', appUrl), appUrl, moduleIds).href).toBe(root + 'forum/profile/synth_fan/?sort=newest')
-    for (const hash of ['#forum', '#forum?view=modules', '#forum/new', '#forum/messages/synth_fan', '#forum/thread/', '#account']) {
+    for (const hash of ['#forum?view=modules', '#forum/new', '#forum/messages/synth_fan', '#forum/thread/', '#account']) {
       expect(canonicalRouteUrl(new URL(hash, appUrl), appUrl, moduleIds).href).toBe(root + hash)
     }
   })
   it('leaves a thread page and its search behind when a hash link moves elsewhere', () => {
     const current = new URL('forum/thread/' + threadId + '-granular-pad/?page=1', appUrl)
-    expect(canonicalRouteUrl(new URL('#forum', current), appUrl, moduleIds).href).toBe(root + '#forum')
+    expect(canonicalRouteUrl(new URL('#forum', current), appUrl, moduleIds).href).toBe(root + 'forum/')
     expect(canonicalRouteUrl(new URL('#forum/thread/' + threadId + '?page=2', current), appUrl, moduleIds).href).toBe(root + 'forum/thread/' + threadId + '/?page=2')
     expect(canonicalRouteUrl(new URL('#forum/thread/' + threadId, current), appUrl, moduleIds).href).toBe(root + 'forum/thread/' + threadId + '/')
     expect(canonicalRouteUrl(new URL('#module/tapeecho', current), appUrl, moduleIds).href).toBe(root + 'module/tapeecho/')
@@ -138,12 +148,29 @@ describe.each(['https://modwerk.app/', 'https://example.github.io/octamod/'])('m
     expect(routeFromUrl(new URL('news/', appUrl), appUrl)).toBe('news')
     expect(canonicalRouteUrl(new URL('#news', appUrl), appUrl, moduleIds).href).toBe(root + 'news/')
   })
+  it('gives the machine libraries, the FAQ and the forum their own paths and keeps filters and answers on hashes', () => {
+    for (const route of ['library', 'digitakt', 'analog-rytm-mkii', 'faq', 'forum']) {
+      expect(PATH_PAGES).toContain(route)
+      expect(routeFromUrl(new URL(route + '/', appUrl), appUrl)).toBe(route)
+      expect(routeFromUrl(new URL(route + '/index.html', appUrl), appUrl)).toBe(route)
+      expect(canonicalRouteUrl(new URL('#' + route, appUrl), appUrl, moduleIds).href).toBe(root + route + '/')
+      expect(canonicalRouteUrl(new URL('#' + route, new URL(route + '/', appUrl)), appUrl, moduleIds).href).toBe(root + route + '/')
+    }
+    // The unit's own page and machines without library modules keep their hash routes.
+    expect(PATH_PAGES).not.toContain('octatrack')
+    expect(PATH_PAGES).not.toContain('syntakt')
+    expect(routeFromUrl(new URL('syntakt/', appUrl), appUrl)).toBeUndefined()
+    expect(canonicalRouteUrl(new URL('#octatrack', appUrl), appUrl, moduleIds).href).toBe(root + '#octatrack')
+    expect(canonicalRouteUrl(new URL('#digitakt/performance', new URL('digitakt/', appUrl)), appUrl, moduleIds).href).toBe(root + '#digitakt/performance')
+    expect(canonicalRouteUrl(new URL('#faq/account', new URL('faq/', appUrl)), appUrl, moduleIds).href).toBe(root + '#faq/account')
+    expect(canonicalRouteUrl(new URL('#forum?category=configs', appUrl), appUrl, moduleIds).href).toBe(root + '#forum?category=configs')
+  })
   it('opens and shares the external directory, and leaves its filters behind on navigation', () => {
     for (const suffix of ['', 'index.html']) {
       const url = new URL('projects/' + suffix + '?machine=digitakt-ii', appUrl)
       expect(routeFromUrl(url, appUrl)).toBe('projects?machine=digitakt-ii')
       expect(canonicalRouteUrl(url, appUrl, moduleIds).href).toBe(root + 'projects/?machine=digitakt-ii')
-      expect(canonicalRouteUrl(new URL('#library', url), appUrl, moduleIds).href).toBe(root + '#library')
+      expect(canonicalRouteUrl(new URL('#library', url), appUrl, moduleIds).href).toBe(root + 'library/')
       expect(canonicalRouteUrl(new URL('#submit', url), appUrl, moduleIds).href).toBe(root + 'submit/')
     }
     expect(canonicalRouteUrl(new URL('#projects', appUrl), appUrl, moduleIds).href).toBe(root + 'projects/')
