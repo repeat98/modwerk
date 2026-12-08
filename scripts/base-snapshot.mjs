@@ -22,10 +22,11 @@
 // the process; the difference and the index are the working tree's and belong to one snapshot: make a new snapshot after the
 // working tree changed.
 //
-// The names are the old commands' to the byte, renames included. `git diff` without --no-renames pairs a removal and an
-// addition among the paths it was asked about and then names only the new path; the planner's difference shows both. So a
-// folder that holds both asks `git diff` itself (one process for that folder: only folders the change renamed in), and the
-// manifest questions run the old command once per set of paths. Names are quoted as core.quotePath quotes them.
+// The names are the old commands', renames included. `git diff` without --no-renames pairs a removal and an addition among
+// the paths it was asked about and then names only the new path; the planner's difference shows both. So one `git diff`
+// over every module folder that holds both says which removals a rename inside its folder took (one process however many
+// folders), a folder that a rename pairs with another asks `git diff` for itself alone, and the manifest questions run the
+// old command once per set of paths. Names are quoted as core.quotePath quotes them.
 import { execFileSync } from 'node:child_process'
 import { lstatSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -34,6 +35,8 @@ import { count } from './work-units.mjs'
 
 const MAX = 512 * 1024 * 1024
 const trees = new Map(), blobs = new Map(), quotePaths = new Map()
+// The module or draft folder a path lies in: sdk/drafts/<id>/, sdk/<machine>/modules/<id>/ or .../modules/_submissions/<id>/.
+const MODULE_FOLDER = /^sdk\/(?:drafts|[^/]+\/modules(?:\/_submissions)?)\/[^/]+\//
 
 /** Runs Git and counts the start (scripts/work-units.mjs, unit gitSpawns). */
 export function git(root, args, input) {
@@ -106,7 +109,28 @@ export function baseSnapshot(root, base, { warn = () => {} } = {}) {
     if (!asked.has(name)) asked.set(name, git(root, ['diff', '--name-only', '-z', commit, ...args]).toString('utf8').split('\0').filter(Boolean))
     return asked.get(name)
   }
-  let entries = null, index = null, unstaged = null
+  let entries = null, index = null, unstaged = null, renames = null
+  // The renames `git diff` finds in one difference over every module folder holding a tracked removal and addition:
+  // { folders, pairs: [[old path, new path]] }. shortcut: with many such folders a removal may lose its partner in its own
+  // folder to Git's limits (four candidates a path, diff.renameLimit) and is then named too, so a gate is stricter, never
+  // weaker; ask per folder if that ever turns a pull request red.
+  const folderRenames = () => {
+    if (!renames) {
+      const statuses = new Map()
+      for (const entry of snapshot.changed()) {
+        const folder = !entry.untracked && ['A', 'D'].includes(entry.status) ? MODULE_FOLDER.exec(entry.path)?.[0] : null
+        if (folder) statuses.set(folder, (statuses.get(folder) ?? '') + entry.status)
+      }
+      const folders = [...statuses].filter(([, seen]) => seen.includes('A') && seen.includes('D')).map(([folder]) => folder), pairs = []
+      const out = folders.length ? git(root, ['diff', '--name-status', '-z', commit, '--', ...folders.map(folder => ':(literal)' + folder)]).toString('utf8').split('\0') : []
+      for (let at = 0; at < out.length - 1;) {
+        const status = out[at++]
+        if (/^[RC]/.test(status)) { if (status[0] === 'R') pairs.push([out[at], out[at + 1]]); at += 2 } else at++
+      }
+      renames = { folders, pairs }
+    }
+    return renames
+  }
   // What `git ls-files --others --exclude-standard` lists among the paths the test accepts, in its order (by bytes).
   const others = test => snapshot.changed().filter(entry => (entry.untracked || entry.present) && test(entry.path)).map(entry => entry.path).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))
 
@@ -142,7 +166,14 @@ export function baseSnapshot(root, base, { warn = () => {} } = {}) {
     changedUnder(prefix) {
       const under = snapshot.changed().filter(entry => entry.path.startsWith(prefix)), tracked = under.filter(entry => !entry.untracked)
       // Only a removal and an addition under this folder can be one rename to `git diff`, which then names the new path alone.
-      const names = tracked.some(entry => entry.status === 'D') && tracked.some(entry => entry.status === 'A') ? diffNames(['--', prefix]) : tracked.map(entry => entry.path)
+      let names = tracked.map(entry => entry.path)
+      if (tracked.some(entry => entry.status === 'D') && tracked.some(entry => entry.status === 'A')) {
+        const { folders, pairs } = folderRenames(), inside = path => path.startsWith(prefix)
+        const covered = tracked.every(entry => !['A', 'D'].includes(entry.status) || folders.some(folder => entry.path.startsWith(folder)))
+        // A rename between this folder and another, or a folder the difference did not cover: `git diff` for this folder alone.
+        if (!covered || pairs.some(([from, to]) => inside(from) !== inside(to))) names = diffNames(['--', prefix])
+        else { const taken = new Set(pairs.filter(([from]) => inside(from)).map(([from]) => from)); names = names.filter(path => !taken.has(path)) }
+      }
       return [...names, ...under.filter(entry => entry.untracked).map(entry => entry.path)].map(snapshot.printed)
     },
     /** What the gates asked with `git diff --name-only --diff-filter=AM <base> -- specs` and `git ls-files --others

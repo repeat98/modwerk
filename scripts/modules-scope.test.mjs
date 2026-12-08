@@ -3,7 +3,8 @@
 // the base's rows for the rest; "library" judges every module and works the narrower run out beside it (the shadow). On a
 // green base they must agree on every change; on a broken base the library run is red and says the problem is not the
 // change's. The fixture is a library of Octatrack modules built as src/catalog/module-publication.test.ts builds one, with
-// two Digitakt modules copied from this repository whose patch sites overlap, committed twice: once per scope.
+// two Digitakt modules copied from this repository whose patch sites overlap, committed twice: once per scope. A second one
+// carries two Rytm machines and two Zoom effects for the rules across those.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,6 +21,9 @@ const GATES = ['scripts/modules.mjs', 'scripts/module-cpu-price.mjs', 'scripts/p
 // Two Digitakt modules of this repository that patch overlapping bytes on one release; live-looper flags ram-machines.
 const DIGITAKT = ['sdk/machines/digitakt', 'sdk/digitakt/core', 'sdk/digitakt/dependencies', 'sdk/digitakt/modules/live-looper', 'sdk/digitakt/modules/ram-machines']
 const LOOPER = 'sdk/digitakt/modules/live-looper/modwerk.module.json'
+// Two Rytm machines that subscribe a handler each and name a section slot each, and two Zoom effects with their files.
+const RYTM = 'sdk/analog-rytm-mkii/modules/', ZOOM = 'sdk/zoom/modules/'
+const RYTM_ZOOM = ['sdk/machines/analog-rytm-mkii', 'sdk/analog-rytm-mkii/core-profile', RYTM + 'mono-synth', RYTM + 'rave-stab', 'sdk/machines/zoom-ms-70cdr', ZOOM + 'arrakis', ZOOM + 'carillon', 'public/zoom-effects/arrakis', 'public/zoom-effects/carillon', 'sdk/approvals/zoom-release-waivers.json']
 const POLICY = 'scripts/check-policy.json', DOCUMENTS = 'src/catalog/module-documents.json', BASELINE = 'sdk/approvals/module-qualification-baseline.json'
 const STALE = 'Generated catalog is stale: run `npm run modules:generate` and commit the result.'
 const SUFFIX = '(not from your change: main is broken or the branch is behind)'
@@ -65,17 +69,18 @@ function commitBases(root, message) {
   return { library, changed }
 }
 
-/** A library of `count` Octatrack modules (fixture-03 flags fixture-02), with the two Digitakt modules when `digitakt`. */
-async function library(count, { digitakt = false } = {}) {
+/** A library of `count` Octatrack modules (fixture-03 flags fixture-02), with the folders of this repository in `copy`. */
+async function library(count, { copy = [] } = {}) {
   const root = mkdtempSync(resolve(tmpdir(), 'modwerk-scope.'))
   git(root, 'init', '--quiet', '-b', 'main')
-  for (const path of [...GATES, ...(digitakt ? DIGITAKT : [])]) cpSync(resolve(REPO, path), resolve(root, path), { recursive: true })
+  for (const path of [...GATES, ...copy]) cpSync(resolve(REPO, path), resolve(root, path), { recursive: true })
   const baseline = { schemaVersion: 1, recorded: '2026-10-02', modules: [] }, catalog = { schemaVersion: 1, sourceRevision: 'a'.repeat(40), modules: [] }
   for (let n = 1; n <= count; n++) {
     const document = { ...structuredClone(example), id: id(n), access: { ...example.access, screenshots: [] }, resources: { ...example.resources, cpuPrice, impact: resourceImpactFixture() } }
     if (n === 3) document.compatibility = { ...document.compatibility, conflicts: [id(2)] }
     put(root, folder(n) + 'octamod.module.json', JSON.stringify(document, null, 2) + '\n')
     for (const path of ['manifest.py', 'README.md', 'TESTING.md', 'LICENSE']) put(root, folder(n) + path, 'Fixture document\n')
+    put(root, folder(n) + 'notes/old-note.md', ('Notes on ' + id(n) + '\n').repeat(20))
     baseline.modules.push({ id: document.id, version: document.version, folderSha256: await moduleFolderSha256(resolve(root, folder(n))) })
     catalog.modules.push({ id: document.id, version: document.version, addedAt: '2026-10-05T12:00:00Z' })
   }
@@ -108,12 +113,32 @@ function agree({ library, changed }) {
   expect(library.counted.scopeShadow ?? 0).toBe(0)
   return library
 }
+// A base with this break in modules the change does not touch.
+async function brokenBases(fixture, plant) {
+  const { root } = fixture
+  git(root, 'checkout', '--quiet', '--force', '--detach', fixture.library)
+  git(root, 'clean', '-fdq')
+  await plant(root)
+  return commitBases(root, 'Main broken')
+}
+// The baseline as the base would hold it for an edited module, so its qualification still passes and the rule is what fails.
+async function requalify(root, n) {
+  const folderSha256 = await moduleFolderSha256(resolve(root, folder(n)))
+  edit(root, BASELINE, value => { value.modules.find(item => item.id === id(n)).folderSha256 = folderSha256 })
+}
+// Red under both scopes, with the message, for a change that leaves the broken modules alone.
+function redInBoth({ library, changed }, message) {
+  for (const result of [library, changed]) {
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain(message)
+  }
+}
 // Release notes dated before the instance curve was required (scripts/module-cpu-price.mjs FRAME_COST_FROM): the fixture has none.
 const releaseNotes = root => put(root, 'src/community/module-changelogs/' + id(1) + '.json', JSON.stringify([{ version: '0.1.0', date: '2026-10-05', changes: ['Fixed: the fixture.'] }], null, 2) + '\n')
 
 describe('scripts/modules.mjs under both scopes', () => {
   let fixture
-  beforeAll(async () => { fixture = await library(4, { digitakt: true }) }, 60000)
+  beforeAll(async () => { fixture = await library(4, { copy: DIGITAKT }) }, 60000)
   afterAll(() => { if (fixture) rmSync(fixture.root, { recursive: true, force: true }) })
 
   it('agrees on a clean change, judging one module under "changed"', () => {
@@ -180,22 +205,8 @@ describe('scripts/modules.mjs under both scopes', () => {
     expect(result.stderr).toContain('octatrack/' + id(3) + ': compatibility.conflicts names ' + id(2) + ', which is not a octatrack module')
   }, 60000)
 
-  // A base with this break in modules the change does not touch.
-  const brokenBases = async plant => {
-    const { root } = fixture
-    git(root, 'checkout', '--quiet', '--force', '--detach', fixture.library)
-    git(root, 'clean', '-fdq')
-    await plant(root)
-    return commitBases(root, 'Main broken')
-  }
-  // The baseline as the base would hold it for an edited module, so its qualification still passes and the rule is what fails.
-  const requalify = async (root, n) => {
-    const folderSha256 = await moduleFolderSha256(resolve(root, folder(n)))
-    edit(root, BASELINE, value => { value.modules.find(item => item.id === id(n)).folderSha256 = folderSha256 })
-  }
-
   it('is red under "library" for a module broken on the base, says so and reports the shadow; "changed" does not judge it', async () => {
-    const broken = await brokenBases(root => rmSync(resolve(root, folder(2) + 'LICENSE')))
+    const broken = await brokenBases(fixture, root => rmSync(resolve(root, folder(2) + 'LICENSE')))
     const { library, changed } = bothScopes(fixture, releaseNotes, { bases: broken })
     expect(library.status).not.toBe(0)
     expect(library.stderr).toContain(SUFFIX)
@@ -216,12 +227,22 @@ describe('scripts/modules.mjs under both scopes', () => {
     ['a Digitakt conflict that names no module', root => edit(root, 'sdk/digitakt/modules/ram-machines/modwerk.module.json', value => { value.compatibility.conflicts.push('ghost') }), 'digitakt/ram-machines: compatibility.conflicts names ghost'],
     ['a Digitakt binary file', root => put(root, 'sdk/digitakt/modules/ram-machines/blob.bin', 'x'), 'Prohibited firmware/binary file: digitakt/ram-machines/blob.bin'],
     ['an undeclared hook overlap of two unchanged modules', root => edit(root, LOOPER, value => { value.compatibility.conflicts = value.compatibility.conflicts.filter(name => name !== 'ram-machines') }), 'digitakt/live-looper and ram-machines both patch'],
+    ['a thumbnail copied between two modules', async root => {
+      for (const n of [3, 4]) { put(root, folder(n) + 'presentation/thumbnail.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>\n'); await requalify(root, n) }
+    }, folder(4) + 'presentation/thumbnail.svg is the same file as ' + folder(3) + 'presentation/thumbnail.svg'],
+    ['a USB package no row names', root => {
+      put(root, 'src/engine/assets/octatrack-module-packages.json', JSON.stringify({ packages: [] }) + '\n')
+      put(root, 'public/octatrack-modules/' + id(4) + '/' + id(4) + '-0.1.0.mwrm', 'stale')
+    }, 'public/octatrack-modules/' + id(4) + '/' + id(4) + '-0.1.0.mwrm: no package row names this any more'],
+    // In the copy scripts/mirror-octatrack-modules.mjs keeps, which the DSP source gates read.
+    ['a DSP label that prefixes another', root => put(root, 'sdk/octabam/modules/' + id(4) + '/dsp/clash.asm', 'loop:\n\tnop\nloop2:\n\tnop\n'), 'sdk/octabam/modules/' + id(4) + '/dsp/clash.asm: label prefix loop / loop2'],
   ])('is red under both scopes for %s on the base', async (_, plant, message) => {
-    const { library, changed } = bothScopes(fixture, releaseNotes, { bases: await brokenBases(plant) })
-    for (const result of [library, changed]) {
-      expect(result.status).not.toBe(0)
-      expect(result.stderr).toContain(message)
-    }
+    redInBoth(bothScopes(fixture, releaseNotes, { bases: await brokenBases(fixture, plant) }), message)
+  }, 60000)
+
+  it('is red under both scopes for a change that adds to _submissions/', () => {
+    const scopes = bothScopes(fixture, root => put(root, 'sdk/digitakt/modules/_submissions/newcomer/modwerk.module.json', '{}\n'))
+    redInBoth(scopes, 'sdk/digitakt/modules/_submissions/newcomer/modwerk.module.json: _submissions/ takes no new modules or changes')
   }, 60000)
 
   it('writes without judging under MODWERK_GENERATE_ONLY=1, only with --write, and still fails a folder that does not parse', () => {
@@ -265,12 +286,40 @@ describe('scripts/modules.mjs under both scopes', () => {
   }, 60000)
 })
 
-it('starts as many Git processes for 30 modules as for 3', async () => {
+// The rules across Rytm machines and Zoom effects, and the Zoom file pin, likewise see every folder in both scopes.
+describe('scripts/modules.mjs under both scopes, Rytm and Zoom modules', () => {
+  let fixture
+  beforeAll(async () => { fixture = await library(2, { copy: RYTM_ZOOM }) }, 60000)
+  afterAll(() => { if (fixture) rmSync(fixture.root, { recursive: true, force: true }) })
+  const build = (root, change) => edit(root, RYTM + 'rave-stab/build.json', change)
+
+  it.each([
+    ['a handler two Rytm modules export', root => build(root, value => { value.subscribe.find(entry => entry.fn === 'ra_amp_follow').fn = 'ms_amp_follow' }), 'analog-rytm-mkii/mono-synth and rave-stab both export the handler ms_amp_follow'],
+    ['a section slot two Rytm modules name', root => build(root, value => { value.contribute.find(entry => entry.to === 'mw_machine_sections').data = '280b0000' }), 'analog-rytm-mkii/rave-stab: mono-synth already names the section of machine slot 40'],
+    ['a Zoom effect file that is not its pin', root => put(root, 'public/zoom-effects/carillon/0.4.0/Carillon.ZDL', 'not the release'), 'zoom-ms-70cdr/carillon: public/zoom-effects/carillon/0.4.0/Carillon.ZDL is not the pinned release file'],
+    ['a Zoom effect file no module names', root => put(root, 'public/zoom-effects/carillon/0.3.0/Carillon.ZDL', 'an older release'), 'public/zoom-effects/carillon/0.3.0/Carillon.ZDL: no Zoom effect module names this any more'],
+    ['two Zoom effects with one file and effect ID', root => {
+      cpSync(resolve(root, ZOOM + 'arrakis'), resolve(root, ZOOM + 'dune'), { recursive: true })
+      for (const path of ['modwerk.module.json', 'media/capture.json']) edit(root, ZOOM + 'dune/' + path, value => { if (value.id) value.id = 'dune'; else value.moduleId = 'dune' })
+      cpSync(resolve(root, 'public/zoom-effects/arrakis'), resolve(root, 'public/zoom-effects/dune'), { recursive: true })
+    }, 'zoom/dune and arrakis have the same file ARRAKIS.ZDL'],
+  ])('is red under both scopes for %s on the base', async (_, plant, message) => {
+    redInBoth(bothScopes(fixture, releaseNotes, { bases: await brokenBases(fixture, plant) }), message)
+  }, 60000)
+})
+
+it('starts as many Git processes for 30 modules as for 3, each folder holding a removal and an addition', async () => {
   const counts = []
   for (const count of [3, 30]) {
     const fixture = await library(count)
     try {
-      const { library: result } = bothScopes(fixture, releaseNotes)
+      // A note moved inside every module folder: documentation, so no module needs a new version. A draft, so the screenshots
+      // a changed module owes are reported and every folder is judged to the end.
+      const { library: result } = bothScopes(fixture, root => {
+        releaseNotes(root)
+        for (let n = 1; n <= count; n++) git(root, 'mv', folder(n) + 'notes/old-note.md', folder(n) + 'notes/new-note.md')
+      }, { env: { MODWERK_EVIDENCE_PENDING: '1' } })
+      expect(result.stderr).toContain('Release evidence still to come (draft): ' + id(count) + ': ')
       expect(result.status).toBe(0)
       expect(result.counted.judgedFolders).toBe(count)
       counts.push(result.counted.gitSpawns)

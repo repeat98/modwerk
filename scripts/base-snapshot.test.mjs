@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { baseSnapshot, printedName } from './base-snapshot.mjs'
+import { checkModuleChangelogs } from './module-changelogs.mjs'
 
 const git = (root, ...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: root, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
 const text = (root, ...args) => git(root, ...args).toString('utf8')
@@ -49,6 +50,7 @@ beforeAll(() => {
   put(root, A + 'kept.txt', 'kept on disk\n')
   put(root, A + 'unstaged.txt', 'before\n')
   put(root, A + 'conflict.txt', 'base\n')
+  put(root, B + 'retired.txt', 'retired from beta\n'.repeat(40))
   put(root, 'sdk/drafts/gamma/octamod.module.json', '{"id":"gamma","version":"0.1.0"}\n')
   put(root, 'sdk/octatrack/modules/delta/octamod.module.json', '{"id":"delta","version":"0.1.0"}\n')
   git(root, 'add', '--force', '.')
@@ -69,6 +71,8 @@ beforeAll(() => {
   mkdirSync(resolve(root, A + 'media'))
   git(root, 'mv', A + 'notes.txt', A + 'media/notes.txt')
   git(root, 'mv', A + 'moving.txt', B + 'moving.txt')
+  // beta removes a file too, so one difference over both folders pairs moving.txt across them.
+  git(root, 'rm', '--quiet', B + 'retired.txt')
   git(root, 'rm', '--quiet', '--cached', A + 'kept.log', A + 'kept.txt')
   git(root, 'rm', '--quiet', A + 'source.c')
   put(root, A + 'added.c', 'a new file\n')
@@ -168,18 +172,64 @@ describe('a snapshot of the base', () => {
     expect(told.join('\n')).toMatch(/not an ancestor/)
   })
 
-  it('starts the same number of Git processes for 3 folders as for 30', () => {
-    const folders = count => Array.from({ length: count }, (_, index) => 'sdk/digitakt/modules/m' + index + '/')
-    const ask = prefixes => () => {
-      const snapshot = baseSnapshot(root, base)
-      snapshot.load(prefixes.map(prefix => prefix + 'modwerk.module.json'))
-      for (const prefix of prefixes) { snapshot.has(prefix + 'modwerk.module.json'); snapshot.text(prefix + 'modwerk.module.json'); snapshot.changedUnder(prefix) }
-      snapshot.addedOrModified(SPECS, path => MANIFESTS.test(path))
+  it('starts the same number of Git processes for 3 folders as for 30, each with a rename, a removal and an addition', () => {
+    const counts = []
+    for (const count of [3, 30]) {
+      const other = mkdtempSync(resolve(tmpdir(), 'modwerk-flat.'))
+      try {
+        const prefixes = Array.from({ length: count }, (_, index) => 'sdk/digitakt/modules/m' + index + '/')
+        git(other, 'init', '--quiet', '-b', 'main')
+        for (const prefix of prefixes) {
+          put(other, prefix + 'modwerk.module.json', JSON.stringify({ id: prefix.split('/').at(-2), version: '0.1.0' }) + '\n')
+          put(other, prefix + 'old-note.md', ('a note of ' + prefix + '\n').repeat(20))
+          put(other, prefix + 'gone.c', ('int gone_' + prefix.length + '(void);\n').repeat(20))
+        }
+        git(other, 'add', '.')
+        git(other, 'commit', '--quiet', '-m', 'base')
+        for (const prefix of prefixes) {
+          git(other, 'mv', prefix + 'old-note.md', prefix + 'new-note.md')
+          git(other, 'rm', '--quiet', prefix + 'gone.c')
+          put(other, prefix + 'fresh.c', 'something else entirely\n')
+          git(other, 'add', prefix + 'fresh.c')
+        }
+        const ask = () => {
+          const snapshot = baseSnapshot(other, 'HEAD')
+          snapshot.load(prefixes.map(prefix => prefix + 'modwerk.module.json'))
+          for (const prefix of prefixes) {
+            snapshot.has(prefix + 'modwerk.module.json'); snapshot.text(prefix + 'modwerk.module.json')
+            // The rename names its new path alone, as git diff did for the folder.
+            expect(snapshot.changedUnder(prefix)).toEqual(lines(text(other, 'diff', '--name-only', 'HEAD', '--', prefix) + text(other, 'ls-files', '--others', '--exclude-standard', '--', prefix)))
+          }
+          snapshot.addedOrModified(SPECS, path => MANIFESTS.test(path))
+        }
+        counts.push(spawns(ask))
+      } finally { rmSync(other, { recursive: true, force: true }) }
     }
-    // The base's tree and files are kept for the process: read them once, then count what a run of each size starts.
-    ask([...folders(30), B])()
-    const three = spawns(ask([...folders(3), B])), thirty = spawns(ask([...folders(30), B]))
-    expect(three).toBeGreaterThan(0)
-    expect(thirty).toBe(three)
+    expect(counts[0]).toBeGreaterThan(0)
+    expect(counts[1]).toBe(counts[0])
   })
+})
+
+it('holds a module new to the library to one release-notes entry, reading the base through a snapshot (scripts/module-changelogs.mjs)', async () => {
+  const other = mkdtempSync(resolve(tmpdir(), 'modwerk-first-release.')), notes = 'src/community/module-changelogs/'
+  const entry = version => ({ version, date: '2026-10-05', changes: ['Fixed: the fixture.'] })
+  try {
+    git(other, 'init', '--quiet', '-b', 'main')
+    put(other, 'src/catalog/module-documents.json', JSON.stringify({ modules: [{ id: 'fuzzbox', version: '0.2.0' }, { id: 'tiempos', version: '0.1.0' }] }) + '\n')
+    put(other, 'src/catalog/machine-modules.json', JSON.stringify({ modules: [] }) + '\n')
+    put(other, notes + 'tiempos.json', JSON.stringify([entry('0.1.0')]) + '\n')
+    git(other, 'add', '.')
+    git(other, 'commit', '--quiet', '-m', 'without fuzzbox')
+    const without = text(other, 'rev-parse', 'HEAD').trim()
+    put(other, notes + 'fuzzbox.json', JSON.stringify([entry('0.2.0'), entry('0.1.0')]) + '\n')
+    const refused = /^fuzzbox is new to the library, so src\/community\/module-changelogs\/fuzzbox\.json holds one entry, for v0\.2\.0/
+    await expect(checkModuleChangelogs(other, without)).rejects.toThrow(refused)
+    // A base Git does not know holds no notes: every module counts as new.
+    await expect(checkModuleChangelogs(other, 'no-such-commit')).rejects.toThrow(refused)
+    git(other, 'add', '.')
+    git(other, 'commit', '--quiet', '-m', 'with fuzzbox')
+    await expect(checkModuleChangelogs(other, 'HEAD')).resolves.toEqual({ modules: 2, releases: 3 })
+    // Without a base the rule does not run.
+    await expect(checkModuleChangelogs(other, null)).resolves.toEqual({ modules: 2, releases: 3 })
+  } finally { rmSync(other, { recursive: true, force: true }) }
 })
