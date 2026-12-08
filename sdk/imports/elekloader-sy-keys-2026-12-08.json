@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "sy-keys-0.2.0-experimental-os1.74.elemod",
-      "sha256": "1ae638e22d6a2a798fc7648d6fced643f2fb34642bbd5b7daf93b23df8b3906d",
+      "sha256": "6512a2b2c2ff2b45dba1f8ff193924a30922bc236afffb4d42a4a6eb214bc668",
       "id": "sy-keys",
       "version": "0.2.0-experimental",
       "device": "analog-rytm-mk2",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "b46056469ffec845509d871e718bba30017c79da",
+        "commit": "17af7d2975e51b4c9cd5e85081697848ee979f71",
         "path": "sdk/imports/packages/sy-keys/sy-keys-0.2.0-experimental-os1.74.elemod"
       },
       "title": "SY KEYS",
@@ -28,7 +28,7 @@
       "category": "Synthesis",
       "author": "chevyone",
       "needs_core": "0.7",
-      "on_unit": "Its author played it on an Analog Rytm MKII on OS 1.74 (8 December 2026, SK03 flashed and SK04 to SK06 RAM-booted with a development base from main): the machine list, the SYNTH page and its labels, the G tap; the audio load went from 46.7 % at rest to 55.6 % two seconds into a held three-note chord."
+      "on_unit": "Its author played it on an Analog Rytm MKII on OS 1.74 (8 December 2026, SK03 flashed and SK04 to SK07 RAM-booted with a development base from main): the machine list on all six tracks, the SYNTH page and its labels, the G tap; the audio load went from 46.7 % at rest to 55.6 % two seconds into a held three-note chord, and to 79.3 % with that chord held on six tracks at once."
     }
   ]
 }
