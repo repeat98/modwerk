@@ -9,7 +9,7 @@ import { audioPreviewRoutes } from './audio-previews'
 import { avatarRoutes } from './avatars'
 import { baseImageRoutes } from './base-images'
 import { messageRoutes } from './messages'
-import { notificationRoutes, notifyModuleMaintainers, unsubscribe, withdrawModuleLike } from './notifications'
+import { notificationRoutes, notifyModuleMaintainers, unsubscribe } from './notifications'
 import { notifyBugDevelopers, publicBugDetails } from './bug-reports'
 import { developerAuthentication, developerUser } from './developer-auth'
 import { developerApi } from './developers'
@@ -23,7 +23,7 @@ import { deviceSupportRoutes, maintainerSupportRoute } from './device-support'
 import { sharedModuleStatistics } from './module-statistics'
 import { readStability } from './stability'
 import { sharedStability, stabilityShareRoutes } from './stability-shares'
-import { moduleBookmarkRoutes } from './module-bookmarks'
+import { addBookmark, moduleBookmarkRoutes, removeBookmark } from './module-bookmarks'
 import { worksReportCount } from './hardware-reports'
 import { workingReportRoute } from './working-reports'
 import { membersOnline, sitePresenceRoute } from './presence'
@@ -189,12 +189,13 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
       if (!isSet) await ensureModuleThreadsOnce(db)
       const [posts,statistics,media] = await Promise.all([
         isSet ? Promise.resolve({results:[]}) : db.prepare("SELECT p.id,p.body,p.created_at,u.display_name AS author,p.user_id,t.locked FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id WHERE t.id=? AND p.id<>t.id AND p.hidden=0 AND (t.hidden=0 OR ?=1) ORDER BY p.created_at DESC,p.rowid DESC LIMIT 100").bind(moduleThreadId(match[1]),Number(admin)).all<{id:string;body:string;created_at:string;author:string;user_id:string;locked:number}>(),
+        // `likes` and `liked` keep their names for pages already open, but count bookmarks since 8 Dec 2026.
         db.prepare(`WITH requested AS (SELECT ? AS module_id,? AS user_id) SELECT
           (SELECT AVG(value) FROM ratings WHERE module_id=requested.module_id) AS average,
           (SELECT COUNT(*) FROM ratings WHERE module_id=requested.module_id) AS count,
           COALESCE((SELECT value FROM ratings WHERE module_id=requested.module_id AND user_id=requested.user_id),0) AS ownRating,
-          (SELECT COUNT(*) FROM likes WHERE module_id=requested.module_id) AS likes,
-          EXISTS(SELECT 1 FROM likes WHERE module_id=requested.module_id AND user_id=requested.user_id) AS liked,
+          (SELECT COUNT(*) FROM module_bookmarks WHERE module_id=requested.module_id) AS likes,
+          EXISTS(SELECT 1 FROM module_bookmarks WHERE module_id=requested.module_id AND user_id=requested.user_id) AS liked,
           COALESCE((SELECT downloads FROM module_downloads WHERE module_id=requested.module_id),0) AS downloads,
           (SELECT value FROM module_download_meta WHERE key='collection_started') AS downloadsStarted,
           (SELECT COUNT(*) FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id WHERE t.id='module-' || requested.module_id AND p.id<>t.id AND p.hidden=0 AND t.hidden=0) AS discussionCount,
@@ -221,7 +222,8 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         if (!reply) throw new HttpError(500,'The reply could not be saved.')
         return response({ok:true,...await reply.json() as {id:string;page:number}})
       }
-      else if(match[2]==='like'){if(typeof body.liked!=='boolean')throw new HttpError(400,'Choose liked or unliked.');if(body.liked)await db.batch([db.prepare('INSERT INTO likes(module_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING').bind(match[1],owner.id),...notifyModuleMaintainers(db,match[1],'module_like',owner.id)]);else await db.batch([db.prepare('DELETE FROM likes WHERE module_id=? AND user_id=?').bind(match[1],owner.id),withdrawModuleLike(db,match[1],owner.id)])}
+      // A page from before bookmarks replaced likes (8 Dec 2026) still posts here: a like is a bookmark.
+      else if(match[2]==='like'){if(typeof body.liked!=='boolean')throw new HttpError(400,'Choose liked or unliked.');if(body.liked)await addBookmark(db,owner.id,match[1]);else await removeBookmark(db,owner.id,match[1])}
       else { const rating = Number(body.value); if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400,'Choose a rating from 1 to 5.'); await db.batch([db.prepare('INSERT INTO ratings(module_id,user_id,value) VALUES(?,?,?) ON CONFLICT(module_id,user_id) DO UPDATE SET value=excluded.value').bind(match[1],owner.id,rating),...notifyModuleMaintainers(db,match[1],'module_rating',owner.id)]) }
       return response({ok:true})
     }

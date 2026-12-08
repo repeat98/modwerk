@@ -53,12 +53,13 @@ export function notifyPostLike(db: Database, postId: string, actorId: string, li
   return db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,thread_id,post_id,module_id) SELECT ${newId},p.user_id,'post_like',?,p.thread_id,p.id,t.module_id FROM forum_posts p JOIN forum_threads t ON t.id=p.thread_id JOIN users u ON u.id=p.user_id WHERE p.id=? AND p.user_id<>? AND u.suspended=0 AND u.username IS NOT NULL ON CONFLICT DO NOTHING`).bind(actorId, postId, actorId)
 }
 
-/** Comments, ratings and likes on a catalog module reach its current, claimed maintainers. */
-export function notifyModuleMaintainers(db: Database, moduleId: string, kind: 'module_comment' | 'module_rating' | 'module_like', actorId: string, commentId: string | null = null): Statement[] {
+/** Comments, ratings and bookmarks (kind `module_like`) on a catalog module reach its current, claimed maintainers.
+ * `when` is an SQL condition, with its values, that must hold for the notice to be written. */
+export function notifyModuleMaintainers(db: Database, moduleId: string, kind: 'module_comment' | 'module_rating' | 'module_like', actorId: string, commentId: string | null = null, when: { sql: string; values: unknown[] } = { sql: '1', values: [] }): Statement[] {
   const module = communityModule(moduleId)
   if (!module) return []
   const { recipients, values } = moduleDevelopers(module, actorId)
-  return [db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,module_id,comment_id) SELECT ${newId},user_id,?,?,?,? FROM (${recipients}) WHERE 1 ON CONFLICT DO NOTHING`).bind(kind, actorId, module.id, commentId, ...values)]
+  return [db.prepare(`INSERT INTO notifications(id,user_id,kind,actor_id,module_id,comment_id) SELECT ${newId},user_id,?,?,?,? FROM (${recipients}) WHERE ${when.sql} ON CONFLICT DO NOTHING`).bind(kind, actorId, module.id, commentId, ...values, ...when.values)]
 }
 /** One bell entry per conversation until the recipient reads it: further messages while the first is unread stay quiet. */
 export function notifyMessage(db: Database, messageId: string, conversationId: string, senderId: string, recipientId: string) {

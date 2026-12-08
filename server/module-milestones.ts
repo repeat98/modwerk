@@ -6,15 +6,15 @@ import { MILESTONE_METRICS, milestonesReached, type MilestoneMetric } from '../s
 type Count = { module_id: string; downloads: number; likes: number }
 
 /**
- * Run hourly before the activity digests: a module that passed a download or like threshold since the last run tells its
+ * Run hourly before the activity digests: a module that passed a download or bookmark threshold since the last run tells its
  * claimed maintainers once, in the bell, by push and in their next digest. Only the highest new threshold per metric is
  * announced, so a jump past several reads as one line. The first run ever records what is already reached silently, so
  * the deploy does not replay the library's history.
  */
 export async function recordModuleMilestones(db: Database) {
   const baseline = !await db.prepare("SELECT 1 AS done FROM module_milestones WHERE metric='baseline'").first()
-  const counts = (await db.prepare(`WITH ids AS (SELECT module_id FROM module_downloads UNION SELECT module_id FROM likes)
-    SELECT ids.module_id,COALESCE(d.downloads,0) AS downloads,(SELECT COUNT(*) FROM likes l WHERE l.module_id=ids.module_id) AS likes
+  const counts = (await db.prepare(`WITH ids AS (SELECT module_id FROM module_downloads UNION SELECT module_id FROM module_bookmarks)
+    SELECT ids.module_id,COALESCE(d.downloads,0) AS downloads,(SELECT COUNT(*) FROM module_bookmarks b WHERE b.module_id=ids.module_id) AS likes
     FROM ids LEFT JOIN module_downloads d ON d.module_id=ids.module_id`).all<Count>()).results
   const recorded = new Set((await db.prepare("SELECT module_id,metric,threshold FROM module_milestones WHERE metric<>'baseline'").all<{ module_id: string; metric: string; threshold: number }>()).results
     .map(row => row.module_id + ':' + row.metric + ':' + row.threshold))
