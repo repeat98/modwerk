@@ -90,11 +90,13 @@ describe('desktop navigation', () => {
     const sidebar = container.querySelector('aside[aria-label="App sidebar"]')!
     const main = container.querySelector('main')!
     const primary = sidebar.querySelector('nav[aria-label="Main navigation"]')!
-    expect(Array.from(primary.querySelectorAll('a'), link => link.textContent)).toEqual(['Overview', 'Module library'])
+    expect(Array.from(primary.querySelectorAll('a'), link => link.querySelector('span')?.textContent)).toEqual(['Overview', 'Module library', 'Bookmarked'])
     expect(main.querySelector('nav[aria-label="Module library"] [aria-current="page"]')?.getAttribute('href')).toBe('#effects')
     expect(sidebar.querySelector('a[href="#effects"]')).toBeNull()
     expect(sidebar.querySelector('a[href="#base"] .sidebar-feature-new')).toBeNull()
-    expect(sidebar.querySelector('a[href="#support"] .sidebar-feature-new')?.textContent).toBe('New')
+    // Without a Ko-fi total (the stubbed fetch fails), Support Modwerk shows no goal chip and no New badge.
+    expect(sidebar.querySelector('a[href="#support"] :is(.sidebar-feature-new, .support-goal-chip)')).toBeNull()
+    expect(sidebar.querySelector('a[href="#news"]')?.textContent).toContain('News')
     const resources = sidebar.querySelector('details')!
     expect(resources.open).toBe(true)
     resources.open = false

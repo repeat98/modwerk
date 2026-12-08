@@ -44,7 +44,6 @@
     "elekloader:check": "node scripts/elekloader-vendor.ts",
     "digi:link-all": "node scripts/digi-link-all.ts",
     "elekloader:update": "node scripts/elekloader-update.ts",
-    "octatrack:elekloader:verify": "node scripts/verify-octatrack-elemods.mjs",
     "octatrack:base": "node scripts/octatrack-base.mjs",
     "machine:base": "node scripts/python.mjs -B scripts/machine-base.py",
     "elemod:base": "node scripts/elemod-base.mjs",

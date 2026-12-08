@@ -1,13 +1,29 @@
-import { escape } from './account-email-template'
+import { dot, escape, FOOTER_LINK, heading, kicker, LINK, MAIL, OFFICIAL_AVATAR, shell, SITE, TEXT } from './email-layout'
 import { SUPPORT_EMAIL } from '../src/support'
 import { notificationLines } from '../src/community/notification-text'
 import type { NotificationItem } from '../src/community/notification-contract'
 import type { ReleaseNotes } from '../src/community/module-release-notes'
+import { sleevePath } from '../src/community/member-sleeve'
 
 type ActivityEmailItem = NotificationItem & { releaseNotes?: ReleaseNotes }
+const KIND_LABELS: Record<string, string> = { reply: 'Reply', mention: 'Mention', post_like: 'Like', module_like: 'Like', message: 'Message', bug_report: 'Bug report',
+  module_comment: 'Comment', request_status: 'Feature request', module_update: 'Update', module_rating: 'Rating', module_milestone: 'Milestone', announcement: 'News' }
+const kindLabel = (kind: string) => KIND_LABELS[kind] ?? (kind.startsWith('issue_') ? 'Report' : 'Activity')
 
-/** Same scriptless, image-free shell as the account emails. User content is escaped and never linked directly. */
-export function renderActivityEmail(items: ActivityEmailItem[], urls: { app: string; notifications: string; settings: string; unsubscribe: string }, more = 0) {
+const disc = (fill: string, ink: string, letter: string) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="${fill}" style="width:32px;height:32px;border-radius:16px;background-color:${fill};color:${ink};font-size:14px;line-height:32px;font-weight:bold;">${letter}</td></tr></table>`
+const picture = (src: string, fill: string) => `<img src="${escape(src)}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:16px;background-color:${fill};">`
+/** Modwerk's mark for official items; a member's public picture from the API (the same URL the forum shows); a GitHub
+ * actor's own GitHub picture, since the line names them "on GitHub"; else the member's sleeve, as the site draws it, pre-drawn as a PNG. */
+function avatar(line: { actor: string | null; official: boolean; avatar: string | null; github?: string | null }, api?: string) {
+  if (line.official) return picture(OFFICIAL_AVATAR, MAIL.ink)
+  if (!line.actor) return disc(MAIL.control, MAIL.muted, '?')
+  if (api && line.avatar && /^[a-f0-9-]{36}$/.test(line.avatar)) return picture(new URL('forum/avatars/' + line.avatar, api).href, MAIL.control)
+  if (line.github && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(line.github)) return picture(`https://github.com/${line.github}.png?size=64`, MAIL.control)
+  return picture(SITE + sleevePath(line.actor), MAIL.control)
+}
+
+/** The shared scriptless shell (email-layout.ts); the only images are members' public pictures, from `urls.api` when given. User content is escaped and never linked directly. */
+export function renderActivityEmail(items: ActivityEmailItem[], urls: { app: string; notifications: string; settings: string; unsubscribe: string; api?: string }, more = 0) {
   const app = new URL(urls.app)
   const lines = notificationLines(items, target => new URL(target, app).href)
   const notesById = new Map(items.filter(item => item.kind === 'module_update' && item.releaseNotes?.version === item.module_version).map(item => [item.id, item.releaseNotes!]))
@@ -20,36 +36,29 @@ export function renderActivityEmail(items: ActivityEmailItem[], urls: { app: str
     return [line.text, ...(notes ? ['  Changelog', ...notes.changes.map(change => '  - ' + change)] : line.excerpt ? ['  ' + line.excerpt] : []), '  ' + line.href, '']
   }), ...(more ? [`…and ${more} more in your notifications: ${urls.notifications}`, ''] : []),
     footer, `Choose what you receive: ${urls.settings}`, `Unsubscribe from activity email: ${urls.unsubscribe}`].join('\n')
-  const rows = lines.map(line => {
+  const rows = lines.map((line, index) => {
     const notes = notesById.get(line.ids[0])
-    return `<tr><td style="padding:14px 0;border-top:1px solid #36363e;">
-<a href="${escape(line.href)}" style="color:#f4f4f8;font-size:15px;line-height:23px;font-weight:bold;text-decoration:none;">${escape(line.text)}</a>
-${notes ? `<p style="margin:8px 0 0;color:#c7a16c;font-size:12px;line-height:20px;font-weight:bold;">Changelog</p>
-<ul style="margin:4px 0 0;padding-left:20px;color:#c4c4ce;font-size:14px;line-height:22px;">${notes.changes.map(change => `<li>${escape(change)}</li>`).join('')}</ul>` : line.excerpt ? `<p style="margin:6px 0 0;color:#a8a8b8;font-size:14px;line-height:22px;">${escape(line.excerpt)}</p>` : ''}
+    // Names stand out the way they do in the bell: every @handle in the line is bold.
+    const title = escape(line.text).replace(/@[\w.-]+/g, name => `<strong style="color:#ffffff;">${name}</strong>`)
+    return `<tr><td width="44" valign="top" style="width:44px;padding:${index ? '18px' : '4px'} 0 18px;${index ? `border-top:1px solid ${MAIL.line};` : ''}">${avatar(line, urls.api)}</td><td valign="top" style="padding:${index ? '18px' : '4px'} 0 18px;${index ? `border-top:1px solid ${MAIL.line};` : ''}">
+<p style="margin:0 0 6px;color:${MAIL.muted};font-size:12px;line-height:18px;">${dot()}${kindLabel(line.kind)}</p>
+<a href="${escape(line.href)}" style="color:${MAIL.heading};font-size:16px;line-height:24px;text-decoration:none;">${title}</a>
+${notes ? `<p style="margin:10px 0 0;color:${MAIL.muted};font-size:12px;line-height:18px;">Changelog</p>
+<ul style="margin:4px 0 0;padding-left:20px;color:${MAIL.body};font-size:14px;line-height:22px;">${notes.changes.map(change => `<li>${escape(change)}</li>`).join('')}</ul>` : line.excerpt ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 0;"><tr><td style="padding:1px 0 1px 12px;border-left:2px solid ${MAIL.control};color:${MAIL.muted};font-size:14px;line-height:22px;">${escape(line.excerpt)}</td></tr></table>` : ''}
+<p style="margin:10px 0 0;font-size:13px;line-height:20px;"><a href="${escape(line.href)}" style="${LINK}font-weight:bold;">Open</a></p>
 </td></tr>`
   }).join('\n')
-  const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(subject)}</title></head>
-<body style="margin:0;padding:0;background-color:#171719;color:#ededf2;font-family:Arial,Helvetica,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escape(lines[0]?.text ?? subject)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#171719"><tr><td align="center" style="padding:32px 16px;">
-<!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-<tr><td style="padding:0 8px 24px;font-size:26px;font-weight:bold;letter-spacing:-1px;color:#ffffff;">Modwerk<span style="color:#c7a16c;"> ▪</span></td></tr>
-<tr><td bgcolor="#c7a16c" height="3" style="height:3px;line-height:3px;font-size:0;">&nbsp;</td></tr>
-<tr><td bgcolor="#232327" style="padding:28px 28px 20px;border:1px solid #36363e;border-top:0;border-radius:0 0 12px 12px;">
-<p style="margin:0 0 16px;color:#c7a16c;font-size:11px;line-height:18px;font-weight:bold;letter-spacing:1.8px;text-transform:uppercase;">Community activity</p>
-<h1 style="margin:0 0 18px;color:#f4f4f8;font-size:24px;line-height:32px;font-weight:bold;letter-spacing:-0.5px;">What's new on Modwerk</h1>
+  const html = shell({
+    title: escape(subject),
+    preheader: escape(lines[0]?.text ?? subject),
+    body: `${kicker(`${total} new`, true)}
+${heading('What’s new on Modwerk')}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${rows}
 </table>
-${more ? `<p style="margin:14px 0 0;color:#c4c4ce;font-size:14px;line-height:22px;">…and ${more} more. <a href="${escape(urls.notifications)}" style="color:#c4c9ff;text-decoration:underline;">Open your notifications</a></p>` : ''}
-</td></tr>
-<tr><td style="padding:24px 8px 8px;color:#90909e;font-size:12px;line-height:21px;">
-<p style="margin:0 0 8px;">${footer} <a href="${escape(urls.settings)}" style="color:#b9bdd7;text-decoration:underline;">Choose what you receive</a> · <a href="${escape(urls.unsubscribe)}" style="color:#b9bdd7;text-decoration:underline;">Unsubscribe</a></p>
-<p style="margin:0;">Need help? <a href="mailto:${escape(SUPPORT_EMAIL)}" style="color:#b9bdd7;text-decoration:underline;">Contact support</a></p>
-</td></tr></table>
-<!--[if mso]></td></tr></table><![endif]-->
-</td></tr></table></body></html>`
+${more ? `<p style="margin:6px 0 0;padding-top:18px;border-top:1px solid ${MAIL.line};${TEXT}">…and ${more} more. <a href="${escape(urls.notifications)}" style="${LINK}">Open your notifications</a></p>` : ''}`,
+    footer: [`${footer} <a href="${escape(urls.settings)}" style="${FOOTER_LINK}">Choose what you receive</a> · <a href="${escape(urls.unsubscribe)}" style="${FOOTER_LINK}">Unsubscribe</a>`,
+      `Need help? <a href="mailto:${escape(SUPPORT_EMAIL)}" style="${FOOTER_LINK}">Contact support</a>`],
+  })
   return { subject, text, html }
 }

@@ -112,7 +112,7 @@ commands as the released base.
 | Device | Firmware | Status (from the project's reports) |
 | --- | --- | --- |
 | MS-70CDR | 2.10 | Main target: effects, NAM/cab loader and patch editor tested by the owner |
-| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); patch editor writes opt-in. Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10 |
+| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); patch editor writes opt-in. Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10. Installs and removes effects over USB on 3.10 (7 December 2026); patch edits stay the MS-70CDR's |
 | MS-60B | — | Same family; unconfirmed |
 | G1on / G1Xon / B1on / B1Xon | G1Xon 1.21 | NAM loader effects reported working on a G1Xon ([#6](https://github.com/themanro/ZoomMultistompZDL/issues/6)); others unconfirmed |
 | MS-100BT | — | No USB MIDI; effects installed with third-party Bluetooth tools ([#4](https://github.com/themanro/ZoomMultistompZDL/issues/4)) |
@@ -374,7 +374,11 @@ finds where they are tied to it.
    Only then add the pedal and firmware to `canWriteFiles`.
    MS-50G 3.10 (23 November 2026): Effect Manager 2.3.3 erases the whole effect file system and rewrites it; wait
    until the pedal's replies stop before unplugging. A pedal unplugged mid-write showed a file system error until a
-   second write finished.
+   second write finished. The link writes one file at a time instead, with the MS-70CDR's messages, and 3.10
+   takes them (7 December 2026): installs and removals read back, survive a power cycle and change only that
+   file and `FLST_SEQ.ZDT`, so `canWriteFiles` takes it. An MS-50G running MIDISTOMP (`M204`, the MS-70CDR's
+   OS) stays read-only: proof on that OS is the MS-70CDR's, and flipping firmware breaks the
+   [modding guidelines](../MODDING_GUIDELINES.md).
 3. **Listing.** The profile gets an `sdk` section like the MS-70CDR's, with its
    own guide (`sdk/machines/<id>/README.md`, from the MS-70CDR's) and budgets
    measured on that pedal (the MS-60B chains four effects, not six); then

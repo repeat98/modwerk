@@ -47,7 +47,8 @@ export function pythonCommand() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   let command
   try { command = pythonCommand() } catch (error) { console.error(error.message); process.exit(1) }
-  const run = spawnSync(command, process.argv.slice(2), { stdio: 'inherit' })
+  // UTF-8 mode: Windows Python otherwise reads files in the ANSI code page (octabam's composition ledger opens module sources so).
+  const run = spawnSync(command, process.argv.slice(2), { stdio: 'inherit', env: { PYTHONUTF8: '1', ...process.env } })
   if (run.error) console.error(run.error.message)
   process.exitCode = run.status ?? 1
 }
