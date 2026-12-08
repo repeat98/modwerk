@@ -125,7 +125,8 @@ def compile_requested(root, known, documents, versions, revision, native, source
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    byid = {m.name: m for m in known.values()}
+    # Stock effects share the registry and some share a module's name (stock FLANGER is "flanger"): map modules only.
+    byid = {m.name: m for m in known.values() if not m.is_stock}
     selected = [byid[id] for id in ids + (['repitch'] if 'poly8' in ids else [])] + [known['USB MIDI']]
     selection = {m.key: m for m in selected}
     from remix.machine_composition import POLICY
@@ -330,7 +331,8 @@ def main():
         stock_guard._verified_image = deny_stock
         registry.PLATFORM_NAMES = ('dsp-dynload-stock', 'dsp-dynload-stock-b') + (('usb-midi',) if include_requested else ())
         known = registry.modules()
-        byid = {module.name: module for module in known.values()}
+        # Stock effects share the registry and some share a module's name (stock FLANGER is "flanger"): map modules only.
+        byid = {module.name: module for module in known.values() if not module.is_stock}
         public = sorted(module.name for module in known.values() if not module.is_stock and module.name not in registry.PLATFORM_NAMES)
         if public != sorted(set(ORDER + requested_ids + utility_ids + hooked_ids)): raise ValueError('Unexpected module scope')
         for id in ORDER + hooked_ids:
