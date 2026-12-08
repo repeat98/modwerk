@@ -45,10 +45,14 @@ export function unpack7(bytes: ArrayLike<number>): number[] {
   for (let i = 0; i < bytes.length; i += 8) for (let j = 1; j < 8 && i + j < bytes.length; j++) out.push(bytes[i + j] | (bytes[i] & (1 << (7 - j)) ? 0x80 : 0))
   return out
 }
-/** Current edit buffer on the original MS-70CDR. The query alone leaves the active patch in place. */
+/** Current edit buffer on the MS-70CDR and on the MS-50G with Zoom's 3.10. The query alone leaves the active patch in place. */
 export const CURRENT_PATCH = { request: 0x29, reply: 0x28, edit: 0x50 } as const
+/** The pedals whose edit buffer reply has the layout below: 146 bytes, six 18-byte slots, the name at 111 and the slot
+ * count at 109 (the MS-50G's on 3.10 seen on a unit, December 2026). */
+const PATCH_LAYOUT_IDS = [ZOOM_DEVICE_IDS['zoom-ms-70cdr'], ZOOM_DEVICE_IDS['zoom-ms-50g']]
+/** Whether a message is the edit buffer reply from the pedal with `deviceId` (the connected one). */
 export const isCurrentPatchReply = (m: number[], deviceId: number) =>
-  deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && m.length === 146 &&
+  PATCH_LAYOUT_IDS.includes(deviceId) && m.length === 146 &&
   m[0] === 0xf0 && m[1] === 0x52 && m[2] === 0 && m[3] === deviceId && m[4] === CURRENT_PATCH.reply &&
   m[145] === 0xf7
 
@@ -82,10 +86,20 @@ export const isMidistomp = (firmware: string | undefined) => /^M\d{3}$/.test((fi
  * midi_gate): Zoom's numbers read every patch one late there and never patch 1 (an MS-70CDR on 2.0.4.2, 1 December
  * 2026). A pedal set to 0 numbers as Zoom does; the link can't read that setting, so it assumes the default. */
 export const programChange = (program: number, firmware: string | undefined) => [0xc0, (program + (isMidistomp(firmware) ? 1 : 0)) & 0x7f]
-/** Where patches may be changed: where effect files may be written (canWriteFiles), and MIDISTOMP 2.0.4 or later,
- * whose live knobs reach every slot. */
-export const canEditPatches = (identity?: ZoomIdentity) => canWriteFiles(identity) ||
+/** The MS-50G on Zoom's own 3.10. MIDISTOMP on an MS-50G (`M2xx` on 0x58) runs the MS-70CDR's OS, so it is not this. */
+const isStockMs50g = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] && identity.firmware === '3.10'
+/** Where the active patch may be read: an MS-70CDR in normal mode, or the MS-50G with Zoom's 3.10. */
+export const canReadPatches = (identity?: ZoomIdentity) => !!identity && !isUpdateMode(identity) &&
+  (identity.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isStockMs50g(identity))
+/** Where patches may be changed: where effect files may be written (canWriteFiles), MIDISTOMP 2.0.4 or later on the
+ * MS-70CDR, whose live knobs reach every slot, and the MS-50G with Zoom's 3.10, whose edit buffer has the MS-70CDR's
+ * layout. Every other firmware on the MS-50G is only read, or not at all. */
+export const canEditPatches = (identity?: ZoomIdentity) => canWriteFiles(identity) || isStockMs50g(identity) ||
   (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && liveSlots(identity.firmware) === PATCH_SLOTS)
+/** What patch changes need, said for the connected pedal's model. */
+export const patchEditRequirement = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
+  ? 'Patch changes require Zoom 3.10 on the MS-50G.'
+  : 'Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004, or the MS-50G with Zoom 3.10.'
 /** A name the pedal can show: printable 7-bit characters, at most ten. */
 export const cleanPatchName = (name: string) => name.replace(/[^\x20-\x7e]/g, '').slice(0, PATCH_NAME_LENGTH).trimEnd()
 
@@ -143,7 +157,7 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
 }
 
 export function parseCurrentPatch(m: number[]): ZoomCurrentPatch | undefined {
-  if (!isCurrentPatchReply(m, ZOOM_DEVICE_IDS['zoom-ms-70cdr']) || m.slice(5, -1).some(byte => byte < 0 || byte > 127)) return undefined
+  if (!isCurrentPatchReply(m, m[3]) || m.slice(5, -1).some(byte => byte < 0 || byte > 127)) return undefined
   const raw = unpack7(m.slice(5, -1))
   const name = String.fromCharCode(...raw.slice(111, 121)).replace(/[^ -~]/g, ' ').trimEnd()
   const count = (raw[109] >> 2) & 7

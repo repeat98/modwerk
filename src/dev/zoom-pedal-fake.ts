@@ -62,7 +62,8 @@ export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', fil
         program = next; patch!.splice(0, patch!.length, ...patches[program]); return reply([0xc0, program])
       }
       if (m[1] === 0x52 && m[3] === deviceId && patch) {
-        if (m[4] === 0x29) { current = m[4]; return reply(patch) }
+        // The reply carries this pedal's own device id, whichever pedal the stored buffer came from.
+        if (m[4] === 0x29) { current = m[4]; return reply([...patch.slice(0, 3), deviceId, ...patch.slice(4)]) }
         if (m[4] === 0x28 && m.length === 146) { patch.splice(0, patch.length, ...m); return }
         if (m[4] === 0x32 && patches) { patches[m[8]] = patch.slice(); return }
         // A live knob moves the buffer's knob, as on the pedal (one in an empty slot is ignored).
@@ -126,8 +127,8 @@ export function fakeZoomPedal({ deviceId = 0x61, firmware: started = '2.10', fil
     turn(next: number) { program = next; patch!.splice(0, patch!.length, ...patches![next]); reply([0xc0, next]) } }
 }
 
-/** A synthetic current-patch reply. Slots are zero-based. */
-export function fakeCurrentPatch(name: string, slots: { index: number; gid: number; fxid: number; enabled?: boolean; values?: number[] }[]) {
+/** A synthetic current-patch reply from the pedal with `deviceId` (the MS-70CDR's by default). Slots are zero-based. */
+export function fakeCurrentPatch(name: string, slots: { index: number; gid: number; fxid: number; enabled?: boolean; values?: number[] }[], deviceId = 0x61) {
   const data = new Uint8Array(122)
   data[109] = (Math.max(-1, ...slots.map(slot => slot.index)) + 1) << 2
   data.set(Array.from(name.slice(0, 10).padEnd(10), c => c.charCodeAt(0)), 111)
@@ -144,7 +145,7 @@ export function fakeCurrentPatch(name: string, slots: { index: number; gid: numb
       data[byte + 2] |= bits >> 16
     })
   }
-  return [0xf0, 0x52, 0, 0x61, 0x28, ...pack7(data), 0xf7]
+  return [0xf0, 0x52, 0, deviceId, 0x28, ...pack7(data), 0xf7]
 }
 
 /** A stand-in effect file: Zoom's header (SIZE, group, effect id, version) before an ELF signature. */

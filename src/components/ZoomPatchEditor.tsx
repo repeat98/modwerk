@@ -14,7 +14,8 @@ const withoutSlot = (changes: Record<string, ZoomPatchChange>, slot: number) =>
   Object.fromEntries(Object.entries(changes).filter(([key]) => !key.startsWith(slot + ':')))
 
 /**
- * The pedal page's Editor (ZoomHub.tsx): the MS-70CDR's active patch, read without changing it. Knobs in the slots
+ * The pedal page's Editor (ZoomHub.tsx): the active patch of an MS-70CDR, or of an MS-50G on Zoom's 3.10 (the same
+ * edit buffer layout), read without changing it. Knobs in the slots
  * the pedal takes a live knob message for (liveSlots) move on the pedal as they turn; every other change (the other
  * slots' knobs, on/off, a slot's effect, the name) is staged and sent with Apply. Save stores the edit buffer into a
  * program, asking before it overwrites another patch; Read all lists the fifty and opens any of them.
@@ -26,7 +27,8 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
   busy: boolean
   writable: boolean
   /** The first write on a connection asks for the model printed on the pedal (ZoomHub's printedModel): another pedal
-   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing. */
+   * running MIDISTOMP answers as an MS-70CDR, and its patches must not get this one's layout. False: write nothing.
+   * On the MS-50G it asks the same, naming the MS-50G. */
   confirmModel?: () => boolean
   inventoryError?: string
   onRetryInventory: () => void
@@ -330,7 +332,7 @@ export function ZoomPatchEditor({ link, files, listed, busy, writable, confirmMo
         <div className="zoom-patch-cards">{slotViews}</div>
       </>}
     {patch && writable && <p className="hub-cell-note">Knobs in slots 1{live > 1 ? '–' + live : ''} move on the pedal as you turn them{live < PATCH_SLOTS ? '; the other slots’ knobs, and every other change, wait for Apply' : '; every other change waits for Apply'}. Save stores the patch as the pedal has it.</p>}
-    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004.</p> : null}
+    {patch?.slots.length ? !writable && <p className="hub-empty">Patch editing is available on Zoom 2.10, MIDISTOMP 2.0.1 and 2.0.4 or later, and development build D004, or the MS-50G with Zoom 3.10.</p> : null}
     <section className="zoom-patch-programs" aria-label="Patches on the pedal">
       <div className="zoom-patch-head">
         <h3>Patches on the pedal</h3>

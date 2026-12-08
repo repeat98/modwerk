@@ -2,7 +2,7 @@
 // install or remove one effect file the way the project's editor proved safe on the MS-70CDR 2.10, and flash a base
 // in update mode the way zoomms' updater does.
 // The commands are in zoom-protocol.ts.
-import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, crc32, programChange, liveSlots, ZOOM_DEVICE_IDS, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
+import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
 import { zoomEffectControls, type ZoomEffectControls } from './zoom-effect-controls'
 import { storedZip } from './zip'
 
@@ -431,7 +431,7 @@ export class ZoomLink {
   private async dropNew(file: string) { try { await this.drain(); await this.remove(file) } catch { /* the next install of it names it in the list */ } }
   private refusePatchWrites() {
     const identity = this.state.identity
-    if (!canEditPatches(identity)) throw new Error('Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004.' + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
+    if (!canEditPatches(identity)) throw new Error(patchEditRequirement(identity) + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
   }
   private refuseWrites() {
     const identity = this.state.identity
@@ -534,8 +534,8 @@ export class ZoomLink {
 
   private refusePatchReads() {
     const identity = this.state.identity
-    if (identity?.deviceId !== ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isUpdateMode(identity)) {
-      throw new Error('Connect the original MS-70CDR in normal mode to read its patch.')
+    if (!canReadPatches(identity)) {
+      throw new Error('Reading the patch needs the MS-70CDR in normal mode, or the MS-50G with Zoom 3.10.' + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
     }
   }
   private async readPatch() {
@@ -634,7 +634,7 @@ export class ZoomLink {
     return reply && parseCurrentPatch(reply) ? reply : null
   }
   private checkProgram(program: number) {
-    if (!Number.isInteger(program) || program < 0 || program >= PATCH_PROGRAMS) throw new Error('The MS-70CDR has patches 1 to ' + PATCH_PROGRAMS + '.')
+    if (!Number.isInteger(program) || program < 0 || program >= PATCH_PROGRAMS) throw new Error('The ' + (this.state.identity?.model ?? 'pedal') + ' has patches 1 to ' + PATCH_PROGRAMS + '.')
   }
   /** The page learned the pedal is on another patch than `program` says (one chosen on the pedal sends nothing over USB). */
   readonly forgetProgram = () => { if (this.state.program !== undefined) this.set({ ...this.state, program: undefined }) }
