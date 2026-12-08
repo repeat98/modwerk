@@ -4,14 +4,14 @@
   "version": "0.2.0-experimental",
   "date": "2026-12-08",
   "changes": [
-    "First release. SY KEYS, a digital voice machine (slot 37, SY section) on the base's digital voices, offered on the BD, SD and BT tracks: three oscillators with POLY paraphony on up to three MIDI notes, unison, octave, fifth and two digital ring modes, footage, detune, glide, a sine sub and a triangle pitch LFO free or synced. A read-only ev_amp_record follower at order 80 lets a voice stop once its AMP has closed."
+    "First release. SY KEYS, a digital voice machine (slot 37, SY section) on the base's digital voices, offered on the BD, SD, RS, BT, LT and MT tracks: three oscillators with POLY paraphony on up to three MIDI notes, unison, octave, fifth and two digital ring modes, footage, detune, glide, a sine sub and a triangle pitch LFO free or synced. A read-only ev_amp_record follower at order 80 lets a voice stop once its AMP has closed."
   ],
-  "runtimeSourceSha256": "c0e40322473be7f7024ec230fcbe781e4d9c482532ae906cc9f453f4ddf71085",
+  "runtimeSourceSha256": "2d00981d8078d468b4eb279cf6f140de1f276de81c14e098aeb690f27927c001",
   "packages": [
     {
       "os": "1.74",
       "path": "sdk/imports/packages/sy-keys/sy-keys-0.2.0-experimental-os1.74.elemod",
-      "sha256": "1ae638e22d6a2a798fc7648d6fced643f2fb34642bbd5b7daf93b23df8b3906d"
+      "sha256": "6512a2b2c2ff2b45dba1f8ff193924a30922bc236afffb4d42a4a6eb214bc668"
     }
   ],
   "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
