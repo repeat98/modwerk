@@ -30,6 +30,18 @@ Note-offs belong to the module: it keeps up to sixteen sounding notes (one per t
 
 Not found. The OS 1.17 sites for (a) the note construction after `ev_seq_note`, with velocity and length, and (b) a DIN transmit that is safe to call from the sequencer context have to be found from the owner's own `Digitakt_II_OS1.17.syx`, locally, and recorded here as addresses, lengths and SHA-256 guards only, no stock bytes. Until then this is a design, not a hook.
 
+## What the base's note path already reads
+
+From the base's note bridge (`seq-note-bridge.c`, a reading of the repository's own code, not run on a unit):
+
+- **Pitch** is byte `0x26` of the stock note record, which `ev_seq_note` already reads and rewrites.
+- **The track** is passed to the bridge, so the track-to-channel mapping needs nothing new.
+- **A start time** is at byte 8 of the record on the first step of a PLAY, and the grid code reads deadlines on later steps. The ring can hold a note until its time with it.
+- **Velocity** is probably byte `0x27`, which the bridge requires to be nonzero. Unconfirmed: nothing in the code names it.
+- **Length** is not read anywhere in the base. Its source, if the event has one, is unknown. This is the least certain part of the design, and open question 5 decides it.
+- **Only a verified record shape reaches the hook.** Any other record falls back to stock, so each case the musician expects (chords, probability, fills, conditions, a PLAY on the first step, a pattern change) is checked against that shape on the unit before it is claimed.
+- **No MIDI output exists in the base.** The ring and its drain are new.
+
 ## Who patches this site today
 
 Nobody. `ev_seq_note` is pitch only; the Chord Arp module uses `ev_seq_audio_phrase`. No library module sends MIDI. The board holds `digitakt-ii/tables/6-7` (core_fx and core_filters) and the native USB receive and transmit work (#2524, #2525) in the same area. This proposal takes neither, and the DIN path must not collide with the USB transmit work. The base owner decides whether one bounded MIDI ring serves both.
