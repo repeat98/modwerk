@@ -71,7 +71,10 @@ registered effect files, read locally. Opening a file costs six round trips
 list's order, which follows the effect ID (all 137 effects on an MS-70CDR, 30
 November 2026). Effects added later go at the end of their group, out of that
 order, so the search also reads the group's added effects there: a second file
-with the same ID stays ambiguous. The Editor keeps every header and knob table
+with the same ID stays ambiguous. The MS-50G on Zoom's 3.10 lists each group
+alphabetically instead, so its first lookup reads every header in the patch's
+groups, about 0.75 s each (a minute for three groups), and the page counts them
+as it goes. The Editor keeps every header and knob table
 it read in the browser, per pedal model, by file name and size, for the effect
 list it read them with: a patch's six effects took 79 s to find, then 21 s, then
 under a second on the next connection. A changed effect list (another pedal of
@@ -97,13 +100,28 @@ detected), then goes back and writes the edit buffer back, so changes
 not saved are kept; any listed patch then opens with one click. The pedal never
 says which patch it is on: an MS-70CDR on MIDISTOMP 2.0.4 sent nothing over USB
 when a patch was chosen on it, and nothing when editor mode was switched on (30
-November 2026). So the page knows the number only for a patch it opened, saved
+November 2026), and an MS-50G on Zoom's 3.10 sends nothing either, though in
+editor mode it reports a knob turned on it (`31`) and an auto-save (`32`) (8
+December 2026). So the page knows the number only for a patch it opened, saved
 or found by Read all, and drops it when a refresh shows another patch's name;
 until then it says "Patch number unknown" and Save asks where. Save also checks
 that the pedal still plays the patch shown, so a patch chosen on the pedal is
 never saved over the number the page knew. The Editor's first write on a connection asks for
 the model printed on the pedal, as installs do: another pedal running MIDISTOMP
-answers as an MS-70CDR. D004 supports set sync using the same file
+answers as an MS-70CDR.
+
+On the MS-50G with Zoom's 3.10 (8 December 2026, on a unit) the Editor works the
+same way, with these differences. The pedal answers the patch request (`29`)
+only in editor mode (`50`), so the page sends that first; nothing ends it.
+A guitar amp's file has a cabinet chunk before its code, and its eighth knob
+holds a whole cabinet ID (the amp group's bits over the index): putting an amp
+in a slot writes the amp's own cabinet ID, byte for byte what the pedal writes,
+and the cabinet shows read-only. A patch over the DSP budget makes the pedal
+pass a slot through and keep that in the patch (byte 108, a bit a slot), so any
+effect change clears those bits for the pedal to check again; emptying the last
+slots lowers the slot count, as the pedal's Delete Effect Unit does. Effects
+from the MS-60B's family on the MS-50G (the bass drives) keep one group in their
+header and another in patches, so the Editor can't match them yet. D004 supports set sync using the same file
 commands as the released base.
 
 
@@ -112,7 +130,7 @@ commands as the released base.
 | Device | Firmware | Status (from the project's reports) |
 | --- | --- | --- |
 | MS-70CDR | 2.10 | Main target: effects, NAM/cab loader and patch editor tested by the owner |
-| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); patch editor writes opt-in. Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10 |
+| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); its patches read and written by the pedal page's Editor on 3.10 (8 December 2026). Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10 |
 | MS-60B | — | Same family; unconfirmed |
 | G1on / G1Xon / B1on / B1Xon | G1Xon 1.21 | NAM loader effects reported working on a G1Xon ([#6](https://github.com/themanro/ZoomMultistompZDL/issues/6)); others unconfirmed |
 | MS-100BT | — | No USB MIDI; effects installed with third-party Bluetooth tools ([#4](https://github.com/themanro/ZoomMultistompZDL/issues/4)) |
@@ -142,7 +160,7 @@ pedals, see Stomphacks and nam2zoom, which already have their own pipelines.
 | Module | One ZDL effect, or a NAM/cab slot built from a template | Module manifest for a prebuilt binary plus source |
 | Build | Effects: prebuilt (the TI compiler cannot run in CI or the browser and is not redistributed). NAM/cab: in the browser from MIT templates (`nam_loader.js`, `cab_loader.js`, `slot_identity.js`, `cover_art.js`) | No native build in Modwerk |
 | Install | The pedal page installs and removes one effect file at a time over USB (Web MIDI SysEx), each write read back, and syncs a module set; Zoom Effect Manager 2.3.3+ stays the fallback | No runtime loader, trial or Keep/Undo: an effect loads when the pedal is power-cycled; Effect Manager reflashes the whole effect file system |
-| Patches | The pedal page's Editor (`ZoomPatchEditor.tsx`; `parseCurrentPatch`/`editCurrentPatch` in `zoom-protocol.ts`): MS-70CDR mapped, other pedals not yet | Reorder, import/export and the DSP meter still to port |
+| Patches | The pedal page's Editor (`ZoomPatchEditor.tsx`; `parseCurrentPatch`/`editCurrentPatch` in `zoom-protocol.ts`): MS-70CDR and MS-50G (Zoom's 3.10) mapped, other pedals not yet | Reorder, import/export and the DSP meter still to port |
 | Combination budget | Summed DSP cost per patch: refused between 224.4 and 228.4 on the MS-70CDR 2.10 (measured); 6 slots | A `percent`-style budget in the profile |
 | Resource rules | Effect ID unique per pedal (the project reserves 403-499, 500-699 NAM, 700-899 cab, 900-957), file name 8 characters unique, file size cap (~32 KB proven) | A per-family ID ledger, like Stomphacks' author ranges for ZD2 |
 | Evidence | Owner hardware tests per release, user reports, emulator/host parity | Same evidence rules apply |
