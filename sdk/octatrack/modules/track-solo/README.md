@@ -52,8 +52,8 @@ The proposed shared PERSONALIZE table is not a dependency.
 
 - With Play Modes, whichever TRACK gesture starts first wins. Both hold a TRACK key: press UP or DOWN within half a second to change a Play Modes mode; hold the TRACK key longer and Track Solo starts instead, and UP and DOWN no longer reach Play Modes until you let go. Tested on a unit with both installed.
 - USB only. Track Solo runs only on the Modwerk base, loaded over USB, on an Octatrack with OS 1.40C. Its key, tick and encoder events and its SEQUENCER row all come from the base, and card firmware has no base, so card firmware cannot include it: take it out of a set before building card firmware.
-- OS 1.40C. Functional hardware report on one unit recorded as MKII; MKI is
-  untested. MIDI mode is excluded.
+- OS 1.40C. Functional hardware reports on an MKII and, for 0.2.6, the
+  reporter's MKI (#2534). MIDI mode is excluded.
 - HOLD is the initial state on boot, installation and package replacement
   (0.2.4 and earlier started at OFF, #1505). The enable setting and temporary
   group are never saved in a Part or project, so an OFF chosen in one session

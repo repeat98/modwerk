@@ -70,8 +70,23 @@ playing.
 | 0.2.6 trial, MUTE MODE OT, TRACK 8 = MASTER, hold T2 | "works fine, T2 alone on MAIN" |
 | 0.2.6 trial: tap T3 while holding T2, release T2, then TRACK 8 = NORMAL and hold T2 | "everything works as intended and I tested all" |
 
-Not tested on hardware: an MKI (the reporter offered a trial), the soft Mute
-Modes with 0.2.6, a Keep and power cycle of 0.2.6.
+### Hardware — reporter's MKI, as reported on #2534
+
+Reporter: Andrey-Sidorkin, Octatrack MKI, OS 1.40C, flashed base `ddb56b72`,
+package `fe8758744e70e944…` (matching), a 120-second trial with TRACK 8 =
+MASTER, MUTE MODE OT and a pattern playing (7 December 2026):
+
+| Step | Reported |
+| --- | --- |
+| Hold T2 past half a second | "T2 keeps playing on MAIN, the others go quiet" |
+| Hold T2 and press T3 | "T2 and T3 both play" |
+| Release T2 | "everything comes back as it was" |
+
+The same reporter's 0.2.5 run on that unit, Track Solo alone: "all sound stops,
+T2 included".
+
+Not tested on hardware: the soft Mute Modes with 0.2.6, a Keep and power cycle
+of 0.2.6.
 
 ### Cost on the unit — development twin, developer's MKII
 
@@ -104,7 +119,7 @@ Build: revision `af1f48951`, package `public/octatrack-modules/track-solo/0.2.6-
 | MASTER TRACK on, hold one track | the changed path (#2534) | emulator ux_test master case; tester at the panel | pass on 0.2.6, fails on 0.2.5 |
 | MASTER TRACK on, join and release | T8 bit added beside a group | tester: T3 joined while holding T2, released T2 | as intended (reported) |
 | MASTER TRACK off | the old path must not change | emulator MAIN levels identical to 0.2.5; tester with TRACK 8 = NORMAL | pass |
-| MKI | the report's model | ot_emu booted as MKI, before and after | reproduced on 0.2.5, fixed on 0.2.6; not on an MKI unit |
+| MKI | the report's model | ot_emu booted as MKI, before and after; the reporter's MKI trial | reproduced on 0.2.5, fixed on 0.2.6; on the MKI unit as reported |
 | Soft Mute Modes | T8 has no voice there | not run on 0.2.6 | not tested |
 | Keep and power cycle | persistence | not run | not tested |
 
