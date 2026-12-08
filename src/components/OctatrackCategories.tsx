@@ -30,7 +30,7 @@ export function OctatrackCategories({ modules, selected = [], buildHref }: { mod
     .filter(item => item.names.length).sort((a, b) => b.names.length - a.names.length)
   return <div className="library-page octatrack-categories">
     <div className="page-heading"><div><h1>Octatrack modules</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
-      <div className="category-actions"><a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a><BuildButton href={buildHref} label="Build firmware for Octatrack" /></div></div>
+      <div className="discovery-actions"><a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a><BuildButton href={buildHref} label="Build firmware for Octatrack" /></div></div>
     <div className="category-grid">{categories.map(({ category, names, picked }) =>
       <a key={category} className={'category-card' + (picked ? ' has-selected' : '')} href={deviceHref('octatrack', category)} style={{ '--spot': CATEGORY_INKS[category] } as CSSProperties}>
         <span className="category-sleeve"><img src={assetUrl('category-sleeves/' + category + '.svg')} alt="" decoding="async" />{picked > 0 && <span className="category-picked">{picked} selected</span>}</span>

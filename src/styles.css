@@ -2217,7 +2217,7 @@ h1 { font-size: var(--text-xl); }
   .sidebar-nav a svg, .sidebar-nav small { flex-shrink: 0; }
   .sidebar-section-label { font-size: var(--text-sm); }
   .toolbar-title, .configuration-button,
-  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button { font-size: .875rem; }
+  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button, .octatrack-categories .discovery-actions .button { font-size: .875rem; }
   .discovery-tools label { font-size: .8125rem; }
 }
 /* Leave room for footer links when the desktop workspace narrows or the browser is zoomed. */
@@ -2627,7 +2627,6 @@ h1 { font-size: var(--text-xl); }
 .support-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
 
 /* The Octatrack's machine page (OctatrackCategories.tsx): one printed sleeve per category. */
-.category-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 18px; }
 .category-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: inherit; text-decoration: none; overflow: hidden; transition: background .15s; }
 .category-card:hover { background: var(--surface-raised); }
