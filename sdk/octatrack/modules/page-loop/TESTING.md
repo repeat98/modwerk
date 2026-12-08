@@ -64,4 +64,14 @@ Not tested.
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md). Expected light: the key handler runs on a trig press; the sequencer detours add two compares per track step, and a short shadow update for the one looped track.
+Measured in the emulator, not on hardware: the adapted ot_emu (`--mkii --dsp --frame`, pace off) on the development twin 17abd3e0 of base 0.8.5, the DRUMS fixture card, transport playing, 8 December 2026, with the package the unit ran installed as a trial over the emulated USB link. A private runner (not in the repository) set PC watches on every instruction of the module image, on stock's MIDI handlers and on the frame interrupt's epilogue, and sent the same 15 s flood with the module and without it: one three-byte message every emulated ms, a clock byte every 10 ms (250 BPM), STOP and PLAY, Part 2 and Part 1, and the module's own gestures. The record is evidence/performance.json; `npm run perf:audit -- check sdk/octatrack/modules/page-loop/evidence/performance.json`:
+
+```
+✓ record          coldfire record for page-loop@0.1.0-experimental
+✓ cycles          worst event 4176 of 96505 cycles (4%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by -0.3 us (-0.1% of the 362.8 us frame) and idle time falls by 0.6 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+How the cycles were counted: One event is one frame interrupt's module work: the play-step advance, wrap and transport start detours for every track the sequencer steps in that frame. Static: all 16 tracks stepping and wrapping with one looped over a one-step span, about 475 instructions (pl_map's loop at 15 iterations). Measured under the flood below (PC watches on every instruction of the module image): at most 261 module instructions in one frame; pl_inc_a at most 40 a call over 704 calls. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. The key handler (pl_key, UI task) took at most 91 instructions over 88 entries.
+

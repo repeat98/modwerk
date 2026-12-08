@@ -66,4 +66,14 @@ Not tested.
 
 ## Performance
 
-Not measured. Listing it needs evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md). Expected light: the key handler runs on a FUNC press; the step-handler and lock-flash detours add a compare per trig and a loop over the shown page in GRID RECORDING.
+Measured in the emulator, not on hardware: the adapted ot_emu (`--mkii --dsp --frame`, pace off) on the development twin 17abd3e0 of base 0.8.5, the DRUMS fixture card, transport playing, 8 December 2026, with the package the unit ran installed as a trial over the emulated USB link. A private runner (not in the repository) set PC watches on every instruction of the module image, on stock's MIDI handlers and on the frame interrupt's epilogue, and sent the same 15 s flood with the module and without it: one three-byte message every emulated ms, a clock byte every 10 ms (250 BPM), STOP and PLAY, Part 2 and Part 1, and the module's own gestures. The record is evidence/performance.json; `npm run perf:audit -- check sdk/octatrack/modules/trig-mute/evidence/performance.json`:
+
+```
+✓ record          coldfire record for trig-mute@0.1.0-experimental
+✓ cycles          worst event 1536 of 96505 cycles (2%)
+✓ stock benchmark under the same flood the longest frame interrupt grows by 1.1 us (0.3% of the 362.8 us frame) and idle time falls by 0.8 points vs stock
+✓ stress          1000 messages/s at 250 BPM for 15 s, no stuck note, no hang, 0 dropped
+```
+
+How the cycles were counted: One event is one frame interrupt's module work: the step handler's condition test (tmu_gate) for each track the sequencer steps in that frame. Static: tmu_gate's dearest path is 6 instructions plus the site's jmp; the flood saw up to 16 calls in one frame (the first count assumed eight), so the bound takes 16: 112 instructions. Measured under the flood below (PC watches on every instruction of the module image): at most 96 module instructions in one frame, 728 gate calls, at most 6 instructions each. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. Outside the frame interrupt, in the UI task: the key handler (tmu_key, eight held trigs toggled at once) at most 683 instructions (390 entries; static bound 1,076), and the lock-flash pass (tmu_led) at most 462 (static bound 575).
+

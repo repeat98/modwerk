@@ -68,4 +68,14 @@ Not tested. To compare with and without the module: FUNC + UP / DOWN in every tr
 
 ## Performance
 
-Not measured. Nothing runs per frame; work happens on a key press, a track change and project load or save.
+Measured in the emulator, not on hardware: the adapted ot_emu (`--mkii --dsp --frame`, pace off) on the development twin 17abd3e0 of base 0.8.5, the DRUMS fixture card, transport playing, 8 December 2026, with the package the unit ran installed as a trial over the emulated USB link. A private runner (not in the repository) set PC watches on every instruction of the module image, on stock's MIDI handlers and on the frame interrupt's epilogue, and sent the same 15 s flood with the module and without it: one three-byte message every emulated ms, a clock byte every 10 ms (250 BPM), STOP and PLAY, Part 2 and Part 1, and the module's own gestures. The record is evidence/performance.json; `npm run perf:audit -- check sdk/octatrack/modules/track-trig-mode/evidence/performance.json`:
+
+```
+✓ record          key-press coldfire record for track-trig-mode@0.1.0-experimental
+✓ cycles          worst event 2320 of 26600000 cycles (0%)
+✓ stock benchmark none: a key-press module adds nothing to the frame interrupt, so there is no flood to compare under
+✓ stress          218 presses of the dearest event while playing, no hang
+```
+
+How the cycles were counted: Track Trig Mode works only on the UI task and the card task: the trig-mode pick (FUNC + UP / DOWN), the track select and the project file's line, never in the frame interrupt. The dearest event is the project write's claim (tm_wr_claims: eight tracks' modes and the #TRIG_MODES line), at most 145 module instructions by the static count of the assembled unit (tm_line about 85, tm_ln_claims 65, tm_up 55, tm_trk 27); priced at 16 cycles an instruction: 2,320 cycles, under 0.01 ms. An upper bound from the code, not an instruction count of a save in ot_emu. Measured in the flood below: 218 track selects through tm_trk, at most 8 module instructions each. The FUNC + UP / DOWN presses there opened stock's trig-mode list without moving it, so tm_up and tm_down did not run; on the unit (8 December 2026, step 11) picks moved the list and each track kept its own mode.
+
