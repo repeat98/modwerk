@@ -22,17 +22,18 @@ describe('library card footer', () => {
     expect(stats().match(/—/g)).toHaveLength(3)
   })
 
-  it('names the level on the footer and draws the three-step meter for every grade except a confirmed bug', () => {
+  it('keeps the grade for screen readers and draws no meter for every grade except a confirmed bug', () => {
     for (const [level, label] of [['limited', 'Limited testing'], ['in-use', 'In regular use'], ['proven', 'Widely used'], ['pending', 'Build pending']] as const) {
       const html = render(grade(level))
       expect(html).toContain('data-level="' + level + '"')
       expect(html).toContain('>' + label + '</span>')
-      expect(html.match(/<span class="grade-meter" aria-hidden="true">(<span><\/span>){3}<\/span>/g)).toHaveLength(1)
+      expect(html).not.toContain('grade-meter')
+      expect(html).not.toContain('<svg')
       expect(html).toContain('Detail for ' + level + '.')
     }
   })
 
-  it('swaps the meter for a warning mark and keeps the bug count as the label', () => {
+  it('shows a warning mark and keeps the bug count as the label', () => {
     const html = render(grade('reported', '2 confirmed bugs'))
     expect(html).toContain('data-level="reported"')
     expect(html).toContain('>2 confirmed bugs</span>')

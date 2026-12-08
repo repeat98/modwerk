@@ -17,6 +17,8 @@ import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
 
 export function newsMailLimit(env: Env) { return mailLimits(env, 'news').daily }
 const MESSAGES_PER_RUN = 20, RETRY_SECONDS = 300, MAX_ATTEMPTS = 3, LISTED = 50
+/** The News page lists this many mails, years of them at the current pace; the admin list stays at LISTED. */
+const PUBLIC_LISTED = 500
 const newId = 'lower(hex(randomblob(16)))'
 /** Members whose news consent is current and who can receive mail: verified, not suspended, sign-up complete. */
 const RECIPIENTS = `SELECT a.id,a.email FROM auth_users a JOIN users u ON u.id=a.id JOIN account_news_preferences n ON n.user_id=a.id
@@ -136,6 +138,13 @@ export async function suggestNewsDigest(db: Database, env: Env, now = new Date()
   const body = ['Hey guys,\\', sections.length ? 'here’s what happened on Modwerk this week.' : 'it was a quiet week on Modwerk, but more modules are on their way.',
     ...sections.flatMap(section => ['', ...section]), '', `You’ll find everything at [modwerk.app](${link('#all')}). Let me know what you think in the [development Discord](${DEVELOPMENT_DISCORD_URL})!`, '', 'Thank you,\\', 'Jannik'].join('\n')
   return { subject: `This week on Modwerk · ${week}`, body }
+}
+
+/** The public News page (src/news/NewsPage.tsx): every news mail from the moment it is queued, newest first. A cancelled
+ * campaign stays off it, and so does a beta invitation, whose link is each recipient's own. Nothing about recipients. */
+export async function publicNewsMails(db: Database) {
+  return (await db.prepare(`SELECT id,subject,body,COALESCE(scheduled_at,created_at) AS sent_at FROM news_campaigns
+    WHERE status IN ('sending','sent') AND beta_invitation=0 ORDER BY sent_at DESC,rowid DESC LIMIT ${PUBLIC_LISTED}`).all<{ id: string; subject: string; body: string; sent_at: string }>()).results
 }
 
 const campaignRow = 'SELECT c.id,c.subject,c.body,c.status,c.beta_invitation,c.template_version,c.created_by,c.created_at,c.scheduled_at,c.recipient_count,' +

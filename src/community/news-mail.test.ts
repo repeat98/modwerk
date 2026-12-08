@@ -5,7 +5,11 @@ import { COMMUNITY_RULES_VERSION } from '../legal/policy'
 import { digest } from '../../server/security'
 import { sendNewsMail } from '../../server/news-mail'
 import { NEWS_EMAIL_VERSION, renderNewsEmail } from '../../server/news-email-template'
+import { FONT_FACE, LOGO_SRC } from '../../server/email-layout'
 import worker from '../../worker'
+
+/** The shell's own logo picture and web font, so a check for other pictures and remote loads can look past them. */
+const withoutShell = (html: string) => html.replace(FONT_FACE, '').replace(new RegExp(`<img src="${LOGO_SRC.replace(/\./g, '\\.')}"[^>]*>`), '')
 
 type Sent = { to: string[]; subject: string; text: string; html: string; headers?: Record<string, string> }
 const databases: DatabaseSync[] = [], messages: Sent[] = [], keys: string[] = [], password = 'a long original test passphrase'
@@ -92,7 +96,7 @@ describe('news mail campaigns', () => {
     expect(message.html).toContain('<a href="https://modwerk.app/#module/miniverb"')
     expect(message.html).toContain('<li style="margin:0 0 8px;">')
     expect(message.html).toContain('href="https://octamod.test/?utm_source=mail-news#account/notifications"')
-    expect(message.html).not.toMatch(/<script|<img|<iframe|<form/i)
+    expect(withoutShell(message.html)).not.toMatch(/<script|<img|<iframe|<form/i)
     expect(message.text).toContain('Mini Verb (https://modwerk.app/#module/miniverb)')
     expect(message.text).toContain('https://octamod.test/?utm_source=mail-news#account/notifications')
     expect((await overview()).campaigns[0]).toMatchObject({ status: 'sent', recipient_count: 4, sent: 2, skipped: 2, failed: 0, queued: 0 })
@@ -226,7 +230,7 @@ describe('news mail campaigns', () => {
     expect(rendered.html).toContain('<title>Hello &lt;everyone&gt;</title>')
     expect(rendered.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(rendered.html).not.toMatch(/<script|javascript:/)
-    expect(rendered.html).toContain('<a href="https://modwerk.app/" style="color:#c4c9ff;text-decoration:underline;">safe</a>')
+    expect(rendered.html).toContain('<a href="https://modwerk.app/" style="color:#e9e3d6;text-decoration:underline;">safe</a>')
     expect(rendered.html).toContain('unsafe')
     expect(rendered.html).toContain('<ol style=')
     expect(rendered.html).toContain('<blockquote style=')
@@ -240,14 +244,14 @@ describe('news mail campaigns', () => {
     const body = 'Hey guys,\n\n- **Over USB**\n  No card.\n- **Status**\\\n  CPU and **DSP**.\n\n[Set **up** your Octatrack](https://modwerk.app/#octatrack)\n\n- **Plain** list, no line\n- second\n\nRead [the notes](https://modwerk.app/#changelog) first.\n\n[Do not run](javascript:alert(1))'
     const rendered = renderNewsEmail({ subject: 'Panel', body }, urls)
     // One panel, its leads on their own line and no empty line from a hard break; the other list stays a list.
-    expect(rendered.html.match(/bgcolor="#1c1c1f"/g)).toHaveLength(1)
+    expect(rendered.html.match(/bgcolor="#2d2d2d"/g)).toHaveLength(1)
     expect(rendered.html).toContain('font-weight:bold;">Over USB</span>No card.</td>')
-    expect(rendered.html).toContain('font-weight:bold;">Status</span>CPU and <strong style="color:#f4f4f8;">DSP</strong>.</td>')
-    expect(rendered.html).toContain('<li style="margin:0 0 8px;"><strong style="color:#f4f4f8;">Plain</strong> list, no line</li>')
+    expect(rendered.html).toContain('font-weight:bold;">Status</span>CPU and <strong style="color:#f4f4f4;">DSP</strong>.</td>')
+    expect(rendered.html).toContain('<li style="margin:0 0 8px;"><strong style="color:#f4f4f4;">Plain</strong> list, no line</li>')
     // A safe link alone in its paragraph is a button; one in a sentence and an unsafe one stay as they were.
-    expect(rendered.html.match(/bgcolor="#5f6ac7"/g)).toHaveLength(1)
-    expect(rendered.html).toMatch(/<a href="https:\/\/modwerk.app\/#octatrack" style="display:inline-block;[^>]+>Set <strong style="color:#f4f4f8;">up<\/strong> your Octatrack<\/a>/)
-    expect(rendered.html).toContain('<a href="https://modwerk.app/#changelog" style="color:#c4c9ff;text-decoration:underline;">the notes</a>')
+    expect(rendered.html.match(/bgcolor="#e9e3d6"/g)).toHaveLength(1)
+    expect(rendered.html).toMatch(/<a href="https:\/\/modwerk.app\/#octatrack" style="display:inline-block;[^>]+>Set <strong style="color:#f4f4f4;">up<\/strong> your Octatrack<\/a>/)
+    expect(rendered.html).toContain('<a href="https://modwerk.app/#changelog" style="color:#e9e3d6;text-decoration:underline;">the notes</a>')
     expect(rendered.html).not.toContain('javascript:'); expect(rendered.html).toContain('Do not run')
     expect(rendered.text).toContain('- Over USB\n  No card.\n- Status\n  CPU and DSP.\n\nSet up your Octatrack (https://modwerk.app/#octatrack)')
   })
@@ -256,17 +260,76 @@ describe('news mail campaigns', () => {
     const body = 'Hey guys,\\\nnew modules.\n\n- ![](/news/a.png)\n\n  **[Wide](https://modwerk.app/#module/a/)** Octatrack · by one\\\n  Wide copy.\n- ![](/news/b.png)\n\n  **[Second](https://modwerk.app/#module/b/)** Digitakt\n\n'
       + '## More\n\n- ![](/news/c.png) **[Row](https://modwerk.app/#module/c/)** by two\\\n  Row copy.\n\nBetween.\n\n- ![](https://elsewhere.example/x.png) **Offsite**\n\n![](/news/d.png)'
     const rendered = renderNewsEmail({ subject: 'Cards', body }, { app: 'https://modwerk.app/', settings: 'https://modwerk.app/#account/notifications' })
-    expect(NEWS_EMAIL_VERSION).toBe('modwerk-news-003')
-    expect(rendered.html.match(/<img [^>]*>/g)?.map(tag => tag.match(/src="([^"]+)"/)![1])).toEqual(['a', 'b', 'c', 'd'].map(name => `https://modwerk.app/news/${name}.png`))
+    expect(NEWS_EMAIL_VERSION).toBe('modwerk-news-004')
+    expect(withoutShell(rendered.html).match(/<img [^>]*>/g)?.map(tag => tag.match(/src="([^"]+)"/)![1])).toEqual(['a', 'b', 'c', 'd'].map(name => `https://modwerk.app/news/${name}.png`))
     // Two grid cards and one compact row, each picture linking to its module like the title does.
     expect(rendered.html.match(/max-width:234px/g)).toHaveLength(2)
     expect(rendered.html).toContain('<a href="https://modwerk.app/#module/c/" style="display:block;text-decoration:none;"><img src="https://modwerk.app/news/c.png"')
-    expect(rendered.html).toContain('<a href="https://modwerk.app/#module/a/" style="color:#f4f4f8;text-decoration:none;">Wide</a></span><span style="color:#90909e;font-size:13px;line-height:20px;">Octatrack · by one</span>')
+    expect(rendered.html).toContain('<a href="https://modwerk.app/#module/a/" style="color:#f4f4f4;text-decoration:none;">Wide</a></span><span style="color:#8f8f8f;font-size:13px;line-height:20px;">Octatrack · by one</span>')
     expect(rendered.html).toContain('Wide copy.</p>')
     expect(rendered.html).not.toContain('elsewhere.example')
-    expect(rendered.html).toContain('<li style="margin:0 0 8px;"> <strong style="color:#f4f4f8;">Offsite</strong></li>')
-    expect(rendered.html).toContain('padding:12px 16px 14px 14px;"><span style="color:#f4f4f8;font-size:16px;line-height:22px;font-weight:bold;"><a href="https://modwerk.app/#module/c/"')
+    expect(rendered.html).toContain('<li style="margin:0 0 8px;"> <strong style="color:#f4f4f4;">Offsite</strong></li>')
+    expect(rendered.html).toContain('padding:12px 16px 14px 14px;"><span style="color:#f4f4f4;font-size:16px;line-height:22px;font-weight:bold;"><a href="https://modwerk.app/#module/c/"')
     expect(rendered.html).toContain('>Hey guys, new modules.</div>')
     expect(rendered.text).toContain('- Wide (https://modwerk.app/#module/a/) Octatrack · by one\n  Wide copy.\n- Second (https://modwerk.app/#module/b/) Digitakt\n\nMORE\n\n- Row (https://modwerk.app/#module/c/) by two\n  Row copy.')
+  })
+})
+
+describe('public news page', () => {
+  it('lists a news mail once it is queued, never drafts, cancelled campaigns or beta invitations, and nothing about recipients', async () => {
+    const { call, db, member, news, act } = await fixture()
+    await member('readerone')
+    const queued = await news(campaign), draft = await news({ ...campaign, subject: 'Still a draft' })
+    expect((await act(queued.id, 'queue')).status).toBe(200)
+    const insert = db.prepare("INSERT INTO news_campaigns(id,subject,body,template_version,created_by,status,scheduled_at,beta_invitation) VALUES(?,?,?,?,?,?,?,?)")
+    insert.run('c'.repeat(32), 'Pulled before it went out', 'Body', NEWS_EMAIL_VERSION, 'admin', 'cancelled', '2026-11-01 10:00:00', 0)
+    insert.run('b'.repeat(32), 'Join the beta', 'Body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-02 10:00:00', 1)
+    insert.run('a'.repeat(32), 'Last month on Modwerk', 'Older body', NEWS_EMAIL_VERSION, 'admin', 'sent', '2026-11-03 10:00:00', 0)
+    // Public announcements come along, except a single module's release, which is the library's news; signed-in ones never.
+    const announce = db.prepare("INSERT INTO announcements(id,slug,title,body,url,module_id,created_by,visibility,created_at) VALUES(?,?,?,?,?,?,'administrator',?,?)")
+    announce.run('1'.repeat(32), 'support-page', 'Support Modwerk', 'Each device has a maintainer.', '#support', null, 'public', '2026-11-30 09:00:00')
+    announce.run('2'.repeat(32), 'miniverb-release', 'Mini Verb is now available', 'Open the module.', '#module/miniverb', 'miniverb', 'public', '2026-11-30 10:00:00')
+    announce.run('3'.repeat(32), 'dice-lock-release', 'Dice Lock is now available', 'Open the module.', '#analog-rytm-mkii/module/dice-lock', null, 'public', '2026-11-30 11:00:00')
+    announce.run('4'.repeat(32), 'members-only', 'For members', 'Signed-in only.', null, null, 'signed-in', '2026-11-30 12:00:00')
+    const result = await call('/news', 'GET')
+    expect(result.status).toBe(200)
+    const { mails, announcements } = await result.json() as { mails: Record<string, unknown>[]; announcements: { title: string }[] }
+    expect(mails.map(mail => mail.subject)).toEqual([campaign.subject, 'Last month on Modwerk'])
+    expect(mails.map(mail => mail.id)).not.toContain(draft.id)
+    expect(Object.keys(mails[0]).sort()).toEqual(['body', 'id', 'sent_at', 'subject'])
+    expect(mails[0].body).toBe(campaign.body)
+    expect(announcements.map(item => item.title)).toEqual(['Support Modwerk'])
+  })
+})
+
+describe('news discussions', () => {
+  it('gives every public post an official thread when the page is read, counts its likes and comments, and reports the latest activity', async () => {
+    const { call, db, member, news, act } = await fixture()
+    const reader = await member('readerone')
+    const queued = await news(campaign)
+    expect((await act(queued.id, 'queue')).status).toBe(200)
+    expect((await call('/news/latest', 'GET')).status).toBe(200)
+    const first = await (await call('/news', 'GET')).json() as { threads: Record<string, { replies: number; likes: number; voted: boolean }> }
+    const mailThread = 'news-mail-' + queued.id
+    expect(first.threads[mailThread]).toEqual({ replies: 0, likes: 0, voted: false })
+    // One thread per base release too, opened by Modwerk with the release's changes.
+    const base = Object.keys(first.threads).filter(id => id.startsWith('news-base-'))
+    expect(base.length).toBeGreaterThan(10)
+    const opened = await (await call('/forum/threads/' + base[0], 'GET')).json() as { thread: { title: string; official: number | boolean }; posts: { body: string }[] }
+    expect(opened.thread.title).toMatch(/base/)
+    expect(opened.posts[0].body).toContain('Full release note')
+    // The mail's thread opens with the mail itself; a reader likes and comments on it.
+    const mail = await (await call('/forum/threads/' + mailThread, 'GET')).json() as { thread: { title: string }; posts: { body: string }[] }
+    expect(mail.thread.title).toBe(campaign.subject)
+    expect(mail.posts[0].body).toBe(campaign.body)
+    expect((await call('/forum/threads/' + mailThread + '/vote', 'POST', { enabled: true }, reader.session)).status).toBe(200)
+    expect((await call('/forum/threads/' + mailThread + '/replies', 'POST', { body: 'Looking forward to it.' }, reader.session)).status).toBe(201)
+    const again = await (await call('/news', 'GET', undefined, reader.session)).json() as { threads: Record<string, { replies: number; likes: number; voted: boolean }> }
+    expect(again.threads[mailThread]).toEqual({ replies: 1, likes: 1, voted: true })
+    expect((await (await call('/news', 'GET')).json() as typeof again).threads[mailThread].voted).toBe(false)
+    const reply = db.prepare("SELECT created_at FROM forum_posts WHERE thread_id=? ORDER BY created_at DESC LIMIT 1").get(mailThread) as { created_at: string }
+    expect(await (await call('/news/latest', 'GET')).json()).toEqual({ latest: reply.created_at })
+    // Reading again creates nothing twice.
+    expect(db.prepare("SELECT COUNT(*) AS n FROM forum_threads WHERE id=?").get(mailThread)).toEqual({ n: 1 })
   })
 })
