@@ -176,16 +176,11 @@
         "tester": "seniorspiz",
         "sourceRevision": "8f4fbfb2fd295a6fbd5c4e0406dd30d78773672e",
         "imageSha256": "9da15c83cc641404f9541a23ff785de167b5f86984baaa87808b471212685324",
-        "summary": "[module:qualify draft] On an Octatrack MKII, 2026-12-07, npm run test:procedure ran on package 9da15c83 built from 8f4fbfb2: Software checks, Beside every other module, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed.",
+        "summary": "On the developer's Octatrack MKII (OS 1.40C), 7 and 8 December 2026: npm run test:procedure on the release package, on development twin 7d1223b1 of base 0.8.5 (RAM-booted, never flashed). The developer then tested the UNDO fix's package fdaee766 on the flashed base 0.8.5 (ddb56b72), as reported: a bounce and UNDO on a Grain, an FM Synth and an Ungemach track each gave back only the machine's own sound at its old level; bounce, UNDO, CLEAN BOUNCES, bounce worked; and bounce, UNDO, CLEAN BOUNCES at once, PROJECT > SAVE, a power cycle and a reload loaded without a PARSE ERROR. Earlier 0.5.0 packages on the same unit: a second bounce of the same track saved, the loop point without a click, CHROMATIC lamps right while BOUNCE is open.",
         "limitations": [
-          "[module:qualify draft] Not run: emulator rehearsal (no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR).",
-          "[module:qualify draft] Not done yet: every control and screen by the README's button steps, a png: screenshot of each, compared with the README and its UI claims.",
-          "[module:qualify draft] Not done yet: MAIN and CUE recorded over USB (rec) with a sustained sound, checked for dropouts (runs of exact zeros, a block played twice).",
-          "[module:qualify draft] Not done yet: how it sounds and plays, and timing by ear.",
-          "[module:qualify draft] Not done yet: MIDI, scenes and recording with it.",
-          "[module:qualify draft] Not done yet: it beside the other modules installed on their unit.",
-          "[module:qualify draft] Not done yet: two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md).",
-          "[module:qualify draft] Not done yet: Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)."
+          "The developer's tests are as reported, step by step in TESTING.md, without audio recorded for evidence.",
+          "Not tested: BOUNCE TO after a Keep and a power cycle (no Keep on the author's unit), a WAV save onto a full card, Studio cue mode, MAIN TO CUE, and an MKI.",
+          "Not tested: another module with Part Edit rows (Kits, Pattern Sample Locks) installed at the same time."
         ],
         "report": "TESTING.md"
       },
