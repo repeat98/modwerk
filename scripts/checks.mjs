@@ -29,7 +29,7 @@ const MODULE_AREA = ['sdk/**', 'vendor/**', 'public/licenses/**', 'public/octatr
 const TOOLING_AREA = ['scripts/module**', 'scripts/machine**', 'scripts/build-**', 'scripts/verify-**', 'scripts/import-**', 'scripts/sdk-**',
   'scripts/base-**', 'scripts/octatrack**', 'scripts/elemod**', 'scripts/elekloader**', 'scripts/dsp-**', 'scripts/package-**', 'scripts/mirror-**',
   'scripts/prepare-**', 'scripts/frontend-mcp**', 'scripts/runtime**', 'scripts/license**', 'scripts/perf-**', 'scripts/firmware-**',
-  'scripts/stock-**', 'scripts/zoom-**', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
+  'scripts/stock-**', 'scripts/zoom-**', 'scripts/device.mjs', 'scripts/test-procedure.mjs', '!scripts/module-pages.*', '!scripts/verify-merge-**', '!scripts/machine-slots.mjs']
 const SHARED_SOURCE = ['src/engine/**', 'src/catalog/**', 'src/config/**', 'src/devices/**', '!src/**/*.tsx']
 const TESTS = ['!src/**/*.test.ts', '!scripts/**/*.test.mjs', '!desktop/src/**/*.test.mjs']
 // Paths the change scope (scripts/change-scope.mjs: elemod, windows) makes native whatever their area, tests and pages included.
@@ -39,16 +39,40 @@ const PROSE = ['**/*.md', 'docs/**', '!changelog/*.md']
 // What scripts/change-scope.mjs calls documentation besides prose (isDocumentationPath): a module's media, presentation and evidence.
 const DOCUMENTATION = [...PROSE, 'sdk/*/modules/*/media/**', 'sdk/*/modules/*/presentation/**', 'sdk/*/modules/*/evidence/**', 'sdk/*/modules/*/qualification.example.json',
   'src/community/module-changelogs/*.json']
-const METADATA = [...NATIVE, ...PROSE]
+
+/** Files the module gates (scripts/modules.mjs, scripts/machine-modules.mjs) import outside the module and tooling areas: the planner
+ * runs the gates for each of them (scripts/pr-check-plan.mjs), and scripts/changed-modules.mjs judges the whole library for them.
+ * scripts/gate-closure.test.mjs walks the gates' imports (static, literal dynamic, URLs from import.meta.url) and fails when a file
+ * they reach runs no gate and is missing here, or a listed one is no longer reached. */
+export const GATE_INPUTS = [
+  'src/community/module-release-notes.ts',
+  'src/release/author-updates.ts',
+]
+const METADATA = [...NATIVE, ...PROSE, ...GATE_INPUTS]
+/** What the licence check reads besides the module area (scripts/platform-licenses.mjs): the backend and the frontend from their
+ * entry points, and every script, site and SDK source for an import of an ELv2 pipeline file. An edit can add such an import, as #2132 did,
+ * so a change to one of these plans licenses:check, not only an added file. */
+export const LICENCE_INPUTS = ['scripts', 'src', 'sdk', 'server', 'functions'].flatMap(folder => ['ts', 'tsx', 'mts', 'mjs', 'js', 'py', 'sh'].map(type => folder + '/**/*.' + type))
+  .concat('worker.ts', 'server/LICENSE')
+/** What the three draft doctor tests that scaffold a fresh draft read besides the gates: their run is planned when one changes. */
+export const DOCTOR_TOOLING = ['scripts/draft-stage.mjs', 'scripts/module-doctor.mjs', 'scripts/module-doctor.test.mjs', 'scripts/scaffold-module.mjs', 'sdk/templates/**']
+// What pages.yml's stamp step (scripts/stamp-module-build.mjs) reads: the committed packages, their build record, the catalogue, both
+// compilers and the module source the fingerprint hashes. scripts/module-source.test.mjs and scripts/utility-releases.test.mjs hold the
+// same identities on a pull request.
+const STAMP = ['sdk/**', 'src/engine/assets/**', 'scripts/stamp-module-build.mjs', 'scripts/module-source.mjs', 'scripts/release-approval.mjs',
+  'scripts/build-module-packages.py', 'scripts/build-utility-packages.py']
 const CODE = ['**/*.js', '**/*.cjs', '**/*.mjs', '**/*.ts', '**/*.tsx', '!vendor/**']
 // The areas come first where a list names single files after them: the last matching glob decides.
 const SITE = [...MODULE_AREA, ...TOOLING_AREA, 'src/**', 'public/**', 'index.html', 'redirect/**', 'scripts/module-pages.*', 'scripts/forum-pages.*', 'scripts/site-pages.*',
   'scripts/page-html.*', 'scripts/seo.*', 'scripts/seo-content.*', 'scripts/retain-module-media.*']
-const DOCTOR = [...NATIVE, 'scripts/module-doctor.mjs', 'scripts/module-doctor.test.mjs', 'scripts/scaffold-module.mjs', 'sdk/templates/**']
+// What scripts/module-pages.test.mjs reads by name besides its imports (the import graph finds those): the catalogue, the sleeves and
+// the page renderer.
+const PAGES = [...MODULE_AREA, 'public/module-sleeves/**', 'index.html', 'scripts/module-pages.*', 'scripts/sleeve-cache.*', 'scripts/page-html.*', 'scripts/seo.*', 'scripts/seo-content.*']
+const DOCTOR = [...NATIVE, ...DOCTOR_TOOLING]
 
 export const CHECKS = [
   { id: 'prepare', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 239 },
-  { id: 'licenses:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 445 },
+  { id: 'licenses:check', class: 'pr', covers: [...METADATA, ...LICENCE_INPUTS], scaling: { library: 'N', changed: 'N' }, memoryMb: 445 },
   { id: 'machines:check', class: 'pr', covers: METADATA, scaling: { library: '1', changed: '1' }, memoryMb: 76 },
   { id: 'modules:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 260,
     // Every folder is parsed and the set-wide rules run in both scopes; Git is asked a fixed number of questions.
@@ -93,8 +117,13 @@ export const CHECKS = [
     units: { gateRuns: { library: '<= 2', changed: '<= 2' } } },
   // Test files that are gates themselves: a change to what they cover runs them even where no import leads there.
   { id: 'test:module-doctor', class: 'pr', covers: DOCTOR, scaling: { library: 'N^2', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-doctor.test.mjs' },
-  { id: 'test:module-pages', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-pages.test.mjs' },
+  { id: 'test:module-pages', class: 'pr', covers: PAGES, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-pages.test.mjs' },
   { id: 'test:module-publication', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'src/catalog/module-publication.test.ts' },
+  // The gates' import closure and the paths their Python and price scripts read: each one is a module or tooling path or a gate input.
+  { id: 'test:gate-closure', class: 'pr', covers: [...NATIVE, ...GATE_INPUTS], scaling: { library: '1', changed: '1' }, twinOf: 'test', gateTest: 'scripts/gate-closure.test.mjs' },
+  // pages.yml's stamp step on a pull request: the same compiler and source-tree identities (MAIN_ONLY, scripts/stamp-module-build.mjs).
+  { id: 'test:module-source', class: 'pr', covers: STAMP, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-source.test.mjs' },
+  { id: 'test:utility-releases', class: 'pr', covers: STAMP, scaling: { library: '1', changed: '1' }, twinOf: 'test', gateTest: 'scripts/utility-releases.test.mjs' },
   // Jobs of module-pr.yml that are not steps of npm run check.
   // `commands`: what the job starts itself (a script by its path, or `npx <program>`), for the test that reads the workflows.
   { id: 'ci:scope', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' }, commands: ['scripts/pr-check-plan.mjs'] },
@@ -193,15 +222,6 @@ export const VERDICT_FILES = [
   { path: 'sdk/tests/test_dsp_source_gates.py', gate: true },
   { path: 'sdk/tests/test_module_compat.py', gate: true },
   { path: 'sdk/tests/test_module_pairs.py', gate: true },
-]
-
-/** Files the module gates (scripts/modules.mjs, scripts/machine-modules.mjs) import that the planner runs no gate for: a change
- * to one means the whole library to scripts/changed-modules.mjs. scripts/changed-modules.test.mjs walks the gates' imports
- * (static, literal dynamic, URLs from import.meta.url) and fails when a file they reach is missing here or a listed one is
- * no longer reached. */
-export const GATE_INPUTS = [
-  'src/community/module-release-notes.ts',
-  'src/release/author-updates.ts',
 ]
 
 const patterns = new Map()

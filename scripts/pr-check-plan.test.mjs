@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
+import { touchesBaseSize } from './base-size.mjs'
 import { classifyChanges, readChangeScope } from './change-scope.mjs'
-import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
+import { CHECKS, GATE_INPUTS, VERDICT_FILES, covered } from './checks.mjs'
+import { UNCONDITIONAL, affectedTests, areaRule, emptyPlanProblem, filesForShard, planPrChecks, plannedSteps } from './pr-check-plan.mjs'
 import { gateEdits } from './pr-ready.mjs'
 
 function plan(...files) {
@@ -117,4 +119,166 @@ it('starts the workflow’s scope command as a fresh Node process', () => {
   expect(output.trim().split('\n')).toEqual([
     'parts=["test:1/2","test:2/2","sdk"]', 'modules=false', 'windows=false', 'elemod=false', 'logger=false',
   ])
+})
+
+// The paths each recorded pull request changed (phase 1 of the checks work, 3-8 Dec 2026): 135 into main and #2752 into the base.
+const recorded = JSON.parse(readFileSync(new URL('./pr-file-lists.json', import.meta.url), 'utf8'))
+const lists = { ...recorded.main, ...recorded.base }
+/** The scope of a path list read as added files: a manifest or catalogue then counts as code, the widest reading. */
+const listScope = files => ({ ...classifyChanges(files.map(path => ({ path, before: null, after: '', regular: true }))), files, base: files.some(touchesBaseSize) })
+
+it('holds the 136 recorded path lists', () => {
+  expect(Object.keys(recorded.main)).toHaveLength(135)
+  expect(Object.keys(recorded.base)).toEqual(['2752'])
+  for (const files of Object.values(lists)) expect(files.length > 0 && files.every(path => typeof path === 'string' && !path.startsWith('/'))).toBe(true)
+})
+
+it('runs the module gates for a file they import that no area sends there', () => {
+  expect(GATE_INPUTS).toContain('src/release/author-updates.ts')
+  for (const path of GATE_INPUTS) expect(plan(path), path).toMatchObject({ full: false, metadata: true, licenses: true })
+  // The same areas without the gate input: no gate.
+  expect(plan('src/release/release-notes.ts').metadata).toBe(false)
+})
+
+it('plans every check for each file the table of checks names as the checker, and no other gate file', () => {
+  for (const item of VERDICT_FILES) {
+    const path = item.path.endsWith('/') ? item.path + 'x.yml' : item.path
+    expect(plan(path).full, path).toBe(!!item.full)
+  }
+})
+
+it('gives the two device tools the tooling area, and keeps the sleeve cache full until the owner moves it', () => {
+  for (const path of ['scripts/device.mjs', 'scripts/test-procedure.mjs']) expect(plan(path)).toMatchObject({ full: false, areas: ['tooling'], native: true, sdk: true })
+  for (const path of ['scripts/sleeve-cache.mjs', 'scripts/sleeve-cache.d.mts']) expect(areaRule(path)).toBe('full')
+  expect(areaRule('scripts/brand-new-tool.mjs')).toBeNull()
+  expect(plan('scripts/brand-new-tool.mjs').full).toBe(true)
+})
+
+it('plans the licence check for the #2132 file list and for a new backend dependency, not for a stylesheet', () => {
+  // #2132 made a repository tool import a pipeline file: main's licenses:check went red, the pull request had not run it.
+  const files = ['changelog/2026-11-24-diagnostics-stability-per-base.md', 'scripts/diagnostics-pull.mjs', 'scripts/diagnostics-pull.test.mjs']
+  const scope = listScope(files), planned = planPrChecks(scope)
+  expect(planned).toMatchObject({ metadata: false, licenses: true })
+  expect(plannedSteps(planned, scope)).toContain('licenses:check')
+  for (const path of ['src/community/member-hash.ts', 'server/accounts.ts', 'worker.ts', 'scripts/new-tool.py']) expect(plan(path).licenses, path).toBe(true)
+  for (const path of ['src/navigation.css', 'changelog/2026-12-08-x.md', 'public/favicon.svg']) expect(plan(path).licenses, path).toBe(false)
+})
+
+it('adds a gate test to the plan whenever its paths change, and runs the stamp check\'s twins for its inputs', () => {
+  expect(plan('src/catalog/modules.ts').gateTests).toEqual(expect.arrayContaining(['src/catalog/module-publication.test.ts', 'scripts/gate-closure.test.mjs', 'scripts/module-pages.test.mjs']))
+  expect(plan('src/navigation.css').gateTests).toEqual([])
+  for (const path of ['scripts/build-utility-packages.py', 'src/engine/assets/module-build.json', 'scripts/release-approval.mjs']) {
+    expect(plan(path).gateTests, path).toEqual(expect.arrayContaining(['scripts/module-source.test.mjs', 'scripts/utility-releases.test.mjs']))
+  }
+  expect(plan('package.json').gateTests).toEqual(CHECKS.filter(row => row.gateTest).map(row => row.gateTest).sort())
+})
+
+it('selects a gate test whatever the import graph says', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'modwerk-gate-test-'))
+  try {
+    execFileSync('git', ['init'], { cwd: root, stdio: 'pipe' })
+    mkdirSync(join(root, 'scripts')); mkdirSync(join(root, 'sdk'))
+    // Neither test imports or names the changed file.
+    writeFileSync(join(root, 'scripts/module-source.test.mjs'), '')
+    writeFileSync(join(root, 'scripts/other.test.mjs'), '')
+    writeFileSync(join(root, 'sdk/notes.txt'), 'a')
+    const files = ['sdk/notes.txt'], scope = { files }
+    expect(await affectedTests(root, scope, { ...planPrChecks(scope), areas: [] })).toEqual(['scripts/module-source.test.mjs'])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+}, 20_000)
+
+it('runs the draft doctor tests that scaffold a draft when the doctor, the scaffold or a template changes, and in full plans', () => {
+  for (const path of ['sdk/templates/coldfire/main.c', 'scripts/module-doctor.mjs', 'scripts/module-doctor.test.mjs']) expect(plan(path).doctorTooling, path).toBe(true)
+  for (const path of ['sdk/octatrack/modules/demo/src/demo.c', 'src/catalog/modules.ts']) expect(plan(path), path).toMatchObject({ doctor: true, doctorTooling: false })
+  expect(plan('package.json').doctorTooling).toBe(true)
+  expect(plan('src/navigation.css').doctorTooling).toBe(false)
+})
+
+it('splits the SDK part only when asked, and keeps the part names check.mjs and module-pr.yml read today otherwise', () => {
+  const scope = { ...classifyChanges([{ path: 'sdk/octatrack/modules/demo/src/demo.c', before: '', after: '' }]), files: ['sdk/octatrack/modules/demo/src/demo.c'] }
+  expect(planPrChecks(scope).parts).toEqual(['test:1/2', 'test:2/2', 'sdk'])
+  expect(planPrChecks(scope, { sdkShards: 2 }).parts).toEqual(['test:1/2', 'test:2/2', 'sdk:1/2', 'sdk:2/2'])
+  expect(planPrChecks({ files: ['src/navigation.css'] }, { sdkShards: 2 }).parts).toEqual([])
+  for (const sdkShards of [0, 1.5, '2']) expect(() => planPrChecks(scope, { sdkShards }), String(sdkShards)).toThrow(/sdkShards/)
+})
+
+it('never plans nothing for a change, and says so if it ever does', () => {
+  for (const [pr, files] of Object.entries(lists)) {
+    const scope = listScope(files)
+    expect(emptyPlanProblem(scope, planPrChecks(scope)), '#' + pr).toBeNull()
+  }
+  for (const path of [...new Set(Object.values(lists).flat())]) expect(emptyPlanProblem({ files: [path] }, planPrChecks(listScope([path]))), path).toBeNull()
+  expect(emptyPlanProblem({ files: [] }, planPrChecks({ files: [] }))).toBeNull()
+  // A planner edit that dropped every step.
+  const nothing = { docs: true, metadata: false, native: false, licenses: false, bundle: false, guides: false, docContracts: false, sdk: false, lint: false, types: false, doctor: false, gateTests: [] }
+  const scope = { files: ['src/a.ts'], base: false }
+  expect(plannedSteps(nothing, scope)).toEqual(UNCONDITIONAL)
+  expect(emptyPlanProblem(scope, nothing)).toMatch(/^The plan runs no check for 1 changed file \(src\/a\.ts\): the planner is broken\. Fix scripts\/pr-check-plan\.mjs/)
+})
+
+// Today's planner (c19125398) on the path lists of the three profiled pull requests. The plan is unchanged; what is new is the
+// split SDK part (only with sdkShards: 2) and the fields doctorTooling, licenses and gateTests.
+const TODAY = {
+  2806: { areas: ['module'], full: false, docs: false, docContracts: true, metadata: true, native: true, sdk: true, inline: false, parts: ['test:1/2', 'test:2/2', 'sdk'], bundle: true, lint: false, lintFiles: [], types: true, doctor: true, guides: true },
+  2794: { areas: ['frontend', 'release note', 'styles', 'tests'], full: false, docs: false, docContracts: false, metadata: false, native: false, sdk: false, inline: true, parts: [], bundle: true, lint: true,
+    lintFiles: ['src/App.tsx', 'src/components/MobileMenu.tsx', 'src/components/SheetFocus.test.ts'], types: true, doctor: false, guides: false },
+  2752: { areas: ['full', 'module', 'release note'], full: true, docs: false, docContracts: true, metadata: true, native: true, sdk: true, inline: false, parts: ['test:1/2', 'test:2/2', 'sdk'], bundle: true, lint: true, lintFiles: [], types: true, doctor: true, guides: true },
+}
+const NEW = {
+  2806: { doctorTooling: false, licenses: true },
+  2794: { doctorTooling: false, licenses: true, gateTests: [] },
+  2752: { doctorTooling: true, licenses: true },
+}
+it.each(Object.keys(TODAY))('plans #%s as today, but for the split SDK part and the new fields', pr => {
+  const scope = listScope(lists[pr])
+  const { doctorTooling, licenses, gateTests, ...plan } = planPrChecks(scope)
+  expect(plan).toEqual(TODAY[pr])
+  expect({ doctorTooling, licenses, gateTests }).toMatchObject(NEW[pr])
+  const split = planPrChecks(scope, { sdkShards: 2 })
+  expect(split.parts).toEqual(TODAY[pr].parts.flatMap(part => part === 'sdk' ? ['sdk:1/2', 'sdk:2/2'] : [part]))
+  expect({ ...split, parts: TODAY[pr].parts }).toEqual(planPrChecks(scope))
+})
+
+// The planner decides some steps from the whole change (documentation alone runs fewer steps; the SDK suite runs the imports
+// check itself), from file contents (a manifest's build fields, the base's size) or from areas a glob cannot follow. For those
+// the globs in scripts/checks.mjs are an upper bound; for every other step they are exact.
+const UPPER_BOUND = {
+  'base:size': 'planned when the change touches the base (scripts/base-size.mjs), which a path glob cannot say',
+  'base:bound': 'planned with base:size',
+  'base:sources': 'skipped for a change that is documentation alone',
+  'build:bundle': 'skipped for test files, which the globs of the site folders hold',
+  'ci:elemod-source': 'planned when a manifest\'s firmware fields change (scripts/change-scope.mjs), not for its prose',
+  'ci:octatrack-source': 'planned when a manifest\'s build fields change (scripts/change-scope.mjs), not for its prose',
+  docs: 'skipped for test files under the tooling scripts',
+  'elekloader:check': 'skipped for a change that is documentation alone',
+  'licenses:generate': 'skipped for documentation alone and for test files',
+  'machines:generate': 'skipped for documentation alone and for test files',
+  'modules:generate': 'skipped for documentation alone and for test files',
+  'modules:compat': 'skipped for a change that is documentation alone',
+  'module:doctor': 'skipped for a change that is documentation alone',
+  'sdk:check': 'skipped when every path that reaches the suite is in an area it never reads (tests, site, documentation)',
+  'sdk:imports:check': 'part of the SDK suite: planned alone only when the suite is not',
+  typecheck: 'skipped for test files under the tooling scripts',
+}
+it('plans a step exactly when its globs match a recorded change, and never beyond them', () => {
+  const rows = CHECKS.filter(row => row.class !== 'release'), seen = new Set(), beyond = []
+  expect(Object.keys(UPPER_BOUND).filter(id => !rows.some(row => row.id === id))).toEqual([])
+  let scoped = 0
+  for (const [pr, files] of Object.entries(lists)) {
+    const scope = listScope(files), planned = planPrChecks(scope)
+    // A full plan runs every step, whatever the globs say.
+    if (planned.full) continue
+    scoped++
+    const steps = plannedSteps(planned, scope)
+    for (const row of rows) {
+      const matches = files.some(path => covered(row.covers, path))
+      if (steps.includes(row.id) && !matches) beyond.push('#' + pr + ' plans ' + row.id + ' for no path its globs hold')
+      if (!steps.includes(row.id) && matches && !UPPER_BOUND[row.id]) beyond.push('#' + pr + ' matches the globs of ' + row.id + ' and does not plan it')
+      if (steps.includes(row.id)) seen.add(row.id)
+    }
+  }
+  expect(scoped).toBeGreaterThan(100)
+  expect(beyond, 'make the globs in scripts/checks.mjs say what the planner does').toEqual([])
+  // The recorded changes planned every exact step at least once, so each was seen both ways; none touched the logger.
+  expect(rows.filter(row => !UPPER_BOUND[row.id] && !seen.has(row.id)).map(row => row.id)).toEqual(['ci:core-logger-host'])
 })
