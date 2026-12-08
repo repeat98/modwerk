@@ -119,7 +119,7 @@ const SLOT_BYTES = 18
 const PATCH_NAME_AT = 111, PATCH_COUNT_AT = 109
 /** Bits 0-5 of byte 108: the slots the pedal plays through because the patch went over its DSP budget, one bit a slot
  * (bit 0 = slot 1). The pedal sets them when a patch it is sent is over budget and keeps them until told otherwise: a
- * slot emptied over USB left its neighbour passed through until the pedal's own Delete Effect Unit (MS-50G, Zoom 3.10,
+ * slot emptied over USB left the slot next to it passed through until the pedal's own Delete Effect Unit (MS-50G, Zoom 3.10,
  * 7 December 2026). An effect change on the MS-50G clears them, so the pedal checks the budget again. */
 const PATCH_DSP_OFF_AT = 108, PATCH_DSP_OFF_BITS = 0x3f
 /** A patch's fields and effect changes per pedal, from the edit buffer's model byte. The MS-50G's were found on an
