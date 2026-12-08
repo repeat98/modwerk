@@ -40,7 +40,8 @@ export const MODULE_CAUTIONS: Readonly<Record<string, ModuleCaution>> = Object.f
 
 export const moduleCaution = (id: string): ModuleCaution | undefined => MODULE_CAUTIONS[id]
 
-export type ModuleStage = { stage: 'live' | 'studio'; badge: 'Live' | 'Studio'; detail: string }
+// The stage id stays 'live' in code and data attributes; musicians read the badge as Stable (owner, 7 December 2026).
+export type ModuleStage = { stage: 'live' | 'studio'; badge: 'Stable' | 'Studio'; detail: string }
 
 /** What Live asks of a module (owner, 5 December 2026), all of it at once: a CPU price read on this version under the Studio
  * line, a hardware test of this version, and the "In regular use" grade (downloads, days since the first download and days
@@ -72,11 +73,11 @@ export const LIVE_PICKS: readonly string[] = [
  * (owner, 26 November 2026); Live when liveCheck finds nothing missing. Otherwise no badge. */
 export function moduleStage(id: string, statistics?: ModuleStatistics, now = Date.now()): ModuleStage | undefined {
   const caution = MODULE_CAUTIONS[id]
-  if (LIVE_PICKS.includes(id) && statistics?.confirmedIssues === 0) return { stage: 'live', badge: 'Live', detail: ['Ready to play live: picked for the stage by Modwerk’s maintainer, with no open confirmed bug.', caution?.detail].filter(Boolean).join(' ') }
+  if (LIVE_PICKS.includes(id) && statistics?.confirmedIssues === 0) return { stage: 'live', badge: 'Stable', detail: ['Ready to play live: picked for the stage by Modwerk’s maintainer, with no open confirmed bug.', caution?.detail].filter(Boolean).join(' ') }
   if (caution) return { stage: 'studio', badge: 'Studio', detail: 'For the studio, not for live. ' + caution.detail }
   if (id === USB_AUDIO_MODULE) return { stage: 'studio', badge: 'Studio', detail: 'For the studio, not for live. Its stream adds load while a computer records from the Octatrack or plays into it.' }
   const { price, missing } = liveCheck(id, statistics, now)
-  if (price && !missing.length) return { stage: 'live', badge: 'Live', detail: 'Ready to play live: ' + price.value + '% of an audio frame ' + (price.measure === 'machine-render' ? 'per playing track' : 'in the hardware price test') + ', tested on a unit, and in regular use with no open confirmed bug.' }
+  if (price && !missing.length) return { stage: 'live', badge: 'Stable', detail: 'Ready to play live: ' + price.value + '% of an audio frame ' + (price.measure === 'machine-render' ? 'per playing track' : 'in the hardware price test') + ', tested on a unit, and in regular use with no open confirmed bug.' }
 }
 
 /** The library's Live filter: what carries the Live badge, by the same rule. */

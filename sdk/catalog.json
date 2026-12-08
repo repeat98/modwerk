@@ -99,7 +99,7 @@
     },
     {
       "id": "scat-johnson",
-      "version": "0.1.1-experimental",
+      "version": "0.1.3-experimental",
       "addedAt": "2026-12-06T12:23:06Z"
     },
     {
@@ -299,7 +299,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.0-experimental",
+      "version": "0.2.1-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {

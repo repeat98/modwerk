@@ -159,14 +159,14 @@ describe('what the overview says for each install path', () => {
     expect(syx).toContain('Flash your Digitakt')
     expect(syx).toContain('OS 1.54')
   })
-  it('marks Live and Studio modules with the reason, as the module page does', () => {
+  it('marks Stable and Studio modules with the reason, as the module page does', () => {
     const statistics = modules.map(module => ({ module_id: module.id, average: null, count: 0, likes: 0, downloads: 0, downloadsStarted: null, confirmedIssues: 0 }))
     const html = render(modules, undefined, { statistics })
-    expect(html).toContain('1 Live')
+    expect(html).toContain('1 Stable')
     expect(html).toContain('1 Studio')
     expect(html).toContain('picked for the stage')
-    // Without issue figures Live is withheld (moduleStage), Studio is not.
-    expect(render(modules)).not.toContain('1 Live')
+    // Without issue figures Stable is withheld (moduleStage), Studio is not.
+    expect(render(modules)).not.toContain('1 Stable')
   })
   it('lets the member stop reminders only while modules still wait, and ends on Done', () => {
     expect(render(modules)).toContain('>Don’t ask again</button>')

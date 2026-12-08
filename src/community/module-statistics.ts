@@ -72,6 +72,13 @@ export function downloadCoverage(started: string | null | undefined) {
   return 'Counts firmware download requests since ' + (started ? shortDate(started) : 'tracking began') + '. ' + moduleCoverage
 }
 /** The coverage note for the download count a period shows. */
+/** A download count as people read it at a glance: 950, 1.7k (1,7k in a German browser), 12k, 1.2M. Rounds down, so a
+ * count never reads higher than it is. */
+export function compactCount(count: number, locale?: string) {
+  const [value, unit] = count >= 1_000_000 ? [Math.floor(count / 100_000) / 10, 'M'] : count >= 1000 ? [Math.floor(count / 100) / 10, 'k'] : [count, '']
+  return value.toLocaleString(locale, { maximumFractionDigits: 1 }) + unit
+}
+
 export function downloadNote(days: DownloadDays, statistics: ModuleStatistics | undefined) {
   return days ? periodCoverage(days, statistics?.dailyStarted) : downloadCoverage(statistics?.downloadsStarted)
 }
