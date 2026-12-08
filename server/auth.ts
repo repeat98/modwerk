@@ -8,6 +8,7 @@ import { profileRoutes } from './profile'
 import { betaInvitationRoutes } from './beta-invitations'
 import { memberBetaAccess, memberOctatrackBase } from './beta-testers'
 import { moduleAvailabilityError } from '../src/catalog/availability'
+import { modulePauses } from './module-pauses'
 import { overLimitMessage } from '../src/catalog/set-limit'
 import { DISCORD_INVITE_CAMPAIGN } from '../src/config/development-discord'
 import { discordInvitationClaim } from './discord-invitations'
@@ -110,7 +111,8 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   if(body.moduleIds!==undefined){
    if(!Array.isArray(body.moduleIds)||body.moduleIds.length>64||!body.moduleIds.every(id=>typeof id==='string'))throw new HttpError(400,'Choose valid module IDs.')
    let error:string
-   try{error=moduleAvailabilityError(body.moduleIds,betaAccess)}catch{throw new HttpError(400,'Unknown module.')}
+   const pauses=await modulePauses(db)
+   try{error=moduleAvailabilityError(body.moduleIds,betaAccess,pauses)}catch{throw new HttpError(400,'Unknown module.')}
    if(error)throw new HttpError(403,error)
    // A set over the module limit (src/catalog/set-limit.ts) is not built until trimmed, whichever page asks.
    const limit=overLimitMessage(body.moduleIds,'build');if(limit)throw new HttpError(403,limit)
