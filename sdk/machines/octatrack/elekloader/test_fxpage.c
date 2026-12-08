@@ -152,8 +152,11 @@ int main(void)
      * still hold draws MISSING. The other image keeps its words: the sweep sees them. */
     bytes = recipe(); image[52 + 16 + 3] = 64;
     uint8_t *other = modwerk_test_memory + 0x3000;
-    memcpy(other, image, bytes); put32(other + 52 + 16 + 4, ADDR(other + 128));
-    CHECK(modwerk_fxpage_build(26, other, bytes, 3) && modwerk_fxpage_build(27, image, recipe(), 2));
+    memcpy(other, image, bytes);
+    put32(other + 52 + 16 + 4, ADDR(other + 128));
+    put32(other + 84 + 4, ADDR(other + 144));
+    CHECK(modwerk_fxpage_build(26, other, bytes, 3));
+    CHECK(modwerk_fxpage_build(27, image, recipe(), 2));
     CHECK(into(ADDR(other), bytes) > 0 && into(ADDR(image), bytes) > 0);
     modwerk_fxpage_drop(26);
     CHECK(into(ADDR(other), bytes) == 0 && !memcmp(pages[26], MISSING_PAGE, PAGE) && into(ADDR(image), bytes) > 0);

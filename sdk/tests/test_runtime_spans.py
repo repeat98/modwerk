@@ -124,6 +124,56 @@ class ProvenanceTests(unittest.TestCase):
                     self.assertEqual(message, 'Cannot establish or inspect the Windows private-output DACL.')
 
 
+    def test_windows_acl_requires_owner_only_protected_inheritable_full_control(self):
+        sid = 'S-1-5-21-1-2-3-1001'
+        rule = dict(sid=sid, kind='Allow', rights=prep.private_paths.FULL_CONTROL, inheritance=3, propagation=0)
+        acl = dict(user=sid, owner=sid, directory=True, protected=True, rules=[rule])
+        prep.private_paths.check_windows_acl(acl, True)
+        for change in ({'owner': 'S-1-1-0'}, {'protected': False}, {'rules': []}, {'directory': False},
+                       {'rules': [{**rule, 'sid': 'S-1-1-0'}]}, {'rules': [{**rule, 'kind': 'Deny'}]},
+                       {'rules': [{**rule, 'rights': True}]}, {'rules': [{**rule, 'rights': 1}]},
+                       {'rules': [{**rule, 'inheritance': 0}]}, {'rules': [{**rule, 'propagation': 2}]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                prep.private_paths.check_windows_acl({**acl, **change}, True)
+
+    @unittest.skipUnless(os.name == 'nt', 'Native Windows DACL regression')
+    def test_native_windows_shared_acl_refuses_before_writing_and_is_not_repaired(self):
+        folder = prep.private_directory(self.root / 'native-private')
+        paths = prep.private_paths
+        script = r'''
+$ErrorActionPreference = 'Stop'
+$path = $env:MODWERK_TEST_PRIVATE_PATH
+$acl = [IO.Directory]::GetAccessControl($path)
+$everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+$rule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyone, 'Read', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+$acl.AddAccessRule($rule)
+[IO.Directory]::SetAccessControl($path, $acl)
+'''
+        exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        subprocess.run([str(exe), '-NoProfile', '-NonInteractive', '-Command', script],
+                       env={**os.environ, 'MODWERK_TEST_PRIVATE_PATH': str(folder)}, check=True, capture_output=True)
+        self.addCleanup(lambda: paths.windows_acl(folder, protect=True))
+        before = paths.windows_acl(folder)
+        with self.assertRaises(ValueError):
+            prep.private_directory(folder)
+        self.assertEqual(before, paths.windows_acl(folder))
+        output = folder / 'refused-private.raw'
+        with self.assertRaises(ValueError):
+            prep.save(output, b'only synthetic test data')
+        self.assertFalse(output.exists())
+
+    @unittest.skipUnless(os.name == 'nt', 'Native Windows junction regression')
+    def test_native_windows_junction_output_is_refused(self):
+        target = prep.private_directory(self.root / 'junction-target')
+        junction = self.root / 'junction-output'
+        exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        script = "New-Item -ItemType Junction -Path $env:MODWERK_TEST_LINK -Target $env:MODWERK_TEST_TARGET -ErrorAction Stop | Out-Null"
+        subprocess.run([str(exe), '-NoProfile', '-NonInteractive', '-Command', script], check=True, capture_output=True,
+                       env={**os.environ, 'MODWERK_TEST_LINK': str(junction), 'MODWERK_TEST_TARGET': str(target)})
+        with self.assertRaisesRegex(ValueError, 'junction'):
+            prep.private_directory(junction)
+
+
 class RuntimeSpanBuilderTests(unittest.TestCase):
     def test_compile_image_handles_widget_recipe_and_linked_symbols(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -180,56 +230,6 @@ class RuntimeSpanBuilderTests(unittest.TestCase):
         self.assertEqual(struct.unpack_from('>I', result['image'], 4)[0], 0x10020)
         self.assertEqual(result['offsets'], [4])
         self.assertEqual(result['origin'], 16)
-
-    def test_windows_acl_requires_owner_only_protected_inheritable_full_control(self):
-        sid = 'S-1-5-21-1-2-3-1001'
-        rule = dict(sid=sid, kind='Allow', rights=prep.private_paths.FULL_CONTROL, inheritance=3, propagation=0)
-        acl = dict(user=sid, owner=sid, directory=True, protected=True, rules=[rule])
-        prep.private_paths.check_windows_acl(acl, True)
-        for change in ({'owner': 'S-1-1-0'}, {'protected': False}, {'rules': []}, {'directory': False},
-                       {'rules': [{**rule, 'sid': 'S-1-1-0'}]}, {'rules': [{**rule, 'kind': 'Deny'}]},
-                       {'rules': [{**rule, 'rights': True}]}, {'rules': [{**rule, 'rights': 1}]},
-                       {'rules': [{**rule, 'inheritance': 0}]}, {'rules': [{**rule, 'propagation': 2}]}):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                prep.private_paths.check_windows_acl({**acl, **change}, True)
-
-    @unittest.skipUnless(os.name == 'nt', 'Native Windows DACL regression')
-    def test_native_windows_shared_acl_refuses_before_writing_and_is_not_repaired(self):
-        folder = prep.private_directory(self.root / 'native-private')
-        paths = prep.private_paths
-        script = r'''
-$ErrorActionPreference = 'Stop'
-$path = $env:MODWERK_TEST_PRIVATE_PATH
-$acl = [IO.Directory]::GetAccessControl($path)
-$everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
-$rule = New-Object System.Security.AccessControl.FileSystemAccessRule($everyone, 'Read', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
-$acl.AddAccessRule($rule)
-[IO.Directory]::SetAccessControl($path, $acl)
-'''
-        exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-        subprocess.run([str(exe), '-NoProfile', '-NonInteractive', '-Command', script],
-                       env={**os.environ, 'MODWERK_TEST_PRIVATE_PATH': str(folder)}, check=True, capture_output=True)
-        self.addCleanup(lambda: paths.windows_acl(folder, protect=True))
-        before = paths.windows_acl(folder)
-        with self.assertRaises(ValueError):
-            prep.private_directory(folder)
-        self.assertEqual(before, paths.windows_acl(folder))
-        output = folder / 'refused-private.raw'
-        with self.assertRaises(ValueError):
-            prep.save(output, b'only synthetic test data')
-        self.assertFalse(output.exists())
-
-    @unittest.skipUnless(os.name == 'nt', 'Native Windows junction regression')
-    def test_native_windows_junction_output_is_refused(self):
-        target = prep.private_directory(self.root / 'junction-target')
-        junction = self.root / 'junction-output'
-        exe = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
-        script = "New-Item -ItemType Junction -Path $env:MODWERK_TEST_LINK -Target $env:MODWERK_TEST_TARGET -ErrorAction Stop | Out-Null"
-        subprocess.run([str(exe), '-NoProfile', '-NonInteractive', '-Command', script], check=True, capture_output=True,
-                       env={**os.environ, 'MODWERK_TEST_LINK': str(junction), 'MODWERK_TEST_TARGET': str(target)})
-        with self.assertRaisesRegex(ValueError, 'junction'):
-            prep.private_directory(junction)
-
 
 class StrictScannerTests(unittest.TestCase):
     def test_unused_hook_words_are_filler_but_stock_bytes_beside_them_count(self):
