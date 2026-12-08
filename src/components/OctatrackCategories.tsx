@@ -5,7 +5,6 @@ import { assetUrl } from '../hosting.ts'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, type ModuleCategory } from '../catalog/library-classification.ts'
 import { CATEGORY_INKS } from '../catalog/module-sleeves.ts'
 import { Icon } from './Icon'
-import { BackLink } from './BackLink'
 import { deviceHref } from '../devices/registry'
 
 const DESCRIPTIONS: Record<ModuleCategory, string> = {
@@ -29,7 +28,6 @@ export function OctatrackCategories({ modules, selected = [] }: { modules: reado
   })
     .filter(item => item.names.length).sort((a, b) => b.names.length - a.names.length)
   return <div className="library-page octatrack-categories">
-    <BackLink href="#overview">All machines</BackLink>
     <div className="page-heading"><div><h1>Octatrack modules</h1><p>{modules.length} modules in {categories.length} categories. Pick what you want to change.</p></div>
       <a className="button button-quiet" href="#library">Browse all modules <Icon name="arrow" size={15} /></a></div>
     <div className="category-grid">{categories.map(({ category, names, picked }) =>
