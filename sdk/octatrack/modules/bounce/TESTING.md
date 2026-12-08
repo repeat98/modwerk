@@ -180,8 +180,8 @@ Not tested: a project that was never saved (`<set>/AUDIO/BOUNCES/`), USB disk mo
 | A project saved with 0.4.0 bounces | A track still plays a `B<track>-…` take from its recorder buffer: CLEAN keeps that file (`kept()` reads the recorder slots too), and a new bounce on that track works and plays from a slot. SECURE BOUNCES then moves the remaining ones. | Not tested |
 | A bounce another project uses | A WAV from this project's `BOUNCES` folder loaded into a slot of a second project of the set. CLEAN reads only this project's slots, `project.strd` and UNDO's file, so it deletes that WAV: confirm, and the README says so. | Not tested (read from the code) |
 | CLEAN and a Static bounce while Static tracks play | The sequencer plays several Static tracks streaming from the card while CLEAN deletes files, and while a bounce loads into a Static slot: listen for dropouts. | Not tested |
-| BOUNCE TO across a power cycle | Set STATIC, Keep the module, power cycle: BOUNCE opens on STATIC. The emulator showed it only across a trial reload. | Not tested |
-| UNDO after CLEAN, CLEAN after UNDO | UNDO of a reused slot reloads its earlier file: CLEAN must have kept that file before, and UNDO after CLEAN loads it. CLEAN straight after UNDO (while UNDO's load runs, and after) deletes nothing the slots or the saved project use. | Not tested |
+| BOUNCE TO across a power cycle | Set STATIC, Keep the module, power cycle: BOUNCE opens on STATIC. The emulator showed it only across a trial reload. | Not run: no Keep on the author's unit (the owner agreed it can stay so) |
+| UNDO after CLEAN, CLEAN after UNDO | UNDO of a reused slot reloads its earlier file: CLEAN must have kept that file before, and UNDO after CLEAN loads it. CLEAN straight after UNDO (while UNDO's load runs, and after) deletes nothing the slots or the saved project use. | Pass on fdaee766, as reported: bounce, UNDO, CLEAN, bounce; and bounce, UNDO, CLEAN at once, PROJECT > SAVE, power cycle, reload without a PARSE ERROR (below). UNDO after CLEAN on a reused slot: not tested |
 | No free slot; FLEX memory full | BOUNCE keeps the take in the buffer and says why; SECURE BOUNCES stops with NO FREE FLEX SLOT. | Not tested |
 | SAVE THE PROJECT FIRST; more than 64 files | CLEAN in a never-saved project refuses; with over 64 unused files it says MORE LEFT. | Not tested |
 | SECURE BOUNCES in a second bank, and its cost | Run in each bank; the key press and the per-take tick cost. | Not tested |
@@ -217,6 +217,40 @@ The second bounce's NOT SAVED (E4/51, the WAV writer's −51) is a race, seen in
 The PARSE ERROR the author saw when loading `PROJECT salva4` is older and not Bounce's: the Octatrack's logs show it on 3, 4 and 6 December for `bank16.work`, a file unchanged since 28 November and identical to its saved copy.
 
 The TAKE INCOMPLETE cause is not proven: the recorder stopping a moment before stock writes the take's length fits what the readout shows, and the wait removed it in three bounces. Emulator, same day: a merged two-track take (B-T1-A01-1, 2 s) had no sample jumps away from its sounds' own attacks.
+
+## The release run: package fdaee766
+
+**7 and 8 December 2026, the developer's MKII**, OS 1.40C. Each trial two minutes, rolled back; results by ear as the author reported them, phases from the trial readout.
+
+| Build | What was done | Result |
+| --- | --- | --- |
+| af55813c (lamps from the timed bytes) | CHROMATIC, BOUNCE open | Fail: only key 1 changed (yellow to red). The cause, read from the unit's memory: CHROMATIC sets most trig LEDs' brightness level to 0, so a colour written to them stays dark |
+| 9da15c83 (trig LEDs 0-15 at level 15 while BOUNCE is open, put back on close; keys 9-16 dark) | CHROMATIC, BOUNCE open, merging, scene keys held | Pass, the author reported: merge colours right, keys 9-16 dark |
+| 9da15c83 | FM Synth on T1: bounce, UNDO | **Fail.** T1 played FM Synth and the take at once, twice as loud, and CLEAN kept the take. The take had gone into the first empty Flex slot, 1, which every new Part's tracks point at; UNDO emptied it only when nothing pointed at it, and something always does |
+| fdaee766 (UNDO empties a slot that was empty before the bounce) | A Grain track: bounce, UNDO | Pass: only Grain's own sound, at its old level |
+| fdaee766 | An FM Synth track: bounce, UNDO | Pass: only FM Synth |
+| fdaee766 | An Ungemach track: bounce, UNDO | Pass: only Ungemach |
+| fdaee766 | Run A: bounce, UNDO, CLEAN BOUNCES, bounce | Pass |
+| fdaee766 | Run B: bounce, UNDO, CLEAN BOUNCES at once, PROJECT > SAVE, power cycle, reload | Pass: no PARSE ERROR |
+
+The trials ran on the flashed release base 0.8.5 (`ddb56b72`), with the developer's set (Grain, FM Synth, Ungemach among it) installed.
+
+**Test procedure, 8 December 2026,** development twin `7d1223b1` of base 0.8.5 (USB MIDI, RAM-booted, never flashed). Source `6794a61f`, package SHA-256 `fdaee766a6447ef12aa214d84aafca21cb20574592d6a20c8011e728375d039a`. Pattern C01, Part 1 (the procedure saved the Part once so that its RELOAD works at the end). `npm run test:procedure -- bounce --soak-programs 0-3`, 308 s:
+
+| Step | Result |
+| --- | --- |
+| 1 Software checks | passed |
+| 2 Beside every other module | passed |
+| 3 Name the build | passed: `fdaee766` |
+| 4 DSP cost model | passed |
+| 5 Emulator rehearsal | not run inside the procedure; the cost was measured in ot_emu on the same package (`evidence/performance.json`) |
+| 6 Read the unit | passed: working = saved |
+| 7 Scripted unit pass | passed (`device:test`) |
+| 8 Soak | passed: 2,400 operations in 122 s; Part 1 reloaded, working = saved |
+| 9 Cost on the unit | passed: frame interrupt 25.8 % before and 25.8 % installed and unused (0 points), CPU meter 38.4 % both |
+| 10 Put back | passed: nothing to put back |
+
+Steps 11 and 12 are the trials above. Not done on this package: a screenshot of every screen against the README, and MAIN and CUE recorded for dropouts.
 
 ## The release run: test:procedure on package ee1885ce
 
