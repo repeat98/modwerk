@@ -9,15 +9,15 @@ import { Icon } from './Icon'
 import { BackLink } from './BackLink'
 
 const DESCRIPTIONS: Record<ModuleCategory, string> = {
-  effects: 'New sounds for the FX slots: delays, reverbs, drive and more.',
-  machines: 'New engines for a track: synths and sample machines.',
-  playback: 'New ways to play, slice and edit samples.',
-  sequencing: 'More from the sequencer: trigs, patterns, scales and recording.',
-  modulation: 'LFOs and other movement for your parameters.',
-  performance: 'Mutes, pads and gestures for playing live.',
-  'midi-usb': 'MIDI control and audio over USB.',
-  system: 'Routing, kits and parts, and how the unit behaves.',
-  standalone: 'Whole programs that take over the unit until you restart it.',
+  effects: 'New FX for the FX slots.',
+  machines: 'New engines for a track.',
+  playback: 'Play, slice and edit samples.',
+  sequencing: 'More from the sequencer.',
+  modulation: 'LFOs and movement.',
+  performance: 'For playing live.',
+  'midi-usb': 'MIDI and audio over USB.',
+  system: 'Routing, kits and the unit.',
+  standalone: 'Takes over the unit until restart.',
 }
 
 // The Octatrack's machine page: one sleeve per category that has modules, biggest first, how many of each are in the
@@ -38,7 +38,6 @@ export function OctatrackCategories({ modules, selected = [] }: { modules: reado
         <span className="category-card-body">
           <strong><span className="card-kind-ink category-ink" aria-hidden="true" />{LIBRARY_CATEGORY_LABELS[category]}<small>{names.length}</small></strong>
           <span>{DESCRIPTIONS[category]}</span>
-          <small className="category-examples">{names.slice(0, 3).join(' · ')}{names.length > 3 ? ' …' : ''}</small>
         </span>
       </a>)}
     </div>
