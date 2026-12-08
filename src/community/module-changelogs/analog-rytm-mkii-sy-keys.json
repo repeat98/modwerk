@@ -3,9 +3,9 @@
     "version": "0.2.0-experimental",
     "date": "2026-12-08",
     "changes": [
-      "First version, for Analog Rytm MKII OS 1.74: SY KEYS, three digital oscillators into the track's own analog filter and AMP, on the BD, SD and BT tracks.",
+      "First version, for Analog Rytm MKII OS 1.74: SY KEYS, three digital oscillators into the track's own analog filter and AMP, on the BD, SD, RS, BT, LT and MT tracks.",
       "MODE: POLY (up to three overlapping MIDI notes), unison, octave, fifth, and two experimental ring modes. OCT is footage from 32' to 1'; DET spreads the oscillators, POR glides.",
-      "G adds a sine sub an octave below. RATE and PIN are a triangle pitch LFO; tap RATE for FREE or SYNC.",
+      "SUB adds a sine sub an octave below. RATE and PIN are a triangle pitch LFO; tap RATE for FREE or SYNC.",
       "Each Note On retriggers the track's AMP; there is no legato yet."
     ]
   }

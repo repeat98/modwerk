@@ -23,7 +23,7 @@
         "core"
       ],
       "conflicts": [],
-      "summary": "SY KEYS: three digital oscillators into one analog filter and AMP on BD, SD and BT, with three-note paraphony, a sine sub and a triangle pitch LFO.",
+      "summary": "SY KEYS: three digital oscillators into one analog filter and AMP on BD, SD, RS, BT, LT and MT, with three-note paraphony, a sine sub and a triangle pitch LFO.",
       "description": "MODE chooses POLY (up to three overlapping MIDI notes), unison, octave, fifth or an experimental digital ring, and its knob is labelled with the mode. OCT is footage from 32' to 1', DET spreads the oscillators, POR glides, SUB adds a sine an octave down, and DEP and RAT are a triangle pitch LFO; tap G for free or note-sync.",
       "category": "Synthesis",
       "author": "chevyone",

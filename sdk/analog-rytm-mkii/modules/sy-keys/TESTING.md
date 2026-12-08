@@ -10,9 +10,11 @@ Development base from main 144f2e178 (voices `d90eb8a9`), images linked with `--
 - **SK04** (RAM boot, flash SK03): `TAP_ENCODER` 6. Pushing G steps SYNC and FREE (bottom bar and G's header); pushing E shows OCTAVE only.
 - **SK06** (RAM boot): MOD and OCT show their zone as the knob's label (UNI, then OCT after a turn of A; 32'), C reads DEP and G RAT in both types.
 - **Audio load** (SK06, the link's half-second window, sequencer stopped, BD on POLY 32', SUB 0): 46.7 % at rest; 55.6 % (peak 60.9 %) 2 s into a held three-note MIDI chord (48, 52, 55 on channel 1); 47.8 % 2 s into one note. `mw_voice_meter` not read (its address moved with this base).
+- **SK07** (RAM boot, flash SK03): voices widened to RS, LT and MT. SY KEYS is in the machine lists of RS, LT and MT (on LT and MT just above XT CLASSIC; on BD, SD, RS and BT after SY RAW, before UT NOISE) and YES picks it on each; all six tracks then showed the SYNTH page (POLY, SUB, DEP, POR / 8', DET, RAT, LEV).
+- **Audio load, six voices** (SK07, sequencer stopped, BD, SD, RS, BT, LT and MT on SY KEYS POLY 8', MIDI channels 1, 2, 3, 5, 6, 7): chord 48, 52, 55 held on BD 55.7 %; on BD and RS 60.5 %; plus LT 64.7 %; plus MT 71.4 %; on all six 79.3 %. One note on all six: 67.7 %. Nothing to cap.
 - **Captures** (SK06): media/capture.json.
 - **By ear (chevyone, on SK04):** "sounds very good". On MODE OCT with 32', SUB is quiet; kept as it is by the author's choice.
-- **Not tested:** three voices at once on BD, SD and BT, a kit save and reload, a power cycle, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
+- **Not tested:** listening to six voices at once, a kit save and reload, a power cycle, sound locks of MODE and OCT, MIDI over the track channel with POLY beyond the author's own playing.
 
 ## Test procedure: sy-keys 0.2.0-experimental, 2026-12-08
 

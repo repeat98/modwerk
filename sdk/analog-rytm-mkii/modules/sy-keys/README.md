@@ -33,7 +33,7 @@ A and E show their setting as their label (POLY, UNI, ... and 32', 16', ...) ins
 
 ## Usage
 
-The BD, SD and BT tracks' machine lists, in the SY section after SY RAW (FUNC + SRC).
+The machine lists of the BD, SD, RS, BT, LT and MT tracks (pads 1, 2, 3, 5, 6 and 7), FUNC + SRC: last before UT NOISE on BD, SD, RS and BT, and just above XT CLASSIC on LT and MT. Put it on a spare track and keep your kick, snare and tom.
 
 ### Quick tutorial
 
@@ -49,7 +49,7 @@ None: SY KEYS is a machine of its own. Choosing another machine, kits, sound loc
 
 ## Compatibility and limitations
 
-- Built for OS 1.74 on the Modwerk base's digital voices. Slot 37, BD, SD and BT only.
+- Built for OS 1.74 on the Modwerk base's digital voices. Slot 37, on BD, SD, RS, BT, LT and MT (the tracks SY MONO and SY RAVE take); not on CP, HT, the hats or the cymbal.
 - One analog AMP and filter per track: each Note On retriggers the AMP, and the oscillators hold the last chord through its tail. No legato in this version.
 - The LFO's FREE/SYNC is the sound's type field: it is not p-lockable.
 - URNG and PRNG are a digital product of squares, not an analog ring modulator.

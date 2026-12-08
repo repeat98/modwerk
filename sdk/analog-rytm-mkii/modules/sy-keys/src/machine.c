@@ -103,7 +103,7 @@ static void sk_engine(int32_t v, void *frame, uint16_t *blk, int32_t pitch)
 }
 
 const struct core_machine sy_keys_machine = {
-    SLOT, sk_engine, 0, CORE_VOICE_BD | CORE_VOICE_SD | CORE_VOICE_BT, 0, "SY KEYS", "SYKY",
+    SLOT, sk_engine, 0, CORE_VOICE_BD | CORE_VOICE_SD | CORE_VOICE_RS | CORE_VOICE_BT | CORE_VOICE_LT | CORE_VOICE_MT, 0, "SY KEYS", "SYKY",
     {
         { "Level", "LEV", 0, 127, 100, 0 },          // 9: H
         { "Mode", "MOD", 0, 127, 0, 0 },             // 10: A  default POLY (zone 0)
