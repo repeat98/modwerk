@@ -1,3 +1,53 @@
+# FM Synth 0.1.6 experimental
+
+0.1.6 is the follow-up to [#2030](https://github.com/repeat98/modwerk/issues/2030): once an FM track had played a note,
+0.1.5 kept it routed to `sy_render` for good, and the track kept its cost while silent and while stopped. Package
+`c2c51144` (6 December 2026). **Not run on a unit.** Changed under the owner's waiver of 22 November 2026; the engine
+and its credit stay Tim Hastie's.
+
+What changed (`upstream/synth/poly.s`): `fm_frame` routes an FM track only while a voice of ours is on it or starts on
+it; the slot copy gives a silent FM track stock's silent supplier (its last trig leaves the FLEX renderer bound, and
+that renders every frame); a released mono voice at silence, with no paraphonic voice fading under it, ends through the
+stock voice kill; LFO 3's depth stays muted on an FM track between its notes. Paraphonic voices (VOIC 2 to 4) are not
+ended at silence, and a note with HOLD at INF and no note-off still sounds and costs.
+
+## Emulator rehearsal of `c2c51144` against 0.1.5 (6 December 2026)
+
+Run by the agent session, emulator only: octemu (QEMU with both DSP cores, headless) on a development twin of main's
+base (`ad5835d6`, built from `46ad52c7c`'s base sources), its fixture card, FM Synth alone, FM SYNTH picked on T1 by
+keys, AMP HOLD 12 and REL 24, trigs on steps 1/5/9/13 of A01, A02 empty. Readings are `guard`'s "in the frame
+interrupt" and `cpu`'s longest guarded render of T1. The emulator's clock counts instructions: these figures show which
+code runs, not what it costs on a unit (no cache, no bus timing). The same script ran both packages.
+
+| State | 0.1.5 `791e26c5` | 0.1.6 `c2c51144` |
+| --- | --- | --- |
+| FM on T1 before any note, stopped | 54.3 %, render 0.0 | 54.8 %, render 0.0 |
+| Playing A01 (short notes) | 60.0 to 60.3 %, render 11.8 | 55.2 to 55.3 %, render 11.5 |
+| One STOP, after the fade | 59.6 to 59.7 %, render 5.8 to 11.9; T1's slot holds `sy_render` | 54.6 %, render 0.0; T1's slot holds stock's silent supplier |
+| PLAY again | 60.2 %, render 11.8 | 55.6 %, render 11.1 |
+| Empty pattern A02 playing | 59.7 to 60.2 %, render 5.8 to 11.8 | 54.9 %, render 0.0 |
+| Back on A01 | 60.2 %, render 11.8 | 55.6 %, render 11.1 |
+| Double STOP | 59.1 %, render 11.9 | 54.8 %, render 0.0 |
+
+So the emulator reproduces #2030 on 0.1.5 (about 5 points from the first note on, whatever the track does) and on
+0.1.6 a silent track is back at the reading before its first note. On 0.1.6 the MAIN recording has sound in each
+playing stretch and none in the stopped and empty-pattern stretches (2-s windows, peak over -40 dBFS); notes started
+again after every silence. No crash, stall or skipped render in either run.
+
+Limits of this run: the emulator logs late frame entries with no module installed, so `try` rolled an install back
+several times before one was accepted (both packages). `test_silence.py` and `test_in_use.py` were not run: no Unicorn
+on this computer. An earlier 0.1.6 build without the slot copy's silent supplier (`e4e417cb`) left the base rendering
+the dead voice every frame after a STOP; the emulator showed it and that build is superseded.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| A note after a silence | the voice was ended by the kill; the next START must rebind and sound | emulator, PLAY after STOP, A01 after A02 | pass in the emulator; on a unit: not tested |
+| The voice kill called inside a render call | new on hardware | emulator: no crash or stall in about 140,000 frames | on a unit: not tested (`late guard` in the first 30 s) |
+| Cost of a silent track on an MKII | the claim of this release | not possible in the emulator | not tested |
+| Retrig while a note still sounds, long REL | the kill must not cut a sounding tail | not run | not tested |
+| VOIC 2 to 4, GLIDE, MIDI notes, legacy FMSYNTH marker | paths that share the route | not run | not tested |
+| LFO 3 on an FM track between notes | its depth is muted there now | not run | not tested |
+
 # FM Synth 0.1.5 experimental
 
 0.1.5 began as two drafts, #1928 (the sequencer clock read once a frame through the base's `ev_audio_frame_prepare`, and

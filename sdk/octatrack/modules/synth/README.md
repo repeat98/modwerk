@@ -1,4 +1,6 @@
-# FM Synth — 0.1.5 experimental
+# FM Synth — 0.1.6 experimental
+
+FM Synth 0.1.6 is meant to stop a silent FM track from costing CPU: once its note has faded out, or after STOP, the track's frame no longer enters FM Synth, as before its first note. This is shown in an emulator only and has not run on a unit yet (TESTING.md). Chords (VOIC 2 to 4) keep their cost until STOP or a pattern change, and a note that never ends still costs while it sounds. Sound and controls are meant to be 0.1.5's.
 
 FM Synth 0.1.5 rests while nothing in the project uses it: while no track of any Part is FM SYNTH, no FLEX slot holds a legacy FMSYNTH sample and GLIDE is off, its frame-interrupt sites hold the stock bytes and the frame never enters its code. Picking FM SYNTH wakes it before the pick commits; a project load that brings an FM track wakes it within a UI tick. A silent FM track was meant to cost less, but on an MKII a track that had played notes still cost about 11 points of the frame interrupt on an empty pattern and while stopped; a fix is to follow (TESTING.md). Sound and controls are 0.1.4's (TESTING.md). Its CPU price, measured again on 0.1.5 on an MKII, is 4 % of a frame a track (0.1.4: 6), so the base's CPU budget no longer refuses an FM Synth track of a Part on its own.
 
