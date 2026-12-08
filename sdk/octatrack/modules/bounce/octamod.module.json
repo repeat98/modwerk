@@ -219,7 +219,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, LEFT or RIGHT to pick FLEX or STATIC, then YES to arm it. The pass is one pattern long, here 16 steps.",
+      "caption": "Select the track to bounce into, hold DOWN and press REC, add tracks with their trig keys and press YES.",
       "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG:MERGE <>:FLEX, YES: REC NO: CLOSE.",
       "otUi": {
         "page": "BOUNCE",
@@ -236,7 +236,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Once armed, the take starts on the next pattern start while the sequencer plays and runs for one pass. NO cancels it and changes nothing.",
+      "caption": "The take starts at the next pattern start and runs one pass; NO cancels it.",
       "alt": "The BOUNCE T1 window with T1 and T2 inverted and the lines RECORDING ONE PASS and NO: CANCEL.",
       "otUi": {
         "page": "BOUNCE",
@@ -253,7 +253,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, named after the track, bank and pattern, and loaded into a Flex slot that T1 now plays; the merged T2 is muted. Save the project to keep it.",
+      "caption": "The track now plays the take from a Flex slot and the merged tracks are muted; save the project to keep it.",
       "alt": "The BOUNCE window reading BOUNCED, SAVED AS B-T1-A01-3 over the main screen, with SRC FLEX on the bottom line.",
       "otUi": {
         "page": "BOUNCE",
@@ -270,7 +270,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES and SECURE BOUNCES.",
+      "caption": "Hold FUNC and press PART and choose UNDO on the BOUNCE row to get the track back.",
       "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK, UNDO, CLEAN BOUNCES and SECURE BOUNCES on the right, SECURE BOUNCES highlighted.",
       "otUi": {
         "page": "PART EDIT",
@@ -287,7 +287,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "CLEAN BOUNCES counts Bounce's files in the project's BOUNCES folder that no slot, the saved project or UNDO uses, and deletes them only after YES.",
+      "caption": "Choose CLEAN BOUNCES on the BOUNCE row to delete the takes nothing uses, after YES.",
       "alt": "The CLEAN BOUNCES window reading DELETE 4 FILES, THE PROJECT DOES NOT USE, YES: DELETE NO: KEEP.",
       "otUi": {
         "page": "CLEAN BOUNCES",
@@ -304,7 +304,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "PROJ > MODWERK > SETTINGS > BOUNCE sets whether BOUNCE opens on FLEX or STATIC (screenshot from before the CLIP ATTACK and FADE OUT rows); the base keeps the choice through a power cycle.",
+      "caption": "In PROJ > MODWERK > SETTINGS > BOUNCE, set BOUNCE TO to STATIC and BOUNCE opens on STATIC.",
       "alt": "The BOUNCE TO settings page with FLEX checked and STATIC unchecked, YES SELECT and NO at the bottom.",
       "otUi": {
         "page": "SETTINGS",

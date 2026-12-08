@@ -26,3 +26,21 @@ describe('module sleeves', () => {
     expect(svg).not.toMatch(/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i)
   })
 })
+
+describe('category sleeves', () => {
+  const categories = fileURLToPath(new URL('../../public/category-sleeves/', import.meta.url))
+  it('has one cover and its mono copy in public/category-sleeves for every library category, and no other', () => {
+    expect(readdirSync(categories).sort()).toEqual(Object.keys(CATEGORY_INKS).flatMap(category => [category + '-mono.svg', category + '.svg']).sort())
+  })
+  it.each(Object.keys(CATEGORY_INKS))('prints the %s mono copy as the cover with its accent in grey', category => {
+    const ink = readFileSync(categories + category + '.svg', 'utf8'), mono = readFileSync(categories + category + '-mono.svg', 'utf8')
+    expect(mono).toBe(ink.replace(/\.s\{fill:#[0-9a-f]{6};/, '.s{fill:' + CATEGORY_INKS.system + ';'))
+  })
+  it.each(Object.entries(CATEGORY_INKS))('prints the %s category sleeve by the recipe', (category, ink) => {
+    const svg = readFileSync(categories + category + '.svg', 'utf8')
+    for (const colour of svg.match(/#[0-9a-f]{3,8}\b/gi) ?? []) expect([SLEEVE_PAPER, SLEEVE_INK, ink], 'prints ' + colour).toContain(colour.toLowerCase())
+    expect(svg).toContain(ink)
+    expect(svg).toMatch(/feTurbulence[^>]*baseFrequency="0\.75"/)
+    expect(svg).not.toMatch(/<(text|image|script|foreignObject)\b|href=|url\((?!#)/i)
+  })
+})

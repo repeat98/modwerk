@@ -56,6 +56,8 @@ describe('the Zoom file protocol', () => {
     expect([liveSlots('2.10'), liveSlots('M201'), liveSlots('M204'), liveSlots('M310'), liveSlots(undefined)]).toEqual([3, 3, 6, 6, 3])
     const on = (firmware: string, deviceId = 0x61) => canEditPatches({ deviceId, model: 'MS-70CDR', firmware })
     expect([on('2.10'), on('M201'), on('D004'), on('M204'), on('2.00'), on('D005'), on('M204', 0x58)]).toEqual([true, true, true, true, false, false, false])
+    // The MS-50G takes effect files on its 3.10, but its patches stay unedited until their format is checked there.
+    expect(on('3.10', 0x58)).toBe(false)
   })
 })
 
