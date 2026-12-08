@@ -164,7 +164,7 @@ def pack_page(build, page):
     import struct
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
     head = build.PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), 0, 0, 0)
+        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), len(page.get('widgets', [])), 0, 0)
     body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
     for f in page['strings']:
         text = f['value'].encode('latin-1')
@@ -175,14 +175,17 @@ def pack_page(build, page):
         entries.append(struct.pack('>BBBBIHH', f['slot'], len(f['fixups']), int(f['clearWidget']), f.get('wideMaximum') or 0, 0, len(f['code']) // 2, 0) +
                        struct.pack('>%dH' % len(f['fixups']), *f['fixups']))
         entries[-1] += b'\0' * (-len(entries[-1]) % 4)
-    image, relocations = bytearray(head + body + b''.join(entries)), []
+    widget_start = len(head) + len(body) + sum(len(entry) for entry in entries)
+    widget_records = b''.join(struct.pack('>BBBBI', widget['slot'], 0, 0, 0, 0) for widget in page.get('widgets', []))
+    image, relocations = bytearray(head + body + b''.join(entries) + widget_records), []
+    widget_symbols = [(widget_start + 8 * i + 4, widget['symbol']) for i, widget in enumerate(page.get('widgets', []))]
     for f, entry_at in zip(page['formatters'], [at + sum(len(e) for e in entries[:i]) for i in range(len(entries))]):
         code = bytes.fromhex(f['code'])
         struct.pack_into('>I', image, entry_at + 4, len(image))
         relocations.append(entry_at + 4)
         relocations += [len(image) + r for r in f['relocations']]
         image += code + b'\0' * (-len(code) % 4)
-    return bytes(image), sorted(relocations)
+    return bytes(image), sorted(relocations), widget_symbols
 
 
 def main():
