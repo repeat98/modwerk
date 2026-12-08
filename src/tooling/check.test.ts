@@ -155,14 +155,15 @@ it('runs as CI\'s contract part with the draft doctor last', () => {
   expect(result.status).toBe(0)
   expect(result.scripts.slice(0, preflight.length)).toEqual(preflight)
   expect(result.scripts.slice(preflight.length, -1).sort()).toEqual([...appChecks].sort())
-  expect(result.calls.at(-1)).toEqual(['test', '--', 'scripts/module-doctor.test.mjs', '-t', 'checks a draft where every gate looks'])
+  expect(result.calls.at(-1)).toEqual(['test', '--', 'scripts/module-doctor.test.mjs', '-t', 'draft doctor \\('])
 }, 15_000) // The contract launches 13 npm subprocesses, even with the recording fixture.
 
-it.each([['sdk', 'sdk:check'], ['test:1/2', 'test'], ['test:2/2', 'test']])('runs as CI\'s %s part', (part, suite) => {
+it.each([['sdk', 'sdk:check'], ['sdk:1/2', 'sdk:check'], ['test:1/2', 'test'], ['test:2/2', 'test']])('runs as CI\'s %s part', (part, suite) => {
   const result = check('', false, ['--part', part])
   expect(result.status).toBe(0)
   expect(result.scripts).toEqual(['prepare', ...generators, suite])
   if (suite === 'test') expect(result.calls.at(-1)).toEqual(['test', '--', '--shard=' + part.slice('test:'.length)])
+  if (part.startsWith('sdk:')) expect(result.calls.at(-1)).toEqual(['sdk:check', '--', '--shard', part.slice('sdk:'.length)])
 })
 
 it('prevents bundling on a type error while finishing the other checks', () => {

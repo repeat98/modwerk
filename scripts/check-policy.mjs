@@ -10,15 +10,17 @@
 //                "fail": it fails that module's pull request.
 //   sleevePrice  "report": a sleeve that renders above its CPU cap (scripts/checks.mjs, build:bundle) is reported.
 //                "fail": it fails the build that renders it.
+//   budget       "report": a count of work that breaks scripts/checks.mjs (scripts/work-units.mjs) is printed as a Budget line.
+//                "fail": it fails the check (scripts/check.mjs) that counted it.
 //
 // A key or value this file does not know is refused, so a typing error never selects the lenient reading.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'] }
+const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'], budget: ['report', 'fail'] }
 /** The value every switch ships with. */
-export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' })
+export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' })
 export const POLICY_PATH = 'scripts/check-policy.json'
 
 /** The policy a parsed check-policy.json holds; throws for an unknown or missing key and for a value outside the list. */

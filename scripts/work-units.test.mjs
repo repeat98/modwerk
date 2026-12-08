@@ -196,17 +196,14 @@ describe('verifyWorkUnits', () => {
     expect(verifyWorkUnits([record('modules:compat', 'pairs', 6), record('modules:compat', 'N', 4)], ran('modules:compat'))[0]).toMatchObject({ allowed: 2278 })
   })
 
-  it('cannot pass a bound whose constant has no value yet', () => {
-    // K is the number of gate runs the suite may start; it gets its value from the first counted run. Until then a run that
-    // counts them is told so instead of passing against no bound.
-    expect(check('test').constants).toEqual({ K: null })
-    expect(verifyWorkUnits([record('test', 'gateRunsInTests', 3)], ran('test'))).toEqual([
-      { step: 'test', unit: 'gateRunsInTests', count: 3, allowed: null, formula: '<= K', problem: 'cannot work out the allowed count: K has no value' },
-    ])
-    // Nor can the step give K a value by counting under its name.
+  it('cannot pass a bound whose constant has no value, nor one the step raised by counting under its name', () => {
+    // K is the number of library-wide gate runs a suite may start, from the first counted run (scripts/checks.mjs); a constant
+    // without a value is refused (evaluate, above).
     for (const step of ['test', 'sdk:check']) {
+      const K = check(step).constants.K
+      expect(Number.isInteger(K)).toBe(true)
       expect(verifyWorkUnits([record(step, 'gateRunsInTests', 500), record(step, 'pairsInTests', 0), record(step, 'K', 1000)], ran(step))).toEqual([
-        { step, unit: 'gateRunsInTests', count: 500, allowed: null, formula: '<= K', problem: 'cannot work out the allowed count: K has no value' },
+        { step, unit: 'gateRunsInTests', count: 500, allowed: K, formula: '<= K', problem: '500 gateRunsInTests, at most ' + K + ' allowed' },
       ])
     }
   })

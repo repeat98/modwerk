@@ -105,13 +105,14 @@ export const CHECKS = [
     // 0.7 CPU-seconds a render since #2634 (0.05 before, and nothing noticed): the cap names the next such step.
     perUnit: { sleeveRenders: { cpuMs: 700, capCpuMs: { local: 2000, ci: 6000 } } } },
   { id: 'test', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 2539,
-    // Tests that start a whole gate: the cost of each is a library-wide run. K comes from the first counted run.
-    units: { gateRunsInTests: { library: '<= K', changed: '<= K' } }, constants: { K: null } },
+    // Tests that start a whole gate: the cost of each is a library-wide run. K is the first counted run (8 December 2026, full
+    // plan, draft doctor included: two modules:check and four modules:compat runs on the whole library).
+    units: { gateRunsInTests: { library: '<= K', changed: '<= K' } }, constants: { K: 6 } },
   { id: 'sdk:check', class: 'pr', covers: ['**', '!src/components/**', '!src/hooks/**', '!src/projects/**', '!src/legal/**', '!src/overview/**', '!src/storage/**', '!server/**', '!worker.ts', '!changelog/**', '!docs/**/*.md'],
     scaling: { library: 'N^2', changed: 'N^2' }, memoryMb: 444,
     // sdk/tests/test_module_compat.py runs the all-pairs check three times, whatever the scope: quadratic until those
-    // tests are narrowed (decision D3).
-    units: { gateRunsInTests: { library: '<= K', changed: '<= K' }, pairsInTests: { library: '<= 3 * N * (N - 1) / 2', changed: '<= 3 * N * (N - 1) / 2' } }, constants: { K: null } },
+    // tests are narrowed (decision D3). K is the first counted run (8 December 2026: eight check() runs on the whole library).
+    units: { gateRunsInTests: { library: '<= K', changed: '<= K' }, pairsInTests: { library: '<= 3 * N * (N - 1) / 2', changed: '<= 3 * N * (N - 1) / 2' } }, constants: { K: 8 } },
   { id: 'module:doctor', class: 'pr', covers: DOCTOR, scaling: { library: 'N^2', changed: 'N' },
     // One run of each gate (modules:check, modules:compat), never one per module.
     units: { gateRuns: { library: '<= 2', changed: '<= 2' } } },
@@ -190,6 +191,7 @@ export const VERDICT_FILES = [
   { path: 'scripts/base-snapshot.mjs', gate: true },
   { path: 'scripts/change-scope.mjs', full: true, gate: true },
   { path: 'scripts/changed-modules.mjs', full: true, gate: true },
+  { path: 'scripts/check-entry.mjs', full: true, gate: true },
   { path: 'scripts/check-measured.json', full: true, gate: true },
   { path: 'scripts/check-policy.json', full: true, gate: true },
   { path: 'scripts/check-policy.mjs', full: true, gate: true },
@@ -221,6 +223,8 @@ export const VERDICT_FILES = [
   { path: 'sdk/tests/test_dsp_register_contract.py', gate: true },
   { path: 'sdk/tests/test_dsp_source_gates.py', gate: true },
   { path: 'sdk/tests/test_module_compat.py', gate: true },
+  // The compatibility gate's scope (decision D1): findings that touch a changed module are the same in both scopes.
+  { path: 'sdk/tests/test_module_compat_scope.py', gate: true },
   { path: 'sdk/tests/test_module_pairs.py', gate: true },
 ]
 

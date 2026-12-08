@@ -266,12 +266,20 @@ describe('the files that decide a verdict', () => {
   })
 
   it('name every file a module pull request may not edit today, plus the files added with this table', () => {
-    const refusedToday = path => gateEdits(['sdk/octatrack/modules/euclid/manifest.py', path]).includes(path)
+    // scripts/pr-ready.mjs's hand-written pattern before GATE was generated from this list (8 December 2026), kept to compare.
+    const LEGACY = /^(?:\.github\/workflows\/|sdk\/machines\/octatrack\/compatibility\.json$|sdk\/tests\/test_(?:module_compat|module_pairs|dsp_source_gates|dsp_register_contract)\.py$|scripts\/(?:modules|module-doctor|module-cpu-price|module-qualification|module-changelogs|perf-audit(?:-analysis)?|check|pr-ready|pr-check-plan|change-scope|machine-folders|author-update-git|pr-triage)\.mjs$|scripts\/(?:module-compat|module-pairs|dsp-source-gates|dsp-register-contract|octatrack-qualify)\.py$)/
+    const refusedToday = path => LEGACY.test(path)
     for (const path of tracked) if (refusedToday(path)) expect(holds('gate', path), path + ' is a gate file for scripts/pr-ready.mjs and missing from VERDICT_FILES').toBe(true)
     const added = VERDICT_FILES.filter(item => item.gate && !item.path.endsWith('/') && !refusedToday(item.path)).map(item => item.path)
-    // machine-modules.mjs and base-snapshot.mjs judge modules (base-snapshot.mjs since the batched Git reads) and were missing.
-    expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/base-snapshot.mjs', 'scripts/changed-modules.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
-      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/machine-modules.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py'])
+    // machine-modules.mjs and base-snapshot.mjs judge modules (base-snapshot.mjs since the batched Git reads) and were missing;
+    // test_module_compat_scope.py holds the compatibility gate's scope as test_module_compat.py holds its findings.
+    expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/base-snapshot.mjs', 'scripts/changed-modules.mjs', 'scripts/check-entry.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
+      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/machine-modules.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py', 'sdk/tests/test_module_compat_scope.py'])
+    // pr-ready's generated pattern refuses exactly what the hand-written one did, and the added files.
+    const refused = path => gateEdits(['sdk/octatrack/modules/euclid/manifest.py', path]).includes(path)
+    expect(tracked.filter(refused)).toEqual(tracked.filter(path => refusedToday(path) || added.includes(path)))
+    for (const path of ['.github/workflows/new.yml', 'scripts/modules.mjs', 'scripts/module-pairs.py']) expect(refused(path), path).toBe(true)
+    for (const path of ['scripts/modulesXmjs', 'scripts/modules.mjs.orig', 'scripts/machine-slots.mjs', 'x/scripts/modules.mjs', '.github/workflows']) expect(refused(path), path).toBe(false)
   })
 })
 
@@ -294,14 +302,14 @@ describe('the policy', () => {
   it('ships with switches this file knows', () => {
     expect(Object.keys(policy()).sort()).toEqual(Object.keys(CONSERVATIVE).sort())
     expect(parsePolicy(JSON.parse(read('scripts/check-policy.json')))).toEqual(policy())
-    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail' })
+    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail' })
     expect(Object.isFrozen(policy())).toBe(true)
   })
 
   it('ships every switch at its conservative value', () => {
     // Flipping a switch is the owner's decision: the pull request that flips it changes this line together with the JSON.
     expect(policy()).toEqual(CONSERVATIVE)
-    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' })
+    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' })
   })
 
   it.each([
@@ -312,6 +320,8 @@ describe('the policy', () => {
     ['a string for a switch', { ...CONSERVATIVE, draftOwed: 'true' }, /draftOwed is "true"/],
     ['an unknown cap', { ...CONSERVATIVE, hostTestCap: 'off' }, /hostTestCap is "off"/],
     ['an unknown price switch', { ...CONSERVATIVE, sleevePrice: 'warn' }, /sleevePrice is "warn"; it takes "report" or "fail"/],
+    ['a missing budget switch', { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' }, /missing budget\. Set it to "report"/],
+    ['an unknown budget switch', { ...CONSERVATIVE, budget: 'warn' }, /budget is "warn"; it takes "report" or "fail"/],
     ['a list', [], /expected an object/],
     ['nothing', null, /expected an object/],
   ])('refuses %s', (_, value, message) => {

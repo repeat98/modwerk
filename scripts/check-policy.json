@@ -2,5 +2,6 @@
   "scope": "library",
   "draftOwed": false,
   "hostTestCap": "report",
-  "sleevePrice": "report"
+  "sleevePrice": "report",
+  "budget": "report"
 }
