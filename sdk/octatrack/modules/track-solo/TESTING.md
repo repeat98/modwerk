@@ -85,8 +85,23 @@ MASTER, MUTE MODE OT and a pattern playing (7 December 2026):
 The same reporter's 0.2.5 run on that unit, Track Solo alone: "all sound stops,
 T2 included".
 
-Not tested on hardware: the soft Mute Modes with 0.2.6, a Keep and power cycle
-of 0.2.6.
+### Hardware — Keep and power cycle, developer's MKII, 8 December 2026
+
+`npm run device -- try public/octatrack-modules/track-solo/0.2.6-experimental.mwrm --seconds 5 --accept`
+on flashed base `ddb56b72`: no crash, stall, freeze or skipped track; accepted,
+active `fe8758744e70e944…`, the same 17 kept modules. After the developer's power
+cycle the start's restore record read `result 1`, 17 of 17 loaded, Track Solo
+2,196 bytes (the 0.2.6 package; 0.2.5's is 2,156) with no refusal.
+
+Then, at the panel (tester: twwwy), with this kept 0.2.6, TRACK 8 = MASTER and
+a pattern playing, holding T2 with MUTE MODE OT and again with OT+FX: "both mute
+mode for ot, and ot+fx works properly when track 8 = master" (as reported).
+
+Not tested on hardware with 0.2.6: the -T Mute Modes (OTFX-T, DT-T).
+
+The inventory names a module by its module ID (`f92f5dae` for every Track Solo
+version), not by its package: the restore record's byte count told the two
+apart.
 
 ### Cost on the unit — development twin, developer's MKII
 
@@ -120,8 +135,8 @@ Build: revision `af1f48951`, package `public/octatrack-modules/track-solo/0.2.6-
 | MASTER TRACK on, join and release | T8 bit added beside a group | tester: T3 joined while holding T2, released T2 | as intended (reported) |
 | MASTER TRACK off | the old path must not change | emulator MAIN levels identical to 0.2.5; tester with TRACK 8 = NORMAL | pass |
 | MKI | the report's model | ot_emu booted as MKI, before and after; the reporter's MKI trial | reproduced on 0.2.5, fixed on 0.2.6; on the MKI unit as reported |
-| Soft Mute Modes | T8 has no voice there | not run on 0.2.6 | not tested |
-| Keep and power cycle | persistence | not run | not tested |
+| Soft Mute Modes | T8 has no voice there | tester at the panel: OT+FX with TRACK 8 = MASTER on kept 0.2.6 | pass (reported); -T modes not tested |
+| Keep and power cycle | persistence | Keep of 0.2.6, power cycle, restore record read | pass: 17 of 17 restored, Track Solo 2,196 bytes |
 
 Not tested on a unit: the procedure's unit steps 6-10 (no test bank; step 1 waits for the owner's waiver).
 
