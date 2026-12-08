@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import { pythonCommand } from './python.mjs'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sleeveProblems, unbuiltUsbRow, unitNameProblem } from './module-doctor.mjs'
+import { changedModules } from './changed-modules.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
@@ -34,7 +35,7 @@ describe('module doctor', () => {
   }, moduleCheckTimeout + 5000)
   // The draft's copy under sdk/octatrack/modules/ is visible to anything reading that folder while it runs, so npm run check defers
   // this test from its parallel stage (SDK suite, other test files, build) and runs it alone afterwards.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks and leaves no copy behind', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (library): checks a draft where every gate looks and leaves no copy behind', () => {
     // Any draft with a manifest that is not also a listed module; the fast loop keeps unqualified work in sdk/drafts/.
     const draft = readdirSync(join(root, 'sdk/drafts')).find(name => existsSync(join(root, 'sdk/drafts', name, 'octamod.module.json')) && !existsSync(join(root, 'sdk/octatrack/modules', name)))
     expect(draft, 'a draft to check').toBeTruthy()
@@ -50,7 +51,7 @@ describe('module doctor', () => {
   }, moduleCheckTimeout + hostTestTimeout + 5000)
   // What npm run module:new writes is where every new author starts: it must pass the draft's experimental lines as it is, and
   // build where the toolchain is (the same tools module-dev.test.mjs looks for). Named so npm run check runs it alone, with the test above.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a fresh module:new draft of each kind', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (library): checks a draft where every gate looks: a fresh module:new draft of each kind', () => {
     const upstream = join(homedir(), '.cache/modwerk-upstream')
     const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
     // A ColdFire draft also needs m68k-elf binutils on PATH (scripts/module-dev-package.py).
@@ -77,7 +78,7 @@ describe('module doctor', () => {
     rmSync(out, { recursive: true, force: true })
   }, 2 * moduleCheckTimeout + 2 * 120_000)
   // A draft may share its name with another machine's module (temp-save is on the Octatrack and the Rytm): only the draft is judged.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft named like another machine\'s module as the draft alone', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (tooling): checks a draft named like another machine\'s module as the draft alone', () => {
     const listed = new Set(readdirSync(join(root, 'sdk/octatrack/modules')))
     const id = readdirSync(join(root, 'sdk/analog-rytm-mkii/modules')).find(name => /^[a-z0-9-]+$/.test(name) && existsSync(join(root, 'sdk/analog-rytm-mkii/modules', name, 'modwerk.module.json')) && !listed.has(name) && !existsSync(join(root, 'sdk/drafts', name)))
     expect(id, 'a Rytm module with no Octatrack module or draft of its name').toBeTruthy()
@@ -94,7 +95,7 @@ describe('module doctor', () => {
   }, moduleCheckTimeout + 60_000)
   // A port starts from upstream's files at the commit checked out, a reference model, its host test and gates on the shared harness
   // (sdk/octatrack/tools/dsp_gate.py). As written it must pass the experimental lines; its own host test fails until it is ported.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a module:new port of an Airwindows plugin', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (library): checks a draft where every gate looks: a module:new port of an Airwindows plugin', () => {
     const clone = mkdtempSync(join(tmpdir(), 'modwerk-airwindows.')), plugin = join(clone, 'plugins/LinuxVST/src/Fakeity')
     const git = (...args) => execFileSync('git', ['-C', clone, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' })
     mkdirSync(plugin, { recursive: true })
@@ -131,7 +132,7 @@ describe('module doctor', () => {
     expect(existsSync(join(root, 'sdk/octatrack/modules', id))).toBe(false)
   }, moduleCheckTimeout + 30_000)
   // npm run lint's rules on the module's own scripts, before anything is measured or stamped on them.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('lints a draft\'s own scripts', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (tooling): lints a draft\'s own scripts', () => {
     const id = 'zz-lint-' + process.pid, draft = join(root, 'sdk/drafts', id)
     try {
       const made = spawnSync(process.execPath, ['scripts/scaffold-module.mjs', id, '--kind', 'coldfire', '--author', 'example-author'], { cwd: root, encoding: 'utf8', env: { ...process.env, MODWERK_BOARD: 'off' } })
@@ -146,7 +147,7 @@ describe('module doctor', () => {
     expect(existsSync(join(root, 'sdk/octatrack/modules', id))).toBe(false)
   }, 2 * moduleCheckTimeout)
   // Two tiers: a draft is judged on what trying and sharing it needs; what listing it needs reads as still to do until --release.
-  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('judges a draft as experimental, and as a release with --release', () => {
+  it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('draft doctor (tooling): judges a draft as experimental, and as a release with --release', () => {
     const draft = readdirSync(join(root, 'sdk/drafts')).find(name => existsSync(join(root, 'sdk/drafts', name, 'octamod.module.json')) && !existsSync(join(root, 'sdk/octatrack/modules', name)))
     const experimental = doctor('--draft', draft).stdout
     const [now, later] = experimental.split('  Release: before it is listed')
@@ -169,6 +170,39 @@ describe('module doctor', () => {
     // Every elemod machine's folder is searched, the Digitakt II's too (it was missing until 13 November 2026).
     for (const folder of ['sdk/digitakt/modules', 'sdk/digitakt-ii/modules', 'sdk/analog-four-mkii/modules']) expect(result.stderr).toContain(folder)
   }, moduleCheckTimeout + 5000)
+  // Under "scope": "changed" (scripts/check-policy.json) the module rules judge only what a change reaches; the doctor adds the
+  // module it names. A worktree of this checkout, its edits copied, with that policy and a break in one module committed as the
+  // base; the change is a note in a draft. The module is unchanged against the base, and the doctor must still find the break.
+  it('judges the module it names when the change does not touch it', () => {
+    const tree = mkdtempSync(join(tmpdir(), 'modwerk-doctor-scope.')), id = 'miniverb'
+    const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    try {
+      git(root, 'worktree', 'add', '--quiet', '--detach', tree, 'HEAD')
+      for (const path of git(root, 'ls-files', '-z', '--modified', '--others', '--exclude-standard').split('\0').filter(Boolean)) {
+        rmSync(join(tree, path), { force: true })
+        if (existsSync(join(root, path))) { mkdirSync(dirname(join(tree, path)), { recursive: true }); cpSync(join(root, path), join(tree, path)) }
+      }
+      const policy = JSON.parse(readFileSync(join(tree, 'scripts/check-policy.json'), 'utf8'))
+      writeFileSync(join(tree, 'scripts/check-policy.json'), JSON.stringify({ ...policy, scope: 'changed' }, null, 2) + '\n')
+      rmSync(join(tree, 'sdk/octatrack/modules', id, 'README.md'))
+      git(tree, 'add', '-A')
+      git(tree, 'commit', '--quiet', '-m', 'Base: changed scope, ' + id + ' without its README')
+      const draft = readdirSync(join(tree, 'sdk/drafts')).find(name => existsSync(join(tree, 'sdk/drafts', name, 'octamod.module.json')) && !existsSync(join(tree, 'sdk/octatrack/modules', name)))
+      writeFileSync(join(tree, 'sdk/drafts', draft, 'scope-note.md'), 'A change to another module.\n')
+      // The gate would narrow this run: without the doctor's own module it judges none of the listed ones.
+      const changes = changedModules({ root: tree, base: 'HEAD', warn: () => {} })
+      expect(changes.all, changes.reason).toBe(false)
+      expect(changes.modules.map(module => module.id)).not.toContain(id)
+      symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules'))
+      execSync(JSON.parse(readFileSync(join(tree, 'package.json'), 'utf8')).scripts.prepare, { cwd: tree, stdio: 'ignore', env: { ...process.env, PATH: dirname(process.execPath) + delimiter + process.env.PATH } })
+      const result = spawnSync(process.execPath, ['scripts/module-doctor.mjs', id, '--base', 'HEAD'], { cwd: tree, encoding: 'utf8', timeout: moduleCheckTimeout })
+      expect(result.stdout).toMatch(/✗ module rules +npm run modules:check fails: .*miniverb\/README\.md/)
+      expect(result.status).toBe(1)
+    } finally {
+      spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root })
+      rmSync(tree, { recursive: true, force: true })
+    }
+  }, moduleCheckTimeout + 30_000)
   it('validates sleeve SVGs against the recipe and flags >15-char display names without unitName', () => {
     const valid = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250"><rect fill="#cfc6b5"/><circle fill="#1e1c1a"/><path fill="#e3a428"/><feTurbulence baseFrequency="0.75"/></svg>'
     expect(sleeveProblems(valid, 'playback')).toEqual([])
