@@ -72,9 +72,11 @@ python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --second
 | dev `69eb376f` (set `f50c7d9e`), sent over USB | `build_package.py track-names`, `try --seconds 10`, then `--keep`; the owner opened the Internal Mixer | live 10 s at the usual load, undone, kept: every fader shows its track number (owner) |
 | release `b30f7416` (set `a63296a3`), sent over USB | `key`, `screen`; `try track-names.mwrm --seconds 8`, then `--keep`, 12 s later `mods` | keys and screen refused; live 8 s at about 40 %, undone, kept past the lapse, no arm |
 | dev `f874c7ff` (set `e315f878`), sent over USB | `hold FUNC`, `press FLTR`, `let FUNC`; the same with MOD | SETUP opened; the mixer's Compressor (1/5) opened |
+| dev `25eca1fc` (set `a5855219`), sent over USB | `try euclidean-scale.mwrm` | refused as malformed (a table record in `.bss`), then full (a raise with no room); nothing changed |
+| dev `d622f2f9` (set `d4bd353b`), sent over USB | `try euclidean-scale.mwrm --seconds 10`, the same with `chord-arp.mwrm`, then both `--keep`; the owner played them | each live 10 s at 43 % (dearest frame 51 %), undone; both kept and live together; both work (owner) |
 
-The pool gives up a few kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
-Track Names) and stays level after.
+The pool gives up some kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
+Track Names, about 20 KB for Euclidean Scale) and stays level after.
 
 ## Check the stock bindings (offline preflight)
 
