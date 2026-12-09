@@ -55,5 +55,15 @@ class SiteOwnership(unittest.TestCase):
             self.assertFalse(set(build['claims']) & set(other['platform']['claims']), str(path))
 
 
+    def test_compact_hook_uses_the_midi_not_audio_registration(self):
+        sites = json.loads((MODULE / 'build.json').read_text())['releases']['1.54']['sites']
+        label = [site for site in sites if site['target'] == 'mvl_destination_label']
+        self.assertEqual(len(label), 1)
+        self.assertEqual(label[0]['addr'], '0x40152d14')
+        self.assertEqual(label[0]['op'], 'ptr')
+        self.assertEqual(label[0]['len'], 4)
+        self.assertNotIn('0x40152d3a', [site['addr'] for site in sites])
+
+
 if __name__ == '__main__':
     unittest.main()

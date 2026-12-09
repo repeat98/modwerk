@@ -5,11 +5,11 @@ Version: **0.1.0-experimental**. Target: Digitakt mk1, stock OS **1.54**.
 ## Observed locally
 
 - `test_velocity.py`: **5 tests passed**. Compiles the authored C on the host and compares relative/absolute transforms to an independent rational-number model. Checks every fractional LFO offset for five trig velocities, every valid trig velocity on a boundary grid, monotonic relative response, exact bypass, velocity-zero preservation, invalid input and overflow bounds.
-- `test_site_ownership.py`: **2 tests passed**. All six declared note/selector patch sites avoid checked-out Digitakt module/dependency and Modwerk base event sites. UI/destination/id claims agree between manifest and build and are unique among checked-out Digitakt modules. No SysEx resource is claimed. This is static ownership, not execution compatibility.
+- `test_site_ownership.py`: **3 tests passed**. The tool-free registration regression requires the MIDI callback operand, not the separate audio callback. All six declared note/selector patch sites avoid checked-out Digitakt module/dependency and Modwerk base event sites. UI/destination/id claims agree between manifest and build and are unique among checked-out Digitakt modules. No SysEx resource is claimed. This is static ownership, not execution compatibility.
 - `test_note_bridge.py`: **2 tests passed**, with Unicorn 2.1.4 and ColdFire GCC 16.2.0. Executes the authored assembly/C bridge in synthetic memory for all eight tracks, with distinct other-track states. Checks the caller's stack offset, return stack, all data/address registers, returned N/Z flags, invalid tracks, bypass, input immutability and zero/invalid velocities. These are synthetic CPU tests, not an instrument boot. The test explicitly reads SR through an authored instruction after checking registers: Unicorn's direct SR register read can expose stale lazy flags.
-- `test_selector_bridge.py`: **5 tests passed**. The registration regression requires the MIDI callback operand, not the separate audio callback; the two-row draw checks rectangle/text arguments, font/flags and both row coordinates. Checks slot/UI-id round trips, list flags, fallback inputs/CCR, nonvolatile registers and stack, stock row-constructor call/delegation, and compact labels restricted to MIDI tracks A–H. OS bodies are synthetic in this suite.
+- `test_selector_bridge.py`: **4 tests passed**. The two-row draw checks rectangle/text arguments, font/flags and both row coordinates. Checks slot/UI-id round trips, list flags, fallback inputs/CCR, nonvolatile registers and stack, stock row-constructor call/delegation, and compact labels restricted to MIDI tracks A–H. OS bodies are synthetic in this suite.
 - `probe_selector.py`: **passed** with the private OS 1.54 MAIN. Runs real stock parameter-map initialization, list construction and chooser stepping. Both new rows follow CC8 Value, existing MIDI rows/order are preserved, and the audio list is unchanged. Verifies all other stock slot/id/flags lookups, acceptance of both modes by stock destination validation (rejected before patching), eight forward/backward/clamped/accelerated chooser cases, both row adapters through the stock string constructor/destructor, the corrected MIDI compact-label registration and 32 authored text-call setups at stock drawing ABI boundaries. Uses a bounded synthetic allocator and minimal parameter contexts, not a booted panel or actual encoder events. The private receipt binds MAIN and authored-source hashes.
-- Selected native source build: **passed** with ColdFire GCC 16.2.0, GNU binutils 2.47.20260726 and Node 24.22.1. The build contained uncommitted prototype source; it is not release evidence for the base commit passed as the inventory's source label. Outputs stay outside Git.
+- Selected native source build: **passed** with ColdFire GCC 16.2.0, GNU binutils 2.47.20260726 and Node 24.22.1. The corrected MV02 candidate was built from committed module runtime source `7d801b1d87d06b4bd89556bcbe5803ce70ff3a3b`. Its source-only recipe has one 788-byte `.run` section and no `.fast` section. This is a local native build, not a pinned public release package or a hardware performance measurement. Outputs stay outside Git.
 - `probe_link.mjs`: **16 link cases passed**. Exports the authored source-built package, then compares the Modwerk compatibility linker and browser package linker under the actual machine DDR profile, including reversed input order. Cores 4.4/5.0 and every subset of MIDI Expression, MIDI Retrig and CC Names (plus its existing shared dependency) produce matching hashes. Static linking does not prove execution compatibility. The private report records package provenance, image hashes and layouts, not firmware bytes.
 - `probe_note_stage.py`: **80 cases passed** using the owner's private decoded OS 1.54 MAIN. It checks the stock caller and buffer-append fragment with/without the separate patch, all eight tracks deliberately sharing one channel, bypass destinations, neutral/negative relative offsets and neutral absolute output. The output velocity and return stack match expectations. An additional stock-producer fragment check verifies that the bridge reads the field the stock LFO writes, rather than only testing a mirrored fixture address. Waveform input is synthetic and EMAC numerical correctness is not qualified; this does **not** verify a running LFO. The private receipt includes MAIN and authored-source hashes; no stock bytes or receipt are committed.
 
@@ -22,6 +22,10 @@ python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_site_ownership.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_note_bridge.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_selector_bridge.py
 # Both bridge suites need Unicorn and ColdFire tools and otherwise report explicit skips.
+# Full-image panel regression; reviewed patched digiemu and a private candidate:
+python3 -B sdk/digitakt/modules/midi-velocity-lfo/probe_panel.py \
+  --emulator /private/digiemu-reviewed --firmware /private/candidate.syx \
+  --out /private/new-panel-regression
 # Local-only fragment probe, with the same Python environment:
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/probe_note_stage.py \
   --main /private/MAIN.raw --report /private/note-stage-probe.json
@@ -37,16 +41,43 @@ node sdk/digitakt/modules/midi-velocity-lfo/probe_link.mjs \
 
 The private **MV01** image (module runtime source `2845e8d77`, core 4.4, OS 1.54; SHA-256 `bcefb4abe8d9f1e6566023c396491c41d790d9a18f5bcdcf257cdd46650067b9`) was generated by the Modwerk firmware writer and checked with reviewed digiemu `c1b5735835923e328f8b4950d6ba927875e5b669`, its six patched Unicorn 2.1.4 patches, and fresh disposable stock/custom projects. The bootstrap reached MAIN with matching bytes and no flash writes; both images reached settled UIs. The strict custom run passed relative to stock, which also reports one null-address read. The emulator lacks the separate SysEx/content checksum checker, and cycle timing was disabled. The writer validates its generated container; this is not physical flash or timing evidence.
 
-Actual panel events and read-only state inspection then reached **VEL ABS / slot 42**, with the other seven MIDI destination words unchanged. The chooser visibly includes both new rows. **This uncovered a real failure:** after closing the chooser, the compact label displayed **ERR**. The old fragment probe had exercised the audio callback, not the actual MIDI callback. The corrected source hooks the MIDI registration and draws two short rows; its CPU/probe tests pass, but its new full-image run is pending. MV01 is a rejected development candidate, not a firmware recommendation.
+Actual panel events and read-only state inspection then reached **VEL ABS / slot 42**, with the other seven MIDI destination words unchanged. The chooser visibly includes both new rows. **This uncovered a real failure:** after closing the chooser, the compact label displayed **ERR**. The old fragment probe had exercised the audio callback, not the actual MIDI callback. The corrected source hooks the MIDI registration and draws two short rows; its CPU/probe tests pass, but the corrected full-image results are below. MV01 is a rejected development candidate, not a firmware recommendation.
 
-`test_optional_tools.py`: **2 tests passed**. Simulated missing Unicorn and missing ColdFire tools each produce seven explicit CPU-suite skips, without import errors. With tools present, all **16 regression tests pass**. The source and test changes do not waive any release gate.
+### Corrected MV02 candidate
+
+Module runtime source: **`7d801b1d87d06b4bd89556bcbe5803ce70ff3a3b`**. Firmware label: **MV02**, core 4.4, OS 1.54. Private image SHA-256: **`8b59ab973523addd52044ca5d4f9bb1f65180f69390cbc3117c76da45279c783`**. Subsequent documentation and main-merge changes do not change these runtime inputs.
+
+- Fresh full-image boot and strict run: **passed relative to the previously observed stock strict findings**. Bootstrap MAIN matching and zero flash writes pass. The stock null-address finding remains; no additional strict finding occurred. Cycle timing is disabled and the emulator's independent container checksum implementation is absent. This run uses the earlier stock boot baseline, not a matched-script audio comparison.
+- Actual chooser events reach **42 (VEL ABS)** and **41 (VEL REL)**; both rows follow CC8 Value. Both compact labels were rendered and reviewed, without ERR. Other seven MIDI destination words stay unchanged, switching to MIDI B retains its stock destination, and audio LFO remains stock. FUNC acceleration, lock editing and all eight tracks are not yet qualified.
+- Native sequencer and UART9-model output, one MIDI track on channel 1: five neutral-absolute notes **100 → 64**, five neutral-relative notes **100 → 100**, and eight positive-offset relative notes **100 → 103** (stock amount 441). All **18** preparations match the independent arithmetic model and the captured wire messages, with **18 corresponding note-offs**. Transport and note output run through stock code; no parameter memory is injected. Only local emulated MIDI is captured; no host MIDI port or physical instrument is opened.
+- Additional exploratory positive/negative-depth runs emit **26** paired notes/offs overall. Neutral cases repeat; modulated samples at the note instants have fixed amounts 10 and -42 and output 100. These observations do not establish varying waveform output, mode semantics or complete LFO qualification.
+- `probe_panel.py` is a reusable full-image regression: the rejected MV01 fails specifically on the native compact ERR label, while MV02 passes both chooser/compact labels and track isolation. It uses native events and read-only state/text inspection; it does not inject parameter values. Screens and receipts stay private. The source remains hardware-unqualified.
+- A readback-driven run uses successive small encoder events, not large-delta assumptions: stock waveform index 6, mode 0, speed word 0x4800 and depth words 0x4400/0x3c00 are reached through native UI events. Seven steady positive-depth relative notes vary **90–111**, seven negative-depth relative notes **91–112**, and six absolute notes **58–69**, all from base velocity 100. Every steady-phase wire velocity matches its note preparation. Including notes during configuration, all **78** preparations match the independent arithmetic model and the complete wire capture has **78 note-ons / 78 note-offs**, with no outstanding channel/key balances after STOP. This demonstrates varying stock-LFO output in these cases, not every waveform/mode or physical timing.
+- The corrected source still passes all **16** source/browser companion-link cases. Native UI/MIDI behavior with those companions remains untested. Public capture provenance and the browser package remain pending.
+
+### Edge cases
+
+| Case | Observed result / remaining limit |
+| --- | --- |
+| Both selector rows and compact labels | MV02 emulator: passed; MV01 exposed ERR and is rejected. |
+| Other MIDI tracks / audio destinations | MIDI B and audio-track return checked; seven cached MIDI destinations unchanged. Full eight-track runtime matrix not run. |
+| Neutral absolute / relative velocity | MV02 emulator: five wire notes each, 64 / original 100. |
+| Positive LFO offset and note-offs | MV02 emulator: eight wire notes at 103, matching stock amount 441; 18/18 offs in the basic run. |
+| Negative depth / varying wave | Readback-driven waveform-6/mode-0 run varies both relative and absolute wire velocities; all 78 notes in that run balance. Other waves/modes and full-range depth/polarity coverage pending. |
+| Invalid/zero inputs and note ABI | Host/synthetic tests pass, not physical MIDI-input qualification. |
+| Companion modules | 16 static link combinations pass; runtime combinations not run. |
+| Locks, chords, retrigs, transport extremes | Not run on the full candidate. |
+| Project/pattern lifecycle and removal | Not run; no saved-project or physical reboot evidence. |
+| Hardware timing, flood, latency and sound | Not run; developer's Digitakt has not received a build. |
+
+`test_optional_tools.py`: **2 tests passed**. Simulated missing Unicorn and missing ColdFire tools each produce six explicit CPU-suite skips, without import errors. With tools present, all **16 regression tests pass**. The source and test changes do not waive any release gate.
 
 ## Not tested / release blockers
 
 The developer reports owning a Digitakt mk1 on OS 1.54. **No module build has run on that unit.** No flash or hardware write was performed.
 
-- **Booted selector/panel qualification remains pending.** Adapters are implemented and fragment-tested; actual encoder events, push-to-close, FUNC acceleration, lock editing, redraw and active-track changes remain unverified. Slots 41/42 are not a released persistence contract.
-- Stock LFO output/depth interpretation, waveform polarity, fade, phase and trigger modes on a running image.
+- **Complete panel qualification remains pending.** MV02 chooser, push-to-close, compact redraw and MIDI A/B/audio track changes pass in the emulator. FUNC acceleration, lock editing, all tracks and physical panel behavior remain unverified. Slots 41/42 are not a released persistence contract.
+- Complete stock LFO output/depth interpretation, every waveform/polarity, fade, phase and trigger mode. The tested varying-wave cases above do not cover the complete matrix.
 - Actual sequenced trigs and velocity locks, chords and MIDI Retrig; live MIDI input pass-through.
 - Simultaneous tracks with different modes, including shared output channels, and MIDI Expression V.SNS/route combinations.
 - Pinned-toolchain release build/export and public browser-download path. The local 16-set link matrix passes, but no pinned public package exists.
@@ -56,5 +87,7 @@ The developer reports owning a Digitakt mk1 on OS 1.54. **No module build has ru
 - Safe behavior when loading a saved project without this module.
 - Hardware timing, added latency, worst-case event cost, MIDI flood/overflow behavior and shared-memory measurements.
 - Reviewed, version/source-matched UI capture provenance. The signal-art thumbnail and matching module sleeve concept are now authored; real panel captures remain pending.
+
+The common `test:procedure` was run with `--no-unit --no-emulator` and the private MV02 image. It **stopped at step 1 (software checks)**; steps 2–12 did not run, and its package-naming step was not reached. The independent emulator investigations above do not turn those procedure steps into passes. The generated procedure record stays private.
 
 `module:doctor` is **not green**: it reports the missing browser package and complete documentation/capture provenance. `npm run check -- --base origin/main` passed prepare, licences and machine profiles, then stopped at the same documentation/capture gate in modules:check; the remaining suite did not run. No qualification item has been waived. Do not mark the module ready or flash it on the basis of these tests.

@@ -6,7 +6,7 @@ A Digitakt mk1 MIDI effect prototype by **grav**, version **0.1.0-experimental**
 
 The effect prototype adds **VEL REL** and **VEL ABS** to a MIDI track's LFO destinations. It uses the instrument's existing LFO waveform, depth and timing, not a second oscillator or sequencer clock.
 
-**This is an unfinished development prototype, not a playable or flash-ready release.** The note-stage arithmetic, separate note-on hook and destination-selector adapters are implemented. Private stock-fragment probes pass, but booted screen behavior, live LFO operation and physical hardware have not been qualified. There is no public package or catalogue listing.
+**This is an unfinished development prototype, not a playable or flash-ready release.** The note-stage arithmetic, separate note-on hook and destination-selector adapters are implemented. The MV02 image boots in the reviewed emulator, both destination rows and compact labels render, and basic sequenced note velocity cases reach the emulated MIDI output. Full LFO behavior, persistence, runtime companions and physical hardware remain unqualified. There is no public package or catalogue listing.
 
 ## Controls
 
@@ -21,13 +21,11 @@ The selector appends the two choices after CC8 Value, using internal destination
 
 ## Usage
 
-### Intended panel tutorial
+### Panel tutorial (emulator verified, not hardware qualified)
 
-These steps describe the implemented adapters, **not a verified booted panel**:
-
-1. Select MIDI track A–H and press LFO.
-2. Turn DEST and select VEL REL or VEL ABS.
-3. Set a waveform, speed and depth, then play trigs with different velocity locks to compare the two modes.
+1. Hold TRK and press trig 9–16 to select MIDI track A–H, then press LFO.
+2. Push encoder D to open DEST. Turn D to VEL REL or VEL ABS, after CC8 Value, and push D again to close. The compact box shows VEL above REL or ABS.
+3. At neutral depth, relative mode preserves trig velocity and absolute mode outputs 64. Set the stock waveform, speed and depth to shape the result. Velocity locks, every trigger mode and persistence still need qualification.
 
 Do not flash the prototype. Developers can run the firmware-free tests and private fragment probes below while full firmware qualification is prepared.
 
@@ -47,13 +45,14 @@ Do not flash the prototype. Developers can run the firmware-free tests and priva
 Run from the checkout root:
 
 ```sh
+python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_optional_tools.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_velocity.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_site_ownership.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_note_bridge.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_selector_bridge.py
 ```
 
-The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. These probes are not a booted UI, live LFO, audible-output, timing or persistence test. See [TESTING.md](TESTING.md).
+The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. Those fragment probes are not booted-UI or live-LFO evidence. Separate MV02 full-image tests observed the real selector and compact-label path, 18 basic sequenced notes, and 78 notes in a readback-driven varying-wave run, all matching the arithmetic model and emulated MIDI output with balanced note-offs. The native source package contains 788 bytes in its sole `.run` section and no `.fast` allocation; stack, stock heap use, hardware timing and audible output are not measured. See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
@@ -61,4 +60,4 @@ Original implementation by **grav**, under **GPL-3.0-or-later**, with the comple
 
 ## Screens and audio
 
-No hardware or emulator UI capture exists yet. The scaffold's thumbnail is temporary. No audio or hardware qualification is claimed.
+MV02 emulator screens have been captured and reviewed privately, including both compact labels. Public, source-matched capture provenance remains pending. The thumbnail is an original conceptual signal diagram, not a screen or measured output. No audio or hardware qualification is claimed.
