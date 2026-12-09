@@ -24,12 +24,14 @@ type Props = {
   renderCard: (device: string, id: string) => ReactNode
   /** The picks to show; loaded from the API when left out (tests pass them). */
   picks?: readonly DevicePicks[]
+  /** After the signed-in maintainer saves their own picks (App marks Picks seen, so their own save lights no dot). */
+  onSaved?: () => void
 }
 
 /** The Picks page (#picks): one row per device maintainer, their picked modules as library cards in a row that scrolls
  *  sideways, copied into the visitor's module sets in one click. A signed-in maintainer edits their own rows here.
  *  The root also carries `module-library`, so the cards get the library's cover height, hover text and grid columns. */
-export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderCard, picks: given }: Props) {
+export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderCard, picks: given, onSaved }: Props) {
   const w = useSetWords()
   const { developer } = useCommunity()
   const [loaded, setLoaded] = useState<readonly DevicePicks[] | null>(given ?? null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
@@ -44,10 +46,10 @@ export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderC
   const rows = (loaded ?? []).map(pick => ({ ...pick, moduleIds: pick.moduleIds.filter(id => pickShown(pick.device, id, octatrackIds)), hidden: pick.moduleIds.filter(id => !pickShown(pick.device, id, octatrackIds)) }))
     .filter(pick => pick.moduleIds.length || own.has(pick.device) && pickOptions(pick.device, octatrackIds).length)
     .sort((a, b) => Number(b.device === firstDevice) - Number(a.device === firstDevice))
-  const saved = (next: DevicePicks) => setLoaded(current => current?.map(pick => pick.device === next.device ? next : pick) ?? null)
+  const saved = (next: DevicePicks) => { setLoaded(current => current?.map(pick => pick.device === next.device ? next : pick) ?? null); onSaved?.() }
   return <div className="picks-page module-library">
     <header className="page-heading picks-intro">
-      <div><h1>Picks</h1><p>The modules each machine’s maintainer would install first.</p></div>
+      <div><h1>Picks</h1><p>The modules each machine’s maintainer would install first.</p><p className="picks-apply">Want to see your picks here? <a href="#support/maintainers">Apply as a maintainer</a></p></div>
     </header>
     {rows.map(pick => <PickRow key={pick.device} pick={pick} editable={own.has(pick.device)} octatrackIds={octatrackIds} renderCard={renderCard} copyLabel={'Copy to my ' + w.sets} onCopy={() => onCopy(pick.device, pickSetName(pick), pick.moduleIds)} onSaved={saved} />)}
     {loaded && !rows.length && <p className="picks-note">No maintainer has picked modules yet. <a href={deviceHref(ALL_MACHINES)}>Browse the library</a></p>}
@@ -164,7 +166,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
           <button type="button" className="button button-primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save picks'}</button>
         </> : <>
           {editable && <button ref={opener} type="button" className={pick.moduleIds.length ? 'text-button' : 'button button-quiet'} onClick={() => { setDraft(pick.moduleIds); setSaid('') }}>{pick.moduleIds.length ? 'Edit picks' : 'Choose your picks'}</button>}
-          {!!pick.moduleIds.length && <button type="button" className="button button-quiet" aria-label={copyLabel.replace('Copy', 'Copy ' + title)} onClick={onCopy}>{copyLabel}</button>}
+          {!!pick.moduleIds.length && <button type="button" className="button button-primary" aria-label={copyLabel.replace('Copy', 'Copy ' + title)} onClick={onCopy}>{copyLabel}</button>}
           {/* At an end an arrow stays focusable (aria-disabled), so a keyboard user is not dropped off it. */}
           {!(edges.start && edges.end) && <span className="picks-arrows">
             <button type="button" className="icon-button" aria-label="Previous picks" aria-disabled={edges.start} onClick={() => { if (!edges.start) scroll(-1) }}><Icon name="back" size={16} /></button>

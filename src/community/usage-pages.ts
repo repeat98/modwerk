@@ -39,6 +39,7 @@ export function usagePage(route: string, missing = false): string | null {
   if (path === 'octatrack') return 'octatrack-status'
   if (['backups', 'samples', 'setup', 'screen', 'diagnostics'].some(view => path === 'octatrack/' + view)) return 'octatrack-' + path.split('/')[1]
   if (section === 'faq') return 'faq'
+  if (path === 'support/maintainers') return usagePage('support')
   if (path.startsWith('beta/join/')) return 'account'
   if (path === 'all' || path.startsWith('all/') && LIBRARY_CATEGORIES.some(category => path === 'all/' + category)) return 'library:all'
   if (path === 'library' || path === 'octatrack/categories' || LIBRARY_CATEGORIES.some(category => path === 'octatrack/' + category) || LIBRARY_CATEGORIES.some(category => path === category)) return 'library:octatrack'
