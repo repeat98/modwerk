@@ -25,7 +25,9 @@ was a trial in RAM that was rolled back; nothing was kept.
 | Listening: notes, glide, chords, STOP | STOP and the MIDI gates are call hooks now | not run | open: needs ears at the unit |
 | MIDI notes into an FM track, live recording | hooks 76 to 79 | not run | open (an earlier hook-form package, `d9c105d2`, played MIDI notes 60 and 100 on 3 December, #2352) |
 | Keep and a power cycle | the set is restored at boot through the same hooks | not run | open: needs base 0.8.6 flashed and the owner's power cycle |
-| The frame-cost curve of 0.1.6 | the release-cost record names 0.1.5 | not run | open: Dev17 C04 was not loaded |
+| The frame-cost curve of 0.1.6 | the release-cost record names 0.1.5 | `device:price --curve T1,T3,T6,T7`, read on C05 (T1-T6 a trig on steps 1, 5, 9 and 13; 76.7 % with stock alone), picks on C02 | longest frame 87.7 % at rest, then 99.8, 98.4, 103.5, 104.3 %: first 12.1, each 5.1 (`evidence/frame-cost.json`). At rest the mean frame share moved by +0 |
+| Admission alone on the medium pattern | the release-cost rule | the same run | refused, judged by 0.1.5's booked first (32.8); not run again with the new curve booked. On the empty pattern it was admitted (longest frame 55.5 %) |
+| A hushed FM track's cost | the base's paused figure was 0.1.5's (20.0) | not run | open: booked at the curve's first (12.1) until it is read |
 | 0.1.5 and 0.1.6 on one pattern | says whether the hook form costs more | not run | open: today's test script does not drive the 0.8.5 twin's Part menu |
 
 ### Agent test on the unit, 2026-12-09

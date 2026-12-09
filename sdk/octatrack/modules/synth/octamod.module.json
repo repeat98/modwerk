@@ -259,7 +259,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.6 is 0.1.5's source built for base 0.8.6, which owns FM Synth's 22 engine sites as hooks: 0.1.5 is refused there (loader refusal 9, reproduced on a 0.8.6 development twin on 9 December 2026). On the owner's MKII on that twin, package cef807f6 passed device:test as a rolled-back trial: self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track; a double press of the track key opened the machine list. Its CPU price is 6 % of a frame a track. Not yet run: listening, MIDI, the Keep and a power cycle, the frame-cost curve of 0.1.6. A track that has played notes still keeps its cost while silent (#2030). TESTING.md gives the readings and open cases.",
+    "summary": "0.1.6 is 0.1.5's source built for base 0.8.6, which owns FM Synth's 22 engine sites as hooks: 0.1.5 is refused there (loader refusal 9, reproduced on a 0.8.6 development twin on 9 December 2026). On the owner's MKII on that twin, package cef807f6 passed device:test as a rolled-back trial: self-test, FM SYNTH on T1 and T5, twelve Part switches, no crash, stall or skipped track; a double press of the track key opened the machine list. Its CPU price is 6 % of a frame a track. Its frame-cost curve on a medium pattern read first 12.1, each 5.1 points. Not yet run: listening, MIDI, the Keep and a power cycle. A track that has played notes still keeps its cost while silent (#2030). TESTING.md gives the readings and open cases.",
     "hardwareStatus": "untested",
     "evidenceRevision": "73490ef77f36bf523bc28f2b385d62e331ec7c5c",
     "gates": [

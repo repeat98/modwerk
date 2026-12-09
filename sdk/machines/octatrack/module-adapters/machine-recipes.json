@@ -114,7 +114,7 @@
    "imageSha256": "53cc14ed81ea1bd674941959712c7a72d56969609ec76e43b52fcda03105a8bf",
    "sources": {
     "sdk/machines/octatrack/module-adapters/fm_runtime.py": "87bf03d3129a002ff2074965d6f3ee99676e1ef14b8dd7ae7445b625f5b64cac",
-    "sdk/machines/octatrack/module-adapters/machine-ports.json": "078454b3c35979d2cc06bb7bf5e6a1af3dd2b37b4141e667628a953000ddf57d",
+    "sdk/machines/octatrack/module-adapters/machine-ports.json": "ee982b06a5dece3e39c30a1fd7aa834faccef76fb194dedb8e70046832de92d0",
     "sdk/machines/octatrack/module-adapters/machine_ports.py": "b06447ffc024568c549151c3c7f944d5ef819394f9d51f77854fc8df94109834",
     "sdk/octabam/modules/synth/machine.s": "de9d849bf0b6e5d5ad747df32ae5806e7f9516674a14ac74b1c15d73d30d280a",
     "sdk/octabam/modules/synth/manifest.py": "7854330aca001d2841de2fb384f0ca8adb7497db49dacc56da2815c1f444c0e6",
