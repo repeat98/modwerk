@@ -209,7 +209,7 @@ describe('module doctor', () => {
         expect(result.stdout, id).toMatch(new RegExp('✗ module rules +npm run modules:check fails: .*' + id + '/README\\.md'))
         expect(result.status, id).toBe(1)
         // The fix line's command judges the module too, so it stays red until the module is fixed.
-        if (id === 'miniverb') expect(result.stdout).toContain('fix what it names, then run npm run modules:check -- --base origin/main --also miniverb')
+        if (id === 'miniverb') expect(result.stdout).toContain('fix what it names, then run npm run modules:check -- --base HEAD --also miniverb')
       }
       // With the Octatrack module whole again, --all must still judge the other machines' modules.
       git(tree, 'checkout', 'HEAD~1', '--', broken.miniverb + '/README.md')
