@@ -39,7 +39,9 @@ extern uint8_t mw_set_host_staging[];
 #define INDEX_MAGIC 0x4d574453u       /* "MWDS" */
 #define PACKAGE_MAGIC 0x4d57524du     /* "MWRM": a package's own */
 #define TEST_MAGIC 0x4d575454u        /* "MWTT" */
-#define ENTRY 40u
+#define ENTRY1 40u                     /* version 1: id, length, sha */
+#define ENTRY 60u                      /* version 2: id, length, flags (bit 0: switched off), sha, name[16] */
+#define OFF 1u
 #define INDEX_HEAD 16u
 #define INDEX_BYTES (INDEX_HEAD + RUNTIME_MODULES * ENTRY + MU_DIGEST_BYTES)
 #define RESERVE (64ull << 20)         /* the +Drive keeps at least this free for samples and projects */
@@ -47,7 +49,7 @@ extern uint8_t mw_set_host_staging[];
 #define RESTORE_AT 150u               /* ticks after the start: five seconds, past the start screen */
 #define HOLD_UPLOADS 900u             /* ticks the link refuses uploads while the restore waits for the +Drive */
 
-struct entry { uint32_t id, length; uint8_t sha[MU_DIGEST_BYTES]; };
+struct entry { uint32_t id, length, flags; uint8_t sha[MU_DIGEST_BYTES]; char name[16]; };
 struct index { int state; uint32_t generation, count; struct entry e[RUNTIME_MODULES]; };
 enum { NONE, VALID, NOT_WHOLE, DAMAGED_INDEX };
 
@@ -57,6 +59,7 @@ static int result = MW_SET_WAITING, restoring, save_due, mark_known;
 static const uint8_t *staged;
 static uint32_t staged_bytes;
 static uint8_t staged_sha[MU_DIGEST_BYTES], buf[INDEX_BYTES];
+static uint32_t going_off[RUNTIME_MODULES], going_count;   /* switched off on MODULES, not yet saved so */
 
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24), p[1] = (uint8_t)(v >> 16), p[2] = (uint8_t)(v >> 8), p[3] = (uint8_t)v; }
@@ -182,16 +185,19 @@ static void read_index(const char *name, struct index *x)
     int more = n == (int)sizeof buf ? mw_fs_read(&f, &extra, 1) : 0;
     if (mw_fs_close(&f) < 0 || n < 0 || more < 0) { x->state = DAMAGED_INDEX; return; }
     x->state = NOT_WHOLE;
-    if (more || n < (int)(INDEX_HEAD + MU_DIGEST_BYTES) || be32(buf) != INDEX_MAGIC || be32(buf + 4) != 1u) return;
-    uint32_t count = be32(buf + 12), end = INDEX_HEAD + count * ENTRY;
+    const uint32_t version = n >= 8 ? be32(buf + 4) : 0, size = version == 1u ? ENTRY1 : ENTRY;
+    if (more || n < (int)(INDEX_HEAD + MU_DIGEST_BYTES) || be32(buf) != INDEX_MAGIC || (version != 1u && version != 2u)) return;
+    uint32_t count = be32(buf + 12), end = INDEX_HEAD + count * size;
     if (count > RUNTIME_MODULES || (uint32_t)n != end + MU_DIGEST_BYTES) return;
     uint8_t sha[MU_DIGEST_BYTES];
     mu_sha256(buf, end, sha);
     if (!same(sha, buf + end, MU_DIGEST_BYTES)) return;
     for (uint32_t i = 0; i < count; ++i) {
-        const uint8_t *e = buf + INDEX_HEAD + i * ENTRY;
-        x->e[i].id = be32(e), x->e[i].length = be32(e + 4);
-        copy(x->e[i].sha, e + 8, MU_DIGEST_BYTES);
+        const uint8_t *e = buf + INDEX_HEAD + i * size;
+        struct entry *d = &x->e[i];
+        d->id = be32(e), d->length = be32(e + 4), d->flags = version == 1u ? 0u : be32(e + 8);
+        copy(d->sha, e + (version == 1u ? 8u : 12u), MU_DIGEST_BYTES);
+        for (unsigned c = 0; c < 16u; ++c) d->name[c] = version == 1u || c == 15u ? 0 : (char)e[44 + c];
     }
     x->generation = be32(buf + 8), x->count = count, x->state = VALID;
 }
@@ -248,18 +254,42 @@ static void restore(void)
     if (slot[0].state == DAMAGED_INDEX || slot[1].state == DAMAGED_INDEX) result = MW_SET_DAMAGED;
     else if (k < 0) result = MW_SET_EMPTY;
     else {
-        uint32_t installed = 0;
+        uint32_t installed = 0, on = 0;
         for (uint32_t i = 0; i < slot[k].count; ++i) {
-            installed += (uint32_t)install(&slot[k].e[i]);
+            if (!(slot[k].e[i].flags & OFF)) installed += (uint32_t)install(&slot[k].e[i]), ++on;
             folder_bytes += slot[k].e[i].length;
         }
-        result = installed == slot[k].count ? MW_SET_RESTORED : MW_SET_PARTIAL;
+        result = installed == on ? MW_SET_RESTORED : MW_SET_PARTIAL;
     }
     restoring = 0;
 }
 
 /* ---- save --------------------------------------------------------------------------------------------------------- */
-/* The live set as an index, each package's length from what is stored or staged; MW_SET_LOST when one has neither. */
+static const struct entry *stored(const uint8_t *sha)
+{
+    for (int s = 0; s < 2; ++s)
+        for (uint32_t i = 0; slot[s].state == VALID && i < slot[s].count; ++i)
+            if (same(slot[s].e[i].sha, sha, MU_DIGEST_BYTES)) return &slot[s].e[i];
+    return 0;
+}
+
+static int is_live(uint32_t id)
+{
+    for (unsigned p = 0; p < RUNTIME_MODULES; ++p) {
+        const struct runtime_module *m = modwerk_runtime_module(p);
+        if (m && m->id == id) return 1;
+    }
+    return 0;
+}
+
+static int going(uint32_t id)
+{
+    for (uint32_t i = 0; i < going_count; ++i) if (going_off[i] == id) return 1;
+    return 0;
+}
+
+/* The set to keep: the live modules, each package's length from what is stored or staged (MW_SET_LOST when one has
+ * neither), then the stored ones switched off and not live again: off in the newest index, or just switched off. */
 static int live(struct index *x)
 {
     int k = newest();
@@ -268,13 +298,18 @@ static int live(struct index *x)
         const struct runtime_module *m = modwerk_runtime_module(p);
         if (!m) continue;
         struct entry *e = &x->e[x->count++];
-        e->id = m->id, e->length = 0;
+        const struct entry *s = stored(m->dsp.package_sha256);
+        e->id = m->id, e->flags = 0, e->length = s ? s->length : 0;
         copy(e->sha, m->dsp.package_sha256, MU_DIGEST_BYTES);
-        for (int s = 0; s < 2 && !e->length; ++s)
-            for (uint32_t i = 0; slot[s].state == VALID && i < slot[s].count; ++i)
-                if (same(slot[s].e[i].sha, e->sha, MU_DIGEST_BYTES)) e->length = slot[s].e[i].length;
+        for (unsigned c = 0; c < 16u; ++c) e->name[c] = m->dsp.name[0] || !s ? m->dsp.name[c] : s->name[c];
+        e->name[15] = 0;
         if (!e->length && staged && same(staged_sha, e->sha, MU_DIGEST_BYTES)) e->length = staged_bytes;
         if (!e->length) return MW_SET_LOST;
+    }
+    for (uint32_t i = 0; k >= 0 && i < slot[k].count && x->count < RUNTIME_MODULES; ++i) {
+        const struct entry *s = &slot[k].e[i];
+        if (is_live(s->id) || !((s->flags & OFF) || going(s->id))) continue;
+        x->e[x->count] = *s, x->e[x->count++].flags = s->flags | OFF;
     }
     x->generation = k < 0 ? 1u : slot[k].generation + 1u;
     x->state = VALID;
@@ -283,11 +318,12 @@ static int live(struct index *x)
 
 static uint32_t encode(const struct index *x)
 {
-    put32(buf, INDEX_MAGIC), put32(buf + 4, 1u), put32(buf + 8, x->generation), put32(buf + 12, x->count);
+    put32(buf, INDEX_MAGIC), put32(buf + 4, 2u), put32(buf + 8, x->generation), put32(buf + 12, x->count);
     for (uint32_t i = 0; i < x->count; ++i) {
         uint8_t *e = buf + INDEX_HEAD + i * ENTRY;
-        put32(e, x->e[i].id), put32(e + 4, x->e[i].length);
-        copy(e + 8, x->e[i].sha, MU_DIGEST_BYTES);
+        put32(e, x->e[i].id), put32(e + 4, x->e[i].length), put32(e + 8, x->e[i].flags);
+        copy(e + 12, x->e[i].sha, MU_DIGEST_BYTES);
+        copy(e + 44, (const uint8_t *)x->e[i].name, 16);
     }
     uint32_t end = INDEX_HEAD + x->count * ENTRY;
     mu_sha256(buf, end, buf + end);
@@ -297,8 +333,11 @@ static uint32_t encode(const struct index *x)
 static int same_set(const struct index *a, const struct index *b)
 {
     if (b->state != VALID || a->count != b->count) return 0;
-    for (uint32_t i = 0; i < a->count; ++i)
-        if (!named(b, a->e[i].sha)) return 0;
+    for (uint32_t i = 0; i < a->count; ++i) {
+        uint32_t j = 0;
+        while (j < b->count && !(same(b->e[j].sha, a->e[i].sha, MU_DIGEST_BYTES) && b->e[j].flags == a->e[i].flags)) ++j;
+        if (j == b->count) return 0;
+    }
     return 1;
 }
 
@@ -378,6 +417,66 @@ uint32_t mw_set_state(void)
     return (uint32_t)result | (k < 0 ? 0u : slot[k].count << 8 | slot[k].generation << 16);
 }
 
+/* ---- MODULES: switch a kept module off (out of the running set, still on the +Drive) and on again ------------- */
+unsigned mw_set_modules(struct mw_set_module *out, unsigned room)
+{
+    static struct index x;
+    unsigned n = 0;
+    if (hands_off || live(&x) == MW_SET_LOST) {   /* a module on trial, not kept: list the live ones as they are */
+        x.count = 0;
+        for (unsigned p = 0; p < RUNTIME_MODULES; ++p) {
+            const struct runtime_module *m = modwerk_runtime_module(p);
+            if (!m) continue;
+            x.e[x.count].id = m->id, x.e[x.count].flags = 0;
+            copy((uint8_t *)x.e[x.count++].name, (const uint8_t *)m->dsp.name, 16);
+        }
+    }
+    for (uint32_t i = 0; i < x.count && n < room; ++i, ++n) {
+        out[n].id = x.e[i].id, out[n].on = !(x.e[i].flags & OFF);
+        copy((uint8_t *)out[n].name, (const uint8_t *)x.e[i].name, 16), out[n].name[15] = 0;
+    }
+    return n;
+}
+
+static int removed(uint32_t id)   /* the loader's removal: ABI 4, no image, the module's id (dt2_link.py removal) */
+{
+    uint8_t *r = STAGING;
+    for (unsigned i = 0; i < 32u; ++i) r[i] = 0;
+    put32(r, PACKAGE_MAGIC), r[5] = 4u, put32(r + 28, id);
+    const struct mu_backend *b = &modwerk_runtime_backend;
+    if (!b->enter(b->user)) return 0;
+    int ok = b->prepare(b->user, r, 32u) && b->publish(b->user) == MU_APPLIED && b->retire(b->user);
+    if (!ok) (void)b->discard(b->user);
+    (void)b->leave(b->user);
+    return ok;
+}
+
+int mw_set_switch(uint32_t id, int on)
+{
+    int k = newest();
+    if (hands_off) return MW_SET_SKIPPED;
+    if (result == MW_SET_WAITING || result == MW_SET_DAMAGED || result == MW_SET_FOREIGN) return result;
+    if (!mw_link_idle() || save_due) return MW_SET_BUSY;
+    if (!mw_fs_ready()) return MW_SET_PLAYING;
+    if (on == is_live(id)) return MW_SET_SAVED;
+    if (on) {
+        const struct entry *e = 0;
+        for (uint32_t i = 0; k >= 0 && i < slot[k].count; ++i) if (slot[k].e[i].id == id) e = &slot[k].e[i];
+        if (!e || !install(e)) return MW_SET_REFUSED;
+    } else {
+        int kept = 0;
+        for (uint32_t i = 0; k >= 0 && i < slot[k].count; ++i) kept |= slot[k].e[i].id == id;
+        if (!kept) return MW_SET_LOST;           /* on trial, not kept: nothing on the +Drive to switch on again */
+        if (!removed(id)) return MW_SET_REFUSED;
+        if (!going(id) && going_count < RUNTIME_MODULES) going_off[going_count++] = id;
+    }
+    staged = 0;
+    result = save();
+    save_due = result == MW_SET_UNSAVED;
+    if (result == MW_SET_SAVED) going_count = 0;
+    return result;
+}
+
 #ifdef MODWERK_DEV
 /* The first unit step: /MODWERK made or recognised, TEST.MWT written, read back and deleted. out: result, then the
  * folder's state. */
@@ -400,6 +499,6 @@ int mw_set_store_test(uint8_t *out, unsigned room)
 void mw_set_host_reboot(void) /* the host test's power cycle: RAM forgets, the +Drive does not */
 {
     slot[0].state = slot[1].state = NONE, ticks = folder_bytes = staged_bytes = 0;
-    result = MW_SET_WAITING, restoring = save_due = mark_known = hands_off = skip_seen = 0, staged = 0;
+    result = MW_SET_WAITING, restoring = save_due = mark_known = hands_off = skip_seen = 0, going_count = 0, staged = 0;
 }
 #endif

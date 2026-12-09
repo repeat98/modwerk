@@ -92,9 +92,19 @@ static void go_live(const uint8_t *package, uint32_t n)
     while (live_at[p]) ++p;
     live_at[p] = 1, mods[p].id = id_of(package);
     mu_sha256(package, n, mods[p].dsp.package_sha256);
+    memset(mods[p].dsp.name, 0, 16), mods[p].dsp.name[0] = 'M', mods[p].dsp.name[1] = (char)('0' + (id_of(package) & 15u));
 }
 static int b_enter(void *u) { (void)u; return 1; }
-static int b_prepare(void *u, const uint8_t *d, uint32_t n) { (void)u; go_live(d, n); ++installs; return 1; }
+static int b_prepare(void *u, const uint8_t *d, uint32_t n)
+{
+    (void)u;
+    if (n == 32u && d[5] == 4u) {                     /* a removal: the module's id at +28 */
+        uint32_t id = be32(d + 28);
+        for (unsigned p = 0; p < RUNTIME_MODULES; ++p) if (live_at[p] && mods[p].id == id) live_at[p] = 0;
+        return 1;
+    }
+    go_live(d, n); ++installs; return 1;
+}
 static enum mu_publication b_publish(void *u) { (void)u; return MU_APPLIED; }
 static int b_ok(void *u) { (void)u; return 1; }
 const struct mu_backend modwerk_runtime_backend = {0, b_enter, b_ok, b_ok, b_prepare, b_ok, b_publish, b_ok, b_ok};
@@ -177,6 +187,25 @@ int main(void)
         old_sets += live_count() == 1, new_sets += live_count() == 2;
     }
     assert(old_sets > 5 && new_sets > 5);                      /* the cut landed before and after the index's write */
+    /* MODULES: switch one off (gone from the running set, kept on the +Drive as off), through a power cycle, on again. */
+    wipe(); boot(); keep(0); keep(1);
+    struct mw_set_module list[RUNTIME_MODULES];
+    assert(mw_set_modules(list, RUNTIME_MODULES) == 2 && list[0].on && list[1].on && !strcmp(list[0].name, "M0"));
+    assert(mw_set_switch(0x100, 0) == MW_SET_SAVED && !live_has(0x100) && live_has(0x101));
+    assert(mw_set_modules(list, RUNTIME_MODULES) == 2);
+    for (int i = 0; i < 2; ++i) assert(list[i].on == (list[i].id == 0x101));
+    boot();
+    assert(RESULT() == MW_SET_RESTORED && live_count() == 1 && live_has(0x101) && installs == 1);
+    assert(mw_set_modules(list, RUNTIME_MODULES) == 2);
+    for (int i = 0; i < 2; ++i) assert(list[i].on == (list[i].id == 0x101) && list[i].name[0] == 'M');
+    keep(2);                                                   /* a Keep of another keeps the off one off */
+    boot();
+    assert(live_count() == 2 && !live_has(0x100) && mw_set_modules(list, RUNTIME_MODULES) == 3);
+    assert(mw_set_switch(0x100, 1) == MW_SET_SAVED && live_has(0x100));
+    boot();
+    assert(RESULT() == MW_SET_RESTORED && live_count() == 3);
+    func = 1; mw_set_host_reboot(); for (int i = 0; i < 200; ++i) mw_set_tick(); func = 0;
+    assert(mw_set_switch(0x100, 0) == MW_SET_SKIPPED);         /* SETTINGS at start: no switch writes either */
     puts("setstore ok");
     return 0;
 }

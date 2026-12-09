@@ -9,7 +9,7 @@ Overbridge stay as stock has them.
 
 | Command | Every base | Development base (`--dev`) |
 | --- | --- | --- |
-| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
+| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
 | `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
 | `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot | the same |
 | `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
@@ -80,10 +80,29 @@ writes, reads back and deletes `/MODWERK/TEST.MWT`. The host test
 [`dt2_setstore_host.c`](../../tests/dt2_setstore_host.c) runs all of this on a fake +Drive that behaves
 like stock's.
 
+## SETTINGS > MODWERK
+
+The base adds one entry after SYSTEM, with the Modwerk mark as its 9x9 icon
+([`base/menu.c`](elekloader/base/menu.c)). Its pages are stock menu pages with the mark as their header icon:
+
+- **STATUS** is a readout with no rows, so the arrows move nothing. It shows load, peak, free pool memory, the
+  modules on, and the base's version (`base/version.c`: raise it with every base released), redrawn twice a second.
+- **MODULES** lists every live or stored module as a stock switch row (SYNC's page type and box). YES toggles,
+  RIGHT turns on, LEFT off. Off keeps the package on the +Drive and survives a power cycle. A switch that cannot
+  run now says why in place of the name, such as STOP PLAYBACK FIRST.
+- **SETTINGS** holds the modules' own SETTINGS rows and, on a development base, REMOTE CTRL. The base's
+  voices row stays in SETTINGS itself, where the released base put it (`base.json` keeps it).
+
+Redraw the icons with `tools/menu_icons.py`. The title icon is `public/modwerk-mark.svg` rendered at 35x35.
+
 ## Traps and gaps
 
 - **FUNC combos:** stock reads FUNC + key from a flag on the key message (2, set while `0x44dc7608` says FUNC is
   down), not from `is_key_held`; the link sets it on a press while it or the panel holds FUNC.
+- **Menu pages:** opening a page closes every open page with the same tag (`0x4011b51a`). SETTINGS' pages use 3,
+  and a page inside one uses 4. With equal tags, NO jumps two levels. Bitmaps and icons count rows upward from the
+  bottom. Rows on a plain page start their label 12 px in, after an icon slot. A switch row belongs on a
+  settings page (`0x4011ac88`, columns 0x40 and 0x80, as SYNC) with its box at the row's x + 11.
 - **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
 - **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
   reply; `F0 7E` branches off at 0x4011fffc, before the link's site.

@@ -4,7 +4,7 @@
 
         .section .run, "ax"
 
-| ---- SETTINGS > REMOTE CTRL's label: a std::function returning a std::string --------
+| ---- SETTINGS > MODWERK > SETTINGS > REMOTE CTRL's label: a std::function returning a std::string --------
 | The string to build is at a0; d0 returns a0.
         .globl  mw_link_row_label
 mw_link_row_label:

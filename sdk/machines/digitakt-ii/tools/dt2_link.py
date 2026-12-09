@@ -22,7 +22,7 @@
     dt2_link.py remove MODULE.mwrm [--seconds N] [--keep]
                                      # the same as a trial of that module's removal: --keep removes it for good
     dt2_link.py keep / undo          # keep, or roll back, the open trial (a trial a host leaves for 10 s rolls back)
-Keys and turns need SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
+Keys and turns need SETTINGS > MODWERK > SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitakt-ii --dev) and mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""
@@ -38,13 +38,14 @@ CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12,
        'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33,
        'store-test': 0x34}
 # The stored set's results (setstore.h, enum mw_set_result).
-STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
+STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error',
+          'stop playback first', 'refused', 'busy']
 
 
 def stored(word):
     return '%s, %d modules, generation %d' % (STORED[word & 0xff] if word & 0xff < len(STORED) else word & 0xff,
                                               word >> 8 & 0xff, word >> 16)
-STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
+STATUS = {0: 'ok', 1: 'not armed (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
           7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
 # Panel key ids as stock's messages carry them (OS 1.17), read from the diagnostics log's last keys on a unit

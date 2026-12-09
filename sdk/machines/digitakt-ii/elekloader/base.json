@@ -64,7 +64,10 @@
       "../base/upload.c",
       "../base/wire.c",
       "../base/sha256.c",
-      "../base/freestanding.c"
+      "../base/freestanding.c",
+      "../base/version.c",
+      "../base/menu.c",
+      "../base/menu.s"
     ],
     "subscribe": [
       {
@@ -114,8 +117,13 @@
       },
       {
         "event": "ev_settings",
-        "fn": "mw_runtime_settings",
-        "order": 200
+        "fn": "mw_menu_entry",
+        "order": 300
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_menu_tick",
+        "order": 250
       }
     ],
     "contribute": [
@@ -157,7 +165,20 @@
       "FW_STARTUP_KIT_STRIDE": "0x5800",
       "SYSEX_TABLE": "0x4021e5d2",
       "mw_boot_data": "0x4000045c",
-      "mw_boot_bss": "0x400004b2"
+      "mw_boot_bss": "0x400004b2",
+      "MW_ICON_VT": "0x4021cff8",
+      "MW_STR_DTOR": "0x401e63ca",
+      "MW_SUBMENU_ITEM": "0x40115b90",
+      "MW_VMV_CTOR": "0x40119f6c",
+      "MW_VIEW_TAG": "0x4011b51a",
+      "MW_MAKE_CHILD": "0x4011a0ba",
+      "MW_OPEN_CHILD": "0x4011a592",
+      "MW_BLIT": "0x40114168",
+      "MW_PAGE_DRAW": "0x4011a234",
+      "MW_BOX_PX": "0x402c204c",
+      "MW_TICK_PX": "0x402c2070",
+      "MW_BOX_MASK": "0x402c2028",
+      "MW_VSMV_CTOR": "0x4011ac88"
     },
     "sites": [
       {
@@ -478,7 +499,7 @@
     }
   },
   "dev": {
-    "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released. The development link (base/link.c, link.s): the Digitone II's, at OS 1.17's addresses: diagnostics over USB MIDI SysEx in the Analog Rytm MKII link's wire format (ident, screen in eight parts, diag, log; no request names an address), and while SETTINGS > REMOTE CTRL is on, panel keys and encoder turns posted on the UI queue (0x40139092, queue_put 0x40001896) as the panel's. Its receive site observes stock's SysEx router at 0x40120006 (lea of the table at 0x4021e5d2); replies go through stock's sysex_send (0x40121d2a) on USB from ev_tick and wait while stock's USB parser (0x4011da4c) is mid-SysEx (0x44d2e8c0). is_key_held (0x4011e150) also sees the keys the link holds. The diagnostics log (base/diag.c, the Octatrack's layout). RAM boot: where stock's upgrade job would erase and write the flash (0x4010775a -> 0x4013ac54) the base resets into the staged image instead (copied to 0x47000000), and a gate at 0x4000053e unpacks and enters it. Runtime loader (base/runtime.c with sdk/runtime/loader and upload): modules load to RAM over the link's upload command (0x30), listed by mods (0x33), bound to the set identity (the .run block's CRC32, taken at boot) and run from a pool in DDR stock neither clears nor uses (0x47f40000-0x47fe0000; staging 0x47e90000-0x47f00000, below the mod area); a power cycle ends them. Read on a unit (9 December 2026, base 19d9180f): the key ids (YES 0x0a, the Digitone II's numbering) and the frame rate (1,500 a second, UI 30). Still to read: the encoder ids, and that the pool and staging stay untouched by stock.",
+    "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released. The development link (base/link.c, link.s): the Digitone II's, at OS 1.17's addresses: diagnostics over USB MIDI SysEx in the Analog Rytm MKII link's wire format (ident, screen in eight parts, diag, log; no request names an address), and while SETTINGS > MODWERK > SETTINGS > REMOTE CTRL is on, panel keys and encoder turns posted on the UI queue (0x40139092, queue_put 0x40001896) as the panel's. Its receive site observes stock's SysEx router at 0x40120006 (lea of the table at 0x4021e5d2); replies go through stock's sysex_send (0x40121d2a) on USB from ev_tick and wait while stock's USB parser (0x4011da4c) is mid-SysEx (0x44d2e8c0). is_key_held (0x4011e150) also sees the keys the link holds. The diagnostics log (base/diag.c, the Octatrack's layout). RAM boot: where stock's upgrade job would erase and write the flash (0x4010775a -> 0x4013ac54) the base resets into the staged image instead (copied to 0x47000000), and a gate at 0x4000053e unpacks and enters it. Runtime loader (base/runtime.c with sdk/runtime/loader and upload): modules load to RAM over the link's upload command (0x30), listed by mods (0x33), bound to the set identity (the .run block's CRC32, taken at boot) and run from a pool in DDR stock neither clears nor uses (0x47f40000-0x47fe0000; staging 0x47e90000-0x47f00000, below the mod area); a power cycle ends them. Read on a unit (9 December 2026, base 19d9180f): the key ids (YES 0x0a, the Digitone II's numbering) and the frame rate (1,500 a second, UI 30). Still to read: the encoder ids, and that the pool and staging stay untouched by stock.",
     "sources": [
       "../base/machines-fixture.c",
       "../base/link-dev.s"
@@ -530,11 +551,6 @@
         "event": "ev_enc",
         "fn": "mw_link_enc",
         "order": 1
-      },
-      {
-        "event": "ev_settings",
-        "fn": "mw_link_settings",
-        "order": 50
       }
     ],
     "contribute": [

@@ -13,7 +13,7 @@ import { findUnit, midiLine, type MidiAccessLike } from './os-upgrade-midi'
 const IDENT = 0x01, DIAG = 0x22, LOAD = 0x23, LOG = 0x24, UPLOAD = 0x30
 const LOG_PART = 128, LOG_HEADER = 40   // diag.c's header up to freeze_state: unchanged means no record was written
 const BAD_REQUEST = 2
-const STATUS = ['ok', 'not armed (SETTINGS > REMOTE CTRL)', 'bad request', 'busy', 'out of range', 'a person is at the unit',
+const STATUS = ['ok', 'not armed (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL)', 'bad request', 'busy', 'out of range', 'a person is at the unit',
   'an OS upload waits at UPGRADE OS NOW?', 'no UPGRADE OS NOW? waits']
 /** The model name the Digitakt II's USB MIDI port carries ("Elektron Digitakt II"). */
 export const DT2_PORT = 'Digitakt II'
@@ -27,11 +27,11 @@ const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personA
   'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet'] as const
 // The stored set's results (setstore.h, enum mw_set_result).
 const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved',
-  'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
+  'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error', 'stop playback first', 'refused', 'busy']
 
 export type Dt2Identity = {
   linkVersion: number
-  /** Development bases: SETTINGS > REMOTE CTRL, on at every boot; a release base has no arm and sends false. */
+  /** Development bases: SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot; a release base has no arm and sends false. */
   armed: boolean
   personAtUnit: boolean
   counts: { received: number; dropped: number; posted: number; refused: number; personPresses: number; ticks: number; replyDrops: number }

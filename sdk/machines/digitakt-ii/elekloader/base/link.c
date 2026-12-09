@@ -887,7 +887,8 @@ extern void mw_link_row_label(void);
 extern void core_additem(void *menu, const void *row);
 extern void fw_invalidate(void *view);        // the core's (fw.s): a view's redraw, a menu's at menu + 0x38
 // An integer, so the pointer comes back in d0 whatever the compiler's pointer convention.
-uint32_t mw_link_row_text(void) { return (uint32_t)(armed ? "REMOTE CTRL: ON" : "REMOTE CTRL: OFF"); }
+uint32_t mw_link_row_text(void) { return (uint32_t)"REMOTE CTRL"; }
+extern void mw_menu_checkbox(void *bitmap, int x, int y, int on);   // menu.c: stock's switch box
 
 static void COLD set_armed(void **menu, int on)
 {
@@ -901,7 +902,8 @@ static void COLD set_armed(void **menu, int on)
 }
 
 static void row_select(void **menu, void *item) { (void)item; set_armed(menu, !armed); }
-static void row_draw(void **menu, void *item, void *bitmap, int x, int y) { (void)menu; (void)item; (void)bitmap; (void)x; (void)y; }
+// A switch row on MODWERK > SETTINGS, a page like SYNC: the box where SYNC's switch rows put it.
+static void row_draw(void **menu, void *item, void *bitmap, int x, int y) { (void)menu; (void)item; mw_menu_checkbox(bitmap, x + 11, y, armed); }
 static void row_change(void **menu, void *item, int dir) { (void)item; if (dir) set_armed(menu, dir > 0); }
 
 static const void *const row[4] = {

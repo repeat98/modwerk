@@ -19,11 +19,18 @@ enum mw_set_result {
     MW_SET_FULL,         /* the write would leave the +Drive under its reserve, or the folder past its budget */
     MW_SET_LOST,         /* a live module's package is neither stored nor staged: not saved */
     MW_SET_IO,           /* a file call failed */
+    MW_SET_PLAYING,      /* MODULES: stop playback first (or the +Drive is not mounted) */
+    MW_SET_REFUSED,      /* MODULES: the loader refused it, or its package is gone */
+    MW_SET_BUSY,         /* MODULES: an upload or a save is under way */
 };
 
 void mw_set_tick(void);                                   /* UI task, every tick: the restore once, a pending save */
 void mw_set_kept(const uint8_t *staged, uint32_t bytes);  /* a trial was kept; `staged`: its package, if it added one */
-int mw_set_restoring(void);                               /* the link refuses uploads while this is nonzero */
+int mw_set_restoring(void);
+/* MODULES: the kept modules, on (live) or switched off (on the +Drive only), and the switch. */
+struct mw_set_module { uint32_t id; uint8_t on; char name[16]; };
+unsigned mw_set_modules(struct mw_set_module *out, unsigned room);
+int mw_set_switch(uint32_t id, int on);                               /* the link refuses uploads while this is nonzero */
 uint32_t mw_set_state(void);                              /* result | stored modules << 8 | generation << 16 */
 #ifdef MODWERK_DEV
 int mw_set_store_test(uint8_t *out, unsigned room);       /* write, read back and remove /MODWERK/TEST.MWT */
