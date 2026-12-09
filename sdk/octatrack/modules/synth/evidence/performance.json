@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "module": "synth",
+  "version": "0.1.6-experimental",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": null,
+    "budget": null,
+    "method": "No chip-cycle bound or worst-case interrupt timing for 0.1.6. Its engine source is 0.1.5's; the base reaches it through hooks 69 to 90 instead of the module's own detours. The owner waived chip worst-case cycles for this exact source (sdk/approvals/synth-build-approval.json)."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": null,
+    "moduleLongestUs": null,
+    "stockIdlePercent": null,
+    "moduleIdlePercent": null,
+    "method": "No cfmeter.py capture for 0.1.6. Measured with the base's frame guard on the owner's MKII, RAM-booted development twin 2b383411 of base 0.8.6, builds that differ from the shipped package 232db5f4 in the price byte only, 9 December 2026: one triggered FM track added 5.0 to 8.4 points of mean frame time on T1 and T5 over six device:test runs; on a medium pattern (79.7 % longest frame with stock alone) the longest frame read 87.8 % installed on no track and 102, 100.1, 104.3 and 104.4 % with one to four FM tracks (device:price --curve, evidence/frame-cost.json). At rest the mean frame share moved by +0."
+  },
+  "stress": {
+    "floodMessagesPerSecond": null,
+    "clockBpm": null,
+    "seconds": null,
+    "stuckNotes": null,
+    "hangs": null,
+    "dropped": null,
+    "droppedExplanation": "No wire-rate MIDI flood for 0.1.6. On the unit, device:test ran FM SYNTH on T1 and T5 with panel auditions four times a second, on every track while the pattern played and through twelve Part switches: no crash, DSP stall, frozen UI or skipped track in the unit's log."
+  }
+}

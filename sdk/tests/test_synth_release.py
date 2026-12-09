@@ -68,7 +68,9 @@ class SynthRelease(unittest.TestCase):
         # release documentation (docs/MODULE_UI_CAPTURES.md).
         required = {'current-build-hardware', 'chip-worst-case-cycles', 'complete-memory-bounds'}
         retained = approval.get('retainedUiVersion')
-        self.assertEqual(set(approval['waived']), required | ({'release-documentation'} if retained else set()))
+        # release-cost is the owner's to waive too (module-qualification.mjs UPDATE_WAIVABLE): 0.1.6's first track takes a
+        # medium pattern past 100 % of a frame.
+        self.assertEqual(set(approval['waived']) - {'release-cost'}, required | ({'release-documentation'} if retained else set()))
         self.assertIsNone(doc['resources']['processing']['value'])
         # The card composer and module:verify left main on 12 November 2026 (ef5f86e2c), so the regression run on a
         # composed card image, the native card image the captures came from and the native comparison cannot be made
