@@ -8,7 +8,7 @@ The browser builds on Modwerk's pinned 1.1 base. The Digitakt II follows the Oct
 
 The [Modwerk base](elekloader/README.md) adds the audio sequencer pitch and phrase hooks and active-project lifecycle to Modwerk's own core 1.1 (28 November 2026), written to core-dt2 1.1's interface and saved formats: the hook bus (boot, tick, draw, keys, SETTINGS rows and the `.fast` copy), shared with the Rytm MKII and Model:Cycles bases, and the PERSONALIZE, frame and key-LED events, value rows and kit and project data, with the same symbols, sites and tables; one unit passed its round (reported, 29 November 2026, [record](elekloader/README.md)). The 1.1 additions below give mods per-frame parameter values, key LEDs and per-project and per-kit data.
 
-USB link contributors start with the [offline OS 1.17 binding preflight](LINK.md#check-the-stock-bindings-before-porting). The native responder and runtime glue are not implemented; a passing offline check is not hardware qualification.
+The USB link, the runtime loader and their tools are in [LINK.md](LINK.md): every base answers identity, load and log and loads modules without a reflash; development bases add keys, the screen and RAM boot.
 
 ## Core hooks
 

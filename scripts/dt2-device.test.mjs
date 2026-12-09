@@ -32,7 +32,6 @@ function syx(seed, lock = null) {
 const put32 = v => [0, 1, 2, 3, 4].map(i => v >>> 7 * i & 0x7f)
 const get32 = (p, at) => (p[at] | p[at + 1] << 7 | p[at + 2] << 14 | p[at + 3] << 21 | (p[at + 4] & 0x0f) << 28) >>> 0
 const pack7 = data => { const out = []; for (let i = 0; i < data.length; i += 7) { const c = data.subarray(i, i + 7); out.push(c.reduce((t, b, k) => t | (b & 0x80 ? 0x40 >> k : 0), 0), ...Array.from(c, b => b & 0x7f)) } return out }
-const ascii = text => Array.from(text, c => c.charCodeAt(0))
 // diag.h's log, big-endian: START and BASE, one load record (a made-up log, no unit's).
 function logBytes() {
   const bytes = new Uint8Array(6148), v = new DataView(bytes.buffer)

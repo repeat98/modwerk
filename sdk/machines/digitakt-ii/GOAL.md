@@ -14,8 +14,8 @@ This is the Octatrack's stack on the Digitakt II ([machine recipe](../../../docs
 | --- | --- | --- |
 | Base | Started. The site builds the pinned Modwerk base `8650bb8a` on core 1.1; the cumulative draft's combined base `af8bc31a` passed on a second unit. Downloads stay off | [base source](elekloader/README.md), #2566 |
 | Hooks | Core 1.1's UI hooks, frame values, key LEDs, and project and kit data, plus the base's sequencer phrase hook and project archive ([interface](../../digitakt-ii/core-profile/interface.json)). The base's own sites are out of every runtime package's reach | [core hooks](README.md#core-hooks), [sequencer hooks](elekloader/modwerk/README.md) |
-| USB link | Done over the stock USB MIDI: identity with the set identity, load and log in every base; keys, screen, RAM boot and the loader in development bases. FUNC combos don't reach stock yet | [LINK.md](LINK.md) |
-| Loading without a reflash | Done on development bases: trial in RAM, Undo, Keep, a power cycle back to stock, on a unit. Release bases don't carry the loader yet | [LINK.md](LINK.md#loading-modules) |
+| USB link | Done over the stock USB MIDI: identity with the set identity, load, log and the loader in every base; keys (FUNC combos included), screen and RAM boot in development bases | [LINK.md](LINK.md) |
+| Loading without a reflash | Done in every base: trial in RAM, Undo, Keep, a power cycle back to stock, on a unit with a development and a release base | [LINK.md](LINK.md#loading-modules) |
 | Base updates over USB | Done for beta: the build page sends a base as a stock OS update, YES at UPGRADE OS NOW? writes it (on a unit). No guided first install yet | [`usb-upgrade.ts`](../../../src/engine/elektron/usb-upgrade.ts) |
 | MCP device tools | Done: `device_status`, `device_load`, `device_log` and the trial tools, on a unit | [device tools](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link) |
 | Machine page | Status page `#digitakt-ii/unit` (beta): base, set, live modules, load, and the log for members who share diagnostics. Its reader ran on a unit; the page itself not yet | [`ModelCyclesUnit.tsx`](../../../src/components/ModelCyclesUnit.tsx) |

@@ -9,11 +9,11 @@ Overbridge stay as stock has them.
 
 | Command | Every base | Development base (`--dev`) |
 | --- | --- | --- |
-| `ident` 0x01 | link version, counts, replies dropped, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot, the loader's live modules and last refusal |
+| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
 | `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
 | `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot | the same |
 | `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
-| `upload` 0x30, `mods` 0x33 | refused | the runtime loader: one whole upload-controller frame a request, the pool and the live modules |
+| `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
 
 A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
 host that stops reading never holds the UI task.
@@ -43,11 +43,10 @@ python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modul
 python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --seconds 10
 ```
 
-## Known gaps
+## Traps and gaps
 
-- **FUNC combos:** keys the link posts reach stock one at a time; stock reads FUNC + key from its own panel scan
-  (the bit tables beside `0x44dc8644`), not from `is_key_held`, so FUNC + FLTR opens FILTER, not SETUP.
-- **Release bases** carry no loader yet: hot reload needs a development base.
+- **FUNC combos:** stock reads FUNC + key from a flag on the key message (2, set while `0x44dc7608` says FUNC is
+  down), not from `is_key_held`; the link sets it on a press while it or the panel holds FUNC.
 - **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
 
 ## On a unit, 9 December 2026
@@ -60,6 +59,8 @@ python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --second
 | the same | the MCP: `device_status`, `device_load`, `device_log`, `device_review`, `device_trial`, `device_undo` | the matching `.syx` named; the log's START; `corner_dot` live and undone to the reviewed set |
 | the same | `sendOverUsb` of the same image, YES at UPGRADE OS NOW? | 1,093 blocks in 6 s; the unit restarted on set `5dca65cf` |
 | dev `69eb376f` (set `f50c7d9e`), sent over USB | `build_package.py track-names`, `try --seconds 10`, then `--keep`; the owner opened the Internal Mixer | live 10 s at the usual load, undone, kept: every fader shows its track number (owner) |
+| release `b30f7416` (set `a63296a3`), sent over USB | `key`, `screen`; `try track-names.mwrm --seconds 8`, then `--keep`, 12 s later `mods` | keys and screen refused; live 8 s at about 40 %, undone, kept past the lapse, no arm |
+| dev `f874c7ff` (set `e315f878`), sent over USB | `hold FUNC`, `press FLTR`, `let FUNC`; the same with MOD | SETUP opened; the mixer's Compressor (1/5) opened |
 
 The pool gives up a few kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
 Track Names) and stays level after.
