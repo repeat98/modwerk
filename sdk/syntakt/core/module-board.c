@@ -22,6 +22,19 @@ static uint32_t engine_task;
 static volatile uint8_t engine_busy, in_module;
 static enum mw_plusdrive_result boot_result = MW_PLUSDRIVE_IO;
 
+#ifdef MODWERK_SYNTAKT_MAIN_HOOKS
+/* Hooks and the loader share one stock task. Do not follow a module pointer
+ * from a different task, during nested dispatch or during a loader operation. */
+int mw_syntakt_ui_begin(void)
+{
+    if (!engine_task || engine_task != mw_stock_current_task || engine_busy || in_module) return 0;
+    in_module = 1;
+    return 1;
+}
+
+void mw_syntakt_ui_end(void) { in_module = 0; }
+#endif
+
 /* The smoke package is the only executable admitted by this variant.
  * It runs synchronously on the engine task and cannot publish a callback
  * or store a pointer into its own image. It uses no stock sites or DSP. */
@@ -55,7 +68,7 @@ void modwerk_machine_unlock(uint32_t sr) { modwerk_machine_unmask(sr); }
 unsigned modwerk_machine_paused(struct runtime_span *span, unsigned max, const struct runtime_context *context)
 {
     (void)span; (void)context;
-    /* With only the pinned tick probe, no other stack can own a reference.
+    /* With only the pinned probe, no other stack can own a reference.
      * Fail closed outside the one task or inside its probe callback. */
     return !engine_task || engine_task != mw_stock_current_task || in_module ? max + 1u : 0;
 }
@@ -118,8 +131,14 @@ static void respond(void)
     uint8_t data[16 + 4 + 24u * RUNTIME_MODULES];
     uint8_t *out = reply + HEADER + 1;
     if (command == MW_SYNTAKT_UP_PART || command == MW_SYNTAKT_UP_RUN) {
+#ifdef MODWERK_SYNTAKT_MAIN_HOOKS
+        enum mu_phase before = store.upload.phase;
+#endif
         status = mw_syntakt_module_command(&store, &midi, command, request + HEADER, length,
                                            out, MW_SYNTAKT_UPLOAD_REPLY, &used);
+#ifdef MODWERK_SYNTAKT_MAIN_HOOKS
+        if (before != MU_TRIAL && store.upload.phase == MU_TRIAL) modwerk_runtime_api.value = 0;
+#endif
     } else if (command == CMD_DIAG && !length) {
         put32(data, boot_result);
         put32(data + 4, store.kept_generation);
@@ -188,6 +207,7 @@ void mw_syntakt_module_tick(void)
         quiet = QUIET_TICKS - 1u;
         if (mu_disconnect(&store.upload) == MU_OK) { quiet = 0; midi.used = 0; }
     }
+#ifndef MODWERK_SYNTAKT_MAIN_HOOKS
     in_module = 1;
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         const struct runtime_module *module = modwerk_runtime_module(i);
@@ -195,5 +215,6 @@ void mw_syntakt_module_tick(void)
             ((void (*)(struct modwerk_runtime_api *))module->hook[RUNTIME_TICK])(&modwerk_runtime_api);
     }
     in_module = 0;
+#endif
     engine_busy = 0;
 }

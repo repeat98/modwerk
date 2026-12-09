@@ -10,16 +10,20 @@ import { askLink, pack7, u32, unpack7 } from '../src/engine/elektron/link-wire.t
 import { findUnit, midiLine } from '../src/engine/elektron/os-upgrade-midi.ts'
 import { nodeMidiAccess } from './zoom-device.ts'
 
-const usage = 'Usage: node scripts/syntakt-module-probe.ts <status|trial|keep|undo|clear> PRIVATE_BUILD_DIR'
+const usage = 'Usage: node scripts/syntakt-module-probe.ts <status|trial|try-ui|keep|undo|clear> PRIVATE_BUILD_DIR'
+const uiFlags = ['draw', 'key', 'encoder', 'settingsBuilt', 'settingsSelected']
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 
 async function main() {
   const [action, folder, extra] = process.argv.slice(2)
   if (action === '--help') { console.log(usage); return }
-  if (!folder || extra || !['status', 'trial', 'keep', 'undo', 'clear'].includes(action)) throw new Error(usage)
-  const report: { moduleBaseSha256?: string; probePackageSha256?: string } =
+  if (!folder || extra || !['status', 'trial', 'try-ui', 'keep', 'undo', 'clear'].includes(action)) throw new Error(usage)
+  const report: { moduleBaseSha256?: string; probePackageSha256?: string; moduleProbeBuild?: string } =
     JSON.parse(await readFile(join(folder, 'syntakt-base.json'), 'utf8'))
   const expectedBase = report.moduleBaseSha256
+  const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
+  if (!['MWT1', 'MWH1'].includes(expectedBuild) || (action === 'try-ui' && expectedBuild !== 'MWH1'))
+    throw new Error('Use an MWH1 build directory for try-ui.')
   const smoke = await readFile(join(folder, 'syntakt-module-probe.mwrm'))
   if (!expectedBase || !/^[0-9a-f]{64}$/.test(expectedBase) || hash(smoke) !== report.probePackageSha256)
     throw new Error('The probe package and build report must come from the same private build.')
@@ -32,13 +36,17 @@ async function main() {
     try {
       const ident = await send(1)
       if (ident.length !== 7 || ident[0] !== 0x16 || ident[1] !== 1 || ident[2] !== 42 ||
-          new TextDecoder().decode(ident.subarray(3)) !== 'MWT1') throw new Error('The unit must run the MWT1 development probe.')
+          new TextDecoder().decode(ident.subarray(3)) !== expectedBuild) throw new Error('The unit must run the ' + expectedBuild + ' development probe.')
       const diagnose = async () => {
         const bytes = unpack7(await send(0x22))
         if (bytes.length !== 16) throw new Error('Invalid Syntakt probe diagnostics.')
         const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-        return { build: 'MWT1', restore: data.getUint32(0), keptGeneration: data.getUint32(4),
-          ticks: data.getUint32(8), keepPending: data.getUint32(12) !== 0 }
+        const value = data.getUint32(8)
+        const hooks = expectedBuild === 'MWH1'
+          ? Object.fromEntries(uiFlags.map((name, bit) => [name, Boolean(value & (1 << (16 + bit)))]))
+          : undefined
+        return { build: expectedBuild, restore: data.getUint32(0), keptGeneration: data.getUint32(4),
+          ticks: expectedBuild === 'MWH1' ? value & 0xffff : value, keepPending: data.getUint32(12) !== 0, hooks }
       }
       const transport: UploadTransport = {
         async exchange(frame, signal) {
@@ -72,22 +80,38 @@ async function main() {
         const bundle = encodeModuleSet(expectedBase, baseline, [action === 'clear' ? removal : smoke])
         await session.stage({ base: expectedBase, sha256: hash(bundle), data: bundle })
         await session.activate()
-        if (action === 'trial') {
+        if (action === 'trial' || action === 'try-ui') {
           await session.startTrial()
-          const first = (await diagnose()).ticks
-          await wait(450)
-          const last = (await diagnose()).ticks
-          await session.rollback()
-          if (first === last) {
+          let first: Awaited<ReturnType<typeof diagnose>>
+          let last: typeof first
+          try {
+            first = await diagnose()
+            last = first
+            if (action === 'try-ui') {
+              console.log('For the next 20 seconds, press a key, turn an encoder, open SETTINGS and select MODWERK.')
+              for (let second = 0; second < 20; second += 1) {
+                await wait(1000)
+                last = await diagnose()
+              }
+            } else {
+              await wait(450)
+              last = await diagnose()
+            }
+          } finally {
+            await session.rollback()
+          }
+          if (first.ticks === last.ticks) {
             await session.leaveUploadMode()
             throw new Error('The probe did not advance its tick counter.')
           }
-          console.log('Trial ran for ' + ((last - first) >>> 0) + ' UI ticks and was undone.')
+          const ticks = expectedBuild === 'MWH1' ? (last.ticks - first.ticks) & 0xffff : (last.ticks - first.ticks) >>> 0
+          console.log('Trial ran for ' + ticks + ' UI ticks and was undone.')
+          if (action === 'try-ui') console.log(JSON.stringify(last.hooks, null, 2))
         } else await session.accept()
       }
       if (session.status.phase !== 'normal') await session.leaveUploadMode()
       const after = await diagnose()
-      if ((action === 'trial' || action === 'undo') && before.keptGeneration !== after.keptGeneration)
+      if (['trial', 'try-ui', 'undo'].includes(action) && before.keptGeneration !== after.keptGeneration)
         throw new Error('The kept generation changed during Undo.')
       console.log(JSON.stringify(after, null, 2))
     } finally { line.close() }

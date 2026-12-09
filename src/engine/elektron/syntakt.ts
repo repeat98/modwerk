@@ -6,6 +6,7 @@
 import probe from '../../../sdk/syntakt/core/probe.json' with { type: 'json' }
 import base from '../../../sdk/syntakt/core/base.json' with { type: 'json' }
 import usbLink from '../../../sdk/syntakt/core/usb-link.json' with { type: 'json' }
+import mainHooks from '../../../sdk/syntakt/core/main-hooks.json' with { type: 'json' }
 import stockMap from '../../../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { ELE3_DEVICES, inplaceDepack, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx, type Ele3BuildFacts, type Ele3File } from './ele3.ts'
 import { linkMods, parseElemod, type Linked, type LinkDevice, type LinkRelease } from './elemod.ts'
@@ -106,9 +107,10 @@ const basePlacements = [
   ...base.sites,
 ]
 const hasUsbLink = (compiled: Record<string, unknown>) =>
-  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version
+  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || compiled.version === mainHooks.version
 const placementsFor = (compiled: Record<string, unknown>) =>
-  hasUsbLink(compiled) ? [...basePlacements, ...usbLink.sites] : basePlacements
+  compiled.version === mainHooks.version ? [...basePlacements, ...usbLink.sites, ...mainHooks.sites]
+    : hasUsbLink(compiled) ? [...basePlacements, ...usbLink.sites] : basePlacements
 
 /** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
 export function syntaktBasePackage(compiled: Record<string, unknown>): Record<string, unknown> {
@@ -122,7 +124,8 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
 export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
-  label = compiled.version === usbLink.moduleProbe.version ? usbLink.moduleProbe.label : hasUsbLink(compiled) ? usbLink.label : 'MWB1',
+  label = compiled.version === mainHooks.version ? mainHooks.label
+    : compiled.version === usbLink.moduleProbe.version ? usbLink.moduleProbe.label : hasUsbLink(compiled) ? usbLink.label : 'MWB1',
   verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
@@ -131,7 +134,7 @@ export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<st
   if (parsed.id !== 'core') throw new Error('The Syntakt development build requires its resident core package.')
   const linked = await linkMods([parsed], image)
   let tailBudget: number | undefined
-  if (compiled.version === usbLink.moduleProbe.version) {
+  if (compiled.version === usbLink.moduleProbe.version || compiled.version === mainHooks.version) {
     // The pinned reset copies the SRAM source before the resident copier.
     // All appended staging bytes must stay inside the following BSS clear.
     const tailStart = device.mainLoad + image.length

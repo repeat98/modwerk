@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "machine": "syntakt",
-  "interface": "0.1",
-  "status": "Boot-probe stage. The core reserves on-chip SRAM only, exposes no events and offers no SDRAM to mods; the research report names the two SDRAM candidates the owner must decide on after hardware qualification.",
-  "events": [],
+  "interface": "0.2",
+  "status": "OS 1.42 MAIN development hooks in the private MWH1 build. The shared loader admits the pinned UI probe over USB MIDI.",
+  "events": ["ev_tick", "ev_draw", "ev_key", "ev_enc", "ev_settings"],
   "tables": [],
   "exports": [],
   "claims": [],
   "memory": {
-    "area": null,
+    "area": "0x46000000-0x46010000",
     "fast": "0x8000733c-0x80008000"
   }
 }

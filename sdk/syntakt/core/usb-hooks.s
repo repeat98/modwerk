@@ -28,6 +28,11 @@ mw_syntakt_tick_hook:
         lea -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
         jsr mw_syntakt_usb_tick
+        .ifdef MW_MAIN_HOOKS
+        move.l 20(%sp),-(%sp)
+        jsr mw_syntakt_main_tick
+        addq.l #4,%sp
+        .endif
         movem.l (%sp),%d0-%d1/%a0-%a1
         lea 16(%sp),%sp
         jmp mw_syntakt_stock_tick

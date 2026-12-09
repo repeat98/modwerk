@@ -49,6 +49,31 @@ node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out /
 
 The output includes the MWT1 SysEx, the pinned tick package, its optional development Elemod and a JSON report. The linked-image verifier exercises USB commands and uses simulated +Drive sectors. [Qualification record and unit test](../../machines/syntakt/KEEP.md#testing-mwt1-on-a-unit)
 
+## MWH1 MAIN events
+
+The private OS 1.42 build uses the same MWRM Trial and Undo path as MWT1.
+The [pinned Synfact hooks](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/mod.json)
+identify the five stock sites. Modwerk's trampolines call the shared runtime
+loader's live hooks. All callbacks run in the stock UI task with borrowed
+native arguments that are valid only during the call.
+
+| MWRM hook index | Event | Syntakt callback and order |
+| --- | --- | --- |
+| 0 | `ev_tick` | `void (api, controller)` after servicing USB and before stock checks whether to redraw |
+| 1 | `ev_draw` | `void (bitmap, controller, api)` after the stock views draw |
+| 2 | `ev_key` | `int (brain, const keyEvent, api)` before stock dispatch. A nonzero result consumes the key |
+| 3 | `ev_enc` | `int (brain, const encoderEvent, api)` before stock dispatch. A nonzero result consumes the turn |
+| 4 | `ev_settings` | `void (api, menu, unsigned selected)` after the Modwerk row is inserted (`0`) or selected (`1`) |
+
+`api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The other arguments are native pointers. The SETTINGS row keeps only base-resident callbacks and dispatches to the current subscribers when selected. The native menu finishes its normal construction after the Modwerk row has been inserted.
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh1-build --main-hooks --verify-stream --elemod
+node scripts/syntakt-module-probe.ts try-ui .local/mwh1-build
+```
+
+Install the private MWH1 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover) before running the probe on a unit. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. The command reports which callbacks ran and undoes the Trial. Reopen SETTINGS afterward and check the stock list, then play a pattern and check that audio is normal.
+
 ## Standalone boot probe
 
 The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalone boot probe for 1.40 and 1.42. It checks entry into Modwerk code and writes a signature into SRAM.
@@ -59,7 +84,7 @@ The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalo
 
 | File | Content |
 | --- | --- |
-| [interface.json](interface.json) | The contract modules will link against: events, tables, exports, claims and memory. Empty except the reserved SRAM area. |
+| [interface.json](interface.json) | The private MAIN build's event interface and the resident memory areas. |
 | [probe.json](probe.json) | The boot hook per supported release: address, displaced length, SHA-256 of the stock bytes, continuation. The stack-top word is recorded as a candidate data site and is not used. |
 | [stock-map.json](stock-map.json) | What the linker and the stock-write checker refuse to touch: per-release image extents, the SRAM initialisation data, the heap descriptor, the SysEx tables, the reset chain and the vector filler; the proven-free area and the two unproven SDRAM candidates; the tail budget. |
 | [boot.s](boot.s) | The probe's own code. Its assembled bytes are `SYNTAKT_BOOT_STUB` in `src/engine/elektron/syntakt.ts`. |

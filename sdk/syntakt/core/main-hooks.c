@@ -1,0 +1,111 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "../../runtime/loader/loader.h"
+
+extern int mw_syntakt_ui_begin(void);
+extern void mw_syntakt_ui_end(void);
+
+static uintptr_t next_handler(enum runtime_event event, unsigned *position)
+{
+    while (*position < RUNTIME_MODULES) {
+        const struct runtime_module *module = modwerk_runtime_module((*position)++);
+        if (module && module->hook[event]) return module->hook[event];
+    }
+    return 0;
+}
+
+void mw_syntakt_main_tick(void *view)
+{
+    if (!mw_syntakt_ui_begin()) return;
+    unsigned next = 0;
+    uintptr_t handler;
+    while ((handler = next_handler(RUNTIME_TICK, &next)))
+        ((void (*)(struct modwerk_runtime_api *, void *))handler)(&modwerk_runtime_api, view);
+    mw_syntakt_ui_end();
+}
+
+void mw_syntakt_main_draw(void *bitmap, void *view)
+{
+    if (!mw_syntakt_ui_begin()) return;
+    unsigned next = 0;
+    uintptr_t handler;
+    while ((handler = next_handler(RUNTIME_DRAW, &next)))
+        ((void (*)(void *, void *, struct modwerk_runtime_api *))handler)(bitmap, view, &modwerk_runtime_api);
+    mw_syntakt_ui_end();
+}
+
+static int input(enum runtime_event event, void *brain, const void *input_event)
+{
+    if (!mw_syntakt_ui_begin()) return 0;
+    unsigned next = 0;
+    uintptr_t handler;
+    int consumed = 0;
+    while (!consumed && (handler = next_handler(event, &next)))
+        consumed = ((int (*)(void *, const void *, struct modwerk_runtime_api *))handler)(
+            brain, input_event, &modwerk_runtime_api);
+    mw_syntakt_ui_end();
+    return consumed;
+}
+
+int mw_syntakt_main_key(void *brain, const void *key) { return input(RUNTIME_KEY, brain, key); }
+int mw_syntakt_main_enc(void *brain, const void *encoder) { return input(RUNTIME_ENC, brain, encoder); }
+
+/* The menu owns the item after add. All pointers it keeps belong to the base,
+ * including the callbacks of an item left open across Undo or Clear. */
+struct menu_function {
+    const void *capture;
+    uint32_t reserved;
+    int (*manage)(const void **, const void *const *, unsigned);
+    uintptr_t invoke;
+};
+
+extern void *mw_syntakt_menu_item_new(unsigned bytes);
+extern void mw_syntakt_menu_item_ctor(void *, const struct menu_function *, const struct menu_function *,
+                                     const struct menu_function *, const struct menu_function *, int, int);
+extern void mw_syntakt_menu_add(void *menu, void *item);
+extern void mw_syntakt_settings_label(void);
+const char mw_syntakt_settings_title[] = "MODWERK";
+uint8_t mw_syntakt_string_allocator;
+
+static int manage_capture(const void **dest, const void *const *source, unsigned operation)
+{
+    switch (operation) {
+    case 0: *dest = 0; break;
+    case 1: *dest = source; break;
+    case 2: *dest = *source; break;
+    default: break;
+    }
+    return 0;
+}
+
+static void settings_dispatch(void *menu, unsigned selected)
+{
+    uintptr_t volatile *handlers = modwerk_runtime_event_row[0];
+    for (uintptr_t handler; (handler = *handlers++);)
+        ((void (*)(struct modwerk_runtime_api *, void *, unsigned))handler)(&modwerk_runtime_api, menu, selected);
+}
+
+static void settings_select(const struct menu_function *select)
+{
+    if (!mw_syntakt_ui_begin()) return;
+    settings_dispatch((void *)select->capture, 1);
+    mw_syntakt_ui_end();
+}
+
+static void settings_draw(void) {}
+static void settings_change(void) {}
+
+void mw_syntakt_settings_build(void *menu)
+{
+    if (!modwerk_runtime_event_row[0][0] || !mw_syntakt_ui_begin()) return;
+    const struct menu_function label = {0, 0, manage_capture, (uintptr_t)mw_syntakt_settings_label};
+    const struct menu_function select = {menu, 0, manage_capture, (uintptr_t)settings_select};
+    const struct menu_function draw = {0, 0, manage_capture, (uintptr_t)settings_draw};
+    const struct menu_function change = {menu, 0, manage_capture, (uintptr_t)settings_change};
+    void *item = mw_syntakt_menu_item_new(0x54);
+    if (item) {
+        mw_syntakt_menu_item_ctor(item, &label, &select, &draw, &change, -1, 8);
+        mw_syntakt_menu_add(menu, item);
+        settings_dispatch(menu, 0);
+    }
+    mw_syntakt_ui_end();
+}
