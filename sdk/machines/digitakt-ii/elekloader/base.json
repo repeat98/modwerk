@@ -346,9 +346,137 @@
     }
   },
   "dev": {
-    "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released.",
+    "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released. The development link (base/link.c, link.s): the Digitone II's, at OS 1.17's addresses: diagnostics over USB MIDI SysEx in the Analog Rytm MKII link's wire format (ident, screen in eight parts, diag, log; no request names an address), and while SETTINGS > REMOTE CTRL is on, panel keys and encoder turns posted on the UI queue (0x40139092, queue_put 0x40001896) as the panel's. Its receive site observes stock's SysEx router at 0x40120006 (lea of the table at 0x4021e5d2); replies go through stock's sysex_send (0x40121d2a) on USB from ev_tick and wait while stock's USB parser (0x4011da4c) is mid-SysEx (0x44d2e8c0). is_key_held (0x4011e150) also sees the keys the link holds. The diagnostics log (base/diag.c, the Octatrack's layout). RAM boot: where stock's upgrade job would erase and write the flash (0x4010775a -> 0x4013ac54) the base resets into the staged image instead (copied to 0x47000000), and a gate at 0x4000053e unpacks and enters it. Runtime loader (base/runtime.c with sdk/runtime/loader and upload): modules load to RAM over the link's upload command (0x30) and run from a pool in DDR stock neither clears nor uses (0x47f40000-0x47fe0000; staging 0x47e90000-0x47f00000, below the mod area); a power cycle ends them. Still to read on a unit before relying on them: the key ids (KEY_YES, which only ramboot presses), the encoder ids, the frame rate, and that the pool and staging stay untouched by stock.",
+    "identity": "base/build_identity.h",
     "sources": [
-      "../base/machines-fixture.c"
+      "../base/machines-fixture.c",
+      "../base/link.c",
+      "../base/link.s",
+      "../base/diag.c",
+      "../base/runtime.c",
+      "../base/loader.c",
+      "../base/upload.c",
+      "../base/wire.c",
+      "../base/sha256.c",
+      "../base/freestanding.c"
+    ],
+    "sites": [
+      {
+        "addr": "0x40120006",
+        "len": 6,
+        "stockSha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109",
+        "op": "jsr",
+        "target": "mw_link_router"
+      },
+      {
+        "addr": "0x4011e150",
+        "len": 6,
+        "stockSha256": "9eab14ed9d527816054c9f68837b2e021fba5470d105516b94b63ffb8ed1f45d",
+        "op": "jmp",
+        "target": "mw_link_held"
+      },
+      {
+        "addr": "0x4010775a",
+        "len": 6,
+        "stockSha256": "4d164d4656aafc5165c04dd2fc123c4fa77c7ef8c9c02b3067ba75bc5d93ba33",
+        "op": "jsr",
+        "target": "mw_link_program"
+      },
+      {
+        "addr": "0x4000053e",
+        "len": 8,
+        "stockSha256": "dbd7ee3ac848bc629a889c3a534a8b23d8bb88fb05c5dd9f8f825696a3c6b633",
+        "op": "jsr",
+        "target": "mw_boot_site"
+      }
+    ],
+    "cflags": [
+      "-DSYSEX_SEND_AT=0x40121d2a",
+      "-DUSB_SYSEX_STATE_AT=0x44d2e8c0",
+      "-DFRAME_POINTERS_AT=0x402b6598",
+      "-DUI_QUEUE_AT=0x40139092",
+      "-DQUEUE_POST_AT=0x40001896",
+      "-DKEY_INDEX_AT=0x4020b084",
+      "-DKEY_BITS_AT=0x44dc8644",
+      "-DFRAME_HZ_MEASURED=1500",
+      "-DKEY_IDS=51",
+      "-DENC_FIRST=1",
+      "-DENC_LAST=9",
+      "-DKEY_YES=0x0a",
+      "-DUPLOAD_AT=0x403a0ed0",
+      "-DRAMBOOT_COPY_AT=0x47000000",
+      "-DCONTAINER_MAX=0x300000",
+      "-DRAMBOOT_DIAG_AT=0x47feffbc",
+      "-DBOOT_ARG_AT=0x4029eef0",
+      "-DSTOCK_DELAY_AT=0x40136544",
+      "-DSTOCK_DRAIN_AT=0x400023f6",
+      "-DRUNTIME_POOL_AT=0x47f40000",
+      "-DRUNTIME_POOL_BYTES=0xa0000",
+      "-DSTAGING_AT=0x47e90000",
+      "-DSTAGING_BYTES=0x70000"
+    ],
+    "defsym": {
+      "SYSEX_TABLE": "0x4021e5d2",
+      "mw_link_flash": "0x4013ac54",
+      "mw_boot_data": "0x4000045c",
+      "mw_boot_bss": "0x400004b2"
+    },
+    "subscribe": [
+      {
+        "event": "ev_tick",
+        "fn": "mw_link_tick",
+        "order": 240
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_link_key",
+        "order": 1
+      },
+      {
+        "event": "ev_enc",
+        "fn": "mw_link_enc",
+        "order": 1
+      },
+      {
+        "event": "ev_settings",
+        "fn": "mw_link_settings",
+        "order": 50
+      },
+      {
+        "event": "ev_frame_params",
+        "fn": "mw_diag_frame",
+        "order": 250
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_diag_tick",
+        "order": 245
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_diag_key",
+        "order": 2
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_runtime_tick",
+        "order": 100
+      },
+      {
+        "event": "ev_draw",
+        "fn": "mw_runtime_draw",
+        "order": 100
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_runtime_key",
+        "order": 10
+      },
+      {
+        "event": "ev_enc",
+        "fn": "mw_runtime_enc",
+        "order": 10
+      }
     ],
     "contribute": [
       {
@@ -364,6 +492,22 @@
           ]
         ]
       }
-    ]
+    ],
+    "shared": {
+      "base": [
+        "sdk/runtime/loader/loader.c",
+        "sdk/runtime/loader/loader.h",
+        "sdk/runtime/loader/context.h",
+        "sdk/runtime/loader/journal.h",
+        "sdk/runtime/loader/set_package.h",
+        "sdk/runtime/loader/modwerk_module.h",
+        "sdk/runtime/upload/upload.c",
+        "sdk/runtime/upload/upload.h",
+        "sdk/runtime/upload/wire.c",
+        "sdk/runtime/upload/wire.h",
+        "sdk/runtime/upload/sha256.c",
+        "sdk/runtime/logging/freestanding.c"
+      ]
+    }
   }
 }
