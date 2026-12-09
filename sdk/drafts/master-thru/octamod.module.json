@@ -15,15 +15,15 @@
   "presentation": {
     "label": "INPUT",
     "family": "Input",
-    "summary": "With MASTER TRACK on, T8's empty PLAYBACK page gets THRU's controls, so the live inputs join the master without spending a track on THRU.",
-    "overview": "The master (T8) hears T1-T7 and DIR. Master Thru adds inputs A/B and C/D at their own level and pan before T8's AMP, FX1 and FX2, with locks, LFOs and scenes like any PLAYBACK control. Prototype: the page only; the sound part waits on base support (issue #2602).",
+    "summary": "With MASTER TRACK on, T8's empty AMP page gets THRU's controls, so the live inputs join the master without spending a track on THRU.",
+    "overview": "The master (T8) hears T1-T7 and DIR. Master Thru adds inputs A/B and C/D at their own level and pan before T8's FX1 and FX2, with locks, LFOs and scenes, from the master's AMP page. A DSP engine does the mixing; nothing runs on the ColdFire for it. Prototype: being built (issue #2602).",
     "highlights": [
-      "THRU's own INAB, VOL, INCD and VOL on the master's PLAYBACK page, plus a PAN for each pair",
-      "An envelope (ATK, HOLD, REL) for each pair of inputs on the master's AMP page: A/B on the top rows, C/D on the bottom",
+      "THRU's own INAB, VOL, INCD and VOL on the master's AMP page, plus a PAN for each pair",
+      "Locks, LFOs and scenes on all six, as on any AMP control",
       "INAB and INCD start off: installing it changes nothing until you pick an input"
     ],
     "usage": [
-      "Turn MASTER TRACK on (PROJECT > CONTROL > AUDIO), select T8 and press PLAYBACK."
+      "Turn MASTER TRACK on (PROJECT > CONTROL > AUDIO), select T8 and press AMP."
     ]
   },
   "controls": [
@@ -76,13 +76,12 @@
     "location": "Track machine",
     "conflicts": [],
     "uiClaims": [
-      "screen:MASTER PLAYBACK",
       "screen:MASTER AMP"
     ],
     "limitations": [
-      "Prototype: the page only. The inputs are not added to the sound until the DSP part lands with base support (issue #2602).",
-      "Tried on an MKI only, in RAM trials of the pages (TESTING.md); not on an MKII.",
-      "Turning MASTER TRACK off afterwards, or loading the project without the module, leaves T8's machine with the master pages' values: its VOL starts all the way down (silent) and its BAL and PLAYBACK values are moved. Set them again by hand."
+      "Prototype: the DSP engine is written and assembles, but has not run on a unit yet (ENGINE.md).",
+      "Tried on an MKI only; not on an MKII.",
+      "Turning MASTER TRACK off afterwards, or loading the project without the module, leaves T8's machine with these values in its AMP slots (VOL, BAL and so on). Set them again by hand."
     ]
   },
   "resources": {
@@ -124,10 +123,10 @@
   },
   "media": [],
   "access": {
-    "location": "T8's PLAYBACK page while T8 is the master.",
+    "location": "T8's AMP page while T8 is the master.",
     "steps": [
       "PROJECT > CONTROL > AUDIO: turn MASTER TRACK on.",
-      "Select track 8 and press PLAYBACK (SRC on an MKII)."
+      "Select track 8 and press AMP."
     ],
     "screenshots": []
   }

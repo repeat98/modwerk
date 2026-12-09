@@ -67,3 +67,9 @@ alone with them set (TESTING.md, 4 December). So `engine.asm` now reads INAB VOL
 and works the coefficients out itself every block: no ColdFire work, no writes, no new base mechanism. The envelopes
 would leave the AMP page. `engine.py` builds the tables (VOL curve, balance law) and is the reference model. Not yet
 assembled: dsp_asm is not set up on the developer's computer.
+
+The developer chose the AMP page (9 December 2026). Done since: the PLAYBACK detour is gone (the master's PLAYBACK is
+stock's again), the AMP page takes THRU's slots 0-5 with PAN in 2 and 5, and `engine_gate.py` passes in the
+`modwerk-source-tools` image (assembles; signed products only; one unit at two origins with one long branch to the
+exit; 162 words; tables). Still to check on the unit: slot 17 (PAN for C/D) is stock's XVOL, whose scene value stock
+keeps apart from the lane; whether a scene on it reaches the DSP word is unknown.

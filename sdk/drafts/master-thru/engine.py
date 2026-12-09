@@ -48,7 +48,11 @@ def init():
 def text(tab, cont):
     if tab % 0x80:
         raise ValueError('The tables must start on a multiple of $80 (the coefficients are read modulo 8)')
-    return (HERE / 'engine.asm').read_text().replace('@TAB@', '$%x' % tab).replace('@CONT@', '$%x' % cont)
+    marks = {'@TAB@': tab, '@PANL@': tab + 0x80, '@PANR@': tab + 0x100, '@COEF@': tab + 0x180, '@CONT@': cont}
+    out = (HERE / 'engine.asm').read_text()
+    for mark, value in marks.items():
+        out = out.replace(mark, '$%x' % value)
+    return out
 
 
 def _value(word):

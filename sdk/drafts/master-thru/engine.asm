@@ -30,7 +30,7 @@
 ; them: X:$202, less $140 while X:$437 is set, wrapped at $8100 by $240; a
 ; block never wraps (64-aligned).
 ;
-; Registers on the master path: a, b, x0, x1, y0, y1, r0, r1, r3, r4, r5, n0,
+; Registers on the master path: a, b, x0, x1, y0, y1, r0, r1, r3, r4, r5,
 ; m0, m1, m3, m4, m5, all reloaded by stock after the exit; the m registers are
 ; left linear, as the stock continuation expects. n4 and n5 are kept.
 ; ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ mt02:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
         move    r4,r0                   ; the controls, words 0-5
-        move    #>@TAB@+$180,r1         ; the coefficients
+        move    #>@COEF@,r1         ; the coefficients
         bsr     mt10                    ; A/B: words 0-2
         bsr     mt10                    ; C/D: words 3-5
         move    x:>$202,b               ; the inputs, as the mixdown finds them
@@ -68,24 +68,24 @@ mt04:
         move    b,r1
         move    x:>$209,r0              ; the master's mix
         move    #$0,r3                  ; the source's output, X:0
-        move    #>@TAB@+$180,r5
+        move    #>@COEF@,r5
         move    #>$7,m5                 ; the coefficients, modulo 8 (8-aligned)
         do      #<$10,mt05
         move    x:(r0)+,a               ; the mix, L
         move    x:(r0)+,b               ; R
         move    x:(r1)+,x0              ; A
         move    x:(r5)+,y0              ; kAL
-        mac     x0,y0,a         x:(r5)+,y0      ; kAR
-        mac     x0,y0,b         x:(r1)+,x0      ; B
+        mac     y0,x0,a         x:(r5)+,y0      ; kAR
+        mac     y0,x0,b         x:(r1)+,x0      ; B
         move    x:(r5)+,y0              ; kBL
-        mac     x0,y0,a         x:(r5)+,y0      ; kBR
-        mac     x0,y0,b         x:(r1)+,x0      ; C
+        mac     y0,x0,a         x:(r5)+,y0      ; kBR
+        mac     y0,x0,b         x:(r1)+,x0      ; C
         move    x:(r5)+,y0              ; kCL
-        mac     x0,y0,a         x:(r5)+,y0      ; kCR
-        mac     x0,y0,b         x:(r1)+,x0      ; D
+        mac     y0,x0,a         x:(r5)+,y0      ; kCR
+        mac     y0,x0,b         x:(r1)+,x0      ; D
         move    x:(r5)+,y0              ; kDL
-        mac     x0,y0,a         x:(r5)+,y0      ; kDR
-        mac     x0,y0,b
+        mac     y0,x0,a         x:(r5)+,y0      ; kDR
+        mac     y0,x0,b
         move    a,x:(r3)+               ; limited to 24 bits, as a source sample
         move    b,x:(r3)+
 mt05:
@@ -96,26 +96,29 @@ mt05:
 ; coefficients to X:(r1)+ (first input L, R, second input L, R).
 mt10:
         bsr     mt20                    ; the mode, 0..127
-        move    a,y1
+        move    a,r3
         bsr     mt20                    ; VOL
-        move    #>@TAB@,r5
-        move    a,n0
+        move    #>@TAB@,b
+        add     a,b
+        move    b,r5
         nop
-        move    x:(r5+n0),x1            ; gain
+        move    x:(r5),y1               ; gain
         bsr     mt20                    ; PAN
-        move    a,n0
-        move    #>@TAB@+$80,r5
+        move    #>@PANL@,b
+        add     a,b
+        move    b,r5
+        move    #>@PANR@,b
+        add     a,b
+        move    b,r4
         nop
-        move    x:(r5+n0),x0
-        mpy     x0,x1,a                 ; gL
-        move    #>@TAB@+$100,r5
-        nop
-        move    x:(r5+n0),x0
-        mpy     x0,x1,b                 ; gR
+        move    x:(r5),x0
+        mpy     x0,y1,a                 ; gL (x0,y1: the signed form, TRAPS.md)
+        move    x:(r4),x0
+        mpy     x0,y1,b                 ; gR
         move    a,x0                    ; x0 = gL
         move    b,x1                    ; x1 = gR
         clr     a
-        move    y1,b                    ; the mode
+        move    r3,b                    ; the mode
         cmp     #>$1,b
         beq     mt11
         cmp     #>$2,b
@@ -129,22 +132,26 @@ mt10:
         move    a,x:(r1)+
         move    a,x:(r1)+
         rts
-mt11:   move    x0,x:(r1)+              ; stereo: first left, second right
+mt11:
+        move    x0,x:(r1)+              ; stereo: first left, second right
         move    a,x:(r1)+
         move    a,x:(r1)+
         move    x1,x:(r1)+
         rts
-mt12:   move    x0,x:(r1)+              ; the first, mono
+mt12:
+        move    x0,x:(r1)+              ; the first, mono
         move    x1,x:(r1)+
         move    a,x:(r1)+
         move    a,x:(r1)+
         rts
-mt13:   move    a,x:(r1)+               ; the second, mono
+mt13:
+        move    a,x:(r1)+               ; the second, mono
         move    a,x:(r1)+
         move    x0,x:(r1)+
         move    x1,x:(r1)+
         rts
-mt14:   move    x0,x:(r1)+              ; their sum, mono
+mt14:
+        move    x0,x:(r1)+              ; their sum, mono
         move    x1,x:(r1)+
         move    x0,x:(r1)+
         move    x1,x:(r1)+
@@ -160,7 +167,9 @@ mt20:
         tst     a
         bge     mt21
         clr     a
-mt21:   cmp     #>$7f,a
+mt21:
+        cmp     #>$7f,a
         ble     mt22
         move    #>$7f,a
-mt22:   rts
+mt22:
+        rts
