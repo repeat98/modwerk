@@ -67,8 +67,11 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
   for (const child of children) child.kill(signal)
   process.exit(signal === 'SIGINT' ? 130 : 143)
 })
-// Alone it takes a slot (scripts/machine-slots.mjs); inside npm run check, which holds one, it takes none.
-await takeSlot('npm run sdk:check')
+// Alone it takes a slot (scripts/machine-slots.mjs), or under "sessions": "shared" leases the memory its jobs reserve; inside npm run
+// check, which holds one, it takes none.
+const reserves = available => memoryPlan(queue.map(job => job.name), { weights, text: name => readFileSync(resolve(root, jobFile(name)), 'utf8'), available, most: Math.min(4, availableParallelism()) })
+const sessions = (() => { try { return policy(root).sessions } catch { return 'slots' } })()
+const slot = await takeSlot('npm run sdk:check', { sessions, steps: { serial: ['sdk:check'], lanes: [] }, jobBytes: () => [...reserves(0).reserves.values()].map(reserve => reserve.bytes) })
 // Before any job: a compiler without its binutils would fail every ColdFire test, one file at a time (scripts/m68k-preflight.mjs).
 const m68k = m68kToolchainProblem()
 if (m68k) { console.error('SDK checks FAILED before any job: ' + m68k); process.exit(1) }
@@ -78,9 +81,13 @@ try { toolchain = asanToolchain() } catch (error) { console.error('SDK checks FA
 if (toolchain.note) console.log(toolchain.note)
 // Up to four jobs at once, while their reserves fit in the free memory (scripts/sdk-shards.mjs, memoryPlan): 512 MiB for a job
 // with a recorded peak below 400 MB, 1 GiB for one whose test file names an emulator, one seen above 400 MB and one never measured.
-const memory = memoryPlan(queue.map(job => job.name), { weights, text: name => readFileSync(resolve(root, jobFile(name)), 'utf8'), available: availableMemory(), most: Math.min(4, availableParallelism()) })
-const workers = memory.workers
-console.log(memory.line)
+const memory = reserves(availableMemory())
+// MODWERK_SDK_JOBS caps them: npm run check sets it to the jobs its lease was priced at, a lease of this run's own the same.
+const jobsSet = process.env.MODWERK_SDK_JOBS ?? ''
+if (jobsSet && !/^[1-9]\d*$/.test(jobsSet)) { console.error('SDK checks FAILED before any job: MODWERK_SDK_JOBS is ' + JSON.stringify(jobsSet) + '; set a whole number of 1 or more, or unset it to size the jobs by memory.'); process.exit(1) }
+const ceiling = slot?.lease?.jobs ?? (jobsSet ? Number(jobsSet) : Infinity)
+const workers = Math.min(memory.workers, ceiling)
+console.log(memory.line + (workers < memory.workers ? ` At most ${workers} at a time here (MODWERK_SDK_JOBS${slot?.lease ? ', this run\'s memory lease' : ''}).` : ''))
 // A module host test runs under this Python parent: it passes signals on, exits as the test did, and writes to descriptor 3 the CPU
 // time of the test and of everything it waited for, compilers included (decision D10, scripts/checks.mjs HOST_TEST_CAP).
 const CPU_PARENT = ['import os, resource, signal, subprocess, sys', 'child = subprocess.Popen(sys.argv[1:])',

@@ -13,12 +13,12 @@ import { affectedTests, filesForShard, planPrChecks } from './pr-check-plan.mjs'
 import { changedModules } from './changed-modules.mjs'
 import { checkChangelog } from './changelog.mjs'
 import { CPU_PARENT, OWED_LINE, RECORD, SHADOW_LINE, carriedSteps, changedSleeves, draftDoctorFilter, generateOnlyProblem, gitDir, judgeUnits, libraryCounts,
-  notRunHere, passedWith, recordMeasured, treeChanges, worktreeTree } from './check-entry.mjs'
+  notRunHere, passedWith, recordMeasured, sampleTree, treeChanges, worktreeTree } from './check-entry.mjs'
 import { policy } from './check-policy.mjs'
 import { draft } from './owed.mjs'
-import { check as checkRow, measuredText } from './checks.mjs'
+import { check as checkRow, measuredText, runSteps } from './checks.mjs'
 import { checkDocs } from './docs.mjs'
-import { appStagesFit, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
+import { appStagesFit, stepMb, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
 import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { checkModuleChangelogs } from './module-changelogs.mjs'
 import { BASE_NEXT, localPythonProblem, moduleScopeProblems, rerunCommand } from './pr-ready.mjs'
@@ -63,8 +63,14 @@ const pythonProblem = !buildOnly && !suiteOnly && (plan.metadata || plan.native)
 // sdk:check stops on a compiler without its binutils (scripts/m68k-preflight.mjs), but here it runs last, after the whole test
 // suite: say so in the first seconds instead. CI's parts leave it to sdk:check itself.
 const toolchainProblem = !buildOnly && !part && !documentationOnly && plan.sdk ? m68kToolchainProblem() : null
-// A run these refuse waits for no slot: it stops after writing the module list.
-if (!pythonProblem && !toolchainProblem) await takeSlot(buildOnly ? 'npm run build' : 'npm run check')
+// A run these refuse waits for no slot: it stops after writing the module list. Under "sessions": "shared" it leases the memory
+// its steps declare instead, sized to what other sessions' checks leave (scripts/machine-slots.mjs); a policy this cannot read
+// leaves slot mode, and fails where it did before.
+const sessions = (() => { try { return policy(root).sessions } catch { return 'slots' } })()
+const steps = runSteps(plan, { part, build: buildOnly, base }), done = new Set()
+const slot = !pythonProblem && !toolchainProblem ? await takeSlot(buildOnly ? 'npm run build' : 'npm run check',
+  { sessions, steps, stagesFit: (workers, available) => appStagesFit(part ? 0 : workers, available) }) : null
+const lease = slot?.lease ?? null
 const started = performance.now()
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
   interrupted = true
@@ -85,8 +91,13 @@ const owed = [], shadows = new Set()
 // read leaves it off here and fails where it did before. sdk:check writes each job's result to this file for it.
 const shadowOn = !buildOnly && (() => { try { return policy(root).selectionShadow === 'report' } catch { return false } })()
 const jobResults = shadowOn ? join(gitDirectory ?? tmpdir(), 'modwerk-check-jobs-' + process.pid + '.jsonl') : null
-const sdkEnv = jobResults ? { MODWERK_JOB_RESULTS: jobResults } : {}
+// A lease's SDK jobs go to sdk:check alone: a Vitest file that starts scripts/sdk-check.mjs must not inherit this run's cap.
+// --record sdk:check keeps its 2 jobs (RECORDED below).
+const sdkEnv = { ...jobResults ? { MODWERK_JOB_RESULTS: jobResults } : {}, ...lease && recordStep !== 'sdk:check' ? { MODWERK_SDK_JOBS: String(lease.jobs) } : {} }
 let suiteKey = null
+// The recorded step's memory is measured as its declaration is priced: Vitest at 2 workers, the SDK at 2 jobs.
+const RECORDED = { test: { MODWERK_TEST_WORKERS: '2' }, 'sdk:check': { MODWERK_SDK_JOBS: '2' } }[recordStep] ?? {}
+let peakMb
 
 async function run(name, args = [], env = {}) {
   if (interrupted) return false
@@ -100,7 +111,7 @@ async function run(name, args = [], env = {}) {
   return new Promise(resolve => {
     // Use npm's current CLI and Node runtime, preserving each script's flags and lifecycle hooks.
     const command = [process.execPath, npmCli, 'run', name, ...(args.length ? ['--', ...args] : [])]
-    const options = { cwd: root, env: { ...process.env, ...unitsFile ? { MODWERK_WORK_STEP: name } : {}, ...env } }
+    const options = { cwd: root, env: { ...process.env, ...unitsFile ? { MODWERK_WORK_STEP: name } : {}, ...name === recordStep ? RECORDED : {}, ...env } }
     const child = cpuPython ? spawn(cpuPython, ['-B', '-c', CPU_PARENT, ...command], { ...options, stdio: ['inherit', 'pipe', 'pipe', 'pipe'] })
       : spawn(command[0], command.slice(1), { ...options, stdio: ['inherit', 'pipe', 'pipe'] })
     children.add(child)
@@ -110,8 +121,12 @@ async function run(name, args = [], env = {}) {
     child.stderr.on('data', chunk => output.push(chunk))
     child.stdio[3]?.on('data', chunk => { cpu += chunk })
     child.on('error', error => output.push(Buffer.from(`${error.message}\n`)))
+    // --record <step>: the peak of the step's process tree, Vitest at 2 workers and the SDK at 2 jobs (scripts/check-entry.mjs, sampleTree).
+    const sampled = name === recordStep && process.platform !== 'win32' ? sampleTree(child.pid) : null
     child.on('close', code => {
       children.delete(child)
+      if (sampled) peakMb = sampled()
+      if (code === 0 || name !== 'test') finish(name) // a failed suite may still rerun its files
       // Group each task's diagnostics so concurrent failures remain readable.
       process.stdout.write(Buffer.concat(output))
       const passed = code === 0, seconds = (performance.now() - started) / 1000, text = Buffer.concat(output).toString('utf8')
@@ -142,7 +157,13 @@ async function inProcess(name, work) {
 
 function skip(name, reason) {
   console.log(`${name}: skipped (${reason})`)
+  finish(name)
   return true
+}
+/** A step that will not run again: a shared-mode lease shrinks to what the rest of the run needs. */
+function finish(name) {
+  done.add(name)
+  slot?.shrink?.(done)
 }
 
 async function build() {
@@ -157,6 +178,8 @@ async function bundle() {
   return run('build:bundle', [], { MODWERK_SLEEVES: 'cache' })
 }
 
+// A lease fixes the workers its memory was priced at (its SDK jobs: sdkEnv).
+if (lease) process.env.MODWERK_TEST_WORKERS = String(lease.workers)
 process.env.MODWERK_TEST_WORKERS ??= String(workersFor({ most: 4, each: vitestWorkerBytes, keep: 2 * 1024 ** 3 }))
 // --rerun-failed skips the steps that passed in the last run of this work tree against the same base, commit and part, unless
 // what changed since reaches them (scripts/check-entry.mjs, carriedSteps). Steps that write files always run, since later steps
@@ -295,7 +318,9 @@ if (passed && !documentationOnly) {
     if (!plan.full) console.log('Affected Vitest files (' + files.length + '): ' + files.join(', '))
     const testArgs = plan.full ? args : files
     suiteKey = ['test', ...testArgs].join(' ')
-    return await run('test', testArgs, { MODWERK_DEFER_DRAFT_DOCTOR: '1' }) || rerunAlone(testArgs)
+    const tested = await run('test', testArgs, { MODWERK_DEFER_DRAFT_DOCTOR: '1' }) || await rerunAlone(testArgs)
+    finish('test') // a failed suite is done once its files were rerun
+    return tested
   }
   const sdk = () => plan.sdk ? run('sdk:check', [], sdkEnv) : skip('sdk:check', 'no changed path reaches it')
   async function appChecks() {
@@ -310,7 +335,7 @@ if (passed && !documentationOnly) {
       const sdkPassed = await sdk()
       return tested && sdkPassed
     })
-    if (!process.env.CI && !appStagesFit(part ? 0 : Number(process.env.MODWERK_TEST_WORKERS))) {
+    if (!process.env.CI && !(lease ? lease.parallel : appStagesFit(part ? 0 : Number(process.env.MODWERK_TEST_WORKERS)))) {
       console.log('Running the app check stages one at a time to fit available memory.')
       return all(...steps)
     }
@@ -349,7 +374,9 @@ for (const { name, seconds, cpu, passed: ok } of timed) {
 }
 if (byStep.size) {
   console.log('Seconds per step (wall, then CPU of the step and every process it waited for):')
-  for (const [name, step] of byStep) console.log(`  ${name}: ${step.seconds.toFixed(1)}s, ${step.cpu === null ? '-' : step.cpu.toFixed(1) + ' CPU-s'}${step.runs > 1 ? ` (${step.runs} runs)` : ''}`)
+  // Under a lease, with the memory each step declares at the leased workers and jobs (scripts/checks.mjs).
+  const declared = name => lease && stepMb(name, lease) ? `, declared ${stepMb(name, lease)} MB` : ''
+  for (const [name, step] of byStep) console.log(`  ${name}: ${step.seconds.toFixed(1)}s, ${step.cpu === null ? '-' : step.cpu.toFixed(1) + ' CPU-s'}${declared(name)}${step.runs > 1 ? ` (${step.runs} runs)` : ''}`)
 }
 for (const line of shadows) console.log(line)
 // The work each step counted, against scripts/checks.mjs. A broken formula is a Budget problem; it fails the check only while
@@ -399,8 +426,9 @@ if (recordStep && !interrupted) {
     problem('Record', `--record ${recordStep}: the step did not run and pass in this check, so nothing was recorded. Run a check that plans it and passes: npm run check -- --base <commit> --record ${recordStep}`)
     passed = false
   } else {
-    writeFileSync(path, measuredText(recordMeasured(JSON.parse(readFileSync(path, 'utf8')), recordStep, { seconds: step.seconds, cpu: step.cpu, ci: !!process.env.GITHUB_ACTIONS })))
-    console.log(`Recorded ${recordStep} in scripts/check-measured.json.`)
+    writeFileSync(path, measuredText(recordMeasured(JSON.parse(readFileSync(path, 'utf8')), recordStep, { seconds: step.seconds, cpu: step.cpu, ci: !!process.env.GITHUB_ACTIONS, mb: peakMb })))
+    const memory = process.env.GITHUB_ACTIONS ? '' : peakMb === undefined ? '; its memory was not sampled (Windows, or no ps), so its mb stays as it was' : `, its process tree at most ${peakMb} MB`
+    console.log(`Recorded ${recordStep} in scripts/check-measured.json${memory}.`)
   }
 }
 const hint = rerunCommand({ base, part })

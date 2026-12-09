@@ -9,7 +9,8 @@ import { parse } from 'yaml'
 import { touchesBaseSize } from './base-size.mjs'
 import { classifyChanges } from './change-scope.mjs'
 import { CONSERVATIVE, parsePolicy, policy } from './check-policy.mjs'
-import { CHECKS, ENTRY_POINTS, GATE_INPUTS, MAIN_ONLY, QUADRATIC_WAIVED, VERDICT_FILES, check, checksCovering, covered, measuredText } from './checks.mjs'
+import { CHECKS, DRAFT_DOCTOR_STEP, ENTRY_MEMORY_MB, ENTRY_POINTS, GATE_INPUTS, MAIN_ONLY, QUADRATIC_WAIVED, VERDICT_FILES, check, checksCovering, covered, measuredText, runSteps } from './checks.mjs'
+import { runNeed, stepMb } from './machine-slots.mjs'
 import { planPrChecks, plannedSteps } from './pr-check-plan.mjs'
 import { gateEdits } from './pr-ready.mjs'
 import { evaluate, parseFormula } from './work-units.mjs'
@@ -76,7 +77,7 @@ describe('the table of checks', () => {
   it('holds well-formed rows', () => {
     expect(new Set(ids).size).toBe(ids.length)
     for (const row of CHECKS) {
-      expect(Object.keys(row).filter(key => !['id', 'class', 'covers', 'scaling', 'units', 'perUnit', 'memoryMb', 'twinOf', 'gateTest', 'constants', 'commands'].includes(key)), row.id + ' holds unknown fields').toEqual([])
+      expect(Object.keys(row).filter(key => !['id', 'class', 'covers', 'scaling', 'units', 'perUnit', 'memoryMb', 'memoryPerWorkerMb', 'memoryPerJob', 'twinOf', 'gateTest', 'constants', 'commands'].includes(key)), row.id + ' holds unknown fields').toEqual([])
       expect(row.id, 'id').toMatch(/^[a-z][a-z0-9:-]*$/)
       expect(CLASSES, row.id + ' class').toContain(row.class)
       expect(Array.isArray(row.covers) && row.covers.length > 0 && row.covers.every(glob => typeof glob === 'string' && /^!?[\w.*/-]+$/.test(glob)), row.id + ' covers').toBe(true)
@@ -102,6 +103,8 @@ describe('the table of checks', () => {
         for (const cap of typeof price.capCpuMs === 'number' ? [price.capCpuMs] : [price.capCpuMs.local, price.capCpuMs.ci]) expect(cap, row.id + '.' + unit + ' cap').toBeGreaterThanOrEqual(price.cpuMs)
       }
       if (row.memoryMb !== undefined) expect(Number.isInteger(row.memoryMb) && row.memoryMb > 0, row.id + ' memoryMb').toBe(true)
+      if (row.memoryPerWorkerMb !== undefined) expect(Number.isInteger(row.memoryPerWorkerMb) && row.memoryPerWorkerMb > 0, row.id + ' memoryPerWorkerMb').toBe(true)
+      if (row.memoryPerJob !== undefined) expect(row.memoryPerJob, row.id + ' memoryPerJob names the rule that prices a job').toBe('sdkJobReserve')
       if (row.twinOf !== undefined) { expect(ids, row.id + ' twinOf').toContain(row.twinOf); expect(row.twinOf).not.toBe(row.id) }
       if (row.gateTest !== undefined) expect(existsSync(resolve(root, row.gateTest)), row.id + ' gateTest ' + row.gateTest).toBe(true)
       // A script by its path from the repository root, or a package's program as `npx <program>`.
@@ -125,6 +128,43 @@ describe('the table of checks', () => {
       else if (row.gateTest) expect(row.id.startsWith('test:') && row.twinOf === 'test', row.id).toBe(true)
       else expect(Object.keys(scripts), row.id + ' is not an npm script').toContain(row.id)
     }
+  })
+
+  it('declares memory for every step the entry point starts, as an upper bound of what was measured', () => {
+    const source = read('scripts/check.mjs'), measured = JSON.parse(read('scripts/check-measured.json'))
+    const started = [...new Set([...source.matchAll(/\brun\('([a-z:-]+)'/g)].map(match => match[1]))]
+    for (const name of started) expect(stepMb(name, { workers: 2, jobs: 2 }), 'scripts/check.mjs starts ' + name + ': give its row memoryMb in scripts/checks.mjs').toBeGreaterThan(0)
+    // Steps that run inside the entry process declare none: ENTRY_MEMORY_MB covers them.
+    for (const id of Object.keys(IN_PROCESS).filter(id => id !== 'selection-shadow')) expect(check(id).memoryMb, id).toBeUndefined()
+    // The phase-1 peaks (scripts/check-measured.json, mb) plus 25 %, rounded up to 100 MB; Vitest and the SDK at 2 workers and jobs.
+    for (const [id, mb] of Object.entries({ lint: 1700, typecheck: 2400, 'build:bundle': 1800, 'licenses:check': 600, test: 3200, 'sdk:check': 2148 })) expect(stepMb(id, { workers: 2, jobs: 2 }), id).toBe(mb)
+    for (const [id, row] of Object.entries(measured)) if (typeof row.mb === 'number' && check(id).memoryMb !== undefined) expect(Math.ceil(row.mb * 1.25 / 100) * 100, id).toBeLessThanOrEqual(stepMb(id, { workers: 2, jobs: 2 }))
+    expect(ENTRY_MEMORY_MB).toBe(200)
+  })
+
+  it('lists the steps a run starts and the memory they need, for a site contract part, a whole module check and a build', () => {
+    const lists = JSON.parse(read('scripts/pr-file-lists.json')).main
+    const scope = files => ({ ...classifyChanges(files.map(path => ({ path, before: null, after: '', regular: true }))), files, base: files.some(touchesBaseSize) })
+    const site = runSteps(planPrChecks(scope(lists['2794'])), { part: 'contract', base: 'B' }), whole = runSteps(planPrChecks(scope(lists['2806'])), { base: 'B' })
+    const build = runSteps(planPrChecks(null), { build: true })
+    expect(site).toEqual({ serial: ['prepare', 'licenses:check', 'licenses:generate', 'machines:generate', 'modules:generate', 'board'], lanes: [['lint'], ['typecheck', 'build:bundle'], ['test']] })
+    expect(whole).toEqual({ serial: ['prepare', 'licenses:check', 'machines:check', 'modules:check', 'elekloader:check', 'modules:compat', 'licenses:generate', 'machines:generate', 'modules:generate', 'board', DRAFT_DOCTOR_STEP],
+      lanes: [['typecheck', 'build:bundle'], ['test', 'sdk:check']] })
+    expect(build).toEqual({ serial: ['prepare', 'licenses:generate', 'machines:generate', 'modules:generate'], lanes: [['typecheck', 'build:bundle']] })
+    // [workers and jobs, in series, in parallel] in MB, the entry process included.
+    const table = { site: [[1, 2600, 6200], [2, 3400, 7500], [4, 6000, 10100]], whole: [[1, 2600, 4500], [2, 3400, 5800], [4, 6000, 8400]], build: [[1, 2600, 2600], [2, 2600, 2600], [4, 2600, 2600]] }
+    for (const [name, steps] of Object.entries({ site, whole, build })) for (const [n, series, parallel] of table[name]) {
+      expect([runNeed(steps, { workers: n, jobs: n }), runNeed(steps, { workers: n, jobs: n, parallel: true })], name + ' at ' + n).toEqual([series, parallel])
+    }
+    // A finished step leaves the need; the draft doctor is a test on one worker until the end.
+    expect(runNeed(whole, { workers: 4, jobs: 4, done: new Set(['test']) })).toBe(ENTRY_MEMORY_MB + stepMb('sdk:check', { jobs: 4 }))
+    expect(runNeed(whole, { workers: 4, jobs: 4, done: new Set(['test', 'sdk:check', 'typecheck', 'build:bundle']) })).toBe(ENTRY_MEMORY_MB + stepMb('test', { workers: 1 }))
+    // The SDK's jobs are priced by the rule: the heaviest of those given, or 1 GiB each for jobs nothing is known of.
+    expect(stepMb('sdk:check', { jobs: 2, jobBytes: [512 * 1024 ** 2, 1024 ** 3, 512 * 1024 ** 2] })).toBe(100 + 1024 + 512)
+    // Suite parts and the documentation path run one suite.
+    expect(runSteps(planPrChecks(null), { part: 'sdk:1/2' }).lanes).toEqual([['sdk:check']])
+    expect(runSteps(planPrChecks(null), { part: 'test:2/2' }).lanes).toEqual([['test']])
+    expect(runSteps(planPrChecks(scope(['docs/CHECKS.md'])), { base: 'B' })).toMatchObject({ lanes: [] })
   })
 
   it('reads the commands of a run step, and refuses what it cannot read', () => {
@@ -297,11 +337,11 @@ describe('measured seconds', () => {
     expect(Object.keys(table).length).toBeGreaterThan(10)
     for (const [step, seconds] of Object.entries(table)) {
       expect(ids, step + ' is not a row of scripts/checks.mjs').toContain(step)
-      expect(Object.keys(seconds)).toEqual(['ci', 'local', 'cpu'])
+      expect(Object.keys(seconds)).toEqual(['ci', 'local', 'cpu', 'mb'])
       for (const value of Object.values(seconds)) expect(value === null || typeof value === 'number' && value >= 0, step).toBe(true)
     }
     expect(text.split('\n').filter(line => line.startsWith('  "'))).toHaveLength(Object.keys(table).length)
-    expect(measuredText({ b: { ci: 1, local: 2.5, cpu: null }, a: { ci: null, local: 0.2, cpu: 0.3 } })).toBe('{\n  "a": { "ci": null, "local": 0.2, "cpu": 0.3 },\n  "b": { "ci": 1, "local": 2.5, "cpu": null }\n}\n')
+    expect(measuredText({ b: { ci: 1, local: 2.5, cpu: null, mb: 300 }, a: { ci: null, local: 0.2, cpu: 0.3 } })).toBe('{\n  "a": { "ci": null, "local": 0.2, "cpu": 0.3, "mb": null },\n  "b": { "ci": 1, "local": 2.5, "cpu": null, "mb": 300 }\n}\n')
   })
 })
 
@@ -309,14 +349,14 @@ describe('the policy', () => {
   it('ships with switches this file knows', () => {
     expect(Object.keys(policy()).sort()).toEqual(Object.keys(CONSERVATIVE).sort())
     expect(parsePolicy(JSON.parse(read('scripts/check-policy.json')))).toEqual(policy())
-    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report' })
+    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report', sessions: 'shared' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report', sessions: 'shared' })
     expect(Object.isFrozen(policy())).toBe(true)
   })
 
   it('ships every switch at its conservative value', () => {
     // Flipping a switch is the owner's decision: the pull request that flips it changes this line together with the JSON.
     expect(policy()).toEqual(CONSERVATIVE)
-    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' })
+    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off', sessions: 'slots' })
   })
 
   it.each([
@@ -332,6 +372,8 @@ describe('the policy', () => {
     ['a missing selection shadow switch', { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' }, /missing selectionShadow\. Set it to "off"/],
     // The narrowing values come with the pull request that flips a decision (D2, D3, D9), not before.
     ...['direct', 'reach', 'own', 'on'].map(value => ['the selection value ' + value, { ...CONSERVATIVE, selectionShadow: value }, new RegExp('selectionShadow is "' + value + '"; it takes "off" or "report"')]),
+    ['a missing sessions switch', { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' }, /missing sessions\. Set it to "slots"/],
+    ...['memory', 'leases', true].map(value => ['the sessions value ' + value, { ...CONSERVATIVE, sessions: value }, new RegExp('sessions is ' + JSON.stringify(JSON.stringify(value)).slice(1, -1) + '; it takes "slots" or "shared"')]),
     ['a list', [], /expected an object/],
     ['nothing', null, /expected an object/],
   ])('refuses %s', (_, value, message) => {

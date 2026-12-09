@@ -195,11 +195,40 @@ export function passedWith(owed, notRun) {
   return parts.length ? ', with ' + parts.join(' and ') : ''
 }
 
-/** scripts/check-measured.json with one step's row from this run: its wall and CPU seconds here, or its seconds on CI. */
-export function recordMeasured(table, step, { seconds, cpu, ci }) {
+/** scripts/check-measured.json with one step's row from this run: its wall and CPU seconds here, and its peak memory where it was
+ * sampled (`mb`), or its seconds on CI. */
+export function recordMeasured(table, step, { seconds, cpu, ci, mb }) {
   const round = value => value === null || value === undefined ? null : Math.round(value * 10) / 10
   const row = { ci: null, local: null, cpu: null, ...table[step] }
-  return { ...table, [step]: ci ? { ...row, ci: round(seconds) } : { ...row, local: round(seconds), cpu: round(cpu) } }
+  return { ...table, [step]: ci ? { ...row, ci: round(seconds) } : { ...row, local: round(seconds), cpu: round(cpu), ...mb === undefined ? {} : { mb } } }
+}
+
+/** The summed resident memory, in MB, of `pid` and every process under it, from the text of `ps -A -o pid=,ppid=,rss=` (RSS in KiB). */
+export function treeRssMb(text, pid) {
+  const rss = new Map(), children = new Map()
+  for (const line of text.split('\n')) {
+    const [id, parent, kib] = line.trim().split(/\s+/).map(Number)
+    if (!id) continue
+    rss.set(id, kib || 0)
+    children.set(parent, [...children.get(parent) ?? [], id])
+  }
+  let kib = 0
+  for (const seen = new Set(), next = [pid]; next.length;) {
+    const id = next.pop()
+    if (seen.has(id)) continue
+    seen.add(id)
+    kib += rss.get(id) ?? 0
+    next.push(...children.get(id) ?? [])
+  }
+  return kib / 1024
+}
+/** Samples the process tree under `pid` once a second (Linux, WSL and macOS); the returned function stops and gives its peak in MB. */
+export function sampleTree(pid, { every = 1000 } = {}) {
+  let peak = 0
+  const sample = () => { try { peak = Math.max(peak, treeRssMb(execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }), pid)) } catch { /* ps missing: no figure */ } }
+  sample()
+  const timer = setInterval(sample, every)
+  return () => { clearInterval(timer); return peak ? Math.round(peak) : undefined }
 }
 
 /** A Python parent that runs a step, passes signals on, exits as the step did, and writes to descriptor 3 the CPU of the step and

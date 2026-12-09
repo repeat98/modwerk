@@ -17,7 +17,10 @@
 //   units     what the step counts while it runs (scripts/work-units.mjs), each with the count allowed per scope: a
 //             number or an expression of N, changed and the step's other counts, an upper bound when it starts with "<="
 //   perUnit   the CPU price of one unit in milliseconds as measured, and the cap above which the run fails
-//   memoryMb  peak memory of the step's process tree as measured (phase 1, 8 December 2026)
+//   memoryMb  the most memory the step's process tree may hold, in MB: its measured peak (scripts/check-measured.json, mb)
+//             plus 25 %, rounded up to 100; with memoryPerWorkerMb (test) more per Vitest worker, with memoryPerJob
+//             (sdk:check) more per SDK job, priced by sdkJobReserve (scripts/machine-slots.mjs). A step that runs inside the
+//             entry process declares none: ENTRY_MEMORY_MB covers it. Checks of several sessions lease it (runNeed)
 //   twinOf    for a step only main or one CI job runs: the pull-request step that checks the same thing
 //   gateTest  a test file that is itself a gate: planned whenever its covers match, whatever the import graph says
 
@@ -74,14 +77,14 @@ const DOCTOR = [...NATIVE, ...DOCTOR_TOOLING]
 const SDK_SUITE = ['**', '!src/components/**', '!src/hooks/**', '!src/projects/**', '!src/legal/**', '!src/overview/**', '!src/storage/**', '!server/**', '!worker.ts', '!changelog/**', '!docs/**/*.md']
 
 export const CHECKS = [
-  { id: 'prepare', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 239 },
-  { id: 'licenses:check', class: 'pr', covers: [...METADATA, ...LICENCE_INPUTS], scaling: { library: 'N', changed: 'N' }, memoryMb: 445 },
-  { id: 'machines:check', class: 'pr', covers: METADATA, scaling: { library: '1', changed: '1' }, memoryMb: 76 },
-  { id: 'modules:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 260,
+  { id: 'prepare', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 300 },
+  { id: 'licenses:check', class: 'pr', covers: [...METADATA, ...LICENCE_INPUTS], scaling: { library: 'N', changed: 'N' }, memoryMb: 600 },
+  { id: 'machines:check', class: 'pr', covers: METADATA, scaling: { library: '1', changed: '1' }, memoryMb: 100 },
+  { id: 'modules:check', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' }, memoryMb: 400,
     // Every folder is parsed and the set-wide rules run in both scopes; Git is asked a fixed number of questions.
     units: { gitSpawns: { library: '<= 30', changed: '<= 30' }, judgedFolders: { library: 'N', changed: 'changed + referrers' } } },
-  { id: 'elekloader:check', class: 'pr', covers: NATIVE, scaling: { library: '1', changed: '1' }, memoryMb: 142 },
-  { id: 'modules:compat', class: 'pr', covers: NATIVE, scaling: { library: 'N^2', changed: 'N' }, memoryMb: 207,
+  { id: 'elekloader:check', class: 'pr', covers: NATIVE, scaling: { library: '1', changed: '1' }, memoryMb: 200 },
+  { id: 'modules:compat', class: 'pr', covers: NATIVE, scaling: { library: 'N^2', changed: 'N' }, memoryMb: 300,
     // Unordered pairs, as the script walks them: under "changed", each pair with a changed module once, two changed ones included.
     units: { pairs: { library: 'N * (N - 1) / 2', changed: 'changed * (N - 1) - changed * (changed - 1) / 2' } },
     // 1.05 ms a pair (5.1 s for 68 modules, 99 % of it in ledger_findings); the cap is three times the measurement.
@@ -90,29 +93,29 @@ export const CHECKS = [
   { id: 'base:bound', class: 'pr', covers: ['sdk/**', 'src/engine/assets/**', 'public/octatrack-modules/**', 'scripts/base-size.mjs'], scaling: { library: '1', changed: '1' } },
   // Everything but documentation; release notes alone are no documentation change.
   { id: 'base:sources', class: 'pr', covers: ['**', '!**/*.md', 'changelog/*.md'], scaling: { library: '1', changed: '1' } },
-  { id: 'licenses:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 68 },
-  { id: 'machines:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 76 },
-  { id: 'modules:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: 'N', changed: 'N' }, memoryMb: 286 },
+  { id: 'licenses:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 100 },
+  { id: 'machines:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: '1', changed: '1' }, memoryMb: 100 },
+  { id: 'modules:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: 'N', changed: 'N' }, memoryMb: 400 },
   { id: 'changelog:modules', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' } },
   { id: 'changelog:app', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' } },
   { id: 'docs', class: 'pr', covers: [...PROSE, 'docs/**', ...MODULE_AREA, ...TOOLING_AREA], scaling: { library: '1', changed: '1' } },
   { id: 'module-scope', class: 'pr', covers: [...MODULE_FOLDERS], scaling: { library: '1', changed: '1' } },
   // The branch's claims on the agent board: a claim someone else holds is the developer's to settle before the PR is ready.
-  { id: 'board', class: 'owed', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 87 },
-  { id: 'sdk:imports:check', class: 'pr', covers: DOCUMENTATION, scaling: { library: 'N', changed: 'N' }, memoryMb: 84 },
-  { id: 'lint', class: 'pr', covers: CODE, scaling: { library: '1', changed: '1' }, memoryMb: 1339 },
-  { id: 'typecheck', class: 'pr', covers: [...MODULE_AREA, ...TOOLING_AREA, '**/*.ts', '**/*.tsx', 'src/**/*.json', 'server/**/*.json', 'functions/**/*.json'], scaling: { library: '1', changed: '1' }, memoryMb: 1882 },
-  { id: 'build:bundle', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, memoryMb: 1361,
+  { id: 'board', class: 'owed', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 200 },
+  { id: 'sdk:imports:check', class: 'pr', covers: DOCUMENTATION, scaling: { library: 'N', changed: 'N' }, memoryMb: 200 },
+  { id: 'lint', class: 'pr', covers: CODE, scaling: { library: '1', changed: '1' }, memoryMb: 1700 },
+  { id: 'typecheck', class: 'pr', covers: [...MODULE_AREA, ...TOOLING_AREA, '**/*.ts', '**/*.tsx', 'src/**/*.json', 'server/**/*.json', 'functions/**/*.json'], scaling: { library: '1', changed: '1' }, memoryMb: 2400 },
+  { id: 'build:bundle', class: 'pr', covers: SITE, scaling: { library: 'N', changed: 'N' }, memoryMb: 1800,
     // A page per module is still written in both scopes; a sleeve is rendered only when its picture or the renderer changed.
     units: { sleeveRenders: { library: '<= changedSleeves', changed: '<= changedSleeves' } },
     // 0.7 CPU-seconds a render since #2634 (0.05 before, and nothing noticed): the cap names the next such step.
     perUnit: { sleeveRenders: { cpuMs: 700, capCpuMs: { local: 2000, ci: 6000 } } } },
-  { id: 'test', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 2539,
+  { id: 'test', class: 'pr', covers: ['**'], scaling: { library: 'N', changed: 'N' }, memoryMb: 600, memoryPerWorkerMb: 1300,
     // Tests that start a whole gate: the cost of each is a library-wide run. K is the first counted run (8 December 2026, full
     // plan, draft doctor included: two modules:check and four modules:compat runs on the whole library).
     units: { gateRunsInTests: { library: '<= K', changed: '<= K' } }, constants: { K: 6 } },
   { id: 'sdk:check', class: 'pr', covers: SDK_SUITE,
-    scaling: { library: 'N^2', changed: 'N^2' }, memoryMb: 444,
+    scaling: { library: 'N^2', changed: 'N^2' }, memoryMb: 100, memoryPerJob: 'sdkJobReserve',
     // sdk/tests/test_module_compat.py runs the all-pairs check three times, whatever the scope: quadratic until those
     // tests are narrowed (decision D3). K is the first counted run (8 December 2026: eight check() runs on the whole library).
     units: { gateRunsInTests: { library: '<= K', changed: '<= K' }, pairsInTests: { library: '<= 3 * N * (N - 1) / 2', changed: '<= 3 * N * (N - 1) / 2' } }, constants: { K: 8 } },
@@ -273,9 +276,39 @@ export const checksCovering = paths => CHECKS.filter(row => paths.some(path => c
 
 /** scripts/check-measured.json as text: one step per line, sorted, so two pull requests that each record a step touch two lines.
  * A step holds seconds: `ci` the median of its CI step, `local` its wall time on the reference computer, `cpu` its CPU time;
- * null where nothing was measured. */
+ * and `mb`, the peak of its process tree's summed RSS in MB at 2 Vitest workers and 2 SDK jobs; null where nothing was measured. */
 export function measuredText(table) {
   const number = value => value === null || value === undefined ? 'null' : String(value)
-  const lines = Object.keys(table).sort().map(step => '  ' + JSON.stringify(step) + ': { "ci": ' + number(table[step].ci) + ', "local": ' + number(table[step].local) + ', "cpu": ' + number(table[step].cpu) + ' }')
+  const lines = Object.keys(table).sort().map(step => '  ' + JSON.stringify(step) + ': { "ci": ' + number(table[step].ci) + ', "local": ' + number(table[step].local) + ', "cpu": ' + number(table[step].cpu) + ', "mb": ' + number(table[step].mb) + ' }')
   return '{\n' + lines.join(',\n') + '\n}\n'
+}
+
+/** The memory the entry process (scripts/check.mjs) holds itself, in MB, with the steps it runs in process. */
+export const ENTRY_MEMORY_MB = 200
+/** The deferred draft doctor in runSteps: `test` on one worker, after the stages. */
+export const DRAFT_DOCTOR_STEP = 'draft-doctor'
+
+/** The steps scripts/check.mjs may start for a plan, as it starts them: `serial` one after another (gates, generators, the
+ * documentation tests, the deferred draft doctor) and `lanes`, which run side by side or one after another, each lane's steps in
+ * order. A step the run may still skip (carried, no affected files) is listed, so a need built on it is an upper bound. */
+export function runSteps(plan, { part = null, build = false, base = null } = {}) {
+  const suiteOnly = !!part && part !== 'contract', serial = ['prepare'], lanes = []
+  if (!build && !suiteOnly) serial.push(...plan.licenses ? ['licenses:check'] : [], ...plan.metadata ? ['machines:check', 'modules:check'] : [], ...plan.native ? ['elekloader:check', 'modules:compat'] : [])
+  if (!plan.docs && (plan.metadata || plan.bundle)) serial.push('licenses:generate', 'machines:generate', 'modules:generate')
+  if (!suiteOnly && base) serial.push('board')
+  if (!suiteOnly && plan.docContracts && !plan.sdk) serial.push('sdk:imports:check')
+  if (!suiteOnly && plan.docs) serial.push('test')
+  if (!plan.docs) {
+    if (build) lanes.push(['typecheck', 'build:bundle'])
+    else if (part?.startsWith('sdk')) lanes.push(['sdk:check'])
+    else if (suiteOnly) lanes.push(['test'])
+    else {
+      if (plan.lint) lanes.push(['lint'])
+      if (plan.types || plan.bundle) lanes.push([...plan.types ? ['typecheck'] : [], ...plan.bundle ? ['build:bundle'] : []])
+      if (part === 'contract' && plan.inline) lanes.push(['test'])
+      if (!part) lanes.push(['test', ...plan.sdk ? ['sdk:check'] : []])
+    }
+    if (!build && !suiteOnly && (plan.doctor || plan.doctorTooling)) serial.push(DRAFT_DOCTOR_STEP)
+  }
+  return { serial, lanes }
 }

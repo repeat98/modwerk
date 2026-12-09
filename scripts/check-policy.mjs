@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The switches that change what blocks a merge, in scripts/check-policy.json. Each ships at its conservative value, the one
-// that keeps today's verdicts (a new gate ships reporting, not failing), and is the owner's to flip (docs/CHECKS.md):
+// The switches that change what blocks a merge, and how local sessions share the computer, in scripts/check-policy.json. Each
+// ships at its conservative value, the one that keeps today's verdicts and runs (a new gate ships reporting, not failing), and
+// is the owner's to flip (docs/CHECKS.md):
 //
 //   scope        "library": the module gates judge every module on every pull request.
 //                "changed": they judge the modules the pull request changed and those that name them.
@@ -16,15 +17,18 @@
 //                "report": every check run with a base also computes them, prints which failed test or job they would have
 //                skipped and keeps a record (scripts/test-selection.mjs). It changes nothing that blocks either way; the
 //                narrowing values come with the pull request that flips a decision.
+//   sessions     "slots": a local heavy check takes one of the computer's slots (scripts/machine-slots.mjs), as before.
+//                "shared": it leases the memory its steps declare (scripts/checks.mjs) and runs beside other sessions' checks
+//                while that fits, sized to what is free. CI and MODWERK_SLOTS keep slot mode either way.
 //
 // A key or value this file does not know is refused, so a typing error never selects the lenient reading.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'], budget: ['report', 'fail'], selectionShadow: ['off', 'report'] }
+const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'], budget: ['report', 'fail'], selectionShadow: ['off', 'report'], sessions: ['slots', 'shared'] }
 /** The value every switch ships with. */
-export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' })
+export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off', sessions: 'slots' })
 export const POLICY_PATH = 'scripts/check-policy.json'
 
 /** The policy a parsed check-policy.json holds; throws for an unknown or missing key and for a value outside the list. */

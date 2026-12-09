@@ -456,7 +456,7 @@ describe('the entry point', () => {
 
   const start = (selectionShadow, { ref = 'release', args = [], script = 'check.mjs', budget = 'report' } = {}) => {
     git('checkout', '-q', ref)
-    put('scripts/check-policy.json', JSON.stringify({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget, selectionShadow }))
+    put('scripts/check-policy.json', JSON.stringify({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget, selectionShadow, sessions: 'slots' }))
     rmSync(join(folder, '.git/modwerk-cache'), { recursive: true, force: true })
     return [join(folder, 'scripts', script), ...args.includes('--build') ? [] : ['--base', 'HEAD~1'], ...args]
   }

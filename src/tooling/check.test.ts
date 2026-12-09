@@ -1,15 +1,18 @@
 import { spawnSync, execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { expect, it } from 'vitest'
 
 const runner = new URL('../../scripts/check.mjs', import.meta.url)
+// The runner's own modules, which have no type declarations: loaded by a computed name, so they type as any.
+const script = (name: string) => import(new URL('../../scripts/' + name, import.meta.url).href)
+const [{ readChangeScope }, { DRAFT_DOCTOR_STEP, runSteps }, { planPrChecks }] = await Promise.all(['change-scope.mjs', 'checks.mjs', 'pr-check-plan.mjs'].map(script))
 const generators = ['licenses:generate', 'machines:generate', 'modules:generate']
 const preflight = ['prepare', 'licenses:check', 'machines:check', 'modules:check', 'elekloader:check', 'modules:compat', ...generators]
 const appChecks = ['lint', 'typecheck', 'build:bundle']
 // scripts/check-policy.json at the values it ships with; a test overrides one switch at a time.
-const CONSERVATIVE = { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' }
+const CONSERVATIVE = { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off', sessions: 'slots' }
 
 // The real runner takes its root from import.meta.url. Keep its fixture, policy and last-run record
 // in the scratch repository while importing the same check implementations as the CLI.
@@ -37,8 +40,17 @@ if (python && hasCompiler(python) && process.platform !== 'win32') {
 }
 const PATH = reachable.join(delimiter)
 
-type Seen = { name: string, sleeves: string | null, generateOnly: string | null }
-type Run = { failure?: string, buildOnly?: boolean, args?: string[], env?: Record<string, string> }
+/** The npm scripts a run of scripts/check.mjs in `root` may start: its steps by scripts/checks.mjs runSteps, which a shared-mode
+ * lease prices, so a step started outside that list would run on memory nobody leased. The draft doctor is a Vitest run. */
+function plannedScripts(root: string, args: string[], buildOnly = false) {
+  const at = (flag: string) => args.indexOf(flag) < 0 ? null : args[args.indexOf(flag) + 1]
+  const base = at('--base'), part = at('--part')
+  const { serial, lanes } = runSteps(planPrChecks(!buildOnly && base ? readChangeScope({ root, base, head: null, includeFiles: true, warn: () => {} }) : null), { part, build: buildOnly, base })
+  return new Set([...serial, ...lanes.flat()].map((step: string) => step === DRAFT_DOCTOR_STEP ? 'test' : step))
+}
+
+type Seen = { name: string, sleeves: string | null, generateOnly: string | null, workers: string | null, jobs: string | null }
+type Run = { failure?: string, buildOnly?: boolean, args?: string[], env?: Record<string, string>, cwd?: string }
 
 /** A scratch checkout for the runner; `repo` makes it a Git repository with a base commit and one commit on top. The fake npm and
  * its logs sit beside it, so they never change the tree a --rerun-failed run compares. */
@@ -52,7 +64,8 @@ function fixture({ repo = false, policy = {} }: { repo?: boolean, policy?: Recor
     const name = process.argv[3]
     appendFileSync(process.env.CHECK_TEST_LOG, JSON.stringify(process.argv.slice(3)) + '\\n')
     // What each step saw of the variables the runner sets for one step only.
-    appendFileSync(process.env.CHECK_TEST_LOG + '.env', JSON.stringify({ name, sleeves: process.env.MODWERK_SLEEVES ?? null, generateOnly: process.env.MODWERK_GENERATE_ONLY ?? null }) + '\\n')
+    appendFileSync(process.env.CHECK_TEST_LOG + '.env', JSON.stringify({ name, sleeves: process.env.MODWERK_SLEEVES ?? null, generateOnly: process.env.MODWERK_GENERATE_ONLY ?? null,
+      workers: process.env.MODWERK_TEST_WORKERS ?? null, jobs: process.env.MODWERK_SDK_JOBS ?? null }) + '\\n')
     process.exitCode = process.env.CHECK_TEST_FAIL === name ? 1 : 0
     // A failed check prints its error far above the verdict, with a passing test's expected error after it.
     if (process.exitCode && name === 'sdk:check') console.log('test_a ... ok\\nSDK checks FAILED: test_base_bound.py\\nError: an expected error a passing test printed')
@@ -92,18 +105,21 @@ function fixture({ repo = false, policy = {} }: { repo?: boolean, policy?: Recor
       writeFileSync(join(folder, 'package.json'), '{ "private": true }\n')
       git('commit', '-qam', 'change')
     }
-    const run = ({ failure = '', buildOnly = false, args = [], env = {} }: Run = {}) => {
+    const run = ({ failure = '', buildOnly = false, args = [], env = {}, cwd }: Run = {}) => {
       rmSync(log, { force: true }); rmSync(log + '.env', { force: true })
+      // Read before the run, as the runner does: the files a run writes are not part of the change it checks.
+      const planned = plannedScripts(folder, args, buildOnly)
       const result = spawnSync(process.execPath, [entry, ...(buildOnly ? ['--build'] : []), ...args], {
-        encoding: 'utf8',
+        encoding: 'utf8', cwd,
         env: { ...process.env, PATH, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0', ...env },
       })
       if (result.error) throw result.error
       const lines = (file: string) => readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
-      const calls: string[][] = lines(log), seen: Seen[] = lines(log + '.env')
-      return { ...result, calls, seen, scripts: calls.map(([name]) => name) }
+      const calls: string[][] = lines(log), seen: Seen[] = lines(log + '.env'), scripts = calls.map(([name]) => name)
+      expect(scripts.filter(name => !planned.has(name)), 'scripts started that runSteps (scripts/checks.mjs) does not list').toEqual([])
+      return { ...result, calls, seen, scripts }
     }
-    return { git, run, remove }
+    return { git, run, remove, folder }
   } catch (error) { remove(); throw error }
 }
 
@@ -307,10 +323,13 @@ function documentationCheck(missingNotes = false, failure = '', changelogEntry =
       const notesPath = join(folder, 'src/community/module-changelogs/euclid.json')
       writeFileSync(notesPath, readFileSync(notesPath, 'utf8').replace('Correct the clock reset during playback.', 'Documentation-only: clarify the playback reset guide.'))
     }
+    const planned = plannedScripts(folder, ['--base', 'HEAD'])
     const result = spawnSync(process.execPath, [entry, '--base', 'HEAD'], {
       encoding: 'utf8', env: { ...process.env, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0' },
     })
-    return { ...result, scripts: readFileSync(log, 'utf8').trim().split('\n') }
+    const scripts = readFileSync(log, 'utf8').trim().split('\n')
+    expect(scripts.filter(name => !planned.has(name)), 'scripts started that runSteps (scripts/checks.mjs) does not list').toEqual([])
+    return { ...result, scripts }
   } finally { rmSync(folder, { recursive: true, force: true }) }
 }
 
@@ -348,3 +367,38 @@ it('sends a new application changelog entry to its own file instead of CHANGELOG
   expect(result.status).toBe(1)
   expect(result.stderr).toContain('changelog/<YYYY-MM-DD>-<topic>.md')
 })
+
+// Outside CI and without MODWERK_SLOTS, with the slot directory in the scratch repository's own Git directory (the run's cwd).
+const local = { ...plain, CI: '', MODWERK_SLOTS: '', MODWERK_SLOT_HELD: '' }
+// What this test process was given, as by a check of its own that runs it: the runner passes it on and sets none of its own.
+const outerJobs = process.env.MODWERK_SDK_JOBS ?? null
+
+it('leases memory under "sessions": "shared", and every step runs at the leased workers and SDK jobs', () => {
+  const repo = fixture({ repo: true, policy: { sessions: 'shared' } })
+  try {
+    const result = repo.run({ args: ['--base', 'HEAD~1'], env: { ...local, MODWERK_TEST_WORKERS: '7' }, cwd: repo.folder })
+    expect(result.status, result.stdout + result.stderr).toBe(0)
+    const leased = result.stdout.match(/^Memory: leased (\d+) MB \((\d+) workers, (\d+) SDK jobs, stages in (series|parallel)\) beside 0 other check\(s\)\.$/m)
+    expect(leased, result.stdout).not.toBeNull()
+    const [, , workers, jobs, stages] = leased!
+    // The leased SDK jobs reach sdk:check alone; every other step keeps what this process had.
+    expect(result.seen.map(step => [step.name, step.workers, step.jobs])).toEqual(result.seen.map(step => [step.name, workers, step.name === 'sdk:check' ? jobs : outerJobs]))
+    expect(result.scripts).toContain('sdk:check')
+    expect(result.stdout.includes('Running the app check stages one at a time to fit available memory.')).toBe(stages === 'series')
+    // Each step's line carries what it declared; the lease is gone with the run.
+    expect(result.stdout).toMatch(/^ {2}lint: \d+\.\ds, [^,]+, declared 1700 MB$/m)
+    expect(readdirSync(join(repo.folder, '.git/modwerk-slots')).filter(name => name.startsWith('lease-') || name.startsWith('slot-'))).toEqual([])
+  } finally { repo.remove() }
+}, 30_000)
+
+it('takes a slot as before under "sessions": "slots": no lease, no SDK job cap, the workers as given', () => {
+  const repo = fixture({ repo: true })
+  try {
+    const result = repo.run({ args: ['--base', 'HEAD~1'], env: { ...local, MODWERK_TEST_WORKERS: '3' }, cwd: repo.folder })
+    expect(result.status, result.stdout + result.stderr).toBe(0)
+    expect(result.stdout).not.toMatch(/^Memory: leased/m)
+    expect(result.stdout).not.toMatch(/declared \d+ MB/)
+    expect(result.seen.map(step => [step.workers, step.jobs])).toEqual(result.seen.map(() => ['3', outerJobs]))
+    expect(readdirSync(join(repo.folder, '.git/modwerk-slots')).filter(name => name.startsWith('lease-'))).toEqual([])
+  } finally { repo.remove() }
+}, 30_000)

@@ -4,5 +4,6 @@
   "hostTestCap": "report",
   "sleevePrice": "report",
   "budget": "report",
-  "selectionShadow": "off"
+  "selectionShadow": "off",
+  "sessions": "slots"
 }
