@@ -11,6 +11,12 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026, FX1 of all eight tracks), are recorded in `manifest.py`'s `proof_note` as he reported them. The runs below are Modwerk's, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of base 0.8.5 (nothing flashed), 8 December 2026.
 
+### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-09, the package that ships
+
+Build: the listed module at this pull request's head, the package that ships, `public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm`, SHA-256 `5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf` (built in Docker and by `npm run octatrack:module-packages`; it differs from 522c2947 below only in the case of its name, TUNED COMB). `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm --no-emulator --price-base 'development twin 2b383411 of base 0.8.6, MKII'` on the owner's MKII, OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6.
+
+Results: in progress.
+
 ### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-08
 
 Build: revision `c8361cf785f6` with this draft's uncommitted changes, package SHA-256 `77ecdfce81b5e1a98ce30a504abb7f2a723b23f38b748974e40ef71b1a9930fc` (`npm run module:dev -- tuned-comb --build-only --cycles 334 --cycles-kind executed`: the default 600-cycle budget is refused by the base, RUNTIME_CYCLES). `npm run test:procedure -- tuned-comb --package FILE --no-emulator --price-base 'development twin 17abd3e0 of base 0.8.5, MKII'`, 565 s.
