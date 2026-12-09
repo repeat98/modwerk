@@ -103,6 +103,15 @@
         "rationale": "Small ROM unit and one RAM word; the base keeps the choice.",
         "source": "TESTING.md"
       }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-09",
+      "conditions": "author's unit, bank A pattern 3 grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved); base development twin ad5835d6 of beta base 0.8.5 (build_core.py --dev, revision a2b33aed2), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 43.1 % before, 43.1 % installed and used nowhere; CPU meter 59 % before, 58.9 % at rest.",
+      "source": "evidence/cpu-price.json"
     }
   },
   "tests": {

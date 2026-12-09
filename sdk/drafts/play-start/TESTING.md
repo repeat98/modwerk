@@ -62,11 +62,23 @@ Not run. Deliberate change: [PLAY] pause/continue while PLAY START is ON, docume
 
 ## Performance
 
-Not run. `evidence/performance.json` is not filled with measurements. New-module `perf:audit` remains open.
+Measured on the author's unit, 9 December 2026, Play Start 0.2.0-experimental (package SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`, revision `a2b33aed2`) on a development twin of beta base 0.8.5, `ad5835d6` (`build_core.py --dev` with the beta flags but the controller rows and `--stream-channel`, RAM-booted, never flashed). The scene: bank A pattern 3, grid-recorded as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved). Each run was a trial of at most 120 s, rolled back; nothing was kept.
+
+**CPU price** (`npm run device:price -- --write --base … --scene … play-start.mwrm`, three 8 s readings a state): frame interrupt 43.1 % before and 43.1 % installed and used nowhere, so **0 % of a frame**; CPU meter 59 % and 58.9 %. Readings in `evidence/cpu-price.json`, the price in `octamod.module.json`.
+
+**Key-press record** (`evidence/performance.json`, `npm run perf:audit -- check … --stamp`):
+
+| Check | Result |
+| --- | --- |
+| cycles | worst event 3,192,000 of 26,600,000 cycles (12 %): [PLAY] while playing with PLAY START ON took at most 12 ms more than a NO press over eight timed pairs through the USB session (USB jitter included; not an instruction count) |
+| stock benchmark | none: a key-press module adds nothing to the frame interrupt |
+| stress | 20 presses of [PLAY] while playing, ON, in two batches of 10 with STOP and a Part change (Part 2) between: the transport read playing after every press, no hang; guard afterwards longest frame 87.7 %, nothing skipped; trial verdict clean |
+
+The SETTINGS page on the twin listed PLAY START, and its options read OFF and ON with ON selected (screenshots taken, not committed).
 
 ## Resources
 
-Unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus four six-byte detours. No pokes, no battery word, no DSP memory.
+CPU price 0 % of a frame at rest (above). Memory unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus four six-byte detours. No pokes, no battery word, no DSP memory.
 
 ## Hardware
 

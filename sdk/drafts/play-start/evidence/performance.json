@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "play-start",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "c5d14d09348d548a2faada3187a513a13a2f90583898225b8d5d07cd921ff618",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 3192000,
+    "budget": 26600000,
+    "method": "Timed on the author's unit (OS 1.40C), development twin ad5835d6 of beta base 0.8.5 (RAM boot), package 372f41b8 in a 100 s trial over USB, 9 December 2026, PLAY START ON, bank A pattern 3 (T1-T6 a trig on steps 1, 5, 9 and 13) playing: eight pairs of 'NO screen' then 'PLAY screen' sent to the device session, 186-190 ms and 188-200 ms. The dearest press is [PLAY] while playing, which the module turns into a restart from step 1 (the transport read playing after every press). Within a pair PLAY took at most 12 ms more: the press, stock's restart and the redraw together, counted as 12 ms x 266 MHz = 3,192,000 cycles, an upper bound that includes the USB link's jitter, not an instruction count. The module's own code is the [PLAY] gate of four six-byte detours."
+  },
+  "stress": {
+    "events": 20,
+    "playing": true,
+    "hangs": 0,
+    "method": "On the author's unit, same twin and package, PLAY START ON, 9 December 2026: [PLAY] pressed 10 times while bank A pattern 3 played, STOP, a Part change to Part 2, PLAY, 10 more presses, STOP, Part 1 again. The transport read playing after all 20 presses (with OFF a press while playing pauses). Guard afterwards: longest frame 87.7 %, nothing skipped; the trial's verdict logged no crash, stall, freeze or skipped track, and it rolled back."
+  }
+}
