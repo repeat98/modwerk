@@ -42,7 +42,7 @@
    the library's own 15.25rem. The 4px of padding, taken back by the margin so the cards still line up with the
    hairline, keeps a focus ring from being clipped by the scroller. The arrows page it; touch and trackpads swipe. */
 .picks-list { margin: 0; padding: 0; list-style: none; }
-.picks-track { display: grid; grid-auto-flow: column; grid-auto-columns: max(15.25rem, calc((100% - 3 * 18px - 2.5rem) / 4)); gap: 18px; margin-inline: -4px; padding: 4px 4px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 4px; scrollbar-width: none; }
+.picks-track { display: grid; grid-auto-flow: column; grid-auto-columns: max(15.25rem, calc((100% - 3 * 18px - 2.5rem) / 4)); gap: 18px; margin-inline: -4px; padding: 4px 4px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 4px; scrollbar-width: none; }
 .picks-track::-webkit-scrollbar { display: none; }
 .picks-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; scroll-snap-align: start; }
 /* The wrapper stretches the library card to the row's height, so every card in a row ends on the same line. */
@@ -71,6 +71,9 @@
   .picks-row + .picks-row { margin-top: 36px; }
   .picks-track { grid-auto-columns: 80%; gap: 14px; }
 }
+/* Under a finger the row snaps to a card. A mouse or trackpad does not: the arrows land on a card's edge themselves,
+   and a snap after their glide would move the row a second time. */
+@media (pointer: coarse) { .picks-track { scroll-snap-type: x proximity; } }
 /* Touch scrolls the row by hand; the arrows are for a mouse. */
 @media (hover: none) { .picks-arrows { display: none; } }
 @media (pointer: coarse) { :is(.picks-arrows, .picks-card-tools) .icon-button { width: 44px; height: 44px; } }
