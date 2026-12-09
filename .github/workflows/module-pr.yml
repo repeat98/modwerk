@@ -309,9 +309,9 @@ jobs:
         with:
           name: octatrack-source-${{ github.sha }}
           path: ${{ runner.temp }}/octatrack-source/packages
-      # The import check reads the installed runtime's licence files (scripts/license-notices.mjs), so it needs node_modules,
-      # but not the prepare script's generated files: this job gives no module-gate verdict.
-      - run: npm ci --prefer-offline --ignore-scripts
+      # The import check reads the installed runtime's licence files (scripts/license-notices.mjs) and, with --verify-existing,
+      # the mirror of the Octatrack modules the prepare script writes (sdk/octabam/modules): the install keeps its scripts.
+      - run: npm ci --prefer-offline
       - name: Require compiled packages to reproduce the committed, native-verified packages
         run: node scripts/import-module-build.mjs "$RUNNER_TEMP/octatrack-source/packages" --development --check-only --verify-existing
   # The SDK suite's ColdFire cases skip without m68k-elf-gcc, which the suite jobs lack: wherever the plan runs the suite, they run

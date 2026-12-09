@@ -109,8 +109,8 @@ describe('module-pr.yml', () => {
     expect(run('2/2')).toEqual(['npm ci --prefer-offline', 'npm run sdk:check -- --shard ${{ matrix.leg }}'])
   })
 
-  it('installs octatrack-source\'s packages without the prepare script', () => {
-    expect(jobs['octatrack-source'].steps.filter(step => /\bnpm ci\b/.test(step.run ?? '')).map(step => step.run)).toEqual(['npm ci --prefer-offline --ignore-scripts'])
+  it('installs octatrack-source\'s packages with the prepare script, whose mirror the import check reads', () => {
+    expect(jobs['octatrack-source'].steps.filter(step => /\bnpm ci\b/.test(step.run ?? '')).map(step => step.run)).toEqual(['npm ci --prefer-offline'])
   })
 })
 
