@@ -37,6 +37,8 @@ static uint32_t upload_words[8 + 2 + 64];       // stock's header, the struct (l
 
 #define SYSEX_SEND_AT ((uintptr_t)stub_sysex_send)
 #define USB_SYSEX_STATE_AT ((uintptr_t)&usb_state)
+static int32_t usb_in_flight;                  // stock's USB bytes not yet sent
+#define USB_IN_FLIGHT_AT ((uintptr_t)&usb_in_flight)
 #define UI_QUEUE_AT ((uintptr_t)stub_ui_queue)
 #define QUEUE_POST_AT ((uintptr_t)stub_queue_post)
 #define KEY_INDEX_AT ((uintptr_t)key_index)
@@ -341,6 +343,24 @@ int main(void)
     screen_checks();
     log_checks();
     backpressure_checks();
+
+    // A host that stopped reading: stock's USB ring holds unsent bytes, and stock's packer would spin. No reply goes
+    // (nothing calls stock's send) and each one is counted; once the ring drains, replies go again and report it.
+    {
+        int sends = sent_count;
+        uint32_t drops = reply_drops;
+        usb_in_flight = IN_FLIGHT_MOST + 1;
+        ask1(CMD_IDENT, 0, 0);
+        ask1(CMD_IDENT, 0, 0);
+        CHECK(sent_count == sends && reply_drops == drops + 2);
+        usb_in_flight = RING_ROOM - 8;                  // a little in flight is never this much
+        ask1(CMD_IDENT, 0, 0);
+        CHECK(sent_count == sends && reply_drops == drops + 3);
+        usb_in_flight = IN_FLIGHT_MOST;
+        ask1(CMD_IDENT, 0, 0);
+        CHECK(sent_count == sends + 1);
+        usb_in_flight = 0;
+    }
 
     // Disarm with a held key and a full queue: the release waits, then arrives once when there is room.
     CHECK(request(CMD_KEY, 5, KEY_DOWN) == ST_OK);

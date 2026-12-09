@@ -393,6 +393,7 @@
     "cflags": [
       "-DSYSEX_SEND_AT=0x40121d2a",
       "-DUSB_SYSEX_STATE_AT=0x44d2e8c0",
+      "-DUSB_IN_FLIGHT_AT=0x409659dc",
       "-DFRAME_POINTERS_AT=0x402b6598",
       "-DUI_QUEUE_AT=0x40139092",
       "-DQUEUE_POST_AT=0x40001896",

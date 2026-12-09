@@ -665,6 +665,8 @@ def main():
             line += '; modules live %d, test value %08x' % (v[12], v[13])
         if len(v) >= 15 and v[14]:
             line += '; last refusal %s' % (REFUSALS[v[14]] if v[14] < len(REFUSALS) else v[14])
+        if len(v) >= 16 and v[15]:
+            line += '; replies dropped (USB ring full) %d' % v[15]
         print(line)
 
 

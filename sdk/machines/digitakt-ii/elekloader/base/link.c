@@ -7,7 +7,8 @@
 // bit in bit 6 of the group's leading byte.
 //   ident   0x01 -> link version, messages received, messages dropped, ticks, armed, person at the unit,
 //                   presses and turns from a person, events posted, requests refused, RAM boot status and image,
-//                   the boot record's address, modules live, the modules' test value, the loader's last refusal
+//                   the boot record's address, modules live, the modules' test value, the loader's last refusal,
+//                   replies dropped while stock's USB ring was full
 //   disarm  0x02 -> turns the arm off and lets go of every key the link holds (a release the queue cannot take yet
 //                   follows from the UI tick)
 //   key     0x10 ID FLAGS -> a panel key message (flags bit 0 down, 0x10 a release), armed only; refused while an
@@ -204,10 +205,24 @@ static uint8_t *begin(int seq, int cmd, int status)
     return p;
 }
 
+// Stock's USB MIDI packer (OS 1.17, 0x40004734) spins while the bytes it handed to USB and not yet sent, plus the next
+// packet, pass 4091 of its 4 KiB ring: a host that stops reading would hold the UI task there for good. So a reply goes
+// only while little is in flight and it fits whole (USB MIDI carries 3 SysEx bytes in 4); otherwise it is dropped and
+// counted, and the host asks again.
+#define USB_IN_FLIGHT (*(volatile int32_t *)USB_IN_FLIGHT_AT)
+#define IN_FLIGHT_MOST 256
+#define RING_ROOM 0xff0
+static uint32_t reply_drops;
 static void send(uint8_t *end)
 {
     *end++ = 0xF7;
-    SYSEX_SEND(reply, end - reply, 0, USB);
+    int n = (int)(end - reply);
+    int32_t flight = USB_IN_FLIGHT;
+    if (flight < 0 || flight > IN_FLIGHT_MOST || flight + (n + 2) / 3 * 4 > RING_ROOM) {
+        reply_drops++;
+        return;
+    }
+    SYSEX_SEND(reply, n, 0, USB);
 }
 
 extern const volatile void *mw_diag_log_at(void);
@@ -518,6 +533,7 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, modwerk_runtime_active());
         p = put32(p, modwerk_runtime_api.value);   // the value itself: no address for the host to read
         p = put32(p, modwerk_runtime_refusal());   // why the loader refused the last package (loader.h), 0 if it did not
+        p = put32(p, reply_drops);                 // replies dropped while stock's USB ring was full (send)
         send(p);
         return;
     case CMD_DIAG:
