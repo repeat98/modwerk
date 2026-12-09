@@ -38,7 +38,7 @@ describe('module detail parity across machines', () => {
         expect(ot).toContain(markup)
         expect(html, mod.device + '/' + mod.id).toContain(markup)
       }
-      expect(html).toContain('aria-label="Like ' + mod.device + '-' + mod.id + '"')
+      expect(html).toContain('aria-label="Bookmark ' + mod.device + '-' + mod.id + '"')
       expect(html).toContain('href="#' + mod.device + '"')
       expect(html).toContain('aria-selected="true"')
       expect(html).not.toContain('comments-section')

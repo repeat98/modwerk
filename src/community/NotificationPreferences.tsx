@@ -7,7 +7,7 @@ import type { NotificationPreferences as Preferences } from './notification-cont
 const TOPICS: [keyof Pick<Preferences, 'replies' | 'likes' | 'modules' | 'bugs' | 'updates' | 'messages'>, string][] = [
   ['replies', 'Replies in threads you follow, @mentions and status changes on feature requests you follow'],
   ['likes', 'Likes on your posts'],
-  ['modules', 'Comments and likes on modules you maintain'],
+  ['modules', 'Comments and bookmarks on modules you maintain'],
   ['bugs', 'Bug reports for modules you maintain, and replies and status changes for your own reports'],
   ['updates', 'New releases of modules you follow'],
   ['messages', 'Direct messages from other members'],

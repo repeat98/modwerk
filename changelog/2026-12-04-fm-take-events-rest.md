@@ -1,0 +1,1 @@
+- Octatrack base: unused FM machines leave the frame-path take hooks (LFO depth, frame source, retrig, kill, release, STOP), so a take-only module such as CX OSC costs nothing at rest.
