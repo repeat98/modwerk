@@ -190,35 +190,34 @@ void mw_runtime_tick(void *ctrl)
     }
     modwerk_runtime_ticks = modwerk_runtime_ticks + 1;
 }
-/* ev_draw: f(bmp, ctrl) over every composed frame. A module gets the frame's Bitmap object: the Digitakt II's own. */
+/* ev_draw: f(bmp, ctrl) over every composed frame. A module gets the frame's Bitmap object: the Digitakt II's own,
+ * and stock's view controller after it, so a module's ev_draw handler runs unchanged from a package (build_package.py). */
 void mw_runtime_draw(void *bmp, void *ctrl)
 {
-    (void)ctrl;
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         uintptr_t f = hook(i, RUNTIME_DRAW);
-        if (f) ((void (*)(unsigned char *))f)((unsigned char *)bmp);
+        if (f) ((void (*)(unsigned char *, void *))f)((unsigned char *)bmp, ctrl);
     }
 }
 /* ev_key, ev_enc: f(brain, event); the key or encoder at event + 12, and at + 16 a key's flags (1 press, 0x10
  * release) or a turn's delta in the encoder's raw counts, as the Digitakt II's mods read it (euclidean-scale): the
- * UI loop has made it a plain int32 by then. A module's module_enc gets those counts. */
+ * UI loop has made it a plain int32 by then. A module's module_enc gets those counts. Both also get stock's own two
+ * arguments after them, so a module's ev_key or ev_enc handler runs unchanged from a package (build_package.py). */
 int mw_runtime_key(void *brain, char *event)
 {
     int code = *(int32_t *)(event + 12), pressed = *(int32_t *)(event + 16) & 1;
-    (void)brain;
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         uintptr_t f = hook(i, RUNTIME_KEY);
-        if (f && ((int (*)(int, int))f)(code, pressed)) return 1;
+        if (f && ((int (*)(int, int, void *, char *))f)(code, pressed, brain, event)) return 1;
     }
     return 0;
 }
 int mw_runtime_enc(void *brain, char *event)
 {
     int encoder = *(int32_t *)(event + 12), delta = *(int32_t *)(event + 16);
-    (void)brain;
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         uintptr_t f = hook(i, RUNTIME_ENC);
-        if (f && ((int (*)(int, int))f)(encoder, delta)) return 1;
+        if (f && ((int (*)(int, int, void *, char *))f)(encoder, delta, brain, event)) return 1;
     }
     return 0;
 }
