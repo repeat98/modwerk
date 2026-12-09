@@ -5,7 +5,7 @@ import { deviceHref, type DeviceProfile } from '../devices/registry'
 import { ZOOM_EFFECTS, fetchZoomEffect, zoomSyncPlan, type ZoomEffect } from '../devices/zoom-effects'
 import type { Configuration } from '../config/workspace'
 import type { ZoomFile, ZoomLink } from '../engine/zoom/zoom-link'
-import { EFFECT_LIST, EFFECT_LIST_SIZE, ZOOM_BASE, ZOOM_DEVICE_IDS, ZOOM_FILE_WRITE_REQUIREMENT, canEditPatches, canWriteFiles, effectInfo, installRefusal, isAddedEffect, isUpdateMode } from '../engine/zoom/zoom-protocol'
+import { EFFECT_LIST, EFFECT_LIST_SIZE, ZOOM_BASES, ZOOM_DEVICE_IDS, ZOOM_FILE_WRITE_REQUIREMENT, canEditPatches, canWriteFiles, effectInfo, installRefusal, isAddedEffect, isUpdateMode, zoomBaseOn, type ZoomBaseDevice } from '../engine/zoom/zoom-protocol'
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
 import { useZoomLink } from '../hooks/useZoomLink'
 import { avoidFor, rememberId } from '../engine/zoom/local-ids'
@@ -28,12 +28,19 @@ const VIEWS: { view: ZoomHubView; title: string; icon: IconName }[] = [
   { view: 'setup', title: 'Setup', icon: 'sliders' },
 ]
 /** The sidebar's action under a Zoom pedal, as under the Octatrack (OctatrackSidebarStatus): connect it, or install
- * the base on an MS-70CDR that runs Zoom's firmware or waits in update mode. */
-export function ZoomSidebarStatus({ link, onInstall }: { link: ZoomLink; onInstall: () => void }) {
+ * the base on a pedal that has one (ZOOM_BASES) and runs other firmware or waits in update mode. */
+export function ZoomSidebarStatus({ link, device, onInstall }: { link: ZoomLink; device: DeviceProfile; onInstall: () => void }) {
   const { status, identity } = useZoomLink(link)
   if (status === 'idle') return <button type="button" className="instrument-action" title="Plug the pedal in by USB, then allow MIDI for this site." onClick={() => void link.connect()}><span>Connect pedal</span><Icon name="arrow" size={14} /></button>
-  if (status !== 'ready' || identity?.deviceId !== 0x61 || identity.firmware === ZOOM_BASE.tag) return null
-  return <button type="button" className="instrument-action" title={isUpdateMode(identity) ? 'In update mode: the base can go on now.' : 'Zoom’s firmware 2.10. Flash the base once over USB.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
+  if (status !== 'ready' || !(device.id in ZOOM_BASES) || identity?.deviceId !== ZOOM_DEVICE_IDS[device.id] || zoomBaseOn(identity)) return null
+  return <button type="button" className="instrument-action" title={isUpdateMode(identity) ? 'In update mode: the base can go on now.' : 'Firmware ' + identity.firmware + '. Flash the base once over USB.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
+}
+/** What each pedal's base adds, for the Setup table, and where it is maintained. */
+const BASE_ROUTES: Record<ZoomBaseDevice, { href: string; by: string; adds: string; short: string }> = {
+  'zoom-ms-70cdr': { href: 'https://github.com/matujuice/zoom-ms-midistomp', by: 'by Luca Matturro', short: 'The base adds routing on two buses, PERFORM and a looper.',
+    adds: 'The firmware underneath, like the Octatrack’s base: routing on two buses, PERFORM mode, a looper, metering, a DSP limit of 300, and the shared tempo and transport the effects use.' },
+  'zoom-ms-50g': { href: 'https://github.com/nilsjesper/zoom-ms-midistomp/tree/ms50g-3.10', by: 'by Luca Matturro, on the MS-50G’s own 3.10', short: 'The base adds MIDI control and MIDI clock.',
+    adds: 'Zoom’s own 3.10 with MIDISTOMP’s MIDI features: effects on and off, knobs, patch up and down and tap tempo from MIDI CC, MIDI clock, MIDI settings and tempo hold.' },
 }
 // What was last read from each link's pedal; `key` names the pedal it was read from.
 const pedalReads = new WeakMap<ZoomLink, { key?: number; files: ZoomFile[]; free?: number }>()
@@ -65,10 +72,11 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
   const expected = ZOOM_DEVICE_IDS[device.id], other = connected && identity && expected !== undefined && identity.deviceId !== expected
   const model = identity?.model ?? device.name, updating = connected && isUpdateMode(identity)
   const writable = canWriteFiles(identity), readOnly = writable ? undefined : ZOOM_FILE_WRITE_REQUIREMENT
-  // The base answers the identity request with its tag; an MS-70CDR without it can have it installed.
-  // Only the MS-70CDR has a base: MIDISTOMP's releases are built from its firmware, and no pedal takes another's.
-  const baseHere = device.id === 'zoom-ms-70cdr', stock = device.firmware?.releases.at(-1) ?? '2.10'
-  const canBase = baseHere && !!onInstall, onBase = connected && identity?.deviceId === 0x61 && identity.firmware === ZOOM_BASE.tag
+  // The base answers the identity request with its tag; a pedal without it can have it installed. A pedal has a base
+  // only when it is built from that pedal's own OS (ZOOM_BASES): no pedal takes another's.
+  const base = device.id in ZOOM_BASES ? ZOOM_BASES[device.id as ZoomBaseDevice] : undefined, route = base && BASE_ROUTES[device.id as ZoomBaseDevice]
+  const baseHere = !!base, stock = device.firmware?.releases.at(-1) ?? '2.10'
+  const canBase = baseHere && !!onInstall, onBase = connected && !!base && zoomBaseOn(identity) === device.id
   // What was read belongs to the pedal it was read from: gone when that pedal is.
   const pedalKey = state.connection
   // Kept with the link, so it outlives this page: coming back from the library or a set shows it at once.
@@ -191,7 +199,7 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
     : status === 'connecting' ? 'Looking for your pedal…'
     : progress ? <>{progress.label}{progress.total ? <> · {progress.done} of {progress.total}</> : '…'}</>
     : updating ? <>Connected in update mode · bootloader {identity!.firmware}</>
-    : onBase ? <>Connected · {identity?.midistomp ? 'MIDISTOMP ' + identity.midistomp.version : ZOOM_BASE.name}{files && <> · {files.length} files on it</>}{free !== undefined && <> · {kb(free)} free</>}</>
+    : onBase ? <>Connected · {identity?.midistomp ? 'MIDISTOMP ' + identity.midistomp.version : base?.name}{files && <> · {files.length} files on it</>}{free !== undefined && <> · {kb(free)} free</>}</>
     : connected ? <>Connected · firmware {identity?.firmware || 'unknown'}{files && <> · {files.length} files on it</>}{free !== undefined && <> · {kb(free)} free</>}</>
     : notice ? notice.text : 'Not connected'
   const action = status === 'idle' ? <button className="button button-primary" onClick={() => void link?.connect()}>Connect</button>
@@ -230,15 +238,15 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
       </nav>
       <div className="hub-pane">
         {panel('status', <div className="hub-console">
-          <ZoomLoad key={pedalKey} link={link} identity={connected && !other ? identity : undefined} active={view === 'status'} base={baseHere} />
+          <ZoomLoad key={pedalKey} link={link} identity={connected && !other ? identity : undefined} active={view === 'status'} base={device.id === 'zoom-ms-70cdr'} />
           <section className="hub-cell hub-cell-health" aria-labelledby="zoom-firmware-cell">
             <h3 id="zoom-firmware-cell">Firmware</h3>
             {!connected ? <p className="hub-empty">Connect your pedal to read it.</p>
               : other ? <p className="hub-empty">This is an {identity!.model}: open its own page.</p>
               : updating ? <><p className="hub-test"><span className="unit-led is-load" aria-hidden="true" />Update mode · bootloader {identity!.firmware}</p><p className="hub-empty">The pedal is in update mode: Install base flashes it. Unplug it and plug it in normally to see its files.</p></>
-              : onBase || identity?.midistomp ? <><p className="hub-test"><span className="unit-led is-on" aria-hidden="true" />{identity?.midistomp ? 'MIDISTOMP ' + identity.midistomp.version : ZOOM_BASE.name}</p><p className="hub-empty">The base, by Luca Matturro. Zoom’s 2.10 updater puts Zoom’s firmware back.</p>
+              : onBase || identity?.midistomp ? <><p className="hub-test"><span className="unit-led is-on" aria-hidden="true" />{identity?.midistomp ? 'MIDISTOMP ' + identity.midistomp.version : base?.name}</p><p className="hub-empty">The base, by Luca Matturro. Zoom’s {stock} updater puts Zoom’s firmware back.</p>
                 {identity?.midistomp && <><h3>What it adds</h3><p className="hub-empty">{identity.midistomp.features.join(' · ')}</p></>}</>
-              : <><p className="hub-test"><span className="unit-led is-off" aria-hidden="true" />Zoom’s firmware {identity?.firmware || 'unknown'}</p><p className="hub-empty">{canBase ? 'Effect files work on it. The base adds routing on two buses, PERFORM and a looper.' : 'Effect files work on it.'}</p></>}
+              : <><p className="hub-test"><span className="unit-led is-off" aria-hidden="true" />Zoom’s firmware {identity?.firmware || 'unknown'}</p><p className="hub-empty">{canBase && route ? 'Effect files work on it. ' + route.short : 'Effect files work on it.'}</p></>}
           </section>
           <section className="hub-cell hub-cell-unit" aria-labelledby="zoom-onit-title">
             <div className="hub-cell-head"><h3 id="zoom-onit-title">On your pedal{files && <> · {effects.length}</>}</h3>
@@ -277,14 +285,14 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
               <thead><tr><th scope="col">Route</th><th scope="col">What you get</th><th scope="col">State</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Zoom’s firmware ({stock}) with effect files</th><td>Zoom’s pedal as it is, plus effects, NAM captures and cabs added as files. No reflash: remove a file to undo it.</td><td>Works today.</td></tr>
-                <tr><th scope="row"><a href="https://github.com/matujuice/zoom-ms-midistomp" target="_blank" rel="noreferrer">MIDISTOMP</a> as the base, by Luca Matturro</th><td>The firmware underneath, like the Octatrack’s base: routing on two buses, PERFORM mode, a looper, metering, a DSP limit of 300, and the shared tempo and transport the effects use. Built from your own Zoom updater and flashed through Modwerk.</td><td>{!baseHere ? 'Not on the ' + device.name + ' yet: MIDISTOMP’s releases are built from the MS-70CDR’s firmware, and a pedal never takes another’s.' : !canBase ? 'Coming. Until then, use MIDISTOMP’s own updater. Zoom’s 2.10 updater goes back.' : (onBase ? 'Installed.' : 'Beta: install it below.') + ' Zoom’s 2.10 updater goes back.'}</td></tr>
+                <tr><th scope="row"><a href={route?.href ?? BASE_ROUTES['zoom-ms-70cdr'].href} target="_blank" rel="noreferrer">MIDISTOMP</a> as the base, {route?.by ?? 'by Luca Matturro'}</th><td>{route?.adds ?? BASE_ROUTES['zoom-ms-70cdr'].adds} Built from your own Zoom updater and flashed through Modwerk.</td><td>{!baseHere ? 'Not on the ' + device.name + ' yet: MIDISTOMP’s releases are built from the MS-70CDR’s firmware, and a pedal never takes another’s.' : !canBase ? 'Coming. Until then, use MIDISTOMP’s own updater. Zoom’s ' + stock + ' updater goes back.' : (onBase ? 'Installed.' : 'Beta: install it below.') + ' Zoom’s ' + stock + ' updater goes back.'}</td></tr>
               </tbody>
             </table>
-            {device.id !== 'zoom-ms-70cdr' && <p>This page doesn’t flash this pedal’s firmware yet. Back up all files first (Backups).</p>}
+            {!baseHere && <p>This page doesn’t flash this pedal’s firmware yet. Back up all files first (Backups).</p>}
           </section>
           {canBase && <section className="hub-section" aria-labelledby="zoom-base-title">
             <h3 id="zoom-base-title">The Modwerk base</h3>
-            <p>{onBase ? <>Your {model} runs {ZOOM_BASE.name}. Zoom’s 2.10 updater puts Zoom’s firmware back.</> : <>{ZOOM_BASE.name}, built in your browser from Zoom’s own updater and flashed once over USB. Your effects stay.</>}</p>
+            <p>{onBase ? <>Your {model} runs {base!.name}. Zoom’s {stock} updater puts Zoom’s firmware back.</> : <>{base!.name}, built in your browser from Zoom’s own updater and flashed once over USB. Your effects stay.</>}</p>
             <button type="button" className={'button ' + (onBase ? 'button-quiet' : 'button-primary')} disabled={busy || status === 'unsupported'} onClick={onInstall}>{onBase ? 'Install again' : 'Install the base'}</button>
           </section>}
           <section className="hub-section" aria-labelledby="zoom-connect-title">

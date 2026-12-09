@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { buildPart, concat, parseAis } from './ais'
-import { MIDISTOMP, applyPatches, buildBase, readUpdater, sha256, type ZoomPatch } from './zoom-base'
-import { ZOOM_BASE } from './zoom-protocol'
+import { MIDISTOMP, ZOOM_BUILDS, applyPatches, buildBase, buildRelease, readUpdater, sha256, type ZoomPatch } from './zoom-base'
+import { ZOOM_BASE, ZOOM_BASES, type ZoomBaseDevice } from './zoom-protocol'
 import { storedZip, zipEntry } from './zip'
 
 const words = (...values: number[]) => new Uint8Array(Uint32Array.from(values).buffer)
@@ -45,9 +45,23 @@ describe('the Zoom base builder', () => {
     await expect(applyPatches(stock, [{ name: 'big', section: [{ model: 'b', addr: 0x3000, data: '00'.repeat(64) }] }], 'b')).rejects.toThrow(/trailer/)
   })
   it('carries no Zoom bytes: every guard is a hash, and every release names patches it has', () => {
-    expect(JSON.stringify(MIDISTOMP)).not.toMatch(/"expect"/)
-    for (const write of MIDISTOMP.patches.flatMap(patch => patch.write ?? [])) for (const hash of [write.expect_sha256].flat()) expect(hash).toMatch(/^[0-9a-f]{64}$/)
-    for (const name of Object.values(MIDISTOMP.releases).flat()) expect(MIDISTOMP.patches.map(patch => patch.name)).toContain(name)
+    for (const { midistomp } of Object.values(ZOOM_BUILDS)) {
+      expect(JSON.stringify(midistomp)).not.toMatch(/"expect"/)
+      for (const write of midistomp.patches.flatMap(patch => patch.write ?? [])) for (const hash of [write.expect_sha256].flat()) expect(hash).toMatch(/^[0-9a-f]{64}$/)
+      for (const name of Object.values(midistomp.releases).flat()) expect(midistomp.patches.map(patch => patch.name)).toContain(name)
+    }
+  })
+  it('agrees with the pages on each pedal’s release and identity tag', () => {
+    for (const device of Object.keys(ZOOM_BASES) as ZoomBaseDevice[]) {
+      const { midistomp } = ZOOM_BUILDS[device], base = ZOOM_BASES[device]
+      expect(Object.keys(midistomp.releases)).toEqual([base.name])
+      expect(midistomp.releases[base.name]).toContain('identity-tag')
+      const tag = midistomp.patches.find(patch => patch.name === 'identity-tag')!.write!.filter(write => write.model === midistomp.build)
+      expect(tag.map(write => String.fromCharCode(...(write.data as string).match(/../g)!.map(byte => parseInt(byte, 16))))).toEqual([base.tag])
+    }
+    expect(ZOOM_BUILDS['zoom-ms-50g'].midistomp.build).toBe('ms50g-3.10')
+    // The MS-50G's base is MIDI only, on its own OS: nothing of the MS-70CDR's screens, looper or DSP limit.
+    expect(ZOOM_BUILDS['zoom-ms-50g'].midistomp.releases[ZOOM_BASES['zoom-ms-50g'].name]).toEqual(['version-2.0', 'midi-cc', 'midi-clock', 'midi-settings', 'tempo-hold', 'identity-tag'])
   })
 
   it('reads Zoom’s updater zip as downloaded (deflated), and refuses another zip or altered parts', async () => {
@@ -69,6 +83,12 @@ describe('the Zoom base builder', () => {
     const tag = MIDISTOMP.patches.find(patch => patch.name === 'identity-tag')!.write![0].data as string
     expect(String.fromCharCode(...tag.match(/../g)!.map(byte => parseInt(byte, 16)))).toBe(ZOOM_BASE.tag)
     expect(MIDISTOMP.releases[ZOOM_BASE.name]).toContain('identity-tag')
+  })
+
+  it('refuses one pedal’s updater for another’s base', async () => {
+    const stored = new Uint8Array(await storedZip([{ name: 'a/U.app/Contents/Resources/Main.bin', data: [1, 2] }, { name: 'a/U.app/Contents/Resources/Preset.bin', data: [3] }]).arrayBuffer())
+    await expect(readUpdater(stored, 'zoom-ms-50g')).rejects.toThrow(/Main\.bin isn’t from Zoom’s MS-50G 3\.10 updater/)
+    await expect(readUpdater(Uint8Array.of(0x50, 0x4b, 5, 6, ...new Array(18).fill(0)), 'zoom-ms-50g')).rejects.toThrow(/MS-50G_v3\.10_Mac_E\.zip/)
   })
 
   // With Zoom's download at hand (ZOOM_MS70CDR_ZIP='…/MS-70CDR_v2.10_Mac_E.zip'): the page reads its parts as they are.
@@ -93,5 +113,24 @@ describe('the Zoom base builder', () => {
     expect(await sha256(release.main)).toBe('fffb805f42a047a94d1fa731994d2925e92776ea22f1c152cccf74f25a9edad0')
     expect(await sha256(release.preset!)).toBe('ca52f406a7324822a4c9113fec7b6083ff8c8b3c8bb0c956ce39b6ee0055eee4')
     await expect(buildBase({ ...own, 'Main.bin': hello.main }, ['hello'])).rejects.toThrow(/unmodified copy/)
+  })
+
+  // The MS-50G's base, byte for byte what the fork's own builder makes at the pinned revision (scripts/midistomp_builder.py
+  // --report midistomp at 7ebf94c: the same Main.bin a pedal ran on 8 December 2026). Zoom's stock MS-50G 3.10 updater:
+  // ZOOM_MS50G_APP='…/ZOOM MS-50G v3.10 Updater.app'.
+  const zip50 = process.env.ZOOM_MS50G_ZIP
+  it.runIf(zip50)('reads the stock parts from Zoom’s own MS-50G 3.10 updater zip', async () => {
+    const parts = await readUpdater(new Uint8Array(readFileSync(zip50!)), 'zoom-ms-50g')
+    expect(await sha256(parts['Main.bin'])).toBe(ZOOM_BUILDS['zoom-ms-50g'].midistomp.stock.main.sha256)
+  })
+  const app50 = process.env.ZOOM_MS50G_APP
+  it.runIf(app50)('builds byte for byte what the MS-50G fork builds from the stock MS-50G 3.10 updater', async () => {
+    const read = (name: string) => new Uint8Array(readFileSync(join(app50!, 'Contents/Resources', name)))
+    const own = { 'Main.bin': read('Main.bin'), 'Preset.bin': read('Preset.bin') }
+    expect(ZOOM_BUILDS['zoom-ms-50g'].midistomp.revision).toMatch(/^7ebf94c/)
+    const release = await buildRelease(own, 'zoom-ms-50g')
+    expect(await sha256(release.main)).toBe('c13f5bdec85c016bd0c3a6f6c5803b9540577d2024231532fc799c763857f458')
+    expect(release.preset).toBeUndefined()
+    await expect(buildRelease(own, 'zoom-ms-70cdr')).rejects.toThrow(/isn’t from Zoom’s MS-70CDR 2\.10 updater/)
   })
 })

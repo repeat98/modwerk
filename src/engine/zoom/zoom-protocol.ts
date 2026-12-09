@@ -79,30 +79,33 @@ export function liveSlots(firmware: string | undefined) {
   const tag = /^M(\d{3})$/.exec((firmware ?? '').trim())
   return tag && +tag[1] >= 204 ? PATCH_SLOTS : 3
 }
-/** MIDISTOMP's tag in the identity reply's version bytes: `M201` = 2.0.1, `M204` = 2.0.4. */
-export const isMidistomp = (firmware: string | undefined) => /^M\d{3}$/.test((firmware ?? '').trim())
+/** MIDISTOMP's tag in the identity reply's version bytes: `M201` = 2.0.1, `M204` = 2.0.4 on the MS-70CDR's OS, `G204` on
+ * the MS-50G's own 3.10 (ZOOM_BASES). Both have PROG CH START NO. (midi-settings). */
+export const isMidistomp = (firmware: string | undefined) => /^[MG]\d{3}$/.test((firmware ?? '').trim())
 /** The program change that loads patch `program` (0 to 49). Zoom's firmware loads patch 1 on PC 0. MIDISTOMP's PROG CH
  * START NO. (SETTINGS > MIDI, default 1) loads patch 1 on PC 1 and drops PC 0 (its asm/midi_settings/settings.S,
  * midi_gate): Zoom's numbers read every patch one late there and never patch 1 (an MS-70CDR on 2.0.4.2, 1 December
  * 2026). A pedal set to 0 numbers as Zoom does; the link can't read that setting, so it assumes the default. */
 export const programChange = (program: number, firmware: string | undefined) => [0xc0, (program + (isMidistomp(firmware) ? 1 : 0)) & 0x7f]
-/** The MS-50G on Zoom's own 3.10. MIDISTOMP on an MS-50G (`M2xx` on 0x58) runs the MS-70CDR's OS, so it is not this. */
-const isStockMs50g = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] && identity.firmware === '3.10'
-/** Where the active patch may be read: an MS-70CDR in normal mode, or the MS-50G with Zoom's 3.10. */
+/** The MS-50G on its own 3.10 OS: Zoom's, or the base (Zoom's 3.10 with MIDISTOMP's MIDI patches, `G204`), whose patch
+ * and file commands are Zoom's. MIDISTOMP on an MS-50G built from the MS-70CDR's OS (`M2xx` on 0x58) is not this. */
+const isMs50gOs = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] &&
+  (identity.firmware === '3.10' || identity.firmware === ZOOM_BASES['zoom-ms-50g'].tag)
+/** Where the active patch may be read: an MS-70CDR in normal mode, or the MS-50G on its own 3.10 (isMs50gOs). */
 export const canReadPatches = (identity?: ZoomIdentity) => !!identity && !isUpdateMode(identity) &&
-  (identity.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isStockMs50g(identity))
+  (identity.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isMs50gOs(identity))
 /** Where patches may be changed: the MS-70CDR where effect files may be written (canWriteFiles) or on MIDISTOMP 2.0.4
- * or later, whose live knobs reach every slot, and the MS-50G with Zoom's 3.10, whose edit buffer has the MS-70CDR's
+ * or later, whose live knobs reach every slot, and the MS-50G on its own 3.10, whose edit buffer has the MS-70CDR's
  * layout. Every other firmware on the MS-50G is only read, or not at all. */
-export const canEditPatches = (identity?: ZoomIdentity) => isStockMs50g(identity) ||
+export const canEditPatches = (identity?: ZoomIdentity) => isMs50gOs(identity) ||
   (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && (canWriteFiles(identity) || liveSlots(identity.firmware) === PATCH_SLOTS))
 /** Whether the pedal answers the edit buffer request (29) only in editor mode (50): the MS-50G on Zoom's 3.10 stays
  * silent without it (a unit, 7 December 2026); the MS-70CDR answers either way. Nothing here ends editor mode. */
 export const patchReadNeedsEditMode = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
 /** What patch changes need, said for the connected pedal's model. */
 export const patchEditRequirement = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
-  ? 'Patch changes require Zoom 3.10 on the MS-50G.'
-  : 'Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004, or the MS-50G with Zoom 3.10.'
+  ? 'Patch changes require Zoom 3.10 or the Modwerk base on the MS-50G.'
+  : 'Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004, or the MS-50G with Zoom 3.10 or the Modwerk base.'
 /** A name the pedal can show: printable 7-bit characters, at most ten. */
 export const cleanPatchName = (name: string) => name.replace(/[^\x20-\x7e]/g, '').slice(0, PATCH_NAME_LENGTH).trimEnd()
 
@@ -365,6 +368,16 @@ export function installRefusal(name: string, data: ArrayLike<number>): string | 
 /** The base the pedal page installs on an MS-70CDR, and the version its identity reply gives then (MIDISTOMP's
  * identity-tag patch). Kept here so pages don't load MIDISTOMP's patches (277 KB); zoom-base.test.ts checks they agree. */
 export const ZOOM_BASE = { name: 'MIDISTOMP V2.0.1', tag: 'M201' } as const
+/** Each pedal's base (zoom-base.ts ZOOM_BUILDS): the MS-50G's is MIDISTOMP's MIDI patches on its own 3.10 OS, tagged G
+ * so it can't be taken for the MS-70CDR's OS on an MS-50G (`M2xx` on 0x58). */
+export const ZOOM_BASES = {
+  'zoom-ms-70cdr': ZOOM_BASE,
+  'zoom-ms-50g': { name: 'MIDISTOMP V2.0.4.2 MS-50G', tag: 'G204' },
+} as const satisfies Record<string, { name: string; tag: string }>
+export type ZoomBaseDevice = keyof typeof ZOOM_BASES
+/** The pedal (a machine id) whose base runs on it now, from its identity reply. */
+export const zoomBaseOn = (identity?: ZoomIdentity) => (Object.keys(ZOOM_BASES) as ZoomBaseDevice[])
+  .find(device => identity?.deviceId === ZOOM_DEVICE_IDS[device] && identity.firmware === ZOOM_BASES[device].tag)
 
 /** MIDISTOMP's own SysEx, on the non-commercial id 7D so Zoom's parser drops it (stock firmware never answers):
  * F0 7D 'M' 'S' 'T' <command> <nonce> … F7; replies are numbered from 41 in the order the commands came, with the
@@ -404,18 +417,21 @@ export function parseLoad(m: number[]): MidistompLoad | undefined {
  * (23 November 2026: 0x58, 1.10, recorded while Effect Manager 2.3.3 wrote its effects). */
 const UPDATE_MODE_SEEN = [ZOOM_DEVICE_IDS['zoom-ms-70cdr'], ZOOM_DEVICE_IDS['zoom-ms-50g']]
 export const isUpdateMode = (identity?: ZoomIdentity) => !!identity && UPDATE_MODE_SEEN.includes(identity.deviceId) && identity.firmware.startsWith('1.1')
-/** Where the base may be flashed: an MS-70CDR in update mode. The base is built from the MS-70CDR's OS, and the
- * modding guidelines allow no firmware flips, so another pedal in update mode is refused. */
-export const canFlashBase = (identity?: ZoomIdentity) => isUpdateMode(identity) && identity!.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr']
+/** Where a base may be flashed: a pedal with a base of its own OS (ZOOM_BASES) in update mode, and only that pedal's
+ * base (`device`): the modding guidelines allow no firmware flips, so another pedal's base is refused. The MS-50G 3.10
+ * updater's flash script uses the same trailer, OS and Preset.bin addresses as the MS-70CDR's (zoomms flash.py). */
+export const canFlashBase = (identity?: ZoomIdentity, device?: ZoomBaseDevice) => isUpdateMode(identity) &&
+  (device ? identity!.deviceId === ZOOM_DEVICE_IDS[device] : (Object.keys(ZOOM_BASES) as ZoomBaseDevice[]).some(id => identity!.deviceId === ZOOM_DEVICE_IDS[id]))
 /** D004 adds loader diagnostics to M201 and uses the same effect file service. */
-export const ZOOM_FILE_WRITE_REQUIREMENT = 'Effect file changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or development build D004, or the MS-50G with Zoom 3.10.'
+export const ZOOM_FILE_WRITE_REQUIREMENT = 'Effect file changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or development build D004, or the MS-50G with Zoom 3.10 or the Modwerk base.'
 /** Where installing and removing effect files may write, each pedal and firmware where they were proven: the MS-70CDR on
- * Zoom's 2.10, on the base (Zoom's 2.10, patched) or on development build D004, and the MS-50G on Zoom's 3.10. Every
- * other pedal or firmware is only read, an MS-50G running a build of the MS-70CDR's OS (MIDISTOMP's M204) included. */
+ * Zoom's 2.10, on the base (Zoom's 2.10, patched) or on development build D004, and the MS-50G on its own 3.10, Zoom's or
+ * the base. Every other pedal or firmware is only read, an MS-50G running a build of the MS-70CDR's OS (MIDISTOMP's M204)
+ * included. */
 export const canWriteFiles = (identity?: ZoomIdentity) =>
   (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&
     (identity.firmware === '2.10' || identity.firmware === ZOOM_BASE.tag || identity.firmware === 'D004')) ||
-  (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] && identity.firmware === '3.10')
+  isMs50gOs(identity)
 /** The bootloader's answer to a flash command: F0 52 00 <id> 00 <status> F7, 00 done, 08 a write's checksum failed. */
 export const isFlashReply = (m: number[], deviceId: number) => m.length === 7 && m[1] === 0x52 && m[3] === deviceId && m[4] === 0x00
 export const FLASH_OK = 0x00, FLASH_BAD_CRC = 0x08

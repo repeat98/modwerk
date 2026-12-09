@@ -52,7 +52,7 @@ describe('installing the base on an MS-70CDR', () => {
     await click(button('Flash the base'))
 
     await until(() => stage() === 'Start the pedal on the base')
-    expect(build).toHaveBeenCalledWith(stock)
+    expect(build).toHaveBeenCalledWith(stock, 'zoom-ms-70cdr')
     expect(Buffer.compare(pedal.flash.subarray(0x040000, 0x0f0000), main), 'flashed OS bytes').toBe(0)
     expect(button('Done').disabled).toBe(true)
     await act(async () => { pedal.replug('M201', 1) })   // still on its boot screen: the first identity request goes unanswered
@@ -83,7 +83,7 @@ describe('installing the base on an MS-70CDR', () => {
     await until(() => stage() === 'Start the pedal on the base')
   })
 
-  it('won’t flash an MS-50G in update mode, and says why', async () => {
+  it('won’t flash the MS-70CDR’s base on an MS-50G in update mode, and says why', async () => {
     const pedal = fakeZoomPedal({ deviceId: 0x58, firmware: '1.10' }), link = new ZoomLink(() => Promise.resolve(pedal.access), 100)
     await link.connect()
     const read = async () => ({ 'Main.bin': new Uint8Array(1), 'Preset.bin': new Uint8Array(1) }), build = vi.fn(async () => ({ main: new Uint8Array(0xb0000) }))
@@ -99,5 +99,59 @@ describe('installing the base on an MS-70CDR', () => {
     expect(status()).toBe('This is an MS-50G, not an MS-70CDR. The base goes only on an MS-70CDR.')
     expect(button('Flash the base').disabled).toBe(true)
     expect(pedal.sent.some(m => m[1] === 0x52)).toBe(false)
+  })
+})
+
+describe('installing the base on an MS-50G', () => {
+  it('builds the MS-50G’s own base from its 3.10 updater and finishes when the pedal answers G204', async () => {
+    const pedal = fakeZoomPedal({ deviceId: 0x58, firmware: '3.10' }), link = new ZoomLink(() => Promise.resolve(pedal.access), 200, 50)
+    await link.connect()
+    const main = Uint8Array.from({ length: 0xb0000 }, (_, i) => (i * 7) & 0xff), stock = { 'Main.bin': new Uint8Array(1), 'Preset.bin': new Uint8Array(1) }
+    const read = vi.fn<(file: File, device: string) => Promise<typeof stock>>(async () => stock), build = vi.fn(async () => ({ main }))
+    await act(() => root.render(createElement(ZoomBaseDialog, { link, device: DEVICES_BY_ID['zoom-ms-50g'], onClose: () => {}, read, build })))
+    expect(container.querySelector('h2')?.textContent).toMatch(/^MIDISTOMP on your MS-50G/)
+    expect(container.textContent).toMatch(/Zoom’s MS-50G 3\.10 updater for Mac/)
+    expect(container.textContent).not.toMatch(/mixer|DSP limit|Looper/i)
+    await click(button('Show me how'))
+    expect(container.querySelector('a.text-button')?.textContent).toMatch(/Download MS-50G_v3\.10_Mac_E\.zip from Zoom/)
+    const input = container.querySelector<HTMLInputElement>('input[type=file]')!
+    Object.defineProperty(input, 'files', { value: [new File(['zip'], 'MS-50G_v3.10_Mac_E.zip')], configurable: true })
+    await act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    await until(() => /3\.10 updater is ready/.test(container.textContent ?? ''))
+    expect(read.mock.calls[0][1]).toBe('zoom-ms-50g')
+    expect(container.querySelector('.zoom-printed-model')?.textContent).toMatch(/front of my pedal says MS-50G\. A pedal answers with the model of the last updater/)
+    await act(() => { container.querySelector<HTMLInputElement>('.risk-accept input')!.click() })
+    await act(() => { container.querySelector<HTMLInputElement>('.zoom-printed-model input')!.click() })
+    await click(button('Next'))
+
+    expect(button('Flash the base').disabled).toBe(true)
+    await act(async () => { pedal.replug('1.10') })
+    await until(() => /is in update mode/.test(status() ?? ''))
+    await click(button('Flash the base'))
+    await until(() => stage() === 'Start the pedal on the base')
+    expect(build).toHaveBeenCalledWith(stock, 'zoom-ms-50g')
+    expect(Buffer.compare(pedal.flash.subarray(0x040000, 0x0f0000), main), 'flashed OS bytes').toBe(0)
+    expect(container.textContent).toMatch(/its VERSION screen reads G204/)
+    await act(async () => { pedal.replug('G204', 1) })
+    await until(() => /runs MIDISTOMP V2\.0\.4\.2 MS-50G/.test(status() ?? ''))
+  })
+
+  it('won’t flash the MS-50G’s base on an MS-70CDR in update mode', async () => {
+    const pedal = fakeZoomPedal({ firmware: '1.10' }), link = new ZoomLink(() => Promise.resolve(pedal.access), 100)
+    await link.connect()
+    const read = async () => ({ 'Main.bin': new Uint8Array(1), 'Preset.bin': new Uint8Array(1) }), build = vi.fn(async () => ({ main: new Uint8Array(0xb0000) }))
+    await act(() => root.render(createElement(ZoomBaseDialog, { link, device: DEVICES_BY_ID['zoom-ms-50g'], onClose: () => {}, read, build })))
+    await click(button('Show me how'))
+    const input = container.querySelector<HTMLInputElement>('input[type=file]')!
+    Object.defineProperty(input, 'files', { value: [new File(['zip'], 'u.zip')], configurable: true })
+    await act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    await until(() => /updater is ready/.test(container.textContent ?? ''))
+    await act(() => { container.querySelector<HTMLInputElement>('.risk-accept input')!.click() })
+    await act(() => { container.querySelector<HTMLInputElement>('.zoom-printed-model input')!.click() })
+    await click(button('Next'))
+    expect(status()).toBe('This is an MS-70CDR, not an MS-50G. The base goes only on an MS-50G.')
+    expect(button('Flash the base').disabled).toBe(true)
+    await expect(link.flashBase(new Uint8Array(0xb0000), undefined, undefined, 'zoom-ms-50g')).rejects.toThrow(/goes only on an MS-50G/)
+    expect(pedal.sent.some(m => m[1] === 0x52 && m[4] !== 0x60)).toBe(false)
   })
 })

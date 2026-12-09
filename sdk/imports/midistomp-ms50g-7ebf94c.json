@@ -1,0 +1,455 @@
+{
+  "schemaVersion": 1,
+  "recorded": "2026-12-09",
+  "decision": "MIDISTOMP (Luca Matturro, MIT) on the MS-50G's own 3.10 OS as the MS-50G's base, from github.com/nilsjesper/zoom-ms-midistomp (branch ms50g-3.10), imported once and maintained in Modwerk from here: LICENSE, models/ and asm/ copied unchanged; its patches converted by scripts/midistomp-import.ts --build ms50g-3.10 into vendor/midistomp-ms50g/midistomp.json with every guard on Zoom's bytes kept as a sha256 and every run they repeat from Zoom's files as a copy from the user's own, so no Zoom bytes are in the repository.",
+  "repository": "https://github.com/nilsjesper/zoom-ms-midistomp",
+  "revision": "7ebf94c30b6acc284c5e2287d76b1719f5b05861",
+  "license": "MIT",
+  "files": [
+    {
+      "from": "LICENSE",
+      "to": "vendor/midistomp-ms50g/LICENSE",
+      "sha256": "ae91fadf6258ab01d71517d77d2a8ff18fd004f100627cd9b6f76c10b92cdf37"
+    },
+    {
+      "from": "asm/common/draw.h",
+      "to": "vendor/midistomp-ms50g/asm/common/draw.h",
+      "sha256": "af494b212b225237b8b84121d70f56bcb6c7ce43b2b0c9ed6c2df9a23a1bdaeb"
+    },
+    {
+      "from": "asm/common/fonts.h",
+      "to": "vendor/midistomp-ms50g/asm/common/fonts.h",
+      "sha256": "8526aee5c507ffccdea611610fda8afc4053ba392f56441429bfc53f48fb4189"
+    },
+    {
+      "from": "asm/diag/diag.c",
+      "to": "vendor/midistomp-ms50g/asm/diag/diag.c",
+      "sha256": "12e9844238ad55d77e50d78488c85d54ff1e122c3654b6dd6d6b06e3c4b2a1f0"
+    },
+    {
+      "from": "asm/diag/diag_vec.asm",
+      "to": "vendor/midistomp-ms50g/asm/diag/diag_vec.asm",
+      "sha256": "c1831943f77c19883725bb4ddd004d918de3505f1afb67d0ff62af3cf8eb148d"
+    },
+    {
+      "from": "asm/fx_category/fxcat.S",
+      "to": "vendor/midistomp-ms50g/asm/fx_category/fxcat.S",
+      "sha256": "e026d0ccd21003e770353e9cc8f9b2bbbcb0af06bb813e24eeb80a56d826bf3f"
+    },
+    {
+      "from": "asm/looper/block.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/block.S",
+      "sha256": "0e98d7ff240c93f87f8d1c49e3e6ad061155c8a1f4c70e75aafd6478857a5561"
+    },
+    {
+      "from": "asm/looper/cc_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/cc_trampoline.S",
+      "sha256": "cc965a86f6337fc4d9cdd5c036c35fbf0a9531556765fa9bdf0b9b08dc637803"
+    },
+    {
+      "from": "asm/looper/hold_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/hold_trampoline.S",
+      "sha256": "dc3f4e59fa1df35a1c1f06f9a97321c54e9ff107412ce2910346e47e5568d159"
+    },
+    {
+      "from": "asm/looper/lbox.c",
+      "to": "vendor/midistomp-ms50g/asm/looper/lbox.c",
+      "sha256": "6ca878a3557f2d5bded44f8580343f5f340d270c26493427644b170e8ffcdbf1"
+    },
+    {
+      "from": "asm/looper/lbox_vec.asm",
+      "to": "vendor/midistomp-ms50g/asm/looper/lbox_vec.asm",
+      "sha256": "3e9eab3c5bd3b714389a6e89f3d91305647876b9d14bfc894e948c802402dbad"
+    },
+    {
+      "from": "asm/looper/looper.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/looper.S",
+      "sha256": "15b2fffee75b70652d9e9149df34aed74ec586fd717ef90be9d1893de3bf384c"
+    },
+    {
+      "from": "asm/looper/poll_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/poll_trampoline.S",
+      "sha256": "cf15c309754e2d519aa3c75e77e5c869353ade3a4c3790ed0d05ba8ed086b3b4"
+    },
+    {
+      "from": "asm/looper/services.inc",
+      "to": "vendor/midistomp-ms50g/asm/looper/services.inc",
+      "sha256": "e245a12b0726887c1e7a9b59a9b64b7cce1b3dc6e69d226b75791ee3bf1f9e27"
+    },
+    {
+      "from": "asm/looper/toggle_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/looper/toggle_trampoline.S",
+      "sha256": "51a1013d5bd360287448548f877e38cc9da0185a4808d9a13422470083a13cd5"
+    },
+    {
+      "from": "asm/m0_probe/chain_jump.S",
+      "to": "vendor/midistomp-ms50g/asm/m0_probe/chain_jump.S",
+      "sha256": "2a704ad4fc9e52334f745284fe852e5715c79e73b24e0c6860f6c47d2dabc0e1"
+    },
+    {
+      "from": "asm/m0_probe/dsp_limit.S",
+      "to": "vendor/midistomp-ms50g/asm/m0_probe/dsp_limit.S",
+      "sha256": "663c4c3c355e00c6e9987bd697b73251ab48d55d8dd8dd285f60ea4683b2d5ce"
+    },
+    {
+      "from": "asm/m0_probe/end_stub.S",
+      "to": "vendor/midistomp-ms50g/asm/m0_probe/end_stub.S",
+      "sha256": "2609b77e5634e67ea4318eec4c54e9a67c2324b3724bc4e15d943013d49a963d"
+    },
+    {
+      "from": "asm/m0_probe/probe.S",
+      "to": "vendor/midistomp-ms50g/asm/m0_probe/probe.S",
+      "sha256": "07e9aa2d8ea5626c0acbf0b299d7e152c07e05523e7d92c2b430d239c5a83ff8"
+    },
+    {
+      "from": "asm/m0_probe/start_stub.S",
+      "to": "vendor/midistomp-ms50g/asm/m0_probe/start_stub.S",
+      "sha256": "b7ff693ebd281d0d31a02d2623d76f96a4a22b0ca5b7606e66eeb89dadc24dc9"
+    },
+    {
+      "from": "asm/master/master.c",
+      "to": "vendor/midistomp-ms50g/asm/master/master.c",
+      "sha256": "c226d5639b3e0435b2e6a9ec1516822aa1440fe621ed868b7b8b206f430a36c5"
+    },
+    {
+      "from": "asm/master/master.h",
+      "to": "vendor/midistomp-ms50g/asm/master/master.h",
+      "sha256": "203de6a62698cde5925d4f5abc25ecf20e0dac2d4e2b46b0de15d1b8e1809897"
+    },
+    {
+      "from": "asm/master/master_vec.asm",
+      "to": "vendor/midistomp-ms50g/asm/master/master_vec.asm",
+      "sha256": "f31ef8098f5b78c865a9ebf84e9504e31650f2cce892cc3f444c87aaf742fe8a"
+    },
+    {
+      "from": "asm/midi_cc/handler.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_cc/handler.S",
+      "sha256": "ea86a9e07d2d7bb471832970e059bfc1aebebc5223a4bd3e33f1a30d3a960346"
+    },
+    {
+      "from": "asm/midi_cc/step.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_cc/step.S",
+      "sha256": "c6c3955bc149096a0b96f8cd59cb3272efabdc74a325cd2902f47a22f5091ea0"
+    },
+    {
+      "from": "asm/midi_cc/trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_cc/trampoline.S",
+      "sha256": "486e5222fb4092ec5e9555529eb53148d2d7ccda9d6f058a2f9bf5e100c604f7"
+    },
+    {
+      "from": "asm/midi_clock/clock.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_clock/clock.S",
+      "sha256": "2943d35f181155e4dddf627d76c1ce2fb6367f5fd1741e3408dc049d30b96cc6"
+    },
+    {
+      "from": "asm/midi_clock/poll.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_clock/poll.S",
+      "sha256": "e29be14780747682eecc421176cb8127162dac96cb9c85fa3d5636df4f4f5177"
+    },
+    {
+      "from": "asm/midi_clock/poll_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_clock/poll_trampoline.S",
+      "sha256": "33df83c90f9dcae691014b552d1163bcbbfd28e3ab2af6dc152003f9ed161f13"
+    },
+    {
+      "from": "asm/midi_clock/trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_clock/trampoline.S",
+      "sha256": "394e5d92428098888d735049a43171feb1ed76ec3a31fbb27b4141c13cb5a460"
+    },
+    {
+      "from": "asm/midi_clock/transport.inc",
+      "to": "vendor/midistomp-ms50g/asm/midi_clock/transport.inc",
+      "sha256": "c42f765ddbbbbf4b28314a9dede4c25496fbdf9336bcbdf6f55674743e8cd9e0"
+    },
+    {
+      "from": "asm/midi_settings/gate_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/gate_trampoline.S",
+      "sha256": "2479ccb507e2b25dc577a832e646d56f685b3ea4d0239a996c28ef280bd2abba"
+    },
+    {
+      "from": "asm/midi_settings/menu_draw_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/menu_draw_trampoline.S",
+      "sha256": "264eb9bb5d62d312899fcc81c2ac7c1f5e82fa969834f17cbba71fa40db417bc"
+    },
+    {
+      "from": "asm/midi_settings/menu_keys_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/menu_keys_trampoline.S",
+      "sha256": "70c22a4f274082df51d79df35a71ad501d83ea436568fc4b940bdc06b909bb0b"
+    },
+    {
+      "from": "asm/midi_settings/pack_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/pack_trampoline.S",
+      "sha256": "812eb52988194cf6923e037387936bab2cc335b3e413efdc38345d4d1c6f72d6"
+    },
+    {
+      "from": "asm/midi_settings/rec_load_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/rec_load_trampoline.S",
+      "sha256": "0c4718773e6d94a414d229f201ea108369281ffe535e8398a7e83cb024ee42fd"
+    },
+    {
+      "from": "asm/midi_settings/rec_save_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/rec_save_trampoline.S",
+      "sha256": "17b6ff52a05543eaebb4f53bd56769d11ebe005cbc04043e27fc0ba099e0245d"
+    },
+    {
+      "from": "asm/midi_settings/settings.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/settings.S",
+      "sha256": "c2ad26813e41891fdd3ba4c2569a37894dcb5bcbfa99f36c5df1682e50cacd84"
+    },
+    {
+      "from": "asm/midi_settings/unpack_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/midi_settings/unpack_trampoline.S",
+      "sha256": "f023b124ea120aef5dece169230f877a8f9f6cb338c359c1930acda6348fb1ec"
+    },
+    {
+      "from": "asm/mixer/cc_link.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/cc_link.S",
+      "sha256": "273d411eaba42eb508b30041ad120b9dfabbb23f7de860a7e55b28c7232fd707"
+    },
+    {
+      "from": "asm/mixer/chain.h",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain.h",
+      "sha256": "5db5becfd2be9d38b28db55327f375b456076ad847cf358aa16c9de38c31005d"
+    },
+    {
+      "from": "asm/mixer/chain_draw.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain_draw.c",
+      "sha256": "f767ad77723d9ac56f0b24b9e0ac2d3cfdda65a1a31fdab697f55600958a144c"
+    },
+    {
+      "from": "asm/mixer/chain_draw_stub.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain_draw_stub.c",
+      "sha256": "33308b5db47a55183ccaeb0a4d4a64fab1ed9fb2bbaa452cc72949b760af0ce0"
+    },
+    {
+      "from": "asm/mixer/chain_jump.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain_jump.S",
+      "sha256": "2badf6ea4ae741f6e38154a2b0681fac818955c6a0aee1930759b946e8c14663"
+    },
+    {
+      "from": "asm/mixer/chain_keys.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain_keys.c",
+      "sha256": "d6baf73a57110bc85cfec03e4dc68aa50ebe1a86f3ad8b0dc91a74cedeb7a4a3"
+    },
+    {
+      "from": "asm/mixer/chain_vec.asm",
+      "to": "vendor/midistomp-ms50g/asm/mixer/chain_vec.asm",
+      "sha256": "7d6eb389b9bacf2c91e67ccf9815c308b3957cc16d4e74021108f7a6df547432"
+    },
+    {
+      "from": "asm/mixer/engine.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/engine.c",
+      "sha256": "3b4cae144c67449396abbaef6ff11385acd7d19c24193c5ad291f47c12c83c41"
+    },
+    {
+      "from": "asm/mixer/knob_step.h",
+      "to": "vendor/midistomp-ms50g/asm/mixer/knob_step.h",
+      "sha256": "6c3e3ed926f7d9583d756e2c165a3cb6d1f033a85443ffa889478176a5143a1e"
+    },
+    {
+      "from": "asm/mixer/menu_draw.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/menu_draw.S",
+      "sha256": "b811ee3dbfad5da0cb33b7d9471ae50cb8856d0afdb0fc0fb51ab64f65b6f0bf"
+    },
+    {
+      "from": "asm/mixer/menu_enter.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/menu_enter.S",
+      "sha256": "d69bb7c0459acf91280b2b0987eae23b3590794b22b57d27869e8613a32cd5cf"
+    },
+    {
+      "from": "asm/mixer/menu_scroll.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/menu_scroll.S",
+      "sha256": "97a2f06c2bd2aa2f37df13f3a918455ecbf6321c7ba0b4e249c04ca63c2340aa"
+    },
+    {
+      "from": "asm/mixer/mixer.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/mixer.S",
+      "sha256": "c709862168f6c4dd75dfd7d1e66c9a4573131507d0d7b46e83612a9a2a310671"
+    },
+    {
+      "from": "asm/mixer/pack_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/pack_trampoline.S",
+      "sha256": "3640857c272e883833f422981f28e3cd47eb7b979f91ab93dc37a08a6fa12244"
+    },
+    {
+      "from": "asm/mixer/pages.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/pages.c",
+      "sha256": "d370c665e801421b1a0aa3c854b2e0677bbd3755cd3b519020a8bfdd8ada4e03"
+    },
+    {
+      "from": "asm/mixer/pedal_in.c",
+      "to": "vendor/midistomp-ms50g/asm/mixer/pedal_in.c",
+      "sha256": "9083ba78763983c47c2be5d8e4c266f3d9bc62fc570b25a18681cd9a678fe3fb"
+    },
+    {
+      "from": "asm/mixer/poll_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/poll_trampoline.S",
+      "sha256": "892103a9aaa62f011ea75ee9bb6ffd77b08652e2fd058886884a3f78f98af7ff"
+    },
+    {
+      "from": "asm/mixer/rec_save_jump.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/rec_save_jump.S",
+      "sha256": "d2f700a6e56d04b04dc5b5aa9e39093cd03112057237a27039a92dd11b11bfce"
+    },
+    {
+      "from": "asm/mixer/stock.h",
+      "to": "vendor/midistomp-ms50g/asm/mixer/stock.h",
+      "sha256": "97e063eb7c862f8d2828978e58ba1a920afb4c6fc5196a324b5d40df1b04fc97"
+    },
+    {
+      "from": "asm/mixer/unpack_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/mixer/unpack_trampoline.S",
+      "sha256": "210cbb6317884329e9390579bfe257a149a48fa7dfbb10f6a9c1a4ae02d0b17f"
+    },
+    {
+      "from": "asm/overclock/pll360f_sc5.S",
+      "to": "vendor/midistomp-ms50g/asm/overclock/pll360f_sc5.S",
+      "sha256": "640a29a6e5e4b6b38164f44adb9e40574f61580ee114f6010a2830b3e8adb374"
+    },
+    {
+      "from": "asm/overclock/pll_sc5.inc",
+      "to": "vendor/midistomp-ms50g/asm/overclock/pll_sc5.inc",
+      "sha256": "0a38c1cedce76e357d333f93bdafcda2bd9be78c791cdece6d26115821d7369e"
+    },
+    {
+      "from": "asm/pc_show_name/pc_name.S",
+      "to": "vendor/midistomp-ms50g/asm/pc_show_name/pc_name.S",
+      "sha256": "05abf53b77488ac78250b294653b4ae254433b6b84eb5b58584fbb165d0b649f"
+    },
+    {
+      "from": "asm/perform/perform.h",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform.h",
+      "sha256": "baaa935f3ef9659e3f1588306cb4ef552aef3c4eab1df29b926a01b502378ca4"
+    },
+    {
+      "from": "asm/perform/perform_draw.c",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform_draw.c",
+      "sha256": "4d7d6bd15e62b423935dc321a42be33efc07e7577abc64686fad0c52440d04f5"
+    },
+    {
+      "from": "asm/perform/perform_engine.c",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform_engine.c",
+      "sha256": "781597f0c85aaff1f83c2799558037379c0b3eba1e02294069cb60983a3ff253"
+    },
+    {
+      "from": "asm/perform/perform_keys.c",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform_keys.c",
+      "sha256": "ce8d5431224a3bcde1cb01ce47646b470304b468d82083f973d657e2422a42f4"
+    },
+    {
+      "from": "asm/perform/perform_store.c",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform_store.c",
+      "sha256": "390414115d7dcf7bd6f17258aa17ef23a2f773511c54a9ec30dde87cd452fdfb"
+    },
+    {
+      "from": "asm/perform/perform_ui_stub.c",
+      "to": "vendor/midistomp-ms50g/asm/perform/perform_ui_stub.c",
+      "sha256": "3bcd0e3daf26363aecc1d069b58471f00baa9bc2cdec7ddb9115445d8ce1ba63"
+    },
+    {
+      "from": "asm/ram_test/ramtest.S",
+      "to": "vendor/midistomp-ms50g/asm/ram_test/ramtest.S",
+      "sha256": "69f2199a0df14fd26453e4a990845e8db89f58a17d56a04218fcde0d9b041706"
+    },
+    {
+      "from": "asm/scroll/scroll.S",
+      "to": "vendor/midistomp-ms50g/asm/scroll/scroll.S",
+      "sha256": "5490f91382c0ee70453c19dacb1dead3f84ac0c96214f4bbda96f66247a4e120"
+    },
+    {
+      "from": "asm/tempo_hold/combo_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/combo_trampoline.S",
+      "sha256": "f66b3aa45ce57f9f275a8d8e03402bd107a9f611c5de6ef54bd4a306dcf3c0ac"
+    },
+    {
+      "from": "asm/tempo_hold/dirty_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/dirty_trampoline.S",
+      "sha256": "5363c02f7a75ad1ae8b32451b34cdcc0a5cff54cecd1d9338a88d8a3a36ca86e"
+    },
+    {
+      "from": "asm/tempo_hold/hold.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/hold.S",
+      "sha256": "02254c2d5501cf1b00e7433e6911afeb45690adf0aaccfe492ff06271ec80258"
+    },
+    {
+      "from": "asm/tempo_hold/hold.inc",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/hold.inc",
+      "sha256": "4eabf0bb81dab6091a6b105605ac84da68c5cb0f0177aba9c5cf7710c06a0bc6"
+    },
+    {
+      "from": "asm/tempo_hold/hold2.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/hold2.S",
+      "sha256": "10018ae4c7676b49da992d9caf88c939ebd35d4822b695feda80df211b44d19d"
+    },
+    {
+      "from": "asm/tempo_hold/hold_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/hold_trampoline.S",
+      "sha256": "8af0c3c266bf5e2a754550f9de4d4812baca16796ed6f44775c7880820ae9d48"
+    },
+    {
+      "from": "asm/tempo_hold/knob_accel.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/knob_accel.S",
+      "sha256": "0b9f1ca20d41514579208ac7dd9e822062494148bb7e419df387444b2256ce5b"
+    },
+    {
+      "from": "asm/tempo_hold/knob_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/knob_trampoline.S",
+      "sha256": "9726761ef9c1ff0b04fd451bd058933d3b4f510c2934905292e434229ac5b2be"
+    },
+    {
+      "from": "asm/tempo_hold/release_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/release_trampoline.S",
+      "sha256": "e9c729cbd78d7c559a1e6c80a6b0f5584a80ad3f9c923057aae313a6c360f733"
+    },
+    {
+      "from": "asm/tempo_hold/swallow_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/swallow_trampoline.S",
+      "sha256": "59a879c017a96083d5cbfe462cf5050bd61e1fd0b0e4a66e0351bbea0341ad84"
+    },
+    {
+      "from": "asm/tempo_hold/tap_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/tap_trampoline.S",
+      "sha256": "03361b61f098f2d53c08ee65d35eabeb8ae175bd64494c183e03a4534bf12ceb"
+    },
+    {
+      "from": "asm/tempo_hold/tempo_draw_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/tempo_draw_trampoline.S",
+      "sha256": "7e321570a779479f9b8bf9e859a93cec478d73e9da9ce9026cf38fd09d0e71dd"
+    },
+    {
+      "from": "asm/tempo_hold/toggle_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/toggle_trampoline.S",
+      "sha256": "1cc88d365725747b7e13aa889a73e69f1d9954c0edc05111e7762c3228d92677"
+    },
+    {
+      "from": "asm/tempo_hold/tuner_exit.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/tuner_exit.S",
+      "sha256": "1fb84b72b75cf8e601962e75538543cba6c1f77da3630ddfaea99cd8a661aaac"
+    },
+    {
+      "from": "asm/tempo_hold/tuner_exit_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/tuner_exit_trampoline.S",
+      "sha256": "f47ad06ebefc8bd8b469d9a4af31112bef43ed8c4c9dab0b08888ce0efcd3327"
+    },
+    {
+      "from": "asm/tempo_hold/tuner_label_trampoline.S",
+      "to": "vendor/midistomp-ms50g/asm/tempo_hold/tuner_label_trampoline.S",
+      "sha256": "b96fbb88628f6c573fb3becf74422d9a1ac1cc08045b6e0da10b2683d833a559"
+    },
+    {
+      "from": "models/ms50g.yaml",
+      "to": "vendor/midistomp-ms50g/models/ms50g.yaml",
+      "sha256": "2535fd6b6eecb5435a067c4e1008139f4129765f3294a0626b6da5ca8753e7ba"
+    },
+    {
+      "from": "models/ms60b.yaml",
+      "to": "vendor/midistomp-ms50g/models/ms60b.yaml",
+      "sha256": "123f97cb1388210e1d20110fa62b04155219a510bf2b07b6cb71e9c6ecba9edf"
+    },
+    {
+      "from": "models/ms70cdr.yaml",
+      "to": "vendor/midistomp-ms50g/models/ms70cdr.yaml",
+      "sha256": "2d1564433ac8423dfb50db96a6fe9e92682b7b777f30ab39a07c4d23f3029b5e"
+    }
+  ]
+}

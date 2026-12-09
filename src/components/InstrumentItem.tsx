@@ -5,7 +5,7 @@ import { DeviceImage } from '../devices/DeviceImage'
 import type { DeviceProfile } from '../devices/registry'
 import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { ZoomLink, ZoomLinkState } from '../engine/zoom/zoom-link'
-import { ZOOM_BASE, isUpdateMode } from '../engine/zoom/zoom-protocol'
+import { ZOOM_BASES, ZOOM_DEVICE_IDS, isUpdateMode, zoomBaseOn } from '../engine/zoom/zoom-protocol'
 import { Icon } from './Icon'
 
 const noSubscription = () => () => {}
@@ -17,7 +17,8 @@ function zoomUnit(state?: ZoomLinkState) {
   if (state.status === 'writing' && state.progress?.label === 'Flashing') return 'updating|Flashing the base · don’t unplug'
   if (state.status !== 'ready' || !state.identity) return state.status === 'idle' ? 'off|Not connected' : 'busy|' + (state.status === 'connecting' ? 'Connecting…' : 'Working…')
   const { identity } = state
-  return identity.firmware === ZOOM_BASE.tag ? 'connected|' + ZOOM_BASE.name : isUpdateMode(identity) ? 'stock|Update mode' : 'stock|Zoom firmware ' + identity.firmware + (identity.deviceId === 0x61 ? ': install the base' : '')
+  const on = zoomBaseOn(identity), hasBase = Object.keys(ZOOM_BASES).some(device => ZOOM_DEVICE_IDS[device] === identity.deviceId)
+  return on ? 'connected|' + ZOOM_BASES[on].name : isUpdateMode(identity) ? 'stock|Update mode' : 'stock|Zoom firmware ' + identity.firmware + (hasBase ? ': install the base' : '')
 }
 
 /**

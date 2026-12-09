@@ -343,7 +343,7 @@ describe('the Zoom pedal page', () => {
 
   it('shows the pedal in the sidebar with what it runs, and the action it needs next', async () => {
     const pedal = fakeZoomPedal(), link = new ZoomLink(() => Promise.resolve(pedal.access), 200), onInstall = vi.fn()
-    const sidebar = () => act(() => root.render(createElement('div', null, createElement(InstrumentItem, { device, href: '#zoom-ms-70cdr/pedal', zoom: link, current: false }), createElement(ZoomSidebarStatus, { link, onInstall }))))
+    const sidebar = () => act(() => root.render(createElement('div', null, createElement(InstrumentItem, { device, href: '#zoom-ms-70cdr/pedal', zoom: link, current: false }), createElement(ZoomSidebarStatus, { link, device, onInstall }))))
     await sidebar()
     expect(container.querySelector('.instrument-item small')?.textContent).toBe('Not connected')
     await click([...container.querySelectorAll('button')].find(b => b.textContent === 'Connect pedal')!)
@@ -591,7 +591,7 @@ describe('syncing the set to the pedal', () => {
 describe('the MS-50G’s pedal page', () => {
   const device = DEVICES_BY_ID['zoom-ms-50g']
   const files = [fakeEffect('DELAY.ZDL', 8, 8, '1.00'), fakeEffectList({ 8: ['DELAY.ZDL'] })]
-  const render = (view: ZoomHubView, link: ZoomLink) => act(() => root.render(createElement(ZoomHub, { device, view, link })))
+  const render = (view: ZoomHubView, link: ZoomLink, onInstall?: () => void) => act(() => root.render(createElement(ZoomHub, { device, view, link, onInstall })))
 
   it('names the pedal and its firmware, backs up its files, and offers no base', async () => {
     const link = new ZoomLink(() => Promise.resolve(fakeZoomPedal({ deviceId: 0x58, firmware: '3.10', files }).access), 200)
@@ -606,17 +606,33 @@ describe('the MS-50G’s pedal page', () => {
     await idle(link)
   })
 
-  it('describes the MS-50G’s own firmware, and no base for it yet', async () => {
-    const link = new ZoomLink(() => Promise.resolve(fakeZoomPedal({ deviceId: 0x58, firmware: '3.10', files }).access), 200)
+  it('describes the MS-50G’s own firmware and its base, built from its own 3.10', async () => {
+    const link = new ZoomLink(() => Promise.resolve(fakeZoomPedal({ deviceId: 0x58, firmware: '3.10', files }).access), 200), onInstall = vi.fn()
     await link.connect()
-    await render('setup', link)
+    await render('setup', link, onInstall)
     const rows = [...open().querySelectorAll('.zoom-firmware tbody tr')].map(tr => tr.textContent)
     expect(rows[0]).toMatch(/^Zoom’s firmware \(3\.10\) with effect files/)
-    expect(rows[1]).toMatch(/Not on the MS-50G yet/)
-    expect(rows[1]).not.toMatch(/own updater|2\.10 updater/)
+    expect(rows[1]).toMatch(/^MIDISTOMP as the base, by Luca Matturro, on the MS-50G’s own 3\.10/)
+    expect(rows[1]).toMatch(/MIDI clock.*Beta: install it below\. Zoom’s 3\.10 updater goes back\./)
+    expect(rows[1]).not.toMatch(/looper|2\.10 updater/)
+    expect(open().querySelector('#zoom-base-title')?.parentElement?.textContent).toMatch(/MIDISTOMP V2\.0\.4\.2 MS-50G, built in your browser/)
+    await click(button('Install the base'))
+    expect(onInstall).toHaveBeenCalled()
     await render('status', link)
     expect(open().textContent).toMatch(/Zoom’s firmware doesn’t report its load\./)
     expect(open().textContent).not.toMatch(/The base will/)
+    await idle(link)
+  })
+
+  it('knows its base by the G tag, and still edits patches and files there', async () => {
+    const link = new ZoomLink(() => Promise.resolve(fakeZoomPedal({ deviceId: 0x58, firmware: 'G204', files }).access), 200)
+    await link.connect()
+    await render('setup', link, () => {})
+    expect(open().querySelector('#zoom-base-title')?.parentElement?.textContent).toMatch(/Your MS-50G runs MIDISTOMP V2\.0\.4\.2 MS-50G\. Zoom’s 3\.10 updater puts Zoom’s firmware back\./)
+    expect(button('Install again')).toBeDefined()
+    await render('status', link)
+    expect(open().textContent).toMatch(/MIDISTOMP V2\.0\.4\.2 MS-50G/)
+    expect(open().textContent).not.toMatch(/Zoom’s firmware G204/)
     await idle(link)
   })
 
