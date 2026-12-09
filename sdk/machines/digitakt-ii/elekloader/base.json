@@ -48,13 +48,38 @@
       "../modwerk/voices.c",
       "../modwerk/voices-entry.s",
       "../modwerk/voices-record-entry.s",
-      "../modwerk/fw-bindings.s"
+      "../modwerk/fw-bindings.s",
+      "../base/link.c",
+      "../base/link.s",
+      "../base/diag.c",
+      "../base/load.c",
+      "../base/load.s"
     ],
     "subscribe": [
       {
         "event": "ev_settings",
         "fn": "core_voice_settings",
         "order": 10
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_link_tick",
+        "order": 240
+      },
+      {
+        "event": "ev_frame_params",
+        "fn": "mw_diag_frame",
+        "order": 250
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_diag_tick",
+        "order": 245
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_diag_key",
+        "order": 2
       }
     ],
     "contribute": [
@@ -93,7 +118,8 @@
       "FW_STARTUP_PROJECT_FILE": "0x4099d698",
       "FW_ACTIVE_PROJECT": "0x41776c9c",
       "FW_STARTUP_KITS_OFFSET": "0xae0200",
-      "FW_STARTUP_KIT_STRIDE": "0x5800"
+      "FW_STARTUP_KIT_STRIDE": "0x5800",
+      "SYSEX_TABLE": "0x4021e5d2"
     },
     "sites": [
       {
@@ -333,6 +359,27 @@
         "stockSha256": "0166e13a30fefeb32317b7893a65d1b7f86a9432659ec84c3b1b1982262375f3",
         "op": "jmp",
         "target": "core_machine_slot_entry_1844c"
+      },
+      {
+        "addr": "0x40120006",
+        "len": 6,
+        "stockSha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109",
+        "op": "jsr",
+        "target": "mw_link_router"
+      },
+      {
+        "addr": "0x4002dd14",
+        "len": 6,
+        "stockSha256": "db6b204736dc544cdbb9f40f8c93f03b29a8111d6fcc3ed5c3f0085a81e88160",
+        "op": "jsr",
+        "target": "mw_load_enter"
+      },
+      {
+        "addr": "0x4002f37e",
+        "len": 6,
+        "stockSha256": "5edc35d6d2237c9ccad9317c537fd0c3618fc5c22eccbf8e50686908b43fd444",
+        "op": "jsr",
+        "target": "mw_load_exit"
       }
     ],
     "collections": {
@@ -343,16 +390,20 @@
       "ev_audio_frame": 4,
       "core_project_archive": 4,
       "core_machines": 4
-    }
+    },
+    "cflags": [
+      "-DSYSEX_SEND_AT=0x40121d2a",
+      "-DUSB_SYSEX_STATE_AT=0x44d2e8c0",
+      "-DUSB_IN_FLIGHT_AT=0x409659dc",
+      "-DFRAME_HZ_MEASURED=1500"
+    ]
   },
   "dev": {
     "about": "A development base adds one test machine (type 7) that stands for SAMPLE, to check the machine hooks in the emulator. Never released. The development link (base/link.c, link.s): the Digitone II's, at OS 1.17's addresses: diagnostics over USB MIDI SysEx in the Analog Rytm MKII link's wire format (ident, screen in eight parts, diag, log; no request names an address), and while SETTINGS > REMOTE CTRL is on, panel keys and encoder turns posted on the UI queue (0x40139092, queue_put 0x40001896) as the panel's. Its receive site observes stock's SysEx router at 0x40120006 (lea of the table at 0x4021e5d2); replies go through stock's sysex_send (0x40121d2a) on USB from ev_tick and wait while stock's USB parser (0x4011da4c) is mid-SysEx (0x44d2e8c0). is_key_held (0x4011e150) also sees the keys the link holds. The diagnostics log (base/diag.c, the Octatrack's layout). RAM boot: where stock's upgrade job would erase and write the flash (0x4010775a -> 0x4013ac54) the base resets into the staged image instead (copied to 0x47000000), and a gate at 0x4000053e unpacks and enters it. Runtime loader (base/runtime.c with sdk/runtime/loader and upload): modules load to RAM over the link's upload command (0x30) and run from a pool in DDR stock neither clears nor uses (0x47f40000-0x47fe0000; staging 0x47e90000-0x47f00000, below the mod area); a power cycle ends them. Read on a unit (9 December 2026, base 19d9180f): the key ids (YES 0x0a, the Digitone II's numbering) and the frame rate (1,500 a second, UI 30). Still to read: the encoder ids, and that the pool and staging stay untouched by stock.",
     "identity": "base/build_identity.h",
     "sources": [
       "../base/machines-fixture.c",
-      "../base/link.c",
-      "../base/link.s",
-      "../base/diag.c",
+      "../base/link-dev.s",
       "../base/runtime.c",
       "../base/loader.c",
       "../base/upload.c",
@@ -361,13 +412,6 @@
       "../base/freestanding.c"
     ],
     "sites": [
-      {
-        "addr": "0x40120006",
-        "len": 6,
-        "stockSha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109",
-        "op": "jsr",
-        "target": "mw_link_router"
-      },
       {
         "addr": "0x4011e150",
         "len": 6,
@@ -391,15 +435,12 @@
       }
     ],
     "cflags": [
-      "-DSYSEX_SEND_AT=0x40121d2a",
-      "-DUSB_SYSEX_STATE_AT=0x44d2e8c0",
-      "-DUSB_IN_FLIGHT_AT=0x409659dc",
+      "-DMODWERK_DEV",
       "-DFRAME_POINTERS_AT=0x402b6598",
       "-DUI_QUEUE_AT=0x40139092",
       "-DQUEUE_POST_AT=0x40001896",
       "-DKEY_INDEX_AT=0x4020b084",
       "-DKEY_BITS_AT=0x44dc8644",
-      "-DFRAME_HZ_MEASURED=1500",
       "-DKEY_IDS=51",
       "-DENC_FIRST=1",
       "-DENC_LAST=9",
@@ -417,17 +458,11 @@
       "-DSTAGING_BYTES=0x70000"
     ],
     "defsym": {
-      "SYSEX_TABLE": "0x4021e5d2",
       "mw_link_flash": "0x4013ac54",
       "mw_boot_data": "0x4000045c",
       "mw_boot_bss": "0x400004b2"
     },
     "subscribe": [
-      {
-        "event": "ev_tick",
-        "fn": "mw_link_tick",
-        "order": 240
-      },
       {
         "event": "ev_key",
         "fn": "mw_link_key",
@@ -442,21 +477,6 @@
         "event": "ev_settings",
         "fn": "mw_link_settings",
         "order": 50
-      },
-      {
-        "event": "ev_frame_params",
-        "fn": "mw_diag_frame",
-        "order": 250
-      },
-      {
-        "event": "ev_tick",
-        "fn": "mw_diag_tick",
-        "order": 245
-      },
-      {
-        "event": "ev_key",
-        "fn": "mw_diag_key",
-        "order": 2
       },
       {
         "event": "ev_tick",

@@ -28,7 +28,7 @@ class Dt2Link(unittest.TestCase):
         self.assertTrue(all(b < 0x80 for b in shot[1:-1]))
 
     def test_there_is_no_request_for_an_address(self):
-        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "freeze", "log", "ramboot",
+        self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "load", "freeze", "log", "ramboot",
                                           "bootdiag", "upload"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
@@ -128,7 +128,7 @@ class Dt2Upload(unittest.TestCase):
 
     def test_the_pool_and_staging_lie_in_ddr_stock_leaves_alone_and_apart(self):
         import json
-        cflags = json.loads((APP / "sdk/machines/digitakt-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+        cflags = recipe_cflags("add", "dev")
         v = {flag[2:].split("=")[0]: int(flag.split("=")[1].rstrip("u"), 0) for flag in cflags if "=" in flag}
         pool, staging = (v["RUNTIME_POOL_AT"], v["RUNTIME_POOL_BYTES"]), (v["STAGING_AT"], v["STAGING_BYTES"])
         mods = (0x47f00000, 0x47f40000)                    # the mod area (src/engine/elektron/elemod.ts)
@@ -147,7 +147,7 @@ def screen_reply(seq, off, number, data, status=0):
 
     def test_the_hosts_ram_boot_limits_are_the_gates(self):
         import json
-        cflags = json.loads((APP / "sdk/machines/digitakt-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+        cflags = recipe_cflags("add", "dev")
         recipe = {flag[2:].split("=")[0]: int(flag.split("=")[1], 0) for flag in cflags if "=" in flag}
         # link.c: IMAGE_MAX is UPLOAD_AT - 0x40000400, so the unpacked OS ends below the mailbox
         self.assertEqual(link.IMAGE_MAX, recipe["UPLOAD_AT"] - 0x40000400)
@@ -238,6 +238,13 @@ class Dt2LinkReplies(unittest.TestCase):
             self.assertEqual(len(pack7(bytes(n))), link.packed_len(n))
 
 
+def recipe_cflags(*sections):
+    """base.json's cflags of these sections, in order: a development build has add's and dev's."""
+    import json
+    recipe = json.loads((APP / "sdk/machines/digitakt-ii/elekloader/base.json").read_text())
+    return [flag for section in sections for flag in recipe[section].get("cflags", [])]
+
+
 def build_digest(tmp, name, cflags):
     """machine-base.py's layout digest of a staged tree holding link.c and a mod.json with these cflags."""
     import json
@@ -269,7 +276,7 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             binary = pathlib.Path(tmp) / "dt2_link_host"
             import json
             # the recipe's values (base.json's dev cflags); its addresses (*_AT) are the host's own, in the driver
-            cflags = json.loads((APP / "sdk/machines/digitakt-ii/elekloader/base.json").read_text())["dev"]["cflags"]
+            cflags = recipe_cflags("add", "dev")
             values = [flag for flag in cflags if flag.startswith("-D") and not flag.split("=")[0].endswith("_AT")]
             # two development builds that differ in one layout value, as machine-base.py stages them (layout_digest)
             mine, other = (build_digest(tmp, name, values + extra) for name, extra in (("a", []), ("b", ["-DSTAGING_BYTES=0x30000"])))
@@ -282,6 +289,26 @@ class Dt2LinkOnTheHost(unittest.TestCase):
                                     "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dt2_link_host.c"),
                                     *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
                                    capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
+    def test_a_release_base_answers_reads_only(self):
+        """link.c as every base builds it (add's cflags, no MODWERK_DEV): ident, diag, load and log; nothing that changes
+        the unit."""
+        import shutil
+        import subprocess
+        import tempfile
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        values = [flag for flag in recipe_cflags("add") if not flag.split("=")[0].endswith("_AT")]
+        self.assertNotIn("-DMODWERK_DEV", values)
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = pathlib.Path(tmp) / "dt2_link_release_host"
+            build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Werror", "-Wno-pointer-to-int-cast",
+                                    "-Wno-int-to-pointer-cast", *values, "-o", str(binary),
+                                    str(APP / "sdk/tests/dt2_link_release_host.c")], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(binary)], capture_output=True, text=True)
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)

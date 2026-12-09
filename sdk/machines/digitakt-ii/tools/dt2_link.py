@@ -8,6 +8,7 @@
     dt2_link.py hold KEY / let KEY   # press, or let go of, one key (FUNC + TRIG: hold FUNC, press TRIG1, let FUNC)
     dt2_link.py turn ENC DELTA       # an encoder (A-H, LEVEL) by DELTA detents, up to 8 a message
     dt2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
+    dt2_link.py load                 # the audio's share of the CPU: the last half second, its dearest frame, since boot
     dt2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
     dt2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
     dt2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
@@ -32,7 +33,7 @@ import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
 CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
-       'diag': 0x22, 'freeze': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'upload': 0x30}
+       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30}
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
           7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
@@ -552,6 +553,7 @@ def main():
                            "--dev --out) or the digest; refused unless the unit's HELLO names that build")
     sub.add_parser('keep')
     sub.add_parser('undo')
+    sub.add_parser('load')
     diag = sub.add_parser('diag')
     diag.add_argument('--save', help='write the log, read in parts with log, to this file')
     shot = sub.add_parser('screen')
@@ -618,6 +620,12 @@ def main():
         return
     if a.cmd == 'freeze':
         ok('freeze', int(a.seconds * 1500), port=a.port)
+        return
+    if a.cmd == 'load':
+        p = ok('load', port=a.port)
+        avg, wmax, peak, windows, frames = (get32(p, 5 * i) for i in range(5))
+        print('audio %.1f %% of the CPU (last half second), dearest frame %.1f %%, since boot %.1f %%; %d windows, %d frames'
+              % (avg / 10, wmax / 10, peak / 10, windows, frames))
         return
     if a.cmd == 'diag':
         p = ok('diag', port=a.port)

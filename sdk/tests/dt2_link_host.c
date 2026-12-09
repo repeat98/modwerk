@@ -80,6 +80,7 @@ const volatile void *mw_diag_log_at(void) { return diag_log; }
 uint32_t mw_diag_log_bytes(void) { return sizeof diag_log_words; }
 uint32_t mw_diag_frames(void) { return 0; }
 volatile uint32_t mw_diag_test_freeze;
+uint32_t mw_load_avg = 123, mw_load_wmax = 456, mw_load_peak = 789, mw_load_windows = 7, mw_load_blocks = 5250;   // load.c
 #ifdef CMD_UPLOAD
 // The runtime loader as the upload controller sees it: a unit that is stopped, so an offer is judged on its identity.
 static int be_yes(void *u) { (void)u; return 1; }
@@ -305,7 +306,7 @@ static void screen_checks(void)
             CHECK(request(0x21, addrs[i], 16) == ST_BAD && last_len == HEADER + 2);
         for (i = 0; i < 0x40; i++)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
-                && i != CMD_DIAG && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
+                && i != CMD_DIAG && i != CMD_LOAD && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
 #ifdef CMD_UPLOAD
                 && i != CMD_UPLOAD
 #endif

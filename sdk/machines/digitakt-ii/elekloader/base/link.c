@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The development link for the Digitakt II platform (one file, each machine's addresses in its recipe: owner, board,
-// 19 November 2026), built for the Digitakt II (the Digitone II's, base/digitone-ii-next, at OS 1.17's addresses): diagnostics and, while armed, panel keys and encoders over USB MIDI SysEx, in the Analog Rytm MKII
-// link's wire format (sdk/machines/analog-rytm-mkii/LINK.md), so one host speaks to both. Development bases only.
+// The Digitakt II link over USB MIDI SysEx: the Digitone II's development link by Lukas Schmolz (base/digitone-ii-next)
+// at OS 1.17's addresses, in the Analog Rytm MKII link's wire format (sdk/machines/analog-rytm-mkii/LINK.md), so one
+// host speaks to both. Every base answers ident, diag, load and log: what a musician's unit tells the site, and
+// nothing it changes. Development bases (base.json's dev, machine:base --dev, MODWERK_DEV) add panel keys and
+// encoders while armed, the screen, the freeze test, RAM boot and the runtime loader's upload.
 // Requests and replies are F0 7D 'M' 'W' 'L' version seq cmd ... F7; a reply's cmd has 0x40 set, then a status.
 // Numbers are u32 as five 7-bit bytes, least significant first; byte blocks are 7-bit packed, the first byte's top
 // bit in bit 6 of the group's leading byte.
-//   ident   0x01 -> link version, messages received, messages dropped, ticks, armed, person at the unit,
+//   ident   0x01 -> (every base; the fields a release base lacks are 0) link version, messages received, messages dropped, ticks, armed, person at the unit,
 //                   presses and turns from a person, events posted, requests refused, RAM boot status and image,
 //                   the boot record's address, modules live, the modules' test value, the loader's last refusal,
 //                   replies dropped while stock's USB ring was full
@@ -36,12 +38,14 @@
 // Receive (link.s): stock's SysEx router, MIDI task; the link's own messages from USB go into a ring, the router goes
 // on as stock. Work: ev_tick (UI task) takes the ring and replies through stock's sysex_send on USB.
 #include <stdint.h>
+#ifdef MODWERK_DEV
 #include "loader.h"                     // the runtime loader (sdk/runtime/loader), staged beside this file
 #include "wire.h"
+#endif
 #ifndef PIT0_COUNT                       // the host test gives its own
 #define PIT0_COUNT (*(volatile uint32_t *)0xfc080004u)
 #endif
-#ifndef MW_BUILD_DIGEST                  // the host test gives its own
+#if defined MODWERK_DEV && !defined MW_BUILD_DIGEST   // the host test gives its own
 #include "build_identity.h"             // this build's layout digest, written by machine-base.py (base.json dev identity)
 #endif
 #define COLD __attribute__((cold, noinline))
@@ -87,7 +91,8 @@
 #define CARRY_TICKS 1800                // a minute: a RAM boot asked for and not reached is cancelled
 #define CMD_SCREEN 0x20
 #define CMD_DIAG 0x22                   // the diagnostics log (diag.c): its size, frames and ticks
-#define CMD_FREEZE_TEST 0x23            // armed: the next UI tick stands still N frames (diag.c), to see a FREEZE logged
+#define CMD_LOAD 0x23                   // the audio load (load.c), as the Model:Cycles' and Analog Rytm's
+#define CMD_FREEZE_TEST 0x26            // armed: the next UI tick stands still N frames (diag.c), to see a FREEZE logged
 #define CMD_LOG 0x24                    // a part of the diagnostics log, as the screen's: the unit chooses the bytes
 #define CMD_BOOTDIAG 0x25               // the RAM boot gate's 15 words (DIAG) and the two marks (MARK): fixed, the base's own
 #define LOG_PART 128
@@ -115,9 +120,11 @@ static uint8_t ring_len[RING];
 static volatile uint32_t ring_head, ring_tail, ring_drops, rx_count;
 #define PACKED(n) (((n) + 6) / 7 * 8)  // a block of n bytes, 7-bit packed
 // The upload frame waiting for the UI task: its SysEx as received, its length published last (0: the slot is free).
+#ifdef MODWERK_DEV
 #define UPLOAD_IN (HEADER + PACKED(MU_WIRE_MAX) + 1)
 static uint8_t upload_in[UPLOAD_IN];
 static volatile uint32_t upload_len;
+#endif
 static uint32_t ticks;
 
 // From link.s, in the MIDI task, for every SysEx stock's router gets.
@@ -130,6 +137,7 @@ void mw_link_rx(const uint8_t *msg, uint32_t len, uint32_t source)
     if (source != USB && source != AUTO_USB)
         return;                         // ours, but not from USB: never acted on
     rx_count++;
+#ifdef MODWERK_DEV
     if (msg[7] == CMD_UPLOAD) {         // too long for the ring: its own slot, one frame at a time
         if (upload_len || len > UPLOAD_IN) {
             ring_drops++;
@@ -141,6 +149,7 @@ void mw_link_rx(const uint8_t *msg, uint32_t len, uint32_t source)
         upload_len = len;
         return;
     }
+#endif
     h = ring_head;
     if (h - ring_tail >= RING || len > CMD_BYTES) {
         ring_drops++;
@@ -154,11 +163,15 @@ void mw_link_rx(const uint8_t *msg, uint32_t len, uint32_t source)
 }
 
 #define SCREEN_REPLY (HEADER + 1 + 5 * 17 + PACKED(SCREEN_PART) + 1)  // more than ident, bootdiag (17 words) or a part needs
+#ifdef MODWERK_DEV
 #define UPLOAD_REPLY (HEADER + 1 + PACKED(MU_WIRE_RESPONSE) + 1)
 static uint8_t reply[SCREEN_REPLY > UPLOAD_REPLY ? SCREEN_REPLY : UPLOAD_REPLY];
 // The frame as it was when OFF 0 was asked for: the later parts come from this copy, so the eight parts are one frame.
 static uint8_t frame[FRAME_BYTES];
 static uint32_t frame_number;           // 0 until the first copy
+#else
+static uint8_t reply[SCREEN_REPLY];     // a log part, the longest a release base sends
+#endif
 
 
 static uint8_t *put32(uint8_t *p, uint32_t v)
@@ -228,6 +241,9 @@ static void send(uint8_t *end)
 extern const volatile void *mw_diag_log_at(void);
 extern uint32_t mw_diag_log_bytes(void), mw_diag_frames(void);
 extern volatile uint32_t mw_diag_test_freeze;
+extern uint32_t mw_load_avg, mw_load_wmax, mw_load_peak, mw_load_windows, mw_load_blocks;   // load.c
+
+#ifdef MODWERK_DEV
 
 // ---- arm, the person at the unit, the posted events ---------------------------
 static int armed = 1, human_ticks = -1, release_due;
@@ -507,10 +523,13 @@ static int staged_is(uint32_t clen, uint32_t ccrc)
     return STAGED[0] == clen && clen <= CONTAINER_MAX && crc32_nibble((const uint8_t *)(STAGED + 2), clen) == ccrc;
 }
 
+#endif // MODWERK_DEV
+
 static void COLD act(const uint8_t *m, int len)
 {
     int seq = m[6], cmd = m[7], n = len - HEADER - 1, status = ST_OK;
     uint8_t *p;
+    (void)status;                       // the development commands' (MODWERK_DEV)
     if (m[5] != LINK_VERSION || m[len - 1] != 0xF7) {
         send(begin(seq, cmd, ST_BAD));
         return;
@@ -522,6 +541,7 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, rx_count);
         p = put32(p, ring_drops);
         p = put32(p, ticks);
+#ifdef MODWERK_DEV
         p = put32(p, (uint32_t)armed);
         p = put32(p, (uint32_t)person_at_panel());
         p = put32(p, human_count);
@@ -533,6 +553,10 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, modwerk_runtime_active());
         p = put32(p, modwerk_runtime_api.value);   // the value itself: no address for the host to read
         p = put32(p, modwerk_runtime_refusal());   // why the loader refused the last package (loader.h), 0 if it did not
+#else
+        for (int i = 0; i < 11; i++)
+            p = put32(p, 0);            // armed .. the loader's refusal: development bases only
+#endif
         p = put32(p, reply_drops);                 // replies dropped while stock's USB ring was full (send)
         send(p);
         return;
@@ -544,6 +568,16 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, ticks);
         send(p);
         return;
+    case CMD_LOAD:                      // the last window's share, its dearest frame, the dearest since boot (tenths of %)
+        p = begin(seq, cmd, ST_OK);
+        p = put32(p, mw_load_avg);
+        p = put32(p, mw_load_wmax);
+        p = put32(p, mw_load_peak);
+        p = put32(p, mw_load_windows);
+        p = put32(p, mw_load_blocks);
+        send(p);
+        return;
+#ifdef MODWERK_DEV
     case CMD_BOOTDIAG: {                // only the words the base's gate and the way to the reset write
         int i;
         p = begin(seq, cmd, ST_OK);
@@ -554,6 +588,7 @@ static void COLD act(const uint8_t *m, int len)
         send(p);
         return;
     }
+#endif
     case CMD_LOG:                       // the log's own bytes only, from where diag.c keeps it
         if (n < 5) {
             send(begin(seq, cmd, ST_BAD));
@@ -572,6 +607,7 @@ static void COLD act(const uint8_t *m, int len)
             send(p);
         }
         return;
+#ifdef MODWERK_DEV
     case CMD_FREEZE_TEST:
         if (!armed)
             status = ST_NOT_ARMED;
@@ -660,11 +696,13 @@ static void COLD act(const uint8_t *m, int len)
             send(p);
         }
         return;
+#endif
     default:                            // anything else, the old mem (0x21) included
         send(begin(seq, cmd, ST_BAD));
     }
 }
 
+#ifdef MODWERK_DEV
 // ---- upload: the runtime loader's controller (sdk/runtime/upload) over the link -----------------------------------
 // One owner, the UI task: the controller, the loader's admission and switches run here, never in the MIDI task.
 #define HOST_TICKS 300                  // ten seconds without a frame during an upload or a trial: the host is gone
@@ -742,10 +780,13 @@ static void upload_tick(void)
         (void)mu_disconnect(&controller);
 }
 
+#endif // MODWERK_DEV
+
 void mw_link_tick(void)
 {
     int done;
     ticks++;
+#ifdef MODWERK_DEV
     if (human_ticks >= 0 && human_ticks < HUMAN_TICKS)
         human_ticks++;
     if (release_due)
@@ -767,6 +808,7 @@ void mw_link_tick(void)
         give_up();
         pend_age = 0;
     }
+#endif
     for (done = 0; done < PER_TICK && ring_tail != ring_head; done++) {
         uint32_t t = ring_tail;
         if (USB_SYSEX_STATE == 0xF0)
@@ -774,12 +816,16 @@ void mw_link_tick(void)
         act(ring[t % RING], ring_len[t % RING]);
         ring_tail = t + 1;
     }
+#ifdef MODWERK_DEV
     if (upload_len && USB_SYSEX_STATE != 0xF0) {
         upload(upload_in, (int)upload_len);
         upload_len = 0;                 // the slot is free once the reply is out
     }
     upload_tick();
+#endif
 }
+
+#ifdef MODWERK_DEV
 
 // ---- SETTINGS > REMOTE CTRL ----------------------------------------------------
 extern void mw_link_row_label(void);
@@ -1015,3 +1061,4 @@ void COLD mw_boot_gate(void)
     }
     mw_link_reset();
 }
+#endif // MODWERK_DEV
