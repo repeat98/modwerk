@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "module": "songbook",
-  "version": "0.2.1-experimental",
+  "version": "0.2.2-experimental",
   "sourceSha256": "af5fc19bf19f7a911167931639bc229e747eb83d7da0d94953935cc20add7bec",
   "kind": "coldfire",
   "trigger": "key",

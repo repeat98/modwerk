@@ -1,6 +1,6 @@
 {
   "module": "songbook",
-  "version": "0.2.1-experimental",
+  "version": "0.2.2-experimental",
   "base": "development twin 17abd3e0 of main over the release base 0.8.5, the developer's MKI, OS 1.40C",
   "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure)",
   "inputs": {
@@ -11,7 +11,7 @@
   "measuredAt": "2026-12-07T13:17:36.221Z",
   "result": {
     "id": "songbook",
-    "version": "0.2.1-experimental",
+    "version": "0.2.2-experimental",
     "packageSha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c",
     "before": {
       "frame": 59.2,

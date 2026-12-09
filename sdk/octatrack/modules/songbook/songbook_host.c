@@ -270,6 +270,7 @@ static void settle(void) { for (int i = 0; i < 125; ++i) as_tick(0); }   /* stoc
 
 int main(void)
 {
+    arr_mode = 1;                                  /* ARR > BOOKS is in arranger mode (MKI: its only way in) */
     as_modules_ready();
     check("installed with no record: book 1", book() == 0);
 
@@ -497,6 +498,7 @@ int main(void)
     /* a project load comes back to the book and arrangement it was left on */
     while (book() != 2) { tap(book() < 2 ? RIGHT : LEFT); job(); as_tick(0); }
     chosen = 4; job();                             /* book 3, arrangement 5, SYNC */
+    as_key(0x2d, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(0x2d, 0); arr_mode = 0; as_tick(0);  /* left in pattern mode */
     as_project_load(); as_project_loaded();
     { int p1 = posted; for (int i = 0; i < 300; ++i) as_tick(0);
       check("no return switch between stock's two load jobs, however long the gap", posted == p1 && book() == 2); }
@@ -963,6 +965,44 @@ int main(void)
       { uint32_t y = yes_handler; yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; yes_handler = y; as_tick(0); }   /* ARR > BOOKS opened and closed */   /* the setlist ends */
       check("slots emptied under a setlist: no song's file written when it ends", find("/SET/PROJ/arr11.work")->work[100] == f0 && find("/SET/PROJ/arr02.work")->work[100] == f1 && find("/SET/PROJ/arr05.work")->work[100] == f2);
       check("only the book read back, nothing written", writes == w); }
+
+    /* The developer's MKI, 9 December 2026: a setlist left for pattern mode (FUNC + PATTERN) stayed on; CUE + YES there
+     * restarted it with the arranger off, and stock wrote the song's first-row tempo (140) into the pattern in front (D02).
+     * Leaving arranger mode ends the setlist once stopped; nothing is chosen in pattern mode. */
+    { uint32_t y = yes_handler;
+      as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song */
+      yes_handler = 0x4005e4c8u;                       /* the main screen's */
+      int pp = posted;
+      playing = 1;
+      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(FUNC, 0); arr_mode = 0; as_tick(0); as_tick(0);
+      check("left for pattern mode while it plays: the setlist goes on until stopped", posted == pp);
+      as_key(CUE, 1);
+      check("CUE + YES on the main screen in pattern mode is stock's", tap(YES) == 0);
+      as_key(CUE, 0);
+      playing = 0; chosen = 3;
+      as_key(FUNC, 1); for (int i = 0; i < 60; ++i) as_tick(0);
+      check("stopped, FUNC still held: nothing posted yet (its release would be lost to stock)", posted == pp);
+      as_key(FUNC, 0); for (int i = 0; i < 10; ++i) as_tick(0);
+      check("and not at once after FUNC is up", posted == pp);
+      for (int i = 0; i < 30; ++i) as_tick(0);
+      check("stopped in pattern mode: the setlist ends", posted == pp + 1);
+      job(); for (int i = 0; i < 10; ++i) as_tick(0);
+      check("ended in pattern mode: the book back, nothing chosen with the arranger off", chosen == 3 && arr_mode == 0 && chain() == 0xffffffffu);
+      as_key(CUE, 1);
+      check("and CUE + YES there is stock's", tap(YES) == 0);
+      as_key(CUE, 0);
+      arr_mode = 1; for (int i = 0; i < 3; ++i) as_tick(0);
+      check("arranger mode on: the book's own choice made then", chosen != 3);
+      /* back in arranger mode before it stopped: the setlist goes on */
+      as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);
+      yes_handler = 0x4005e4c8u;
+      pp = posted; playing = 1;
+      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(FUNC, 0); arr_mode = 0; as_tick(0);
+      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(FUNC, 0); arr_mode = 1; as_tick(0);
+      playing = 0; for (int i = 0; i < 5; ++i) as_tick(0);
+      check("back in arranger mode before stopping: the setlist goes on", posted == pp);
+      yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; as_tick(0);   /* ARR > BOOKS: ended */
+      yes_handler = y; as_tick(0); }
 
     /* RELOAD while a setlist plays (ot_emu, 23 November 2026): stock reloads the slots ~10 s later and the arranger runs
      * on; the module must have let go of the setlist, take nothing back and write nothing, then come back into it */
