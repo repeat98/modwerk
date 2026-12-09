@@ -71,7 +71,19 @@ import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
-const { values, positionals: [command, file] } = parseArgs({ allowPositionals: true, options: {
+const rawArgs = process.argv.slice(2)
+let setSpec
+const cliArgs = []
+for (let i = 0; i < rawArgs.length; i++) {
+  if (rawArgs[i] === '--') { cliArgs.push(...rawArgs.slice(i)); break }
+  if (rawArgs[i] === 'set' && setSpec === undefined && i + 1 < rawArgs.length && /^-(?!-|h$)/.test(rawArgs[i + 1])) {
+    cliArgs.push(rawArgs[i])
+    setSpec = rawArgs[++i]
+    continue
+  }
+  cliArgs.push(rawArgs[i])
+}
+const { values, positionals } = parseArgs({ args: cliArgs, allowPositionals: true, options: {
   help: { type: 'boolean', short: 'h' },
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
   seconds: { type: 'string', default: '5' },
@@ -86,6 +98,8 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
   chunk: { type: 'string' }, // boot: bytes a frame (4096 for the flashed usbtest9 on macOS; docs/OCTATRACK_HARDWARE_TRAPS.md)
   'spend-tries': { type: 'boolean', default: false }, // boot: even over a base update not yet confirmed (bootOverPendingUpdate)
 } })
+const [command, parsedFile] = positionals
+const file = command === 'set' && setSpec !== undefined ? setSpec : parsedFile
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
@@ -963,6 +977,8 @@ if (command === 'serve') {
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)
         console.log((split ? `too large for one trial (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
+        if (/RUNTIME_CONFLICT/.test(error.message) && file.split(',').some(n => n.startsWith('-')) && file.split(',').some(n => !n.startsWith('-')))
+          console.log('note: replacing a module with a different module ID on overlapping sites needs `remove` then `try` separately.')
         await session.cancel().catch(() => {}); await session.leaveUploadMode().catch(() => {}); console.log(state(session.status))
         if (split) for (const half of [packages.slice(0, Math.ceil(packages.length / 2)), packages.slice(Math.ceil(packages.length / 2))]) await offer(half)
       }
