@@ -38,7 +38,7 @@ CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12,
        'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33,
        'store-test': 0x34}
 # The stored set's results (setstore.h, enum mw_set_result).
-STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (FUNC held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
+STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
 
 
 def stored(word):

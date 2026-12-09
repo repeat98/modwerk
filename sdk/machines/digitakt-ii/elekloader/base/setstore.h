@@ -11,7 +11,7 @@ enum mw_set_result {
     MW_SET_EMPTY,        /* no stored set */
     MW_SET_RESTORED,     /* every stored module installed */
     MW_SET_PARTIAL,      /* some did not (refused, or a file unreadable or not whole) */
-    MW_SET_SKIPPED,      /* FUNC held while the restore ran */
+    MW_SET_SKIPPED,      /* SETTINGS held from start to the restore */
     MW_SET_DAMAGED,      /* an index could not be read in full: nothing restored, the next save rewrites it */
     MW_SET_SAVED,        /* the live set is on the +Drive */
     MW_SET_UNSAVED,      /* a Keep waits for a safe moment (stopped, the +Drive ready) */
@@ -40,6 +40,6 @@ int mw_fs_close(struct mw_file *f);                       /* 0 or negative: the 
 int mw_fs_delete(const char *path);                       /* 0 or negative */
 int mw_fs_mkdir(const char *path);                        /* 0 made, 1 already there, negative error */
 int64_t mw_fs_free_bytes(void);                           /* free space, negative when unknown */
-int mw_func_held(void);                                   /* FUNC is down */
+int mw_skip_held(void);                                   /* SETTINGS is down on the panel */
 int mw_link_idle(void);                                   /* link.c: no upload or trial open (staging is free) */
 #endif

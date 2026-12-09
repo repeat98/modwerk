@@ -13,8 +13,8 @@
  *
  * After a boot, once the +Drive is ready, the newest whole index's packages install through the loader as a USB
  * trial's would, each checked against its hash first. The restore never writes or deletes. An index that cannot be
- * read in full is DAMAGED: nothing restores (its generation is unknown) and the next save writes both. FUNC held
- * while the restore runs skips it.
+ * read in full is DAMAGED: nothing restores (its generation is unknown) and the next save writes both. SETTINGS held
+ * at any moment from the start to the restore skips it.
  *
  * Index (big-endian): "MWDS", version 1, generation, count, then per module its id, its package's length and SHA-256,
  * then the SHA-256 of all before it. */
@@ -230,13 +230,13 @@ static int install(const struct entry *e)
     return ok;
 }
 
-/* FUNC held at the restore: this start touches the +Drive not at all, no read, no save, no test, so a base whose file
+/* SETTINGS held from the start to the restore: this start touches the +Drive not at all, no read, no save, no test, so a base whose file
  * calls go wrong can still be started and replaced. */
-static int hands_off;
+static int hands_off, skip_seen;
 
 static void restore(void)
 {
-    if (mw_func_held()) {
+    if (skip_seen) {
         result = MW_SET_SKIPPED, hands_off = 1;
         return;
     }
@@ -357,6 +357,7 @@ void mw_set_kept(const uint8_t *package, uint32_t bytes)
 void mw_set_tick(void)
 {
     if (ticks < HOLD_UPLOADS) ++ticks;
+    if (result == MW_SET_WAITING && mw_skip_held()) skip_seen = 1;   /* held from power-on: seen whenever it is */
     if (ticks < RESTORE_AT) return;
     if (result == MW_SET_WAITING) {
         if (mw_fs_ready() && mw_link_idle()) restore();
@@ -399,6 +400,6 @@ int mw_set_store_test(uint8_t *out, unsigned room)
 void mw_set_host_reboot(void) /* the host test's power cycle: RAM forgets, the +Drive does not */
 {
     slot[0].state = slot[1].state = NONE, ticks = folder_bytes = staged_bytes = 0;
-    result = MW_SET_WAITING, restoring = save_due = mark_known = hands_off = 0, staged = 0;
+    result = MW_SET_WAITING, restoring = save_due = mark_known = hands_off = skip_seen = 0, staged = 0;
 }
 #endif

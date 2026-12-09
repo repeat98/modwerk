@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The Digitakt II's stored set (base/setstore.c) on a fake +Drive: every write and delete stays inside /MODWERK under
  * our names, a foreign /MODWERK or file is never written, the reserve holds, a power cut before any file call of a
- * save leaves the old set or the new one whole, a damaged index restores nothing, FUNC skips. */
+ * save leaves the old set or the new one whole, a damaged index restores nothing, SETTINGS skips. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -77,7 +77,7 @@ int mw_fs_delete(const char *path)
 }
 int64_t mw_fs_free_bytes(void) { return free_bytes; }
 static int func;
-int mw_func_held(void) { return func; }
+int mw_skip_held(void) { return func; }
 int mw_link_idle(void) { return 1; }
 
 /* ---- the loader: positions of live modules, each a package's id and hash ---- */
@@ -148,11 +148,11 @@ int main(void)
     wipe(); free_bytes = (64ll << 20) + 100; boot(); keep(0);
     assert(RESULT() == MW_SET_FULL && find("/MODWERK/S0.MWS") < 0);
 
-    /* FUNC held while the restore runs: no file call at all that start, nothing installs, a Keep saves nothing. */
+    /* SETTINGS held at start, let go before the restore runs: no file call at all that start, nothing installs, a Keep saves nothing. */
     wipe(); boot(); keep(0); func = 1;
     mw_set_host_reboot(); memset(live_at, 0, sizeof live_at); installs = 0; calls = 0; cut_at = 1 << 30;
-    for (int i = 0; i < 200; ++i) mw_set_tick();
-    keep(1); func = 0;
+    for (int i = 0; i < 200; ++i) { if (i == 10) func = 0; mw_set_tick(); }
+    keep(1);
     assert(RESULT() == MW_SET_SKIPPED && installs == 0 && calls == 0); cut_at = -1;
     boot();
     assert(RESULT() == MW_SET_RESTORED && live_count() == 1 && live_has(0x100));

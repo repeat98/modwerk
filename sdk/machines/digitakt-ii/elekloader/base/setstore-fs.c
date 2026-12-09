@@ -51,4 +51,10 @@ int64_t mw_fs_free_bytes(void)
     return blocks < 0 ? -1 : (int64_t)blocks << 15;
 }
 
-int mw_func_held(void) { return *(volatile const int32_t *)FUNC_DOWN_AT != 0; }
+/* SETTINGS on the panel itself: stock's key bits (is_key_held's tables), not a key the link holds. FUNC at power-on is
+ * stock's boot menu, so the skip cannot be FUNC (the Octatrack MKII's is PROJ for the same reason). */
+int mw_skip_held(void)
+{
+    const int32_t bit = ((const int32_t *)KEY_INDEX_AT)[KEY_SETTINGS];
+    return bit >= 0 && (((const volatile uint8_t *)KEY_BITS_AT)[bit >> 3] >> (bit & 7) & 1);
+}

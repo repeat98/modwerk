@@ -71,7 +71,8 @@ the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a 
   one whole. An index that cannot be read restores nothing, and the next Keep rewrites both.
 - **When it runs.** The base saves and restores only while the +Drive is mounted and the sequencer is stopped.
   While the restore runs, uploads answer busy.
-- **FUNC held at start.** The base makes no +Drive call at all that start, and a Keep saves nothing until the
+- **SETTINGS held from power-on.** FUNC at power-on is stock's boot menu, so the skip is SETTINGS (the
+  Octatrack MKII's is PROJ). Held at any moment before the restore, the base makes no +Drive call at all that start, and a Keep saves nothing until the
   next start.
 
 `ident` reports the result, the module count and the generation. `store-test` (development bases, armed)

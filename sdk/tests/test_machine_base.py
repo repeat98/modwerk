@@ -441,7 +441,7 @@ class MachineBases(unittest.TestCase):
 
     def test_digitakt_ii_stored_set_on_a_fake_plus_drive(self):
         """base/setstore.c on a +Drive that behaves like stock's: writes and deletes only under /MODWERK and our names,
-        never a folder or file we did not make, the 64 MB reserve, FUNC touches nothing, a damaged index restores
+        never a folder or file we did not make, the 64 MB reserve, SETTINGS at start touches nothing, a damaged index restores
         nothing, and a power cut before any file call of a save leaves the old set or the new one whole."""
         import shutil, subprocess
         cc = shutil.which("cc")

@@ -26,7 +26,7 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
 const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personAtUnit', 'personPresses', 'posted', 'refused',
   'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet'] as const
 // The stored set's results (setstore.h, enum mw_set_result).
-const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (FUNC held)', 'damaged', 'saved', 'not saved',
+const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved',
   'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
 
 export type Dt2Identity = {

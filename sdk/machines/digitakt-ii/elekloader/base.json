@@ -446,7 +446,6 @@
       "-DSTAGING_AT=0x47e90000",
       "-DSTAGING_BYTES=0x70000",
       "-DMODWERK_RUNTIME_EVENTS",
-      "-DFUNC_DOWN_AT=0x44dc7608",
       "-DFS_MOUNTED_AT=0x44f2bd68",
       "-DFS_OPEN_AT=0x40158902",
       "-DFS_READ_AT=0x4015860a",
@@ -455,7 +454,11 @@
       "-DFS_UNLINK_AT=0x40157078",
       "-DFS_MKDIR_AT=0x4015746e",
       "-DFS_OPENDIR_AT=0x401572a0",
-      "-DFS_FREE_BLOCKS_AT=0x40155f84"
+      "-DFS_FREE_BLOCKS_AT=0x40155f84",
+      "-DKEY_INDEX_AT=0x4020b084",
+      "-DKEY_BITS_AT=0x44dc8644",
+      "-DKEY_IDS=51",
+      "-DKEY_SETTINGS=0x08"
     ],
     "shared": {
       "base": [
@@ -501,9 +504,6 @@
       "-DFRAME_POINTERS_AT=0x402b6598",
       "-DUI_QUEUE_AT=0x40139092",
       "-DQUEUE_POST_AT=0x40001896",
-      "-DKEY_INDEX_AT=0x4020b084",
-      "-DKEY_BITS_AT=0x44dc8644",
-      "-DKEY_IDS=51",
       "-DENC_FIRST=1",
       "-DENC_LAST=9",
       "-DKEY_YES=0x0a",
@@ -514,7 +514,8 @@
       "-DRAMBOOT_DIAG_AT=0x47feffbc",
       "-DBOOT_ARG_AT=0x4029eef0",
       "-DSTOCK_DELAY_AT=0x40136544",
-      "-DSTOCK_DRAIN_AT=0x400023f6"
+      "-DSTOCK_DRAIN_AT=0x400023f6",
+      "-DFUNC_DOWN_AT=0x44dc7608"
     ],
     "defsym": {
       "mw_link_flash": "0x4013ac54"
