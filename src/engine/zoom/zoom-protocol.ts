@@ -45,10 +45,14 @@ export function unpack7(bytes: ArrayLike<number>): number[] {
   for (let i = 0; i < bytes.length; i += 8) for (let j = 1; j < 8 && i + j < bytes.length; j++) out.push(bytes[i + j] | (bytes[i] & (1 << (7 - j)) ? 0x80 : 0))
   return out
 }
-/** Current edit buffer on the original MS-70CDR. The query alone leaves the active patch in place. */
+/** Current edit buffer on the MS-70CDR and on the MS-50G with Zoom's 3.10. The query alone leaves the active patch in place. */
 export const CURRENT_PATCH = { request: 0x29, reply: 0x28, edit: 0x50 } as const
+/** The pedals whose edit buffer reply has the layout below: 146 bytes, six 18-byte slots, the name at 111 and the slot
+ * count at 109 (the MS-50G's on 3.10 seen on a unit, December 2026). */
+const PATCH_LAYOUT_IDS = [ZOOM_DEVICE_IDS['zoom-ms-70cdr'], ZOOM_DEVICE_IDS['zoom-ms-50g']]
+/** Whether a message is the edit buffer reply from the pedal with `deviceId` (the connected one). */
 export const isCurrentPatchReply = (m: number[], deviceId: number) =>
-  deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && m.length === 146 &&
+  PATCH_LAYOUT_IDS.includes(deviceId) && m.length === 146 &&
   m[0] === 0xf0 && m[1] === 0x52 && m[2] === 0 && m[3] === deviceId && m[4] === CURRENT_PATCH.reply &&
   m[145] === 0xf7
 
@@ -82,21 +86,70 @@ export const isMidistomp = (firmware: string | undefined) => /^M\d{3}$/.test((fi
  * midi_gate): Zoom's numbers read every patch one late there and never patch 1 (an MS-70CDR on 2.0.4.2, 1 December
  * 2026). A pedal set to 0 numbers as Zoom does; the link can't read that setting, so it assumes the default. */
 export const programChange = (program: number, firmware: string | undefined) => [0xc0, (program + (isMidistomp(firmware) ? 1 : 0)) & 0x7f]
-/** Where patches may be changed: where effect files may be written (canWriteFiles), and MIDISTOMP 2.0.4 or later,
- * whose live knobs reach every slot. */
-export const canEditPatches = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] &&
-  (canWriteFiles(identity) || liveSlots(identity.firmware) === PATCH_SLOTS)
+/** The MS-50G on Zoom's own 3.10. MIDISTOMP on an MS-50G (`M2xx` on 0x58) runs the MS-70CDR's OS, so it is not this. */
+const isStockMs50g = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] && identity.firmware === '3.10'
+/** Where the active patch may be read: an MS-70CDR in normal mode, or the MS-50G with Zoom's 3.10. */
+export const canReadPatches = (identity?: ZoomIdentity) => !!identity && !isUpdateMode(identity) &&
+  (identity.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isStockMs50g(identity))
+/** Where patches may be changed: the MS-70CDR where effect files may be written (canWriteFiles) or on MIDISTOMP 2.0.4
+ * or later, whose live knobs reach every slot, and the MS-50G with Zoom's 3.10, whose edit buffer has the MS-70CDR's
+ * layout. Every other firmware on the MS-50G is only read, or not at all. */
+export const canEditPatches = (identity?: ZoomIdentity) => isStockMs50g(identity) ||
+  (identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-70cdr'] && (canWriteFiles(identity) || liveSlots(identity.firmware) === PATCH_SLOTS))
+/** Whether the pedal answers the edit buffer request (29) only in editor mode (50): the MS-50G on Zoom's 3.10 stays
+ * silent without it (a unit, 7 December 2026); the MS-70CDR answers either way. Nothing here ends editor mode. */
+export const patchReadNeedsEditMode = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
+/** What patch changes need, said for the connected pedal's model. */
+export const patchEditRequirement = (identity?: ZoomIdentity) => identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
+  ? 'Patch changes require Zoom 3.10 on the MS-50G.'
+  : 'Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004, or the MS-50G with Zoom 3.10.'
 /** A name the pedal can show: printable 7-bit characters, at most ten. */
 export const cleanPatchName = (name: string) => name.replace(/[^\x20-\x7e]/g, '').slice(0, PATCH_NAME_LENGTH).trimEnd()
 
-// Unpacking the SysEx collectors leaves the same little-endian bit fields in each 18-byte slot.
-const PATCH_CONTROLS = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8], [92, 8], [100, 9], [128, 8]]
+// Unpacking the SysEx collectors leaves the same little-endian bit fields in each 18-byte slot: bit 0 on, then the
+// effect id (fxid from bit 1, the group in bits 25-28), then the nine knobs, [first bit, width]. A knob edit changes
+// only KNOB_WIDTHS; a new effect sets whole fields.
+const PATCH_CONTROLS_MS70CDR = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8], [92, 8], [100, 9], [128, 8]]
+// On the MS-50G the fxid takes bits 1-24, and the eighth knob's field is 28 bits: a guitar amp keeps a whole cabinet id
+// there (group 4 in its top four bits over the index), every other effect a plain value with the upper bits clear (50
+// MS-50G patches, 7 December 2026, last written under MIDISTOMP 2.0.4.2).
+const PATCH_CONTROLS_MS50G = [[29, 12], [42, 11], [55, 11], [68, 8], [76, 8], [84, 8], [92, 8], [100, 28], [128, 8]]
+const KNOB_WIDTHS = [12, 11, 11, 8, 8, 8, 8, 9, 8]
+const SLOT_BYTES = 18
 const PATCH_NAME_AT = 111, PATCH_COUNT_AT = 109
+/** Bits 0-5 of byte 108: the slots the pedal plays through because the patch went over its DSP budget, one bit a slot
+ * (bit 0 = slot 1). The pedal sets them when a patch it is sent is over budget and keeps them until told otherwise: a
+ * slot emptied over USB left the slot next to it passed through until the pedal's own Delete Effect Unit (MS-50G, Zoom 3.10,
+ * 7 December 2026). An effect change on the MS-50G clears them, so the pedal checks the budget again. */
+const PATCH_DSP_OFF_AT = 108, PATCH_DSP_OFF_BITS = 0x3f
+/** A patch's fields and effect changes per pedal, from the edit buffer's model byte. The MS-50G's were found on an
+ * MS-50G on Zoom's 3.10 (December 2026): the wider fields, and an effect change made as the pedal makes one (an emptied
+ * slot keeps its on bit, emptying the last slots lowers the count, the pass-through bits are cleared). The MS-70CDR
+ * keeps 10 bits of fxid, the 9-bit eighth knob, an emptied slot written off and a count that only grows, until those
+ * are run on an MS-70CDR. */
+const patchLayout = (deviceId: number) => deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g']
+  ? { controls: PATCH_CONTROLS_MS50G, fxidBits: 24, editsAsPedal: true }
+  : { controls: PATCH_CONTROLS_MS70CDR, fxidBits: 10, editsAsPedal: false }
+
+/** A little-endian bit field of up to 32 bits that may start anywhere in a byte. */
+function readBits(raw: readonly number[], at: number, width: number): number {
+  let value = 0
+  for (let i = width - 1; i >= 0; i--) value = value * 2 + ((raw[(at + i) >> 3] >> ((at + i) & 7)) & 1)
+  return value
+}
+function writeBits(raw: number[], at: number, width: number, value: number) {
+  for (let i = 0; i < width; i++) {
+    const byte = (at + i) >> 3, bit = 1 << ((at + i) & 7)
+    raw[byte] = Math.floor(value / 2 ** i) % 2 ? raw[byte] | bit : raw[byte] & ~bit
+  }
+}
+
+const knobWidth = (slot: number, parameter: number) =>
+  // The high bit of the ninth knob in slot 5 is unverified. Preserve it.
+  slot === 4 && parameter === 8 ? 7 : KNOB_WIDTHS[parameter] ?? 0
 
 export function zoomPatchParameterMax(slot: number, parameter: number): number {
-  // The high bit of the ninth knob in slot 5 is unverified. Preserve it.
-  const width = slot === 4 && parameter === 8 ? 7 : PATCH_CONTROLS[parameter]?.[1] ?? 0
-  return (1 << width) - 1
+  return 2 ** knobWidth(slot, parameter) - 1
 }
 
 /** Overlay changed fields on a fresh reply, preserving the IDs, the name and unmodelled bytes unless changed. Effect
@@ -104,15 +157,11 @@ export function zoomPatchParameterMax(slot: number, parameter: number): number {
 export function editCurrentPatch(message: number[], changes: readonly ZoomPatchChange[]): number[] {
   const patch = parseCurrentPatch(message)
   if (!patch) throw new Error('The pedal did not return its active patch.')
+  const { controls, fxidBits, editsAsPedal } = patchLayout(message[3])
   const raw = unpack7(message.slice(5, -1)), slots = new Set(patch.slots.map(slot => slot.index))
-  const write = (slot: number, bit: number, max: number, value: number) => {
-    if (!Number.isInteger(value) || value < 0 || value > max) throw new Error('The parameter value does not fit this patch slot.')
-    const at = slot * 18 + (bit >> 3), shift = bit & 7, mask = max << shift
-    const current = raw[at] | raw[at + 1] << 8 | raw[at + 2] << 16
-    const updated = (current & ~mask) | (value << shift)
-    raw[at] = updated & 255
-    raw[at + 1] = (updated >> 8) & 255
-    raw[at + 2] = (updated >> 16) & 255
+  const write = (slot: number, bit: number, width: number, value: number) => {
+    if (!Number.isInteger(value) || value < 0 || value >= 2 ** width) throw new Error('The parameter value does not fit this patch slot.')
+    writeBits(raw, slot * SLOT_BYTES * 8 + bit, width, value)
   }
   for (const change of [...changes.filter(c => 'gid' in c), ...changes.filter(c => !('gid' in c))]) {
     if ('name' in change) {
@@ -123,40 +172,45 @@ export function editCurrentPatch(message: number[], changes: readonly ZoomPatchC
     if (!Number.isInteger(change.slot) || change.slot < 0 || change.slot >= PATCH_SLOTS) throw new Error('There is no such slot in a patch.')
     if ('gid' in change) {
       const used = !!(change.gid || change.fxid)
-      write(change.slot, 25, 15, change.gid)
-      write(change.slot, 1, 1023, change.fxid)
-      write(change.slot, 0, 1, Number(used))
-      PATCH_CONTROLS.forEach(([bit], parameter) => write(change.slot, bit, zoomPatchParameterMax(change.slot, parameter), used ? change.values[parameter] ?? 0 : 0))
-      // The slot count only grows, to cover a slot given an effect: lowering it would drop the slots past it.
+      write(change.slot, 25, 4, change.gid)
+      write(change.slot, 1, fxidBits, change.fxid)
+      // On the MS-50G an empty slot keeps its on bit, as the pedal writes one.
+      write(change.slot, 0, 1, editsAsPedal ? 1 : Number(used))
+      if (editsAsPedal) raw[PATCH_DSP_OFF_AT] &= ~PATCH_DSP_OFF_BITS
+      // Wide fields are set whole, so no group bits of the slot's last effect stay behind (the bit-100 cabinet id).
+      controls.forEach(([bit, width], parameter) => write(change.slot, bit,
+        width > KNOB_WIDTHS[parameter] ? width : knobWidth(change.slot, parameter), used ? change.values[parameter] ?? 0 : 0))
+      // The count grows to cover a slot given an effect.
       const count = (raw[PATCH_COUNT_AT] >> 2) & 7
       if (used && change.slot >= count) raw[PATCH_COUNT_AT] = (raw[PATCH_COUNT_AT] & ~0x1c) | ((change.slot + 1) << 2)
       if (used) slots.add(change.slot)
       else slots.delete(change.slot)
+      // On the MS-50G emptying the last slots drops them, as its Delete Effect Unit does; an empty slot before a used
+      // one stays (a THRU unit), since lowering the count past a used slot would drop it.
+      if (editsAsPedal && !used && change.slot === count - 1) raw[PATCH_COUNT_AT] = (raw[PATCH_COUNT_AT] & ~0x1c) | (Math.max(1, ...[...slots].map(slot => slot + 1)) << 2)
       continue
     }
     if (!slots.has(change.slot)) throw new Error('The effect slot is no longer in the active patch.')
-    if ('parameter' in change && !PATCH_CONTROLS[change.parameter]) throw new Error('The parameter value does not fit this patch slot.')
-    if ('parameter' in change) write(change.slot, PATCH_CONTROLS[change.parameter][0], zoomPatchParameterMax(change.slot, change.parameter), change.value)
+    if ('parameter' in change && !controls[change.parameter]) throw new Error('The parameter value does not fit this patch slot.')
+    if ('parameter' in change) write(change.slot, controls[change.parameter][0], knobWidth(change.slot, change.parameter), change.value)
     else write(change.slot, 0, 1, Number(change.enabled))
   }
   return [...message.slice(0, 5), ...pack7(raw), 0xf7]
 }
 
 export function parseCurrentPatch(m: number[]): ZoomCurrentPatch | undefined {
-  if (!isCurrentPatchReply(m, ZOOM_DEVICE_IDS['zoom-ms-70cdr']) || m.slice(5, -1).some(byte => byte < 0 || byte > 127)) return undefined
+  if (!isCurrentPatchReply(m, m[3]) || m.slice(5, -1).some(byte => byte < 0 || byte > 127)) return undefined
+  const { controls, fxidBits } = patchLayout(m[3])
   const raw = unpack7(m.slice(5, -1))
   const name = String.fromCharCode(...raw.slice(111, 121)).replace(/[^ -~]/g, ' ').trimEnd()
   const count = (raw[109] >> 2) & 7
   if (count > 6) return undefined
   const slots: ZoomPatchSlot[] = []
   for (let index = 0; index < count; index++) {
-    const read = (at: number, width: number) => {
-      const byte = 18 * index + (at >> 3)
-      return ((raw[byte] | raw[byte + 1] << 8 | raw[byte + 2] << 16) >>> (at & 7)) & ((1 << width) - 1)
-    }
-    const gid = read(25, 4), fxid = read(1, 10)
+    const read = (at: number, width: number) => readBits(raw, index * SLOT_BYTES * 8 + at, width)
+    const gid = read(25, 4), fxid = read(1, fxidBits)
     if (!gid && !fxid) continue
-    slots.push({ index, gid, fxid, enabled: !!read(0, 1), values: PATCH_CONTROLS.map(([offset, width]) => read(offset, width)) })
+    slots.push({ index, gid, fxid, enabled: !!read(0, 1), values: controls.map(([offset, width]) => read(offset, width)) })
   }
   return { name, slots }
 }
@@ -215,10 +269,21 @@ export function parseUsage(m: number[] | null): number | undefined {
   return size35(m.slice(1), 15)
 }
 
-/** An effect file's header: its group, effect id and version (Zoom's 76-byte header before the ELF). */
-export function effectInfo(b: ArrayLike<number>): { gid: number; fxid: number; version: string } | undefined {
-  if (b.length < 0x50 || String.fromCharCode(b[4], b[5], b[6], b[7]) !== 'SIZE' || b[0x4c] !== 0x7f || String.fromCharCode(b[0x4d], b[0x4e], b[0x4f]) !== 'ELF') return undefined
-  return { gid: b[0x3c], fxid: b[0x40] | (b[0x41] << 8), version: String.fromCharCode(b[0x44], b[0x45], b[0x46], b[0x47]) }
+const isElf = (b: ArrayLike<number>, at: number) => b.length >= at + 4 && b[at] === 0x7f && String.fromCharCode(b[at + 1], b[at + 2], b[at + 3]) === 'ELF'
+/** Where an effect file's ELF starts: right after INFO (0x4c) in most files. An MS-50G amp puts a cabinet chunk (CABI or
+ * BCAB) between, so its ELF is where the SIZE chunk's first word, the length of the chunks before the ELF, says. */
+export function effectElfAt(b: ArrayLike<number>): number | undefined {
+  if (b.length < 0x50 || String.fromCharCode(b[4], b[5], b[6], b[7]) !== 'SIZE') return undefined
+  const at = 0x14 + (b[0x0c] | b[0x0d] << 8 | b[0x0e] << 16) + b[0x0f] * 2 ** 24
+  return isElf(b, 0x4c) ? 0x4c : at > 0x4c && isElf(b, at) ? at : undefined
+}
+/** An effect file's header: its group (0x3c), effect id and version. The id is the low bytes of the word at 0x40. With
+ * `wideId` (the MS-50G), its third byte belongs to the id too when the top byte repeats the group (an MS-50G bass amp
+ * sets bit 20 there, and its patches keep it in the id's 24 bits). */
+export function effectInfo(b: ArrayLike<number>, { wideId = false } = {}): { gid: number; fxid: number; version: string } | undefined {
+  if (effectElfAt(b) === undefined) return undefined
+  const high = wideId && b[0x43] === b[0x3c] ? b[0x42] << 16 : 0
+  return { gid: b[0x3c], fxid: b[0x40] | (b[0x41] << 8) | high, version: String.fromCharCode(b[0x44], b[0x45], b[0x46], b[0x47]) }
 }
 
 /** The effect list (FLST_SEQ.ZDT, 4108 bytes): per group, '>>>' 00 <group> and 8 zero bytes, then 13-byte
@@ -257,8 +322,8 @@ export function listWithout(list: number[], name: string): number[] | undefined 
 /** A name the pedal accepts: at most 8 letters, digits or underscores, then .ZDL (it shortens longer ones, and two that shorten alike freeze it). */
 export const validEffectName = (name: string) => /^[A-Z0-9_]{1,8}\.ZDL$/.test(name)
 
-/** Effects this page may install or remove: added ones (group 8, IDs 403-1023; a patch stores 10 bits of ID, and an
- * MS-70CDR 2.10 ran, saved and recalled effects at 917, 1000 and 1023). Zoom's own effects are never offered for removal. */
+/** Effects this page may install or remove: added ones (group 8, IDs 403-1023; an MS-70CDR 2.10 ran, saved and
+ * recalled effects at 917, 1000 and 1023, and nothing above 1023 has been tried). Zoom's own effects are never offered for removal. */
 export const isAddedEffect = (effect?: { gid: number; fxid: number }) => !!effect && effect.gid === 8 && effect.fxid >= 403 && effect.fxid <= 1023
 
 export { CLASHING_EFFECT_IDS, LOCAL_IDS }
