@@ -264,6 +264,7 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             upload = APP / "sdk/runtime/upload"
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Wno-pointer-to-int-cast", "-Wno-int-to-pointer-cast",
                                     "-Wno-unused-function", *values, "-I" + str(APP / "sdk/runtime/loader"),
+                                    "-I" + str(APP / "sdk/machines/digitakt-ii/elekloader/base"),
                                     "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dt2_link_host.c"),
                                     *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
                                    capture_output=True, text=True)
@@ -287,6 +288,7 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             upload = APP / "sdk/runtime/upload"
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Werror", "-Wno-pointer-to-int-cast",
                                     "-Wno-int-to-pointer-cast", *values, "-I" + str(APP / "sdk/runtime/loader"),
+                                    "-I" + str(APP / "sdk/machines/digitakt-ii/elekloader/base"),
                                     "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dt2_link_release_host.c"),
                                     *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
                                    capture_output=True, text=True)
