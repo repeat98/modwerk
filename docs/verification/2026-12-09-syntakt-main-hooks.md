@@ -66,5 +66,5 @@ The MWH2 label callback jumped into a stock string routine at `0x401bf082` witho
 | UI hooks and stock PCM | Exercise tick, draw and input dispatch during USB Trial and replay the five linked stock sample-stream checks | Pass in Unicorn. |
 | Host checks | Run Syntakt USB/Status and linker tests, TypeScript, ESLint and the docs check | Pass. |
 | Physical UI and SETTINGS after Undo | Run `node scripts/syntakt-module-probe.ts try-ui .local/mwh3-final`, select MODWERK, and check SETTINGS after the automatic Undo | Pass on a Syntakt. The trial ran for 624 UI ticks. Draw, key, encoder, SETTINGS construction and SETTINGS selection all reported true. After Undo, MWH3 reported `restore: 1`, `keptGeneration: 0`, `ticks: 629` and `keepPending: false`. SETTINGS still responded. |
-| Physical audio after Undo | Play a pattern on MWH3 after the UI trial | Not reported for this run. |
-| Stock recovery from MWH3 | Reinstall the official OS 1.42 SysEx and verify startup and playback | Not reported for this run. |
+| Physical audio after Undo | Play a pattern on MWH3 after the UI trial | Pass on a Syntakt. The developer confirmed that the pattern sounded normal after Undo. |
+| Stock recovery from MWH3 | Reinstall the official OS 1.42 SysEx and verify startup and playback | Pass on a Syntakt. The developer restored official OS 1.42 and confirmed normal startup and playback. |
