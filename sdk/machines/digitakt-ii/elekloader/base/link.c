@@ -41,6 +41,7 @@
 #include "loader.h"                     // the runtime loader (sdk/runtime/loader), staged beside this file
 #include "wire.h"
 #include "setstore.h"
+extern const uint32_t mw_base_version_word;   // version.c
 #ifndef PIT0_COUNT                       // the host test gives its own
 #define PIT0_COUNT (*(volatile uint32_t *)0xfc080004u)
 #endif
@@ -98,6 +99,7 @@
 #define CMD_STORE_TEST 0x34           // armed: /MODWERK made or recognised, a test file written, read back, deleted (setstore.c)
 #define CMD_MODS 0x33                   // the pool and the live modules, as the Model:Cycles' and Analog Rytm's
 #define MODS_MOST 3                     // entries a MODS reply carries
+#define CMD_SET 0x35                    // the live and stored modules with their kept packages' SHA-256 (setstore.c), for updates
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
 #define PENDING 32                      // posted events not yet seen at ev_key/ev_enc
 #define HUMAN_TICKS 60                  // about 3 s
@@ -177,6 +179,13 @@ static uint8_t *put32(uint8_t *p, uint32_t v)
     int i;
     for (i = 0; i < 5; i++, v >>= 7)
         *p++ = v & 0x7f;
+    return p;
+}
+
+static uint8_t *put_be32(uint8_t *p, uint32_t v)   // a raw word, before pack's 8-in-7
+{
+    for (int i = 24; i >= 0; i -= 8)
+        *p++ = (uint8_t)(v >> i);
     return p;
 }
 
@@ -559,6 +568,7 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, run_crc);                     // the set identity (link-image.mjs prints the same two as `run`)
         p = put32(p, run_bytes);
         p = put32(p, mw_set_state());              // the stored set: result | modules << 8 | generation << 16 (setstore.h)
+        p = put32(p, mw_base_version_word);        // the base's version: major << 16 | minor << 8 | patch (version.c)
         send(p);
         return;
     case CMD_DIAG:
@@ -611,6 +621,19 @@ static void COLD act(const uint8_t *m, int len)
             out[i] = (uint8_t)(w[i / 4] >> (24 - 8 * (i % 4)));
         i = 16 + (int)modwerk_runtime_list(out + 16, first > 255u ? 255u : first, MODS_MOST);
         send(pack(begin(seq, cmd, ST_OK), out, i));
+        return;
+    }
+    case CMD_SET: {                     // from the n-th: the count, the state, then id, on, live, two zeros, SHA-256[0..16)
+        static struct mw_set_module all[RUNTIME_MODULES];
+        const unsigned total = mw_set_modules(all, RUNTIME_MODULES);
+        const uint32_t first = n >= 5 ? get32(m + HEADER) : 0;
+        uint8_t out[8 + 24 * MODS_MOST], *o = put_be32(put_be32(out, total), mw_set_state());
+        for (uint32_t k = first; k < total && k < first + MODS_MOST; ++k) {
+            o = put_be32(o, all[k].id);
+            *o++ = all[k].on, *o++ = all[k].live, *o++ = 0, *o++ = 0;
+            for (int b = 0; b < 16; ++b) *o++ = all[k].sha[b];
+        }
+        send(pack(begin(seq, cmd, ST_OK), out, (int)(o - out)));
         return;
     }
     case CMD_LOG:                       // the log's own bytes only, from where diag.c keeps it

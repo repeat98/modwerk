@@ -35,7 +35,7 @@ import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
 CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
-       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33,
+       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33, 'set': 0x35,
        'store-test': 0x34}
 # The stored set's results (setstore.h, enum mw_set_result).
 STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error',
@@ -537,6 +537,7 @@ def main():
     sub.add_parser('bootdiag')
     sub.add_parser('loader')
     sub.add_parser('mods')
+    sub.add_parser('set')
     for name in ('try', 'remove'):
         trial = sub.add_parser(name)
         trial.add_argument('module')
@@ -585,6 +586,21 @@ def main():
             MU_PHASE[r['phase']], r['generation'], r['last'], r['received'], r['capacity'],
             r['active'].hex()[:16] if r['known'] else 'unknown'))
         return
+    if a.cmd == 'set':
+        first = 0
+        while True:
+            b = unpack7(ok('set', first, port=a.port))
+            total, state = struct.unpack('>2I', b[:8])
+            if first == 0:
+                print('%d modules; stored set: %s' % (total, stored(state)))
+            count = min(3, max(0, total - first))
+            for i in range(count):
+                e = b[8 + 24 * i:32 + 24 * i]
+                print('  %08x %s %s %s' % (struct.unpack('>I', e[:4])[0], 'on ' if e[4] else 'off', 'live' if e[5] else '    ',
+                                          e[8:24].hex() if any(e[8:24]) else 'on trial, not kept'))
+            first += count
+            if count < 3:
+                return
     if a.cmd == 'mods':
         first, shown = 0, 0
         while True:
@@ -690,6 +706,8 @@ def main():
             line += '; set %08x, %d bytes' % (v[16], v[17])
         if len(v) >= 19:
             line += '; stored set: %s' % stored(v[18])
+        if len(v) >= 20:
+            line += '; base %d.%d.%d' % (v[19] >> 16 & 0xff, v[19] >> 8 & 0xff, v[19] & 0xff)
         print(line)
 
 

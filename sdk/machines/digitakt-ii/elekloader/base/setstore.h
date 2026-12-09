@@ -28,7 +28,9 @@ void mw_set_tick(void);                                   /* UI task, every tick
 void mw_set_kept(const uint8_t *staged, uint32_t bytes);  /* a trial was kept; `staged`: its package, if it added one */
 int mw_set_restoring(void);
 /* MODULES: the kept modules, on (live) or switched off (on the +Drive only), and the switch. */
-struct mw_set_module { uint32_t id; uint8_t on; char name[16]; };
+/* A live or stored module: on (not switched off), live now, the first 16 bytes of its kept package's SHA-256 (zeros
+ * for one on trial), its name. */
+struct mw_set_module { uint32_t id; uint8_t on, live; uint8_t sha[16]; char name[16]; };
 unsigned mw_set_modules(struct mw_set_module *out, unsigned room);
 int mw_set_switch(uint32_t id, int on);                               /* the link refuses uploads while this is nonzero */
 uint32_t mw_set_state(void);                              /* result | stored modules << 8 | generation << 16 */

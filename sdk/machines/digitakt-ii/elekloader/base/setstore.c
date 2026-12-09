@@ -428,11 +428,13 @@ unsigned mw_set_modules(struct mw_set_module *out, unsigned room)
             const struct runtime_module *m = modwerk_runtime_module(p);
             if (!m) continue;
             x.e[x.count].id = m->id, x.e[x.count].flags = 0;
+            for (unsigned k = 0; k < 32u; ++k) x.e[x.count].sha[k] = 0;
             copy((uint8_t *)x.e[x.count++].name, (const uint8_t *)m->dsp.name, 16);
         }
     }
     for (uint32_t i = 0; i < x.count && n < room; ++i, ++n) {
-        out[n].id = x.e[i].id, out[n].on = !(x.e[i].flags & OFF);
+        out[n].id = x.e[i].id, out[n].on = !(x.e[i].flags & OFF), out[n].live = (uint8_t)is_live(x.e[i].id);
+        copy(out[n].sha, x.e[i].sha, 16);
         copy((uint8_t *)out[n].name, (const uint8_t *)x.e[i].name, 16), out[n].name[15] = 0;
     }
     return n;

@@ -9,18 +9,19 @@ Overbridge stay as stock has them.
 
 | Command | Every base | Development base (`--dev`) |
 | --- | --- | --- |
-| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
+| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot), the stored set's state, the base's version (`base/version.c`, major << 16 \| minor << 8 \| patch; none before 0.2.0) | also the arm (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
 | `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
 | `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot | the same |
 | `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
 | `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
+| `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
 
 A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
 host that stops reading never holds the UI task.
 
 ## Tools
 
-- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`,
+- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
   `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
 - The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
   `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and
@@ -128,6 +129,7 @@ Redraw the icons with `tools/menu_icons.py`. The title icon is `public/modwerk-m
 | dev `a9ec1929` (set `6b7dcd82`), sent over USB | start; `try track-names.mwrm --keep`; a cycle with SETTINGS held from power-on; a normal cycle | restored 0 modules, generation 2 (the removal held across the base update); saved, generation 3; skipped, nothing read, 0 live; restored, Track Names live, generation 3 |
 | the same, driven over the link in all three USB modes | stock's universal identity request every 0.2 s through a Track Names trial and Undo, and through 8 s of play with `ident`, `load`, `mods` and `screen` back to back; clock out timed on the Mac; in USB AUDIO/MIDI, notes into every track recorded over USB, the link idle and then busy | every mode: every request answered on both sides. Clock median 20.7 ms (120 BPM) throughout; arrivals 20.5-21.5 ms with the link idle and in Overbridge, 18.5-23.2 ms in USB MIDI and USB AUDIO/MIDI with the link busy. USB audio: no gap, the same level and largest steps idle and busy. Overbridge audio not tried (no Overbridge on that Mac) |
 | dev `bb9a7293` (set `aba98294`) and the builds before it, sent over USB | SETTINGS > MODWERK driven over the link one key at a time, the screen read after each; the owner switched Track Names off and on in MODULES and power cycled | entry, pages, icons, back with NO, STATUS live (load, peak, free pool, modules on, BASE 0.2.0), stock switch boxes in MODULES and for REMOTE CTRL; each switch saved (generation 11), restored after the cycle (owner) |
+| dev `d99c7878` (set `3dbbede8`), sent over USB | `ident`, `set`, `mods` after the restart | base 0.2.0; `set` lists Track Names on and live with the first 16 bytes of its kept package's SHA-256, the same as the package file's; the stored set restored |
 
 The pool gives up some kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
 Track Names, about 20 KB for Euclidean Scale) and stays level after.

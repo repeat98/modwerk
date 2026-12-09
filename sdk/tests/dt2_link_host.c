@@ -80,6 +80,18 @@ void mw_set_kept(const uint8_t *staged, uint32_t bytes) { (void)staged; set_kept
 int mw_set_restoring(void) { return set_restoring; }
 void mw_set_tick(void) {}
 uint32_t mw_set_state(void) { return 0x00070102u; }
+const uint32_t mw_base_version_word = 0x00000200u;    // version.c's 0.2.0: minor << 8
+unsigned mw_set_modules(struct mw_set_module *out, unsigned room)   // four modules, the third off, the last on trial
+{
+    unsigned n = 0;
+    for (; n < 4 && n < room; ++n) {
+        memset(&out[n], 0, sizeof out[n]);
+        out[n].id = 0xa0u + n, out[n].on = n != 2, out[n].live = n != 2;
+        if (n < 3)
+            for (int b = 0; b < 16; ++b) out[n].sha[b] = (uint8_t)(16 * n + b);
+    }
+    return n;
+}
 #ifdef MODWERK_DEV
 int mw_set_store_test(uint8_t *out, unsigned room) { (void)room; for (int i = 0; i < 8; i++) out[i] = (uint8_t)i; return 8; }
 #endif
@@ -163,6 +175,8 @@ static int ask1(int cmd, int words, uint32_t a)    // a request with no value or
     act(m, (int)(p - m));
     return last_reply[8];
 }
+
+static uint32_t be(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 
 static void unpack_reply(const uint8_t *src, uint8_t *dst, int n)   // as dt2_link.py's unpack7
 {
@@ -329,7 +343,7 @@ static void screen_checks(void)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
                 && i != CMD_DIAG && i != CMD_LOAD && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
 #ifdef CMD_UPLOAD
-                && i != CMD_UPLOAD && i != CMD_MODS && i != CMD_STORE_TEST
+                && i != CMD_UPLOAD && i != CMD_MODS && i != CMD_STORE_TEST && i != CMD_SET
 #endif
                 )
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
@@ -583,9 +597,21 @@ int main(void)
         mw_link_identity(0x12345678u, 0x9000u);
         mu_sha256(crc_mine, 4, mine);
         mu_sha256(crc_other, 4, other);
-        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && last_len == HEADER + 1 + 19 * 5 + 1);
+        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && last_len == HEADER + 1 + 20 * 5 + 1);
         CHECK(get32(last_reply + 9 + 16 * 5) == 0x12345678u && get32(last_reply + 9 + 17 * 5) == 0x9000u);
         CHECK(get32(last_reply + 9 + 18 * 5) == 0x00070102u);           // the stored set's state, as setstore.c reports it
+        CHECK(get32(last_reply + 9 + 19 * 5) == 0x00000200u);           // the base's version (version.c)
+        {                                                               // set: count, state, three entries a reply
+            uint8_t s[8 + 24 * 3];
+            CHECK(ask1(CMD_SET, 0, 0) == ST_OK && last_len == HEADER + 1 + 80 + (80 + 6) / 7 + 1);
+            unpack_reply(last_reply + 9, s, 80);
+            CHECK(be(s) == 4 && be(s + 4) == 0x00070102u);
+            CHECK(be(s + 8) == 0xa0u && s[12] == 1 && s[13] == 1 && s[16] == 0 && s[31] == 15);
+            CHECK(be(s + 56) == 0xa2u && s[60] == 0 && s[61] == 0 && s[64] == 32);
+            CHECK(ask1(CMD_SET, 1, 3) == ST_OK && last_len == HEADER + 1 + 32 + (32 + 6) / 7 + 1);
+            unpack_reply(last_reply + 9, s, 32);
+            CHECK(be(s + 8) == 0xa3u && s[12] == 1 && s[16] == 0 && s[31] == 0);   // on trial: no kept package
+        }
         CHECK(upload_start() && !memcmp(controller.base, mine, MU_DIGEST_BYTES));
         CHECK(mu_enter(&controller) == MU_OK);
         memset(&o, 0, sizeof o);

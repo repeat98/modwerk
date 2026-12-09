@@ -33,6 +33,18 @@ void mw_set_kept(const uint8_t *staged, uint32_t bytes) { (void)staged; set_kept
 int mw_set_restoring(void) { return set_restoring; }
 void mw_set_tick(void) {}
 uint32_t mw_set_state(void) { return 0x00070102u; }
+const uint32_t mw_base_version_word = 0x00000200u;    // version.c's 0.2.0: minor << 8
+unsigned mw_set_modules(struct mw_set_module *out, unsigned room)   // four modules, the third off, the last on trial
+{
+    unsigned n = 0;
+    for (; n < 4 && n < room; ++n) {
+        memset(&out[n], 0, sizeof out[n]);
+        out[n].id = 0xa0u + n, out[n].on = n != 2, out[n].live = n != 2;
+        if (n < 3)
+            for (int b = 0; b < 16; ++b) out[n].sha[b] = (uint8_t)(16 * n + b);
+    }
+    return n;
+}
 #ifdef MODWERK_DEV
 int mw_set_store_test(uint8_t *out, unsigned room) { (void)room; for (int i = 0; i < 8; i++) out[i] = (uint8_t)i; return 8; }
 #endif
@@ -90,7 +102,9 @@ int main(void)
         CHECK(get32(last + 9 + 5 * i) == 0);           // armed .. the boot record: none in a release base
     CHECK(get32(last + 9 + 5 * 12) == 2);               // the loader's live modules
     CHECK(get32(last + 9 + 5 * 16) == 0x12345678u && get32(last + 9 + 5 * 17) == 0x9000u);
+    CHECK(get32(last + 9 + 5 * 19) == 0x00000200u);    // the base's version: every base sends it
     CHECK(ask(CMD_MODS, 0, 0) == ST_OK);
+    CHECK(ask(CMD_SET, 0, 0) == ST_OK);                 // the kept packages' hashes: every base, for updates
     CHECK(!controller_started);
     CHECK(ask(CMD_UPLOAD, 0, 0) == ST_OK && controller_started);    // no arm: the controller answered the frame
     CHECK(ask(CMD_LOAD, 0, 0) == ST_OK);

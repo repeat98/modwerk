@@ -10,7 +10,7 @@ import { get32, linkExchange, u32 as put32, unpack7 } from './link-wire'
 import { McRefused, mcModules, parseMcLoad, type McCall, type McLoad, type McModules } from './mc-link'
 import { findUnit, midiLine, type MidiAccessLike } from './os-upgrade-midi'
 
-const IDENT = 0x01, DIAG = 0x22, LOAD = 0x23, LOG = 0x24, UPLOAD = 0x30
+const IDENT = 0x01, DIAG = 0x22, LOAD = 0x23, LOG = 0x24, UPLOAD = 0x30, SET = 0x35
 const LOG_PART = 128, LOG_HEADER = 40   // diag.c's header up to freeze_state: unchanged means no record was written
 const BAD_REQUEST = 2
 const STATUS = ['ok', 'not armed (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL)', 'bad request', 'busy', 'out of range', 'a person is at the unit',
@@ -24,7 +24,7 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
 // ident's numbers in order (link.c, CMD_IDENT): a release base sends zeros from `armed` to `diagAt`; a base before
 // the USB ring guard ends after `refusal`, one before the set identity after `replyDrops`.
 const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personAtUnit', 'personPresses', 'posted', 'refused',
-  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet'] as const
+  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet', 'baseVersion'] as const
 // The stored set's results (setstore.h, enum mw_set_result).
 const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved',
   'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error', 'stop playback first', 'refused', 'busy']
@@ -44,7 +44,13 @@ export type Dt2Identity = {
   set: { crc: number; bytes: number } | null
   /** The set kept on the +Drive (/MODWERK) and restored at start; null from a base without it. */
   stored: { result: string; modules: number; generation: number } | null
+  /** The base's version for people (base/version.c, "0.2.0"); null from a base before it (the released 0.1). */
+  baseVersion: string | null
 }
+
+/** A module the unit runs or keeps (link.c CMD_SET): switched on, live now, and the first 16 bytes of its kept
+ * package's SHA-256 in hex (empty for one on trial, not kept), to compare with a published package for updates. */
+export type Dt2SetModule = { id: string; on: boolean; live: boolean; sha: string }
 
 /** A refusal by the unit's link, with its status byte: a McRefused, so code that handles the Model:Cycles' handles it. */
 export class Dt2Refused extends McRefused {
@@ -67,6 +73,7 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     loader: { live: v.live, refusal: REFUSALS[v.refusal] ?? 'refusal ' + v.refusal },
     set: n >= 18 && v.setBytes ? { crc: v.setCrc, bytes: v.setBytes } : null,
     stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
+    baseVersion: n >= 20 ? [v.baseVersion >>> 16 & 0xff, v.baseVersion >>> 8 & 0xff, v.baseVersion & 0xff].join('.') : null,
   }
 }
 
@@ -91,14 +98,34 @@ const optional = async <T>(read: () => Promise<T | null>) => {
   try { return await read() } catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error }
 }
 
-export type Dt2Status = { identity: Dt2Identity; modules: McModules | null; load: McLoad | null }
+/** The live and stored modules with their kept packages' hashes, three a reply; null without a reply. */
+export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
+  const out: Dt2SetModule[] = []
+  for (let first = 0; ; ) {
+    const p = await call(SET, put32(first))
+    if (!p) return null
+    const bytes = unpack7(p), view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const total = view.getUint32(0), count = Math.min(3, Math.max(0, total - first))
+    if (bytes.length < 8 + 24 * count) throw new Error('The unit sent a malformed module set.')
+    for (let i = 0; i < count; i++) {
+      const e = bytes.subarray(8 + 24 * i, 32 + 24 * i), sha = e.subarray(8, 24)
+      out.push({ id: view.getUint32(8 + 24 * i).toString(16).padStart(8, '0'), on: e[4] === 1, live: e[5] === 1,
+        sha: sha.every(b => b === 0) ? '' : Array.from(sha, b => b.toString(16).padStart(2, '0')).join('') })
+    }
+    first += count
+    if (count < 3) return out
+  }
+}
+
+export type Dt2Status = { identity: Dt2Identity; modules: McModules | null; load: McLoad | null; set: Dt2SetModule[] | null }
 /** What the machine page's Status shows, over one line: the identity, then the live modules and the load, each null
  * from a base without them. Null when no unit answers the identity. */
 export async function readDt2Status(access: MidiAccessLike, timeoutMs = 2000): Promise<Dt2Status | null> {
   return withDt2(access, timeoutMs, async call => {
     const ident = await call(IDENT)
     if (!ident) return null
-    return { identity: parseDt2Ident(ident), modules: await optional(() => mcModules(call)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }) }
+    return { identity: parseDt2Ident(ident), modules: await optional(() => mcModules(call)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }),
+      set: await optional(() => dt2Set(call)) }
   })
 }
 
