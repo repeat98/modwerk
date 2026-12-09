@@ -64,8 +64,8 @@ class Dt2Screen(unittest.TestCase):
 
 class Dt2Keys(unittest.TestCase):
     def test_key_and_encoder_names_are_the_panels_ids(self):
-        # ids until the names are read on a unit; every named key is one of is_key_held's 51 ids
-        self.assertEqual([link.key_id(n) for n in ("0x11", "20", "0x32")], [0x11, 20, 0x32])
+        self.assertEqual([link.key_id(n) for n in ("FUNC", "play", "YES", "TRIG1", "TRIG16", "SAMPLING", "0x30")],
+                         [0x11, 0x14, 0x0a, 0x19, 0x28, 0x32, 0x30])
         self.assertTrue(all(0 <= v < 51 for v in link.KEYS.values()))
         self.assertEqual([link.ENCODERS[n] for n in ("A", "H", "LEVEL")], [1, 8, 9])
         self.assertEqual(len(set(link.KEYS.values())), len(link.KEYS))

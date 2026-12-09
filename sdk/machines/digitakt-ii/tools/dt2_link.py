@@ -36,9 +36,14 @@ CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12,
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
           7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
-# Panel key ids as stock's messages carry them (OS 1.17): 0-50 (is_key_held's table at 0x4020b084), named once each is
-# seen in the diagnostics log's last keys on a unit. Until then a key is given by its id.
-KEYS = {}
+# Panel key ids as stock's messages carry them (OS 1.17), read from the diagnostics log's last keys on a unit
+# (9 December 2026): the Digitone II's numbers for the keys both panels have.
+KEYS = {'TRIGPAGE': 0x01, 'SRC': 0x02, 'FLTR': 0x03, 'AMP': 0x04, 'FX': 0x05, 'MOD': 0x06, 'PRESETKIT': 0x07,
+        'SETTINGS': 0x08, 'TEMPO': 0x09, 'YES': 0x0a, 'UP': 0x0b, 'NO': 0x0c, 'LEFT': 0x0d, 'DOWN': 0x0e, 'RIGHT': 0x0f,
+        'TRK': 0x10, 'FUNC': 0x11, 'KEYBOARD': 0x12, 'RECORD': 0x13, 'PLAY': 0x14, 'STOP': 0x15, 'PAGE': 0x16,
+        'PTN': 0x17, 'SONG': 0x18, 'SAMPLING': 0x32, **{'TRIG%d' % (i + 1): 0x19 + i for i in range(16)}}
+# Not pressed alone on a unit: an encoder's push, which stock reads as is_key_held(encoder + 40) when a turn arrives.
+KEYS.update({'PUSH' + name: number + 40 for name, number in {**{chr(ord('A') + i): i + 1 for i in range(8)}, 'LEVEL': 9}.items()})
 ENCODERS = {**{chr(ord('A') + i): i + 1 for i in range(8)}, 'LEVEL': 9}
 DOWN, RELEASE = 0x01, 0x10
 
