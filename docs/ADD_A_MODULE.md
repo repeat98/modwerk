@@ -78,7 +78,7 @@ written outside the checkout. `--pick T1:FX2` picks the effect there once each
 trial runs (a rollback takes the pick away) and fails the trial if it does
 not take. It stages a draft where the builders look, as the
 doctor does, and uses the package builder the site's packages come from: a
-listed effect builds byte for byte as published. A draft effect gets its page
+listed effect builds byte for byte as published, once `modules:generate` has written its catalogue document (the package takes its name from it; `octatrack:module-packages` refuses a module without one). A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
