@@ -6,7 +6,7 @@ import type { LinkState } from '../engine/elekloader/octatrack-link'
 import type { Dt2Link, Dt2Reading } from '../engine/elektron/dt2-unit-link'
 import { DT2_PACKAGES } from '../engine/elektron/dt2-module-set'
 import { newConfiguration } from '../config/workspace'
-import { Dt2Hub, type Dt2HubView } from './Dt2Hub'
+import { Dt2Hub, Dt2SidebarItem, type Dt2HubView } from './Dt2Hub'
 
 let root: Root, container: HTMLDivElement
 const row = (id: string) => DT2_PACKAGES.find(item => item.id === id)!
@@ -53,5 +53,14 @@ describe('your Digitakt II', () => {
     expect(text()).toContain('Updates 1')
     await act(() => { [...container.querySelectorAll('button')].find(b => b.textContent === 'Sync to Digitakt II')!.click() })
     expect(handlers.onSync).toHaveBeenCalledWith(live.id)
+  })
+  it('stands in the sidebar as the Octatrack does, leading to its page', async () => {
+    await act(() => root.render(createElement(Dt2SidebarItem, { link: fake(ready()), set: live, current: false, onInstall() {} })))
+    const card = container.querySelector<HTMLAnchorElement>('a.instrument-item')!
+    expect(card.getAttribute('href')).toBe('#digitakt-ii/unit')
+    expect(card.textContent).toContain('2 modules on it')
+    expect(card.textContent).toContain('On your Digitakt II')
+    expect(container.querySelector('a.instrument-action')?.getAttribute('href')).toBe('#digitakt-ii/set')
+    expect(container.querySelector('a.instrument-action')?.textContent).toBe('Chord Arp update')
   })
 })

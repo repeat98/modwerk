@@ -6,8 +6,8 @@ import { MODULES } from '../catalog/modules'
 import { DIGI_MODS } from '../devices/digi-mods'
 import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inventory'
 import type { VendorIdentity } from '../engine/elekloader/upload-usb'
-import { baseOutdated, moduleSetReview, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
-import { DT2_PACKAGES, dt2Review } from '../engine/elektron/dt2-module-set'
+import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
+import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
 import { dt2BaseOutdated } from '../engine/elektron/dt2-base'
 
 export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
@@ -23,6 +23,10 @@ export type SyncMachine = {
   moduleName(id: string): string | undefined
   /** Said under the review before a sync starts. */
   syncNote: string
+  /** The page of the set you edit, where a sync starts. */
+  setHref: string
+  /** Modules on the unit with a newer package on the site. */
+  updates(inventory: Inventory): string[]
 }
 
 export const OCTATRACK_SYNC: SyncMachine = {
@@ -32,6 +36,8 @@ export const OCTATRACK_SYNC: SyncMachine = {
   hasPackage: id => USB_MODULE_IDS.includes(id),
   moduleName: id => MODULES.find(module => module.id === id)?.name,
   syncNote: 'Syncing stops playback on the Octatrack.',
+  setHref: '#octatrack/set',
+  updates: moduleUpdates,
 }
 
 export const DT2_SYNC: SyncMachine = {
@@ -41,4 +47,6 @@ export const DT2_SYNC: SyncMachine = {
   hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync.',
+  setHref: '#digitakt-ii/set',
+  updates: dt2ModuleUpdates,
 }

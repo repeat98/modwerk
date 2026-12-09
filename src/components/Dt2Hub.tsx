@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
-import { DEVICES_BY_ID } from '../devices/registry'
+import { DEVICES_BY_ID, DT2_UNIT_ROUTE } from '../devices/registry'
 import { DT2_BASE_VERSION, dt2BaseOutdated } from '../engine/elektron/dt2-base'
 import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
@@ -14,15 +14,18 @@ import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { HubSetHead, type SetAction } from './HubSets'
 import { HubShell, type HubShellView } from './HubShell'
 import { Icon } from './Icon'
+import { InstrumentItem } from './InstrumentItem'
+import { OctatrackSidebarStatus } from './OctatrackStatus'
 import { LoadChart, Meter } from './OctatrackLoad'
 import { DT2_SYNC } from './sync-machine'
 import './octatrack-load.css'
 
 export type Dt2HubView = 'status' | 'setup' | 'set'
-/** `#digitakt-ii` is Status, as `#octatrack` is the Octatrack's; `#digitakt-ii/set` the set you edit. */
+/** The Octatrack's routes on the Digitakt II: `#digitakt-ii/setup` and `#digitakt-ii/set` as `#octatrack/setup` and
+ * `#octatrack/set`; Status is `#digitakt-ii/unit`, since `#digitakt-ii` is its module library. */
 const DT2_HUB_VIEWS: readonly HubShellView[] = [
-  { view: 'status', title: 'Status', href: '#digitakt-ii/unit', icon: 'grid' },
-  { view: 'setup', title: 'Setup', href: '#digitakt-ii/unit/setup', icon: 'sliders' },
+  { view: 'status', title: 'Status', href: '#' + DT2_UNIT_ROUTE, icon: 'grid' },
+  { view: 'setup', title: 'Setup', href: '#digitakt-ii/setup', icon: 'sliders' },
 ]
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
 const tenths = (percent: number | null | undefined) => percent == null ? null : Math.round(percent * 10)
@@ -148,4 +151,12 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
   const kept = link.kept(), inventory = kept && dt2Inventory(kept)
   return <LoadDialog link={link} machine={DT2_SYNC} set={{ name: set.name, moduleIds: set.moduleIds }} inventory={inventory}
     prepareUpdate={async target => prepareDt2Set(target, inventory ?? dt2Inventory([]))} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
+}
+
+/** The Digitakt II in the sidebar, as the Octatrack's card: the unit, the set you edit, then the next step. */
+export function Dt2SidebarItem({ link, set, current, onInstall }: { link: Dt2Link; set?: Configuration; current: boolean; onInstall: () => void }) {
+  const { status, identity } = useOctatrackLink(link)
+  const kept = status === 'ready' && identity?.canSubmit ? link.kept() : undefined, inventory = kept && dt2Inventory(kept)
+  return <><InstrumentItem device={DEVICES_BY_ID['digitakt-ii']} set={set} href={'#' + DT2_UNIT_ROUTE} link={link} inventory={inventory} current={current} />
+    <OctatrackSidebarStatus link={link} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} /></>
 }
