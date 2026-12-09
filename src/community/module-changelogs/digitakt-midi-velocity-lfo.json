@@ -1,13 +1,13 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "changes": [
       "Development prototype: relative and absolute velocity arithmetic using the stock MIDI LFO output.",
       "A separate note-on hook avoids the existing MIDI Expression entry patches.",
       "Add guarded stock-selector adapters for VEL REL and VEL ABS, preserving the existing MIDI list and excluding audio tracks.",
-      "Fix the MIDI compact labels and preserve both new destination words when the MIDI project record is loaded; full qualification is in progress.",
-      "Not ready to flash: running LFO behavior, complete panel qualification, persistence and hardware remain unverified."
+      "Fix the MIDI compact labels and keep both choices through project save/reload and a fresh emulator boot.",
+      "Private first-hardware candidate only; physical sound, timing, persistence and companion modules are not qualified."
     ]
   }
 ]

@@ -44,7 +44,12 @@ def main():
     paths, _device = prepare(str(firmware), str(out))
     first_run(paths, options={'ddr': 128 * 1024 * 1024},
               progress=lambda e: print(e.text, flush=True) if e.kind == 'done' else None)
+    os.environ.update(paths.env())
     session = Session(paths.gui, paths.syx, audio=False, hle=False, ddr=128 * 1024 * 1024)
+    card = session.ev.get('esdhc').card
+    if not card.path or Path(card.path).resolve() != Path(paths.card).resolve():
+        session.close()
+        raise AssertionError('The session did not bind its private namespace card')
     rows, frames, texts = [], [], []
     def destinations():
         return [int.from_bytes(session.m.uc.mem_read(0x421c9190 + 106 * t, 2), 'big') >> 8 for t in range(8)]

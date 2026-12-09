@@ -6,7 +6,7 @@ A Digitakt mk1 MIDI effect prototype by **grav**, version **0.1.0-experimental**
 
 The effect prototype adds **VEL REL** and **VEL ABS** to a MIDI track's LFO destinations. It uses the instrument's existing LFO waveform, depth and timing, not a second oscillator or sequencer clock.
 
-**This is an unfinished development prototype, not a playable or flash-ready release.** The note-stage arithmetic, separate note-on hook and destination-selector adapters are implemented. The MV02 image boots in the reviewed emulator, both destination rows and compact labels render, and basic sequenced note velocity cases reach the emulated MIDI output. Full LFO behavior, persistence, runtime companions and physical hardware remain unqualified. There is no public package or catalogue listing.
+**Private first-hardware candidate, not a qualified public release.** MV04 boots in the reviewed emulator, renders both destinations, passes basic varying-wave MIDI output checks, preserves both choices through project save/reload and a fresh emulator boot, and falls back to NONE when that project is opened in stock OS 1.54. No physical unit has run it. The complete LFO matrix, runtime companions, timing and physical persistence remain unqualified. There is no public package or catalogue listing.
 
 ## Controls
 
@@ -17,7 +17,7 @@ The effect prototype adds **VEL REL** and **VEL ABS** to a MIDI track's LFO dest
 
 SPD, MULT, FADE, WAVE, PHAS, MODE and DEP remain the stock MIDI LFO controls. Absolute mode intentionally ignores the original trig velocity; relative mode preserves its dynamics. Selecting another destination must bypass the effect. The default destination remains stock's.
 
-The selector appends the two choices after CC8 Value, using destination slots 41/42 and UI-only ids 164/165. The existing destination word is saved unchanged. A guarded MIDI record-reader adapter preserves those two new slots instead of remapping them through the closed stock table. The private stock-writer/reader probe checks complete decoded records; full-image persistence and safe removal still need qualification. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
+The selector appends the two choices after CC8 Value, using destination slots 41/42 and UI-only ids 164/165. The existing destination word is saved unchanged. A guarded MIDI record-reader adapter preserves those two new slots instead of remapping them through the closed stock table. The private stock-writer/reader probe checks complete decoded records. MV04 also passes native project save/reload, fresh-boot reload and stock-removal rehearsal in the emulator; physical qualification remains pending. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
 
 ## Usage
 
@@ -25,9 +25,9 @@ The selector appends the two choices after CC8 Value, using destination slots 41
 
 1. Hold TRK and press trig 9–16 to select MIDI track A–H, then press LFO.
 2. Push encoder D to open DEST. Turn D to VEL REL or VEL ABS, after CC8 Value, and push D again to close. The compact box shows VEL above REL or ABS.
-3. At neutral depth, relative mode preserves trig velocity and absolute mode outputs 64. Set the stock waveform, speed and depth to shape the result. Velocity locks, every trigger mode and persistence still need qualification.
+3. At neutral depth, relative mode preserves trig velocity and absolute mode outputs 64. Set the stock waveform, speed and depth to shape the result. Velocity locks, every trigger mode and physical persistence still need qualification.
 
-Do not flash the prototype. Developers can run the firmware-free tests and private fragment probes below while full firmware qualification is prepared.
+The private MV04 image is for the developer's first controlled flash-and-listen test only, following its supplied backup and DIN-recovery checklist. It is not a public installation recommendation; older MV01–MV03 images are rejected.
 
 ## Compatibility and limitations
 
@@ -38,7 +38,7 @@ Do not flash the prototype. Developers can run the firmware-free tests and priva
 - Other destinations bypass exactly. Zero-velocity note-ons, invalid tracks and invalid velocity inputs are unchanged. Valid sounding notes are clamped to 1–127.
 - Existing downstream processing remains in place. In a combined build, MIDI Expression's velocity sensitivity would run after this stage. That order is inferred from patch locations, not verified on hardware.
 - All MIDI channels and the stock port routing remain stock's. No new MIDI message is emitted or consumed, so this module adds no feedback route or output queue. Added execution latency and worst-case cost are not measured.
-- Site non-overlap is a static property only; it does not prove runtime compatibility. Pattern changes, project save/reload, copying, clearing, module removal and physical reboot remain untested.
+- Site non-overlap is a static property only; it does not prove runtime compatibility. MV04 project save/reload, fresh-boot reload and stock removal pass in the emulator. Pattern changes, copying, clearing and physical reboot remain untested.
 
 ## Tests and measurements
 
@@ -60,4 +60,4 @@ Original implementation by **grav**, under **GPL-3.0-or-later**, with the comple
 
 ## Screens and audio
 
-MV02 emulator screens have been captured and reviewed privately, including both compact labels. Public, source-matched capture provenance remains pending. The thumbnail is an original conceptual signal diagram, not a screen or measured output. No audio or hardware qualification is claimed.
+MV02 and MV04 emulator screens have been reviewed privately, including both MV04 compact labels after a fresh saved-project boot and the stock-removal fallback. Public, source-matched capture provenance remains pending. The thumbnail is an original conceptual signal diagram, not a screen or measured output. No audio or hardware qualification is claimed.
