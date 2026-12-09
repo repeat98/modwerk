@@ -85,6 +85,10 @@ like stock's.
 - **FUNC combos:** stock reads FUNC + key from a flag on the key message (2, set while `0x44dc7608` says FUNC is
   down), not from `is_key_held`; the link sets it on a press while it or the panel holds FUNC.
 - **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
+- **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
+  reply; `F0 7E` branches off at 0x4011fffc, before the link's site.
+- **`screen` runs one frame behind** a key press: read it twice. Over the link, press one key and look before the
+  next: in SETTINGS > SYSTEM, FORMAT +DRIVE is two rows below USB CONFIG.
 
 ## On a unit, 9 December 2026
 
@@ -103,6 +107,7 @@ like stock's.
 | dev `b2dc20da` (set `6e6a9b37`), sent over USB; the owner backed up the projects first | `ident` at start; `store-test`; `try track-names.mwrm --seconds 5 --keep`; the owner power cycled | at start: stored set empty, no write; `/MODWERK` made, `TEST.MWT` written, read back, deleted; saved (1 module, generation 1); after the cycle: restored, Track Names live and working, nothing amiss in the +Drive browser (owner) |
 | the same | `remove track-names.mwrm --keep` | saved, 0 modules, generation 2 |
 | dev `a9ec1929` (set `6b7dcd82`), sent over USB | start; `try track-names.mwrm --keep`; a cycle with SETTINGS held from power-on; a normal cycle | restored 0 modules, generation 2 (the removal held across the base update); saved, generation 3; skipped, nothing read, 0 live; restored, Track Names live, generation 3 |
+| the same, driven over the link in all three USB modes | stock's universal identity request every 0.2 s through a Track Names trial and Undo, and through 8 s of play with `ident`, `load`, `mods` and `screen` back to back; clock out timed on the Mac; in USB AUDIO/MIDI, notes into every track recorded over USB, the link idle and then busy | every mode: every request answered on both sides. Clock median 20.7 ms (120 BPM) throughout; arrivals 20.5-21.5 ms with the link idle and in Overbridge, 18.5-23.2 ms in USB MIDI and USB AUDIO/MIDI with the link busy. USB audio: no gap, the same level and largest steps idle and busy. Overbridge audio not tried (no Overbridge on that Mac) |
 
 The pool gives up some kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
 Track Names, about 20 KB for Euclidean Scale) and stays level after.
