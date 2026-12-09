@@ -321,6 +321,13 @@ after `ramboot`) the job's call resets without a mailbox and the flashed OS come
 hand upgrade confirmed in that time resets the same way and must be done again. `ramboot` is
 refused in the first seconds after a boot.
 
+The tool waits 4 seconds between the upload's last answer and the YES (`RYTM_YES_WAIT` sets the
+seconds). The unit is still busy with the upload then, longer when the running set uses much of the
+audio block; a YES sent after half a second was seen twice by the base on a MKII running a busy
+set, the second time as a person's press, and every such RAM boot came back on the flashed OS
+(`diag`: `due 2`, one panel event). If a RAM boot is cancelled with nobody at the unit, read `diag`
+before anything else.
+
 Limits, none checked by the base:
 
 - The host is trusted for the four numbers; the gate checks the upload against them.
