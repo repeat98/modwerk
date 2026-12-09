@@ -7,8 +7,9 @@
 | This file: the AUDIO page's third CUE CFG row and its YES actions (with
 | the cue-byte conversion on a mode switch), the project load and the
 | power-up CS1 check (pokes in the manifest), CUE + LEVEL as the destination
-| chooser, the LEV box labelled with the destination, and the level page that carries the bus levels,
-| the eight destinations and the declick to the DSP (matrix_mix.asm).
+| chooser, the LEV box labelled with the destination, the level page that carries the bus levels,
+| the eight destinations and the declick to the DSP (matrix_mix.asm), and
+| CONTROL > METRONOME's PHONES VOLUME row, saved in the project file.
 | Tested under the ColdFire port only: see TESTING.md.
 
         .equ    CUE_CFG,      0x80000037
@@ -576,7 +577,7 @@ lev_bars:
 | again as $2c. Words the DSP reads only in MATRIX:
 |   $37  the MAIN level        $38  the PHONES level (the MIX byte)
 |   $39  T1..T4 destinations   $3a  T5..T8 (4 bits each, T1 and T5 highest)
-|   $3b  1 in MATRIX, else 0
+|   $3b  1 in MATRIX, else 0   $3c  the click's volume on PHONES (PHONES VOLUME)
 | CUE stays in $28 as stock sends it. Free here: d0, d1, d4 and a0 (each is
 | written before it is read after the return). d3 also carries the codes
 | word while building; the replayed load restores only its low byte, which
@@ -597,6 +598,7 @@ lev_bars:
         .equ    PG_DEST_LO,   0x72
         .equ    PG_DEST_HI,   0x74
         .equ    PG_MATRIX,    0x76
+        .equ    PG_METRO,     0x78
         .equ    LIVE_CUE,     0x80000c51  | + 2t: the live cue byte, here a destination
         .global page_levels
 page_levels:
@@ -609,6 +611,8 @@ page_levels:
         move.w  #64,PG_MAIN0(%a2)        | $29: unity
         mvs.b   0x80000032,%d0
         move.w  %d0,PG_PHONES(%a2)
+        bsr     met_phones               | $3c: the click on PHONES (PHONES VOLUME)
+        move.w  %d0,PG_METRO(%a2)
         lea     -8(%sp),%sp
         movem.l %a1/%a3,(%sp)
         lea     LIVE_CUE,%a0
@@ -689,6 +693,209 @@ mixer_mix_right:
 1:      pea     str_plus
         jmp     0x4007c532
 
+| ---- CONTROL > METRONOME: PHONES VOLUME --------------------------------
+| Stock's page (draw 0x40066ce8, keys 0x40067028, LEVEL 0x40066fd4, entry
+| 0x40066fb8) lists eight rows from three tables: labels 0x400b2850, value
+| getters 0x400b2870 and setters 0x400b28f4. CUE VOLUME and MAIN VOLUME are
+| the bytes 0x8000005e/5f (CS1 0x100b14be/bf), saved as the project file's
+| METRONOME_CUE_VOLUME / METRONOME_MAIN_VOLUME; the DSP gets them as level
+| page words $32/$33 (0x4000d2c6) and adds the click to CUE and MAIN. Stock's
+| phones are a blend of MAIN and CUE; in MATRIX the PHONES bus gets the click
+| at PHONES VOLUME ($3c, matrix_mix.asm omx_phn).
+|
+| The module's tables add PHONES VOLUME before CUE VOLUME (nine rows; entry
+| poke 8 -> 9). Outside MATRIX the row reads N/A and LEVEL leaves it, as
+| stock's PITCH does without TONAL. Its value lives in battery RAM (MET_REC:
+| the value and the value ^ 0xa5): a power cycle keeps it, as CS1 keeps
+| stock's. With no valid record it is the CUE volume, which is what MATRIX's
+| PHONES played before this row existed.
+|
+| The project file: stock refuses a project holding an unknown key (the
+| loader's -51 at 0x40086d3a) and skips a line starting with '#', so the
+| value is the line #METRONOME_PHONES_VOLUME=n, written after
+| METRONOME_MAIN_VOLUME. A storing load sets it from METRONOME_CUE_VOLUME
+| first, then from that line when there is one: a project without it (older,
+| or saved on another OS) keeps its sound. Stock's defaults (0x40025848,
+| CUE VOLUME 32) set it to 32 as well.
+        .equ    MET_CUE,      0x8000005e   | METRONOME_CUE_VOLUME
+        .equ    MET_REC,      0x100f8f30   | battery RAM (battery-ram.json): value, value ^ 0xa5
+        .equ    MET_CHECK,    0xa5
+        .equ    STR_NA,       0x400b5fd2   | "N/A", stock's PITCH without TONAL
+        .equ    STR_D,        0x400b465d   | "%d", stock's volume getters' format
+        .equ    SPRINTF,      0x40013a08   | (buf, fmt, ...)
+
+| d0 = the PHONES click volume, 0..127. Only d0 and d1 change. The record is
+| read and written as one word, so the frame interrupt (page_levels) never
+| sees it half written.
+        .global met_phones
+met_phones:
+        mvz.w   MET_REC,%d1              | value << 8 | value ^ 0xa5
+        move.l  %d1,%d0
+        lsr.l   #8,%d0
+        eori.l  #MET_CHECK,%d1
+        andi.l  #0xff,%d1
+        cmp.l   %d0,%d1
+        bne.s   1f
+        cmpi.l  #127,%d0
+        bls.s   2f
+1:      mvs.b   MET_CUE,%d0              | no record: the CUE volume, as before
+2:      rts
+
+| d0 (0..127) into the record. No register changes.
+met_store:
+        move.l  %d1,-(%sp)
+        move.l  %d0,%d1
+        lsl.l   #8,%d1
+        or.l    %d0,%d1
+        eori.l  #MET_CHECK,%d1           | low byte: value ^ 0xa5 (value <= 127)
+        move.w  %d1,MET_REC
+        move.l  (%sp)+,%d1
+        rts
+
+| The row's value (a getter: d0 = the string). N/A outside MATRIX.
+        .global met_get
+met_get:
+        mvs.b   CUE_CFG,%d0
+        cmpi.l  #2,%d0
+        beq.s   1f
+        move.l  #STR_NA,%d0
+        rts
+1:      bsr     met_phones
+        move.l  %d0,-(%sp)
+        pea     STR_D
+        pea     met_buf
+        jsr     SPRINTF
+        lea     12(%sp),%sp
+        move.l  #met_buf,%d0
+        rts
+
+| The row's setter (delta, wrap), as stock's CUE VOLUME (0x40066b64): wrap
+| (YES) runs 127 -> 0 and below 0 -> 127; otherwise it clamps to 0..127.
+| Outside MATRIX it changes nothing.
+        .global met_set
+met_set:
+        mvs.b   CUE_CFG,%d0
+        cmpi.l  #2,%d0
+        bne.s   9f
+        bsr     met_phones
+        move.l  4(%sp),%d1
+        add.l   %d1,%d0                  | the new value
+        tst.l   8(%sp)
+        beq.s   2f
+        moveq   #127,%d1
+        cmp.l   %d0,%d1
+        bge.s   1f
+        moveq   #0,%d0                   | wrap: past 127 -> 0
+        bra.s   5f
+1:      tst.l   %d0
+        bge.s   5f
+        moveq   #127,%d0                 | wrap: below 0 -> 127
+        bra.s   5f
+2:      tst.l   %d0
+        bge.s   3f
+        moveq   #0,%d0
+3:      moveq   #127,%d1
+        cmp.l   %d0,%d1
+        bge.s   5f
+        moveq   #127,%d0
+5:      bsr     met_store
+9:      rts
+
+| The project writer, after METRONOME_MAIN_VOLUME's line (jmp detour at
+| 0x40088ce0, displaced: mvs.b 0x80000061,%d1, PITCH's line). Here d2 is the
+| line buffer, d3 the file, a5 sprintf, a4 strlen and a3 write, as for the
+| stock lines around it; a failed write goes where theirs go (0x40089638).
+        .global met_write
+met_write:
+        bsr     met_phones
+        move.l  %d0,-(%sp)
+        pea     str_met_line
+        move.l  %d2,-(%sp)
+        jsr     (%a5)
+        move.l  %d2,-(%sp)
+        jsr     (%a4)
+        move.l  %d0,-(%sp)
+        move.l  %d2,-(%sp)
+        move.l  %d3,-(%sp)
+        jsr     (%a3)
+        lea     28(%sp),%sp
+        tst.l   %d0
+        blt.s   1f
+        mvs.b   0x80000061,%d1           | the displaced load
+        jmp     0x40088ce6
+1:      jmp     0x40089638
+
+| The project loader, each whole line (jmp detour at 0x40086796, displaced:
+| d0 = strlen(d3), d3 the line, NUL-ended without CR LF, fp strlen). 58(sp)
+| is nonzero on the parse-only pass, which changes nothing, as stock's own
+| stores test it. Every register but d0 (strlen's result) is kept.
+        .global met_line
+met_line:
+        move.l  %d3,-(%sp)
+        jsr     (%fp)                    | displaced
+        addq.l  #4,%sp
+        tst.l   58(%sp)
+        bne.s   9f
+        lea     -16(%sp),%sp
+        movem.l %d0-%d1/%a0-%a1,(%sp)
+        move.l  %d3,%a0
+        lea     key_phones,%a1
+        bsr     met_prefix
+        beq.s   1f
+        move.l  %d3,%a0
+        lea     key_cue,%a1
+        bsr     met_prefix
+        bne.s   8f
+1:      bsr     met_num
+        bsr     met_store
+8:      movem.l (%sp),%d0-%d1/%a0-%a1
+        lea     16(%sp),%sp
+9:      jmp     0x4008679c
+
+| a0 the line, a1 a key: Z when the line starts with the key, a0 then past it.
+met_prefix:
+1:      mvz.b   (%a1)+,%d0
+        beq.s   2f
+        mvz.b   (%a0)+,%d1
+        cmp.l   %d0,%d1
+        beq.s   1b
+        moveq   #1,%d0
+2:      rts
+
+| a0 decimal digits -> d0, clamped to 0..127 as stock clamps the volumes.
+| Leading spaces and a '+' are skipped, as atoi skips them; no digits, or a
+| '-', give 0, which is where stock clamps a negative value.
+met_num:
+        moveq   #0,%d0
+0:      mvz.b   (%a0),%d1
+        cmpi.l  #32,%d1
+        beq.s   9f
+        cmpi.l  #43,%d1
+        bne.s   1f
+9:      addq.l  #1,%a0
+        bra.s   0b
+1:      mvz.b   (%a0)+,%d1
+        subi.l  #48,%d1
+        cmpi.l  #9,%d1
+        bhi.s   2f                       | not a digit
+        cmpi.l  #1000,%d0
+        bhi.s   1b                       | far past 127 already
+        mulu.w  #10,%d0
+        add.l   %d1,%d0
+        bra.s   1b
+2:      cmpi.l  #127,%d0
+        bls.s   3f
+        moveq   #127,%d0
+3:      rts
+
+| Stock's project defaults (jmp detour at 0x40025a3a, displaced: move.b
+| %d0,0x100b14be with d0 = 32, CUE VOLUME's default): PHONES VOLUME too.
+        .global met_defaults
+met_defaults:
+        move.b  %d0,0x100b14be           | the displaced store
+        bsr     met_store
+        jmp     0x40025a40
+
 | Stock code points at these (manifest SymbolRefs), so they live in .text:
 | the runtime's .data moves with what else it links (the browser builder adds
 | the logger), and its .text start does not.
@@ -701,6 +908,19 @@ cue_labels:  .long 0x400b5eb0, 0x400b5eb7, str_matrix   | NORMAL, STUDIO, MATRIX
 cue_getters: .long cue_get_normal, cue_get_studio, cue_get_matrix
 cue_actions: .long act_normal, act_studio, act_matrix
 str_outcfg:  .asciz "OUT CFG"              | the box title, stock "CUE CFG"
+| CONTROL > METRONOME's rows: stock's eight with PHONES VOLUME before CUE VOLUME.
+        .align  4
+        .global met_labels, met_getters, met_setters
+met_labels:  .long 0x400b60fb, 0x400b6102, 0x400b6113, 0x400b7de1   | ACTIVE, TIME SIG. NUMER./DENOM., PREROLL
+             .long str_phvol, 0x400b6124, 0x400b612f                | PHONES, CUE, MAIN VOLUME
+             .long 0x400b7e2e, 0x400b7e1e                           | TONAL, PITCH
+met_getters: .long 0x40066c78, 0x40066f80, 0x40066f48, 0x40066efc
+             .long met_get, 0x40066ed4, 0x40066eac
+             .long 0x40066cd0, 0x40066c90
+met_setters: .long 0x40066a58, 0x40066a98, 0x40066adc, 0x40066b20
+             .long met_set, 0x40066b64, 0x40066ba8
+             .long 0x40066c38, 0x40066bec
+str_phvol:   .asciz "PHONES VOLUME"
 
         .data
 | The destination codes, in CUE + LEVEL order. The DSP side reads the same
@@ -729,3 +949,7 @@ n_cur:       .asciz "CUR"
 n_phl:       .asciz "PHL"
 n_phr:       .asciz "PHR"
 n_off:       .asciz "OFF"
+key_phones:  .asciz "#METRONOME_PHONES_VOLUME="
+key_cue:     .asciz "METRONOME_CUE_VOLUME="
+str_met_line: .asciz "#METRONOME_PHONES_VOLUME=%d\r\n"
+met_buf:     .space  16                    | PHONES VOLUME's value text

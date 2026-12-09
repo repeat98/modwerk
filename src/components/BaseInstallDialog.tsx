@@ -67,7 +67,7 @@ const TOO_OLD_FOR_USB = 'The base on your Octatrack is too old to take this upda
 const AUDIO_OFF_LEAD = 'Load your module set after the base update to restore USB Audio.'
 const AUDIO_OFF_REST = <>It will use the layout and Outbox assignments saved in your set. You can change them on the Octatrack under <code className="menu-path">PROJ &gt; MODWERK &gt; SETTINGS &gt; USB AUDIO</code>.</>
 /** Said before anything else in a browser without WebUSB (Safari, Firefox, any phone): the card is its way, not a failure. */
-const CARD_ROUTE = <><strong>Use the card to install the base and load modules.</strong> USB needs {USB_BROWSERS}.</>
+const CARD_ROUTE = <>Use the card to install the base and load modules. USB needs {USB_BROWSERS}.</>
 /** Folded away below the update: what to do when it goes wrong. */
 const USB_RECOVERY = 'If the Octatrack doesn’t start after the update, switch it off and on: after two starts that fail, it goes back to your current base by itself. A save cut off by a power cut or the cable leaves your current base in place. As a last resort, Elektron’s startup menu installs the original OS: hold FUNC while switching on, choose MIDI UPGRADE and send the original OS 1.40C .syx through a MIDI interface.'
 /** Which of the stages a step the link reports (updateBase) belongs to; 3 once done. */
@@ -356,8 +356,9 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
       </>
     })()}
     {cardDownload && <>
-      <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Download the base</h3>
-      <p>{hosted ? 'Modwerk downloads its prebuilt base for you. No OS file needed.' : 'Modwerk builds the base in your browser; your OS file never leaves this device.'}</p>
+      {/* The active "1 Download" tab already says it: a second visible title only competes with the window's. */}
+      <h3 id="base-stage-title" className="sr-only" data-stage-title tabIndex={-1}>Download the base</h3>
+      {!hosted && <p>Modwerk builds the base in your browser; your OS file never leaves this device.</p>}
       <div className="base-download-file">
         <span className="base-download-file-icon"><Icon name="file" size={20}/></span>
         <div>
@@ -374,8 +375,7 @@ export function BaseInstallDialog({ link, launch = false, layout, set, firmwareR
         <Icon name="warn" size={18}/>
         <div>
           <RiskNotice id="base-recovery-title">
-            <p>If the Octatrack’s USB stops working, you’ll need a CompactFlash card reader to restore from the card, or a MIDI interface to send the original .syx through the startup menu.</p>
-            <p>Keep the original .bin and .syx files. <a href="#faq/recover" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p>
+            <p>Keep the original .bin and .syx, and a CompactFlash card reader or MIDI interface in case USB stops working. <a href="#faq/recover" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p>
           </RiskNotice>
         </div>
       </div>
