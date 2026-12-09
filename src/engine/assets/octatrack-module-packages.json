@@ -1166,6 +1166,22 @@
       "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
     },
     {
+      "id": "seq-pos",
+      "octabam": true,
+      "usbOnly": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/seq-pos/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Seq Pos",
+      "module": "f7bb3258",
+      "bytes": 1348,
+      "sha256": "e2ba22e6bee00f4ff6673e721ab786316fbbe1bc323d2f1335ba88db1d0176fc"
+    },
+    {
       "id": "cassettebox",
       "slots": "both",
       "cycles": 265,
