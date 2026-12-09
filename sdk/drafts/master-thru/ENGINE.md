@@ -57,3 +57,13 @@ a trig word). Until then the AMP page's values change nothing, as today.
 - The record at `0x80000510` (format of a value with an LFO on it) on the unit.
 - Which feature bit: 16 was used by the BlackPyramids port on a twin (not on `main`); ask before taking one.
 - `device:price` with locks and LFOs moving the six values (the owner's request on #2602).
+
+## Update, 9 December 2026: the controls on the AMP page (proposed, the developer to decide)
+
+A controller has no way to send values to the DSP outside a machine's render, and the master has no render. T8's AMP
+slots do reach the DSP every frame, as words 0-5 of its parameter record (the frame builder copies staging halfwords
+12-23 to the DSP record's 0-11), with locks, LFOs, scenes and stock's smoothing, and stock leaves the master's sound
+alone with them set (TESTING.md, 4 December). So `engine.asm` now reads INAB VOL PAN / INCD VOL PAN from those words
+and works the coefficients out itself every block: no ColdFire work, no writes, no new base mechanism. The envelopes
+would leave the AMP page. `engine.py` builds the tables (VOL curve, balance law) and is the reference model. Not yet
+assembled: dsp_asm is not set up on the developer's computer.
