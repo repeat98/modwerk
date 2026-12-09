@@ -114,10 +114,10 @@ pipo_loop_prof_gate:
         move.l  %d5,-(%sp)                      | displaced
         jmp     pipo_loop_prof_resume
 
-| S and E labels (marks.c). The site is the last two instructions of stock's
-| waveform widget draw routine before it restores its registers: d2 the
-| bitmap, a2 the widget. The gate draws the labels over everything the
-| routine drew and replays them.
+| S and E labels (marks.c), then LOP's and LEV's values (rate.c). The site is
+| the last two instructions of stock's waveform widget draw routine before it
+| restores its registers: d2 the bitmap, a2 the widget. The gate draws over
+| everything the routine drew and replays them.
 
         .globl  pipo_loop_marks_gate
         .extern pipo_loop_marks

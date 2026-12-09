@@ -9,7 +9,7 @@ module's in a folder named by its id. Their references are captures of the unit'
 | `.` (the link) | 5 | rytm-emu and a MKII, 9 and 10 November 2026 |
 | `improved-amp/` | 25 | a MKII, from RAM, 10 and 11 November 2026: all pass. The five hold cases need the source with HLD in steps (11 November 2026) or later |
 | `quick-velocity-aftertouch-assign/` | 6 | a MKII, from RAM, with the LFO assign build, 11 November 2026: 6 pass twice |
-| `sample-rate/` | 7 | a MKII, from RAM, with Improved SMPL 0.4.0 (waveform view), 11 November 2026: 7 pass twice. Not run on 0.5.0 |
+| `sample-rate/` | 8 | a MKII, from RAM, with Improved SMPL 0.7.1 in the author's combo set (SSU3), 8 December 2026: `smpl-screen`, `smpl-waveform`, `fine-tun`, `coarse-tun`, `fine-lock` and `rate-always` pass twice, on pattern A16 (the lock cases need a pattern with lock memory free). `func-tun` and `rate-default` last ran with 0.4.0 (11 November 2026) |
 | `hh-alloy/` | 7 | a MKII, from RAM, the pinned 0.1.0-experimental package on a voices development base after base-next (HA26; `beside` on HA27 with SY RAVE and SY MONO), 2 December 2026: 7 pass |
 | `filter-hz/` | 7 | a MKII, from RAM, with Filter Hz 1.3.0, 15 November 2026: 7 pass three times |
 | `.` (the base's `pad-pressure-*`) | 6 | the base's pad pressure (with the link's `pad`): a MKII, from RAM (PD03), 22 November 2026: 6 pass twice; rytm-emu: 6 pass with it, 5 of 6 fail without it (the control passes) |
