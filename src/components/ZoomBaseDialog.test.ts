@@ -131,7 +131,7 @@ describe('installing the base on an MS-50G', () => {
     await until(() => stage() === 'Start the pedal on the base')
     expect(build).toHaveBeenCalledWith(stock, 'zoom-ms-50g')
     expect(Buffer.compare(pedal.flash.subarray(0x040000, 0x0f0000), main), 'flashed OS bytes').toBe(0)
-    expect(container.textContent).toMatch(/its VERSION screen reads G204/)
+    expect(container.textContent).toMatch(/press the left knob for the menu and choose V2\.0: System reads G204/)
     await act(async () => { pedal.replug('G204', 1) })
     await until(() => /runs MIDISTOMP V2\.0\.4\.2 MS-50G/.test(status() ?? ''))
   })

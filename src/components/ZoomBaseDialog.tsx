@@ -44,7 +44,7 @@ const PEDALS: Record<ZoomBaseDevice, { promises: BasePromise[]; updater: string;
       ['shield', 'Your effects stay', ', the flash never touches them'],
     ],
     updater: 'MS-50G 3.10', stock: '3.10', zip: 'MS-50G_v3.10_Mac_E.zip', source: 'https://github.com/nilsjesper/zoom-ms-midistomp/tree/ms50g-3.10',
-    support: 'https://zoomcorp.com/en/us/multi-effects/multistomp-pedals/ms-50g/ms-50g-support/', boot: 'it starts as usual, and its VERSION screen reads G204',
+    support: 'https://zoomcorp.com/en/us/multi-effects/multistomp-pedals/ms-50g/ms-50g-support/', boot: 'it starts as usual. To check, press the left knob for the menu and choose V2.0: System reads G204',
     printed: 'A pedal answers with the model of the last updater run on it, so an MS-50G that once ran the MS-70CDR’s MIDISTOMP can answer as one. This page can’t tell over USB, and the base is the MS-50G’s own firmware.',
   },
 }
