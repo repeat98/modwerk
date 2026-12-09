@@ -26,7 +26,7 @@ def run(a):
     extra=['--card',card,'--mount','--set','SOLO','--project','TEST','--load-ms','90000','--rtc','1793318400']
     if a.audio:extra+=['--dsp','--frame']
     if a.save:extra+=['--card-rw']
-    e=Emulator(inputs/'ot_emu',inputs/'MAIN.raw',out,extra=extra)
+    e=Emulator(inputs/'ot_emu',inputs/'MAIN.raw',out,extra=extra,mkii=not a.mki)
     rows=[0]*8;checks=[];read32=lambda at:int.from_bytes(e.read(at,4),'big')
     def advance(ms):return e.command('run '+str(ms))
     def invoke(at,*args):
@@ -73,7 +73,9 @@ def run(a):
         e.command('audio start tracks');advance(150)
         f=e.command('audio read').split();n=int(f[1]);assert n>2048
         data=struct.unpack('<%dh'%(len(f[2])//4),bytes.fromhex(f[2]))[-2048*24:]
-        return [round(math.sqrt(sum(v*v for i,v in enumerate(data) if i%24 in (8+2*t,9+2*t))/4096),3) for t in range(8)]
+        # Eight track stems, then MAIN (ring words 2/3) at index 8.
+        rms=lambda words:round(math.sqrt(sum(v*v for i,v in enumerate(data) if i%24 in words)/4096),3)
+        return [rms((8+2*t,9+2*t)) for t in range(8)]+[rms((2,3))]
     try:
         assert e.project_loaded
         sites=[0x4000aee0,0x4000d98e,0x4009220c,0x40092230,0x400135b0,0x40013654,0x400866c4]
@@ -188,6 +190,22 @@ def run(a):
             if a.paired:assert released[1]<3 and released[0]>8
             else:assert released[1]>8 and released[2]<3
             check('DSP: real MIDI mute survives frame override and becomes audible on release',held=held,released=released)
+            # MASTER TRACK on (#2534): T8 carries MAIN, so stock's own solo keeps T8
+            # (a MIDI solo of T2 writes 0x82). The audition must keep it too, or MAIN
+            # goes silent while the track stems still play.
+            tap(0x27);tap(0x27);canonical(0);enabled(False)
+            task_window();e.write(0x80000034,b'\1');advance(100)
+            tap(0x28);advance(600)
+            e.command('midi b1 32 7f');advance(200)
+            stock=audio();stock_word=canonical()
+            e.command('midi b1 32 00');advance(200);canonical(0);enabled()
+            arm();held=audio()
+            finish();released=audio()
+            assert stock_word&0xff==0x82 and stock[8]>8,(hex(stock_word),stock)
+            assert held[1]>8 and held[8]>8 and abs(held[8]-stock[8])<0.2*stock[8],(stock,held)
+            assert released[8]>8,released
+            task_window();e.write(0x80000034,b'\0');advance(100)
+            check('DSP: MASTER TRACK on keeps T8 in the audition, so MAIN matches stock solo',stock=stock,held=held,released=released)
             tap(0x27);tap(0x27);canonical(0);arm();tap(0x12)
             ident=struct.unpack_from('>I',package,28)[0]
             install(struct.pack('>4sHH6I',b'MWRM',4,0,0,0,0,0,0,ident))
@@ -288,7 +306,7 @@ def run(a):
             p=panel_read();assert all(p.leds[40+2*t]==15 for t in range(8)),p.leds
             assert canonical()==0
             check('G13 V06 active removal restores seven sites and stock TRACK levels')
-        result={'result':'passed','checks':checks,'hardwareTested':False,'audio':a.audio,'paired':a.paired,'save':a.save,
+        result={'result':'passed','checks':checks,'hardwareTested':False,'model':'MKI' if a.mki else 'MKII','audio':a.audio,'paired':a.paired,'save':a.save,
                 'packageSha256':hashlib.sha256(package).hexdigest(), 'baseSha256':hashlib.sha256((inputs/'MAIN.raw').read_bytes()).hexdigest()}
         if a.audio:result['frameProgressObservations']=assert_frame_progress(out/'emulator.private.log')
         (out/'report.json').write_text(json.dumps(result,indent=2)+'\n')
@@ -301,4 +319,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--inputs',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
     for flag in ('audio','paired','save'):p.add_argument('--'+flag,action='store_true')
+    p.add_argument('--mki',action='store_true',help='boot the emulator as an MKI (track keys only; the other lanes use MKII key codes)')
     run(p.parse_args())
