@@ -82,7 +82,7 @@
     "report": "TESTING.md",
     "summary": "Host gate (verify.py, 27 checks). Emulator (ot_emu --mkii, 2026-12-08): see TESTING.md. On an MKII, OS 1.40C: test procedure stage 1 (2026-12-09) passed on development twin a726d533 of base 0.8.6 with the setting OFF (device:test, 120 s soak, device:price at rest: 0 added); the owner's stage 2 (2026-12-09) on the flashed published base ddb56b72, package 5c2fe7bc: OFF places no slice lock, ON places the played slice, the choice survives a power cycle, locks survive a project save and reload. Not covered: CPU price with ON, MIDI and scenes while placing trigs.",
     "hardwareStatus": "untested",
-    "evidenceRevision": "5521b99faea64c17a3c2ace694191b69526bc3ec",
+    "evidenceRevision": "f725926510bdf7e14fedfc538af369103b13f2d1",
     "gates": [
       "modules/slice-mem/verify.py"
     ]

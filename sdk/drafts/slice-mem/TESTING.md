@@ -91,7 +91,9 @@ it. Not seen on stock in the same emulator.
 
 ### Test procedure: slice-mem 0.1.0-experimental, 2026-12-09
 
-Build: checkout `5521b99faea6`, package `slice-mem.mwrm` SHA-256
+Build: module source as in commit `f725926510bd` (the unit session ran it as an
+untracked draft on checkout `5521b99faea6`; rebuilding that commit's source
+with the same toolchain gives the same package), package `slice-mem.mwrm` SHA-256
 `5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a` (build 2,
 built with the pinned GCC 16.2). Owner's Octatrack MKII, OS 1.40C, RAM-booted
 on development twin `a726d533` of base 0.8.6 (built from `e68348a10` with the
