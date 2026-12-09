@@ -328,14 +328,18 @@ if (passed && !documentationOnly) {
 if (shadowOn) {
   const ran = name => [...results.keys()].find(key => key === name || key.startsWith(name + ' '))
   const doctorKey = draftDoctor && ['test', 'scripts/module-doctor.test.mjs', '-t', draftDoctor].join(' '), lintKey = ran('lint'), sdkKey = ran('sdk:check')
-  await inProcess('selection-shadow', () => selectionShadow({ root, base, head, scope, plan, part, tree, verdict: passed,
-    skip: !base ? 'no base' : documentationOnly ? 'a documentation-only plan' : skipped.length ? 'a --rerun-failed run: ' + skipped.join(', ') + ' did not run'
-      : interrupted ? 'the run was interrupted' : !suitesStarted ? 'an earlier stage failed, so the suites did not start' : null,
-    test: suiteKey && results.has(suiteKey) ? { passed: results.get(suiteKey), failed: failedTestFiles(outputs.get(suiteKey) ?? ''), flaky } : null,
-    lint: lintKey ? { passed: results.get(lintKey), output: outputs.get(lintKey) ?? '' } : null,
-    sdk: sdkKey ? { passed: results.get(sdkKey), results: jobResults } : null,
-    failedSteps: [...results].filter(([, ok]) => !ok).map(([key]) => key === doctorKey ? 'draft doctor' : key.split(' ')[0]) }))
-  rmSync(jobResults, { force: true })
+  try {
+    await inProcess('selection-shadow', () => selectionShadow({ root, base, head, scope, plan, part, tree, verdict: passed,
+      skip: !base ? 'no base' : documentationOnly ? 'a documentation-only plan' : skipped.length ? 'a --rerun-failed run: ' + skipped.join(', ') + ' did not run'
+        : interrupted ? 'the run was interrupted' : !suitesStarted ? 'an earlier stage failed, so the suites did not start' : null,
+      test: suiteKey && results.has(suiteKey) ? { passed: results.get(suiteKey), failed: failedTestFiles(outputs.get(suiteKey) ?? ''), flaky } : null,
+      lint: lintKey ? { passed: results.get(lintKey), output: outputs.get(lintKey) ?? '' } : null,
+      sdk: sdkKey ? { passed: results.get(sdkKey), results: jobResults } : null,
+      doctor: doctorKey && results.has(doctorKey) ? { passed: results.get(doctorKey), output: outputs.get(doctorKey) ?? '' } : null,
+      failedSteps: [...results].filter(([key, ok]) => !ok && key !== doctorKey).map(([key]) => key.split(' ')[0]) }))
+  } catch (error) {
+    console.log('selection shadow (report only; the full run is the verdict): not computed (' + String(error?.message ?? error).split('\n')[0] + ').')
+  } finally { rmSync(jobResults, { force: true }) }
 }
 // Seconds and CPU per step. They vary with the computer, so they are printed and never judged.
 const byStep = new Map()
@@ -352,13 +356,17 @@ for (const line of shadows) console.log(line)
 // scripts/check-policy.json sets "budget" to "fail" (docs/CHECKS.md).
 let budgetFailed = false
 if (unitsFile && !interrupted) {
-  let lines
+  let lines, reported = []
   try {
     const counts = libraryCounts(root), set = changes && !changes.all ? changes.modules : null
     const changed = changes ? { 'modules:check': set ? set.length : counts.folders, 'modules:compat': set ? set.filter(module => module.machine === 'octatrack').length : counts.octatrack } : {}
-    const judged = [...byStep].filter(([name, step]) => step.passed && checkRow(name)).map(([name]) => name)
-    lines = judgeUnits(readWorkUnits(unitsFile), { judged, scope: policy(root).scope, counts, changed, changedSleeves: sleeveBound })
+    const judged = [...byStep].filter(([name, step]) => step.passed && checkRow(name)).map(([name]) => name), records = readWorkUnits(unitsFile)
+    const judge = steps => judgeUnits(records, { judged: steps, scope: policy(root).scope, counts, changed, changedSleeves: sleeveBound })
+    lines = judge(judged.filter(name => checkRow(name).class !== 'report'))
+    // A step of class "report" (the selection shadow) never changes the verdict: its broken counts are printed, never failed.
+    reported = judge(judged.filter(name => checkRow(name).class === 'report')).problems
   } catch (error) { lines = { problems: ['Budget: the counts of this run cannot be judged (' + error.message + '); see docs/CHECKS.md'], headroom: [] } }
+  for (const line of reported) console.log(line + ' (a report step: never failed)')
   for (const line of lines.headroom) console.log(line)
   if (lines.problems.length && policy(root).budget === 'fail') {
     for (const line of lines.problems) problem('Budget', line)

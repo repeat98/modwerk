@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readChangeScope } from './change-scope.mjs'
 import { changedModules } from './changed-modules.mjs'
 import { diffEntries } from './diff-entries.mjs'
 import { planPrChecks, testCandidates } from './pr-check-plan.mjs'
 import { ANNOTATION, RECORD_PREFIX, annotationRecords, d2Selection, d2Why, d3Selection, d3Why, d9Misses, eslintFiles, findHubs, fitRecord, gateNpmScripts, hubSources,
-  jobMisses, judgeShadow, libraryName, narrowed, reportLines, selectionHash, selectionShadow, shadowLines, vitestMisses, wideReasons } from './test-selection.mjs'
+  jobMisses, judgeShadow, libraryName, narrowed, reportLines, rowProblem, selectionHash, selectionShadow, shadowLines, vitestMisses, wideReasons } from './test-selection.mjs'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const reading = files => path => Object.hasOwn(files, path) ? files[path] : null
@@ -101,7 +101,7 @@ describe('D3', () => {
 
   it('skips the honoured rows and the other modules\' host tests, and prints each row it does not honour', () => {
     expect(d3Selection({ jobs: Object.keys(files).filter(path => /test_[^/]+$/.test(path)).map(path => path.startsWith('sdk/tests/') ? path.slice('sdk/tests/'.length) : path),
-      rows, read: reading(files), modules: [module('alpha')] })).toEqual({
+      rows, read: reading(files), modules: [module('alpha')], pythonFiles: Object.keys(files) })).toEqual({
       selected: ['sdk/octatrack/modules/alpha/test_own.py', 'sdk/octatrack/modules/beta/test_reads_alpha.py', 'sdk/octatrack/modules/delta/test_catalog.py', 'test_free.py', 'test_helper.py',
         'test_module_compat.py', 'test_names.py'],
       skipped: ['sdk/octatrack/modules/gamma/test_reference.py', 'test_listed.py'],
@@ -111,6 +111,31 @@ describe('D3', () => {
         { job: 'test_module_compat.py', why: 'it is a gate (scripts/checks.mjs VERDICT_FILES)' },
       ],
     })
+  })
+
+  it('follows what a row loads from the folders it adds to sys.path and by importlib, and the processes it starts', () => {
+    const adapters = {
+      'sdk/tests/test_adapter.py': "adapter = ROOT / 'machines/octatrack/module-adapters'\nsys.path.append(str(adapter))\nspec = importlib.util.spec_from_file_location('t', adapter / 'bd_tests.py')\n",
+      'sdk/machines/octatrack/module-adapters/bd_tests.py': "import hashlib\nSDK = ROOT / 'sdk/octabam'\nDIGEST = (SDK / 'modules/analog-bassdrum/control.c').read_bytes()\n",
+      'sdk/tests/test_path.py': "sys.path.insert(0, str(ROOT / 'sdk/octatrack/tools'))\nfrom toolkit.parts import (\n    stock,\n    gate as g,\n)\n",
+      'sdk/octatrack/tools/toolkit/parts/gate.py': "MIRROR = ROOT / 'sdk/octabam/modules'\n",
+      'sdk/tests/test_named.py': "import importlib\nmodule = importlib.import_module('firmware_builder.' + name)\n",
+      'sdk/tests/test_loose.py': "spec = importlib.util.spec_from_file_location(name, path)\n",
+      'sdk/tests/test_runs.py': "import subprocess\nsubprocess.run(['make'])\n",
+      'sdk/tests/test_poly.py': 'from remix import registry\n',
+      'sdk/octatrack/modules/poly8/remix.py': 'X = 1\n',
+      'sdk/tests/test_clean.py': "spec = importlib.util.spec_from_file_location('c', ROOT / 'scripts/clean.py')\n",
+      'scripts/clean.py': 'import struct\n',
+    }
+    const why = job => rowProblem(job, reading(adapters), { why: 'static scan: reads nothing', pythonFiles: Object.keys(adapters) })
+    expect(why('test_adapter.py')).toBe("sdk/machines/octatrack/module-adapters/bd_tests.py names 'modules/")
+    expect(why('test_path.py')).toBe('sdk/octatrack/tools/toolkit/parts/gate.py names sdk/octabam/modules')
+    expect(why('test_named.py')).toBe('it loads code by a name this check cannot follow')
+    expect(why('test_loose.py')).toBe('it loads code by a name this check cannot follow')
+    expect(why('test_runs.py')).toBe('it starts a process, and the row has no reason written by hand')
+    expect(rowProblem('test_runs.py', reading(adapters), { why: 'builds sdk/runtime/upload with make, which reads no module', pythonFiles: Object.keys(adapters) })).toBeNull()
+    expect(why('test_poly.py')).toBe('it may load module code sdk/octatrack/modules/poly8/remix.py')
+    expect(why('test_clean.py')).toBeNull()
   })
 
   it('applies only when every changed path the SDK suite reads belongs to a changed module', () => {
@@ -159,14 +184,28 @@ describe('misses', () => {
     expect(graph).not.toHaveBeenCalled()
     expect(await d9Misses({ ...base, test: { passed: false, failed: ['src/in.test.ts', 'src/out.test.ts'], flaky: ['src/out.test.ts'] } })).toEqual({ missed: ['src/out.test.ts'], flaky: ['src/out.test.ts'], unattributed: false })
     expect(graph).toHaveBeenCalledTimes(1)
-    expect(await d9Misses({ ...base, failedSteps: ['draft doctor', 'test'] })).toEqual({ missed: ['draft doctor (dropped)'], flaky: [], unattributed: false })
+    expect(await d9Misses({ ...base, failedSteps: ['typecheck', 'test'], narrowed: ['lint', 'test', 'types'] })).toEqual({ missed: ['typecheck (dropped)'], flaky: [], unattributed: false })
   })
 
-  it('judge a red lint by the files ESLint names', async () => {
-    const output = '\x1b[4m/repo/src/x.ts\x1b[24m\n  1:1  error  bad\n/repo/src/y.ts\n  2:2  error  bad\n\n✖ 2 problems\n'
+  it('judge a red draft doctor by what the arm still runs of it', async () => {
+    const red = output => ({ passed: false, output })
+    const library = ' FAIL  scripts/module-doctor.test.mjs > draft doctor (library): checks a draft where every gate looks\n'
+    const tooling = ' FAIL  scripts/module-doctor.test.mjs > draft doctor (tooling): scaffolds a module\n'
+    const keeps = doctor => d9Misses({ narrowed: ['lint', 'test', 'doctorTooling'], arm: { lint: false, doctor: true }, failedSteps: [], graph: async () => [], doctor })
+    expect(await keeps(red(library))).toEqual({ missed: [], flaky: [], unattributed: false })
+    expect(await keeps(red(library + tooling))).toEqual({ missed: ['draft doctor (tooling): a test the arm does not run'], flaky: [], unattributed: false })
+    expect(await keeps(red('Error: no tests\n'))).toEqual({ missed: [], flaky: [], unattributed: true })
+    expect(await keeps({ passed: true, output: '' })).toEqual({ missed: [], flaky: [], unattributed: false })
+    const drops = await d9Misses({ narrowed: ['test', 'doctor', 'doctorTooling'], arm: { doctor: false }, failedSteps: ['test'], graph: async () => [], doctor: red(library) })
+    expect(drops).toEqual({ missed: ['draft doctor (dropped)'], flaky: [], unattributed: false })
+  })
+
+  it('judge a red lint by the files ESLint names with an error', async () => {
+    const output = '\x1b[4m/repo/src/x.ts\x1b[24m\n  1:1  error  bad\n/repo/src/y.ts\n  2:2  error  bad\n/repo/src/main.tsx\n  3:1  warning  Fast refresh only works …  react-refresh/only-export-components\n\n✖ 3 problems (2 errors, 1 warning)\n'
     expect(eslintFiles(output, '/repo')).toEqual(['src/x.ts', 'src/y.ts'])
     const lint = passed => ({ narrowed: ['lint', 'test'], arm: { lint: true, lintFiles: ['src/x.ts'] }, failedSteps: [], graph: async () => [], lint: { passed, output, root: '/repo' } })
     expect((await d9Misses(lint(false))).missed).toEqual(['lint: src/y.ts'])
+    expect((await d9Misses({ ...lint(false), lint: { passed: false, output: '/repo/src/main.tsx\n  3:1  warning  x  rule\n/repo/src/x.ts\n  1:1  error  bad\n', root: '/repo' } })).missed).toEqual([])
     expect((await d9Misses({ ...lint(false), lint: { passed: false, output: 'Oops\n', root: '/repo' } })).unattributed).toBe(true)
   })
 })
@@ -197,6 +236,7 @@ describe('the record and the lines', () => {
       'selection shadow (report only; the full run is the verdict): D2 would run 287 of 516 Vitest files, D3 does not apply (no SDK job ran in this part), D9 would narrow lint, test (1 deleted package); 1 miss below.',
       'selection shadow: D2 would have missed src/a.test.ts (failed here, passed alone)',
     ])
+    expect(shadowLines({ ...local, d9: { ...local.d9, missed: ['src/a.test.ts'] } })[0]).toMatch(/; 2 misses below\.$/)
     expect(shadowLines({ ...local, notComputed: 'no base' })[0]).toBe('selection shadow (report only; the full run is the verdict): not computed (no base).')
     expect(shadowLines({ ...local, d2: { applies: false, why: 'x' }, d9: { notComputed: 'git grep failed' } })[0]).toMatch(/D2 does not apply \(x\), D3 does not apply \(no SDK job ran in this part\), D9 not computed \(git grep failed\); none of the skipped failed\.$/)
   })
@@ -259,6 +299,10 @@ describe('on a clone', () => {
 
   it.each([
     ['a test that names the deleted package', () => write('scripts/x.test.mjs', "read('public/octatrack-modules/alpha/0.1.0.mwrm')\n"), 'scripts/x.test.mjs names alpha/0.1.0.mwrm'],
+    ['a test that builds its path from parts', () => write('scripts/x.test.mjs', "read(join('public/octatrack-modules', 'alpha', '0.1.0.mwrm'))\n"), 'scripts/x.test.mjs names alpha/0.1.0.mwrm'],
+    ['a test that names it with Windows separators', () => write('scripts/x.test.mjs', "read('public\\\\octatrack-modules\\\\alpha\\\\0.1.0.mwrm')\n"), 'scripts/x.test.mjs names alpha/0.1.0.mwrm'],
+    ['another module\'s evidence that names it', () => write('sdk/octatrack/modules/beta/evidence/run.json', '{ "package": "alpha/0.1.0.mwrm" }\n'), 'sdk/octatrack/modules/beta/evidence/run.json names alpha/0.1.0.mwrm'],
+    ['a change the planner runs everything for', () => write('package.json', '{ "name": "changed" }\n'), 'the plan is full without the deletions'],
     ['no new package', () => remove('public/octatrack-modules/alpha/0.2.0.mwrm'), 'public/octatrack-modules/alpha/0.1.0.mwrm: no new package in the same folder'],
     ['a deleted build approval', () => remove('sdk/approvals/alpha-build-approval.json'), 'sdk/approvals/alpha-build-approval.json (deleted) stays wide'],
     ['a deleted sleeve', () => remove('public/module-sleeves/alpha.svg'), 'public/module-sleeves/alpha.svg (deleted) stays wide'],
@@ -301,6 +345,18 @@ describe('on a clone', () => {
     const kept = readFileSync(join(dir, '.git', 'modwerk-cache', 'selection-shadow.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
     expect(kept.at(-1)).toMatchObject({ v: 1, where: 'local', head: 'tree:abc', verdict: 'passed', notComputed: record.notComputed })
   })
+
+  it('takes a thrown value that is no Error as the reason, for the whole shadow and for one arm', async () => {
+    git('reset', '-q', '--hard', 'base'); git('clean', '-qfdx')
+    write('sdk/octatrack/modules/alpha/src/alpha.c', 'int alpha = 5;\n')
+    const lines = [], scope = readChangeScope({ root: dir, base: 'base', includeFiles: true, warn: () => {} })
+    const whole = await selectionShadow({ root: dir, base: 'base', head: null, scope: { get files() { throw 'planted failure' } }, plan: planPrChecks(scope), part: null, tree: 'abc', verdict: true, env: {}, log: line => lines.push(line) })
+    expect(whole.notComputed).toBe('planted failure')
+    expect(lines[0]).toBe('selection shadow (report only; the full run is the verdict): not computed (planted failure).')
+    const arms = await judgeShadow({ root: dir, base: 'base', head: null, scope, plan: planPrChecks(scope), test: { passed: false, get failed() { throw 'planted in D2' } } })
+    expect(arms.d2).toEqual({ notComputed: 'planted in D2' })
+    expect(arms.d9).toEqual({ applies: false, why: 'no deleted package' })
+  })
 })
 
 // Real releases, replayed from the merge commit against its first parent. They need the history: a shallow clone skips them.
@@ -342,17 +398,25 @@ describe.skipIf(shallow || !Object.values(MERGES).every(has) || !has(FIX_2763))(
 })
 
 // The real entry point on a small checkout: a release deletes a file of its module, so the plan is full while the changed set is
-// that one module. Under "report" the shadow prints and keeps its record; the verdict, exit code and last-run record stay "off"'s.
+// that one module (ref "release"); another replaces only its package, so D9 applies (ref "package"). Under "report" the shadow
+// prints and keeps its record; the verdict, exit code and last-run record stay "off"'s, in every way a run can end.
 describe('the entry point', () => {
   const runner = new URL('./check.mjs', import.meta.url)
   let folder, tools
   const git = (...args) => execFileSync('git', args, { cwd: folder, encoding: 'utf8', stdio: 'pipe' }).trim()
   const put = (path, text) => { mkdirSync(dirname(join(folder, path)), { recursive: true }); writeFileSync(join(folder, path), text) }
+  // As src/tooling/check.test.ts does: the runner's root is its own folder, its imports the checkout's scripts, or for the shadow a stub.
+  const copy = shadow => readFileSync(runner, 'utf8').replace(/from '(\.\/[^']+)'/g, (_, specifier) => 'from ' + JSON.stringify(shadow && specifier === './test-selection.mjs' ? shadow : new URL(specifier, runner).href))
   beforeAll(() => {
     folder = mkdtempSync(join(tmpdir(), 'test-selection-entry.'))
     tools = mkdtempSync(join(tmpdir(), 'test-selection-tools.'))
-    // As src/tooling/check.test.ts does: the runner's root is its own folder, its imports the checkout's scripts.
-    put('scripts/check.mjs', readFileSync(runner, 'utf8').replace(/from '(\.\/[^']+)'/g, (_, specifier) => 'from ' + JSON.stringify(new URL(specifier, runner).href)))
+    put('scripts/check.mjs', copy())
+    // A shadow that throws something that is no Error.
+    writeFileSync(join(tools, 'throws.mjs'), "export async function selectionShadow() { throw 'planted failure' }\n")
+    put('scripts/check-throws.mjs', copy(pathToFileURL(join(tools, 'throws.mjs')).href))
+    // A shadow that counts past its own formulas (scripts/checks.mjs): never a reason to fail, even under "budget": "fail".
+    writeFileSync(join(tools, 'counts.mjs'), "import { count } from " + JSON.stringify(new URL('./work-units.mjs', import.meta.url).href) + "\nexport async function selectionShadow() { count('gitSpawns', 31); count('graphBuilds', 2) }\n")
+    put('scripts/check-counts.mjs', copy(pathToFileURL(join(tools, 'counts.mjs')).href))
     for (const file of ['module-documents.json', 'machine-modules.json']) put('src/catalog/' + file, JSON.stringify({ modules: [] }))
     mkdirSync(join(folder, 'src/community/module-changelogs'), { recursive: true })
     for (const file of ['sdk/machines/octatrack/base-sizes.json', 'sdk/machines/octatrack/base-binding.json', 'sdk/machines/octatrack/base-versions.json', 'sdk/machines/octatrack/elekloader/flash.h',
@@ -361,55 +425,175 @@ describe('the entry point', () => {
     put('src/devices/machines.generated.json', FILES['src/devices/machines.generated.json'])
     put('sdk/octatrack/modules/zzmod/octamod.module.json', '{ "id": "zzmod" }\n')
     put('sdk/octatrack/modules/zzmod/src/old.c', 'int old;\n')
+    // What scripts/check-entry.mjs libraryCounts reads for the budget's N.
+    put('sdk/catalog.json', '{ "modules": [{ "id": "zzmod" }] }\n')
+    put('src/catalog/availability.ts', 'export const PAUSED_MODULE_IDS: readonly string[] = []\nexport const BETA_MODULE_IDS: readonly string[] = []\n')
+    put('public/octatrack-modules/zzmod/0.1.0.mwrm', 'package 1\n')
     put('src/a.test.ts', "it('waits out a reply timer', () => {})\n")
     put('sdk/tests/test_x.py', 'import unittest\n')
     put('scripts/sdk-reach.json', '{\n  "test_x.py": "reads nothing"\n}\n')
     git('init', '-q'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com')
     // The policy stays out of Git, so both settings leave the same tree in the last-run record.
     writeFileSync(join(folder, '.git/info/exclude'), 'scripts/check-policy.json\n')
-    git('add', '.'); git('commit', '-qm', 'base')
-    git('rm', '-q', 'sdk/octatrack/modules/zzmod/src/old.c'); git('commit', '-qm', 'release')
+    git('add', '.'); git('commit', '-qm', 'base'); git('tag', 'base')
+    git('rm', '-q', 'sdk/octatrack/modules/zzmod/src/old.c'); git('commit', '-qm', 'release'); git('tag', 'release')
+    git('checkout', '-q', 'base'); git('rm', '-q', 'public/octatrack-modules/zzmod/0.1.0.mwrm'); put('public/octatrack-modules/zzmod/0.2.0.mwrm', 'package 2\n')
+    git('add', '.'); git('commit', '-qm', 'package'); git('tag', 'package')
+    // Each step passes unless a variable says otherwise: CHECK_FAIL fails one, CHECK_HANG waits in one until interrupted.
     writeFileSync(join(tools, 'npm.mjs'), `
       import { appendFileSync } from 'node:fs'
-      const name = process.argv[3], args = process.argv.slice(5)
-      process.exitCode = 0
-      if (name === 'sdk:check' && process.env.MODWERK_JOB_RESULTS) appendFileSync(process.env.MODWERK_JOB_RESULTS, JSON.stringify({ job: 'test_x.py', ok: true, seconds: 1 }) + '\\n')
-      if (name === 'test' && process.env.CHECK_TEST_FLAKY && !args.includes('-t')) { console.log(' FAIL  src/a.test.ts > waits out a reply timer'); process.exitCode = 1 }
+      import { join } from 'node:path'
+      const name = process.argv[3], args = process.argv.slice(5), env = process.env, doctor = args.includes('-t')
+      process.exitCode = name === env.CHECK_FAIL ? 1 : 0
+      if (name === env.CHECK_HANG) setInterval(() => {}, 1000)
+      if (name === 'sdk:check' && env.MODWERK_JOB_RESULTS) appendFileSync(env.MODWERK_JOB_RESULTS, JSON.stringify({ job: 'test_x.py', ok: true, seconds: 1 }) + '\\n')
+      if (name === 'test' && !doctor && (env.CHECK_TEST_FLAKY === 'again' || (env.CHECK_TEST_FLAKY === 'once' && !args.includes('src/a.test.ts')))) { console.log(' FAIL  src/a.test.ts > waits out a reply timer'); process.exitCode = 1 }
+      if (name === 'test' && doctor && env.CHECK_DOCTOR) { console.log(' FAIL  scripts/module-doctor.test.mjs > draft doctor (' + env.CHECK_DOCTOR + '): planted'); process.exitCode = 1 }
+      if (name === 'lint' && env.CHECK_LINT) { console.log(join(process.cwd(), 'src/main.tsx') + '\\n  2:1  warning  w  react-refresh/only-export-components\\n' + join(process.cwd(), 'src/lint-me.ts') + '\\n  1:1  error  bad  no-undef'); process.exitCode = 1 }
     `)
   })
   afterAll(() => { for (const dir of [folder, tools]) rmSync(dir, { recursive: true, force: true }) })
 
-  const run = (selectionShadow, env = {}) => {
-    put('scripts/check-policy.json', JSON.stringify({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow }))
+  const start = (selectionShadow, { ref = 'release', args = [], script = 'check.mjs', budget = 'report' } = {}) => {
+    git('checkout', '-q', ref)
+    put('scripts/check-policy.json', JSON.stringify({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget, selectionShadow }))
     rmSync(join(folder, '.git/modwerk-cache'), { recursive: true, force: true })
-    const result = spawnSync(process.execPath, [join(folder, 'scripts/check.mjs'), '--base', 'HEAD~1'], { encoding: 'utf8',
-      env: { ...process.env, npm_execpath: join(tools, 'npm.mjs'), MODWERK_SLOTS: '0', GITHUB_ACTIONS: '', GITHUB_EVENT_PATH: '', MODWERK_EVIDENCE_PENDING: '', CHECK_TEST_FLAKY: '', ...env } })
-    if (result.error) throw result.error
-    const out = result.stdout, verdict = out.slice(out.search(/^(?:Check|Documentation check) (?:passed|FAILED) in /m))
-    const kept = join(folder, '.git/modwerk-cache/selection-shadow.jsonl')
-    return { status: result.status, out, verdict: verdict.replace(/ in \d+\.\d+s/, ' in Ns'), last: readFileSync(join(folder, '.git/modwerk-check-last.json'), 'utf8'),
-      records: existsSync(kept) ? readFileSync(kept, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [],
-      units: readFileSync(join(folder, '.git/modwerk-check-units.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) }
+    return [join(folder, 'scripts', script), ...args.includes('--build') ? [] : ['--base', 'HEAD~1'], ...args]
   }
-
-  it.each([['green', {}], ['red', { CHECK_TEST_FLAKY: 'again' }]])('leaves a %s run\'s verdict, exit code and last-run record as "off" leaves them', (_, env) => {
-    const off = run('off', env), report = run('report', env)
-    expect(off.status).toBe(_ === 'green' ? 0 : 1)
+  const environment = env => ({ ...process.env, npm_execpath: join(tools, 'npm.mjs'), MODWERK_SLOTS: '0', GITHUB_ACTIONS: '', GITHUB_EVENT_PATH: '', MODWERK_EVIDENCE_PENDING: '', CHECK_TEST_FLAKY: '', ...env })
+  const ended = ({ status, stdout: out }) => {
+    const verdict = out.slice(out.search(/^(?:Build|Check|Documentation check) (?:passed|FAILED) in /m)), kept = join(folder, '.git/modwerk-cache/selection-shadow.jsonl')
+    // The steps of a parallel stage end in any order, so the record's list of passed steps is compared as a set.
+    const last = JSON.parse(readFileSync(join(folder, '.git/modwerk-check-last.json'), 'utf8'))
+    return { status, out, verdict: verdict.replace(/ in \d+\.\d+s/, ' in Ns'), last: { ...last, passed: [...last.passed].sort() },
+      records: existsSync(kept) ? readFileSync(kept, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [],
+      units: existsSync(join(folder, '.git/modwerk-check-units.jsonl')) ? readFileSync(join(folder, '.git/modwerk-check-units.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)) : [],
+      leftovers: readdirSync(join(folder, '.git')).filter(name => name.startsWith('modwerk-check-jobs-')) }
+  }
+  const run = (selectionShadow, env = {}, options = {}) => {
+    const result = spawnSync(process.execPath, start(selectionShadow, options), { encoding: 'utf8', env: environment(env) })
+    if (result.error) throw result.error
+    return ended(result)
+  }
+  /** Both settings, each after `before` (a run whose record the second may read), with what must stay equal compared. */
+  const both = (env = {}, options = {}, before = null) => {
+    const [off, report] = ['off', 'report'].map(setting => { if (before) run(setting, ...before); return run(setting, env, options) })
     expect(report.status).toBe(off.status)
     expect(report.verdict).toBe(off.verdict)
-    expect(report.last).toBe(off.last)
-    // "off" computes, prints and keeps nothing.
+    expect(report.last).toEqual(off.last)
     expect(off.out).not.toContain('selection shadow')
     expect(off.records).toEqual([])
+    expect(report.leftovers).toEqual([])
+    return { off, report }
+  }
+  const summary = 'selection shadow (report only; the full run is the verdict): '
+
+  it.each([['green', {}], ['red', { CHECK_TEST_FLAKY: 'again' }]])('leaves a %s run\'s verdict, exit code and last-run record as "off" leaves them', (_, env) => {
+    const { off, report } = both(env)
+    expect(off.status).toBe(_ === 'green' ? 0 : 1)
+    // "off" computes, prints and keeps nothing.
     expect(off.units.filter(item => item.step === 'selection-shadow')).toEqual([])
     expect(report.out).toMatch(/^selection shadow \(report only; the full run is the verdict\): D2 would run 0 of 1 Vitest files, D3 would run 0 of 1 SDK jobs, D9 does not apply \(sdk\/octatrack\/modules\/zzmod\/src\/old\.c \(deleted\) stays wide\)/m)
     expect(report.records).toHaveLength(1)
+    expect(Object.keys(report.records[0])).toEqual(['v', 'at', 'where', 'run', 'job', 'pr', 'base', 'head', 'verdict', 'changed', 'd2', 'd3', 'd9', 'notComputed', 'ignored', 'cost'])
     expect(report.records[0]).toMatchObject({ v: 1, where: 'local', job: 'whole', verdict: _ === 'green' ? 'passed' : 'failed', changed: { all: false, modules: ['octatrack/zzmod'], inert: 0 }, notComputed: null })
     expect(report.units.filter(item => item.step === 'selection-shadow').map(item => item.unit)).toEqual(expect.arrayContaining(['gitSpawns', 'graphBuilds']))
     if (_ === 'red') {
       expect(report.out).toContain('selection shadow: D2 would have missed src/a.test.ts (failed here)')
       expect(report.records[0].d2.missed).toEqual(['src/a.test.ts'])
     } else expect(report.out).toMatch(/; none of the skipped failed\.$/m)
+  }, 60_000)
+
+  it('tags a miss that passed alone, and the run stays green', () => {
+    const { report } = both({ CHECK_TEST_FLAKY: 'once' })
+    expect(report.status).toBe(0)
+    expect(report.out).toContain('selection shadow: D2 would have missed src/a.test.ts (failed here, passed alone)')
+    expect(report.records[0].d2).toMatchObject({ missed: ['src/a.test.ts'], flaky: ['src/a.test.ts'] })
+  }, 60_000)
+
+  it.each([
+    ['a --rerun-failed run', {}, { args: ['--rerun-failed'] }, [{}], 'a --rerun-failed run: '],
+    ['a gate that fails before the suites', { CHECK_FAIL: 'modules:check' }, {}, null, 'an earlier stage failed, so the suites did not start'],
+    ['a shadow that throws something that is no Error', {}, { script: 'check-throws.mjs' }, null, 'planted failure'],
+  ])('computes nothing for %s and says why', (_, env, options, before, why) => {
+    const { report } = both(env, options, before)
+    expect(report.out).toContain(summary + 'not computed (' + why)
+  }, 60_000)
+
+  it('computes nothing for an interrupted run, which ends as "off" ends it', async () => {
+    const interrupt = setting => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, start(setting), { env: environment({ CHECK_HANG: 'sdk:check' }) })
+      let stdout = '', sent = false
+      child.stdout.on('data', chunk => {
+        stdout += chunk
+        // Once every other step has ended, so both settings stop at the same point.
+        if (!sent && /^Starting sdk:check$/m.test(stdout) && ['lint', 'typecheck', 'build:bundle', 'test'].every(step => new RegExp('^' + step + ': passed', 'm').test(stdout))) { sent = true; child.kill('SIGINT') }
+      })
+      child.on('error', reject)
+      child.on('close', status => resolve(ended({ status, stdout })))
+    })
+    const off = await interrupt('off'), report = await interrupt('report')
+    expect(off.status).toBe(130)
+    expect([report.status, report.verdict, report.last]).toEqual([off.status, off.verdict, off.last])
+    expect(report.out).toContain(summary + 'not computed (the run was interrupted).')
+    expect(off.out).not.toContain('selection shadow')
+  }, 60_000)
+
+  it('prints the shadow\'s broken counts and never fails for them, even under "budget": "fail"', () => {
+    const { off, report } = both({}, { script: 'check-counts.mjs', budget: 'fail', args: ['--part', 'sdk'] })
+    expect(off.status, off.out.split('\n').filter(line => /^ *Budget/.test(line)).join('\n')).toBe(0)
+    expect(off.out).not.toMatch(/^Budget: /m)
+    expect(report.out).toMatch(/^Budget: selection-shadow: .*gitSpawns.* \(a report step: never failed\)$/m)
+    expect(report.out).not.toMatch(/^Headroom: selection-shadow/m)
+  }, 60_000)
+
+  it('starts no shadow for --build', () => {
+    const { report } = both({}, { args: ['--build'] })
+    expect(report.status).toBe(0)
+    expect(report.out).not.toContain('selection shadow')
+    expect(report.records).toEqual([])
+  }, 60_000)
+
+  it.each([
+    ['contract', { d2: { applies: true, why: 'no Vitest run in this part' }, d3: { applies: true, why: 'no SDK job ran in this part' } }],
+    ['test:1/2', { d3: { applies: true, why: 'no SDK job ran in this part' } }],
+    ['sdk', { d2: { applies: true, why: 'no Vitest run in this part' }, d3: { applies: true, ran: 1, selected: 0 } }],
+  ])('judges in --part %s only what that part ran', (part, arms) => {
+    const { report } = both({}, { args: ['--part', part] })
+    expect(report.status).toBe(0)
+    expect(report.records[0]).toMatchObject({ job: part, notComputed: null, ...arms })
+  }, 60_000)
+
+  it.each([
+    ['a red lint', { CHECK_LINT: '1' }, ['lint: src/lint-me.ts']],
+    ['a red draft doctor test the arm does not run', { CHECK_DOCTOR: 'tooling' }, ['draft doctor (tooling): a test the arm does not run']],
+    ['a red draft doctor test the arm runs', { CHECK_DOCTOR: 'library' }, []],
+  ])('judges D9 on a release that replaces its package, with %s', (_, env, missed) => {
+    const { report } = both(env, { ref: 'package' })
+    expect(report.status).toBe(1)
+    expect(report.records[0].d9).toMatchObject({ applies: true, deleted: ['public/octatrack-modules/zzmod/0.1.0.mwrm'], missed })
+    for (const item of missed) expect(report.out).toContain('selection shadow: D9 would have missed ' + item + ' (failed here)')
+  }, 60_000)
+
+  it.skipIf(process.platform === 'win32')('has sdk-check.mjs write one result per job it ran, and nothing without the variable', () => {
+    const sdk = new URL('./sdk-check.mjs', import.meta.url), dir = mkdtempSync(join(tmpdir(), 'test-selection-sdk.'))
+    try {
+      const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text) }
+      write('scripts/sdk-check.mjs', readFileSync(sdk, 'utf8').replace(/from '(\.\/[^']+)'/g, (_, specifier) => 'from ' + JSON.stringify(new URL(specifier, sdk).href)))
+      write('scripts/sdk-weights.json', '{}\n')
+      mkdirSync(join(dir, 'sdk/octatrack/modules'), { recursive: true })
+      write('sdk/tests/test_one.py', 'import unittest\nclass One(unittest.TestCase):\n    def test_one(self): pass\n')
+      // The two shared host checks every run adds: one passes, one fails.
+      write('sdk/runtime/upload/tests/run_host.sh', 'exit 3\n')
+      write('sdk/machines/octatrack/elekloader/test_recipe.py', 'pass\n')
+      const results = join(dir, 'jobs.jsonl'), sdkRun = env => spawnSync(process.execPath, [join(dir, 'scripts/sdk-check.mjs')], { cwd: dir, encoding: 'utf8', env: { ...process.env, MODWERK_SLOTS: '0', ...env } })
+      expect(sdkRun({ MODWERK_JOB_RESULTS: '' }).status).toBe(1)
+      expect(existsSync(results)).toBe(false)
+      expect(sdkRun({ MODWERK_JOB_RESULTS: results }).status).toBe(1)
+      const lines = readFileSync(results, 'utf8').trim().split('\n').map(line => JSON.parse(line)).sort((a, b) => a.job.localeCompare(b.job))
+      expect(lines.map(({ job, ok }) => ({ job, ok }))).toEqual([{ job: 'sdk/machines/octatrack/elekloader/test_recipe.py', ok: true }, { job: 'sdk/runtime/upload/tests/run_host.sh', ok: false }, { job: 'test_one.py', ok: true }])
+      for (const line of lines) expect(Object.keys(line)).toEqual(['job', 'ok', 'seconds'])
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   }, 60_000)
 })
 

@@ -49,7 +49,7 @@ export function libraryName(text) {
   return named ?? null
 }
 /** The same for a Python file, which builds a tree's path from quoted segments ('sdk' / 'octatrack' / 'modules'). */
-const pythonLibraryName = text => libraryName(text) ?? /["'](?:modules|drafts)["']/.exec(text)?.[0] ?? /\b(?:octamod|modwerk)\.module\.json\b/.exec(text)?.[0] ?? null
+const pythonLibraryName = text => libraryName(text) ?? /["'](?:modules|drafts)["'/]/.exec(text)?.[0] ?? /\b(?:octamod|modwerk)\.module\.json\b/.exec(text)?.[0] ?? null
 
 /** The scripts whose verdict is a gate (scripts/checks.mjs VERDICT_FILES with gate, and GATE_INPUTS). */
 const GATE_SCRIPTS = [...VERDICT_FILES.filter(item => item.gate).map(item => item.path), ...GATE_INPUTS]
@@ -116,9 +116,30 @@ export function d3Why(changed) {
 }
 
 const HOST = /^(sdk\/[a-z0-9-]+\/modules\/[^/]+)\//
+const MODULE_CODE = /^sdk\/(?:[a-z0-9-]+\/modules|drafts)\//
 const jobFile = name => name.includes('/') ? name : 'sdk/tests/' + name
-/** A Python job's own file and every sdk/tests/*.py it imports, at any depth. */
-function pythonClosure(name, read) {
+const PY_IMPORT = /^[ \t]*(?:from[ \t]+(\.*[\w.]*)[ \t]+import[ \t]+(\([^)]*\)|[^\n#]+)|import[ \t]+([^\n#]+))/gm
+const PY_FILE = /['"]([^'"\n]*\.py)['"]/g
+const PY_DYNAMIC = /\b(?:import_module|__import__|run_path|load_source|exec)\s*\(/
+const PY_PROCESS = /\bsubprocess\b|\bPopen\b|\bos\.(?:system|popen|exec\w*|spawn\w*|fork)\b|\bpty\.spawn\b|\bmultiprocessing\b/
+/** The paths a Python file may load, as path suffixes: each imported module and its submodules ('a/b' for `import a.b`, under
+ * whatever folder sys.path holds), and each file it names for importlib (spec_from_file_location). */
+function pythonLoads(text) {
+  const loads = []
+  for (const match of text.matchAll(PY_IMPORT)) {
+    const from = match[1]?.replace(/^\.+/, '').split('.').filter(Boolean) ?? null
+    const names = (match[2] ?? match[3]).replace(/[()]/g, '').split(',').map(item => item.trim().split(/\s+/)[0]).filter(item => /^[\w.]+$/.test(item))
+    for (const name of from ? names.map(item => [...from, item]) : names.map(item => item.split('.')))
+      for (let depth = 1; depth <= name.length; depth++) loads.push(...[name.slice(0, depth).join('/') + '.py', name.slice(0, depth).join('/') + '/__init__.py'])
+  }
+  for (const match of text.matchAll(PY_FILE)) loads.push(match[1].replace(/^(?:\.\.?\/)+/, ''))
+  return loads
+}
+/** A Python job's own file and every tracked file it may load, at any depth: a suffix matches wherever it lives, so a closure is
+ * wider than Python's and selects more, never less. `pythonFiles` are the checkout's .py paths. */
+function pythonClosure(name, read, pythonFiles) {
+  const byName = new Map()
+  for (const path of pythonFiles) byName.set(basename(path), [...byName.get(basename(path)) ?? [], path])
   const seen = new Set(), queue = [jobFile(name)]
   while (queue.length) {
     const path = queue.pop()
@@ -127,19 +148,25 @@ function pythonClosure(name, read) {
     if (text === null) continue
     seen.add(path)
     if (!path.endsWith('.py')) continue
-    for (const match of text.matchAll(/^\s*(?:from\s+([\w.]+)\s+import\b|import\s+([\w.]+(?:\s*,\s*[\w.]+)*))/gm))
-      for (const module of (match[1] ?? match[2]).split(',')) queue.push('sdk/tests/' + module.trim().split('.')[0] + '.py')
+    for (const suffix of pythonLoads(text)) queue.push(...(byName.get(basename(suffix)) ?? []).filter(file => file === suffix || file.endsWith('/' + suffix)))
   }
   return [...seen]
 }
-/** Why a row of scripts/sdk-reach.json is not honoured, or null: checked on every run, never trusted from the last one. */
-export function rowProblem(name, read) {
+/**
+ * Why a row of scripts/sdk-reach.json is not honoured, or null: checked on every run, never trusted from the last one. A row is not
+ * honoured when the job or any file it may load names the library, a gate script or module code, loads code by a name this cannot
+ * follow, or starts a process (whose reads cannot be seen) and the row's reason is the seeding scan's (`why` starts "static scan").
+ */
+export function rowProblem(name, read, { why = '', pythonFiles = [] } = {}) {
   if (GATE_SCRIPTS.includes(jobFile(name))) return 'it is a gate (scripts/checks.mjs VERDICT_FILES)'
-  const files = pythonClosure(name, read)
+  const files = pythonClosure(name, read, pythonFiles)
   if (!files.length) return 'its file cannot be read'
   for (const file of files) {
-    const text = read(file), named = pythonLibraryName(text) ?? gateScriptName(text)
-    if (named) return (file === jobFile(name) ? 'it' : file) + ' names ' + named
+    const text = read(file), who = file === jobFile(name) ? 'it' : file, named = pythonLibraryName(text) ?? gateScriptName(text)
+    if (MODULE_CODE.test(file)) return 'it may load module code ' + file
+    if (named) return who + ' names ' + named
+    if (PY_DYNAMIC.test(text) || (/spec_from_file_location/.test(text) && !text.match(PY_FILE))) return who + ' loads code by a name this check cannot follow'
+    if (PY_PROCESS.test(text) && /^static scan\b/.test(why)) return who + ' starts a process, and the row has no reason written by hand'
   }
   return null
 }
@@ -149,7 +176,7 @@ export function rowProblem(name, read) {
  * an honoured row is selected; a module host test is selected when it is a changed module's own, or names a changed module's
  * folder or a catalogue file; the other host tests and the honoured rows are skipped.
  */
-export function d3Selection({ jobs, rows, read, modules }) {
+export function d3Selection({ jobs, rows, read, modules, pythonFiles }) {
   const folders = modules.map(module => module.folder), selected = [], skipped = [], ignored = []
   for (const job of jobs) {
     const host = HOST.exec(job)?.[1]
@@ -159,7 +186,7 @@ export function d3Selection({ jobs, rows, read, modules }) {
       take = folders.includes(host) || folders.some(folder => text.includes(folder)) || CATALOGUE.some(name => text.includes(name))
     } else if (!Object.hasOwn(rows, job)) take = true
     else {
-      const problem = rowProblem(job, read)
+      const problem = rowProblem(job, read, { why: rows[job], pythonFiles })
       if (problem) ignored.push({ job, why: problem })
       take = !!problem
     }
@@ -180,10 +207,14 @@ export function wideReasons(entries, nonRegular = []) {
 }
 
 const PACKAGE = /^public\/octatrack-modules\/([^/]+)\/([^/]+\.mwrm)$/
+/** The ways a file names a package `<id>/<name>.mwrm`: that path, with Windows separators (one backslash, or two as a string literal
+ * writes it), and in `parts`, the file name alone in quotes, which names it in a file that also names the id, as a path built from
+ * parts does (join(dir, 'alpha', '0.1.0.mwrm')). Another module's package of the same version names it nowhere. */
+const spellings = name => { const [id, file] = name.split('/'); return { id, whole: [name, id + '\\' + file, id + '\\\\' + file], parts: ['\'', '"', '`'].map(quote => quote + file) } }
 /**
  * Whether D9 applies: { applies, why, deleted, plan }. Every wide reason must be a deleted Octatrack package replaced in the same
- * diff, of a module whose manifest exists at the head, that no file at the head names (`references`: package name -> files, for
- * `<id>/<name>.mwrm`) but Markdown and the module's own evidence; and the plan without the deletions must not be full. `plan`
+ * diff, of a module whose manifest exists at the head, that no file at the head names (`references`: spelling -> files, for
+ * each of its `spellings`) but Markdown and the module's own evidence; and the plan without the deletions must not be full. `plan`
  * is that plan, the arm's.
  */
 export function d9Decision({ entries, nonRegular, scope, headHas, references }) {
@@ -196,9 +227,11 @@ export function d9Decision({ entries, nonRegular, scope, headHas, references }) 
     if (!added.some(file => PACKAGE.exec(file)?.[1] === match[1])) return no(path + ': no new package in the same folder')
     if (!headHas('sdk/octatrack/modules/' + match[1] + '/octamod.module.json')) return no(path + ': the module has no manifest at the head')
   }
-  const names = reasons.map(({ path }) => PACKAGE.exec(path).slice(1).join('/')), named = references(names)
+  const names = reasons.map(({ path }) => PACKAGE.exec(path).slice(1).join('/')), named = references([...new Set(names.flatMap(name => Object.values(spellings(name)).flat()))])
   for (const name of names) {
-    const id = name.split('/')[0], file = (named.get(name) ?? []).find(path => !/\.md$/i.test(path) && !path.startsWith('sdk/octatrack/modules/' + id + '/evidence/'))
+    const { id, whole, parts } = spellings(name), withId = new Set(named.get(id) ?? []), at = spelling => named.get(spelling) ?? []
+    const file = [...whole.flatMap(at), ...parts.flatMap(at).filter(path => withId.has(path))]
+      .find(path => !/\.md$/i.test(path) && !path.startsWith('sdk/octatrack/modules/' + id + '/evidence/'))
     if (file) return no(file + ' names ' + name)
   }
   const plan = planPrChecks({ ...scope, wide: false })
@@ -206,15 +239,24 @@ export function d9Decision({ entries, nonRegular, scope, headHas, references }) 
   return { applies: true, why: null, deleted: reasons.map(({ path }) => path), plan }
 }
 
-/** The steps a flag of the plan starts, for a flag only the full plan sets ('draft doctor' is the draft doctor's test run). */
+/** The steps a flag of the plan starts, for a flag only the full plan sets. The draft doctor's flags start no step of their own: its
+ * run is judged by d9Misses from its output. */
 const DROPPED = { types: ['typecheck'], bundle: ['build:bundle'], sdk: ['sdk:check'], licenses: ['licenses:check'], metadata: ['machines:check', 'modules:check'],
-  native: ['elekloader:check', 'modules:compat'], docContracts: ['sdk:imports:check'], doctor: ['draft doctor'], doctorTooling: ['draft doctor'] }
+  native: ['elekloader:check', 'modules:compat'], docContracts: ['sdk:imports:check'], doctor: [], doctorTooling: [] }
 /** What the arm runs less of than the full plan: lint (its lintFiles, or none), test (the import graph) and every flag only the full plan sets. */
 export const narrowed = (full, arm) => [...full.lint ? ['lint'] : [], 'test', ...Object.keys(DROPPED).filter(flag => full[flag] && !arm[flag])]
 
-/** The files an ESLint run names (its stylish output starts each with the absolute path), relative to `root`. */
-export const eslintFiles = (output, root) => [...new Set(stripVTControlCharacters(output).split('\n').filter(line => /^(?:\/|[A-Za-z]:[\\/])\S/.test(line))
-  .map(line => relative(root, line.trim()).split('\\').join('/')))]
+/** The files an ESLint run names with an error, relative to `root`: its stylish output starts each file with the absolute path, then
+ * one line per problem ("  1:1  error  …"). A file with warnings only failed nothing. */
+export function eslintFiles(output, root) {
+  const files = new Set()
+  let file = null
+  for (const line of stripVTControlCharacters(output).split('\n')) {
+    if (/^(?:\/|[A-Za-z]:[\\/])\S/.test(line)) file = relative(root, line.trim()).split('\\').join('/')
+    else if (file && /^\s+\d+:\d+\s+error\s/.test(line)) files.add(file)
+  }
+  return [...files]
+}
 
 // --- Misses --------------------------------------------------------------------------------------------------------------------
 
@@ -232,12 +274,19 @@ export function jobMisses({ passed, results, selection }) {
   return { missed: results.filter(result => !result.ok && !selection.has(result.job)).map(result => result.job), flaky: [], unattributed: false }
 }
 
-/** D9's misses: a dropped step that failed, a red lint naming a file outside lintFiles, a red test outside the arm's import graph
- * (built only then: `graph()`). */
-export async function d9Misses({ narrowed: steps, arm, failedSteps, lint, test, graph }) {
+/** D9's misses: a dropped step that failed, a red draft doctor the arm runs less of, a red lint naming a file outside lintFiles, a red
+ * test outside the arm's import graph (built only then: `graph()`). `doctor` is the draft doctor's run { passed, output }. */
+export async function d9Misses({ narrowed: steps, arm, failedSteps, lint, test, doctor, graph }) {
   const missed = [], flaky = []
   let unattributed = false
   for (const flag of steps) for (const step of DROPPED[flag] ?? []) if (failedSteps.includes(step) && !missed.includes(step + ' (dropped)')) missed.push(step + ' (dropped)')
+  // An arm without `doctor` runs no draft doctor; one that keeps it runs its library tests only (scripts/check-entry.mjs draftDoctorFilter).
+  if (doctor?.passed === false && !arm.doctor && steps.some(flag => flag === 'doctor' || flag === 'doctorTooling')) missed.push('draft doctor (dropped)')
+  else if (doctor?.passed === false && steps.includes('doctorTooling')) {
+    const kinds = [...stripVTControlCharacters(doctor.output ?? '').matchAll(/^\s*(?:FAIL|×)\s.*?\bdraft doctor \((library|tooling)\): /gm)].map(match => match[1])
+    if (!kinds.length) unattributed = true
+    else if (kinds.includes('tooling')) missed.push('draft doctor (tooling): a test the arm does not run')
+  }
   if (lint?.passed === false) {
     const files = eslintFiles(lint.output ?? '', lint.root)
     if (!files.length) unattributed = true
@@ -273,7 +322,7 @@ export function fitRecord(record) {
   return fitted
 }
 
-const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
+const plural = (n, word, words = word + 's') => n + ' ' + (n === 1 ? word : words)
 function armText(name, arm, what) {
   if (!arm) return name + ' not computed'
   if (arm.notComputed) return name + ' not computed (' + arm.notComputed + ')'
@@ -296,7 +345,7 @@ export function shadowLines(record, { ci = false } = {}) {
   const misses = missLines(record)
   const summary = LEAD + (record.notComputed ? 'not computed (' + record.notComputed + ').'
     : [armText('D2', record.d2, 'Vitest files'), armText('D3', record.d3, 'SDK jobs'), armText('D9', record.d9)].join(', ')
-      + (misses.length ? '; ' + plural(misses.length, 'miss') + ' below.' : '; none of the skipped failed.'))
+      + (misses.length ? '; ' + plural(misses.length, 'miss', 'misses') + ' below.' : '; none of the skipped failed.'))
   const ignored = (record.ignored ?? []).map(({ job, why }) => 'sdk-reach: row ' + job + ' ignored: ' + why)
   const headroom = record.cost?.filesScanned >= 0.7 * SCAN_CAP ? ['Headroom: selection-shadow scanned ' + record.cost.filesScanned + ' files of ' + SCAN_CAP + ' (' + Math.round(100 * record.cost.filesScanned / SCAN_CAP) + ' %); see docs/CHECKS.md'] : []
   if (!ci) return [summary, ...misses, ...ignored, ...headroom]
@@ -342,11 +391,15 @@ function reader(root) {
   }
   return { read, scanned: () => [...texts.values()].filter(text => text !== null).length }
 }
+/** The checkout's Python files, which a job may load from any folder it adds to sys.path. */
+const pythonSources = root => git(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '*.py']).split('\0').filter(Boolean)
 export const hubSources = root => git(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'src', 'scripts']).split('\0')
   .filter(path => /\.(?:[cm]?[jt]s|tsx)$/.test(path) && !/\.test\.[cm]?[jt]sx?$/.test(path) && existsSync(join(root, path)))
 const readRows = read => { const text = read(REACH_PATH); return text === null ? {} : JSON.parse(text) }
 const packageScripts = read => { try { return JSON.parse(read('package.json') ?? '{}').scripts ?? {} } catch { return {} } }
-const arm = async work => { try { return await work() } catch (error) { return { notComputed: error.message.split('\n')[0] } } }
+/** The first line of what was thrown, an Error or not. */
+const firstLine = error => String(error?.message ?? error).split('\n')[0]
+const arm = async work => { try { return await work() } catch (error) { return { notComputed: firstLine(error) } } }
 
 /** The facts every arm shares: the changed set, the diff's entries, and what is not a regular file on disk. */
 function changeFacts(root, base, head) {
@@ -364,16 +417,16 @@ const headHasAt = (root, head) => path => {
 /**
  * One check run's shadow: prints its lines and keeps its record. `skip` is why it computes nothing (no base, a documentation-only
  * plan, carried steps, an interrupted run, suites that never started). `test` { key, passed, failed, flaky }, `lint`
- * { passed, output }, `sdk` { passed, results (the file sdk-check.mjs wrote under MODWERK_JOB_RESULTS) }, `failedSteps` the names
- * of the red steps ('draft doctor' for the draft doctor's run). It never throws: an error is the record's reason.
+ * { passed, output }, `sdk` { passed, results (the file sdk-check.mjs wrote under MODWERK_JOB_RESULTS) }, `doctor` the draft
+ * doctor's run { passed, output }, `failedSteps` the names of the other red steps. It never throws: an error is the record's reason.
  */
-export async function selectionShadow({ root, base, head, scope, plan, part, tree, skip, verdict, test, lint, sdk, failedSteps = [], env = process.env, log = console.log }) {
+export async function selectionShadow({ root, base, head, scope, plan, part, tree, skip, verdict, test, lint, sdk, doctor, failedSteps = [], env = process.env, log = console.log }) {
   const started = performance.now(), cpu = process.cpuUsage(), files = reader(root)
   const record = { v: 1, at: new Date().toISOString(), where: env.GITHUB_ACTIONS ? 'ci' : 'local', run: env.GITHUB_RUN_ID ?? null, job: part ?? 'whole', pr: pullNumber(env),
     base: null, head: null, verdict: verdict ? 'passed' : 'failed', changed: null, d2: null, d3: null, d9: null, notComputed: skip ?? null }
   try {
-    if (!skip) Object.assign(record, await judgeShadow({ root, base, head, scope, plan, read: files.read, test, lint, sdk, failedSteps }))
-  } catch (error) { record.notComputed = error.message.split('\n')[0] } finally {
+    if (!skip) Object.assign(record, await judgeShadow({ root, base, head, scope, plan, read: files.read, test, lint, sdk, doctor, failedSteps }))
+  } catch (error) { record.notComputed = firstLine(error) } finally {
     // Both units are declared for the step (scripts/checks.mjs): a run that spawned nothing or built no graph still says so.
     count('gitSpawns', 0)
     count('graphBuilds', 0)
@@ -389,7 +442,7 @@ export async function selectionShadow({ root, base, head, scope, plan, part, tre
       mkdirSync(dirname(path), { recursive: true })
       appendFileSync(path, JSON.stringify(fitRecord(record)) + '\n')
     }
-  } catch (error) { log(LEAD + 'its record was not kept (' + error.message.split('\n')[0] + ').') }
+  } catch (error) { log(LEAD + 'its record was not kept (' + firstLine(error) + ').') }
   return record
 }
 function pullNumber(env) {
@@ -397,7 +450,7 @@ function pullNumber(env) {
 }
 
 /** The record's change, arms and base and head commits, without printing or keeping anything. */
-export async function judgeShadow({ root, base, head, scope, plan, read = reader(root).read, test = null, lint = null, sdk = null, failedSteps = [] }) {
+export async function judgeShadow({ root, base, head, scope, plan, read = reader(root).read, test = null, lint = null, sdk = null, doctor = null, failedSteps = [] }) {
   const facts = changeFacts(root, base, head), { changed } = facts, files = scope?.files ?? facts.entries.map(entry => entry.path)
   const out = { base: facts.commit, head: facts.headCommit }
   out.changed = { all: changed.all, modules: changed.modules.map(module => (module.machine ?? '?') + '/' + module.id), inert: (changed.inert ?? []).length }
@@ -417,7 +470,7 @@ export async function judgeShadow({ root, base, head, scope, plan, read = reader
     if (why) return { applies: false, why }
     if (!sdk) return { applies: true, why: 'no SDK job ran in this part' }
     const results = readJobResults(sdk.results), jobs = results.map(result => result.job)
-    const { selected, ignored } = d3Selection({ jobs, rows: readRows(read), read, modules: changed.modules })
+    const { selected, ignored } = d3Selection({ jobs, rows: readRows(read), read, modules: changed.modules, pythonFiles: pythonSources(root) })
     out.ignored = ignored
     const misses = jobMisses({ passed: sdk.passed, results, selection: new Set(selected) })
     if (misses.notComputed) return misses
@@ -427,7 +480,7 @@ export async function judgeShadow({ root, base, head, scope, plan, read = reader
     const decision = d9Decision({ entries: facts.entries, nonRegular: facts.nonRegular, scope, headHas: headHasAt(root, facts.headCommit), references: referencesAt(root, facts.headCommit) })
     if (!decision.applies) return { applies: false, why: decision.why }
     const steps = narrowed(plan, decision.plan)
-    const misses = await d9Misses({ narrowed: steps, arm: decision.plan, failedSteps, lint: lint && { ...lint, root }, test, graph: async () => {
+    const misses = await d9Misses({ narrowed: steps, arm: decision.plan, failedSteps, lint: lint && { ...lint, root }, test, doctor, graph: async () => {
       count('graphBuilds')
       count('gitSpawns')
       return affectedTests(root, { ...scope, wide: false }, decision.plan)
@@ -534,7 +587,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const env = { ...process.env }
       delete env.MODWERK_SKIP_OWN_BUILDER
       const jobs = d3 ? [] : execFileSync(process.execPath, ['scripts/sdk-check.mjs', '--list'], { cwd: root, env, encoding: 'utf8' }).split('\n').filter(Boolean)
-      const three = d3 ? { selected: [], skipped: [], ignored: [] } : d3Selection({ jobs, rows: readRows(read), read, modules: changed.modules })
+      const three = d3 ? { selected: [], skipped: [], ignored: [] } : d3Selection({ jobs, rows: readRows(read), read, modules: changed.modules, pythonFiles: pythonSources(root) })
       show('D3', d3, three.selected, three.skipped)
       for (const { job, why } of three.ignored) console.log('sdk-reach: row ' + job + ' ignored: ' + why)
       const nine = d9Decision({ entries, nonRegular, scope, headHas: headHasAt(root, headCommit), references: referencesAt(root, headCommit) })
