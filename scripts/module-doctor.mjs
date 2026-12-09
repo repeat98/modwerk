@@ -38,6 +38,8 @@ import { BASES, PACKAGES, formatRetestQueue, packageHistory, retestQueue } from 
 import { RELEASE_COST_FROM, atRestStatus, cpuPriceStatus, frameCostStatus, readCpuPricePending, releaseDate } from './module-cpu-price.mjs'
 import { moduleTestFiles, passedTestsLine, runModuleTests, stateSeedsLine } from './module-tests.mjs'
 import { qualifyProblems } from './module-qualify.mjs'
+import { count } from './work-units.mjs'
+import { policy } from './check-policy.mjs'
 import { localBase } from './pr-body.mjs'
 
 // Modules first listed on or after this day carry a measured performance record (docs/MODULE_PERFORMANCE.md); earlier ones keep their qualification evidence.
@@ -113,16 +115,25 @@ const baseRef = localBase(baseIndex < 0 ? null : args[baseIndex + 1], remotes)
 const mergeBase = spawnSync('git', ['merge-base', 'HEAD', baseRef], { cwd: root, encoding: 'utf8' })
 // A draft is judged as a module in the making (no base) unless --release asks for every release gate.
 const rulesBase = (!draft || release) && mergeBase.status === 0 && mergeBase.stdout.trim() ? ['--base', mergeBase.stdout.trim()] : []
-const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase], { cwd: root, encoding: 'utf8' })
+// With a base, scripts/check-policy.json may narrow the gate to the modules the change reaches: --also adds every module this
+// run reports on (--all: each one), so a module the change does not touch is still judged. Without a base it judges them all.
+const named = all ? [...catalog.modules.map(item => item.id), ...machineModules.map(item => item.id)] : ids
+// Under "changed" the module-rules fix line names the module too, or its command would pass before the module is fixed. A policy
+// file that does not parse leaves the line as it is: the gate's own message names that.
+const alsoHint = id => { try { return policy(root).scope === 'changed' ? ' --also ' + id : '' } catch { return '' } }
+const rules = spawnSync(process.execPath, ['scripts/modules.mjs', ...rulesBase, ...(rulesBase.length ? named.flatMap(id => ['--also', id]) : [])], { cwd: root, encoding: 'utf8' })
+count('gateRuns')
 // Node prints the thrown message after the source excerpt and before the stack, an error dump and its version trailer: take the message line.
 const ruleLines = rules.stderr.trim().split('\n').filter(line => line && !/^\s+at /.test(line) && !/^Node\.js v/.test(line))
 const rulesProblem = rules.status === 0 ? '' : (ruleLines.find(line => /^\w*Error: /.test(line))?.replace(/^\w*Error: /, '') ?? ruleLines.at(-1) ?? 'failed')
 // Cross-compatibility of every active Octatrack module with every other and the base (scripts/module-compat.py): run once.
 // A single run also compares the module asked about when the catalogue does not list it yet (a draft, a new folder) or pauses it.
+// It gets no base, so the policy never narrows it: --with compares that module with every other, --all every pair.
 const withId = !all && exists('sdk/octatrack/modules/' + ids[0]) ? ['--with', ids[0]] : []
 const compat = spawnSync(pythonCommand(), ['-B', 'scripts/module-compat.py', '--json', '--native-params', ...withId],
   // UTF-8 mode: octabam's composition ledger reads module sources with the default encoding, the ANSI code page on Windows.
   { cwd: root, encoding: 'utf8', env: { PYTHONUTF8: '1', ...process.env } })
+count('gateRuns')
 const compatResult = (() => { try { return JSON.parse(compat.stdout) } catch { return null } })(), compatProblems = compatResult?.problems
 // The controls line uses the same native manifests the compatibility check already loaded.
 const nativeParams = compatResult?.nativeParams
@@ -307,7 +318,7 @@ function octatrack(id) {
   else if (document.tests.qualification) ok('qualification', 'bound to this source, nothing left drafted (npm run module:qualify -- ' + id + ' --check)')
 
   if (rulesProblem && recordWaits && (rulesProblem.startsWith(id + '.tests.qualification.moduleVersion:') || (!update && rulesProblem.startsWith(id + ': qualification source SHA-256 differs')))) info('module rules', 'npm run modules:check stops at this record, which ' + waits)
-  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base ' + baseRef)
+  else if (rulesProblem) fail('module rules', 'npm run modules:check fails: ' + rulesProblem.slice(0, 220), 'fix what it names, then run npm run modules:check -- --base ' + baseRef + alsoHint(id))
   else ok('module rules', 'versions, documentation, tutorial, screenshots, qualification, resource gauges (npm run modules:check)')
 
   const build = json('src/engine/assets/module-build.json'), buildable = document.build?.status !== 'pending'

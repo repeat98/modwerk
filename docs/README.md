@@ -20,6 +20,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [MODDING_GUIDELINES.md](../MODDING_GUIDELINES.md): what Modwerk mods may and may not do, toward makers and other people's work; also published at modwerk.app/#modding-guidelines.
 - [DEVELOPER_WORKFLOW.md](DEVELOPER_WORKFLOW.md): the shared context for Start developing: setup, submissions, reports, a mergeable pull request.
 - [ADD_A_MODULE.md](ADD_A_MODULE.md): add, port or update a module, per machine.
+- [CHECKS.md](CHECKS.md): what `npm run check` runs for a change and what its lines mean, the CI jobs, the policy switches, how to add a check.
 - [module-guides/](module-guides/README.md): how a module should behave, per category.
 - [ADD_A_MACHINE.md](ADD_A_MACHINE.md): bring a machine up before it gets modules.
 - [MACHINE_RECIPE.md](MACHINE_RECIPE.md): the Octatrack's stack (base, hooks, USB link, loader, MCP, page) every machine gets, and where each one stands.

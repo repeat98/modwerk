@@ -7,6 +7,7 @@
     npm run modules:compat -- --json       # the same, machine-readable (module:doctor reads it)
     npm run modules:compat -- --json --native-params  # include the native controls from the loaded manifests
     npm run modules:compat -- --with <id>  # also a folder under sdk/octabam/modules/ the catalogue does not list (module:doctor passes it)
+    npm run modules:compat -- --base <commit> [--also <id>]  # as scripts/check-policy.json "scope" says, below
 
 Reads declarations only, through octabam's claim model (manifests, the loader integration's port recipes
 when present, the committed base package): no firmware, no emulator. Shared behaviour goes through hooks,
@@ -18,19 +19,33 @@ replacements of one stock effect or a pinned id, since the base gives every effe
 for every pair and for the whole active set. Two modules may not claim the same key gesture or stock screen
 (compatibility.uiClaims in octamod.module.json) unless one lists the other in compatibility.conflicts, which the
 configurator enforces.
+
+With --base, the modules the change since that commit reaches are scripts/changed-modules.mjs's, plus --also and --with.
+Under "scope": "library" every pair is compared, and a problem of modules all outside that set ends "(not from your change:
+main is broken or the branch is behind)" and is reported on one "scope shadow: differs" line. Under "changed" only the
+pairs with one of them are; rooms, relations, the DELAY table and the whole-set ledger stay whole. A changed set that
+cannot be had (all modules, a failed or unreadable call) means every pair. An id to report on (`-- <id>`, --with) also
+compares only the pairs with it, and the same problems come out. The pairs compared are counted (scripts/work_units.py).
 """
 import ast
+import bisect
+import contextlib
 import functools
 import importlib.util
 import itertools
 import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP / 'sdk/octabam/tools'))
+_units = importlib.util.spec_from_file_location('modwerk_work_units', APP / 'scripts/work_units.py')
+work_units = importlib.util.module_from_spec(_units); _units.loader.exec_module(work_units)
+POLICY = 'scripts/check-policy.json'
+SUFFIX = 'not from your change: main is broken or the branch is behind'  # as scripts/modules.mjs says it
 GUIDE = 'docs/module-guides/README.md#cross-compatibility'
 RELATIONS = 'sdk/machines/octatrack/compatibility.json'
 EVENTS = 'sdk/machines/octatrack/events.json'
@@ -123,9 +138,19 @@ def route(x, y):
     return 'event' if kinds <= set(HOOKS) else 'site'
 
 
-def overlaps(owners):
+def pairs(items, scope=None, name=lambda item: item):
+    """itertools.combinations(items, 2); with a scope (a set of names), only the pairs with an item it names, in the same
+    order and without visiting the others."""
+    if scope is None:
+        return itertools.combinations(items, 2)
+    marked = [i for i, item in enumerate(items) if name(item) in scope]
+    return ((a, items[j]) for i, a in enumerate(items)
+            for j in (range(i + 1, len(items)) if name(a) in scope else marked[bisect.bisect_right(marked, i):]))
+
+
+def overlaps(owners, scope=None):
     """Every meeting of two owners' claims: (a, x, b, y, address, route). owners: {name: claims}."""
-    for (a, ca), (b, cb) in itertools.combinations(sorted(owners.items()), 2):
+    for (a, ca), (b, cb) in pairs(sorted(owners.items()), scope, lambda owner: owner[0]):
         for x in ca:
             for y in cb:
                 if x[1] < y[1] + y[2] and y[1] < x[1] + x[2] and route(x, y):
@@ -158,10 +183,10 @@ def ui_claim(claim):
     return kind, rest, None
 
 
-def ui_clashes(manifests):
+def ui_clashes(manifests, scope=None):
     """(a, claim, b, claim) for two modules taking the same key gesture or screen, unless one lists the other in
     compatibility.conflicts. A gesture without @PAGE takes it on every page. manifests: {id: its compatibility}."""
-    for a, b in itertools.combinations(sorted(manifests), 2):
+    for a, b in pairs(sorted(manifests), scope):
         if b in manifests[a].get('conflicts', ()) or a in manifests[b].get('conflicts', ()):
             continue
         for x in manifests[a].get('uiClaims', ()):
@@ -179,7 +204,8 @@ def ledger_findings(selected, platform):
     # Kept bytes are compared above; the ledger would read stock to compare two keeps.
     # Linked sources as POSIX paths: octabam's composition signature splits them on "modules/" (Windows has "\").
     posix = lambda m: replace(m, linked=tuple(replace(u, source=str(u.source).replace('\\', '/')) for u in m.linked))
-    modules = [posix(replace(m, keeps=())) for m in selected] + [posix(platform[k]) for k in sorted(need) if k in platform]
+    modules = ([once('ledger input', m, lambda: posix(replace(m, keeps=()))) for m in selected]
+               + [once('platform input', platform[k], lambda: posix(platform[k])) for k in sorted(need) if k in platform])
     try:
         problems = ledger.check(modules)
     except (ValueError, SystemExit) as error:
@@ -189,6 +215,51 @@ def ledger_findings(selected, platform):
     fixed = {m.menu.fx2_id for m in selected if m.menu and (m.menu.replaces or m.name in pinned_ids())}
     return [p for p in problems if p.split(':', 1)[0] not in SPAN_FINDINGS
             and not (p.startswith('fx2 id:') and int(p.rsplit('0x', 1)[1], 16) not in fixed)]
+
+
+def ledger_pairs(native, platform, scope):
+    """(the two names, finding) for each pair the scope reaches, in pair order."""
+    found, walked = [], 0
+    for a, b in pairs(native, scope, lambda m: m.name):
+        walked += 1
+        found += [((a.name, b.name), text) for text in ledger_findings([a, b], platform)]
+    work_units.count('pairs', walked)
+    return found
+
+
+_MEMO = None  # while check() runs: {(what, id(module)): (module, value)}
+
+
+def once(what, m, compute):
+    """compute() the first time for this module object while check() runs; every time otherwise."""
+    if _MEMO is None:
+        return compute()
+    key = (what, id(m))
+    if key not in _MEMO:
+        _MEMO[key] = m, compute()  # holding m keeps its id from naming another object meanwhile
+    return _MEMO[key][1]
+
+
+@contextlib.contextmanager
+def memoised():
+    """octabam's ledger scans a module's DSP source again for every pair it is in: scan it once per run instead, in process
+    (nothing on disk). Its Module objects are frozen, and nothing changes the sources during a run."""
+    global _MEMO
+    from remix import ledger
+    saved = private_y, data_literals, curve_bank_claims = ledger.private_y, ledger.data_literals, ledger.curve_bank_claims
+
+    def bank(selected):  # each module adds its own name to either list or not, so the lists join module by module
+        found = [once('curve bank', m, lambda: curve_bank_claims([m])) for m in selected]
+        return [n for tables, _ in found for n in tables], [n for _, hard in found for n in hard]
+    _MEMO = {}
+    ledger.private_y = lambda m: set(once('private y', m, lambda: private_y(m)))
+    ledger.data_literals = lambda m, xbus: set(once(('data literals', xbus), m, lambda: data_literals(m, xbus)))
+    ledger.curve_bank_claims = bank
+    try:
+        yield
+    finally:
+        ledger.private_y, ledger.data_literals, ledger.curve_bank_claims = saved
+        _MEMO = None
 
 
 @functools.cache
@@ -209,8 +280,8 @@ def room_problems(hooks, rooms):
 
 
 def check(modules, base_sites=(), events=(), copies=None, relations=(), base_owns=(), platform=None, natives=None,
-          subscriptions=None, manifests=None, hooks=None, rooms=None):
-    """Problems for these active modules: [{'modules': [...], 'text': str, 'route': str}].
+          subscriptions=None, manifests=None, hooks=None, rooms=None, scope=None, memo=True):
+    """Problems for these active modules: [{'modules': [...], 'text': str, 'route': str}], plus 'gone' on a stale relation's.
 
     modules: octabam Module objects (all active); base_sites: (start, length, kind) the base patches;
     events: registry entries {event, site, length}; copies: {module name: [(address, length, label)]}
@@ -218,8 +289,15 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
     natives: {name: manifest module} for octabam's own ledger, which judges native compositions (default: modules);
     subscriptions: {module name: its runtime.json entries}; manifests: {module name: its octamod.module.json
     compatibility}, for the key gestures and screens it claims. A detour a subscription `replaces` stays out of the
-    module's loader package (sdk/runtime/loader/build.py replaced()), so it claims nothing here."""
+    module's loader package (sdk/runtime/loader/build.py replaced()), so it claims nothing here.
+
+    scope: names; only the pairs with one of them are compared (and those a relation names), while rooms, relations, the
+    DELAY table and the whole-set ledger stay whole. A whole-set finding those pairs do not explain may be an unwalked
+    pair's, which the whole run reports in its place: when it names a module of the scope, every pair goes through the
+    ledger, so what involves the scope comes out as in the whole run. memo=False reads each module's sources for every
+    pair, as octabam's ledger does alone (the findings are the same)."""
     problems, names = [], {m.name for m in modules}
+    named = lambda text: {n for n in names if re.search(rf'\b{re.escape(n)}\b', text)}
     owners = {m.name: claims(m) for m in modules}
     by_event = {e['event']: e for e in events}
     for m in modules:
@@ -246,8 +324,9 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
     owners[BASE] += [('owned' if e.get('table') else 'event', int(e['site'], 16), e['length'], e['event']) for e in events]
     known_events = {e['event'] for e in events}
 
-    def problem(involved, text, way):
-        problems.append(dict(modules=sorted(set(involved) & names), text=text, route=way))
+    def problem(involved, text, way, gone=()):
+        # gone: the inactive modules it names; main() counts them as the problem's for the shadow, then drops the key
+        problems.append(dict(modules=sorted(set(involved) & names), text=text, route=way, **({'gone': gone} if gone else {})))
 
     allowed, pending, used = {}, set(), set()
     for entry in relations:
@@ -261,7 +340,7 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
         stale = [n for n in [*pair, *([entry['owner']] if entry.get('owner') else [])] if n not in names]
         if stale:
             problem(pair, f'relation {"+".join(pair)} names {", ".join(stale)}, which is no longer an active '
-                          f'module: remove the entry', 'relation')
+                          f'module: remove the entry', 'relation', stale)
             continue
         if kind == 'pending-migration' and entry['event'] not in known_events:
             problem(pair, f'relation {"+".join(pair)} waits for {entry["event"]}, which is not in {EVENTS}',
@@ -271,7 +350,8 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
             allowed[(frozenset(pair), int(site, 16))] = entry
             if kind == 'pending-migration':  # until both subscribe, they may still patch the event's site
                 pending |= {(n, int(site, 16)) for n in pair}
-    for a, x, b, y, at, way in overlaps(owners):
+    # A relation's pair is compared whatever the scope, or its sites would look unused.
+    for a, x, b, y, at, way in overlaps(owners, scope if scope is None else scope | {n for key in allowed for n in key[0]}):
         if BASE in (a, b):
             module, base_claim = (b, x) if a == BASE else (a, y)
             if (module, at) in pending or (base_claim[0] not in ('event', 'owned') and module in base_owns):
@@ -289,7 +369,7 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
     for event, room, users in room_problems(hooks or {}, rooms or {}):
         problem(users, f'{", ".join(users)} use {event}, which has room for {room} module{"s" * (room != 1)}: '
                        f'{len(users)} cannot install together', 'room')
-    for a, x, b, y in ui_clashes(manifests or {}):
+    for a, x, b, y in ui_clashes(manifests or {}, scope):
         problem((a, b), f'{a} ({x}) and {b} ({y}) take the same {"key gesture" if x.startswith("key:") else "screen"}', 'ui')
     # What a module's package and the base write, as they install on the base; a native manifest's pins are not built.
     for name, items in owners.items():
@@ -299,14 +379,18 @@ def check(modules, base_sites=(), events=(), copies=None, relations=(), base_own
                                  f'DELAY reads ({span(DELAY_TABLE, DELAY_TABLE_BYTES)}): the zero run from 0x400d24d0 belongs '
                                  f'to it and is not free space, and anything written there changes how DELAY sounds', 'cave')
     native = [(natives or {}).get(m.name, m) for m in modules]
-    for a, b in itertools.combinations(native, 2):
-        for text in ledger_findings([a, b], platform or {}):
-            problem((a.name, b.name), text, 'row' if text.startswith('fx2 id') else 'other')
+    with memoised() if memo else contextlib.nullcontext():
+        whole = ledger_findings(native, platform or {})
+        found = ledger_pairs(native, platform or {}, scope)
+        told = {p['text'] for p in problems} | {text for _, text in found}
+        if scope is not None and any(scope & named(text) for text in whole if text not in told):
+            found = ledger_pairs(native, platform or {}, None)
+    for pair, text in found:
+        problem(pair, text, 'row' if text.startswith('fx2 id') else 'other')
     seen = {p['text'] for p in problems}
-    for text in ledger_findings(native, platform or {}):
+    for text in whole:
         if text not in seen:
-            problem([n for n in names if re.search(rf'\b{re.escape(n)}\b', text)], f'whole set: {text}',
-                    'row' if text.startswith('fx2 id') else 'other')
+            problem(named(text), f'whole set: {text}', 'row' if text.startswith('fx2 id') else 'other')
     return problems
 
 
@@ -422,6 +506,31 @@ def repository_inputs(extra=()):
     return ids, modules, inputs, load + mismatched
 
 
+def changed_set(base):
+    """Octatrack module ids changed since `base` (scripts/changed-modules.mjs), or None for every module: when the change
+    reaches the whole library, and when the call fails, times out or answers something unreadable."""
+    try:
+        run = subprocess.run(['node', 'scripts/changed-modules.mjs', '--base', base, '--json'], cwd=APP, capture_output=True,
+                             encoding='utf-8', timeout=120)
+        result = json.loads(run.stdout) if run.returncode == 0 else None
+        if result['all'] is False and isinstance(result['modules'], list) and all(
+                isinstance(m, dict) and isinstance(m.get('id'), str) and isinstance(m.get('machine'), str)
+                for m in result['modules']):
+            return {m['id'] for m in result['modules'] if m['machine'] == 'octatrack'}
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError):
+        pass
+    return None
+
+
+def policy_scope():
+    """"library" or "changed", from scripts/check-policy.json (scripts/check-policy.mjs explains the switches)."""
+    scope = json.loads((APP / POLICY).read_text(encoding='utf-8')).get('scope')
+    if scope not in ('library', 'changed'):
+        raise SystemExit(f'{POLICY}: scope is {json.dumps(scope)}; it takes "library" or "changed". '
+                         f'Restore it from main: git checkout origin/main -- {POLICY}')
+    return scope
+
+
 def native_params(ids, modules):
     return {module_id: [dict(slot=slot, name=p.name.decode('ascii', 'replace') if p.name is not None else None,
                              default=p.default, count=p.count, formatter=p.formatter.value if p.formatter else None,
@@ -433,17 +542,34 @@ def native_params(ids, modules):
 def main(argv):
     started = time.perf_counter()
     sys.stdout.reconfigure(encoding='utf-8')  # the report prints '✗'; a Windows pipe defaults to the ANSI code page
-    as_json, only = '--json' in argv, [a for a in argv if not a.startswith('--')]
+    valued = {i + 1 for i, a in enumerate(argv) if a in ('--base', '--also')}
+    if any(i == len(argv) or argv[i].startswith('--') for i in valued):
+        raise SystemExit('--base takes a commit and --also a module id: npm run modules:compat -- --base <commit> --also <id>')
+    as_json, only = '--json' in argv, [a for i, a in enumerate(argv) if not a.startswith('--') and i not in valued]
     extra = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == '--with']
+    base = [argv[i] for i in sorted(valued) if argv[i - 1] == '--base'][-1:]
+    changed = changed_set(base[0]) if base else None
+    reached = None if changed is None else changed | set(extra) | {
+        re.sub(r'^octatrack[/:]', '', argv[i]) for i in valued if argv[i - 1] == '--also'}
+    narrowed = reached is not None and policy_scope() == 'changed'
     ids, modules, inputs, problems = repository_inputs(extra)
     if modules:
-        problems += check(modules, **inputs)
+        problems += check(modules, **inputs, scope=set(only) if only else reached if narrowed else None)
     if only:
         problems = [p for p in problems if set(only) & set(p['modules'])]
+    named = [{*p['modules'], *p.pop('gone', ())} for p in problems]
+    outside = [p for p, n in zip(problems, named) if reached is not None and p['modules'] and not reached & n]
+    for p in outside:
+        p['text'] += f' ({SUFFIX})'
+    if outside:
+        print('scope shadow: differs (' + '; '.join(dict.fromkeys(f"{'+'.join(p['modules'])} outside the change"
+                                                                  for p in outside)) + ')', file=sys.stderr)
+        work_units.count('scopeShadow')
     for p in problems:
         p['fix'], anchor = ROUTES[p['route']]
         p['guide'] = GUIDE.split('#')[0] + anchor
-    summary = dict(active=len(ids), pairs=len(ids) * (len(ids) - 1) // 2, relations=len(inputs.get('relations', [])),
+    k = len(reached & set(ids)) if narrowed and not only else len(ids)  # under "changed": the pairs with a changed module
+    summary = dict(active=len(ids), pairs=k * (len(ids) - 1) - k * (k - 1) // 2, relations=len(inputs.get('relations', [])),
                    events=len(inputs.get('events', [])), problems=len(problems),
                    seconds=round(time.perf_counter() - started, 2), notActive=[i for i in only if i not in ids],
                    full=[dict(event=e, room=r, modules=u) for e, r in sorted(inputs.get('rooms', {}).items())

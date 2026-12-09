@@ -275,3 +275,32 @@ it('runs the own-builder parity tests only for the builder and the tests themsel
   for (const path of parity) expect(reachesOwnBuilder(path), path).toBe(true)
   expect(readFileSync(resolve(root, 'scripts/sdk-check.mjs'), 'utf8')).toContain("file.startsWith('test_own_builder_')")
 })
+
+describe('the Windows module path check and the Git difference', () => {
+  it.each(['scripts/changed-modules.mjs', 'scripts/aggregate-rows.mjs', 'scripts/owed.mjs', 'scripts/check-policy.mjs', 'scripts/check-policy.json', 'scripts/base-snapshot.mjs'])('runs the Windows module path check for %s, which modules:check imports or reads', path => {
+    expect(scope(change(path, '{}', '{}'))).toMatchObject({ windows: true })
+  })
+  it.each(['scripts/changed-modules.test.mjs', 'scripts/owed.md', 'scripts/check-policy.test.mjs'])('does not run it for %s', path => {
+    expect(scope(change(path))).toMatchObject({ windows: false })
+  })
+  it('reads the difference through diffEntries: a base off the branch is said, a deletion or a link is wide', () => {
+    const root = mkdtempSync(resolve(tmpdir(), 'modwerk-scope.'))
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    try {
+      git('init', '-b', 'main'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com')
+      writeFileSync(resolve(root, 'README.md'), 'Old'); writeFileSync(resolve(root, 'gone.mjs'), ''); git('add', '.'); git('commit', '-m', 'base')
+      const start = git('rev-parse', 'HEAD')
+      git('checkout', '-b', 'side'); writeFileSync(resolve(root, 'side.md'), 'Side'); git('add', '.'); git('commit', '-m', 'side')
+      const side = git('rev-parse', 'HEAD')
+      git('checkout', 'main'); writeFileSync(resolve(root, 'README.md'), 'New'); git('add', '.'); git('commit', '-m', 'docs')
+      const heard = [], warn = message => heard.push(message)
+      expect(readChangeScope({ root, base: start, head: 'HEAD', includeFiles: true, warn })).toMatchObject({ files: ['README.md'], wide: false })
+      expect(heard).toEqual([])
+      expect(readChangeScope({ root, base: side, head: 'HEAD', includeFiles: true, warn }).files).toEqual(['README.md', 'side.md'])
+      expect(heard).toHaveLength(1)
+      expect(heard[0]).toMatch(/^The base [0-9a-f]{9} is not an ancestor of HEAD: .* Merge the base into the branch first\.$/)
+      git('rm', '-q', 'gone.mjs'); git('commit', '-m', 'delete')
+      expect(readChangeScope({ root, base: start, head: 'HEAD', includeFiles: true, warn })).toMatchObject({ files: ['README.md', 'gone.mjs'], wide: true })
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
+})
