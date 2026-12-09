@@ -103,7 +103,19 @@ Earlier evidence, for the PERSONALIZE build only: the 0.1.9 card started from st
 
 ## Stock flows
 
-Not run. Deliberate change: [PLAY] pause/continue while PLAY START is ON, documented in the README. MIDI transport, scenes, sampling, and menus this module does not own: not tested.
+Compared on the author's MKII, 9 December 2026, development twin `ad5835d6` of base 0.8.5, bank A pattern 3, the same flows without the module, then in a 115 s trial of package `372f41b8` with PLAY START ON and with OFF (set on the SETTINGS page and read back on its screen, then set back to ON). Each result is the transport state read about 0.9 s after the action; MIDI was sent from the computer through `scripts/octatrack-midi-bridge.py`.
+
+| Action | Not installed | ON | OFF |
+|---|---|---|---|
+| Panel [PLAY] from stop | playing | playing | playing |
+| Panel [PLAY] while playing | stopped (paused) | playing (restarted) | stopped (paused) |
+| Panel [PLAY] again | playing | playing | playing |
+| Panel [STOP] | stopped | stopped | stopped |
+| MIDI START, STOP, CONTINUE | no change | no change | no change |
+
+The one difference is the deliberate change: with ON, [PLAY] while playing restarts instead of pausing (README, What changes in a stock flow). With OFF every row matches the unit without the module. The MIDI rows show nothing: this project did not act on MIDI transport in any of the three, so MIDI START and CONTINUE with the module are not tested. The trial's verdict was clean and it rolled back.
+
+Also seen in the edge cases above: the PROJ menu and SRC SETUP stayed open and unchanged when [PLAY] was pressed on them. Not tested: scenes, sampling and recording ([REC] + [PLAY] was reported working by the author on 8 December 2026).
 
 ## Performance
 
