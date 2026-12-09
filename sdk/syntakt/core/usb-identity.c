@@ -73,7 +73,7 @@ void mw_syntakt_usb_tick(void)
         const uint8_t reply[] = {0xf0, 0x7d, 'M', 'W', 'L', LINK_VERSION, (uint8_t)(pending - 1),
                                  IDENT | 0x40, 0, 0x16, 1, 42, 'M', 'W',
 #ifdef MODWERK_SYNTAKT_MAIN_HOOKS
-                                 'H', '2',
+                                 'H', '3',
 #elif defined(MODWERK_SYNTAKT_MODULES)
                                  'T', '1',
 #else

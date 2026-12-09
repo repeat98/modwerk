@@ -18,41 +18,38 @@ def verify(image, package, base_sha):
     probe = module.ModuleProbe(image, {})
     cpu = probe.cpu
     calls = Counter()
-    menu, item, closure = (stock.STACK + offset for offset in (0x600, 0x800, 0xa00))
+    menu, item = (stock.STACK + offset for offset in (0x600, 0x800))
+    string, string_rep = (stock.STACK + offset for offset in (0xb00, 0xc00))
     stock.write_word(cpu, menu, 0x40077a10)
-    selected, label = 0, 0
-    string = stock.STACK + 0xb00
+    label, select = item + 12, item + 28
 
     def native(machine, pc, _size, _context):
-        nonlocal selected, label
-        if pc not in (0x40100992, 0x4000839e, 0x400083f0, 0x4010394c, 0x400fa84c, 0x400fa082, 0x401bf082):
+        if pc not in (0x40100992, 0x4000839e, 0x400083f0, 0x4010394c, 0x400fa082, 0x401bd6aa):
             return
         calls[pc] += 1
         sp = machine.reg_read(UC_M68K_REG_A7)
         ret, first, second = struct.unpack('>3I', machine.mem_read(sp, 12))
+        result = 0x1234
         if pc == 0x40100992:
             assert (first, second) == (0x40012340, 0x40012342)
         elif pc in (0x4000839e, 0x400083f0):
             assert (first, second) == (0x40012340, 0x40012342)
         elif pc == 0x4010394c:
             assert first == 0x54
-        elif pc == 0x400fa84c:
-            assert first == item
-            label = stock.read_word(machine, second + 12)
-            select = stock.read_word(machine, sp + 12)
-            machine.mem_write(closure, bytes(machine.mem_read(select, 16)))
-            assert stock.read_word(machine, closure) == menu
-            selected = stock.read_word(machine, closure + 12)
-            assert 0x46000000 <= selected < 0x46010000
+            result = item
         elif pc == 0x400fa082:
             assert (first, second) == (menu, item)
-        elif pc == 0x401bf082:
-            assert first == string and bytes(machine.mem_read(second, 8)) == b'MODWERK\0'
+        elif pc == 0x401bd6aa:
+            # Run the real stock string constructor and range copy. Supply
+            # storage only where the stock string code would allocate it.
+            assert (first, second) == (7, 0), (first, second)
+            machine.mem_write(string_rep, bytes(20))
+            result = string_rep
         machine.reg_write(UC_M68K_REG_A7, sp + 4)
-        machine.reg_write(UC_M68K_REG_D0, item if pc == 0x4010394c else 0x1234)
+        machine.reg_write(UC_M68K_REG_D0, result)
         machine.reg_write(module.UC_M68K_REG_PC, ret)
 
-    cpu.hook_add(UC_HOOK_CODE, native, begin=0x4000839e, end=0x401bf082)
+    cpu.hook_add(UC_HOOK_CODE, native, begin=0x4000839e, end=0x401bd6aa)
 
     def site(address, arg=0x40012342, result=0x1234):
         assert linked.run(cpu, address, [arg], Counter(), stop_at=address + 6,
@@ -65,18 +62,27 @@ def verify(image, package, base_sha):
         assert cpu.reg_read(UC_M68K_REG_A0) == 0x40077a10
         assert stock.read_word(cpu, stock.STACK - 4) == 2
 
-    def select():
-        assert linked.run(cpu, selected, [closure], Counter()) == stock.RETURN
+    def invoke(closure):
+        callback = stock.read_word(cpu, closure + 12)
+        assert 0x46000000 <= callback < 0x46010000
+        assert linked.run(cpu, callback, [closure], Counter()) == stock.RETURN
+
+    def read_label():
+        stock.write_word(cpu, string, 0)
+        cpu.reg_write(UC_M68K_REG_A0, string)
+        invoke(label)
+        data = stock.read_word(cpu, string)
+        assert data == string_rep + 12 and cpu.reg_read(UC_M68K_REG_D0) == string
+        assert stock.read_word(cpu, string_rep) == 7
+        assert bytes(cpu.mem_read(data, 8)) == b'MODWERK\0'
 
     # Stock constructs SETTINGS during initialization, before the loader has
     # seen a tick. The same row can later dispatch a USB-loaded subscriber.
     settings()
-    assert selected and label and calls[0x400fa082] == 1
-    cpu.reg_write(UC_M68K_REG_A0, string)
-    assert linked.run(cpu, label, [closure], Counter()) == stock.RETURN
-    assert calls[0x401bf082] == 1 and cpu.reg_read(UC_M68K_REG_D0) == string
-    select()
-    assert probe.request(1) == (0, b'\x16\x01\x2aMWH2')
+    assert calls[0x400fa082] == 1 and stock.read_word(cpu, select) == menu
+    read_label()
+    invoke(select)
+    assert probe.request(1) == (0, b'\x16\x01\x2aMWH3')
     assert probe.command(0)[48:80].hex() == base_sha
     assert probe.diag() == (1, 0, 0x80000, 0)
     for address in (0x4000a286, 0x4000b420, 0x4000b468):
@@ -94,7 +100,8 @@ def verify(image, package, base_sha):
         assert probe.diag()[2] & flag
     for address in (0x4000b420, 0x4000b468):
         site(address, arg=0, result=1)
-    select()
+    read_label()
+    invoke(select)
     assert probe.diag()[2] & 0x180000 == 0x180000 and calls[0x400fa082] == 1
     assert all(calls[pc] == 2 for pc in (0x40100992, 0x4000839e, 0x400083f0))
     probe.command(1, session=session)
@@ -107,13 +114,14 @@ def verify(image, package, base_sha):
     probe.command(7, tx, session)
     probe.command(9, tx, session)
     value = probe.diag()[2]
-    select()
+    read_label()
+    invoke(select)
     for address in (0x4000a286, 0x4000b420, 0x4000b468):
         site(address)
     assert probe.diag()[2] == value and calls[0x400fa082] == 1 and not probe.writes
     return ['USB Trial dispatches MAIN tick, draw, key and encoder',
             'Stock draw runs first, unclaimed input reaches stock, and consumed input stops',
-            'SETTINGS inserts a base-owned row before the first tick and its selection dispatches a later subscriber',
+            'SETTINGS constructs a native menu item and renders its label through the stock string constructor',
             'Undo stops all callbacks and leaves an already built SETTINGS row safe']
 
 

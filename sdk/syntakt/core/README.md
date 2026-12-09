@@ -49,7 +49,7 @@ node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out /
 
 The output includes the MWT1 SysEx, the pinned tick package, its optional development Elemod and a JSON report. The linked-image verifier exercises USB commands and uses simulated +Drive sectors. [Qualification record and unit test](../../machines/syntakt/KEEP.md#testing-mwt1-on-a-unit)
 
-## MWH2 MAIN events
+## MWH3 MAIN events
 
 The private OS 1.42 build uses the same MWRM Trial and Undo path as MWT1.
 The [pinned Synfact hooks](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/mod.json)
@@ -68,11 +68,11 @@ native arguments that are valid only during the call.
 `api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The other arguments are native pointers. The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
 
 ```sh
-node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh2-final --main-hooks --verify-stream --elemod
-node scripts/syntakt-module-probe.ts try-ui .local/mwh2-final
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh3-final --main-hooks --verify-stream --elemod
+node scripts/syntakt-module-probe.ts try-ui .local/mwh3-final
 ```
 
-Install the private MWH2 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Confirm the MODWERK row appears in SETTINGS before running the probe. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
+Install the private MWH3 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
 
 ## Standalone boot probe
 

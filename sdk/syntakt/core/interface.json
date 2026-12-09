@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "machine": "syntakt",
   "interface": "0.2",
-  "status": "OS 1.42 MAIN development hooks in the private MWH2 build. The shared loader admits the pinned UI probe over USB MIDI.",
+  "status": "OS 1.42 MAIN development hooks in the private MWH3 build. The shared loader admits the pinned UI probe over USB MIDI.",
   "events": ["ev_tick", "ev_draw", "ev_key", "ev_enc", "ev_settings"],
   "tables": [],
   "exports": [],

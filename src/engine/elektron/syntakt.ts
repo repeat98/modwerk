@@ -106,10 +106,14 @@ const basePlacements = [
   { ...probe.releases[SYNTAKT_BASE_OS].boot, target: 'mw_base_boot', op: 'jmp' },
   ...base.sites,
 ]
-const mainHooksLabel = (compiled: Record<string, unknown>) =>
-  compiled.version === mainHooks.version ? mainHooks.label : compiled.version === '0.1.3-main-hooks-dev' ? 'MWH1' : null
+const mainHooksLabels: ReadonlyMap<unknown, string> = new Map([
+  ['0.1.3-main-hooks-dev', 'MWH1'],
+  ['0.1.4-main-hooks-dev', 'MWH2'],
+  [mainHooks.version, mainHooks.label],
+])
+const mainHooksLabel = (compiled: Record<string, unknown>) => mainHooksLabels.get(compiled.version)
 const hasUsbLink = (compiled: Record<string, unknown>) =>
-  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || mainHooksLabel(compiled) !== null
+  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || mainHooksLabels.has(compiled.version)
 const placementsFor = (compiled: Record<string, unknown>) =>
   mainHooksLabel(compiled) ? [...basePlacements, ...usbLink.sites, ...mainHooks.sites]
     : hasUsbLink(compiled) ? [...basePlacements, ...usbLink.sites] : basePlacements
