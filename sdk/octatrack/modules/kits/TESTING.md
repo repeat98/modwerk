@@ -1,5 +1,9 @@
 # Kits testing
 
+## Kits 0.1.2-experimental: test procedure on base 0.8.6, owner's MKII, 9 December 2026
+
+Package `206aea06…`, recorded with `npm run test:procedure -- kits`: results follow when the run ends.
+
 ## Kits 0.1.2-experimental: the edit pool kept with the project, and Kits' files written without a project job, owner's MKII, 7 December 2026
 
 **What was wrong (0.1.1 and octabam's module).** When all four Part slots of a bank hold unsaved edits and a fifth Kit
