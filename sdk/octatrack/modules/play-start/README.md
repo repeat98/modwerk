@@ -11,7 +11,7 @@ A global sequencer setting: **[PLAY] always starts from the beginning and never 
 On the stock OS, [PLAY] starts, pauses, or continues. With PLAY START **ON**, in pattern mode a press of [PLAY] that would have paused or continued instead starts the sequencer from the beginning of the current pattern. [STOP] is still [STOP]. MIDI START / CONTINUE / STOP are unchanged (they do not go through the panel [PLAY] handler). [REC] + [PLAY] still starts live recording.
 
 - **Arranger mode:** [PLAY] stays stock, ON or OFF. The module does not touch the arranger's start, pause or continue.
-- **While live recording:** [PLAY] does what stock does, ON or OFF: it ends the recording and the pattern plays on. It does not restart.
+- **While live recording:** [PLAY] does the same ON or OFF: it ends the recording and the pattern starts again from step 1.
 
 No effect slot and no extra project bytes. The setting is one row on the base's PROJ > MODWERK > SETTINGS page (the `ot_settings` table): the base keeps the choice through a power cycle and a module update, and it is not a Part or project field, so a saved project reloads unchanged on stock firmware.
 
@@ -37,18 +37,18 @@ To restore stock play/pause, set PLAY START back to OFF, or leave the module out
 
 ### What changes in a stock flow
 
-- **What changes and for whom.** While PLAY START is ON and the arranger is off, [PLAY] never pauses and never continues from a pause point (a [PLAY] that ends live recording stays stock). Everyone with the module in the build can turn that off in PROJ > MODWERK > SETTINGS.
+- **What changes and for whom.** While PLAY START is ON and the arranger is off, [PLAY] never pauses and never continues from a pause point. Everyone with the module in the build can turn that off in PROJ > MODWERK > SETTINGS.
 - **Why.** A live global restart on the same key. It is one instrument-wide switch, so it lives on the base's SETTINGS page rather than a page of its own.
 - **What you see and do differently.** With ON, a second [PLAY] restarts; [STOP] is the only pause/stop. With OFF, [PLAY] behaves as on stock.
 - **Turning it off.** PROJ > MODWERK > SETTINGS → PLAY START → OFF, or omit the module. OFF is the default.
-- **Neighbouring flows.** [REC] + [PLAY] is left to stock (and to Quant Live Rec if that module is also installed). [PLAY] while live recording and every [PLAY] in arranger mode stay stock. MIDI transport is not taken.
+- **Neighbouring flows.** [REC] + [PLAY] is left to stock (and to Quant Live Rec if that module is also installed). [PLAY] while live recording and every [PLAY] in arranger mode behave the same with ON as with OFF. MIDI transport is not taken.
 
 ## Compatibility and limitations
 
 - OS 1.40C. Tested on an MKII; MKI and MKII panel paths share this handler, but an MKI is not tested.
 - Needs a base with the `ot_settings` table. It touches no PERSONALIZE table and no battery word, so it no longer conflicts with Mute Modes.
 - Quant Live Rec can sit beside it: that module detours [PLAY] at `0x40061778`; this one detours `0x4006187c` and `0x4006188a`, both after the [REC]-held branch, on the pattern-mode branch only.
-- MIDI START does not follow PLAY START. Not tested: pickup machines, chained patterns, an MKI panel. [REC] + [PLAY] with ON was reported working on 8 December 2026; [PLAY] while live recording and [PLAY] in arranger mode with this revision are still to test on a unit.
+- MIDI START does not follow PLAY START. Not tested: pickup machines, chained patterns, an MKI panel. [REC] + [PLAY], [PLAY] while live recording and [PLAY] in arranger mode were compared ON and OFF on 9 December 2026 and behaved the same (TESTING.md).
 
 ## Tests and measurements
 

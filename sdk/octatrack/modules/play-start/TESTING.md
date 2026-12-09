@@ -2,11 +2,56 @@
 
 ## Commands and exact revision
 
-No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock guards at `0x4006187c` (SEQ compare) and `0x4006188a` (seqpause jsr) match original OS 1.40C (`section_3_MAIN_OS.bin` SHA-256 `164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`) as hashed locally; those bytes are not in this folder.
+No native image, `module:verify`, or `ot_emu` run has been recorded. Stock guards at `0x4006187c` (SEQ compare) and `0x4006188a` (seqpause jsr) match original OS 1.40C (`section_3_MAIN_OS.bin` SHA-256 `164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`) as hashed locally; those bytes are not in this folder.
 
 ## Hardware and audio quality
 
-### Test procedure: play-start 0.2.0-experimental, 2026-12-09
+### Test procedure: play-start 0.2.0-experimental, package fc5edb16, 2026-12-09 (evening)
+
+Build: revision `a7fc1ac447ce`, package `play-start.mwrm` SHA-256 `fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3`. `npm run test:procedure -- play-start --share 47813 --no-emulator --out 'C:/Users/ROYWAL~1/AppData/Local/Temp/modwerk-procedure/play-start-run9' --scene 'author'\''s unit, the current pattern, Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5'`, 313 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure play-start` | logs\01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- play-start` | logs\02-compat.log |
+| 3 | Name the build | host | passed | `npm run module:dev -- play-start --build-only --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\play-start.mwrm'` | logs\03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs\04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end; T1, T3, T4 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket 47813`<br>`node scripts/octatrack-part-state.mjs read --socket 47813 --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\part-start.json'`<br>`node scripts/device.mjs do inventory --socket 47813` | logs\06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share 47813 --testing-entry 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\device-test.md' 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\play-start.mwrm'` | logs\07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: Part 1 on A01 reloaded, mutes back to T1, T3, T4; working = saved | `node scripts/device.mjs try 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\play-start.mwrm' --seconds 420 --socket 47813`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --log 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\soak.json'`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\part-start.json'` | logs\08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share 47813 --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\price.json' --scene 'author'\''s unit, the current pattern, Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5' 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\play-start.mwrm'` | logs\09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket 47813`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run9\part-start.json'` | logs\10-restore.log |
+| 11 | Agent by hand | unit | done, below | inside a 300 s trial through the session | evidence/performance.json |
+| 12 | Submitter's own stage | unit | done, below | the author at the unit, two 600 s trials | their words, below |
+
+#### Agent by hand (step 11)
+
+Same twin `ad5835d6`, package `fc5edb16`, one 300 s trial, rolled back with a clean verdict. PROJ > MODWERK > SETTINGS listed PLAY START with ON selected, and YES applied it. With ON, eight timed pairs of NO and PLAY while playing (PLAY at most 15 ms slower) and 20 [PLAY] presses in two batches, with STOP and a Part change between, all left the transport playing (`evidence/performance.json`).
+
+#### Submitter's own stage (step 12)
+
+Two 600 s trials of package `fc5edb16` on the same twin, each rolled back with a clean verdict (no crash, stall, freeze or skipped track). Reported by the author, first with PLAY START ON, then with OFF:
+
+- **Arranger mode:** turning the arranger on with FUNC+ARR stopped the playing pattern, and [PLAY] then did nothing until the arranger was turned off again; after that the sequencer ran as expected. The same with ON and with OFF. The module patches nothing on the arranger branch, so this is not its doing; what the project's arrangement held was not recorded.
+- **[PLAY] while live recording:** it ended the recording and started again from step 1. The same with ON and with OFF.
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Arranger mode, ON and OFF (review point 1 and 2) | build `a2b33aed2` detoured the arranger branch and with OFF left the wrong flags for stock's TRANSPORT branch | the branch is no longer detoured (`0x40061822` and `0x40061848` dropped); the author toggled FUNC+ARR and pressed [PLAY] with ON, then OFF | the same with ON and OFF (above) |
+| [PLAY] while live recording, ON (review point 3) | build `a2b33aed2` skipped stock's LIVE REC test | ON now runs that test before any restart; [REC]+[PLAY], then [PLAY], with ON, then OFF | the same with ON and OFF: the recording ends and the pattern starts again from step 1 |
+| [PLAY] while playing and while paused, ON | the remaining two detours | 8 timed pairs and 20 presses with STOP and a Part change between | transport playing after every press |
+| The Part after the gestures | a silent change to the Part | procedure steps 6 and 10 | working = saved, nothing to put back |
+| Install, trial, roll back | the loader | steps 7 to 9 and three hand trials | every verdict clean; nothing kept |
+| Remove, USB unplugged mid-transfer, Keep and power cycle on this package | the loader and persistence | not run on `fc5edb16`; Keep, power cycle, sync and Undo ran on `a2b33aed2` (below), the settings record is unchanged | not run |
+
+### Earlier build `a2b33aed2` (package 372f41b8): test procedure, 2026-12-09
+
+The runs below are on the build before review points 1-3: four detours, the arranger branch included.
+
+#### Test procedure
 
 Build: revision `6a4dcf212378`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`. `npm run test:procedure -- play-start --share 47813 --no-emulator --out 'C:/Users/ROYWAL~1/AppData/Local/Temp/modwerk-procedure/play-start-run2' --scene 'author'\''s unit, bank A pattern 3 (the medium pattern, unsaved), Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5'`, 299 s. Emulator results are not hardware evidence; only what ran on the unit is.
 
@@ -49,8 +94,6 @@ Same twin `ad5835d6`, package `372f41b8`, each part inside its own trial of at m
 | DSP, memory pool, admission | none: no DSP code, no pool use beyond its 200-byte package, no machine or effect | not applicable | not applicable |
 | USB unplugged mid-transfer | the link | not run | not run |
 | RAM boot back to the flashed base | boot | the author's power cycle after these runs | to do by the author |
-| Arranger mode, OFF and ON (review, 9 December) | 0x460d1aec not zero takes the TRANSPORT branch; 0.2.0 build `a2b33aed2` detoured it and with OFF left the wrong flags for stock's branch | the branch is no longer detoured; on a unit: arranger on, playing, [PLAY] with OFF and with ON | to do on the new package: expect stock pause and continue both times |
-| [PLAY] while live recording, ON (review, 9 December) | build `a2b33aed2` skipped stock's LIVE REC test and restarted | ON now runs that test first; on a unit: [REC]+[PLAY] recording, then [PLAY] with ON | to do on the new package: expect the recording to end and the pattern to play on, as stock |
 
 
 ### USB RAM trial 1, 8 December 2026
@@ -137,7 +180,7 @@ The SETTINGS page on the twin listed PLAY START, and its options read OFF and ON
 
 ## Resources
 
-CPU price 0 % of a frame at rest (above). Memory unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus two six-byte detours. No pokes, no battery word, no DSP memory.
+CPU price 0 % of a frame at rest (above). Memory unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus two six-byte detours (package fc5edb16: 160 bytes). No pokes, no battery word, no DSP memory.
 
 ## Hardware
 

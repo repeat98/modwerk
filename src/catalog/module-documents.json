@@ -25835,7 +25835,7 @@
         "overview": "A global sequencer setting: [PLAY] always starts from the beginning and never pauses. Turn it on or off in PROJ > MODWERK > SETTINGS. Default OFF is stock play/pause, so installing the module changes nothing until you enable it.",
         "highlights": [
           "Default OFF: stock [PLAY] pause and continue.",
-          "ON: [PLAY] starts from the beginning even if the sequencer is already running or paused. [STOP] still stops.",
+          "ON: in pattern mode, [PLAY] starts from the beginning even if the sequencer is already running or paused. [STOP] still stops; arranger mode and live recording stay stock.",
           "Instrument-wide setting on the base's SETTINGS page: not a Part or project field. It survives a power cycle and a module update."
         ],
         "usage": [
@@ -25865,29 +25865,31 @@
           "key:PLAY"
         ],
         "limitations": [
-          "OS 1.40C. Hardware and emulator transport checks have not been run for the settings record.",
+          "OS 1.40C, tested on an MKII; an MKI is not tested. Removing it from a kept set is not tested.",
           "Needs a base with the ot_settings table (PROJ > MODWERK > SETTINGS).",
-          "MIDI START / CONTINUE / STOP do not follow this setting."
+          "MIDI START / CONTINUE / STOP do not follow this setting.",
+          "Arranger mode is left to stock: there [PLAY] pauses and continues as usual, ON or OFF.",
+          "While live recording, [PLAY] ends the recording and starts again from step 1, the same ON or OFF."
         ]
       },
       "resources": {
         "recorded": "2026-12-09",
         "storage": {
           "label": "ColdFire code",
-          "display": "200 bytes",
+          "display": "160 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
-          "conditions": "The USB package 372f41b8: 200 bytes of ColdFire code and data, no bss. The PLAY START choice is kept by the base's settings record, not by the module.",
+          "conditions": "The USB package fc5edb16: 160 bytes of ColdFire code and data, no bss. The PLAY START choice is kept by the base's settings record, not by the module.",
           "source": "TESTING.md"
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "3192000 cycles/event",
+          "display": "3990000 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "hardware",
-          "conditions": "Timed on the author's MKII: [PLAY] while playing with PLAY START ON took at most 12 ms more than a NO press over eight pairs through the USB session, counted as 12 ms x 266 MHz; an upper bound with USB jitter, not an instruction count. Deadline 26,600,000 cycles.",
+          "conditions": "Timed on the author's MKII: [PLAY] while playing with PLAY START ON took at most 15 ms more than a NO press over eight pairs through the USB session, counted as 15 ms x 266 MHz; an upper bound with USB jitter, not an instruction count. Deadline 26,600,000 cycles.",
           "source": "evidence/performance.json"
         },
         "impact": {
@@ -25917,15 +25919,15 @@
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
           "date": "2026-12-09",
-          "conditions": "author's unit, bank A pattern 3 (the medium pattern, unsaved), Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5; base development twin ad5835d6 of beta base 0.8.5 (build_core.py --dev, revision a2b33aed2), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 39.3 % before, 39.2 % installed and used nowhere; CPU meter 58.1 % before, 57.9 % at rest.",
+          "conditions": "author's unit, the current pattern, Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5; base development twin ad5835d6 of beta base 0.8.5; 3 readings of 8 s a state. Frame interrupt 43.8 % before, 43.8 % installed and used nowhere; CPU meter 58.9 % before, 58.7 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On the author's MKII (OS 1.40C, development twin ad5835d6 of base 0.8.5), npm run test:procedure passed every unit step on package 372f41b8 (scripted pass, soak, cost, put back); at rest 0 % of a frame; [PLAY] press at most 12 ms; 20 presses while playing without a hang. The author reported PLAY START OFF and ON, [STOP], [REC] + [PLAY], save and reload, Mute Modes beside it, and the choice kept through a power cycle, a USB sync and an Undo.",
+        "summary": "On the author's MKII (OS 1.40C, development twin ad5835d6 of base 0.8.5), npm run test:procedure passed every unit step on package fc5edb16 (scripted pass, soak, cost, put back); at rest 0 % of a frame; [PLAY] press at most 15 ms; 20 presses while playing without a hang. The author compared ON and OFF in arranger mode and while live recording (the same with both). The earlier build a2b33aed2 was kept through a power cycle, a USB sync and an Undo.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "6a4dcf21237848f2856a6232c410fe4c4352abd0",
+        "evidenceRevision": "a7fc1ac447cec54d7e6e56e18b5d901e061d4852",
         "gates": [
           "modules/play-start/verify.py"
         ],
@@ -25946,13 +25948,13 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.2.0-experimental",
-          "sourceSha256": "79f433e16d756e095ac4d109bb5e869488c37c129903db914ffca9dca46ab02c",
-          "imageSha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5",
+          "sourceSha256": "77ea97fbb16bff47f2541e8bef248e3438da2601f3237497f4aa02e7327e938e",
+          "imageSha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 3192000,
-              "maxConfiguration": 3192000,
+              "worstCase": 3990000,
+              "maxConfiguration": 3990000,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
@@ -25961,8 +25963,8 @@
                 "parameterExtremes": "PLAY START ON, the dearest case: [PLAY] while playing, which the module turns into a restart from step 1. OFF passes [PLAY] to stock after one test.",
                 "parameterModulation": "None: the module has no parameters that move or modulate; its one setting changes on the SETTINGS page.",
                 "modeSwitching": "OFF and ON switched on PROJ > MODWERK > SETTINGS, stopped; the author switched both ways on 8 December 2026 (TESTING.md).",
-                "maxLoad": "Bank A pattern 3 playing, the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13), longest frame 83.8 to 89 % during the presses, nothing skipped.",
-                "inputConditions": "Panel [PLAY] only; MIDI transport is not handled by the module. Eight timed pairs of NO and PLAY through the USB session, 186 to 200 ms each, the largest difference 12 ms."
+                "maxLoad": "The project's current pattern playing on the twin, PLAY START ON; the trial verdict logged no crash, stall, freeze or skipped track.",
+                "inputConditions": "Panel [PLAY] only; MIDI transport is not handled by the module. Eight timed pairs of NO and PLAY through the USB session, 342 to 373 ms each, the largest difference 15 ms."
               },
               "report": "evidence/performance.json"
             }
@@ -25972,17 +25974,17 @@
               {
                 "name": "ColdFire code and data of the USB package",
                 "space": "cpu-ram",
-                "words": 200,
+                "words": 160,
                 "wordBits": 8,
-                "bytes": 200,
+                "bytes": 160,
                 "scope": "shared"
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 200,
+            "sharedBytes": 160,
             "maxInstances": 1,
-            "totalBytes": 200,
-            "conditions": "From the header of the USB package 372f41b8 (ABI 8): 200 bytes of ColdFire code and data, shared, one instance. No DSP memory, no stack beyond the stock [PLAY] handler's, no battery word: the base stores the PLAY START choice in its settings record.",
+            "totalBytes": 160,
+            "conditions": "From the header of the USB package fc5edb16 (ABI 8): 160 bytes of ColdFire code and data, shared, one instance. No DSP memory, no stack beyond the stock [PLAY] handler's, no battery word: the base stores the PLAY START choice in its settings record.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -25991,15 +25993,16 @@
             "model": "MKII",
             "testedOn": "2026-12-09",
             "tester": "jonathanwardle1992-beep",
-            "sourceRevision": "6a4dcf21237848f2856a6232c410fe4c4352abd0",
-            "imageSha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5",
-            "summary": "On the author's Octatrack MKII, OS 1.40C, 9 December 2026, development twin ad5835d6 of base 0.8.5: npm run test:procedure on package 372f41b8 built from 6a4dcf21 passed the software checks, the build, the DSP cost model, reading the unit, the scripted unit pass, the soak, the cost (0 % of a frame at rest) and putting the unit back. By hand: SETTINGS lists PLAY START with OFF and ON; with ON, 20 [PLAY] presses while playing kept the transport playing; [PLAY] in the PROJ menu, on SRC SETUP, twice quickly and with FUNC held behaved the same and left the page and the Part unchanged. On the flashed base 0.8.5 the author reported checks 1 to 6 and ON kept through a Keep, a power cycle, a USB sync and an Undo (8 December 2026).",
+            "sourceRevision": "a7fc1ac447cec54d7e6e56e18b5d901e061d4852",
+            "imageSha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 9 December 2026, development twin ad5835d6 of base 0.8.5: npm run test:procedure on package fc5edb16 built from a7fc1ac4 passed the software checks, the compatibility check, the build, the DSP cost model, reading the unit, the scripted unit pass, the soak, the cost (0 % of a frame at rest) and putting the unit back. By hand, PLAY START ON: 8 timed [PLAY] presses while playing (at most 15 ms) and 20 presses with STOP and a Part change between kept the transport playing. The author compared ON and OFF in two trials: in arranger mode and while live recording [PLAY] behaved the same with both. The earlier build a2b33aed2 (four detours) passed a Keep, a power cycle, a USB sync and an Undo on the flashed base 0.8.5 (8 December 2026); the settings record is unchanged since.",
             "limitations": [
               "Not run: the emulator rehearsal.",
               "Not run: MAIN and CUE recorded over USB; the module has no audio path.",
-              "Not run: removing the module from a kept set, and USB unplugged mid-transfer.",
+              "Not run on package fc5edb16: the Keep, a power cycle, a USB sync and Undo, removing it from a kept set, and USB unplugged mid-transfer. The Keep, power cycle, sync and Undo ran on the earlier build a2b33aed2.",
               "Not run: MIDI transport and scenes with it; MIDI transport is outside what the module changes.",
-              "Two USB RAM trials on a heavy project (8 December 2026) logged skipped renders; an A/B on one pattern then counted 1 without Play Start and 4 with it, too few to separate it from chance (TESTING.md)."
+              "Arranger mode on the author's project: FUNC+ARR stopped the pattern and [PLAY] did nothing until the arranger was off, the same with ON and OFF; what the arrangement held was not recorded.",
+              "Two USB RAM trials of the earlier build on a heavy project (8 December 2026) logged skipped renders; an A/B on one pattern then counted 1 without Play Start and 4 with it, too few to separate it from chance (TESTING.md)."
             ],
             "report": "TESTING.md"
           }
@@ -26014,7 +26017,7 @@
         {
           "path": "media/ot-settings-list.png",
           "captureType": "hardware",
-          "caption": "Press PROJ, open MODWERK, then SETTINGS: PLAY START is listed there.",
+          "caption": "Open PROJ > MODWERK > SETTINGS.",
           "alt": "SETTINGS page listing PLAY START, with YES OPEN and NO at the bottom.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
@@ -26031,7 +26034,7 @@
         {
           "path": "media/ot-play-start-options.png",
           "captureType": "hardware",
-          "caption": "Press YES on PLAY START, pick ON with UP or DOWN and press YES; NO goes back.",
+          "caption": "Turn PLAY START to ON.",
           "alt": "PLAY START options page with OFF and ON, ON selected, YES SELECT and NO at the bottom.",
           "credit": "Modwerk contributors; Elektron Octatrack UI",
           "license": "LicenseRef-OT-UI-Documentation",
