@@ -36,6 +36,7 @@ const FULL = [
     'usb-bench.mjs', 'usb-rollback-confirmation.mjs', 'zdl-binaries.mjs', 'zdl-vendor.ts', 'zoom.ts'].map(name => 'scripts/' + name),
   // The sleeve cache renders beside scripts/module-pages.ts (site tooling); it stays full until the owner moves it there.
   'scripts/sleeve-cache.*', 'scripts/fixtures/**',
+  'scripts/check-budget.mjs', 'scripts/check-budgets.json', 'scripts/observe-units.mjs', 'scripts/observe_units.py', // the budget test's script, budgets and observers
   // The planner's own records, read by its tests.
   'scripts/area-snapshot.json', 'scripts/pr-file-lists.json',
   // Test vectors and fixtures read by tests, and the page of the USB development tool.

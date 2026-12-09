@@ -127,6 +127,8 @@ export const CHECKS = [
   // pages.yml's stamp step on a pull request: the same compiler and source-tree identities (MAIN_ONLY, scripts/stamp-module-build.mjs).
   { id: 'test:module-source', class: 'pr', covers: STAMP, scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/module-source.test.mjs' },
   { id: 'test:utility-releases', class: 'pr', covers: STAMP, scaling: { library: '1', changed: '1' }, twinOf: 'test', gateTest: 'scripts/utility-releases.test.mjs' },
+  // The budget (scripts/check-budget.mjs): when a check, this table, the policy or a budget changes; its probe runs the gates once a change.
+  { id: 'test:check-budget', class: 'library', covers: ['scripts/check*', 'scripts/observe*units.*', 'scripts/work*units.*', 'scripts/pr-check-plan.mjs', 'scripts/change-scope.mjs', 'scripts/pr-file-lists.json', 'scripts/modules.mjs', 'scripts/machine-modules.mjs', 'scripts/module-compat.py', 'scripts/changed-modules.mjs', 'scripts/diff-entries.mjs', 'scripts/aggregate-rows.mjs', 'scripts/base-snapshot.mjs', 'scripts/module-qualification.mjs', 'scripts/module-cpu-price.mjs', 'scripts/retained-evidence.mjs', 'scripts/published-elemod-rollback.mjs', 'scripts/dsp-source-gates.py', 'scripts/mirror-octatrack-modules.mjs'], scaling: { library: 'N', changed: 'N' }, twinOf: 'test', gateTest: 'scripts/check-budget.test.mjs' },
   // Jobs of module-pr.yml that are not steps of npm run check.
   // `commands`: what the job starts itself (a script by its path, or `npx <program>`), for the test that reads the workflows.
   { id: 'ci:scope', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' }, commands: ['scripts/pr-check-plan.mjs'] },
