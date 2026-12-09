@@ -82,10 +82,11 @@ if (toolchain.note) console.log(toolchain.note)
 // Up to four jobs at once, while their reserves fit in the free memory (scripts/sdk-shards.mjs, memoryPlan): 512 MiB for a job
 // with a recorded peak below 400 MB, 1 GiB for one whose test file names an emulator, one seen above 400 MB and one never measured.
 const memory = reserves(availableMemory())
-// MODWERK_SDK_JOBS caps them: npm run check sets it to the jobs its lease was priced at, a lease of this run's own the same.
-const jobsSet = process.env.MODWERK_SDK_JOBS ?? ''
-if (jobsSet && !/^[1-9]\d*$/.test(jobsSet)) { console.error('SDK checks FAILED before any job: MODWERK_SDK_JOBS is ' + JSON.stringify(jobsSet) + '; set a whole number of 1 or more, or unset it to size the jobs by memory.'); process.exit(1) }
-const ceiling = slot?.lease?.jobs ?? (jobsSet ? Number(jobsSet) : Infinity)
+// MODWERK_SDK_JOBS caps them: npm run check sets it to the jobs its lease was priced at (and --record sdk:check to 2), a lease of this
+// run's own the same. Only "sessions": "shared" refuses a value that is no whole number; under "slots" one is ignored, as before.
+const jobsSet = process.env.MODWERK_SDK_JOBS ?? '', jobsWhole = /^[1-9]\d*$/.test(jobsSet)
+if (jobsSet && !jobsWhole && sessions === 'shared') { console.error('SDK checks FAILED before any job: MODWERK_SDK_JOBS is ' + JSON.stringify(jobsSet) + '; set a whole number of 1 or more, or unset it to size the jobs by memory.'); process.exit(1) }
+const ceiling = slot?.lease?.jobs ?? (jobsWhole ? Number(jobsSet) : Infinity)
 const workers = Math.min(memory.workers, ceiling)
 console.log(memory.line + (workers < memory.workers ? ` At most ${workers} at a time here (MODWERK_SDK_JOBS${slot?.lease ? ', this run\'s memory lease' : ''}).` : ''))
 // A module host test runs under this Python parent: it passes signals on, exits as the test did, and writes to descriptor 3 the CPU

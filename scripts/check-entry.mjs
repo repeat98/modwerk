@@ -222,18 +222,23 @@ export function treeRssMb(text, pid) {
   }
   return kib / 1024
 }
-/** Samples the process tree under `pid` once a second (Linux, WSL and macOS); the returned function stops and gives its peak in MB. */
+/** Samples the process tree under `pid` once a second (Linux, WSL and macOS); the returned function stops and gives its peak in MB,
+ * at least `largest` bytes: the peak of the tree's largest process (RECORD_PARENT), all a step shorter than a sample is seen by. */
 export function sampleTree(pid, { every = 1000 } = {}) {
   let peak = 0
   const sample = () => { try { peak = Math.max(peak, treeRssMb(execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }), pid)) } catch { /* ps missing: no figure */ } }
   sample()
   const timer = setInterval(sample, every)
-  return () => { clearInterval(timer); return peak ? Math.round(peak) : undefined }
+  return largest => { clearInterval(timer); peak = Math.max(peak, (largest || 0) / 1024 ** 2); return peak ? Math.round(peak) : undefined }
 }
 
 /** A Python parent that runs a step, passes signals on, exits as the step did, and writes to descriptor 3 the CPU of the step and
  * everything it waited for (as scripts/sdk-check.mjs measures a host test). */
-export const CPU_PARENT = ['import os, resource, signal, subprocess, sys', 'child = subprocess.Popen(sys.argv[1:])',
+const PARENT = ['import os, resource, signal, subprocess, sys', 'child = subprocess.Popen(sys.argv[1:])',
   'for number in (signal.SIGINT, signal.SIGTERM): signal.signal(number, lambda n, _: child.send_signal(n))',
-  'code = child.wait()', 'usage = resource.getrusage(resource.RUSAGE_CHILDREN)',
-  "os.write(3, b'%.3f' % (usage.ru_utime + usage.ru_stime))", 'sys.exit(code if code >= 0 else 128 - code)'].join('\n')
+  'code = child.wait()', 'usage = resource.getrusage(resource.RUSAGE_CHILDREN)']
+export const CPU_PARENT = [...PARENT, "os.write(3, b'%.3f' % (usage.ru_utime + usage.ru_stime))", 'sys.exit(code if code >= 0 else 128 - code)'].join('\n')
+/** CPU_PARENT for npm run check -- --record: after the CPU, the peak resident memory of the largest process it waited for, in bytes
+ * (ru_maxrss counts KiB on Linux, bytes on macOS). */
+export const RECORD_PARENT = [...PARENT, "os.write(3, b'%.3f %d' % (usage.ru_utime + usage.ru_stime, usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)))",
+  'sys.exit(code if code >= 0 else 128 - code)'].join('\n')

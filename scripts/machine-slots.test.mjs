@@ -1,14 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { appStagesFit, availableMemory, holders, sdkJobReserve, slotCount, slotDirectory, takeSlot, vitestWorkerBytes, workersFor } from './machine-slots.mjs'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { runSteps } from './checks.mjs'
-import { admission, leases, memorySource, parseAvailable, reserveBytes, runNeed, withLock } from './machine-slots.mjs'
+import { admission, leases, markSlots, memorySource, parseAvailable, reserveBytes, runNeed, withLock } from './machine-slots.mjs'
 import { planPrChecks } from './pr-check-plan.mjs'
 
 const GB = 1024 ** 3
@@ -332,4 +332,192 @@ describe('shared sessions', () => {
     expect(leases(directory)[0].mb).toBe(1900)
     release()
   })
+
+  it('lets exactly one of several processes break a lock whose owner is gone, and none of them throws', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), lock = join(directory, 'admit.lock'), log = join(directory, 'log'), rounds = 10
+    const module = new URL('./machine-slots.mjs', import.meta.url).href
+    const script = `import { appendFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
+      import { withLock } from ${JSON.stringify(module)}
+      const directory = ${JSON.stringify(directory)}, inside = directory + '/inside', note = line => appendFileSync(${JSON.stringify(log)}, line + '\\n')
+      for (let round = 0; round < ${rounds}; round++) {
+        while (!existsSync(directory + '/go-' + round)) await new Promise(done => setTimeout(done, 1))
+        try {
+          withLock(directory, () => {
+            if (existsSync(inside)) note('overlap')
+            writeFileSync(inside, '')
+            for (const until = Date.now() + 2; Date.now() < until;) { /* hold the lock a moment */ }
+            rmSync(inside)
+          })
+        } catch (error) { note('threw ' + error.code) }
+        note('done ' + round)
+      }`
+    const env = { ...process.env, CI: '', MODWERK_SLOTS: '', MODWERK_SLOT_HELD: '' }
+    const children = Array.from({ length: 8 }, () => spawn(process.execPath, ['--input-type=module', '-e', script], { env, stdio: 'inherit' }))
+    const ended = children.map(child => new Promise(done => child.on('exit', done)))
+    const lines = () => { try { return readFileSync(log, 'utf8').trim().split('\n') } catch { return [] } }
+    for (let round = 0; round < rounds; round++) {
+      // A check killed while it held the lock: every waiter finds it at once.
+      mkdirSync(lock); writeFileSync(join(lock, 'owner'), String(goneProcess()))
+      writeFileSync(join(directory, 'go-' + round), '')
+      while (lines().filter(line => line === 'done ' + round).length < children.length) await later(5)
+    }
+    expect(await Promise.all(ended)).toEqual(Array(children.length).fill(0))
+    expect(lines().filter(line => !line.startsWith('done '))).toEqual([])
+  }, 30_000)
+
+  it('replaces a marker whole when it hands it over, so a slot-mode run that reads it outside the lock never sees half of it', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), out = join(directory, 'reads'), a = sleeper(), b = sleeper()
+    try {
+      const lease = pid => ({ pid, what: 'fake', cwd: directory, since: 0, lease: true })
+      markSlots(directory, [lease(a.pid)])
+      // A slot-mode run reads holder.json with no lock; a torn read of a marker older than 30 s would let it take the slot.
+      const reader = spawn(process.execPath, ['-e', `const { readFileSync, writeFileSync } = require('node:fs'); let torn = 0, reads = 0
+        for (const end = Date.now() + 400; Date.now() < end; reads++) try { JSON.parse(readFileSync(${JSON.stringify(join(directory, 'slot-0', 'holder.json'))}, 'utf8')) } catch { torn++ }
+        writeFileSync(${JSON.stringify(out)}, JSON.stringify({ torn, reads }))`], { stdio: 'inherit' })
+      const ended = new Promise(done => reader.on('exit', done))
+      for (let i = 0, end = Date.now() + 600; Date.now() < end; i++) {
+        markSlots(directory, [lease(i % 2 ? a.pid : b.pid)])
+        if (i % 20 === 0) await new Promise(done => setImmediate(done))
+      }
+      await ended
+      const { torn, reads } = JSON.parse(readFileSync(out, 'utf8'))
+      expect(reads).toBeGreaterThan(0)
+      expect(torn).toBe(0)
+      expect(readdirSync(join(directory, 'slot-0'))).toEqual(['holder.json'])
+    } finally { a.kill(); b.kill() }
+  })
+
+  it('counts a lease of a live process that it cannot read, or whose memory is no number, as the whole computer', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), other = sleeper()
+    try {
+      for (const text of ['', '{"pid": ', JSON.stringify({ pid: other.pid, what: 'fake', since: Date.now(), mb: null, cores: 1, workers: 1, jobs: 1 })]) {
+        const file = join(directory, `lease-${other.pid}-${randomUUID()}.json`)
+        writeFileSync(file, text)
+        expect(leases(directory)).toMatchObject([{ pid: other.pid, mb: Infinity, cores: Infinity }])
+        const lines = [], held = pending(takeSlot('joiner', { ...shared(directory, 64 * GB), steps: TYPECHECK, log: line => lines.push(line) }))
+        await later()
+        expect(held.done, JSON.stringify(text)).toBe(false)
+        expect(lines[0]).toMatch(/a lease cannot be read, so it counts as the whole computer/)
+        rmSync(file)
+        await later()
+        expect(held.done).toBe(true)
+        held.value()
+      }
+    } finally { other.kill() }
+  })
+
+  it('runs at once without a lease only when no older waiter is queued: behind one it must fit', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), ticket = join(directory, `wait-${Date.now() - 60000}-${process.pid}-${randomUUID()}`)
+    writeFileSync(ticket, JSON.stringify({ what: 'older', need: 2600 }))
+    // 2 GiB available is nothing after the 2 GiB reserve of a 16 GB computer: typecheck does not fit, so it waits its turn.
+    const held = pending(takeSlot('newer', { ...shared(directory, 2 * GB), steps: TYPECHECK }))
+    await later()
+    expect(held.done).toBe(false)
+    rmSync(ticket)
+    await later()
+    expect(held.done).toBe(true)
+    expect(held.value.lease.mb).toBe(2600)
+    held.value()
+  })
+
+  it('marks as many slots as slot mode could take on a large computer', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), large = { total: 64 * GB, cores: 48 }, count = slotCount({ memory: large.total, cores: large.cores, env: {} })
+    expect(count).toBeGreaterThan(8)
+    const mine = await takeSlot('mine', { ...shared(directory, 64 * GB, large), steps: LINT })
+    expect(holders(directory).filter(h => h.lease === true)).toHaveLength(count)
+    const old = pending(takeSlot('slot mode', { directory, env: { MODWERK_SLOTS: String(count) }, ...quiet }))
+    await later()
+    expect(old.done).toBe(false)
+    mine()
+    await later()
+    expect(old.done).toBe(true)
+    old.value()
+  })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('never throws from shrink or release when the slot directory cannot be written: the lease keeps its size', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-'))
+    const release = await takeSlot('read-only', { ...shared(directory, 64 * GB), steps: { serial: ['typecheck'], lanes: [['lint']] } })
+    const leased = release.lease.mb
+    chmodSync(directory, 0o555)
+    try {
+      expect(release.shrink(new Set(['typecheck']))).toBe(leased)
+      expect(() => release()).not.toThrow()
+    } finally { chmodSync(directory, 0o755) }
+    expect(leases(directory).map(lease => lease.mb)).toEqual([leased])
+  })
+
+  it('takes no lease in a process started by a leased check, so a nested sdk:check never waits on its own parent', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), env = {}
+    const parent = await takeSlot('parent', { ...shared(directory, 64 * GB), env, steps: TYPECHECK })
+    expect(env.MODWERK_SLOT_HELD).toBe('1')
+    // Beside the parent's lease, 1 GiB fits nothing: a nested run that leased would wait for ever.
+    const nested = await takeSlot('nested', { ...shared(directory, GB), env: { ...env }, steps: TYPECHECK })
+    expect(nested.lease).toBeUndefined()
+    expect(leases(directory)).toHaveLength(1)
+    nested()
+    parent()
+    expect(env.MODWERK_SLOT_HELD).toBeUndefined()
+  })
+
+  it('withdraws an admission when a slot-mode run takes a slot before the markers are made', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), slot = join(directory, 'slot-3')
+    let made = false
+    // The slot-mode run takes slot-3 while this run holds the lock, after it looked for one and before it marks.
+    const source = () => {
+      if (!made && existsSync(join(directory, 'admit.lock'))) {
+        made = true
+        mkdirSync(slot)
+        writeFileSync(join(slot, 'holder.json'), JSON.stringify({ pid: process.pid, what: 'slot mode', since: Date.now() }))
+      }
+      return { bytes: 64 * GB, source: 'test' }
+    }
+    const taken = pending(takeSlot('withdrawn', { ...shared(directory, 64 * GB), source, steps: LINT }))
+    await later()
+    expect(made).toBe(true)
+    expect(taken.done).toBe(false)
+    expect(leases(directory)).toEqual([])
+    expect(holders(directory).map(h => [h.slot, h.what])).toEqual([['slot-3', 'slot mode']])
+    rmSync(slot, { recursive: true })
+    await later()
+    expect(taken.done).toBe(true)
+    taken.value()
+  })
+
+  it('lets a leased process exit by itself, and takes its lease and markers with it', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'slots-')), module = new URL('./machine-slots.mjs', import.meta.url).href
+    const script = `import { takeSlot } from ${JSON.stringify(module)}
+      await takeSlot('never released', { directory: ${JSON.stringify(directory)}, env: {}, poll: 10, log: () => {}, sessions: 'shared',
+        source: () => ({ bytes: ${64 * GB} }), total: ${16 * GB}, cores: 8, heartbeat: 20, steps: { serial: ['lint'], lanes: [] } })`
+    const env = { ...process.env, CI: '', MODWERK_SLOTS: '', MODWERK_SLOT_HELD: '' }
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', script], { env, encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' })
+    expect(run.error).toBeUndefined()
+    expect(run.status, run.stderr).toBe(0)
+    expect(readdirSync(directory).filter(name => name.startsWith('lease-') || name.startsWith('slot-'))).toEqual([])
+  }, 20_000)
+
+  // sdk:check under "slots" never reads MODWERK_SDK_JOBS's validity, as before shared sessions; under "shared" it refuses a bad one.
+  it.skipIf(process.platform === 'win32')('refuses a MODWERK_SDK_JOBS that is no whole number only under "sessions": "shared"', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'modwerk-sdk-jobs-'))
+    try {
+      cpSync(new URL('./', import.meta.url), join(dir, 'scripts'), { recursive: true })
+      const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text) }
+      write('scripts/sdk-weights.json', '{}\n')
+      write('src/devices/machines.generated.json', '[]')
+      mkdirSync(join(dir, 'sdk/octatrack/modules'), { recursive: true })
+      write('sdk/tests/test_passes.py', 'import unittest\nclass T(unittest.TestCase):\n    def test_it(self):\n        pass\n')
+      write('sdk/runtime/upload/tests/run_host.sh', 'exit 0\n')
+      write('sdk/machines/octatrack/elekloader/test_recipe.py', 'print("ok")\n')
+      const env = { ...process.env, CI: '', MODWERK_SLOTS: '0', MODWERK_SDK_JOBS: '0' }
+      delete env.MODWERK_SKIP_OWN_BUILDER
+      for (const sessions of ['slots', 'shared']) {
+        write('scripts/check-policy.json', JSON.stringify({ ...JSON.parse(readFileSync(new URL('./check-policy.json', import.meta.url), 'utf8')), sessions }))
+        const run = spawnSync(process.execPath, ['scripts/sdk-check.mjs'], { cwd: dir, env, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' })
+        if (sessions === 'slots') expect(run.status, run.stdout + run.stderr).toBe(0)
+        else {
+          expect(run.status).toBe(1)
+          expect(run.stderr).toMatch(/^SDK checks FAILED before any job: MODWERK_SDK_JOBS is "0"/m)
+        }
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }, 120_000)
 })

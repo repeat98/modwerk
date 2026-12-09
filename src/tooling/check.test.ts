@@ -49,6 +49,9 @@ function plannedScripts(root: string, args: string[], buildOnly = false) {
   return new Set([...serial, ...lanes.flat()].map((step: string) => step === DRAFT_DOCTOR_STEP ? 'test' : step))
 }
 
+// A run that never ends (a timer that keeps the runner alive) fails its test instead of hanging Vitest: spawnSync blocks the timeout.
+const hang = { timeout: 60_000, killSignal: 'SIGKILL' as const }
+
 type Seen = { name: string, sleeves: string | null, generateOnly: string | null, workers: string | null, jobs: string | null }
 type Run = { failure?: string, buildOnly?: boolean, args?: string[], env?: Record<string, string>, cwd?: string }
 
@@ -67,6 +70,8 @@ function fixture({ repo = false, policy = {} }: { repo?: boolean, policy?: Recor
     appendFileSync(process.env.CHECK_TEST_LOG + '.env', JSON.stringify({ name, sleeves: process.env.MODWERK_SLEEVES ?? null, generateOnly: process.env.MODWERK_GENERATE_ONLY ?? null,
       workers: process.env.MODWERK_TEST_WORKERS ?? null, jobs: process.env.MODWERK_SDK_JOBS ?? null }) + '\\n')
     process.exitCode = process.env.CHECK_TEST_FAIL === name ? 1 : 0
+    // CHECK_TEST_ALLOCATE: this step holds 300 MB for a moment and ends well within a second.
+    if (process.env.CHECK_TEST_ALLOCATE === name) Buffer.alloc(300 * 1024 * 1024, 1)
     // A failed check prints its error far above the verdict, with a passing test's expected error after it.
     if (process.exitCode && name === 'sdk:check') console.log('test_a ... ok\\nSDK checks FAILED: test_base_bound.py\\nError: an expected error a passing test printed')
     if (process.exitCode && name === 'lint') console.log('/repo/src/a.ts\\n  12:3  error  Unexpected any  no-explicit-any')
@@ -110,7 +115,7 @@ function fixture({ repo = false, policy = {} }: { repo?: boolean, policy?: Recor
       // Read before the run, as the runner does: the files a run writes are not part of the change it checks.
       const planned = plannedScripts(folder, args, buildOnly)
       const result = spawnSync(process.execPath, [entry, ...(buildOnly ? ['--build'] : []), ...args], {
-        encoding: 'utf8', cwd,
+        encoding: 'utf8', cwd, ...hang,
         env: { ...process.env, PATH, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0', ...env },
       })
       if (result.error) throw result.error
@@ -325,7 +330,7 @@ function documentationCheck(missingNotes = false, failure = '', changelogEntry =
     }
     const planned = plannedScripts(folder, ['--base', 'HEAD'])
     const result = spawnSync(process.execPath, [entry, '--base', 'HEAD'], {
-      encoding: 'utf8', env: { ...process.env, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0' },
+      encoding: 'utf8', ...hang, env: { ...process.env, npm_execpath: npm, CHECK_TEST_LOG: log, CHECK_TEST_FAIL: failure, MODWERK_SLOTS: '0' },
     })
     const scripts = readFileSync(log, 'utf8').trim().split('\n')
     expect(scripts.filter(name => !planned.has(name)), 'scripts started that runSteps (scripts/checks.mjs) does not list').toEqual([])
@@ -400,5 +405,29 @@ it('takes a slot as before under "sessions": "slots": no lease, no SDK job cap, 
     expect(result.stdout).not.toMatch(/declared \d+ MB/)
     expect(result.seen.map(step => [step.workers, step.jobs])).toEqual(result.seen.map(() => ['3', outerJobs]))
     expect(readdirSync(join(repo.folder, '.git/modwerk-slots')).filter(name => name.startsWith('lease-'))).toEqual([])
+  } finally { repo.remove() }
+}, 30_000)
+
+it('prices a lease at the counts --record runs its step at, and records the peak of a step shorter than a second', () => {
+  const repo = fixture({ repo: true, policy: { sessions: 'shared' } })
+  try {
+    writeFileSync(join(repo.folder, 'scripts/check-measured.json'), '{}\n')
+    const result = repo.run({ args: ['--base', 'HEAD~1', '--record', 'test'], env: { ...local, MODWERK_TEST_WORKERS: '3', CHECK_TEST_ALLOCATE: 'test' }, cwd: repo.folder })
+    expect(result.status, result.stdout + result.stderr).toBe(0)
+    // --record test runs Vitest at 2 workers, so the lease holds the memory of 2, not of the 3 given.
+    expect(result.stdout).toMatch(/^Memory: leased \d+ MB \(2 workers, /m)
+    expect([...new Set(result.seen.filter(step => step.name === 'test').map(step => step.workers))]).toEqual(['2'])
+    // Sampled once a second, a step that ends sooner is seen only as it starts: its largest process counts too.
+    const { test } = JSON.parse(readFileSync(join(repo.folder, 'scripts/check-measured.json'), 'utf8'))
+    if (process.platform !== 'win32') expect(test.mb).toBeGreaterThanOrEqual(300)
+  } finally { repo.remove() }
+}, 30_000)
+
+it('passes a MODWERK_TEST_WORKERS that is no whole number on under "sessions": "shared", so Vitest refuses it as under "slots"', () => {
+  const repo = fixture({ repo: true, policy: { sessions: 'shared' } })
+  try {
+    const result = repo.run({ args: ['--base', 'HEAD~1'], env: { ...local, MODWERK_TEST_WORKERS: '0' }, cwd: repo.folder })
+    expect(result.stdout).toMatch(/^Memory: leased /m)
+    expect([...new Set(result.seen.map(step => step.workers))]).toEqual(['0'])
   } finally { repo.remove() }
 }, 30_000)

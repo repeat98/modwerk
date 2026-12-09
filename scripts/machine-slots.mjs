@@ -9,12 +9,13 @@
 //
 // Under "sessions": "shared" (scripts/check-policy.json) a check instead leases the memory its steps declare (scripts/checks.mjs,
 // runNeed) and runs beside other sessions' checks while that fits in what is free (memorySource) after a reserve; the first one
-// always runs, sized as before. While any lease lives, markers in slot-0 to slot-7 keep older checkouts and slot-mode runs out.
+// always runs, sized as before. While any lease lives, markers in slot-0 up (eight, or more where slotCount gives more) keep older
+// checkouts and slot-mode runs out.
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watch, writeFileSync } from 'node:fs'
 import { availableParallelism, freemem, tmpdir, totalmem } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { policy } from './check-policy.mjs'
 import { DRAFT_DOCTOR_STEP, ENTRY_MEMORY_MB, check as checkRow } from './checks.mjs'
@@ -101,16 +102,16 @@ export function runNeed(steps, { workers = 1, jobs = 1, parallel = false, done =
 
 /**
  * How a run of `steps` is admitted beside the live leases `others`: { workers, jobs, parallel, mb, cores }, or null to wait. Alone
- * (no lease, `blocked` false) it runs at once, sized as in slot mode, even above what is free. Beside others it takes the most Vitest
- * workers and SDK jobs, from min(4, free cores) down to 1 (only the `fixed` count where the developer set one), whose need in series
+ * (no lease, no older waiter `ahead`, `blocked` false) it runs at once, sized as in slot mode, even above what is free. Otherwise,
+ * behind an older waiter on an empty computer too, it runs only where it fits: it takes the most Vitest workers and SDK jobs, from min(4, free cores) down to 1 (only the `fixed` count where the developer set one), whose need in series
  * fits in the memory and cores the others leave; then its stages side by side if that fits too. A run without Vitest or the SDK
  * suite counts one of each. `available` and `total` in bytes.
  */
-export function admission({ steps, jobBytes, others = [], blocked = false, available, total, cores, fixed = {}, stagesFit = appStagesFit }) {
+export function admission({ steps, jobBytes, others = [], ahead = 0, blocked = false, available, total, cores, fixed = {}, stagesFit = appStagesFit }) {
   if (blocked) return null
   const ids = new Set([...steps.serial, ...steps.lanes.flat()])
   const cost = (workers, jobs, parallel) => ({ workers, jobs, parallel, mb: runNeed(steps, { workers, jobs, parallel, jobBytes }), cores: Math.max(workers, jobs) + (parallel ? 2 : 0) })
-  if (!others.length) {
+  if (!others.length && !ahead) {
     const workers = !ids.has('test') ? 1 : fixed.workers ?? workersFor({ most: 4, each: vitestWorkerBytes, keep: 2 * GB, available, cores })
     const jobs = !ids.has('sdk:check') ? 1 : fixed.jobs ?? workersFor({ most: 4, each: sdkJobReserve({ peakMb: 0 }), keep: GB, available, cores })
     return cost(workers, jobs, steps.lanes.length > 1 && stagesFit(workers, available))
@@ -258,40 +259,58 @@ const MARKERS = 8, MARKER = 'shared checks (npm run slots)', OVERTAKE_MS = 10 * 
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 const whole = text => /^[1-9]\d*$/.test(text ?? '') ? Number(text) : undefined
 
+const ownerOf = lock => { try { return Number(readFileSync(join(lock, 'owner'), 'utf8')) } catch { return 0 } } // 0: not written yet
+const stale = (lock, now) => { const owner = ownerOf(lock); try { return (owner > 0 && !alive(owner)) || now() - statSync(lock).mtimeMs > 30000 } catch { return false } }
+
 /** Runs `work` holding admit.lock, a folder in the slot directory that names its owner's pid. A lock whose owner is gone, or that
  * is older than 30 s, is broken. It is held only while leases and markers are read and written. */
 export function withLock(directory, work, { now = Date.now } = {}) {
-  const lock = join(directory, 'admit.lock')
+  const lock = join(directory, 'admit.lock'), guard = lock + '.break'
   for (;;) {
-    try { mkdirSync(lock); break } catch (error) { if (error.code !== 'EEXIST') throw error }
-    let owner = 0, age
-    try { owner = Number(readFileSync(join(lock, 'owner'), 'utf8')) } catch { /* not written yet */ }
-    try { age = now() - statSync(lock).mtimeMs } catch { continue } // released meanwhile
-    if ((owner > 0 && !alive(owner)) || age > 30000) rmSync(lock, { recursive: true, force: true })
-    else pause(5)
+    try { mkdirSync(lock) } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      if (!stale(lock, now)) { pause(5); continue }
+      // Every waiter sees a dead owner at once, and one that broke late would remove the lock another had just made: only the
+      // process that makes the guard breaks, after it looked again. A guard whose breaker died goes after 30 s.
+      try { mkdirSync(guard) } catch (error) {
+        if (error.code !== 'EEXIST') throw error
+        try { if (now() - statSync(guard).mtimeMs > 30000) rmSync(guard, { recursive: true, force: true }) } catch { /* gone meanwhile */ }
+        pause(5)
+        continue
+      }
+      try { if (stale(lock, now)) rmSync(lock, { recursive: true, force: true }) } catch (error) { if (error.code !== 'ENOTEMPTY') throw error } finally { rmSync(guard, { recursive: true, force: true }) }
+      continue
+    }
+    try { writeFileSync(join(lock, 'owner'), String(process.pid)); break } catch (error) { if (error.code !== 'ENOENT') throw error } // broken meanwhile
   }
-  try {
-    writeFileSync(join(lock, 'owner'), String(process.pid))
-    return work()
-  } finally { rmSync(lock, { recursive: true, force: true }) }
+  try { return work() } finally {
+    if (ownerOf(lock) === process.pid) rmSync(lock, { recursive: true, force: true }) // not a lock broken while this one stood still
+  }
 }
 
-/** The live leases, oldest first; the lease of a process that is gone is removed. */
+/** The live leases, oldest first; the lease of a process that is gone is removed. A live process's lease that cannot be read, or
+ * whose memory or cores are no number, counts as the whole computer (`unreadable` says why) until that process ends. */
 export function leases(directory) {
   let names
   try { names = readdirSync(directory).filter(name => LEASE.test(name)) } catch { return [] }
   const found = []
   for (const name of names) {
-    if (!alive(Number(LEASE.exec(name)[1]))) { rmSync(join(directory, name), { force: true }); continue }
-    try { found.push({ ...JSON.parse(readFileSync(join(directory, name), 'utf8')), file: name }) } catch { /* released meanwhile */ }
+    const pid = Number(LEASE.exec(name)[1])
+    if (!alive(pid)) { rmSync(join(directory, name), { force: true }); continue }
+    let lease, why
+    try { lease = JSON.parse(readFileSync(join(directory, name), 'utf8')) } catch (error) { if (error.code === 'ENOENT') continue; why = error.code ?? 'no JSON' } // ENOENT: released meanwhile
+    if (!why && !(Number.isFinite(lease?.mb) && Number.isFinite(lease?.cores))) why = 'no memory or cores'
+    found.push(why ? { pid, what: `a lease that cannot be read (${why}), counted as the whole computer`, since: 0, mb: Infinity, cores: Infinity, unreadable: why, file: name } : { ...lease, file: name })
   }
   return found.sort((a, b) => a.since - b.since)
 }
-function writeLease(directory, { file, ...lease }) {
-  const temporary = join(directory, '.' + file + '.' + randomUUID())
-  writeFileSync(temporary, JSON.stringify(lease) + '\n')
-  renameSync(temporary, join(directory, file))
+/** Writes a file whole, as a rename: a reader outside the lock (a slot-mode run reading a marker) sees the old text or the new. */
+function writeWhole(path, text) {
+  const temporary = join(dirname(path), '.' + basename(path) + '.' + randomUUID())
+  writeFileSync(temporary, text)
+  renameSync(temporary, path)
 }
+const writeLease = (directory, { file, ...lease }) => writeWhole(join(directory, file), JSON.stringify(lease) + '\n')
 
 /** Whether a slot is held outside shared mode: by an older checkout or a slot-mode run (no `lease: true`), or by one writing itself down. */
 function slotHeld(directory) {
@@ -300,12 +319,12 @@ function slotHeld(directory) {
   return names.some(name => { const slot = join(directory, name), who = holder(slot); return who ? who.lease !== true && alive(who.pid) : existsSync(slot) })
 }
 
-/** Points slot-0 to slot-7 at a live lease, so an older checkout or a slot-mode run waits while any lease lives; removes them with
- * the last lease. False when a slot is held outside shared mode. Called under the lock; a taker in slot mode only makes a slot. */
-function markSlots(directory, live) {
+/** Points slot-0 to slot-`count - 1` at a live lease, so an older checkout or a slot-mode run waits while any lease lives; removes
+ * them with the last lease. False when a slot is held outside shared mode. Called under the lock; a taker in slot mode only makes a slot. */
+export function markSlots(directory, live, count = MARKERS) {
   const pids = new Set(live.map(lease => lease.pid)), keeper = live[0]
   let clear = true
-  for (let i = 0; i < MARKERS; i++) {
+  for (let i = 0; i < count; i++) {
     const slot = join(directory, `slot-${i}`)
     let who = holder(slot)
     if (who && !alive(who.pid)) { rmSync(slot, { recursive: true, force: true }); who = null }
@@ -315,17 +334,20 @@ function markSlots(directory, live) {
     if (who && pids.has(who.pid)) continue
     // Made the way a taker makes a slot: whoever makes it first holds it.
     if (!who) try { mkdirSync(slot) } catch (error) { if (error.code !== 'EEXIST') throw error; clear = false; continue }
-    writeFileSync(join(slot, 'holder.json'), JSON.stringify({ pid: keeper.pid, what: MARKER, cwd: keeper.cwd, since: keeper.since, lease: true }) + '\n')
+    writeWhole(join(slot, 'holder.json'), JSON.stringify({ pid: keeper.pid, what: MARKER, cwd: keeper.cwd, since: keeper.since, lease: true }) + '\n')
   }
   return clear
 }
 
 /** The queue position, need and lease of a shared-mode run: see takeSlot. */
 async function takeLease(what, { directory, env, poll, log, steps, jobBytes, stagesFit, source = memorySource, total = totalmem(),
-  cores = availableParallelism(), now = Date.now, heartbeat = 3000 }) {
+  cores = availableParallelism(), now = Date.now, heartbeat = 3000, fixed: given = {} }) {
   mkdirSync(directory, { recursive: true })
   const bytes = typeof jobBytes === 'function' ? jobBytes() : jobBytes, smallest = runNeed(steps, { jobBytes: bytes })
-  const fixed = { workers: whole(env.MODWERK_TEST_WORKERS), jobs: whole(env.MODWERK_SDK_JOBS) }, locked = work => withLock(directory, work, { now })
+  // `given`: the counts the caller runs at whatever the variables say (npm run check -- --record).
+  const fixed = { workers: given.workers ?? whole(env.MODWERK_TEST_WORKERS), jobs: given.jobs ?? whole(env.MODWERK_SDK_JOBS) }, locked = work => withLock(directory, work, { now })
+  // As many markers as slot mode could take here; never fewer than eight, for an older checkout's count.
+  const markers = Math.max(MARKERS, slotCount({ memory: total, cores, env: {} }))
   const since = now(), ticket = `wait-${since}-${process.pid}-${randomUUID()}`, file = `lease-${process.pid}-${randomUUID()}.json`
   const leaveQueue = () => rmSync(join(directory, ticket), { force: true })
   writeFileSync(join(directory, ticket), JSON.stringify({ what, cwd: process.cwd(), need: smallest }), { flag: 'wx' })
@@ -345,21 +367,21 @@ async function takeLease(what, { directory, env, poll, log, steps, jobBytes, sta
         const free = Math.floor((available - reserveBytes(total)) / MB) - others.reduce((sum, other) => sum + other.mb, 0)
         // A run may pass older waiters while each has waited under 10 minutes; after that, they go first.
         const late = ahead.find(name => now() - Number(name.split('-')[1]) >= OVERTAKE_MS)
-        const choice = !late && admission({ steps, jobBytes: bytes, others, blocked, available, total, cores, fixed, stagesFit })
+        const choice = !late && admission({ steps, jobBytes: bytes, others, ahead: ahead.length, blocked, available, total, cores, fixed, stagesFit })
         if (choice) {
           const made = { pid: process.pid, what, cwd: process.cwd(), since: now(), ...choice, file }
           writeLease(directory, made)
-          if (markSlots(directory, [...others, made])) return { lease: made, beside: others.length }
+          if (markSlots(directory, [...others, made], markers)) return { lease: made, beside: others.length }
           rmSync(join(directory, file), { force: true }) // a slot-mode run took a slot meanwhile
-          markSlots(directory, others)
+          markSlots(directory, others, markers)
         }
-        return { others, blocked, free, late, ahead: ahead.length }
+        return { others, blocked, free, late, ahead: ahead.length, unreadable: others.some(other => other.unreadable) }
       })
       if (seen.lease) { ({ lease, beside } = seen); break }
       if (!said) {
         said = true
         log(`${what}: waiting to run beside ${seen.others.length} other check(s): it needs ${smallest} MB at one worker, ${Math.max(0, seen.free)} MB is free after the ${Math.round(reserveBytes(total) / MB)} MB reserve`
-          + (seen.blocked ? '; a check in slot mode holds the computer' : '') + (seen.late ? '; an older check has waited 10 minutes and goes first' : '') + `. ${seen.ahead} ahead in the queue (npm run slots).`)
+          + (seen.blocked ? '; a check in slot mode holds the computer' : '') + (seen.unreadable ? '; a lease cannot be read, so it counts as the whole computer' : '') + (seen.late ? '; an older check has waited 10 minutes and goes first' : '') + `. ${seen.ahead} ahead in the queue (npm run slots).`)
       }
       await new Promise(done => {
         const timer = setTimeout(done, poll)
@@ -375,17 +397,19 @@ async function takeLease(what, { directory, env, poll, log, steps, jobBytes, sta
   if (said) log(`${what}: admitted after ${Math.round((now() - since) / 1000)}s in the queue.`)
   log(`Memory: leased ${lease.mb} MB (${lease.workers} workers, ${lease.jobs} SDK jobs, stages ${lease.parallel ? 'in parallel' : 'in series'}) beside ${beside} other check(s).`)
   // Repairs a marker whose process is gone, so an older checkout cannot take a slot for longer than one beat.
-  const beat = setInterval(() => { try { locked(() => markSlots(directory, leases(directory))) } catch { /* the next beat tries again */ } }, heartbeat)
+  const beat = setInterval(() => { try { locked(() => markSlots(directory, leases(directory), markers)) } catch { /* the next beat tries again */ } }, heartbeat)
   beat.unref()
+  // Neither throws: they run in a step's 'close' and the process's 'exit' handlers, where an error would fail a check that passed. A
+  // lease that cannot shrink keeps its larger size; one that cannot be removed is of a process about to end, which the next look clears.
   const release = () => {
     clearInterval(beat)
-    locked(() => { rmSync(join(directory, file), { force: true }); markSlots(directory, leases(directory)) })
+    try { locked(() => { rmSync(join(directory, file), { force: true }); markSlots(directory, leases(directory), markers) }) } catch { /* see above */ }
   }
   process.once('exit', release)
   /** Lowers the lease to what the steps not yet `done` need; a lease never grows. */
   const shrink = done => {
     const mb = runNeed(steps, { workers: lease.workers, jobs: lease.jobs, parallel: lease.parallel, done, jobBytes: bytes })
-    if (mb < lease.mb) locked(() => { lease.mb = mb; writeLease(directory, lease) })
+    if (mb < lease.mb) try { locked(() => { writeLease(directory, { ...lease, mb }); lease.mb = mb }) } catch { /* see above */ }
     return lease.mb
   }
   return Object.assign(() => { process.off('exit', release); release(); delete env[HELD] }, { lease, beside, shrink })
@@ -400,11 +424,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const reading = memorySource(), { mode, why } = sessionMode({ sessions, reading: () => reading }), live = leases(directory)
   console.log(`  mode: ${mode}, because ${why}`)
   if (reading) {
-    const reserve = Math.round(reserveBytes() / MB), leased = live.reduce((sum, lease) => sum + lease.mb, 0)
-    console.log(`  memory: ${Math.round(reading.bytes / MB)} MB available (${reading.source}), ${reserve} MB reserve, ${leased} MB leased: ${Math.round(reading.bytes / MB) - reserve - leased} MB free for another check; `
-      + `${availableParallelism()} cores, ${live.reduce((sum, lease) => sum + lease.cores, 0)} leased`)
+    const reserve = Math.round(reserveBytes() / MB), leased = live.reduce((sum, lease) => sum + lease.mb, 0), free = Math.round(reading.bytes / MB) - reserve - leased
+    console.log(`  memory: ${Math.round(reading.bytes / MB)} MB available (${reading.source}), ${reserve} MB reserve, ${Number.isFinite(leased) ? leased + ' MB' : 'the whole computer'} leased: ${Number.isFinite(free) ? free + ' MB' : 'nothing'} free for another check; `
+      + `${availableParallelism()} cores, ${live.some(lease => lease.unreadable) ? 'all' : live.reduce((sum, lease) => sum + lease.cores, 0)} leased`)
   }
-  for (const h of live) console.log(`  lease  ${minutes(h.since)} min  pid ${h.pid}  ${h.mb} MB, ${h.cores} cores (${h.workers} workers, ${h.jobs} SDK jobs, stages ${h.parallel ? 'in parallel' : 'in series'})  ${h.what}  ${h.cwd}`)
+  for (const h of live.filter(h => h.unreadable)) console.log(`  lease  pid ${h.pid}  ${h.what}: ${join(directory, h.file)}`)
+  for (const h of live.filter(h => !h.unreadable)) console.log(`  lease  ${minutes(h.since)} min  pid ${h.pid}  ${h.mb} MB, ${h.cores} cores (${h.workers} workers, ${h.jobs} SDK jobs, stages ${h.parallel ? 'in parallel' : 'in series'})  ${h.what}  ${h.cwd}`)
   const marked = taken.filter(h => h.lease === true)
   if (marked.length) console.log(`  markers: ${marked.map(h => h.slot).join(' ')} for pid ${[...new Set(marked.map(h => h.pid))].join(', ')} (older checkouts and slot-mode runs wait)`)
   for (const h of taken.filter(h => h.lease !== true)) console.log(`  ${h.slot}  ${minutes(h.since)} min  pid ${h.pid}  ${h.what}  ${h.cwd}`)
