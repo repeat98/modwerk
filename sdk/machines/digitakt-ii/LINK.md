@@ -54,6 +54,31 @@ python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modul
 python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --seconds 10
 ```
 
+## Stored sets
+
+A Keep stores the live set on the +Drive, and the base restores it about a second after the next start
+([`base/setstore.c`](elekloader/base/setstore.c); stock's file calls in
+[`base/setstore-fs.c`](elekloader/base/setstore-fs.c)). An Undo writes nothing. Everything is in `/MODWERK`:
+the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a generation, and one
+`P<16 hex>.MWM` per package, named by its SHA-256.
+
+- **Other files stay untouched.** The base writes and deletes only those names in `/MODWERK`, and only files
+  that start with its own magic. A `/MODWERK` without the mark is foreign, and the base never writes to it.
+  At least 64 MB of the +Drive stays free.
+- **Writes are checked.** Stock's `"w"` does not truncate, so the base deletes its own file first. It reads
+  every write back, because stock drops storage errors after allocation.
+- **Power cuts.** The new packages are written before the older index. A cut leaves the old set or the new
+  one whole. An index that cannot be read restores nothing, and the next Keep rewrites both.
+- **When it runs.** The base saves and restores only while the +Drive is mounted and the sequencer is stopped.
+  While the restore runs, uploads answer busy.
+- **FUNC held at start.** The base makes no +Drive call at all that start, and a Keep saves nothing until the
+  next start.
+
+`ident` reports the result, the module count and the generation. `store-test` (development bases, armed)
+writes, reads back and deletes `/MODWERK/TEST.MWT`. The host test
+[`dt2_setstore_host.c`](../../tests/dt2_setstore_host.c) runs all of this on a fake +Drive that behaves
+like stock's.
+
 ## Traps and gaps
 
 - **FUNC combos:** stock reads FUNC + key from a flag on the key message (2, set while `0x44dc7608` says FUNC is
