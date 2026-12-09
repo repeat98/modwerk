@@ -6,7 +6,7 @@ Status: **research, core started**. The OS files are understood and rebuilt, mod
 
 The OS 1.42 [resident development base](../../syntakt/core/README.md) builds through `npm run machine:base` and has a [hardware record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md). Shared hooks, the Modwerk USB link, the loader, base updates, the MCP device tools and the live machine page follow the [machine recipe](../../../docs/MACHINE_RECIPE.md). [GOAL.md](GOAL.md) sets out the order, where each piece stands and how contributors take one.
 
-The [MWT1 private development probe](KEEP.md) runs Trial, Keep and Undo through the shared loader on the linked 1.42 image in Unicorn, with two simulated +Drive slots for saved sets. Unit qualification is pending.
+The [MWT1 private development probe](KEEP.md) runs Trial, Undo, Keep and Clear through the shared loader. A [unit test](../../../docs/verification/2026-12-04-syntakt-module-probe.md) confirmed both Keep and Clear across restarts. The [OS 1.42 +Drive map](KEEP.md#drive-map-for-syntakt-os-142) shows the two Modwerk saved-set slots and the adjacent stock sample area.
 
 ## Synfact base integration
 

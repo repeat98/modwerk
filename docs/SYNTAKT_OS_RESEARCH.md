@@ -154,7 +154,7 @@ Main CPU UI, audio and project sites: §4.4.
 | MIDI CC | 74 numbers (L24) | 0–2, 6, 8, 11–12, 32–50, 58–64, 66–69, 94–101, 110, 120–127 within this table; reserved MIDI meanings apply |
 | Parameter ids | up to 0x2df in a 486-row table | gaps exist; the runtime walker was not located |
 | Menu rows | built in code (0x4005ed72) from 0x54-byte items; no static row table | a row helper is the integration point |
-| Storage | eMMC: project file type 1 (version ≤ 13), sound type 3 (version ≤ 7), 512-byte settings blocks (`COKI`) at two sectors and three SPI-flash slots; virtual paths `/projects`, `/soundbanks`, `/samples`, `/incoming` | a core block needs an owner-reviewed location; none proven free |
+| Storage | eMMC: project file type 1 (version ≤ 13), sound type 3 (version ≤ 7), 512-byte settings blocks (`COKI`) at two sectors and three SPI-flash slots; virtual paths `/projects`, `/soundbanks`, `/samples`, `/incoming` | The [OS 1.42 +Drive map](../sdk/machines/syntakt/KEEP.md#drive-map-for-syntakt-os-142) gives the adjacent stock sample area and Modwerk saved-set reservation. A separate core settings block needs its own location review. |
 
 ### 4.4 Main-CPU UI, audio and project sites
 
