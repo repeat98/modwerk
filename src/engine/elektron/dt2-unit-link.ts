@@ -37,6 +37,7 @@ export class Dt2Link {
   private readonly listeners = new Set<() => void>()
   private access?: MidiAccessLike
   private users = 0
+  private held = 0
   private timer?: ReturnType<typeof setTimeout>
   private ping?: ReturnType<typeof setInterval>
   /** Requests go out one at a time: the base answers one line. */
@@ -77,6 +78,13 @@ export class Dt2Link {
     await this.read()
   }
   retry() { return this.access ? this.read() : this.connect() }
+  /** Leaves the MIDI line to an OS update (Dt2BaseDialog): no reads until the returned release, once the one under way ends. */
+  async hold() {
+    this.held++
+    await this.queue
+    let released = false
+    return () => { if (!released) { released = true; this.held-- } }
+  }
   /** The Octatrack's no-WebUSB report; MIDI has nothing to report. */
   noWebUsb() {}
 
@@ -86,7 +94,7 @@ export class Dt2Link {
   }
   /** Identity and set, between syncs only: a sync's own requests keep the unit's trial alive meanwhile. */
   private async read() {
-    if (!this.access || ['sending', 'trial', 'finishing'].includes(this.state.status)) { if (this.users > 0) this.poll(); return }
+    if (!this.access || this.held || ['sending', 'trial', 'finishing'].includes(this.state.status)) { if (this.users > 0) this.poll(); return }
     try {
       if (!findUnit(this.access, DT2_PORT)) { this.last = undefined; if (this.state.status !== 'idle') this.set({ status: 'idle', noDevice: true }); return }
       const read = await this.call(async call => {

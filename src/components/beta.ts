@@ -28,6 +28,7 @@ export function createUsbKit() {
 /** The site's link to a Zoom MultiStomp over Web MIDI (read-only for now). */
 export const createZoomLink = () => new ZoomLink()
 export { Dt2Hub, Dt2SetGrid, Dt2Sync } from './Dt2Hub'
+export { Dt2BaseDialog } from './Dt2BaseDialog'
 export { DT2_SYNC } from './sync-machine'
 export const createDt2Link = () => new Dt2Link()
 export { dt2Inventory, prepareDt2Set } from '../engine/elektron/dt2-module-set'

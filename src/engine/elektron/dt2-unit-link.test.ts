@@ -51,4 +51,15 @@ describe('the Digitakt II link', () => {
     expect(trials.finished).toEqual([true, true])
     expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'success' } })
   })
+  it('sends nothing while an OS update holds the line', async () => {
+    const access = unit({ 0x01: ident(0x00000200), 0x35: SET }), sent = vi.spyOn(access.outputs.get('o')!, 'send')
+    const link = new Dt2Link(async () => access)
+    await link.connect()
+    const release = await link.hold(), before = sent.mock.calls.length
+    await link.retry()
+    expect(sent.mock.calls.length).toBe(before)
+    release()
+    await link.retry()
+    expect(sent.mock.calls.length).toBeGreaterThan(before)
+  })
 })
