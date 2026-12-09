@@ -32,10 +32,19 @@ class BuildPackage(unittest.TestCase):
             self.assertEqual(defines, [("A", "1"), ("B", "0x44f370a0u")])
             self.assertEqual(symbols, {"X": "0x40000000"})
 
-    def test_what_needs_the_flashed_base_is_refused(self):
+    def test_a_contribution_is_its_record_in_the_base_s_table(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for fields, word in (({"contribute": [{"to": "core_kitdata", "fn": "x", "order": 1}]}, "contribute"),
-                                 ({"subscribe": [{"event": "ev_seq_note", "fn": "x", "order": 1}]}, "ev_seq_note"),
+            contribute = [{"to": "core_kitdata", "order": 50, "data": "00000000", "relocs": [[0, "abs32", "sym:m_kits", 0]]}]
+            subscribe = tool.recipe(module(tmp, contribute=contribute, cflags=["-Wextra", "-Werror"]), "1.17")[3]
+            self.assertEqual(subscribe[-1], {"event": "core_kitdata", "fn": "m_kits", "order": 50})
+
+    def test_what_needs_the_flashed_base_is_refused(self):
+        record = lambda to: [{"to": to, "order": 1, "data": "00000000", "relocs": [[0, "abs32", "sym:x", 0]]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            for fields, word in (({"contribute": record("mw_machines")}, "contributes"),
+                                 ({"contribute": record("core_kitdata") + record("core_kitdata")}, "twice"),
+                                 ({"contribute": [{"to": "core_kitdata", "order": 1, "data": "01000000"}]}, "contributes"),
+                                 ({"subscribe": [{"event": "ev_trig", "fn": "x", "order": 1}]}, "ev_trig"),
                                  ({"releases": {"1.17": {"sites": [{"addr": "0x40000000"}]}}}, "stock sites"),
                                  ({"releases": {}}, "no build for OS 1.17")):
                 shutil.rmtree(pathlib.Path(tmp) / "m", ignore_errors=True)
@@ -43,9 +52,12 @@ class BuildPackage(unittest.TestCase):
                     tool.recipe(module(tmp, **fields), "1.17")
 
     @unittest.skipUnless(shutil.which("m68k-elf-gcc"), "no m68k-elf toolchain")
-    def test_track_names_builds_with_its_draw_handler(self):
-        data = tool.build_package(APP / "sdk/digitakt-ii/modules/track-names", "1.17")
-        self.assertEqual(data[:4], b"MWRM")
+    def test_the_library_s_modules_build(self):
+        # Track Names: core events alone. Euclidean Scale and Chord Arp: the base's tables, a kit-data or project
+        # record, SETTINGS through the raised entry and the generation the base keeps current.
+        for name in ("track-names", "euclidean-scale", "chord-arp"):
+            data = tool.build_package(APP / "sdk/digitakt-ii/modules" / name, "1.17")
+            self.assertEqual(data[:4], b"MWRM", name)
 
 
 if __name__ == "__main__":

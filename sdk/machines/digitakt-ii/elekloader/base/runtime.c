@@ -181,9 +181,11 @@ static uintptr_t hook(unsigned position, enum runtime_event e)
     return m ? m->hook[e] : 0;
 }
 /* ev_tick: f(ctrl) at 30 Hz. */
+void mw_runtime_arrivals(void);
 void mw_runtime_tick(void *ctrl)
 {
     (void)ctrl;
+    mw_runtime_arrivals();                              /* runtime-rows.c: a package's saved data, before its tick */
     for (unsigned i = 0; i < RUNTIME_MODULES; ++i) {
         uintptr_t f = hook(i, RUNTIME_TICK);
         if (f) ((void (*)(struct modwerk_runtime_api *))f)(&modwerk_runtime_api);

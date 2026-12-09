@@ -55,6 +55,9 @@
       "../base/load.c",
       "../base/load.s",
       "../base/runtime.c",
+      "../base/runtime-rows.c",
+      "../base/settings-proxy.s",
+      "../base/runtime_events.s",
       "../base/loader.c",
       "../base/upload.c",
       "../base/wire.c",
@@ -106,6 +109,11 @@
         "event": "ev_enc",
         "fn": "mw_runtime_enc",
         "order": 10
+      },
+      {
+        "event": "ev_settings",
+        "fn": "mw_runtime_settings",
+        "order": 200
       }
     ],
     "contribute": [
@@ -434,7 +442,8 @@
       "-DRUNTIME_POOL_AT=0x47f40000",
       "-DRUNTIME_POOL_BYTES=0xa0000",
       "-DSTAGING_AT=0x47e90000",
-      "-DSTAGING_BYTES=0x70000"
+      "-DSTAGING_BYTES=0x70000",
+      "-DMODWERK_RUNTIME_EVENTS"
     ],
     "shared": {
       "base": [

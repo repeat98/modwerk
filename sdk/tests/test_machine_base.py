@@ -416,6 +416,29 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_digitakt_ii_events_generated(self):
+        """events.py: the loader's header and dispatch range match events.json."""
+        import subprocess, sys
+        result = subprocess.run([sys.executable, "-B", APP / "sdk/machines/digitakt-ii/events.py", "--check"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_digitakt_ii_runtime_rows_on_the_host(self):
+        """base/runtime-rows.c with the loader stubbed: generation copies, arrivals once per install and only from a
+        saved project, SETTINGS proxies that fall back to the base's stand-ins once their package is gone."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        dt2 = APP / "sdk/machines/digitakt-ii"
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-DMODWERK_HOST", "-DMODWERK_RUNTIME_EVENTS",
+                            "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload", "-I", dt2 / "elekloader/base",
+                            "-I", dt2 / "include", APP / "sdk/tests/dt2_runtime_rows_host.c", "-o", temp + "/t"],
+                           check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_model_cycles_events_generated(self):
         """events.py: the loader's header and dispatch match events.json, and base.json carries every table site."""
         import subprocess, sys
