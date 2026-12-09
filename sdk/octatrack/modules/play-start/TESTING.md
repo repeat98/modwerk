@@ -2,7 +2,7 @@
 
 ## Commands and exact revision
 
-No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock guards at `0x40061822` (transport state load), `0x40061848` (pause jsr), `0x4006187c` (SEQ compare) and `0x4006188a` (seqpause jsr) match original OS 1.40C (`section_3_MAIN_OS.bin` SHA-256 `164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`) as hashed locally; those bytes are not in this folder.
+No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock guards at `0x4006187c` (SEQ compare) and `0x4006188a` (seqpause jsr) match original OS 1.40C (`section_3_MAIN_OS.bin` SHA-256 `164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e`) as hashed locally; those bytes are not in this folder.
 
 ## Hardware and audio quality
 
@@ -49,6 +49,8 @@ Same twin `ad5835d6`, package `372f41b8`, each part inside its own trial of at m
 | DSP, memory pool, admission | none: no DSP code, no pool use beyond its 200-byte package, no machine or effect | not applicable | not applicable |
 | USB unplugged mid-transfer | the link | not run | not run |
 | RAM boot back to the flashed base | boot | the author's power cycle after these runs | to do by the author |
+| Arranger mode, OFF and ON (review, 9 December) | 0x460d1aec not zero takes the TRANSPORT branch; 0.2.0 build `a2b33aed2` detoured it and with OFF left the wrong flags for stock's branch | the branch is no longer detoured; on a unit: arranger on, playing, [PLAY] with OFF and with ON | to do on the new package: expect stock pause and continue both times |
+| [PLAY] while live recording, ON (review, 9 December) | build `a2b33aed2` skipped stock's LIVE REC test and restarted | ON now runs that test first; on a unit: [REC]+[PLAY] recording, then [PLAY] with ON | to do on the new package: expect the recording to end and the pattern to play on, as stock |
 
 
 ### USB RAM trial 1, 8 December 2026
@@ -135,7 +137,7 @@ The SETTINGS page on the twin listed PLAY START, and its options read OFF and ON
 
 ## Resources
 
-CPU price 0 % of a frame at rest (above). Memory unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus four six-byte detours. No pokes, no battery word, no DSP memory.
+CPU price 0 % of a frame at rest (above). Memory unmeasured. Authored ROM is one ColdFire unit ([PLAY] gates, `ps_apply`, the settings record and its strings) plus two six-byte detours. No pokes, no battery word, no DSP memory.
 
 ## Hardware
 

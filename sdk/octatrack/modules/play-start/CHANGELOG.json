@@ -4,7 +4,7 @@
     "date": "2026-12-08",
     "changes": [
       "PLAY START moves to PROJ > MODWERK > SETTINGS as one ot_settings record (OFF/ON, default OFF). The base keeps the choice and applies it, so the PERSONALIZE table growth, the row-count patch, the ANDY restore pokes and the 0x800000e0 battery word are removed, and the Mute Modes conflict is dropped.",
-      "[PLAY] is detoured on both stock branches (0x460d1aec zero and not zero), as on the 0.1.9 card, so ON starts from step 1 on either. Hardware and emulator behaviour of the settings record are not tested."
+      "[PLAY] is detoured only on the pattern-mode branch (0x4006187c, 0x4006188a). Arranger mode (0x460d1aec not zero) is left to stock, which also removes a review-found OFF bug there (the TRANSPORT branch saw the wrong flags). With ON, [PLAY] while live recording keeps stock's LIVE REC test: it ends the recording and plays on."
     ]
   },
   {

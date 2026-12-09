@@ -9,49 +9,31 @@
 | battery RAM and pokes no PERSONALIZE table, row count or ANDY restore
 | length. LIVE is 0 (OFF, stock play/pause) until the base applies ON.
 |
-| Stock PLAY at 0x4006181a tests 0x460d1aec. If that word is 0, it never
-| reaches 0x40061822 / 0x40061848 (TRANSPORT load, jsr pause 0x4009f784):
-| it polls SEQ via pea -1 / jsr 0x4009b290 and compares at 0x4006187c,
-| pauses with jsr 0x4009f5bc at 0x4006188a, and starts with pea 0 /
-| jsr 0x4009b964 at 0x40061892. Both branches are detoured so ON restarts
-| from step 1 on either: SEQSTOP, clear TRANSPORT, jmp 0x40061892.
+| Stock PLAY at 0x4006181a tests 0x460d1aec, which is not zero in arranger
+| mode. Arranger mode is left entirely to stock: nothing on that branch
+| (0x40061822 to 0x4006185e) is patched, so ON and OFF behave alike there.
+|
+| In pattern mode stock polls SEQ via pea -1 / jsr 0x4009b290 and compares
+| at 0x4006187c. SEQ 1 (playing) goes to the LIVE REC test at 0x40061882:
+| while live recording, [PLAY] only ends the recording and plays on;
+| otherwise it pauses with jsr 0x4009f5bc at 0x4006188a. Any other SEQ
+| starts with pea 0 / jsr 0x4009b964 at 0x40061892.
+| With ON: playing keeps the stock LIVE REC test and its pause becomes a
+| restart; paused restarts; stopped starts as on stock. A restart is
+| SEQSTOP, clear TRANSPORT, jmp 0x40061892.
 
     .equ TRANSPORT,    0x800066a0
     .equ SEQSTOP,      0x400a10c8
-    .equ PLAY_RESUME,  0x40061828
     .equ PLAY_ALT_REC, 0x40061882
     .equ PLAY_ALT_START, 0x40061892
-    .equ PLAY_AFTER_PAUSE, 0x4006184e
     .equ PLAY_EPI,     0x4006189c
 
     .text
 
-| Z set when OFF. Preserves d0 (TRANSPORT / SEQ).
+| Z set when OFF. Preserves d0 (SEQ).
 ps_enabled:
     tst.l   LIVE
     rts
-
-| 0x40061822
-    .global ps_gate
-ps_gate:
-    move.l  TRANSPORT,%d0
-    bsr.w   ps_enabled
-    beq.b   pg_stock
-    tst.l   %d0
-    beq.b   pg_stock
-    jmp     ps_restart
-pg_stock:
-    jmp     PLAY_RESUME
-
-| 0x40061848
-    .global ps_pause
-ps_pause:
-    bsr.w   ps_enabled
-    beq.b   pp_stock
-    jmp     ps_restart
-pp_stock:
-    jsr     0x4009f784
-    jmp     PLAY_AFTER_PAUSE
 
 | 0x4006187c  (d0 = SEQ from 0x4009b290)
     .global ps_alt
@@ -60,16 +42,20 @@ ps_alt:
     beq.b   pa_stock
     tst.l   %d0
     beq.b   pa_start
-    jmp     ps_restart
+    moveq   #1,%d1
+    cmp.l   %d0,%d1
+    beq.b   pa_rec          | playing: stock LIVE REC test; ps_seqpause restarts
+    jmp     ps_restart      | paused: restart from step 1
 pa_stock:
     moveq   #1,%d1
     cmp.l   %d0,%d1
     bne.b   pa_start
+pa_rec:
     jmp     PLAY_ALT_REC
 pa_start:
     jmp     PLAY_ALT_START
 
-| 0x4006188a
+| 0x4006188a  (reached only when playing and not live recording)
     .global ps_seqpause
 ps_seqpause:
     bsr.w   ps_enabled
