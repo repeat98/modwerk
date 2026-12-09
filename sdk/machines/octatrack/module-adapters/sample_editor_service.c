@@ -108,7 +108,7 @@ void mw_sample_editor_retire_locked(struct mw_sample_editor *e,const struct runt
     if(binding(e) && owner && e->state!=MW_SAMPLE_CLOSED &&
        owner_equal(&e->owner,owner)){e->state=MW_SAMPLE_CLOSED;peak_clear(e);e->completion=MODWERK_SAMPLE_STALE;}
 }
-static unsigned current(struct mw_sample_editor *e,uint32_t token)
+static __attribute__((noinline)) unsigned current(struct mw_sample_editor *e,uint32_t token)
 {
     const struct mw_sample_backend *b=e->backend;
     if(e->poisoned || !token || token!=e->serial || e->state==MW_SAMPLE_CLOSED ||
@@ -295,20 +295,7 @@ static int32_t absolute_peak(int32_t value)
     if(value>=0)return value;
     return value==INT32_MIN?INT32_MAX:(int32_t)-value;
 }
-static int32_t louder(uint32_t channel,int32_t left,int32_t right)
-{
-    int32_t l=absolute_peak(left),r=absolute_peak(right);
-    if(channel==1u)return l;
-    if(channel==2u)return r;
-    return l>r?l:r;
-}
-static int peak_same(const struct mw_sample_editor *e,uint32_t token,uint32_t frame,uint32_t count,
-    uint32_t span,uint32_t channel)
-{
-    const struct mw_sample_peak *p=&e->peak;
-    return p->token==token && p->frame==frame && p->count==count && p->span==span && p->channel==channel;
-}
-unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_t frame,
+__attribute__((optimize("Os"))) unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_t frame,
     uint32_t count,uint32_t span,uint32_t channel,int32_t *peaks,uint32_t cap,uint32_t *got)
 {
     if(!binding(e) || !peaks || !got || channel>2u || !count || count>MODWERK_SAMPLE_READ_FRAMES ||
@@ -320,29 +307,32 @@ unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_
     if(why==MODWERK_SAMPLE_OK) {
         const struct modwerk_sample_view *v=&e->before.view;
         /* count<=32 and span<=4096: (count-1)*span cannot wrap. */
+        struct mw_sample_peak *p=&e->peak;
+        int same=p->token==token && p->frame==frame && p->count==count && p->span==span && p->channel==channel;
         if(frame<v->trim_start || frame>=v->trim_end || (count-1u)*span>=v->trim_end-frame)why=MODWERK_SAMPLE_INVALID;
-        else if(e->peak.ready && peak_same(e,token,frame,count,span,channel)) {
-            for(uint32_t i=0;i<e->peak.got;++i)peaks[i]=e->peak.values[i];
-            *got=e->peak.got;why=e->peak.status;e->peak.ready=0;
-        } else if(e->peak.armed && peak_same(e,token,frame,count,span,channel))why=MODWERK_SAMPLE_BUSY;
+        else if(p->ready && same) {
+            for(uint32_t i=0;i<p->got;++i)peaks[i]=p->values[i];
+            *got=p->got;why=p->status;p->ready=0;
+        } else if(p->armed && same)why=MODWERK_SAMPLE_BUSY;
         else {
-            struct mw_sample_peak *p=&e->peak;
             uint32_t end=v->trim_end-frame>count*span?frame+count*span:v->trim_end;
             p->token=token;p->frame=frame;p->count=count;p->span=span;p->channel=channel;
-            p->next=frame;p->end=end;p->window=0;p->window_end=frame+span;p->got=0;
+            p->next=frame;p->end=end;p->got=0;
             for(uint32_t i=0;i<MODWERK_SAMPLE_READ_FRAMES;++i)p->values[i]=0;
             p->ready=0;p->armed=1;why=MODWERK_SAMPLE_BUSY;
         }
     } else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
     b->unlock(b->context,saved);return why;
 }
-/* One frame into its window. Frames arrive in order, so the window only moves on. */
-static void peak_take(struct mw_sample_peak *p,uint32_t frame,int32_t value)
+/* One frame into its window: the loudest of the channel asked for (0 the louder of the pair, 1 left, 2 right). */
+static __attribute__((noinline)) void peak_take(struct mw_sample_peak *p,uint32_t frame,int32_t left,int32_t right)
 {
     if(frame>=p->end)return;
-    while(frame>=p->window_end){++p->window;p->window_end+=p->span;}
-    if(value>p->values[p->window])p->values[p->window]=value;
-    p->got=p->window+1u;
+    uint32_t window=(frame-p->frame)/p->span;
+    int32_t l=absolute_peak(left),r=absolute_peak(right);
+    int32_t value=p->channel==1u?l:p->channel==2u||r>l?r:l;
+    if(value>p->values[window])p->values[window]=value;
+    p->got=window+1u;
 }
 unsigned mw_sample_editor_peak_step(struct mw_sample_editor *e)
 {
@@ -360,8 +350,8 @@ unsigned mw_sample_editor_peak_step(struct mw_sample_editor *e)
                 /* The file's last frame has no partner: the read ends short. */
                 if(pos+1u>=v->frames){p->next=p->end;break;}
                 if(!read_pair(e,pos,left,right)){failed=1;break;}
-                peak_take(p,pos,louder(p->channel,left[0],right[0]));
-                peak_take(p,pos+1u,louder(p->channel,left[1],right[1]));
+                peak_take(p,pos,left[0],right[0]);
+                peak_take(p,pos+1u,left[1],right[1]);
                 p->next=pos+2u;++pairs;
             }
             why=current(e,p->token); /* a recorder can preempt the pair reads */

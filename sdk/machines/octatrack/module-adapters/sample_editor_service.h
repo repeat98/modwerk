@@ -45,12 +45,12 @@ struct mw_sample_backend {
 };
 enum mw_sample_state { MW_SAMPLE_CLOSED, MW_SAMPLE_OPEN, MW_SAMPLE_PROMPT, MW_SAMPLE_ANALYZE };
 /* One engine request. The UI never calls read_pair; it only arms this record.
- * next is the next frame to read, end the request's last frame plus one, and
- * window the peak that frame falls in, which ends at window_end. */
+ * next is the next frame to read and end the request's last frame plus one;
+ * a frame's window is (frame - frame of the request) / span. */
 #define MW_SAMPLE_PEAK_STEP_PAIRS MW_SNAP_STEP_PAIRS
 struct mw_sample_peak {
     uint32_t armed,ready,token,frame,count,span,channel,got,status;
-    uint32_t next,end,window,window_end;
+    uint32_t next,end;
     int32_t values[MODWERK_SAMPLE_READ_FRAMES];
 };
 struct mw_sample_editor {
