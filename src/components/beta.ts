@@ -1,3 +1,4 @@
+import { Dt2Link } from '../engine/elektron/dt2-unit-link'
 // The Octatrack base path's views and the USB link (hasOctatrackBase), and the Zoom pedal pages (hasBetaUi). App
 // imports this module on demand, so visitors without that access never download it.
 import { OctatrackLink } from '../engine/elekloader/octatrack-link'
@@ -26,3 +27,7 @@ export function createUsbKit() {
 
 /** The site's link to a Zoom MultiStomp over Web MIDI (read-only for now). */
 export const createZoomLink = () => new ZoomLink()
+export { Dt2Hub, Dt2SetGrid, Dt2Sync } from './Dt2Hub'
+export { DT2_SYNC } from './sync-machine'
+export const createDt2Link = () => new Dt2Link()
+export { dt2Inventory, prepareDt2Set } from '../engine/elektron/dt2-module-set'

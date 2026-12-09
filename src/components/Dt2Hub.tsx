@@ -3,7 +3,12 @@ import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { DT2_BASE_VERSION, dt2BaseOutdated } from '../engine/elektron/dt2-base'
-import { dt2Inventory, dt2ModuleId } from '../engine/elektron/dt2-module-set'
+import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
+import { DIGI_MODS } from '../devices/digi-mods'
+import { DigiModPreview } from '../devices/DigiModPreview'
+import { deviceHref } from '../devices/registry'
+import { LoadDialog } from './LoadDialog'
+import { ModuleGrid } from './ModuleGrid'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { HubSetHead, type SetAction } from './HubSets'
@@ -15,7 +20,7 @@ import './octatrack-load.css'
 
 export type Dt2HubView = 'status' | 'setup' | 'set'
 /** `#digitakt-ii` is Status, as `#octatrack` is the Octatrack's; `#digitakt-ii/set` the set you edit. */
-export const DT2_HUB_VIEWS: readonly HubShellView[] = [
+const DT2_HUB_VIEWS: readonly HubShellView[] = [
   { view: 'status', title: 'Status', href: '#digitakt-ii/unit', icon: 'grid' },
   { view: 'setup', title: 'Setup', href: '#digitakt-ii/unit/setup', icon: 'sliders' },
 ]
@@ -37,8 +42,8 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
   const state = useOctatrackLink(link), { status, identity } = state
   // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
   // tells only of state changes; move it there when another view needs the load.
-  const [, refresh] = useState(0)
-  useEffect(() => { const timer = setInterval(() => refresh(n => n + 1), 2000); return () => clearInterval(timer) }, [])
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 2000); return () => clearInterval(timer) }, [])
   const reading = link.reading(), history = link.loadHistory()
   const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
   const busy = ['sending', 'trial', 'finishing', 'connecting'].includes(status)
@@ -76,7 +81,7 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
         <Meter area="hub-cell-cpu" title="Audio now" value={latest?.audio} note="Its share of the CPU, last half second" />
         <Meter area="hub-cell-dsp1" title="Peak block now" value={latest?.block} note="The busiest audio block, last half second" />
         <Meter area="hub-cell-dsp2" title="Peak since power-on" value={connected ? tenths(load?.peakPercent) : null} note={load ? load.windows + ' windows measured' : undefined} />
-        <LoadChart points={points} now={Date.now()} series={SERIES} onClear={() => {}} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
+        <LoadChart points={points} now={now} series={SERIES} onClear={() => {}} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
           note={latest ? 'Every two seconds while Modwerk is open. Audio is the share of the CPU the sixteen tracks’ sound and the FX take; the rest runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
         <section className="hub-cell hub-cell-health" aria-labelledby="dt2-base-cell">
           <h3 id="dt2-base-cell">Base</h3>
@@ -128,4 +133,19 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
         {grid}
       </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
     }} />
+}
+
+/** The open set's modules as the Octatrack's grid shows them, against what the Digitakt II keeps. */
+export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: Dt2Link; onToggle: (id: string) => void }) {
+  const kept = link.kept(), inventory = kept && dt2Inventory(kept)
+  return <ModuleGrid ids={set.moduleIds} inventory={inventory} machine="digitakt-ii" describe={id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.summary ?? ''}
+    module={id => { const mod = DIGI_MODS.find(item => item.device === 'digitakt-ii' && item.id === id); return mod && { name: mod.title, preview: <DigiModPreview mod={mod} compact />, href: deviceHref('digitakt-ii', 'module/' + id) } }}
+    onRemove={onToggle} onKeep={onToggle} add={{ href: deviceHref('digitakt-ii'), label: 'Add modules' }} />
+}
+
+/** The Octatrack's sync dialog for a Digitakt II set: what the unit keeps, and the site's packages for the rest. */
+export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }: { link: Dt2Link; set: Configuration; onClose: () => void; onEdit: () => void; onInstallBase: () => void; onReport: () => void }) {
+  const kept = link.kept(), inventory = kept && dt2Inventory(kept)
+  return <LoadDialog link={link} machine={DT2_SYNC} set={{ name: set.name, moduleIds: set.moduleIds }} inventory={inventory}
+    prepareUpdate={async target => prepareDt2Set(target, inventory ?? dt2Inventory([]))} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
