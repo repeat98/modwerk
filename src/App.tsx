@@ -43,6 +43,7 @@ import { isAdminRoute } from './community/admin-navigation'
 import { useModulePauses } from './community/module-pauses'
 import { PublishedModulePage } from './community/PublishedModulePage'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { BASE_FIRMWARE } from './engine/base'
 import type { ChangeEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, MODULES, type ModuleCategory } from './catalog/modules'
@@ -63,7 +64,7 @@ import { ShareModuleButton } from './community/ShareModuleButton'
 import { useFirstBaseInstall } from './hooks/useBaseInstallPrompt'
 import { OctatrackLinkContext, useInventory, useMissing } from './hooks/useOctatrackLink'
 import { recordLoad } from './hooks/useOctatrackLoad'
-import { baseGuideToReopen, forgetBaseGuideReopen, pendingBaseInstall } from './config/octatrack-progress'
+import { baseGuideToReopen, forgetBaseGuideReopen } from './config/octatrack-progress'
 import { coreBuildPreviewOpen, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './engine/elekloader/protocol'
 import { comesWithBase, USB_AUDIO_PACKAGED, USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, usbAudioLayout, type UsbAudioConfiguration } from './config/usb-audio'
 import { downloadSelection, parseSelection } from './config/selection'
@@ -253,9 +254,9 @@ export default function App() {
     const layout = reopenGuide?.layout
     return layout === 'off' || USB_AUDIO_LAYOUTS.some(item => item.id === layout) ? layout as BaseLayout : undefined
   })
-  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : pendingBaseInstall() || reopenGuide ? 'manual' : null)
+  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : reopenGuide ? 'manual' : null)
   // The module set the guided load dialog is open for: the only way anything goes onto the unit.
-  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => pendingBaseInstall()?.returnSetId ?? reopenGuide?.returnSetId)
+  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => reopenGuide?.returnSetId)
   const remoteSessionSeen = useRemoteSessionSeen()
   const firstInstall = useFirstBaseInstall(session.user?.verified ? session.user.id : null, !usbLinkPreview ? usbLink ?? null : null)
   const openBaseInstall = (layout?: BaseLayout) => {
@@ -349,15 +350,29 @@ export default function App() {
   const overview = machineOverview(availableModules(betaAccess, modulePauses))
   const machineCounts: Record<string, number> = { octatrack: accessibleModules.length, ...Object.fromEntries(DIGI_DEVICES.map(id => [id, DIGI_MODS.filter(mod => mod.device === id).length])) }
   const workspace = useWorkspace()
-  const { active: storedActive, ready, firmware, fileError, readFile } = workspace
-  // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none.
+  const { active: storedActive, ready, firmware, fileError, fileState, readFile } = workspace
+  // Modwerk's hosted base (docs/HOSTED_BASES.md) stands in for the OS file while the musician has chosen none. When the
+  // current base has no prebuilt image yet, Modwerk's copy of OS 1.40C does, and the browser builds the base from it:
+  // the guide always offers the newest base without the musician's file.
   const [hostedReady, setHostedReady] = useState(false), hosted = !firmware && hostedReady
+  const [modwerkStock, setModwerkStock] = useState(false), stockTried = useRef(false)
+  const verifiedMember = !!session.user?.verified
   useEffect(() => {
     if (!guideOpen) return
     let live = true
-    void import('./config/hosted-bases').then(({ hostedBases, hostedOctatrackEntry }) => hostedBases().then(images => { if (live) setHostedReady(!!hostedOctatrackEntry(images, baseLayoutWanted)) }))
+    void import('./config/hosted-bases').then(async ({ hostedBases, hostedOctatrackEntry, hostedStockEntries, hostedStockFile }) => {
+      const images = await hostedBases(), prebuilt = !!hostedOctatrackEntry(images, baseLayoutWanted)
+      if (!live) return
+      setHostedReady(prebuilt)
+      if (prebuilt || firmware || !ready || fileState === 'reading' || !verifiedMember || stockTried.current) return
+      const [entry] = hostedStockEntries(images, 'octatrack', [{ version: BASE_FIRMWARE.version, sha256: BASE_FIRMWARE.sha256 }])
+      if (!entry) return
+      stockTried.current = true
+      try { const file = await hostedStockFile(entry); if (live) { setModwerkStock(true); await readFile(file, { save: false }) } }
+      catch (error) { console.error(error) }
+    })
     return () => { live = false }
-  }, [guideOpen, baseLayoutWanted])
+  }, [guideOpen, baseLayoutWanted, firmware, ready, fileState, verifiedMember]) // eslint-disable-line react-hooks/exhaustive-deps
   // Each machine shows its own configurations; the Octatrack code below always works on an Octatrack configuration.
   const configurationsFor = (device: string) => workspace.configurations.filter(item => configurationDevice(item) === device)
   const activeFor = (device: string) => storedActive && configurationDevice(storedActive) === device ? storedActive : configurationsFor(device).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
@@ -745,7 +760,7 @@ export default function App() {
         const state = unitState(openModule, selectedIds, inventory)
         return module && <ModuleDialog title={module.name} index={index >= 0 ? index : undefined} total={order.length} prev={step(index - 1)} next={step(index + 1)} status={state && <StateChip state={state}>{UNIT_STATE[state]}</StateChip>} actions={<ShareModuleButton id={module.id} title={module.name} />} onClose={() => setOpenModule(undefined)}><ModuleDetail key={module.id} modal module={module} statistics={statistics?.find(item => item.module_id === module.id)} selected={selectedIds.includes(module.id)} addBlock={addBlockMap[module.id]} onSwap={removeIds => swapModule(module.id, removeIds)} usbAudio={active?.usbAudio} configurationName={active?.name} configurationId={active?.id} onConfigureUsbAudio={configureUsbAudio} onToggle={() => toggleModule(module.id)} /></ModuleDialog> })()}
       {usbKit && loadingTarget && !baseInstall && <LoadDialog key={loadingTarget.id} link={usbKit.link} set={{ name: loadingTarget.name, moduleIds: loadingTarget.moduleIds, removedStockFx: loadingTarget.removedStockFx, usbAudio: loadingTarget.usbAudio }} putBack={putBackId === loadingTarget.id} comesBackOn={putBackId === loadingTarget.id ? putBackOff : undefined} inventory={inventory} prepareUpdate={usbKit.prepareUpdate} onClose={() => { setLoadingSet(undefined); setPutBackId(undefined) }} onInstallBase={openBaseInstall} onEdit={() => { setLoadingSet(undefined); changeConfiguration(loadingTarget.id) }} onReport={() => { setLoadingSet(undefined); setReportingConfiguration({ machine: 'octatrack', id: loadingTarget.id }) }} />}
-      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} onChooseFirmware={file => void readFile(file)} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
+      {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} modwerkStock={modwerkStock && !!firmware} onChooseFirmware={file => { setModwerkStock(false); void readFile(file) }} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
       {zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
       </Suspense>
       <HardwareFeedbackCheckIn enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0]) && !firmwareFeedbackPreview}/>

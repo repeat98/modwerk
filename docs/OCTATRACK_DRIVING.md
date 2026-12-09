@@ -42,22 +42,23 @@ On Windows keep the default chunk size, so a transfer fits WinUSB. The `serve` l
 - A Keep on a RAM-booted base overwrites the owner's kept modules. The kept set lives in two card files,
   `/MODWERK0.SET` and `/MODWERK1.SET`, written alternately and stamped with the writing base's identity
   (`modset.c`); a base loads neither file another base wrote. Two Keeps on a twin (a `try`, then a `remove`)
-  replace both, and after the power cycle the flashed base starts with no modules (23 October 2026, MKII, flashed
-  `a408c505`, twin `8dc7692c`). A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
+  replace both, and after the power cycle the flashed base starts with no modules. A base with no set of its own on the card saves first to `/MODWERK1.SET`, then to each
   other file in turn (`modset.c` `slot`), so one Keep on a twin replaces only that file. The kept set's whole-set identity
   (USB request 38, order-free: `journal.h` `runtime_journal_set_digest`) names its exact packages: hash candidate files
-  the same way to find them before a twin overwrites anything (flashed `dfa43813`, 20 November 2026). A twin's RAM boot
+  the same way to find them before a twin overwrites anything. A twin's RAM boot
   that restores its kept set can take 72 s to answer on USB, past `boot`'s 60 s wait: keep polling `status`. Boot into a kept twin from another image: the one boot from a twin into itself, seconds
   after its Keep, never enumerated (Windows, `a328967d`, same day). Before a twin, note the flashed set (`inventory`) and where its packages are; base-bound
   ones (Analog BD, Output Matrix) must be the copies bound to that base, from the commit that built it. Afterwards,
-  power-cycle and `try` each again. `npm run device -- lifecycle` is such a pair too: it accepts a test module, then
-  its removal. It is not a read; never run it on a unit whose kept set matters (30 October 2026, MKII, twin `04e94075`).
-  The flashed base can also come back short of a machine with no Keep at all (30 October 2026, MKII, flashed
-  `b30d9b09`, after a twin `04e94075` whose `try` ended needs-recovery): the boot's restore loaded FM Synth but refused
+  power-cycle and `try` each again. `npm run device -- lifecycle` Keeps a test module, then
+  its removal: never run it on a unit whose kept set matters.
+  The flashed base can also come back short of a machine with no Keep at all (after a twin whose `try` ended
+  needs-recovery): the boot's restore loaded FM Synth but refused
   SYNTIZ as busy while the project played (`diaglog`'s set record names the refused module; code 5), and every later
   submission was refused ("The device kept refusing the submission"; `recover` found nothing). A RAM boot of the
   flashed base's own image, transport stopped, restored both. Check `inventory` after any twin and any power cycle,
   and leave the transport stopped for the first seconds after a boot.
+- A sync from the site sends its set as the whole set: a kept module the site doesn't list (your own build, an open
+  pull request) is gone afterwards. The sync review names it; Keep it again after the sync (#2850).
   To listen to a machine on a twin, start its `try` first, then load the project: a project loaded while the machine
   was absent keeps its tracks drawn as FLEX until a trig or a Part change. Listen during the trial, and load a project
   without the machine before it ends. A machine's trial that ends while tracks name it answers needs-recovery, and

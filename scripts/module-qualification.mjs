@@ -90,14 +90,19 @@ export async function moduleNativeSourceSha256(folder, document) {
 // The source a performance record was measured on: the native source without evidence/, so the stamp written into
 // evidence/performance.json (npm run perf:audit -- check FILE --stamp) does not change what it stamps, and without
 // presentation/ (the library card's art; media/ is never native source), which no compiler reads, as the compiled-package
-// fingerprint leaves it out (module-source.mjs): new art needs no new numbers.
+// fingerprint leaves it out (module-source.mjs): new art needs no new numbers. Nor the files npm run module:list moves out
+// of a draft (its CHANGELOG.json and the scaffold's examples), so a draft stamped before it is listed stays stamped
+// (Tuned Comb, 9 December 2026).
+const LISTING_MOVES=['CHANGELOG.json','qualification.example.json','resource-impact.example.json']
 export async function modulePerformanceSourceSha256(folder, document) {
-  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')&&!path.startsWith('presentation/')))
+  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')&&!path.startsWith('presentation/')&&!LISTING_MOVES.includes(path)))
 }
-// What a stamp written before 25 November 2026 names: the same source with presentation/. A record stamped then still
-// holds while that source is unchanged; the next --stamp writes the hash above.
+// What stamps written earlier name, newest first: until 9 December 2026 the same source with the files a listing moves;
+// before 25 November 2026 with presentation/ too. A record stamped then still holds while that source is unchanged; the
+// next --stamp writes the hash above.
 export async function moduleEarlierPerformanceSourceSha256(folder, document) {
-  return fingerprint(folder,(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/')))
+  const paths=(await nativePaths(folder,document)).filter(path=>!path.startsWith('evidence/'))
+  return [...new Set([await fingerprint(folder,paths.filter(path=>!path.startsWith('presentation/'))),await fingerprint(folder,paths)])]
 }
 // An owner-approved update publishes a new version without fresh evidence for
 // what the owner names in `waived`; an author the owner trusts may sign it for their own module. The approval lives in sdk/, outside the
@@ -167,7 +172,7 @@ export async function requireFolderQualification(folder, document, baseline, wai
     if(approved) return approved
   }
   requireModuleQualificationForPublication(document)
-  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source; remeasure and retest this source')
+  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source: if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
   if(document.tests.qualification.hardware.kind==='owner-waived') {
     // The owner waived only fresh hardware evidence, for this exact version, source and image. Documentation and media are not part of that binding. The approval is a
     // separate record, so the module folder cannot grant it to itself; every software record must still describe the same build.
