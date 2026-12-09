@@ -4,17 +4,26 @@
 
 Synfact stages its SMZ4 bank through `/mods-stage`, a virtual object in the Elektron Data protocol. Its storage code chooses the inactive eMMC slot, checks the complete bank and publishes a record with its length and generation. If an attempted start fails to reach a healthy UI, the earlier good bank remains available. The [pinned Synfact storage guide](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/STORAGE.md) describes the format and the original area research. The pinned core targets OS 1.42 and declares GPL-2.0-or-later. The Modwerk base guide requires file-level provenance and licence review before importing source.
 
-The pinned `safe-storage` and `hzfs-storage` fixtures both pass with native 32-bit Clang and simulated storage. They cover failed writes, rollback, corrupt metadata and stock sample slot 64. Those results are for Synfact's implementation.
-
 ## +Drive map for Syntakt OS 1.42
 
-The map covers the stock sample area and the adjacent Modwerk reservation. Offsets count bytes from the start of the eMMC and ranges exclude the end offset. The eMMC sector size is 512 bytes. See the [stock sample layout research](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/STORAGE.md#emmc-reservation) and the [Modwerk adapter bounds](../../syntakt/core/plusdrive.h).
+Offsets count bytes from the start of the eMMC and ranges exclude the end offset. The sector size is 512 bytes. The stock rows use the Synfact storage research for OS 1.41 and were checked against stock OS 1.42 MAIN. The Modwerk rows come from the [adapter bounds](../../syntakt/core/plusdrive.h).
 
-| Area | Start | End (exclusive) | Size |
+| Area | Start | End (exclusive) | Contents |
 | --- | --- | --- | --- |
+| Stock +Drive superblock | `0x00000000` | `0x00000008` | 8-byte record in LBA 0 |
+| Stock allocation bitmaps | `0x00100000` | `0x00100110` | 16 bytes for projects and 256 bytes for Sounds, in LBA `0x800` |
+| Stock Sound banks | `0x00200000` | `0x00400000` | 8 banks of 256 Sounds, 1 KiB per slot |
 | Stock sample slots 1–64 | `0x00400000` | `0x02400000` | 32 MiB (512 KiB per slot) |
 | Modwerk saved-set slot A | `0x02400000` | `0x02c00000` | 8 MiB |
 | Modwerk saved-set slot B | `0x02c00000` | `0x03400000` | 8 MiB |
+| Stock saved state, copy A | `0x0f400000` | `0x0f800000` | 4 MiB window, `0x3e6714` bytes for the `COKI` image |
+| Stock saved state, copy B | `0x0f800000` | `0x0fc00000` | 4 MiB window, same format as copy A |
+| Stock temporary project | `0x0fc00000` | `0x10000000` | 4 MiB, internal project index `0x80` |
+| Stock saved projects 1–128 | `0x10000000` | `0x30000000` | 128 slots of 4 MiB, `0x3e6604` bytes per serialized project |
+
+Stock project `N` starts at `0x10000000 + (N - 1) × 0x00400000`. Project 1 starts at `0x10000000` and project 128 starts at `0x2fc00000`. The two `COKI` copies hold the machine's saved state, including the serialized active project.
+
+The OS 1.42 MAIN checks used the superblock and bitmap writers at `0x40111704` and `0x40111786`, the Sound and sample slot calculations at `0x40110c3a` and `0x401132ec`, the project slot calculation at `0x40110746`, the project transfer route at `0x400b7670`, and the saved-state writer at `0x400bd570`. Its two eMMC destinations come from the LBA table at `0x401c149c`.
 
 Stock sample slot 64 occupies `[0x02380000, 0x02400000)`. A tester confirmed playback from this slot on the unit after Clear and restart. [Unit record](../../../docs/verification/2026-12-04-syntakt-module-probe.md#physical-syntakt-results-reported-on-7-december-2026)
 
@@ -23,7 +32,7 @@ Stock sample slot 64 occupies `[0x02380000, 0x02400000)`. A tester confirmed pla
 | A | `[0x02400000, 0x02bffc00)` | `0x02bffc00` | `0x02bffe00` |
 | B | `[0x02c00000, 0x033ffc00)` | `0x033ffc00` | `0x033ffe00` |
 
-Both slots hold Modwerk MWST sets and use Modwerk commit records. The physical payload ceiling is 8,387,584 bytes per slot. The [shared Modwerk saved-set capacity](../../../src/engine/elekloader/upload-wire.ts) also applies. The adapter allows saved-set I/O only within the 16 MiB reservation. Other +Drive regions and OS versions remain outside this map.
+Both slots hold Modwerk MWST sets and use Modwerk commit records. The physical payload ceiling is 8,387,584 bytes per slot. The [shared Modwerk saved-set capacity](../../../src/engine/elekloader/upload-wire.ts) also applies. The adapter allows saved-set I/O only within the 16 MiB reservation. Treat bytes outside the documented records and regions as unmapped.
 
 The commit sector starts with `MWPD`, then version 1, generation and exact file length as big-endian 32-bit words. Next are the SHA-256 of the entire MWST, including its assigned generation, and the SHA-256 of the preceding 48 bytes of the commit record. A torn record or a payload that no longer matches cannot select a bank.
 
