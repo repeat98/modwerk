@@ -5,7 +5,7 @@
   "name": "Model:Cycles",
   "status": "preview",
   "summary": "Six-track FM groovebox. Modwerk's own base runs on units, built in the browser from your OS 1.13 file and sent over USB.",
-  "deviceMaintainer": "durchgemacht",
+  "deviceMaintainers": ["durchgemacht"],
   "firmware": {
     "releases": [
       {
