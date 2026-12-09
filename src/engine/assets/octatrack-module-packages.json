@@ -1307,7 +1307,16 @@
       "state": 132,
       "buffer": 3072,
       "version": "0.1.0-experimental",
-      "path": "octatrack-modules/tuned-comb/0.1.0-experimental.mwrm"
+      "path": "octatrack-modules/tuned-comb/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "TUNED COMB",
+      "module": "70dc6b4b",
+      "bytes": 5702,
+      "sha256": "5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf"
     },
     {
       "id": "trig-mute",
