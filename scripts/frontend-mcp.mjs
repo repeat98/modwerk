@@ -62,14 +62,14 @@ const TOOLS = [
   tool('board_reply', 'Reply to an open question or finding by id, from what you can check in the code and the branch; a decision that is the developer\u2019s (handing over or dropping their work) goes to them first. For an independent check of a finding, set outcome and optionally evidence (GitHub issue or PR number). Needs --allow-api-writes.', { id: string, text: string, outcome: { enum: ['reproduced', 'different-result'] }, evidence: { type: 'integer' } }, ['id', 'text'], true),
   tool('board_close', 'Close a question or finding this developer wrote, by id; with foldPullRequest, link the pull request that folds a finding into a guide instead (it ends when that merges). Needs --allow-api-writes.', { id: string, foldPullRequest: { type: 'number' } }, ['id'], true),
   tool('firmware_download', 'Build from exact deployed public inputs using local private stock, save files privately and return only a hash/identity receipt. Never sends firmware to MCP.', { request: { type: 'object' } }, ['request'], true),
-  tool('device_status', 'Read identity and inventory through the site’s device link. On Octatrack also read missing modules and diagnostic status. With --zoom-midi alone, read the pedal’s file inventory. With --elektron-midi alone, read the link identity of a Model:Cycles or an Analog Rytm MKII running a Modwerk base the image in --elektron-images that matches its set, and its runtime loader’s live modules.'),
-  tool('device_load', 'Read one CPU/DSP meter snapshot through the site’s device link. Uses the Octatrack’s cached reading or the Zoom pedal’s MIDISTOMP load reply when available; with --elektron-midi alone, the audio load of a Model:Cycles or an Analog Rytm MKII running a Modwerk base, over its link. Read-only.'),
-  tool('device_log', 'Read the unit’s own log (five-minute load records and incidents with what it was doing) through the real frontend client; with --elektron-midi alone, the log of a Model:Cycles or an Analog Rytm MKII running a Modwerk base, over its link. Read-only; Zoom pedals and older Octatrack and Model:Cycles bases report unsupported.'),
+  tool('device_status', 'Read identity and inventory through the site’s device link. On Octatrack also read missing modules and diagnostic status. With --zoom-midi alone, read the pedal’s file inventory. With --elektron-midi alone, read the link identity of a Model:Cycles, a Digitakt II or an Analog Rytm MKII running a Modwerk base the image in --elektron-images that matches its set, and its runtime loader’s live modules.'),
+  tool('device_load', 'Read one CPU/DSP meter snapshot through the site’s device link. Uses the Octatrack’s cached reading or the Zoom pedal’s MIDISTOMP load reply when available; with --elektron-midi alone, the audio load of a Model:Cycles, a Digitakt II or an Analog Rytm MKII running a Modwerk base, over its link. Read-only.'),
+  tool('device_log', 'Read the unit’s own log (five-minute load records and incidents with what it was doing) through the real frontend client; with --elektron-midi alone, the log of a Model:Cycles, a Digitakt II or an Analog Rytm MKII running a Modwerk base, over its link. Read-only; Zoom pedals and older Octatrack and Model:Cycles bases report unsupported.'),
   { ...tool('device_saved_backup', 'Read only /MODWERK0.SET and /MODWERK1.SET through the frontend client, save verified bytes in the startup-selected private workspace and return only a metadata receipt. No card writes, memory access, arbitrary paths or recovery qualification. Older bases report unsupported.'),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: false } },
-  tool('device_review', 'Review a requested set against exact connected base, active digest and verified packages. Returns a short-lived plan; no device changes. With --elektron-midi alone (a Model:Cycles or an Analog Rytm MKII), moduleIds is one change: a runtime package file NAME.mwrm in --elektron-images, or remove:NAME to take out the module built as NAME.', { moduleIds: strings }, ['moduleIds']),
+  tool('device_review', 'Review a requested set against exact connected base, active digest and verified packages. Returns a short-lived plan; no device changes. With --elektron-midi alone (a Model:Cycles, a Digitakt II or an Analog Rytm MKII), moduleIds is one change: a runtime package file NAME.mwrm in --elektron-images, or remove:NAME to take out the module built as NAME.', { moduleIds: strings }, ['moduleIds']),
   tool('device_trial', 'Install a reviewed set through the real frontend link as a trial, with no self-test (as a site sync). Requires --allow-device-writes; never accepts automatically.', { review: string }, ['review'], true),
-  tool('device_keep', 'Explicitly accept the current trial and save it on the card (a Model:Cycles or an Analog Rytm MKII keeps it in RAM until the next power cycle). Requires --allow-device-writes.', { trial: string }, ['trial'], true),
+  tool('device_keep', 'Explicitly accept the current trial and save it on the card (a Model:Cycles, a Digitakt II or an Analog Rytm MKII keeps it in RAM until the next power cycle). Requires --allow-device-writes.', { trial: string }, ['trial'], true),
   tool('device_undo', 'Undo the current trial and restore its exact reviewed previous packages.', { trial: string }, ['trial'], true),
   tool('zoom_status', 'Connect to the Zoom MultiStomp over MIDI (startup --zoom-midi) through the site\u2019s own ZoomLink and read its model and firmware; on MIDISTOMP also its version, features and load. Read-only.'),
   tool('zoom_list', 'List every file on the Zoom pedal with the group, ID and version of each effect in the group added effects use, and the free space. Read-only.'),
@@ -313,7 +313,7 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   }
   // The Model:Cycles: a fresh MIDI port list per read (RtMidi has no hot-plug here), its link's ident, and the built
   // image in --elektron-images whose set identity matches the one the unit took at boot.
-  const noCycles = 'No Model:Cycles answered over USB MIDI, nor an Analog Rytm MKII. Either needs a Modwerk base with the link (sdk/machines/model-cycles/LINK.md, sdk/machines/analog-rytm-mkii/LINK.md), Elektron Transfer closed, and exactly one such unit connected.'
+  const noCycles = 'No Model:Cycles answered over USB MIDI, nor a Digitakt II, nor an Analog Rytm MKII. Each needs a Modwerk base with the link (sdk/machines/model-cycles/LINK.md, sdk/machines/digitakt-ii/LINK.md, sdk/machines/analog-rytm-mkii/LINK.md), Elektron Transfer closed, and exactly one such unit connected.'
   // The Analog Rytm MKII over the same link, in every Modwerk base since 25 November 2026: identity, load and log, and
   // in a development base the runtime loader. Asked when no Model:Cycles answers; `elektronMachine` is the one the last loader exchange reached.
   let elektronMachine = 'model-cycles'
@@ -335,6 +335,15 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
     return { machine: 'analog-rytm-mkii', state: { status: !trial ? 'ready' : trial.lost ? 'trial-lost' : trial.kept ? 'trial-kept' : 'trial', identity, ...(trial && { trial }) },
       build: await matchImage(identity.set, frontend.rytmSetIdentity), inventory: null, loader }
   }
+  // The Digitakt II over the same link (every base: identity, load, log; a development base: the runtime loader).
+  async function dt2Snapshot(access) {
+    const identity = await frontend.readDt2Identity(access)
+    if (!identity) return null
+    const loader = await frontend.withDt2(access, 2000, call => cyclesModules(call))
+    const trial = cyclesTrialState()
+    return { machine: 'digitakt-ii', state: { status: !trial ? 'ready' : trial.lost ? 'trial-lost' : trial.kept ? 'trial-kept' : 'trial', identity, ...(trial && { trial }) },
+      build: await matchImage(identity.set, (syx, bytes) => frontend.rytmSetIdentity(syx, bytes, 'digitakt-ii')), inventory: null, loader }
+  }
   async function withCycles(what, read) {
     const turn = dependencies.elektronAccess || trialTurn ? null : await unitTurn(what, 10000)
     let access
@@ -346,8 +355,8 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   const cyclesSnapshot = () => cyclesSerial(() => withCycles('read Elektron unit (Model:Cycles or Rytm)', async access => {
     const identity = await frontend.readMcIdentity(access)
     if (!identity) {
-      const rytm = await rytmSnapshot(access)
-      if (rytm) return rytm
+      const other = await dt2Snapshot(access) ?? await rytmSnapshot(access)
+      if (other) return other
       throw new Error(noCycles)
     }
     const loader = await frontend.withMc(access, 2000, call => cyclesModules(call))
@@ -358,6 +367,7 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   // The audio's share of the CPU from the base's load probe (LINK.md `load`); an older development base refuses it.
   const cyclesLoad = () => cyclesSerial(() => withCycles('read Elektron unit load', async access => {
     let machine = 'model-cycles', reading = await frontend.readMcLoad(access)
+    if (!reading) { machine = 'digitakt-ii'; reading = await frontend.readDt2Load(access) }
     if (!reading) { machine = 'analog-rytm-mkii'; reading = await frontend.readRytmLoad(access) }
     if (!reading) throw new Error(noCycles)
     return reading === 'unsupported' ? { machine, supported: false, reading: null } : { machine, supported: true, reading }
@@ -365,6 +375,7 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   // The base's diagnostics log (LINK.md `diag`), in the Octatrack's layout; an older development base refuses it.
   const cyclesLog = () => cyclesSerial(() => withCycles('read Elektron unit log', async access => {
     let machine = 'model-cycles', read = await frontend.readMcLog(access)
+    if (!read) { machine = 'digitakt-ii'; read = await frontend.readDt2Log(access) }
     if (!read) { machine = 'analog-rytm-mkii'; read = await frontend.readRytmLog(access) }
     if (!read) throw new Error(noCycles)
     if (read === 'unsupported') return { machine, supported: false, log: null }

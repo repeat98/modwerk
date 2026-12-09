@@ -93,8 +93,12 @@ export function parseMcLoad(payload: Uint8Array): McLoad {
 }
 
 /** A request over one line; `setOf`, when the machine's identity is not the Model:Cycles' layout, reads the set
- * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts). */
-export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & { setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null }
+ * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts); `uploadCommand`, when the machine takes a
+ * whole upload frame in one request rather than in parts (the Digitakt II's `upload`, dt2-link.ts). */
+export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & {
+  setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null
+  uploadCommand?: number
+}
 /** Requests to the connected Model:Cycles over one line: each gives its reply's payload, or null without a reply; the
  * whole is null without a unit. */
 export async function withMc<T>(access: MidiAccessLike, timeoutMs: number, work: (call: McCall) => Promise<T | null>): Promise<T | null> {
@@ -188,6 +192,14 @@ export function mcUploadBase(setCrc: number): string {
 export function mcUploadTransport(call: McCall): UploadTransport {
   return {
     async exchange(frame, signal) {
+      if (call.uploadCommand !== undefined) {
+        if (signal.aborted) throw new Error('The upload was cancelled.')
+        const payload = await call(call.uploadCommand, pack7(frame))
+        if (!payload) throw new Error('The unit did not answer an upload frame.')
+        const response = unpack7(payload)
+        if (response.length !== UPLOAD_RESPONSE) throw new Error(`The unit sent a ${response.length}-byte upload response.`)
+        return response
+      }
       for (let at = 0; at < frame.length; at += MC_PART_BYTES) {
         if (signal.aborted) throw new Error('The upload was cancelled.')
         if (!await call(UP_PART, [...put32(at), ...pack7(frame.subarray(at, at + MC_PART_BYTES))])) throw new Error('The Model:Cycles did not take an upload part.')

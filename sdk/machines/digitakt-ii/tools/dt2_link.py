@@ -585,7 +585,7 @@ def main():
             n = b[19]
             for i in range(n):
                 e = b[20 + 24 * i:44 + 24 * i]
-                print('  %08x %s' % (struct.unpack('>I', e[:4])[0], e[8:24].split(b'\0')[0].decode('latin-1')))
+                print('  %08x %s' % (struct.unpack('>I', e[4:8])[0], e[8:24].split(b'\0')[0].decode('latin-1')))
             first += n
             if n < 3 or first >= live:
                 return
