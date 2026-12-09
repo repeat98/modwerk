@@ -40,7 +40,7 @@ Two 600 s trials of package `fc5edb16` on the same twin, each rolled back with a
 
 Same unit, flashed base 0.8.6 (`e05aee5b…`), after a power cycle back from the twin; the inventory held the owner's 24 kept modules. Package `fc5edb16` in a 20 s trial with `--accept` (`npm run device -- try … --seconds 20 --accept`): verdict clean (no crash, stall, freeze or skipped track), accepted; the inventory then listed 25 modules and `do saved` read card set 7, 25 saved, 25 live.
 
-Reported by the author: on 0.8.6 the SETTINGS row read OFF, the default, since this base had never had the module; the choice made on the twin was the twin's own. The author set it to ON, saved the project and power-cycled: it still read ON. Not separated: whether the choice survives a power cycle without a project save.
+Reported by the author: on 0.8.6 the SETTINGS row read OFF, the default, since this base had never had the module; the choice made on the twin was the twin's own. The author set it to ON, saved the project and power-cycled: it still read ON. Then, without a project save, the author set it to OFF and power-cycled: it read OFF. So the base keeps the choice through a power cycle by itself; the project save plays no part.
 
 #### Edge cases for this change
 
@@ -51,7 +51,7 @@ Reported by the author: on 0.8.6 the SETTINGS row read OFF, the default, since t
 | [PLAY] while playing and while paused, ON | the remaining two detours | 8 timed pairs and 20 presses with STOP and a Part change between | transport playing after every press |
 | The Part after the gestures | a silent change to the Part | procedure steps 6 and 10 | working = saved, nothing to put back |
 | Install, trial, roll back | the loader | steps 7 to 9 and three hand trials | every verdict clean; nothing kept |
-| Keep and power cycle on this package | the loader and persistence | flashed base 0.8.6, above | pass: kept, 25 modules; ON kept through a project save and a power cycle |
+| Keep and power cycle on this package | the loader and persistence | flashed base 0.8.6, above | pass: kept, 25 modules; the choice kept through a power cycle, with and without a project save |
 | Remove, USB unplugged mid-transfer, sync and Undo on this package | the loader | not run on `fc5edb16`; sync and Undo ran on `a2b33aed2` (below) | not run |
 
 ### Earlier build `a2b33aed2` (package 372f41b8): test procedure, 2026-12-09
