@@ -42,7 +42,7 @@ OS 1.17 offers USB MIDI in all three USB modes (MIDI, Audio/MIDI and Overbridge)
 
 - **Start from the Rytm's link.** The Analog Rytm MKII already has a SysEx link over USB MIDI ([LINK.md](../analog-rytm-mkii/LINK.md)). It has a wire format, an arm row, and keys and RAM boot only in development bases. Add the Digitakt II's glue to it instead of writing a second protocol.
 - **Open: a reply that never blocks.** The stock transmit path can wait indefinitely for buffer space. A link reply must not stall the UI or the sequencer when the host stops reading.
-- **Leave other traffic alone.** Test that MIDI, audio and Overbridge keep working in all three USB modes while the link runs.
+- **Leave other traffic alone.** Done on a unit in all three USB modes: stock MIDI, clock and USB audio keep working while the link uploads and answers ([LINK.md](LINK.md#on-a-unit-9-december-2026)). Overbridge audio is still to try.
 
 ## Rules that matter most here
 
