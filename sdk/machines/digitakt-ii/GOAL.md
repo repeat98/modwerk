@@ -19,7 +19,7 @@ This is the Octatrack's stack on the Digitakt II ([machine recipe](../../../docs
 | Base updates over USB | Done for beta: the build page sends a base as a stock OS update, YES at UPGRADE OS NOW? writes it (on a unit). No guided first install yet | [`usb-upgrade.ts`](../../../src/engine/elektron/usb-upgrade.ts) |
 | MCP device tools | Done: `device_status`, `device_load`, `device_log` and the trial tools, on a unit | [device tools](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link) |
 | Machine page | Status page `#digitakt-ii/unit` (beta): base, set, live modules, load, and the log for members who share diagnostics. Its reader ran on a unit; the page itself not yet | [`ModelCyclesUnit.tsx`](../../../src/components/ModelCyclesUnit.tsx) |
-| Modules | Track Names, Mute Latch, Chord Arp and Euclidean Scale are in the library. All four also build as USB packages from their own source; Track Names, Chord Arp and Euclidean Scale ran on a unit that way. Kept sets are stored on the +Drive and restored at start; this is not yet seen on a unit ([stored sets](LINK.md#stored-sets)) | [modules](../../digitakt-ii/modules/), [packages](LINK.md#loading-modules) |
+| Modules | Track Names, Mute Latch, Chord Arp and Euclidean Scale are in the library. All four also build as USB packages from their own source; Track Names, Chord Arp and Euclidean Scale ran on a unit that way. Kept sets are stored on the +Drive and restored at start, seen on a unit with Track Names ([stored sets](LINK.md#stored-sets)) | [modules](../../digitakt-ii/modules/), [packages](LINK.md#loading-modules) |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json`'s `stack` in the same pull request.
 

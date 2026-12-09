@@ -620,7 +620,7 @@ def main():
                 break
             time.sleep(1.0)
         r = finish(a.keep, a.port)
-        done = ('removed until a power cycle brings the flashed base back' if a.cmd == 'remove' else 'kept until a power cycle') if a.keep else 'rolled back'
+        done = ('removed' if a.cmd == 'remove' else 'kept') if a.keep else 'rolled back'
         print('%s; phase %s' % (done, MU_PHASE[r['phase']]))
         return
     if a.cmd == 'store-test':

@@ -99,6 +99,7 @@ like stock's.
 | dev `f874c7ff` (set `e315f878`), sent over USB | `hold FUNC`, `press FLTR`, `let FUNC`; the same with MOD | SETUP opened; the mixer's Compressor (1/5) opened |
 | dev `25eca1fc` (set `a5855219`), sent over USB | `try euclidean-scale.mwrm` | refused as malformed (a table record in `.bss`), then full (a raise with no room); nothing changed |
 | dev `d622f2f9` (set `d4bd353b`), sent over USB | `try euclidean-scale.mwrm --seconds 10`, the same with `chord-arp.mwrm`, then both `--keep`; the owner played them | each live 10 s at 43 % (dearest frame 51 %), undone; both kept and live together; both work (owner) |
+| dev `b2dc20da` (set `6e6a9b37`), sent over USB; the owner backed up the projects first | `ident` at start; `store-test`; `try track-names.mwrm --seconds 5 --keep`; the owner power cycled | at start: stored set empty, no write; `/MODWERK` made, `TEST.MWT` written, read back, deleted; saved (1 module, generation 1); after the cycle: restored, Track Names live |
 
 The pool gives up some kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
 Track Names, about 20 KB for Euclidean Scale) and stays level after.
