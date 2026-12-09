@@ -29,7 +29,7 @@ class Dt2Link(unittest.TestCase):
 
     def test_there_is_no_request_for_an_address(self):
         self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "load", "freeze", "log", "ramboot",
-                                          "bootdiag", "upload", "mods"})
+                                          "bootdiag", "upload", "mods", "store-test"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
