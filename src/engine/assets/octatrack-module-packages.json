@@ -1383,7 +1383,8 @@
       "id": "play-start",
       "octabam": true,
       "version": "0.2.0-experimental",
-      "path": "octatrack-modules/play-start/0.2.0-experimental.mwrm"
+      "path": "octatrack-modules/play-start/0.2.0-experimental.mwrm",
+      "name": "Play Start"
     }
   ],
   "usbAudio": {

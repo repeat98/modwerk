@@ -22,6 +22,8 @@ No knob. On the SETTINGS page, UP/DOWN browse OFF and ON and YES takes the highl
 
 ## Usage
 
+PLAY START is one switch for the whole instrument, set once on the SETTINGS page.
+
 ### Quick tutorial: start from the beginning every time
 
 1. Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.
