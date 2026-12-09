@@ -1,0 +1,1 @@
+Tools: `npm run modules:import` accepts a build folder given as a Windows path. Its check that each file lies inside that folder looked for `/` after the folder's path, so every file was refused as invalid on Windows.
