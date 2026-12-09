@@ -6,6 +6,7 @@
 import probe from '../../../sdk/syntakt/core/probe.json' with { type: 'json' }
 import base from '../../../sdk/syntakt/core/base.json' with { type: 'json' }
 import usbLink from '../../../sdk/syntakt/core/usb-link.json' with { type: 'json' }
+import mainHooks from '../../../sdk/syntakt/core/main-hooks.json' with { type: 'json' }
 import stockMap from '../../../sdk/syntakt/core/stock-map.json' with { type: 'json' }
 import { ELE3_DEVICES, inplaceDepack, mainImage, packMain, readEle3Syx, verifyEle3Build, writeEle3Syx, type Ele3BuildFacts, type Ele3File } from './ele3.ts'
 import { linkMods, parseElemod, type Linked, type LinkDevice, type LinkRelease } from './elemod.ts'
@@ -105,8 +106,17 @@ const basePlacements = [
   { ...probe.releases[SYNTAKT_BASE_OS].boot, target: 'mw_base_boot', op: 'jmp' },
   ...base.sites,
 ]
+const mainHooksLabels: ReadonlyMap<unknown, string> = new Map([
+  ['0.1.3-main-hooks-dev', 'MWH1'],
+  ['0.1.4-main-hooks-dev', 'MWH2'],
+  [mainHooks.version, mainHooks.label],
+])
+const mainHooksLabel = (compiled: Record<string, unknown>) => mainHooksLabels.get(compiled.version)
+const hasUsbLink = (compiled: Record<string, unknown>) =>
+  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || mainHooksLabels.has(compiled.version)
 const placementsFor = (compiled: Record<string, unknown>) =>
-  compiled.version === usbLink.version ? [...basePlacements, ...usbLink.sites] : basePlacements
+  mainHooksLabel(compiled) ? [...basePlacements, ...usbLink.sites, ...mainHooks.sites]
+    : hasUsbLink(compiled) ? [...basePlacements, ...usbLink.sites] : basePlacements
 
 /** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
 export function syntaktBasePackage(compiled: Record<string, unknown>): Record<string, unknown> {
@@ -120,7 +130,8 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
 export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
-  label = compiled.version === usbLink.version ? usbLink.label : 'MWB1',
+  label = mainHooksLabel(compiled) ??
+    (compiled.version === usbLink.moduleProbe.version ? usbLink.moduleProbe.label : hasUsbLink(compiled) ? usbLink.label : 'MWB1'),
   verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
@@ -128,15 +139,27 @@ export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<st
   const parsed = parseElemod(syntaktBasePackage(compiled), 'core', [syntaktBaseDevice])
   if (parsed.id !== 'core') throw new Error('The Syntakt development build requires its resident core package.')
   const linked = await linkMods([parsed], image)
+  let tailBudget: number | undefined
+  if (compiled.version === usbLink.moduleProbe.version || mainHooksLabel(compiled)) {
+    // The pinned reset copies the SRAM source before the resident copier.
+    // All appended staging bytes must stay inside the following BSS clear.
+    const tailStart = device.mainLoad + image.length
+    tailBudget = usbLink.moduleProbe.tailBudget
+    if (tailStart !== hex(stock.imageEnd) || tailStart < hex(stock.bssStart) ||
+        tailStart + tailBudget > hex(stock.bssEnd)) throw new Error('The module probe tail is outside the stock BSS clear.')
+  }
   return verifySyntaktBuild(container, image, release, linked, placementsFor(compiled).map(site => ({
     addr: hex(site.addr), length: site.len, stockSha256: site.stockSha256, kind: 'code', owner: 'Syntakt base',
-  })), label, verifyLinked)
+  })), label, verifyLinked, tailBudget)
 }
 
 async function verifySyntaktBuild(container: Ele3File, image: Uint8Array, release: SyntaktRelease, linked: Linked,
-  sites: DeclaredSite[], label: string, verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
+  sites: DeclaredSite[], label: string, verifyLinked?: (linked: Linked) => Promise<void>,
+  tailBudget?: number): Promise<SyntaktProbeBuild> {
   const device = ELE3_DEVICES.syntakt
-  const writes = await checkStockWrites(image, linked.image, syntaktStockMap(release), sites)
+  const map = syntaktStockMap(release)
+  if (tailBudget !== undefined) map.tailBudget = tailBudget
+  const writes = await checkStockWrites(image, linked.image, map, sites)
   await verifyLinked?.(linked)
   const stockMargin = inplaceDepack(container.stored.get(device.mainSection)!, device).gap
   const syx = writeEle3Syx(container, packMain(linked.image), device, label)

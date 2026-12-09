@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Original freestanding SHA-256 implementation. All input lengths are bounded
- * by the upload controller; no heap or firmware-derived data. */
+ * Original freestanding SHA-256 implementation. No heap. */
 #include "upload.h"
 static uint32_t rotate(uint32_t n, unsigned bits) { return n >> bits | n << (32u - bits); }
 static void block(uint32_t h[8], const uint8_t bytes[64])
@@ -32,25 +31,48 @@ static void block(uint32_t h[8], const uint8_t bytes[64])
     }
     h[0]+=a; h[1]+=b; h[2]+=c; h[3]+=d; h[4]+=e; h[5]+=f; h[6]+=g; h[7]+=v;
 }
-void mu_sha256(const uint8_t *input, uint32_t length, uint8_t out[MU_DIGEST_BYTES])
+void mu_sha256_start(struct mu_sha256_state *state)
 {
     static const uint32_t initial[8] = {0x6a09e667u,0xbb67ae85u,0x3c6ef372u,0xa54ff53au,0x510e527fu,0x9b05688cu,0x1f83d9abu,0x5be0cd19u};
-    uint32_t h[8];
-    for (unsigned i = 0; i < 8; ++i) h[i] = initial[i];
-    uint32_t at = 0;
-    while (length - at >= 64u) { block(h, input + at); at += 64u; }
-    uint8_t tail[64];
-    for (unsigned i = 0; i < 64; ++i) tail[i] = 0;
-    unsigned n = (unsigned)(length - at);
-    for (unsigned i = 0; i < n; ++i) tail[i] = input[at+i];
-    tail[n] = 0x80;
-    if (n >= 56u) { block(h, tail); for (unsigned i = 0; i < 64; ++i) tail[i] = 0; }
+    for (unsigned i = 0; i < 8; ++i) state->words[i] = initial[i];
+    state->length = 0;
+}
+void mu_sha256_update(struct mu_sha256_state *state, const uint8_t *input, uint32_t length)
+{
+    unsigned used = state->length % 64u;
+    state->length += length;
+    if (used) {
+        while (used < 64u && length) { state->tail[used++] = *input++; --length; }
+        if (used < 64u) return;
+        block(state->words, state->tail);
+    }
+    while (length >= 64u) { block(state->words, input); input += 64u; length -= 64u; }
+    for (unsigned i = 0; i < length; ++i) state->tail[i] = input[i];
+}
+void mu_sha256_finish(struct mu_sha256_state *state, uint8_t out[MU_DIGEST_BYTES])
+{
+    unsigned used = state->length % 64u;
+    uint8_t *tail = state->tail;
+    tail[used++] = 0x80;
+    if (used > 56u) {
+        while (used < 64u) tail[used++] = 0;
+        block(state->words, tail);
+        used = 0;
+    }
+    while (used < 56u) tail[used++] = 0;
     /* uint32_t bytes -> at most 35 bits. Avoid 64-bit runtime helpers on ColdFire. */
-    uint32_t high = length >> 29, low = length << 3;
+    uint32_t high = state->length >> 29, low = state->length << 3;
     for (unsigned i = 0; i < 4; ++i) {
         tail[56+i] = (uint8_t)(high >> (24u-8u*i)); tail[60+i] = (uint8_t)(low >> (24u-8u*i));
     }
-    block(h, tail);
+    block(state->words, tail);
     for (unsigned i = 0; i < 8; ++i) for (unsigned j = 0; j < 4; ++j)
-        out[4u*i+j] = (uint8_t)(h[i] >> (24u-8u*j));
+        out[4u*i+j] = (uint8_t)(state->words[i] >> (24u-8u*j));
+}
+void mu_sha256(const uint8_t *input, uint32_t length, uint8_t out[MU_DIGEST_BYTES])
+{
+    struct mu_sha256_state state;
+    mu_sha256_start(&state);
+    mu_sha256_update(&state, input, length);
+    mu_sha256_finish(&state, out);
 }
