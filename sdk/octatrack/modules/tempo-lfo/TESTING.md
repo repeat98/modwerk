@@ -229,7 +229,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | TSND with depth | the running tempo moves while the setting stays | not reached by the agent's script (the SETUP knob step from TMPO did not register; screenshots show TMPO) | reported: the developer confirmed TSND and TMPO by hand on twin bbd2db24 (#2751 a88e9d9f8), same unit.s, 7 December 2026 |
 | A saved Part names TMPO, the module not installed | a contributed destination outlives its module | observed on the unit during this run, not set up on purpose | observed: Part 1 saved with LFO 1 on 40 (TMPO) read 29 (DEL SEND) in its working copy without the module, so working and saved differed; reloaded during the soak with the module in trial, the LFO drove TMPO again. The procedure's first price read +1.3 then; three later reads with the LFO on DEL SEND read +0 |
 | PTN tempo (TMPO writes nothing) | the setting is not the playing tempo on PTN | agent, unit: trial of ae4f5465 on twin 215a01e9, TEMPO page on PTN, transport playing; LFO 1 of T1 on TMPO at depth 127 for 12 s, then depth 0, then Undo (7 December 2026) | passed: the pattern tempo stays at 120.0 and the project tempo setting at 176.21 throughout; Undo removes the module, frames run, no new crash or stall record |
-| Keep, Part reload, project reload, power cycle | the tempo TMPO leaves is saved with the project | left for the developer (step 12) | not run yet |
+| Keep, project save and reload, power cycle | the tempo TMPO leaves is saved with the project | the developer, flashed base 0.8.6 (`e05aee5b`), 9 December 2026: Keep of ae4f5465, power cycle, tempo set to 140, LFO on TMPO with depth, project saved while it swung, depth 0, project reloaded | reported: Tempo LFO and TMPO back after the power cycle; the reloaded project came back at 140, the tempo set before the swing. Whether the save caught the swing near 140 or the saved tempo is the set one was not separated |
 
 #### Left for the submitter at their unit
 
@@ -241,11 +241,18 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 
 #### Listening and persistence
 
-10-minute trial of ae4f5465 by the developer: TMPO and TSND all as expected. Not run: the Keep and the power cycle (the RAM twin is gone after a power cycle, and the flashed base ddb56b72 has no #2751).
+10-minute trial of ae4f5465 by the developer: TMPO and TSND all as expected.
+
+On the flashed base 0.8.6 (`e05aee5b`, the first released base with #2751), the author's MKII, OS 1.40C, 9 December 2026:
+
+- 120 s trial of ae4f5465 run by the agent, buttons by the developer: TSND and TMPO the last two PMTR entries, and TMPO with depth swings the tempo on the TEMPO page (reported). The trial logged no crash, stall, freeze or skipped track, and rolled back.
+- Keep of ae4f5465 beside the developer's 23 other modules: accepted, nothing missing.
+- Power cycle: Tempo LFO and TMPO back (reported), all modules present, Play Start's setting kept.
+- Project save while TMPO swung, then a reload: the tempo came back at 140, the tempo the developer set before the swing (reported).
 
 #### For the pull request
 
-Tested on a unit: package ae4f5465d5f3, Octatrack MKII, OS 1.40C, development twin 215a01e9, test:procedure steps 6, 7, 8, 9, 10; the developer's stage listening done; Keep and power cycle not yet.
+Tested on a unit: package ae4f5465d5f3, Octatrack MKII, OS 1.40C, development twin 215a01e9, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done: listening, then a Keep, a power cycle and a project save and reload on the flashed base 0.8.6 (e05aee5b), 9 December 2026.
 Edge cases: the table above, one row a case (or "Edge cases: none, because …").
 
 ### Performance re-measured on the current source (7 Dec 2026)

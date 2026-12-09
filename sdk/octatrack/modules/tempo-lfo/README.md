@@ -4,7 +4,7 @@ Version: `0.1.0-experimental` · author: [@jonathanwardle1992-beep](https://gith
 
 **LFO SETUP gains two tempo destinations.** Point an audio track's LFO at **TMPO** and it swings the project's tempo setting, the one the TEMPO page shows. Point it at **TSND** and it swings the running tempo while the setting stays as you set it.
 
-**Experimental.** Both ran on an MKII over USB on 6 and 7 December 2026, as a trial on a base with the LFO destination reach fix ([#2751](https://github.com/repeat98/modwerk/pull/2751)). Without that fix the PMTR dial does not reach them (see [Compatibility and limitations](#compatibility-and-limitations)).
+**Experimental.** Both ran on an MKII over USB on 6 and 7 December 2026, as a trial on a base with the LFO destination reach fix ([#2751](https://github.com/repeat98/modwerk/pull/2751)), and were kept through a power cycle on the released base 0.8.6 on 9 December 2026. Without that fix the PMTR dial does not reach them (see [Compatibility and limitations](#compatibility-and-limitations)).
 
 ![Tempo LFO thumbnail: an LFO feeding the project tempo](presentation/thumbnail.svg)
 
@@ -41,7 +41,7 @@ Use TMPO for tempo drifts, speed-ups and slow-downs that follow a pattern or a s
 
 ## Compatibility and limitations
 
-- **The dial reaches TMPO and TSND only on a base with [#2751](https://github.com/repeat98/modwerk/pull/2751).** Without it, the dial ends one entry after stock's last, which reads `‹A›` and does nothing.
+- **The dial reaches TMPO and TSND on base 0.8.6 or later**, which carries the LFO reach fix ([#2751](https://github.com/repeat98/modwerk/pull/2751)). On an older base the dial ends one entry after stock's last, which reads `‹A›` and does nothing.
 - TMPO leaves the tempo where the LFO stops, and the project saves it. Set it again with the TEMPO key to get the old tempo back.
 - TMPO does nothing while the TEMPO page is on PTN (pattern tempo).
 - An LFO left on TMPO or TSND stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination before removing it.

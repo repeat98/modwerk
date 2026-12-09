@@ -7,7 +7,7 @@
       "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it.",
       "Uses no effect slot and adds no page or key gesture.",
       "Known issue: TMPO does nothing while the TEMPO page is on PTN.",
-      "Known issue: the dial reaches TMPO and TSND only on a base with the LFO reach fix."
+      "Needs base 0.8.6 or later: older bases' dial stops short of TMPO and TSND."
     ]
   }
 ]
