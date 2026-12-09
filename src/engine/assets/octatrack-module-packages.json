@@ -1406,12 +1406,12 @@
       "name": "Play Start",
       "abi": 8,
       "features": 129,
-      "sites": 4,
+      "sites": 2,
       "copies": 0,
       "fills": 0,
       "module": "ebc3bbc8",
-      "bytes": 736,
-      "sha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5"
+      "bytes": 600,
+      "sha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3"
     }
   ],
   "usbAudio": {
