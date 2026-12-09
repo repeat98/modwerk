@@ -132,6 +132,15 @@ describe('DT2 base and provenance preflight', () => {
         part === 'core' ? base : { ...base, [part]: { sites: [site] } }, guards)).toThrow('overlaps router')
     }
   })
+  it('lets a patch candidate hold only the site of its named owner', () => {
+    const owned = [{ name: 'table load', address: '0x40120006', length: 6, owner: 'mw_link_router' }]
+    const check = site => inspectBase(core, { ...base, add: { sites: [site] } }, owned)
+    expect(() => check({ addr: '0x40120006', len: 6, target: 'mw_link_router' })).not.toThrow()
+    expect(() => check({ addr: '0x40120006', len: 6, target: 'another' })).toThrow('overlaps table load')
+    expect(() => check({ addr: '0x40120006', len: 8, target: 'mw_link_router' })).toThrow('overlaps table load')
+    expect(() => check({ addr: '0x40120004', len: 6, target: 'mw_link_router' })).toThrow('overlaps table load')
+    expect(() => check({ addr: '0x40120006', len: 6 })).toThrow('overlaps table load')
+  })
   it('checks the whole patch interval and treats touching boundaries as disjoint', () => {
     const check = (addr, len) => inspectBase(core, { ...base, add: { sites: [{ addr, len }] } }, guards)
     expect(() => check('0x4011ffd0', 12)).toThrow('overlaps')
