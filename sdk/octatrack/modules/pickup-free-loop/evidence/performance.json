@@ -2,20 +2,20 @@
   "schema": 1,
   "module": "pickup-free-loop",
   "version": "0.1.0-experimental",
-  "sourceSha256": "679a28da6c253d2104a00ddc667ac610ba9fcb00e8608051c842997a6020fec9",
+  "sourceSha256": "8626612c752a2534a606290f91a6a48eb75cb6cfe41039879011f0ad2ea480fa",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
     "unit": "cycles/event",
     "static": null,
-    "measured": 266000,
+    "measured": 8269940,
     "budget": 26600000,
-    "method": "Timed on Ben's MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60, RAM-booted), shipped package 4be4aca004c900e9 (`Pickup FreeLoop`, commit bd89b1c0b701) in a rolled-back trial over USB, bank B pattern B01 Part 1 with Track 1 on PICKUP SRC SETUP (Page 2), stopped, 2026-12-07: five matched 2-token pairs of `encB+1 screen` (96.30–104.00 ms) then `encA+8 screen` toggling TMPO GRAB->OFF (93.19–94.88 ms, resetting `encA-8` between pairs); max positive delta 0.0 ms, bounded conservatively as 1.0 ms x 266 MHz = 266,000 cycles (including USB round-trip jitter). Static instruction counts of module-owned ColdFire code: `tmpo_fmt` 7 insns, `pt_is_off`+detours <=28 insns at record/sync, `pt_dub_check` 9 insns on the frame path."
+    "method": "Timed on Ben's MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60, RAM-booted), shipped package e9a1acc9a32d3333 (`Pickup FreeLoop`, commit 89cfce277) in a rolled-back trial over USB, bank B pattern B01 Part 1 with Track 1 on PICKUP SRC SETUP (Page 2), stopped, 2026-12-08: five matched 2-token pairs of `encB+1 screen` (160.53–189.20 ms) then `encA+8 screen` toggling TMPO GRAB->OFF (168.67–191.62 ms, resetting between pairs); deltas 0.00–31.09 ms (median 1.38 ms), conservatively bounded at max delta 31.09 ms x 266 MHz = 8,269,940 cycles (including USB round-trip jitter)."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "The same MKII, RAM-booted twin, and shipped package 4be4aca004c900e9 in a rolled-back 75 s trial (commit bd89b1c0b701): 20 cycles while playing (`PLAY w400 FUNC+SRC encA+8 encE-12 w150 encA-8 encE+12 NO w100 gap STOP w150 part2 w200 part1 w150`) on B01 Part 1 (Track 1 on PICKUP). Every cycle answered; frame gaps read `383–418 us` (`50,615–55,217` counts); `health` before -> after: `errors: 0 -> 0`, `crash: 0 -> 0`, `stall: 1 -> 1` (0 new), ticks advancing `82,731 -> 87,156`, frames `3,810,649 -> 4,013,964`. Part 1 reloaded cleanly (`working = saved`) and inventory returned `[]`."
+    "method": "The same MKII, RAM-booted twin, and shipped package e9a1acc9a32d3333 in a rolled-back 75 s trial (commit 89cfce277): 20 cycles while playing (`PLAY w400 FUNC+SRC encA+8 encE-12 w150 encA-8 encE+12 NO w100 gap STOP w150 part2 w200 part1 w150`) on B01 Part 1 (Track 1 on PICKUP). Every cycle answered; frame gaps read `389–416 us` (`51,391–54,977` counts); `health` before -> after: `errors: 0 -> 0`, `crash: 0 -> 0`, `stall: 1 -> 1` (0 new), ticks advancing `5,362 -> 9,787`, frames `256,519 -> 459,806`. Rolled back cleanly and inventory returned `[]`."
   }
 }
