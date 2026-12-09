@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync } from 'node:sqlite'
+import { readFileSync } from 'node:fs'
 import { testServer } from './test-server'
 import { digest } from '../../server/security'
 import { BOOKMARK_LIMIT } from './bookmarks-contract'
@@ -50,5 +51,23 @@ describe('module bookmarks API', () => {
     const insert = db.prepare('INSERT INTO module_bookmarks(user_id,module_id) VALUES(?,?)')
     for (let index = 0; index < BOOKMARK_LIMIT; index++) insert.run(id, 'gone-' + index)
     expect((await call('/bookmarks/miniverb', 'PUT', undefined, token)).status).toBe(409)
+  })
+})
+
+describe('bookmarks replace likes', () => {
+  it('bookmarks every liked module once and empties the likes', () => {
+    const db = new DatabaseSync(':memory:'); databases.push(db)
+    const migration = (name: string) => db.exec(readFileSync(new URL('../../migrations/' + name, import.meta.url), 'utf8'))
+    migration('0001_community.sql'); migration('0113_module_bookmarks.sql')
+    for (const id of ['one', 'two']) db.prepare("INSERT INTO users(id,display_name) VALUES(?,?)").run(id, id)
+    db.prepare("INSERT INTO module_bookmarks(user_id,module_id,created_at) VALUES('one','miniverb','2026-12-07 10:00:00')").run()
+    db.exec('PRAGMA foreign_keys=OFF') // a like left by a removed account
+    for (const [module, user] of [['miniverb', 'one'], ['tapeecho', 'one'], ['miniverb', 'two'], ['remix-tapeecho', 'two'], ['miniverb', 'gone']]) db.prepare('INSERT INTO likes(module_id,user_id) VALUES(?,?)').run(module, user)
+    db.exec('PRAGMA foreign_keys=ON')
+    migration('0117_bookmarks_absorb_likes.sql')
+    expect(db.prepare('SELECT user_id,module_id FROM module_bookmarks ORDER BY user_id,module_id').all().map(row => row.user_id + ':' + row.module_id))
+      .toEqual(['one:miniverb', 'one:tapeecho', 'two:miniverb', 'two:remix-tapeecho'])
+    expect(db.prepare("SELECT created_at FROM module_bookmarks WHERE user_id='one' AND module_id='miniverb'").get()).toEqual({ created_at: '2026-12-07 10:00:00' })
+    expect(db.prepare('SELECT COUNT(*) AS n FROM likes').get()).toEqual({ n: 0 })
   })
 })

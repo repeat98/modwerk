@@ -561,7 +561,6 @@ _LISTLINE = re.compile(r"^([0-9a-f]{6}): (\S+)(?:\s+(.*?))?\s*; "
 MPYSU_AUDITED = {
     "REVERB SERVER": {"x0,y0,a": 12, "x0,x1,a": 9, "x1,y1,a": 4},
     "CHARACTER":     {"x1,y1,b": 1},
-    "SPECTRUM":      {"x1,y1,b": 1},
 }
 # These flags substitute or excise module source (probes, the shimmer
 # excision, the marker splice, a candidate engine), so the shipping counts

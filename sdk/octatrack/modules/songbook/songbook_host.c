@@ -506,9 +506,12 @@ int main(void)
     post_refuse = 3; as_tick(0); as_tick(0);
     check("while stock is still loading, it waits", book() == 0 && cs1[CHG] == 0);
     post_refuse = 0; as_tick(0); job(); as_tick(0);
-    check("then it goes back to book 3, on arrangement 5", book() == 2 && marked(0x30) && chosen == 4);
-    check("left in pattern mode: it stays in pattern mode", arr_mode == 0);
-    arr_mode = 1; as_tick(0); job();               /* arranger mode on, SYNC */
+    check("then it goes back to book 3, arrangement 5 under the list's cursor", book() == 2 && marked(0x30) && list[11] == 4);
+    check("left in pattern mode: it stays in pattern mode, nothing chosen (its first row's mutes and tempo would apply)",
+          arr_mode == 0 && chosen == 1);
+    arr_mode = 1; as_tick(0);
+    check("arranger mode on: arrangement 5 chosen then", chosen == 4);
+    job();                                         /* SYNC */
     mode_wanted = 0; arr_mode = 0; as_tick(0);     /* LOAD switches it off and clears the byte as it starts ... */
     job();                                         /* ... and saves the project before loading it */
     as_project_load(); as_project_loaded();
@@ -529,14 +532,19 @@ int main(void)
     tap(LEFT); job(); as_tick(0); chosen = 6; job();  /* book 2, arrangement 7, SYNC */
     as_project_reloaded(); as_project_load(); as_project_new(); mark(0x10);   /* no ev_banks_loaded after a reload */
     settle(); job(); as_tick(0);
-    check("RELOAD PROJECT comes back to where it was saved: book 3, arrangement 5", book() == 2 && chosen == 4);
+    check("RELOAD PROJECT comes back to where it was saved: book 3, nothing chosen in pattern mode", book() == 2 && chosen == 6);
+    job(); as_tick(0);
+    check("a card job meanwhile keeps arrangement 5 as the book's choice", (arr_mode = 1, as_tick(0), chosen == 4));
+    arr_mode = 0;
     /* right after a RELOAD in arranger mode, stock refuses the choice for a few frames */
     as_project_stored();
     tap(LEFT); job(); as_tick(0); chosen = 6; job();
     as_project_reloaded(); as_project_new(); mark(0x10); settle(); job();
     select_busy = 5; chosen = 1;
+    as_tick(0); arr_mode = 1;
     for (int i = 0; i < 10; ++i) as_tick(0);
     check("a refused choice is tried again until stock takes it: book 3, arrangement 5", book() == 2 && chosen == 4 && select_busy == 0);
+    arr_mode = 0;
     /* RELOAD in arranger mode: stock's end of the load turned it on over book 1; the return applies it again */
     as_project_stored();
     tap(LEFT); job(); as_tick(0); chosen = 6; job();
@@ -553,7 +561,18 @@ int main(void)
     tap(LEFT); job(); as_tick(0); chosen = 6; job();
     as_project_reloaded(); as_project_new(); mark(0x10);
     settle(); job(); as_tick(0);
+    arr_mode = 1; as_tick(0);
     check("RELOAD without ev_banks_load still comes back: book 3, arrangement 5", book() == 2 && chosen == 4);
+    arr_mode = 0;
+    /* in pattern mode the musician chooses another before arranger mode goes on: that choice stands */
+    as_project_stored();
+    tap(LEFT); job(); as_tick(0); chosen = 6; job();
+    as_project_reloaded(); as_project_new(); mark(0x10);
+    settle(); job(); as_tick(0);
+    chosen = 2; as_tick(0); arr_mode = 1;
+    for (int i = 0; i < 3; ++i) as_tick(0);
+    check("a choice of the musician's in pattern mode stands once arranger mode is on", book() == 2 && chosen == 2);
+    arr_mode = 0;
     as_project_load(); as_project_loaded(); as_project_new(); mark(0x10); settle(); job(); as_tick(0);
     /* saved on book 1: a load stays there, with no job */
     while (book() != 0) { tap(LEFT); job(); as_tick(0); }

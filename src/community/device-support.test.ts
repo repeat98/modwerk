@@ -138,6 +138,13 @@ describe('the support page', () => {
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('$8 of $50 goal in November 2026')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('November 2026 · $43 still needed')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 62 } }))).toContain('November 2026 · $12 over the goal')
+    // A past month is over, so its colour is final: red short of the goal, green covered, a rainbow and a diamond from 150%.
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('data-state="behind"')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 62 } }))).toContain('data-state="covered"')
+    const rainbow = renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 80 } }))
+    expect(rainbow).toContain('data-state="rainbow"')
+    expect(rainbow).toContain('support-goal-diamond')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).not.toContain('data-state')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).toContain('<strong>€12</strong> <span>in tips</span>')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'EUR', month: '2026-11', total: null } }))).toBe('')
   })

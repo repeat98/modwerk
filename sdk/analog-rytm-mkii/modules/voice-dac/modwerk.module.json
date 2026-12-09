@@ -219,7 +219,7 @@
     {
       "path": "media/dac-sum-on.png",
       "kind": "screenshot",
-      "caption": "GLOBAL > AUDIO ROUTING: DAC SUM is the last row. Move to it with DOWN and press RIGHT: it reads ON. Stock's list ends at USB TO MAIN.",
+      "caption": "Open GLOBAL > AUDIO ROUTING, go to DAC SUM, the last row, and set it ON.",
       "alt": "AUDIO ROUTING list with the last row, DAC SUM, highlighted and reading ON.",
       "credit": "a contributor; documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -235,7 +235,7 @@
     {
       "path": "media/dac-filter-off.png",
       "kind": "screenshot",
-      "caption": "With DAC SUM on, press FILTER twice on BD: DAC FILTER opens. TYP is OFF, so FRQ and RES are empty. Stock stays on its FILTER page.",
+      "caption": "Press FILTER twice on a voice track to open DAC FILTER, a digital filter after the analog one.",
       "alt": "DAC FILTER page with TYP reading OFF, DEP, ATK, SUS and POL, and no FRQ or RES labels.",
       "credit": "a contributor; documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -251,7 +251,7 @@
     {
       "path": "media/dac-filter-lp2.png",
       "kind": "screenshot",
-      "caption": "Turn knob C (TYP) up to LP2: FRQ and RES appear under the filter graph, and FRQ sets the cutoff.",
+      "caption": "Turn TYP to LP2 and FRQ down while a pattern plays: the voice darkens.",
       "alt": "DAC FILTER page with a 2-pole low-pass symbol over TYP and FRQ and RES labelled.",
       "credit": "a contributor; documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -267,7 +267,7 @@
     {
       "path": "media/dac-filter-lp1.png",
       "kind": "screenshot",
-      "caption": "Turn TYP on to LP1: RES goes empty, since LP1 has no resonance. Set TYP back to OFF, or DAC SUM OFF, to hear the voice unfiltered.",
+      "caption": "LP1 has no resonance, so RES goes empty; set TYP to OFF to hear the voice unfiltered.",
       "alt": "DAC FILTER page with a 1-pole low-pass symbol over TYP and only FRQ labelled.",
       "credit": "a contributor; documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

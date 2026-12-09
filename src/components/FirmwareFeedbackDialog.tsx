@@ -82,7 +82,7 @@ export function FirmwareFeedbackDialog({ build, onConfirm, onReport, onReportSet
     <header className="firmware-feedback-header">
       <h2 id={heading} ref={title} tabIndex={-1}>{copy.title}</h2>
       <p id={description} className="sr-only">{copy.intro}</p>
-      <p className="firmware-feedback-build">{build.machine !== 'Octatrack' && build.os && <>{build.machine} OS {build.os} · </>}{build.modules.length} {build.modules.length === 1 ? 'module' : 'modules'}{!!live && <> · <span className="module-stage-badge" data-stage="live">{live} Live</span></>}{!!studio && <> · <span className="module-stage-badge" data-stage="studio">{studio} Studio</span></>}</p>
+      <p className="firmware-feedback-build">{build.machine !== 'Octatrack' && build.os && <>{build.machine} OS {build.os} · </>}{build.modules.length} {build.modules.length === 1 ? 'module' : 'modules'}{!!live && <> · <span className="module-stage-badge" data-stage="live">{live} Stable</span></>}{!!studio && <> · <span className="module-stage-badge" data-stage="studio">{studio} Studio</span></>}</p>
       <button type="button" className="icon-button firmware-feedback-close" aria-label={waiting ? 'Close, remind me tomorrow' : 'Close'} onClick={onLater}><Icon name="close" size={18}/></button>
     </header>
     <div ref={body} className="firmware-feedback-body">

@@ -247,7 +247,7 @@
     {
       "path": "media/ot-toast-on.png",
       "captureType": "emulator",
-      "caption": "Hold [REC] and tap [PLAY]. A toast shows the current setting, here LIVE REC: QUANTIZED, and live recording starts as it does on the stock OS.",
+      "caption": "Hold REC and tap PLAY: live recording starts and a message shows whether it is quantized.",
       "alt": "Octatrack main screen with a notification box reading LIVE REC: QUANTIZED.",
       "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -264,7 +264,7 @@
     {
       "path": "media/ot-toast-off.png",
       "captureType": "emulator",
-      "caption": "Keep [REC] held and tap [PLAY] again while the toast is still up. The setting inverts and the toast reopens with the new value, here LIVE REC: UNQUANTIZED. Another tap switches it back.",
+      "caption": "Tap PLAY again while the message shows to switch between QUANTIZED and UNQUANTIZED.",
       "alt": "Octatrack main screen with a notification box reading LIVE REC: UNQUANTIZED.",
       "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -281,7 +281,7 @@
     {
       "path": "media/ot-personalize.png",
       "captureType": "emulator",
-      "caption": "Release [REC] and press [STOP]. PROJECT > SYSTEM > PERSONALIZE shows the same setting: after the switch to UNQUANTIZED, the QUANTIZE LIVE REC box is empty. You can still change it here as on the stock OS.",
+      "caption": "The same setting is QUANTIZE LIVE REC in PROJECT > SYSTEM > PERSONALIZE.",
       "alt": "PERSONAL SETTINGS list with QUANTIZE LIVE REC selected and its checkbox empty.",
       "credit": "Modwerk contributors (capture plan); Zac Kyoti; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

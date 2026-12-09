@@ -76,7 +76,8 @@ it('lets a long set keep publishing past the reply timeout within the budget it 
     const unit = controller(0, 8), client = await UploadSession.connect(unit.transport, base, { timeoutMs: 100 })
     await client.stage({ base, data, sha256: sha(data) })
     if (budget) expect(await client.activate(budget)).toMatchObject({ phase: 'pending', active: sha(data) })
-    else await expect(client.activate()).rejects.toThrow(/did not finish before its deadline/) // 8 rows at 25 ms each
+    else await expect(client.activate()).rejects.toMatchObject({ message: expect.stringMatching(/did not finish before its deadline/),
+      cause: expect.objectContaining({ name: 'TimeoutError' }) }) // 8 rows at 25 ms each
   }
 })
 

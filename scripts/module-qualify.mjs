@@ -255,7 +255,8 @@ export function draftRecord({ document: original, evidence, options = {} }) {
   const memoryBytes = document.tests.qualification?.memory?.totalBytes
   const estimates = {
     cpu: typeof resources.cpuPrice?.value === 'number' && resources.cpuPrice.measure === 'frame-interrupt' && priceRec?.result ? { level: suggestCpuLevel(resources.cpuPrice.value), source: CPU_PRICE_RECORD,
-      rationale: 'On the unit the frame interrupt rose ' + priceRec.result.inUseAdds?.frame + ' points with it on ' + priceRec.result.inUseOn + ' and ' + priceRec.result.atRestAdds?.frame + ' installed and unused' + (curveRec?.version === version ? '; the instance curve read first ' + curveRec.first + ', each ' + curveRec.each : '') + '.' } : null,
+      // A module device:price cannot put in use (a ColdFire module with nothing to pick) has an at-rest reading only.
+      rationale: 'On the unit the frame interrupt rose ' + (priceRec.result.inUseAdds ? priceRec.result.inUseAdds.frame + ' points with it on ' + priceRec.result.inUseOn + ' and ' + priceRec.result.atRestAdds?.frame + ' installed and unused' : priceRec.result.atRestAdds?.frame + ' points installed and unused; in use it was not priced') + (curveRec?.version === version ? '; the instance curve read first ' + curveRec.first + ', each ' + curveRec.each : '') + '.' } : null,
     dsp: share !== null ? { level: suggestDspLevel(share), source: PERFORMANCE_RECORD,
       rationale: perf.cycles.measured + ' executed instructions a sample worst case, ' + (perf.cycles.measured / perf.stock.comparatorWorst).toFixed(2) + ' of ' + perf.stock.comparator + ' (' + perf.stock.comparatorWorst + ') and ' + share.toFixed(2) + ' of the dearest stock effect (' + perf.stock.dearestWorst + '). Chip timing is unmeasured.' }
       : perf && !dsp && pkg && !pkg.dspWords ? { level: 'minimal', source: PERFORMANCE_RECORD, rationale: 'No DSP code: the package carries no DSP words.' } : null,

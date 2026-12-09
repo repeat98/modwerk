@@ -309,7 +309,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Hold FUNC and press FX1: Cassettebox is chosen at the end of the effect list, with DECK (here POCKT), WIDE and DUST on the top row and GLCH, TONE and AGE below.",
+      "caption": "Hold FUNC and press FX1, turn LEVEL to CASSETTEBOX and press YES; DECK picks the machine.",
       "alt": "FX1 SETUP page with an effect list ending in Cassettebox, selected; knobs labelled POCKT (DECK), WIDE, DUST, GLCH, TONE and AGE.",
       "otUi": {
         "page": "FX1 SETUP",
@@ -326,7 +326,7 @@
       "credit": "jrs1717 (USB screen capture on the author's unit)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Press FX1 for the main page: DRFT, FLUT and DRIV on top, HISS, GAPS and MIX below.",
+      "caption": "Press FX1 and raise DRFT and FLUT for a seasick warble. MIX 0 is dry.",
       "alt": "FX1 main page titled Cassettebox with knobs DRFT, FLUT, DRIV, HISS, GAPS and MIX.",
       "otUi": {
         "page": "FX1",

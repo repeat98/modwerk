@@ -106,7 +106,7 @@ A test that needs no firmware, unit or emulator goes in the module's folder as
 `module:doctor -- <id>` runs them (a draft's as a release line), and
 `npm run sdk:check` runs every listed module's on each pull request. Name an
 emulator or hardware script otherwise, such as `emulator_test.py`.
-Run this after every edit: about 15 seconds, no firmware, no module code run.
+Run this after every edit: no firmware, no module code run.
 
 ```sh
 npm run modules:generate                      # regenerate the catalog from the module folders
@@ -211,8 +211,10 @@ for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 Make the gallery a short usage tutorial for every machine: two to five
 essential images in find/enable → control example → expected result and
-stop/reset/bypass order. Captions explain the actual buttons or encoders and
-what they do; label inventories and fixture descriptions are insufficient.
+stop/reset/bypass order. Each caption is one short sentence (about 20 words)
+naming the one or two buttons or encoders that matter and what they do, with
+one thing to try. Controls & defaults below the gallery lists every control, so
+label inventories and fixture descriptions do not belong in a caption.
 Keep alt text about the visible screen and reserve extra pages for supplementary
 screenshots. Read the complete gallery as a first-time user and follow the
 [screenshot caption standard](MODULE_UI_CAPTURES.md#write-a-short-screenshot-walkthrough).

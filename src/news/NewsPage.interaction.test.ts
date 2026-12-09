@@ -6,11 +6,12 @@ import { NewsPage } from './NewsPage'
 import { BASE_RELEASES } from '../components/base-releases'
 import type { NewsResponse } from './news-feed'
 
+// The fixture's posts are dated far ahead, so a real base release (BASE_RELEASES, base-releases.json) never sorts above them.
 const news: NewsResponse = {
-  mails: [{ id: 'm1', subject: 'This week on Modwerk · 30 Nov', body: 'Hey guys,\\\nhere’s what happened.\n\n## New modules\n\n- ![](/module-thumbnails/miniverb.jpg)\n\n  **[Mini Verb](https://modwerk.app/#module/miniverb)** Octatrack', sent_at: '2026-12-01 09:00:00' }],
+  mails: [{ id: 'm1', subject: 'This week on Modwerk · 30 Nov', body: 'Hey guys,\\\nhere’s what happened.\n\n## New modules\n\n- ![](/module-thumbnails/miniverb.jpg)\n\n  **[Mini Verb](https://modwerk.app/#module/miniverb)** Octatrack', sent_at: '2099-12-01 09:00:00' }],
   announcements: [
-    { id: 'announcement-a1', title: 'Support Modwerk', excerpt: 'Each device has a maintainer.', url: '#support', module_id: null, created_at: '2026-12-02 12:00:00' },
-    { id: 'announcement-a2', title: 'Grainbox is now available', excerpt: 'Open the module.', url: '#module/grainbox', module_id: 'grainbox', created_at: '2026-12-03 12:00:00' },
+    { id: 'announcement-a1', title: 'Support Modwerk', excerpt: 'Each device has a maintainer.', url: '#support', module_id: null, created_at: '2099-12-02 12:00:00' },
+    { id: 'announcement-a2', title: 'Grainbox is now available', excerpt: 'Open the module.', url: '#module/grainbox', module_id: 'grainbox', created_at: '2099-12-03 12:00:00' },
   ],
   threads: { 'news-mail-m1': { replies: 2, likes: 3, voted: false } },
 }
@@ -50,6 +51,13 @@ it('shows news mails, announcements and base releases newest first, filtered by 
   await act(() => { toggle.click() })
   expect(container.querySelector('.news-mail-body')?.classList.contains('is-folded')).toBe(false)
   expect(toggle.textContent).toBe('Show less')
+  // A mail just past the fold (22rem) stays whole: folding it would hide only what the fade covers, and a mail near the fold
+  // used to fold and open on its own, over and over, as the fold changed its measured height.
+  const near = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
+  await act(async () => root.render(createElement(NewsPage, { key: 'near' })))
+  near.mockRestore()
+  expect(container.querySelector('.news-mail-body')?.classList.contains('is-folded')).toBe(false)
+  expect(container.querySelector('.news-post.is-mail button[aria-expanded]')).toBeNull()
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(news)))
   await act(async () => root.render(createElement(NewsPage, { key: 'short' })))
   await show('Base firmware')

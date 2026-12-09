@@ -1,5 +1,6 @@
 import type { Database, Env } from './platform'
 import { canTrackModuleDownload } from '../src/community/module-downloads'
+import { modulePauses } from './module-pauses'
 import { compareModuleVersions } from '../src/catalog/versions'
 import { parseModuleReleases, type ModuleRelease } from '../src/community/module-release-contract'
 import { communityModule } from '../src/community/modules'
@@ -50,7 +51,7 @@ export async function moduleUpdateRoutes(request: Request, env: Env, db: Databas
 export async function moduleDownloadRoute(request: Request, env: Env, db: Database, moduleId: string, user: Parameters<typeof needMember>[0]) {
   const member = needMember(user)
   if (!communityModule(moduleId)) throw new HttpError(404, 'Unknown module.')
-  if (!canTrackModuleDownload(moduleId,memberBetaAccess(member)||await isAdmin(request,env,db))) throw new HttpError(400, 'This module is not available for download.')
+  if (!canTrackModuleDownload(moduleId,memberBetaAccess(member)||await isAdmin(request,env,db),await modulePauses(db))) throw new HttpError(400, 'This module is not available for download.')
   const body = await jsonBody(request)
   if (Object.keys(body).length) throw new HttpError(400, 'Download follows accept no payload.')
   await throttle(db, 'download-follows:' + member.id, 200)

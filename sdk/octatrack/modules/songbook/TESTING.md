@@ -1,9 +1,10 @@
 # Songbook testing
 
-Version 0.2.0-experimental (setlists; section "Setlists (0.2.0)" below) on 0.1.0-experimental (books), called Arr
-Setlists until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named
-build below; the release build is package `e06c9f98…` (source `3a0b10d2`), tested on the unit on 1 December 2026 on base
-0.8.2 (sections "The give-back keeps newer work" and "Slots 7 and 8 kept safe").
+Version 0.2.1-experimental (RELOAD in pattern mode keeps the sound; section "RELOAD in pattern mode keeps the sound"
+below) on 0.2.0-experimental (setlists; section "Setlists (0.2.0)") and 0.1.0-experimental (books), called Arr Setlists
+until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named build
+below; the release build is package `47745c2a`, tested on the unit on 7 December 2026 on the release base 0.8.5 and the
+development twin 17abd3e0.
 
 ## Host gate
 
@@ -245,6 +246,41 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
 
+## RELOAD in pattern mode keeps the sound (0.2.1, the developer's report, 7 December 2026), package `47745c2a`
+
+What was wrong (0.1.0 and 0.2.0 before this): a project saved in pattern mode on book 2 or later came back from LOAD or
+RELOAD with every track but T5 (a THRU) silent and the tempo at 60, until a power cycle. The return to the book called
+stock's `select_arr` with the arranger off; it applies the arrangement's first row anyway (its mute mask, here 0x4f:
+T1-T4 and T7, its tempo and its pattern, G01), and with the arranger off nothing shows those mutes or clears them
+(FUNC + PATTERN twice did). What changed: in pattern mode the return only puts the book's arrangement under ARR >
+CHANGE's cursor and chooses it once arranger mode is on, stopped, unless the musician chose another meanwhile.
+
+- **Bisection, the developer's MKI, release base 0.8.5, 14-module set, 120 s trials (Modules lab session):** silence
+  after RELOAD with Songbook in the set (0.1.0, and 0.2.0 `b1f58a84`); sound kept without Songbook only. Songbook's event
+  log over USB on `b1f58a84`: RELOAD, place read (book 2), new project, return, book switched, nothing else. The card's
+  `arr13` (book 2, the book's last choice) starts on G01 at 60 BPM with mute mask 0x4f.
+- **Host gate:** 302 checks. New or changed: a return after LOAD or RELOAD in pattern mode chooses nothing and puts the
+  arrangement under the list's cursor; arranger mode on, the choice is made then (refusals retried); a card job meanwhile
+  keeps the book's choice; a choice of the musician's in pattern mode stands.
+- **ot_emu, twin 46c30886 of base 0.8.2:** book switch 14,000,145 instructions on `47745c2a` (13,955,783 for `b1f58a84` in
+  the same run of the plan); 20 switch cycles with no hang. The perf plan needed one more YES and a longer wait to create
+  its project on a date with no set yet.
+- **By hand, the developer's MKI, release base 0.8.5, 14 modules:** a 120 s trial of `47745c2a`, RELOAD: sound, the
+  saved tempo; then kept, saved on D02 at 70 BPM, RELOAD: D02, sound, 70 BPM. The same steps on 0.1.0 right after the
+  trial: G01, silent but T5.
+- **test:procedure, the developer's MKI, 7 December 2026:** steps 1-4 and 6-10 passed on `47745c2a` on the development
+  twin 17abd3e0 booted in RAM over the release base 0.8.5 (D02 Part 1, after a reload of the Part; step 5 not run in that
+  session). Evidence: `~/.cache/modwerk-procedure/songbook-47745c2a`.
+- **0.2.1-experimental:** the version string is not in the package, so `0.2.1-experimental.mwrm` is the same bytes,
+  `47745c2a`; the trials, the procedure and the perf figure above are its own. The five UI captures were retaken on it in
+  ot_emu (`media/capture.json`).
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| RELOAD, saved in pattern mode on book 2 | the return chose the arrangement with the arranger off | unit by hand, host gate | `b1f58a84`: G01, silent but T5, 60 BPM; `47745c2a`: D02, sound, 70 BPM |
+| Arranger mode on after that RELOAD | the choice now waits for it | host gate | the book's arrangement chosen, stopped |
+| A choice in ARR > CHANGE in pattern mode, then arranger mode on | the wait must not override it | host gate | the musician's choice stands |
+
 ## Book check by name, setlists from song 1, CUE + YES stopped (the owner's third review of #2431 and the developer's requests, 6 December 2026), package `b1f58a84`
 
 What changed: after a power cycle the slots are taken for book 1 only when their names match book 1's files (arr01-08,
@@ -431,8 +467,8 @@ arrangement, NO left the list.
 
 ## Performance
 
-`evidence/performance.json` (perf:audit, stamped on the source of package `b1f58a84`): the dearest press, RIGHT in
-ARR > BOOKS from book 1 to 2, 13,963,370 ColdFire instructions under ot_emu (twin 46c30886 of base 0.8.2; executed
+`evidence/performance.json` (perf:audit, stamped on the source of package `47745c2a`): the dearest press, RIGHT in
+ARR > BOOKS from book 1 to 2, 14,000,145 ColdFire instructions under ot_emu (twin 46c30886 of base 0.8.2; executed
 instructions, not chip cycles) against a 26.6 M budget; 20 presses while playing (refused: STOP TO CHANGE BOOK) and 20
 switches stopped with no hang. The switch's card work runs inside stock's SYNC TO CARD job on its card task. CPU price
 on the unit: `evidence/cpu-price.json` (device:price, step 9 of the 6 December 2026 procedure).

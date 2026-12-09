@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "module": "shatter",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "b822b812da55a45596a541fcc26e0e4098eb120b744c8a434478ac313023820a",
+  "kind": "dsp",
+  "cycles": {
+    "unit": "instructions/sample",
+    "static": 240,
+    "measured": 224.88,
+    "instancesPerCore": 4,
+    "method": "Static: pinned Octabam native count 238 DSP cycles/sample plus two one-word signed-FOLD moves per sample in the Modwerk adaptation, 240 before stalls. Measured: `cycle-scan.mjs record shatter` on the exact Modwerk source, SOFT/max, 224.88 decoded instructions and 398.44 modeled DSP56300 cycles/sample including 39.5 modeled stalls. Four FX2 instances per core use 960 static cycles/sample before stock work. The model is not a chip measurement."
+  },
+  "stock": {
+    "comparator": "LO-FI",
+    "comparatorWorst": 275.4375,
+    "dearestWorst": 293.375,
+    "baseline": "out/stock_dsp_bench/results.json; 4,096 blocks on pinned stock image, DSP host, null-stub peak subtracted; executed instructions/sample, not chip cycles.",
+    "stockSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+    "justification": "LO-FI is the closest stock effect in function because SHATTER combines drive, waveshaping, clipping and bit/sample-rate reduction. Its 275.4375 instruction/sample worst case exceeds SHATTER's 224.88 modeled-source instruction count, but these use different measurement methods. DJ EQ is the dearest stock effect at 293.375 instructions/sample. The comparison is directional, not a real-time guarantee."
+  },
+  "stress": {
+    "instancesPerCore": 4,
+    "tracks": 8,
+    "lfosPerTrack": 3,
+    "lockedSlots": 12,
+    "seconds": 2,
+    "guard": true,
+    "dirty": true,
+    "clobbers": 0,
+    "hangs": 0,
+    "method": "Native Octabam stress image, not Modwerk package/hardware: `pressure.py render --remix shatter --top 1 --sample 0 --seconds 2`; four SHATTER FX2 instances per core, eight tracks and hostile knob/LFO/lock settings. Both core layouts rendered without clobbers, stray writes or hangs; peak aggregate was 848.9 and 850.8 host instructions/sample per core. The separately generated dense stress project had three LFOs per track and 12 lockable FX2 controls, 1,024 trigs and 20,944 parameter-lock bytes; ot_emu completed 2,500 frames with nonzero audio. Host stress does not prove ColdFire event delivery or chip load."
+  }
+}

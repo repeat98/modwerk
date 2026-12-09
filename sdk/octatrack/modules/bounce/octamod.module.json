@@ -211,7 +211,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Select the track to bounce into (here T1), hold DOWN and press REC: BOUNCE opens. Press trig key 2 to merge T2 into the take, then YES to arm it. The pass is one pattern long, here 16 steps.",
+      "caption": "Select the track to bounce into, hold DOWN and press REC, add tracks with their trig keys and press YES.",
       "alt": "The BOUNCE T1 window with T1 and T2 inverted in a row of track names T1 to T8, and the lines PASS 16 STEPS, TRIG 1-8: MERGE, YES: REC NO: CLOSE.",
       "otUi": {
         "page": "BOUNCE",
@@ -228,7 +228,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "Once armed, the take starts on the next pattern start while the sequencer plays and runs for one pass. NO cancels it and changes nothing.",
+      "caption": "The take starts at the next pattern start and runs one pass; NO cancels it.",
       "alt": "The BOUNCE T1 window with T1 and T2 inverted and the lines RECORDING ONE PASS and NO: CANCEL.",
       "otUi": {
         "page": "BOUNCE",
@@ -245,7 +245,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "After one pass the take is saved as a WAV in the project's BOUNCES folder, and T1 becomes a Flex machine playing it; the merged T2 is muted. Save the project to keep the track's link to the file.",
+      "caption": "The track now plays the bounced WAV and the merged tracks are muted; save the project to keep it.",
       "alt": "The BOUNCE window reading BOUNCED, SAVED AS B1-261203-2328 over the main screen, with SRC FLEX on the bottom line.",
       "otUi": {
         "page": "BOUNCE",
@@ -262,7 +262,7 @@
       "credit": "seniorspiz (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
-      "caption": "FUNC+PART opens Part Edit, where the BOUNCE row holds BOUNCE TRACK, RESET TRACK and UNDO. UNDO gives the last bounced or reset track back its machine, settings, trigs and the merged tracks' mutes.",
+      "caption": "Hold FUNC and press PART and choose UNDO on the BOUNCE row to get the track back.",
       "alt": "The PART EDIT window with PART and BOUNCE in the left column, BOUNCE selected, and BOUNCE TRACK, RESET TRACK and UNDO on the right, UNDO highlighted.",
       "otUi": {
         "page": "PART EDIT",
