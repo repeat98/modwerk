@@ -11,7 +11,9 @@ const dev = (...args) => spawnSync(process.execPath, ['scripts/module-dev.mjs', 
 const python = pythonCommand()
 // The builds need what CI's quick check does not install: Elekloader's checkout (npm run upstream:tools) and Octabam's dsp_asm.
 const upstream = join(homedir(), '.cache/modwerk-upstream')
-const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
+// The tools in ~/.cache/modwerk-upstream can be a Linux build (made under WSL into the Windows home), which Windows cannot run.
+const runsHere = path => existsSync(path) && !(process.platform === 'win32' && readFileSync(path).subarray(0, 4).toString('latin1') === '\x7fELF')
+const tools = existsSync(join(upstream, 'elekloader/elekloader')) && runsHere(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
 const published = id => JSON.parse(readFileSync(join(root, 'src/engine/assets/octatrack-module-packages.json'), 'utf8')).packages.find(row => row.id === id)
 
 describe('module:dev', () => {

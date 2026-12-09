@@ -3,18 +3,19 @@
 import MACHINES from '../devices/machines.generated.json'
 import type { MachineProfile } from '../devices/machine-contract'
 
-/** One person per device (machine.json `deviceMaintainer`); a person may maintain several. */
+/** A device may name several maintainers (machine.json `deviceMaintainers`); a person may maintain several devices. */
 export type DeviceMaintainer = { login: string; devices: { id: string; name: string }[] }
 
 /** Each maintainer with the devices they maintain, in machine order; the first device decides their place. */
 export function deviceMaintainers(): DeviceMaintainer[] {
   const people = new Map<string, DeviceMaintainer>()
   for (const machine of (MACHINES as MachineProfile[]).slice().sort((a, b) => a.order - b.order)) {
-    if (!machine.deviceMaintainer) continue
-    const key = machine.deviceMaintainer.toLowerCase()
-    const person = people.get(key) ?? { login: machine.deviceMaintainer, devices: [] }
-    person.devices.push({ id: machine.id, name: machine.name })
-    people.set(key, person)
+    for (const login of machine.deviceMaintainers ?? []) {
+      const key = login.toLowerCase()
+      const person = people.get(key) ?? { login, devices: [] }
+      person.devices.push({ id: machine.id, name: machine.name })
+      people.set(key, person)
+    }
   }
   return [...people.values()]
 }

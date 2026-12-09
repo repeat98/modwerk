@@ -130,8 +130,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
-/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
-.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
+/* An apricot (--brand) dot on News and Picks while the page has something this browser has not seen
+   (src/news/news-unread.ts, src/community/picks-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 /* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs, coloured by
  * pace (goalState in SupportDialog.tsx): red behind the month, ochre on pace, green covered, from 150% a moving rainbow and a diamond. */
@@ -1671,6 +1672,7 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
   .mobile-menu-group .menu-feature-new { margin-left: auto; padding: 2px 6px; border-radius: 4px; background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
+  .mobile-menu-group .menu-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */

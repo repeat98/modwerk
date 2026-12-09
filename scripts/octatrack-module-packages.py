@@ -108,9 +108,9 @@ def check_packages(builder):
             skipped.append(name)
         return available
 
-    def build_for_check(entry, *args, **kwargs):
+    def build_for_check(entry, out, *args, **kwargs):
         try:
-            return build(entry, *args, **kwargs)
+            return build(entry, out, *args, **kwargs)
         except subprocess.CalledProcessError:
             print(f"{entry['id']}: package rebuild failed", file=sys.stderr)
             raise
@@ -247,20 +247,19 @@ def resting_references(data, addresses):
         raise ValueError('restingReferences: an ABI 7 or 8 package only.')
     image, _, count, hooks, sites = struct.unpack_from('>IIIII', data, 8)
     at = (72 if abi == 7 else 76) + 4 * hooks + image + 4 * count  # the first site record (build.py package())
-    wanted, out, rests = {int(a, 16): a for a in addresses}, bytearray(data), 0
+    wanted, out = {int(a, 16): a for a in addresses}, bytearray(data)
     if len(wanted) != len(addresses):
         raise ValueError('restingReferences: each address once.')
     for _ in range(sites):
         address, length, relocations = struct.unpack_from('>I', data, at)[0], data[at + 4], data[at + 7]
-        rests |= length & REST_FLAG
         if wanted.pop(address, None) is not None:
             if length & ~REST_FLAG != 4 or address & 3:
                 raise ValueError('restingReferences: %#x is no aligned 4-byte data site.' % address)
             out[at + 4] |= REST_FLAG
         at += 40 + (length & ~REST_FLAG) + 2 * relocations
-    if wanted or not rests:
-        raise ValueError('restingReferences: ' + (', '.join(wanted.values()) + ' is no site of the package' if wanted else
-                                                  'the package rests nothing of its own (no runtime.json "rests")'))
+    # dropRests may clear every runtime.json detour rest while STATIC/FLEX entries still rest through restingReferences.
+    if wanted:
+        raise ValueError('restingReferences: ' + ', '.join(wanted.values()) + ' is no site of the package')
     return bytes(out)
 
 
