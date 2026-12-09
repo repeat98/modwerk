@@ -1,0 +1,29 @@
+{
+  "scope": "Actual LCD framebuffer on the author's Octatrack over USB, with the module installed as a timed trial",
+  "inputs": {
+    "base": {
+      "identity": "ad5835d6a1f06e4f747cf0793f06586293423d616a039f61679649d074c7884e",
+      "source": "a2b33aed2 with --dev"
+    },
+    "package": {
+      "sha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5",
+      "bytes": 200
+    }
+  },
+  "baseIdentity": "ad5835d6a1f06e4f747cf0793f06586293423d616a039f61679649d074c7884e",
+  "hardware": true,
+  "moduleVersion": "0.2.0-experimental",
+  "modulePackageSha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5",
+  "images": [
+    {
+      "path": "ot-settings-list.png",
+      "sha256": "a3f696fa16f504feb463726b86e5367d3e0ce4c42d8d0ec8747a8823118c5d40",
+      "scale": 2
+    },
+    {
+      "path": "ot-play-start-options.png",
+      "sha256": "f044744ea1772a74c0f18be5bb9ad80d2fbcce5a832ee9c6d2358681b61ef568",
+      "scale": 2
+    }
+  ]
+}

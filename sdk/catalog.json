@@ -396,6 +396,11 @@
       "id": "pattern-mute",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "play-start",
+      "version": "0.2.0-experimental",
+      "addedAt": "2026-12-09T00:42:27Z"
     }
   ]
 }

@@ -1378,6 +1378,12 @@
       "module": "4ed99a86",
       "bytes": 3092,
       "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
+    },
+    {
+      "id": "play-start",
+      "octabam": true,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/play-start/0.2.0-experimental.mwrm"
     }
   ],
   "usbAudio": {

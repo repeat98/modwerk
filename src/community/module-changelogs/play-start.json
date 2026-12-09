@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-08",
+    "changes": [
+      "First release: PLAY START on PROJ > MODWERK > SETTINGS, OFF by default.",
+      "With ON, [PLAY] always starts the pattern from step 1 instead of pausing and continuing; [STOP], [REC] + [PLAY] and MIDI transport stay as they are.",
+      "Your choice stays set through a power cycle and when you change your module set."
+    ]
+  }
+]

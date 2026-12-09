@@ -1,14 +1,10 @@
 # Play Start
 
-Unlisted development draft under `sdk/drafts/play-start`; not a published or
-installable Modwerk module. Source is preserved while the qualification work
-in TESTING.md remains pending. Draft release notes are in CHANGELOG.json.
-
 Version: `0.2.0-experimental` · author: [@jonathanwardle1992-beep](https://github.com/jonathanwardle1992-beep)
 
 A global sequencer setting: **[PLAY] always starts from the beginning and never pauses.** Turn it on or off in PROJ > MODWERK > SETTINGS. Default **OFF** is stock play/pause, so installing the module changes nothing until you enable it.
 
-**Experimental.** Source is written against original OS 1.40C guards. It has not been run on a unit or in the emulator yet.
+**Experimental.** Tested on an Octatrack MKII with OS 1.40C and the Modwerk base 0.8.5 (TESTING.md).
 
 ## Overview
 
@@ -29,8 +25,8 @@ No knob. On the SETTINGS page, UP/DOWN browse OFF and ON and YES takes the highl
 ### Quick tutorial: start from the beginning every time
 
 1. Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.
-2. Choose ON with UP/DOWN and press YES. Press NO to go back.
-3. Press [STOP], then [PLAY]: the sequencer starts. Press [PLAY] again while it runs: it starts from the beginning instead of pausing. [STOP] still stops.
+2. Choose ON with UP or DOWN and press YES. Press NO to go back.
+3. Press [PLAY] to start, and [PLAY] again while it runs: it starts from step 1 instead of pausing. [STOP] still stops; set OFF to get stock [PLAY] back.
 
 To restore stock play/pause, set PLAY START back to OFF, or leave the module out of the build.
 
@@ -44,14 +40,14 @@ To restore stock play/pause, set PLAY START back to OFF, or leave the module out
 
 ## Compatibility and limitations
 
-- OS 1.40C, MKI and MKII panel paths share this handler. Hardware: not tested.
+- OS 1.40C. Tested on an MKII; MKI and MKII panel paths share this handler, but an MKI is not tested.
 - Needs a base with the `ot_settings` table. It touches no PERSONALIZE table and no battery word, so it no longer conflicts with Mute Modes.
 - Quant Live Rec can sit beside it: that module detours [PLAY] at `0x40061778`; this one detours `0x40061822`, `0x40061848`, `0x4006187c` and `0x4006188a`, all after the [REC]-held branch.
-- MIDI START does not follow PLAY START. Not tested: pickup machines, chained patterns, live recording while PLAY START is ON, an MKI panel, USB Keep/Undo.
+- MIDI START does not follow PLAY START. Not tested: pickup machines, chained patterns, live recording while PLAY START is ON, an MKI panel.
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). No emulator or hardware results yet.
+See [TESTING.md](TESTING.md). On an MKII, OS 1.40C: the test procedure passed on the unit; at rest it costs 0 % of a frame, and a [PLAY] press takes at most 12 ms. The author reported OFF and ON, [STOP], [REC] + [PLAY], save and reload, Mute Modes beside it, and ON kept through a power cycle, a USB sync and an Undo.
 
 ## Authorship and licences
 
@@ -59,4 +55,12 @@ jonathanwardle1992-beep: behaviour, ColdFire source, settings record and documen
 
 ## Screens and audio
 
-Captures of PROJ > MODWERK > SETTINGS > PLAY START are not made yet. They must be real black-and-white LCD pixels (emulator framebuffer or hardware). The module makes no sound of its own.
+![SETTINGS page listing PLAY START](media/ot-settings-list.png)
+
+Press PROJ, open MODWERK, then SETTINGS: PLAY START is listed there.
+
+![PLAY START options with ON selected](media/ot-play-start-options.png)
+
+Press YES on PLAY START, pick ON with UP or DOWN and press YES; NO goes back.
+
+Captured from the LCD of an MKII over USB. The module makes no sound of its own.

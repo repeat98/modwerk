@@ -6,6 +6,51 @@ No native image, `module:verify`, or `ot_emu` run has been recorded yet. Stock g
 
 ## Hardware and audio quality
 
+### Test procedure: play-start 0.2.0-experimental, 2026-12-09
+
+Build: revision `6a4dcf212378`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5`. `npm run test:procedure -- play-start --share 47813 --no-emulator --out 'C:/Users/ROYWAL~1/AppData/Local/Temp/modwerk-procedure/play-start-run2' --scene 'author'\''s unit, bank A pattern 3 (the medium pattern, unsaved), Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5'`, 299 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft play-start` | logs\01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed | `npm run module:dev -- play-start --build-only --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\play-start.mwrm'` | logs\03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs\04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A03: working = saved, saved once so that RELOAD works at the end; T3, T4, T6 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket 47813`<br>`node scripts/octatrack-part-state.mjs read --socket 47813 --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\part-start.json'`<br>`node scripts/device.mjs do inventory --socket 47813` | logs\06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share 47813 --testing-entry 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\device-test.md' 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\play-start.mwrm'` | logs\07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A03: nothing to put back; working = saved | `node scripts/device.mjs try 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\play-start.mwrm' --seconds 420 --socket 47813`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --log 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\soak.json'`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\part-start.json'` | logs\08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share 47813 --out 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\price.json' --scene 'author'\''s unit, bank A pattern 3 (the medium pattern, unsaved), Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5' 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\play-start.mwrm'` | logs\09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A03: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket 47813`<br>`node scripts/octatrack-part-state.mjs restore --socket 47813 --start 'C:\Users\ROYWAL~1\AppData\Local\Temp\modwerk-procedure\play-start-run2\part-start.json'` | logs\10-restore.log |
+| 11 | Agent by hand | unit | done, below | inside 100-120 s trials through the session | screenshots (two in `media/`) |
+| 12 | Submitter's own stage | unit | done, 8 December 2026 (USB RAM trials and the Keep above) | the author at the unit | their words, above |
+
+#### Agent by hand (step 11), 9 December 2026
+
+Same twin `ad5835d6`, package `372f41b8`, each part inside its own trial of at most 120 s, rolled back with a clean verdict.
+
+- PROJ > MODWERK > SETTINGS listed PLAY START; YES opened OFF and ON, with ON selected (both screens in `media/`, as the README's steps say).
+- With ON, [PLAY] while playing kept the transport playing (it restarts from step 1; with OFF stock pauses) for 20 presses in two batches with STOP and a Part change between (`evidence/performance.json`).
+- Not run: MAIN and CUE recorded over USB. Play Start has no audio path; it changes only what [PLAY] does.
+
+#### Edge cases for this change
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A quick second press | the detour must not leave the transport paused or doubled | playing, PLAY, 100 ms, PLAY | transport playing |
+| [PLAY] with the PROJ menu open | a key gesture inside a menu | PROJ, PLAY while playing | transport playing; the menu stayed open, unchanged (screenshot) |
+| [PLAY] on a SETUP page | a key gesture inside a SETUP page | FUNC+SRC, PLAY while playing | transport playing; SRC SETUP stayed open, unchanged (screenshot) |
+| FUNC held, [PLAY] pressed | a modifier before the press | FUNC+PLAY while playing | transport playing; main page, unchanged |
+| [PLAY] from stop | the stock start must stay | STOP, PLAY | transport playing |
+| The Part after the gestures | a silent change to the Part | `octatrack-part-state.mjs read` before, `restore` after | working = saved, nothing to put back |
+| Persistence: power cycle, USB sync, Undo | the base keeps and reapplies the choice | the author, 8 December 2026 (above) | ON kept through all three |
+| Install, Keep, Undo | the loader | Keep and an unaccepted set, 8 December 2026 (above) | passed; inventory 25 modules after each |
+| Remove | the loader | not run: the module stays in the author's kept set | not run |
+| DSP, memory pool, admission | none: no DSP code, no pool use beyond its 200-byte package, no machine or effect | not applicable | not applicable |
+| USB unplugged mid-transfer | the link | not run | not run |
+| RAM boot back to the flashed base | boot | the author's power cycle after these runs | to do by the author |
+
+
 ### USB RAM trial 1, 8 December 2026
 
 Build: Play Start 0.2.0-experimental, revision `a2b33aed2`, package `play-start.mwrm` SHA-256 `372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5` (`npm run module:dev -- play-start --build-only`). Unit: the author's Octatrack (MKI/MKII not recorded) on the flashed Modwerk base 0.8.5 (`ddb56b72…`) with 24 kept modules, Mute Modes among them, over the Windows USB bridge. The flashed base answers no development requests, so no driving steps, screen reads or `device:test` ran.

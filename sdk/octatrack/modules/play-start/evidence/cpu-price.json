@@ -1,0 +1,68 @@
+{
+  "module": "play-start",
+  "version": "0.2.0-experimental",
+  "base": "development twin ad5835d6 of beta base 0.8.5 (build_core.py --dev, revision a2b33aed2), OS 1.40C",
+  "scene": "author's unit, bank A pattern 3 (the medium pattern, unsaved), Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-09T00:34:15.405Z",
+  "result": {
+    "id": "play-start",
+    "version": "file",
+    "packageSha256": "372f41b80539b3ff83af3929a5317992879614360c96ba3756ebc3446b0ca8e5",
+    "before": {
+      "frame": 39.3,
+      "frameMax": 87.3,
+      "frames": 67632,
+      "skipped": 0,
+      "cpu": 58.1,
+      "dsp1to4": 40.2,
+      "dsp5to8": 38,
+      "dsp1to4Peak": 42.2,
+      "dsp5to8Peak": 39.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0,
+        "dsp1to4": 0.4,
+        "dsp5to8": 0.7,
+        "frameMax": 3.6,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 39.2,
+      "frameMax": 85.6,
+      "frames": 67641,
+      "skipped": 0,
+      "cpu": 57.9,
+      "dsp1to4": 40.4,
+      "dsp5to8": 37.5,
+      "dsp1to4Peak": 42.1,
+      "dsp5to8Peak": 39.2,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.1,
+        "dsp1to4": 0.7,
+        "dsp5to8": 0.8,
+        "frameMax": 3.3,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.7
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.1,
+      "cpu": -0.2,
+      "dsp1to4": 0.2,
+      "dsp5to8": -0.5,
+      "dsp1to4Peak": -0.1,
+      "dsp5to8Peak": -0.1
+    },
+    "rolledBack": true
+  }
+}
