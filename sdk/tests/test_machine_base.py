@@ -439,6 +439,22 @@ class MachineBases(unittest.TestCase):
             result = subprocess.run([temp + "/t"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_digitakt_ii_stored_set_on_a_fake_plus_drive(self):
+        """base/setstore.c on a +Drive that behaves like stock's: writes and deletes only under /MODWERK and our names,
+        never a folder or file we did not make, the 64 MB reserve, FUNC touches nothing, a damaged index restores
+        nothing, and a power cut before any file call of a save leaves the old set or the new one whole."""
+        import shutil, subprocess
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        with tempfile.TemporaryDirectory() as temp:
+            subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-DMODWERK_HOST", "-DMODWERK_DEV",
+                            "-DMODWERK_RUNTIME_EVENTS", "-I", APP / "sdk/runtime/loader", "-I", APP / "sdk/runtime/upload",
+                            "-I", APP / "sdk/machines/digitakt-ii/elekloader/base", APP / "sdk/tests/dt2_setstore_host.c",
+                            "-o", temp + "/t"], check=True, capture_output=True)
+            result = subprocess.run([temp + "/t"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_model_cycles_events_generated(self):
         """events.py: the loader's header and dispatch match events.json, and base.json carries every table site."""
         import subprocess, sys

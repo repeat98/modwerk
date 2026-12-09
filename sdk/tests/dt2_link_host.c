@@ -73,6 +73,17 @@ static uint8_t staging[64], pool[64];
 #define STOCK_DRAIN_AT ((uintptr_t)stub_drain)
 #include "../machines/digitakt-ii/elekloader/base/link.c"
 
+/* setstore.c's side (its own host test is dt2_setstore_host.c): a Keep is seen, the state is reported. */
+static int set_kept_calls, set_restoring;
+static uint32_t set_kept_bytes;
+void mw_set_kept(const uint8_t *staged, uint32_t bytes) { (void)staged; set_kept_bytes = bytes; ++set_kept_calls; }
+int mw_set_restoring(void) { return set_restoring; }
+void mw_set_tick(void) {}
+uint32_t mw_set_state(void) { return 0x00070102u; }
+#ifdef MODWERK_DEV
+int mw_set_store_test(uint8_t *out, unsigned room) { (void)room; for (int i = 0; i < 8; i++) out[i] = (uint8_t)i; return 8; }
+#endif
+
 void mw_link_row_label(void) {}
 void core_additem(void *menu, const void *r) { (void)menu; (void)r; }
 void fw_invalidate(void *view) { (void)view; }
@@ -318,7 +329,7 @@ static void screen_checks(void)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
                 && i != CMD_DIAG && i != CMD_LOAD && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
 #ifdef CMD_UPLOAD
-                && i != CMD_UPLOAD && i != CMD_MODS
+                && i != CMD_UPLOAD && i != CMD_MODS && i != CMD_STORE_TEST
 #endif
                 )
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
@@ -572,8 +583,9 @@ int main(void)
         mw_link_identity(0x12345678u, 0x9000u);
         mu_sha256(crc_mine, 4, mine);
         mu_sha256(crc_other, 4, other);
-        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && last_len == HEADER + 1 + 18 * 5 + 1);
+        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && last_len == HEADER + 1 + 19 * 5 + 1);
         CHECK(get32(last_reply + 9 + 16 * 5) == 0x12345678u && get32(last_reply + 9 + 17 * 5) == 0x9000u);
+        CHECK(get32(last_reply + 9 + 18 * 5) == 0x00070102u);           // the stored set's state, as setstore.c reports it
         CHECK(upload_start() && !memcmp(controller.base, mine, MU_DIGEST_BYTES));
         CHECK(mu_enter(&controller) == MU_OK);
         memset(&o, 0, sizeof o);

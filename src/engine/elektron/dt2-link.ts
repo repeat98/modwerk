@@ -24,7 +24,10 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
 // ident's numbers in order (link.c, CMD_IDENT): a release base sends zeros from `armed` to `diagAt`; a base before
 // the USB ring guard ends after `refusal`, one before the set identity after `replyDrops`.
 const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personAtUnit', 'personPresses', 'posted', 'refused',
-  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes'] as const
+  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet'] as const
+// The stored set's results (setstore.h, enum mw_set_result).
+const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (FUNC held)', 'damaged', 'saved', 'not saved',
+  'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
 
 export type Dt2Identity = {
   linkVersion: number
@@ -39,6 +42,8 @@ export type Dt2Identity = {
   loader: { live: number; refusal: string }
   /** The CRC32 and length of the running set's .run block, taken at boot; null from a base without it. */
   set: { crc: number; bytes: number } | null
+  /** The set kept on the +Drive (/MODWERK) and restored at start; null from a base without it. */
+  stored: { result: string; modules: number; generation: number } | null
 }
 
 /** A refusal by the unit's link, with its status byte: a McRefused, so code that handles the Model:Cycles' handles it. */
@@ -60,7 +65,8 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     ramBoot: { status: BOOT[v.bootStatus] ?? 'status ' + v.bootStatus, imageCrc: v.bootImageCrc },
     release: v.diagAt === 0,
     loader: { live: v.live, refusal: REFUSALS[v.refusal] ?? 'refusal ' + v.refusal },
-    set: n >= FIELDS.length && v.setBytes ? { crc: v.setCrc, bytes: v.setBytes } : null,
+    set: n >= 18 && v.setBytes ? { crc: v.setCrc, bytes: v.setBytes } : null,
+    stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
   }
 }
 

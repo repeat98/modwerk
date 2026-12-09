@@ -40,6 +40,7 @@
 #include <stdint.h>
 #include "loader.h"                     // the runtime loader (sdk/runtime/loader), staged beside this file
 #include "wire.h"
+#include "setstore.h"
 #ifndef PIT0_COUNT                       // the host test gives its own
 #define PIT0_COUNT (*(volatile uint32_t *)0xfc080004u)
 #endif
@@ -94,6 +95,7 @@
 #define CMD_BOOTDIAG 0x25               // the RAM boot gate's 15 words (DIAG) and the two marks (MARK): fixed, the base's own
 #define LOG_PART 128
 #define CMD_UPLOAD 0x30                 // one upload controller frame (armed in a development base) (runtime.c, the loader's glue)
+#define CMD_STORE_TEST 0x34           // armed: /MODWERK made or recognised, a test file written, read back, deleted (setstore.c)
 #define CMD_MODS 0x33                   // the pool and the live modules, as the Model:Cycles' and Analog Rytm's
 #define MODS_MOST 3                     // entries a MODS reply carries
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
@@ -556,6 +558,7 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, reply_drops);                 // replies dropped while stock's USB ring was full (send)
         p = put32(p, run_crc);                     // the set identity (link-image.mjs prints the same two as `run`)
         p = put32(p, run_bytes);
+        p = put32(p, mw_set_state());              // the stored set: result | modules << 8 | generation << 16 (setstore.h)
         send(p);
         return;
     case CMD_DIAG:
@@ -584,6 +587,17 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, MARK[0]);
         p = put32(p, MARK[1]);
         send(p);
+        return;
+    }
+#endif
+#ifdef MODWERK_DEV
+    case CMD_STORE_TEST: {
+        uint8_t out[8];
+        if (!armed) {
+            send(begin(seq, cmd, ST_NOT_ARMED));
+            return;
+        }
+        send(pack(begin(seq, cmd, ST_OK), out, mw_set_store_test(out, sizeof out)));
         return;
     }
 #endif
@@ -777,11 +791,16 @@ static void COLD upload(const uint8_t *m, int len)
     else if (human_ticks >= 0 && human_ticks < HUMAN_TICKS)
         status = ST_HUMAN;
 #endif
-    else if (!controller_started && !upload_start())
-        status = ST_BUSY;
+    else if (mw_set_restoring() || (!controller_started && !upload_start()))
+        status = ST_BUSY;               // the stored set's restore reads its packages into the same staging
     else {
         int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);
+        const enum mu_phase was = controller.phase;
         n = frame < 0 ? 0 : (int)mu_request(&controller, upload_frame, (uint32_t)frame, upload_out, sizeof upload_out);
+        // A Keep (PENDING to READY, accepted; upload.c's OUTCOME_ACCEPT is 2): the stored set follows. An Undo never
+        // saves, so a set this start did not restore is never written over by what happens to be live.
+        if (was == MU_PENDING && controller.phase == MU_READY && controller.outcome == 2u)
+            mw_set_kept(controller.staging, controller.offer.length);
         if (!n)
             status = ST_BAD;
         upload_quiet = 0;
@@ -844,7 +863,10 @@ void mw_link_tick(void)
         upload_len = 0;                 // the slot is free once the reply is out
     }
     upload_tick();
+    mw_set_tick();                      // the stored set: its restore after a start, a Keep's save (setstore.c)
 }
+
+int mw_link_idle(void) { return !controller_started || controller.phase == MU_NORMAL || controller.phase == MU_READY; }
 
 static uint32_t __attribute__((noinline)) crc32(const uint8_t *p, uint32_t n)  // zlib's
 {

@@ -26,6 +26,17 @@ static uint32_t pit0;
 #define STAGING_AT ((uintptr_t)staging)
 #include "../machines/digitakt-ii/elekloader/base/link.c"
 
+/* setstore.c's side (its own host test is dt2_setstore_host.c): a Keep is seen, the state is reported. */
+static int set_kept_calls, set_restoring;
+static uint32_t set_kept_bytes;
+void mw_set_kept(const uint8_t *staged, uint32_t bytes) { (void)staged; set_kept_bytes = bytes; ++set_kept_calls; }
+int mw_set_restoring(void) { return set_restoring; }
+void mw_set_tick(void) {}
+uint32_t mw_set_state(void) { return 0x00070102u; }
+#ifdef MODWERK_DEV
+int mw_set_store_test(uint8_t *out, unsigned room) { (void)room; for (int i = 0; i < 8; i++) out[i] = (uint8_t)i; return 8; }
+#endif
+
 // The runtime loader as the upload controller sees it (dt2_link_host.c's).
 static int be_yes(void *u) { (void)u; return 1; }
 static int be_prepare(void *u, const uint8_t *p, uint32_t n) { (void)u; (void)p; (void)n; return 1; }

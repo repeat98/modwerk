@@ -10,6 +10,7 @@
     dt2_link.py release / disarm     # let go of every key the link holds / and turn the arm off
     dt2_link.py load                 # the audio's share of the CPU: the last half second, its dearest frame, since boot
     dt2_link.py diag [--save F]      # the diagnostics log (the Octatrack's layout): its size, and its bytes into F
+    dt2_link.py store-test           # armed: /MODWERK made or recognised, a test file written, read back, deleted
     dt2_link.py freeze SECONDS       # armed: the UI stands still that long (audio goes on), to test FREEZE logging
     dt2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
     dt2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
@@ -34,7 +35,15 @@ import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
 CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
-       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33}
+       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33,
+       'store-test': 0x34}
+# The stored set's results (setstore.h, enum mw_set_result).
+STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (FUNC held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error']
+
+
+def stored(word):
+    return '%s, %d modules, generation %d' % (STORED[word & 0xff] if word & 0xff < len(STORED) else word & 0xff,
+                                              word >> 8 & 0xff, word >> 16)
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
           7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
@@ -521,6 +530,7 @@ def main():
     sub.add_parser('release')
     sub.add_parser('disarm')
     sub.add_parser('keys')
+    sub.add_parser('store-test')
     sub.add_parser('freeze').add_argument('seconds', type=float)
     sub.add_parser('ramboot').add_argument('image')
     sub.add_parser('bootdiag')
@@ -613,6 +623,11 @@ def main():
         done = ('removed until a power cycle brings the flashed base back' if a.cmd == 'remove' else 'kept until a power cycle') if a.keep else 'rolled back'
         print('%s; phase %s' % (done, MU_PHASE[r['phase']]))
         return
+    if a.cmd == 'store-test':
+        b = unpack7(ok('store-test', port=a.port))
+        r = int.from_bytes(b[0:4], 'big')
+        print('store test: %s; stored set: %s' % ('ok' if r == 0 else STORED[r] if r < len(STORED) else r, stored(int.from_bytes(b[4:8], 'big'))))
+        return
     if a.cmd == 'freeze':
         ok('freeze', int(a.seconds * 1500), port=a.port)
         return
@@ -672,6 +687,8 @@ def main():
             line += '; replies dropped (USB ring full) %d' % v[15]
         if len(v) >= 18 and v[17]:
             line += '; set %08x, %d bytes' % (v[16], v[17])
+        if len(v) >= 19:
+            line += '; stored set: %s' % stored(v[18])
         print(line)
 
 

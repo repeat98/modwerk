@@ -56,6 +56,8 @@
       "../base/load.s",
       "../base/runtime.c",
       "../base/runtime-rows.c",
+      "../base/setstore.c",
+      "../base/setstore-fs.c",
       "../base/settings-proxy.s",
       "../base/runtime_events.s",
       "../base/loader.c",
@@ -443,7 +445,17 @@
       "-DRUNTIME_POOL_BYTES=0xa0000",
       "-DSTAGING_AT=0x47e90000",
       "-DSTAGING_BYTES=0x70000",
-      "-DMODWERK_RUNTIME_EVENTS"
+      "-DMODWERK_RUNTIME_EVENTS",
+      "-DFUNC_DOWN_AT=0x44dc7608",
+      "-DFS_MOUNTED_AT=0x44f2bd68",
+      "-DFS_OPEN_AT=0x40158902",
+      "-DFS_READ_AT=0x4015860a",
+      "-DFS_WRITE_AT=0x4015866a",
+      "-DFS_CLOSE_AT=0x401588c0",
+      "-DFS_UNLINK_AT=0x40157078",
+      "-DFS_MKDIR_AT=0x4015746e",
+      "-DFS_OPENDIR_AT=0x401572a0",
+      "-DFS_FREE_BLOCKS_AT=0x40155f84"
     ],
     "shared": {
       "base": [
@@ -496,7 +508,6 @@
       "-DENC_LAST=9",
       "-DKEY_YES=0x0a",
       "-DKEY_FUNC=0x11",
-      "-DFUNC_DOWN_AT=0x44dc7608",
       "-DUPLOAD_AT=0x403a0ed0",
       "-DRAMBOOT_COPY_AT=0x47000000",
       "-DCONTAINER_MAX=0x300000",
