@@ -1,0 +1,74 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "458fdb79f7d58bb79b4c7d1d283a02b523adb589eb7b7a0711c484a28265d73d",
+ "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+ "sourceDirty": false,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Trig Mute ran alone as a two 150-second RAM trial of package 458fdb79, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), pattern C02, GRID RECORDING (REC). Each message was captured while FUNC was still held: stock clears it when FUNC is released. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T4",
+  "REC",
+  "TRIG5",
+  "+TRIG5",
+  "FUNC (held)",
+  "capture trig-mute-muted.png",
+  "+TRIG5",
+  "LEFT",
+  "capture trig-mute-microtiming.png",
+  "+TRIG5",
+  "FUNC (held)",
+  "capture trig-mute-unmuted.png",
+  "+TRIG7",
+  "FUNC (held)",
+  "capture trig-mute-empty-step.png"
+ ],
+ "images": [
+  {
+   "path": "trig-mute-muted.png",
+   "sha256": "ad5cc9b2f7f0f815bc6307cb917465da09b160f1c6783f8b61aa385e10492da9",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "In GRID RECORDING, hold a placed trig's TRIG key and press FUNC: the trig is muted and the screen says TRIG MUTED."
+  },
+  {
+   "path": "trig-mute-microtiming.png",
+   "sha256": "0d1423f4bd700c83e1b20807fdb3d2adf4455409a400a48cb59b99ee9375094a",
+   "scale": 2,
+   "page": "MICRO TIMING (trig held + LEFT)",
+   "state": "A muted trig keeps its own condition: holding it and pressing LEFT shows TRIG CONDITION OFF, as it was before the mute."
+  },
+  {
+   "path": "trig-mute-unmuted.png",
+   "sha256": "3b30ae4d0efbf73a5d22544fbb444de711d8b09eeedd326ee822ac394a873571",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "Hold the trig and press FUNC again: TRIG UNMUTED, and it plays again."
+  },
+  {
+   "path": "trig-mute-empty-step.png",
+   "sha256": "ad5cc9b2f7f0f815bc6307cb917465da09b160f1c6783f8b61aa385e10492da9",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "On an empty step, TRIG + FUNC places a trig that starts muted: TRIG MUTED."
+  }
+ ]
+}

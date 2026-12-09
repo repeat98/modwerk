@@ -138,7 +138,7 @@
     {
       "path": "media/machine-list.png",
       "kind": "screenshot",
-      "caption": "HH ALLOY in the HH section of the CH track's machine list (FUNC + SRC).",
+      "caption": "Select the CH track, press FUNC + SRC, choose HH ALLOY in the HH section and press YES.",
       "alt": "The machine list over the SYNTH page: HH ALLOY under the cursor, between CH METALLIC and OH CLASSIC.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -154,7 +154,7 @@
     {
       "path": "media/synth-page.png",
       "kind": "screenshot",
-      "caption": "HH ALLOY's SYNTH page.",
+      "caption": "Play the pad for the open hat, then turn DEC down to about 20 for a closed one.",
       "alt": "SYNTH page: TUN, DEC, STK, COL above, three unlabelled dials and LEV below.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

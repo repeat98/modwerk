@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { homedir, tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sleeveProblems, unitNameProblem } from './module-doctor.mjs'
+import { sleeveProblems, unbuiltUsbRow, unitNameProblem } from './module-doctor.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const moduleCheckTimeout = 30_000
@@ -178,5 +178,13 @@ describe('module doctor', () => {
     expect(unitNameProblem('Short Name', {})).toBeNull()
     expect(unitNameProblem('Pickup Free-Loop', {})).toContain('>15-char .mwrm cap')
     expect(unitNameProblem('Pickup Free-Loop', { unitName: 'Pickup FreeLoop' })).toBeNull()
+  })
+  // A listing writes the package row with its version before octatrack:module-packages builds it: the doctor said "ok" for it,
+  // then crashed reading the missing sha256 once the module had a hardware record (#2746).
+  it('tells an unbuilt USB package row from a built one', () => {
+    expect(unbuiltUsbRow({ version: '0.1.0' }, '0.1.0')).toContain('not built yet')
+    expect(unbuiltUsbRow({ version: '0.1.0', sha256: 'ab'.repeat(32) }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow({ version: '0.0.9' }, '0.1.0')).toBeNull()
+    expect(unbuiltUsbRow(undefined, '0.1.0')).toBeNull()
   })
 })

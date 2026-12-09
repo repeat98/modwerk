@@ -49,6 +49,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 
 - [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md): what fails on a real unit: the base, the USB link, RAM boot, the DSP loader.
 - [OCTATRACK_LFO_PMTR_EXTENSION.md](OCTATRACK_LFO_PMTR_EXTENSION.md): base-owned audio LFO SETUP destinations past stock 0–29 (`ot_lfo_pmtr_dest`).
+- [OCTATRACK_MIDI_CTRL_HOOKS.md](OCTATRACK_MIDI_CTRL_HOOKS.md): proposed hooks on a MIDI track's CTRL SETUP and knob send, for NRPN (design).
 - [OCTATRACK_CARD_WRITES.md](OCTATRACK_CARD_WRITES.md): cold starts, card-write interrupts and every path that writes the card.
 - [OCTATRACK_TWO_SLOT_BASE.md](OCTATRACK_TWO_SLOT_BASE.md): base updates a power cut can't brick: two slots, a boot stub, the update on the unit's screen.
 - [OCTATRACK_DRIVING.md](OCTATRACK_DRIVING.md): working a unit over USB from an agent.
@@ -66,6 +67,7 @@ Every document in `docs/`, one line each. [AGENTS.md](../AGENTS.md) says which t
 - [STARTUP_ANIMATION.md](STARTUP_ANIMATION.md): the docking startup animation.
 - [OCTABAM_INFRASTRUCTURE.md](OCTABAM_INFRASTRUCTURE.md): pinned backports of octabam's infrastructure.
 - [PRIVATE_RUNTIME_CAVES.md](PRIVATE_RUNTIME_CAVES.md): private cave packages for CC Map and Recorder Loop Fix.
+- [OCTATRACK_POST_FX_AND_CC_HOOKS.md](OCTATRACK_POST_FX_AND_CC_HOOKS.md): design, decided by the owner: site 2 as a shared post-FX2 chain and an `ev_midi_cc` hook, with a per-track filter as first subscriber and MIDI NRPN (#2540) as the hook's second.
 
 ## Other machines and research
 

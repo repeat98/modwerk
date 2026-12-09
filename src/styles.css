@@ -62,8 +62,8 @@
   --control-h-sm: 28px;
   --shadow-popover: 0 8px 24px #0006;
   --gutter: clamp(1rem, 2.5vw, 2rem);
-  /* Progress bars: a blue of their own, so a running transfer never reads as a selected control. */
-  --progress: #3f8cff;
+  /* Progress bars and stage marks fill in the brand cream (owner, 8 December 2026: the old blue predated the current design). */
+  --progress: var(--accent);
   /* Card footer: the stability grade by level. */
   --grade-limited: #9db4d9;
   --grade-in-use: #7ed3a0;
@@ -183,6 +183,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .toolbar-breadcrumb { display: flex; align-items: center; min-width: 0; gap: .375rem; }
 .breadcrumb-home, .breadcrumb-parent { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding-inline: .25rem; border-radius: .375rem; }
 .breadcrumb-home { flex: none; margin-inline-start: -.25rem; }
+/* The current page's name keeps a link's padding, so a name stays put when it turns into a link on the next page. */
+.breadcrumb-current { padding-inline: .25rem; }
 .toolbar-breadcrumb a:hover { background: var(--surface); color: var(--text); }
 .toolbar-breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -261,8 +263,10 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card:has(> .bookmark-toggle) .hover-info > span { padding-right: 26px; }
 @media (prefers-reduced-motion: reduce) { .bookmark-toggle, .bookmark-ribbon, .bookmark-ribbon path { transition: none; } .bookmark-toggle:hover .bookmark-ribbon { transform: none; } }
 @media (min-width: 821px) {
-  .module-library { max-width: 70rem; }
-  .module-library .module-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr)); gap: 18px; }
+  /* The Octatrack's category page keeps the module list's width, columns and cover height, so swapping pages never reflows. */
+  .module-library, .octatrack-categories { max-width: 70rem; }
+  .octatrack-categories .category-sleeve { aspect-ratio: auto; height: 172px; }
+  .module-library .module-grid, .octatrack-categories .category-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr)); gap: 18px; }
   .module-library .module-card .module-preview { height: 172px; }
   .module-library .hover-info > span { -webkit-line-clamp: 4; }
 }
@@ -2213,7 +2217,7 @@ h1 { font-size: var(--text-xl); }
   .sidebar-nav a svg, .sidebar-nav small { flex-shrink: 0; }
   .sidebar-section-label { font-size: var(--text-sm); }
   .toolbar-title, .configuration-button,
-  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button { font-size: .875rem; }
+  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button, .octatrack-categories .discovery-actions .button { font-size: .875rem; }
   .discovery-tools label { font-size: .8125rem; }
 }
 /* Leave room for footer links when the desktop workspace narrows or the browser is zoomed. */
@@ -2310,6 +2314,10 @@ h1 { font-size: var(--text-xl); }
 .detail-notice { grid-area: notice; margin-bottom: 14px; display: grid; gap: 10px; }
 .detail-notice > p { margin: 0; }
 .detail-notice > p + p { margin-top: 0; }
+/* Administrators only: Pause downloads / Resume downloads on a module's page (src/community/ModulePauses.tsx). */
+.module-pause-admin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.module-pause-admin > p { margin: 0; }
+.module-pause-admin .module-pause-form { flex: 1 1 100%; }
 .module-guide-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 10px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); background: var(--surface-raised); color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.3; text-decoration: none; white-space: nowrap; }
 .module-guide-link:hover { background: var(--surface-hover); text-decoration: underline; }
 .module-guide-note { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
@@ -2569,7 +2577,8 @@ h1 { font-size: var(--text-xl); }
   .discovery-tools .sidebar-device strong, .detail-hero-with-resources .detail-intro .button { font-size: .875rem; }
 }
 @media (min-width: 601px) and (max-width: 1150px) {
-  .app-toolbar:has(> .search) .breadcrumb-home:not([aria-current]) > span { display: none; }
+  /* One breadcrumb on every page at this width: the home link is its icon alone, so the trail never shifts between pages. */
+  .breadcrumb-home:not([aria-current]) > span { display: none; }
 }
 @media (600px < width <= 1024px) {
   .app-shell { --sidebar-width: 0px; grid-template-columns: minmax(0, 1fr); }
@@ -2616,3 +2625,30 @@ h1 { font-size: var(--text-xl); }
 }
 /* Copy details and Save report beside a USB error (SupportActions). */
 .support-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
+
+/* The Octatrack's machine page (OctatrackCategories.tsx): one printed sleeve per category. */
+.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 18px; }
+.category-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: inherit; text-decoration: none; overflow: hidden; transition: background .15s; }
+.category-card:hover { background: var(--surface-raised); }
+.category-card.has-selected { border-color: var(--accent-line); }
+.category-picked { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #1e1c1a; color: var(--sleeve-paper); font-size: .75rem; font-weight: 600; }
+.category-picked::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.category-sleeve { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
+/* The accent prints in grey until you point at the card: its category ink fades in over the mono copy (-mono.svg). */
+.category-sleeve img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s, opacity .25s; }
+.category-sleeve-ink { opacity: 0; }
+.category-card:is(:hover, :focus-visible) .category-sleeve img { transform: scale(1.03); }
+.category-card:is(:hover, :focus-visible) .category-sleeve-ink { opacity: 1; }
+/* Phones have no pointer: a card inks as it scrolls through the middle of the screen (no support: it stays grey). */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .category-card { view-timeline: --category-card; }
+    .category-sleeve-ink { animation: category-ink-by linear both; animation-timeline: --category-card; animation-range: contain; }
+  }
+}
+@keyframes category-ink-by { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
+.category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.category-card-body strong { display: flex; align-items: center; font-size: 1rem; }
+.category-card-body strong small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8125rem; }
+.category-card-body > span { color: var(--muted); font-size: .875rem; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .category-sleeve img { transition: none; } }

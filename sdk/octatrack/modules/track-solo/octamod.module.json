@@ -245,7 +245,7 @@
     {
       "path": "media/track-solo-hold.png",
       "captureType": "emulator",
-      "caption": "TRACK SOLO under PROJECT > CONTROL > SEQUENCER starts at HOLD. Close the menu and wait for stock notifications to clear before holding a track for 0.5 seconds.",
+      "caption": "TRACK SOLO in PROJECT > CONTROL > SEQUENCER starts at HOLD: hold an audio track key alone for half a second to solo it.",
       "alt": "Octatrack SEQUENCER menu with TRACK SOLO set to HOLD.",
       "credit": "twwwy; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

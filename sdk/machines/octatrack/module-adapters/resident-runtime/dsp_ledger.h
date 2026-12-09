@@ -12,6 +12,7 @@
 #define MW_DSP_FEATURES 15u  /* every feature bit */
 /* Features whose engine and initial words come from their controller's package (ABI 10), never from the base. */
 #define MW_DSP_PACKAGED 4u
+#define MW_DSP_CORE_FEATURES(c) ((c) ? 13u : 15u)  /* the features core c carries: core 0 runs payload A, core 1 payload B */
 #define MW_DSP_KEYBUS_EXECUTED 25u  /* its tap: executed instructions a sample for a core's four tracks, counted statically */
 #define MW_DSP_KEYBUS_HARDWARE 43u  /* its tap: chip cycles a sample for a core's four tracks, timed on a unit (evidence/keybus-tap-timing-20261123.json); its charge */
 /* What a held feature holds too. */

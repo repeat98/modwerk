@@ -4,6 +4,7 @@ import { DIGI_MODS } from '../devices/digi-mods'
 import { ZOOM_EFFECTS } from '../devices/zoom-effects'
 import { api } from './api'
 import { countBookmarkPrompt } from './usage'
+import { MODULE_STATISTICS_CHANGED } from './module-statistics'
 import type { BookmarkClaim, BookmarksAnswer } from './bookmarks-contract'
 
 /** A member's bookmarked modules, newest first, kept on their account (server/module-bookmarks.ts). Ids follow the
@@ -53,6 +54,7 @@ export async function syncBookmarks(member: string | null) {
       : await api<BookmarksAnswer>('/bookmarks' + (pending ? '?claim=' + pending.via : ''))
     if (state.member !== member) return
     set({ member, ids: answer.ids })
+    if (pending?.id) window.dispatchEvent(new Event(MODULE_STATISTICS_CHANGED))
     if (pending) countBookmarkPrompt(answer.newAccount ? 'signup-completed' : 'sign-in-completed')
   } catch (error) { console.error(error) }
 }
@@ -66,6 +68,8 @@ export async function toggleBookmark(id: string) {
   try {
     const answer = await api<BookmarksAnswer>('/bookmarks/' + id, { method: adding ? 'PUT' : 'DELETE' })
     if (state.member === member) set({ member, ids: answer.ids })
+    // A bookmark is a module's public count: the library and the module page read it again.
+    window.dispatchEvent(new Event(MODULE_STATISTICS_CHANGED))
   } catch (error) {
     if (state.member === member) set({ member, ids })
     console.error(error)
