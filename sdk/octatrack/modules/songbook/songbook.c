@@ -202,7 +202,8 @@ struct as_state {
     uint8_t sl_go;           /* loaded: the UI task selects the first song and sets the chain */
     uint8_t sl_end;          /* ending: the card job writes edited songs back and reads the book again */
     int8_t sl_restart;       /* YES on the page while one plays: after ending, start again from this song; -1 none */
-    uint8_t sl_quit;         /* the musician left arranger mode in a setlist: it ends once stopped (frames since, +1) */
+    uint8_t sl_back;         /* arranger mode on again in a setlist: its song from its first row, once stopped */
+    uint8_t sl_off;          /* a setlist seen waiting in pattern mode */
     uint8_t sl_n, sl_cur;    /* its songs, and the one playing (or chosen) */
     uint8_t sl_list;         /* the setlist playing (0 = 1) */
     uint8_t foreign;         /* times a setlist slot held something other than its song when it was taken back */
@@ -1059,7 +1060,7 @@ static int sl_load(struct as_state *s)
     if (after < n) put_song(s, 1, after);
     s->sl_active = 1;
     s->sl_go = 1;
-    s->sl_quit = 0;
+    s->sl_back = 0;
     slots_foreign(1, start);
     return 1;
 }
@@ -1084,7 +1085,7 @@ static int sl_finish(struct as_state *s)
     s->sl_active = 0;
     s->sl_end = 0;
     s->sl_go = 0;
-    s->sl_quit = 0;
+    s->sl_back = 0;
     int back = read_book(s, s->book, "work") & give_back(s);
     ok &= back;
     if (back) slots_foreign(0, 0);                        /* the book's own arrangements in slots 7 and 8 again */
@@ -1374,7 +1375,7 @@ __asm__(
  * the setlist afterwards (arrbook.work). */
 static void sl_drop(struct as_state *s)
 {
-    s->sl_active = 0; s->sl_req = -1; s->sl_go = 0; s->sl_end = 0; s->sl_restart = -1; s->sl_quit = 0;
+    s->sl_active = 0; s->sl_req = -1; s->sl_go = 0; s->sl_end = 0; s->sl_restart = -1; s->sl_back = 0;
     s->peek = 0; s->peek_go = 0; s->page = 0; s->reread = 0;
     wr32(CHAIN, 0xffffffffu);                             /* its chain too: only setlists set one (SETLSTS replaces CHAIN) */
 }
@@ -1916,7 +1917,7 @@ int as_key(int code, int pressed)
         }
     }
     /* CUE + YES on the main screen while a setlist plays (stock does nothing with it there). */
-    /* Only in arranger mode: in pattern mode the setlist is over (the developer's MKI, 9 December 2026: a restart chose
+    /* Only in arranger mode: in pattern mode the setlist waits (the developer's MKI, 9 December 2026: a restart chose
      * the song with the arranger off, and stock wrote its first row's 140 BPM into the pattern in front, D02). */
     if (code == K_YES && pressed && s->cue_down && s->sl_active && !s->sl_go && !s->sl_end && !s->page && s->cue_main
         && rd32(ARR_MODE)) {
@@ -2070,7 +2071,12 @@ void as_tick(void *api)
         if (want != r) wr8(RECORD + 7, want);
     }
     if (rd32(ARR_MODE)) s->mode_pref = 1;
-    else if (s->mode_key) { s->mode_pref = 0; s->mode_key = 0; if (s->sl_active) s->sl_quit = 1; }
+    else if (s->mode_key) { s->mode_pref = 0; s->mode_key = 0; }
+    /* Pattern mode keeps a setlist waiting; arranger mode on again comes back into it, on its song from the first row
+     * (the developer's MKI, 9 December 2026: ending it there was confusing, and stock left END OF ARR on the screen). */
+    if (!s->sl_active || s->sl_go || s->sl_end) s->sl_off = 0;
+    else if (!rd32(ARR_MODE)) s->sl_off = 1;
+    else if (s->sl_off) { s->sl_off = 0; s->sl_back = 1; }
     if (s->mode_key && ++s->mode_key_ticks > 60) s->mode_key = 0;
     /* After a load: stock's LOAD starts in pattern mode; a project left in arranger mode gets it back, once its book
      * and arrangement are chosen (RELOAD keeps the mode, and then this does nothing). */
@@ -2114,6 +2120,16 @@ void as_tick(void *api)
             go = select_arr(SL_A) >= 0;
         }
         if (go || s->go_tries >= 30) s->go_tries = 0;
+    }
+    if (s->sl_back && (!rd32(ARR_MODE) || !s->sl_active || s->sl_go || s->sl_end)) s->sl_back = 0;
+    if (s->sl_back && s->pending < 0 && stopped() && !s->func_down) {
+        unsigned now = s->sl_cur_slot == SL_A ? 0u : 1u;
+        arr_reset();
+        if (select_arr(s->sl_cur_slot) >= 0 || ++s->sl_back > 30) {
+            s->sl_back = 0;
+            if (s->song_at[now ^ 1u] < s->sl_n) set_chain(now ? SL_A : SL_B);
+            post_event();
+        }
     }
     if (go) {
         s->sl_go = 0;
@@ -2160,12 +2176,7 @@ void as_tick(void *api)
             else if (st < s->cnt_step) { count_reset(); s->cnt_arm = 0; }
             else s->cnt_step = st;
         }
-        /* Ended by opening ARR > BOOKS, or by leaving arranger mode (FUNC + PATTERN): pattern mode has no setlist. */
-        if (s->sl_quit && rd32(ARR_MODE)) s->sl_quit = 0;   /* back in arranger mode before it stopped: it goes on */
-        /* Half a second after FUNC is up: a job posted with FUNC still down lost its release, and stock kept FUNC held
-         * (BANK then opened the pattern's settings; ot_emu, 9 December 2026). */
-        if (s->sl_quit && !s->func_down && s->sl_quit < 255) ++s->sl_quit;
-        if ((books_front() || s->sl_quit > 30) && stopped() && s->pending < 0) {
+        if (books_front() && stopped() && s->pending < 0) {
             s->sl_end = 1;
             if (our_post(s) < 0) s->sl_end = 0;            /* busy: again next frame */
         }

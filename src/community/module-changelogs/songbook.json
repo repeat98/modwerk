@@ -4,8 +4,8 @@
     "date": "2026-12-09",
     "changes": [
       "Fixed: with per-pattern tempo on, a pattern could keep a setlist song's tempo (D02 saved at 140 instead of 70).",
-      "It happened after leaving arranger mode in a setlist and then pressing CUE + YES on the main screen.",
-      "Leaving arranger mode (FUNC + PATTERN) now ends the setlist once stopped, as opening ARR > BOOKS does; CUE + YES there is stock's again."
+      "It happened after leaving arranger mode in a setlist and pressing CUE + YES on the main screen. In pattern mode CUE + YES is stock's again.",
+      "Pattern mode now pauses a setlist: arranger mode on again comes back to the song you were on, from its first row, not END OF ARR."
     ]
   },
   {
