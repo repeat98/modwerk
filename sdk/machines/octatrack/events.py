@@ -22,10 +22,11 @@ return address in modwerk_return_<site> and puts modwerk_after_<site> in its pla
 so the routine must not run twice at once.
 Its package asks for the entry by the hook's index (runtime.json "raise"): the
 loader writes the address into a zero word of its image at install, so no package is
-bound to one base build. A call event marked "rests" leaves out the handlers of a module
-that answers ev_in_use 0 (the loader's RUNTIME_SITE_EVENT_RESTS, loader.c rest_poll).
-A table marked "judged" (one at most) names the modules the base answers ev_in_use for: a contributor that does not
-subscribe ev_in_use rests when the base says no track uses it (RUNTIME_SITE_EVENT_JUDGED, modwerk_machine_in_use).
+bound to one base build. A call or take event marked "rests" leaves out the handlers (or take
+records) of a module that answers ev_in_use 0 (the loader's RUNTIME_SITE_EVENT_RESTS, loader.c
+rest_poll); with no taker left, a take site runs stock. A table marked "judged" (one at most)
+names the modules the base answers ev_in_use for: a contributor that does not subscribe
+ev_in_use rests when the base says no track uses it (RUNTIME_SITE_EVENT_JUDGED, modwerk_machine_in_use).
 
 Three kinds of hook (HOOKS.md): a `call` hook (the default) runs C handlers at
 its site; a `take` hook gives its site to one subscriber, whose detour-ABI entry
@@ -83,8 +84,8 @@ def load(path=REGISTRY):
         room = e.get('room', ROOM if kind != 'call' else None)
         if room is not None and (type(room) is not int or not 1 <= room <= 128):
             raise ValueError('events.json: %s room is 1-128 subscribers' % name)
-        if type(e.get('rests', False)) is not bool or (e.get('rests') and (kind != 'call' or e.get('site') is None)):
-            raise ValueError('events.json: %s rests (true or false) only as a call event at a site' % name)
+        if type(e.get('rests', False)) is not bool or (e.get('rests') and (kind not in ('call', 'take') or e.get('site') is None)):
+            raise ValueError('events.json: %s rests (true or false) only as a call or take event at a site' % name)
         if type(e.get('judged', False)) is not bool or (e.get('judged') and kind != 'table'):
             raise ValueError('events.json: %s judged (true or false) only as a table' % name)
         if kind == 'call' and e.get('site') is None:  # raised by a module through modwerk_raise_<event>, or asked by the base ("each")
@@ -123,13 +124,17 @@ def load(path=REGISTRY):
                 raise ValueError('events.json: take event %s needs a site of its own' % name)
             events.append(dict(e, kind=kind, site=at, room=room))
             continue
-        if e['results'] != 'notify' and (e['results'].get('0') != 'next' or e['results'].get('*') not in ('tail', 'done')
+        if e['results'] == 'mask':
+            if (e['args'] != ['&scratch'] or e.get('maskRegister') not in ('d3', 'd4')
+                    or not re.fullmatch(r'0x[0-9a-f]{8}', e.get('wide', ''))):
+                raise ValueError('events.json: %s mask needs &scratch, d3/d4 and a wide target' % name)
+        elif e['results'] != 'notify' and (e['results'].get('0') != 'next' or e['results'].get('*') not in ('tail', 'done')
                                          or any(v not in ('tail', 'done') for k, v in e['results'].items() if k != '0')):
             raise ValueError('events.json: %s results map 0 to next and every other value to tail or done' % name)
-        if any(v == 'done' for v in (e['results'].values() if e['results'] != 'notify' else ())) and not sites[at]['done']:
+        if any(v == 'done' for v in (e['results'].values() if isinstance(e['results'], dict) else ())) and not sites[at]['done']:
             raise ValueError('events.json: %s drops calls at a site with no done code' % name)
         for a in e['args']:
-            if a != '&d0' and a not in REGISTERS and not re.fullmatch(r'site\+\d+|d[2-7]|a[3-6]', a):
+            if a not in ('&d0', '&scratch') and a not in REGISTERS and not re.fullmatch(r'site\+\d+|d[2-7]|a[3-6]', a):
                 raise ValueError('events.json: %s argument %s is &d0, site+N or a register at the site' % (name, a))
         events.append(dict(e, kind=kind, site=at, room=room))
     spans = sorted([(at, s['length']) for at, s in sites.items()] + [(s['site'], s['length']) for s in owned])
@@ -195,7 +200,9 @@ def _call(out, name, e, k):
                '        move.l  (%%a2)+,%%d0\n        beq     %s\n' % (e['event'], e['prototype'], 4 * k, loop, end))
     pushed = 0
     for a in reversed(e['args']):
-        if a == '&d0':
+        if a == '&scratch':
+            out.append('        pea     %d(%%sp)\n' % (SAVED + pushed))
+        elif a == '&d0':
             out.append('        pea     %d(%%sp)\n' % pushed)
         elif a in REGISTERS:  # the site's d0-d1/a0-a2, in the dispatch's saved frame
             out.append('        move.l  %d(%%sp),-(%%sp)\n' % (REGISTERS[a] + pushed))
@@ -205,7 +212,7 @@ def _call(out, name, e, k):
             out.append('        move.l  %d(%%sp),-(%%sp)\n' % (SAVED + int(a[5:]) + pushed))
         pushed += 4
     out.append('        movea.l %%d0,%%a0\n        jsr     (%%a0)\n        lea     %d(%%sp),%%sp\n' % pushed)
-    if e['results'] == 'notify':
+    if e['results'] in ('notify', 'mask'):
         out.append('        bra     %s\n' % loop)
     else:
         out.append('        tst.l   %%d0\n        beq     %s\n' % loop)
@@ -213,6 +220,11 @@ def _call(out, name, e, k):
             out.append('        cmpi.l  #%d,%%d0\n        beq     .L%s_%s\n' % (int(value), name, action))
         out.append('        bra     .L%s_%s\n' % (name, e['results']['*']))
     out.append('%s:\n' % end)
+    if e['results'] == 'mask':
+        out.append('        move.l  %d(%%sp),%%d0\n        beq     .L%s_tail\n'
+                   '        move.l  %%d0,%%%s\n        movem.l (%%sp),%%d0-%%d1/%%a0-%%a2\n'
+                   '        lea     %d(%%sp),%%sp\n        jmp     %s\n'
+                   % (SAVED, name, e['maskRegister'], SAVED + 4, e['wide']))
 
 
 def _take(out, name, e, k, at):
@@ -263,11 +275,13 @@ def asm(reg):
         name = '%08x' % at
         here = [e for e in reg['events'] if e['site'] == at]
         take = here[0]['kind'] == 'take'
-        frame = SAVED + (8 if take else 0)
+        frame = SAVED + (8 if take else 4 if here[0]['results'] == 'mask' else 0)
         out.append('\n| ---- %#010x: %s\n        .globl  modwerk_site_%s\nmodwerk_site_%s:\n' % (
             at, ', '.join(e['event'] for e in here), name, name))
         out += ['        %s\n' % line for line in s['head']]
         out.append('        lea     -%d(%%sp),%%sp\n        movem.l %%d0-%%d1/%%a0-%%a2,(%%sp)\n' % frame)
+        if not take and here[0]['results'] == 'mask':
+            out.append('        clr.l   %d(%%sp)\n' % SAVED)
         for e in here:
             (_take(out, name, e, e['index'] - FIRST, at) if take else _call(out, name, e, e['index'] - FIRST))
         for action in ('tail', 'done'):
@@ -409,7 +423,8 @@ def markdown(reg):
            '(`{"to", "order", "data"}` in runtime.json, `data` a symbol of the record) and base code reads them in\n'
            '(order, module id) order. Each take hook and table has a room: the loader refuses a package past it.\n\n'
            'A module **rests** until a track uses it: one that subscribes `ev_in_use` and answers 0 is left out of\n'
-           'every hook whose kind says `rests`, so the frame interrupt never enters its code there; its other hooks\n'
+           'every call or take hook whose kind says `rests` (take sites with no remaining taker run stock), so the\n'
+           'frame interrupt never enters its code there; its other hooks\n'
            '(keys, pages, tables, project files) stay, so its setup still works. The base asks each module on its own\n'
            'from the UI tick and puts it back, in its (order, module id) place, at the first nonzero answer. A module\n'
            'that contributes a machine (`ot_machines`) and does not subscribe is answered for by the base: it rests while\n'

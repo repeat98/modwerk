@@ -53,11 +53,11 @@ import { parseArgs } from 'node:util'
 import { sha } from '../src/engine/elektron/bytes.ts'
 import * as formats from '../src/engine/elektron/firmware-formats.ts'
 import { OCTATRACK } from '../src/engine/elektron/devices.ts'
-import { UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
+import { setBudget, UploadSession, UploadUnconfirmedError } from '../src/engine/elekloader/upload-session.ts'
 import { confirmUsbRollback } from './usb-rollback-confirmation.mjs'
 import { recover, recoverUnconfirmed } from './upload-recovery.mjs'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport } from '../src/engine/elekloader/upload-usb.ts'
-import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
+import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, describeDetail, describeUsbGone, freezeSamples, freezeStack, parseDeviceLog, restartSeen } from '../src/engine/elekloader/device-log.ts'
 import { DSP_REPORT_NAMES as REPORT_NAMES, describeStallFrames, describeStallPackets } from '../src/community/octatrack-diagnostics-contract.ts'
 import { encodeModuleSet, frameCostTable } from '../src/engine/elekloader/set-package.ts'
 import { diagnostics, removal, runLifecycle, runtimePackage, ENTRY } from '../src/dev/octatrack-usb-lifecycle.ts'
@@ -613,7 +613,8 @@ async function run(sequence, until = Infinity) { // serve: past its time limit a
       else {
         console.log(`diaglog boot ${log.boot} seq ${log.seq}: ${log.incidents.length} incidents, ${log.loads.length} loads`)
         for (const r of log.incidents) if (r.kind === 'freeze_pc') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s freeze_pc: ` +
-          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; '))
+          freezeSamples(r).map(s => `0x${s.pc.toString(16)}${withName(namesFor(identity.base), s.pc)} level ${s.level} in ${s.task}`).join('; ') +
+          freezeStack(r).map((w, i) => `${i ? '' : '; its stack held'} 0x${w.toString(16)}${withName(namesFor(identity.base), w)}`).join(''))
         else if (r.kind === 'usb_gone') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s usb_gone: ${describeUsbGone(r)}`)
         else if (r.kind === 'detail') console.log(`  #${r.seq} boot ${r.boot} +${r.second}s detail: ${describeDetail(r)}`)
         else console.log(`  #${r.seq} boot ${r.boot} +${r.second}s ${r.kind} a=${r.kind === 'base' ? r.a.toString(16).padStart(8, '0') : r.kind === 'set' ? r.a + ' [' + [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean).join(' ') + ']' : r.a} cpu ${r.cpu / 10}% T1-4 ${r.dsp1to4 / 10}% T5-8 ${r.dsp5to8 / 10}% ` +
@@ -666,10 +667,10 @@ process.once('SIGINT', () => { console.log('interrupted: rolling back'); process
  * the loader could not switch yet answers `needs-recovery` and stays in recovery, from where it rolls back again
  * (OctatrackLink.whenStopped); given up at once, it left the unit in recovery until the base's own timeout.
  * A set rolls back one engine turn a row: at 3 s a 24-module trial stopped 16 rows in (MKII, 17 November 2026).
- * shortcut: 20 s covers about 100 rows; take the site's setBudget(rows) when a set here grows past that. */
-async function stopping(step) {
+ * A set's rollback gets the site's setBudget(rows), 20 s at least (OctatrackLink.rollback); its publication too (trialOn). */
+async function stopping(step, recoverMs = 20000) {
   for (const start = Date.now(); ; await wait(200)) {
-    try { return await step() } catch (error) { if (!['unsafe', 'needs-recovery'].includes(error.status?.result) || Date.now() - start > (error.status.result === 'needs-recovery' ? 20000 : 3000)) throw error }
+    try { return await step() } catch (error) { if (!['unsafe', 'needs-recovery'].includes(error.status?.result) || Date.now() - start > (error.status.result === 'needs-recovery' ? recoverMs : 3000)) throw error }
   }
 }
 
@@ -688,18 +689,19 @@ async function retried(step) {
 }
 /** The verdict comes from the unit's log before the trial and again before it is kept or undone (src/dev/trial-verdict.ts): a trial
  * that logged a crash, a stall, a frozen UI or a skipped track is rolled back even with --accept, and the command exits 1. */
-async function trial(session, pkg) {
-  try { return await trialOn(session, pkg) } catch (error) {
+async function trial(session, pkg, rows = 1) {
+  try { return await trialOn(session, pkg, rows) } catch (error) {
     // An unconfirmed reply leaves this session silent and the unit perhaps in upload mode: recover on a fresh session.
     if (!session.connectionTrusted) await recoverUnconfirmed(() => UploadSession.connect(transport, identity.base, { timeoutMs: 10000 }), stopping)
     throw error
   }
 }
-async function trialOn(session, pkg) {
+async function trialOn(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
   const baseline = ((await transport.capabilities())?.features ?? 0) & RuntimeFeature.moduleSets ? await transport.setIdentity() : undefined
-  await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(); await session.startTrial()
+  // A set publishes one row per engine turn: the site's budget, not the session's 10 s (58 rows ran past it, 7 December 2026).
+  await stopping(() => session.stage(pkg, { signal: interrupt.signal })); await session.activate(setBudget(rows)); await session.startTrial()
   await usbSettled()
   console.log(`trial: ${pkg.sha256.slice(0, 16)}… running`)
   // --pick: the effect on its slot now, as `pick:` does. One that does not take is said, and said again after the verdict, never
@@ -720,7 +722,7 @@ async function trialOn(session, pkg) {
   if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
-    try { await stopping(() => session.rollback()) }
+    try { await stopping(() => session.rollback(), Math.max(20000, setBudget(rows))) }
     catch (error) {
       const last = session.status
       if (!mayReconnect || !baseline || !(error instanceof UploadUnconfirmedError) || error.upload?.command !== 'rollback' ||
@@ -956,7 +958,7 @@ if (command === 'serve') {
     const offer = async packages => {
       const data = encodeModuleSet(identity.base, await transport.setIdentity(), packages, costs)
       console.log(`set: ${packages.length} changes, ${data.length} bytes${costs ? `, ${costs.length} frame costs` : ''}`)
-      try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) })))) }
+      try { console.log(state(await retried(() => trial(session, { base: identity.base, data, sha256: sha(data) }, packages.length)))) }
       catch (error) {
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)

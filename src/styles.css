@@ -130,8 +130,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
-/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
-.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
+/* An apricot (--brand) dot on News and Picks while the page has something this browser has not seen
+   (src/news/news-unread.ts, src/community/picks-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 /* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs, coloured by
  * pace (goalState in SupportDialog.tsx): red behind the month, ochre on pace, green covered, from 150% a moving rainbow and a diamond. */
@@ -183,6 +184,8 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .toolbar-breadcrumb { display: flex; align-items: center; min-width: 0; gap: .375rem; }
 .breadcrumb-home, .breadcrumb-parent { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.25rem; padding-inline: .25rem; border-radius: .375rem; }
 .breadcrumb-home { flex: none; margin-inline-start: -.25rem; }
+/* The current page's name keeps a link's padding, so a name stays put when it turns into a link on the next page. */
+.breadcrumb-current { padding-inline: .25rem; }
 .toolbar-breadcrumb a:hover { background: var(--surface); color: var(--text); }
 .toolbar-breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -261,8 +264,10 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .module-card:has(> .bookmark-toggle) .hover-info > span { padding-right: 26px; }
 @media (prefers-reduced-motion: reduce) { .bookmark-toggle, .bookmark-ribbon, .bookmark-ribbon path { transition: none; } .bookmark-toggle:hover .bookmark-ribbon { transform: none; } }
 @media (min-width: 821px) {
-  .module-library { max-width: 70rem; }
-  .module-library .module-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr)); gap: 18px; }
+  /* The Octatrack's category page keeps the module list's width, columns and cover height, so swapping pages never reflows. */
+  .module-library, .octatrack-categories { max-width: 70rem; }
+  .octatrack-categories .category-sleeve { aspect-ratio: auto; height: 172px; }
+  .module-library .module-grid, .octatrack-categories .category-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.25rem), 1fr)); gap: 18px; }
   .module-library .module-card .module-preview { height: 172px; }
   .module-library .hover-info > span { -webkit-line-clamp: 4; }
 }
@@ -1667,6 +1672,7 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
   .mobile-menu-group .menu-feature-new { margin-left: auto; padding: 2px 6px; border-radius: 4px; background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
+  .mobile-menu-group .menu-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */
@@ -2213,7 +2219,7 @@ h1 { font-size: var(--text-xl); }
   .sidebar-nav a svg, .sidebar-nav small { flex-shrink: 0; }
   .sidebar-section-label { font-size: var(--text-sm); }
   .toolbar-title, .configuration-button,
-  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button { font-size: .875rem; }
+  .discovery-tools select, .discovery-tools .sidebar-device, .discovery-tools .discovery-actions .button, .octatrack-categories .discovery-actions .button { font-size: .875rem; }
   .discovery-tools label { font-size: .8125rem; }
 }
 /* Leave room for footer links when the desktop workspace narrows or the browser is zoomed. */
@@ -2573,7 +2579,8 @@ h1 { font-size: var(--text-xl); }
   .discovery-tools .sidebar-device strong, .detail-hero-with-resources .detail-intro .button { font-size: .875rem; }
 }
 @media (min-width: 601px) and (max-width: 1150px) {
-  .app-toolbar:has(> .search) .breadcrumb-home:not([aria-current]) > span { display: none; }
+  /* One breadcrumb on every page at this width: the home link is its icon alone, so the trail never shifts between pages. */
+  .breadcrumb-home:not([aria-current]) > span { display: none; }
 }
 @media (600px < width <= 1024px) {
   .app-shell { --sidebar-width: 0px; grid-template-columns: minmax(0, 1fr); }
@@ -2620,3 +2627,30 @@ h1 { font-size: var(--text-xl); }
 }
 /* Copy details and Save report beside a USB error (SupportActions). */
 .support-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
+
+/* The Octatrack's machine page (OctatrackCategories.tsx): one printed sleeve per category. */
+.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 18px; }
+.category-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: inherit; text-decoration: none; overflow: hidden; transition: background .15s; }
+.category-card:hover { background: var(--surface-raised); }
+.category-card.has-selected { border-color: var(--accent-line); }
+.category-picked { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #1e1c1a; color: var(--sleeve-paper); font-size: .75rem; font-weight: 600; }
+.category-picked::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.category-sleeve { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--sleeve-paper); box-shadow: inset 0 -1px 0 #1e1c1a29; }
+/* The accent prints in grey until you point at the card: its category ink fades in over the mono copy (-mono.svg). */
+.category-sleeve img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s, opacity .25s; }
+.category-sleeve-ink { opacity: 0; }
+.category-card:is(:hover, :focus-visible) .category-sleeve img { transform: scale(1.03); }
+.category-card:is(:hover, :focus-visible) .category-sleeve-ink { opacity: 1; }
+/* Phones have no pointer: a card inks as it scrolls through the middle of the screen (no support: it stays grey). */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .category-card { view-timeline: --category-card; }
+    .category-sleeve-ink { animation: category-ink-by linear both; animation-timeline: --category-card; animation-range: contain; }
+  }
+}
+@keyframes category-ink-by { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
+.category-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.category-card-body strong { display: flex; align-items: center; font-size: 1rem; }
+.category-card-body strong small { margin-left: auto; color: var(--muted); font-weight: 400; font-size: .8125rem; }
+.category-card-body > span { color: var(--muted); font-size: .875rem; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .category-sleeve img { transition: none; } }
