@@ -169,7 +169,7 @@ and the pretend unit.
 | 1.31 | The tab closes, or the cable goes, mid-trial | The base rolls back about 10 s after the last request. Reconnecting shows a consistent inventory, and the next sync sends only the difference | S, U | done once for the CLI on usbtest6; open for the site |
 | 1.32 | Two tabs | The second tab says another tab is using the unit; the Web Lock releases when the first finishes | B | open |
 | 1.33 | The pill | On every other page while a sync runs, and for its result | B | open |
-| 1.34 | A reload during the dialog | The state comes back; a pending base install returns to Connect. A trial cannot be dismissed, and closing it undoes | B | open |
+| 1.34 | A reload during the dialog | The state comes back. The base guide does not reopen by itself, even after a download: it starts at Download again when opened. A trial cannot be dismissed, and closing it undoes | B | open |
 
 ### Status, Backups, MISSING and reports
 
