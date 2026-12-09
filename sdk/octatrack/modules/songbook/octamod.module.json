@@ -243,7 +243,7 @@
         "page": "ARR > BOOKS",
         "shows": "location",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
+        "moduleVersion": "0.2.2-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -260,7 +260,7 @@
         "page": "ARR > BOOKS",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
+        "moduleVersion": "0.2.2-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -277,7 +277,7 @@
         "page": "SETLSTS",
         "shows": "location-and-controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
+        "moduleVersion": "0.2.2-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -294,7 +294,7 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
+        "moduleVersion": "0.2.2-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
@@ -311,7 +311,7 @@
         "page": "MAIN",
         "shows": "controls",
         "firmware": "1.40C",
-        "moduleVersion": "0.2.1-experimental",
+        "moduleVersion": "0.2.2-experimental",
         "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
         "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
       }
