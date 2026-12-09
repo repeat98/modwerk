@@ -40,6 +40,8 @@ function Footer({ item, discussion }: { item: NewsItem; discussion: Discussion |
 
 /** The folded height of a mail (news-page.css .is-folded), in rem. */
 const FOLD_REM = 22
+/** A mail folds only when the fold hides more than its fade (news-page.css .is-folded::after), so it never hides only a closing line. */
+const FADE_REM = 6
 /** A news mail as it went out, folded to its first screen until opened. Whether it is long is measured, and measured
  * again when the body's size changes (pictures loading, the stylesheet arriving), so the toggle only shows when it hides something. */
 function MailPost({ item, discussion }: { item: Extract<NewsItem, { kind: 'mail' }>; discussion: Discussion | null }) {
@@ -47,8 +49,8 @@ function MailPost({ item, discussion }: { item: Extract<NewsItem, { kind: 'mail'
   useLayoutEffect(() => {
     const element = body.current
     if (!element) return
-    const fold = FOLD_REM * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
-    const measure = () => setLong(element.scrollHeight > fold + 8)
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
+    const measure = () => setLong(element.scrollHeight > (FOLD_REM + FADE_REM) * rem)
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure); observer.observe(element)
