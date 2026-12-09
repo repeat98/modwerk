@@ -1,10 +1,10 @@
 {
-  "version": "0.1.5-experimental",
-  "date": "2026-11-22",
+  "version": "0.1.6-experimental",
+  "date": "2026-12-09",
   "changes": [
-    "FM Synth answers ev_in_use (registration.c fm_in_use: an FM/1 track in the live Part or, swept a Part and a FLEX slot a UI tick, in any Part of any bank, working or saved, a legacy marker slot, GLIDE on, a pick through fm_admit_track). While it answers 0 its seven frame-path detours (runtime.json \"rests\") and its STATIC renderer and FLEX start entries (the row's \"restingReferences\") hold stock's bytes; po_rebase drops the clock's step measured across the rest.",
-    "sy_render ships a silent FM track's silence without the FM engine: with no voice of ours (GLIDE off), and with a released mono voice at silence (every DSP-visible write kept). Bit for bit the full path's output (test_silence.py against the FM_NO_SILENT build).",
-    "#1928's faster fm_frame (no per-track start loop in a frame without STARTs; 5,000 random cases match 0.1.4's). #1928's frame-prepare clock and LFO gate are dropped: on the owner's MKII they cost 1.3 to 1.6 frame points more than the rest alone whenever FM Synth was awake.",
-    "Needs a base with resting sites (0.7.10 or later)."
+    "Built for base 0.8.6: the 22 engine sites the base now owns as hooks 69 to 90 are reached through subscriptions (machine-ports.json \"subscribe\", fm_runtime.py's composed variant) instead of FM Synth's own detours. STOP and the two chromatic MIDI gates are call hooks; the other sites are takes at order 40. The package has 45 hooks and two stock-code sites, and the seven rest declarations of the migrated sites are gone.",
+    "The machine row carries LIST, so a double press of the track key on an FM SYNTH track opens the machine list (#1578).",
+    "Its CPU price is 10 % of a frame a track (reserved[0]): one triggered track added 5.0 to 8.4 points of mean frame time over six device:test runs (0.8.6 development twin 2b383411, MKII), the higher figures against a track that had not played yet.",
+    "The module's own sources are unchanged from 0.1.5. Needs base 0.8.6 or later: an earlier base has no hooks 69 to 90, and the site asks a unit on one to update its base before a sync."
   ]
 }
