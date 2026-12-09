@@ -45,10 +45,13 @@ def load(path=REGISTRY):
 
 def header(doc):
     events = doc['events'][FIRST:]
-    rows, at = [], 0
+    rows, calls, at = [], 0, 0  # a raise, like the Octatrack's: room and a row word for every module
     for e in events:
-        rows.append('(r) + %du' % at)
-        at += e.get('room', 0) + 1
+        rows.append('(r) + %du * (RUNTIME_MODULES + 1u) + %du' % (calls, at))
+        if e['kind'] == 'raise':
+            calls += 1
+        else:
+            at += e['room'] + 1
     raised = [e for e in events if e['kind'] == 'raise']
     return '\n'.join([
         '/* SPDX-License-Identifier: GPL-3.0-or-later',
@@ -59,9 +62,10 @@ def header(doc):
         '#define MODWERK_RUNTIME_EVENTS_H',
         '#define RUNTIME_SITE_EVENTS %du' % len(events),
         '#define RUNTIME_SITE_EVENT_SPANS { %s }' % ', '.join('{0x00000000u, 0u}' for _ in events),
-        '#define RUNTIME_SITE_EVENT_ROOM { %s }' % ', '.join('%du' % e.get('room', 0) for e in events),
+        '#define RUNTIME_SITE_EVENT_ROOM { %s }' % ', '.join(
+            'RUNTIME_MODULES' if e['kind'] == 'raise' else '%du' % e['room'] for e in events),
         '#define RUNTIME_SITE_EVENT_TABLES { %s }' % ', '.join('1' if e['kind'] == 'table' else '0' for e in events),
-        '#define RUNTIME_SITE_EVENT_WORDS %du' % at,
+        '#define RUNTIME_SITE_EVENT_WORDS (%du * (RUNTIME_MODULES + 1u) + %du)' % (calls, at),
         '#define RUNTIME_SITE_EVENT_ROWS(r) { %s }' % ', '.join(rows),
         '#define RUNTIME_OWNED_SITES 0u',
         ''.join('extern const unsigned char modwerk_raise_%s[];\n' % e['event'] for e in raised) +

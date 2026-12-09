@@ -33,9 +33,20 @@ host that stops reading never holds the UI task.
 A module's own folder builds as a runtime package with
 [`tools/build_package.py`](tools/build_package.py): its `build.json` sources, defines and symbols for OS 1.17, and a
 one-line adapter for each `ev_tick`, `ev_draw`, `ev_key` or `ev_enc` subscription. The base hands a package handler
-stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. A module that
-contributes to the base's collections, patches stock sites or takes other events is refused: it needs the flashed
-base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
+stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. The base's tables
+([`events.json`](events.json); `events.py --write` regenerates the loader's header) take the rest as the flashed
+build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
+`core_kitdata`. The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
+
+- a package's kit-data block follows the flashed ones as tag, size byte and bytes, found by its tag, so the flashed
+  layout and its id never change;
+- its saved kit data and archive block load from the project as last saved when it arrives;
+- its SETTINGS row is a base proxy row that shows an empty label and does nothing once the package is gone;
+- its `core_project_generation` is its own word, which the base keeps current; `core_additem` reaches the base
+  through the raised entry `mw_additem`.
+
+Saved data of a package on trial is dropped at the next save without it, as an uninstalled flashed module's is. A
+module that patches stock sites or reaches other collections is refused: it needs the flashed base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
 neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
 
 ```sh

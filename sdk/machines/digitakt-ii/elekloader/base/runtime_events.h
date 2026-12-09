@@ -5,10 +5,10 @@
 #define MODWERK_RUNTIME_EVENTS_H
 #define RUNTIME_SITE_EVENTS 7u
 #define RUNTIME_SITE_EVENT_SPANS { {0x00000000u, 0u}, {0x00000000u, 0u}, {0x00000000u, 0u}, {0x00000000u, 0u}, {0x00000000u, 0u}, {0x00000000u, 0u}, {0x00000000u, 0u} }
-#define RUNTIME_SITE_EVENT_ROOM { 4u, 4u, 4u, 4u, 4u, 0u, 8u }
+#define RUNTIME_SITE_EVENT_ROOM { 4u, 4u, 4u, 4u, 4u, RUNTIME_MODULES, 8u }
 #define RUNTIME_SITE_EVENT_TABLES { 1, 1, 1, 1, 1, 0, 1 }
-#define RUNTIME_SITE_EVENT_WORDS 35u
-#define RUNTIME_SITE_EVENT_ROWS(r) { (r) + 0u, (r) + 5u, (r) + 10u, (r) + 15u, (r) + 20u, (r) + 25u, (r) + 26u }
+#define RUNTIME_SITE_EVENT_WORDS (1u * (RUNTIME_MODULES + 1u) + 34u)
+#define RUNTIME_SITE_EVENT_ROWS(r) { (r) + 0u * (RUNTIME_MODULES + 1u) + 0u, (r) + 0u * (RUNTIME_MODULES + 1u) + 5u, (r) + 0u * (RUNTIME_MODULES + 1u) + 10u, (r) + 0u * (RUNTIME_MODULES + 1u) + 15u, (r) + 0u * (RUNTIME_MODULES + 1u) + 20u, (r) + 0u * (RUNTIME_MODULES + 1u) + 25u, (r) + 1u * (RUNTIME_MODULES + 1u) + 25u }
 #define RUNTIME_OWNED_SITES 0u
 extern const unsigned char modwerk_raise_mw_additem[];
 #define RUNTIME_SITE_EVENT_RAISES { 0, 0, 0, 0, 0, (uintptr_t)modwerk_raise_mw_additem, 0 }

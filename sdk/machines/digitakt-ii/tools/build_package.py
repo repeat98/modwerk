@@ -49,7 +49,7 @@ GENERATION = re.compile(r'\bcore_project(?:_kitdata)?_generation\b')
 # The base symbols a package defines for itself. The generation word is the package's own, which the base writes
 # (events.json core_generation_mirror); core_additem goes through the base's proxies (raise_mw_additem).
 SUPPORT = '''#include <stdint.h>
-volatile uint32_t core_project_generation;
+volatile uint32_t core_project_generation __attribute__((section(".data"))) = 0;  /* a table record: in the image */
 extern volatile uint32_t core_project_kitdata_generation __attribute__((alias("core_project_generation")));
 void (*raise_mw_additem)(void *, const void *const *) __attribute__((section(".data"))) = 0;
 void core_additem(void *menu, const void *const row[4]);

@@ -55,9 +55,28 @@ class BuildPackage(unittest.TestCase):
     def test_the_library_s_modules_build(self):
         # Track Names: core events alone. Euclidean Scale and Chord Arp: the base's tables, a kit-data or project
         # record, SETTINGS through the raised entry and the generation the base keeps current.
+        # Each hook word as the loader admits it (loader.c prepare_context): a handler or record inside the image
+        # (a .bss record is refused as malformed), a raise on its zero word, and room for it in its row.
+        import re, struct
+        header = (APP / "sdk/machines/digitakt-ii/elekloader/base/runtime_events.h").read_text()
+        room = re.search(r"RUNTIME_SITE_EVENT_ROOM \{ (.*) \}", header).group(1).split(", ")
         for name in ("track-names", "euclidean-scale", "chord-arp"):
             data = tool.build_package(APP / "sdk/digitakt-ii/modules" / name, "1.17")
             self.assertEqual(data[:4], b"MWRM", name)
+            abi, image, hooks = struct.unpack_from(">H", data, 4)[0], *struct.unpack_from(">I", data, 8), \
+                struct.unpack_from(">I", data, 20)[0]
+            head = {4: 32, 5: 50, 6: 68, 7: 72, 8: 76}[abi]
+            at = head + 4 * hooks
+            for i in range(hooks):
+                word = struct.unpack_from(">I", data, head + 4 * i)[0]
+                if word == tool.build.NONE:
+                    continue
+                offset = word & 0xffffff if i >= 4 else word
+                self.assertTrue(offset < image and not offset & 1, (name, i, hex(word)))
+                if i >= 4:
+                    self.assertNotEqual(room[i - 4], "0u", (name, i))
+                    if word >> 24 == tool.build.RAISE:
+                        self.assertEqual(data[at + offset:at + offset + 4], bytes(4), (name, i))
 
 
 if __name__ == "__main__":
