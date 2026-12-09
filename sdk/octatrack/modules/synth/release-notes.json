@@ -4,7 +4,7 @@
   "changes": [
     "Built for base 0.8.6: the 22 engine sites the base now owns as hooks 69 to 90 are reached through subscriptions (machine-ports.json \"subscribe\", fm_runtime.py's composed variant) instead of FM Synth's own detours. STOP and the two chromatic MIDI gates are call hooks; the other sites are takes at order 40. The package has 45 hooks and two stock-code sites, and the seven rest declarations of the migrated sites are gone.",
     "The machine row carries LIST, so a double press of the track key on an FM SYNTH track opens the machine list (#1578).",
-    "Its CPU price is 6 % of a frame a track (reserved[0]), from 5.0 points of mean frame time on T1 and on T5 (device:test, 0.8.6 development twin 2b383411, MKII).",
+    "Its CPU price is 10 % of a frame a track (reserved[0]): one triggered track added 5.0 to 8.4 points of mean frame time over six device:test runs (0.8.6 development twin 2b383411, MKII), the higher figures against a track that had not played yet.",
     "The module's own sources are unchanged from 0.1.5. Needs base 0.8.6 or later: an earlier base has no hooks 69 to 90, and the site asks a unit on one to update its base before a sync."
   ]
 }

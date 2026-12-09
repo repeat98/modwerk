@@ -214,7 +214,7 @@
       "name": "FM Synth",
       "module": "e8c3e4fa",
       "bytes": 31064,
-      "sha256": "cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e",
+      "sha256": "232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c",
       "path": "octatrack-modules/synth/0.1.6-experimental.mwrm"
     },
     {

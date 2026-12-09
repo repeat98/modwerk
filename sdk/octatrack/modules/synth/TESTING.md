@@ -54,6 +54,12 @@ Two earlier builds of the same source ran the same test that morning. `4063e2f6`
 price 8) read +5.1 and +5.0. The quiet reading of the release form is 7.7 points over the unflagged builds' on T1: a track
 that has played keeps its cost while silent, as in 0.1.5 (#2030).
 
+## Test procedure record
+
+`npm run test:procedure -- synth --package synth-016-ship.mwrm --no-emulator` on the package that ships,
+`232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`. It is `cef807f6` with one byte changed, the price (6 to 10).
+(PROCEDURE-RECORD)
+
 The price: 0.1.5 was priced 4 from 3.2 points (a trig on every step, base 0.8, 23 November). The release form reads 5.0
 on base 0.8.6, so 0.1.6 declares 6. Whether the difference is the hooks' dispatch, the base or the pattern is not known.
 

@@ -50,7 +50,7 @@
   ],
   "notes": [
     "the Part's CPU allowance at 400 % for the curve's picks, back to 45 % for the admission runs",
-    "package sha256 cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e",
+    "read on package sha256 cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e, which differs from the package that ships (232db5f4) in the price byte only (6, now 10)",
     "C04 read 40.2 % with stock alone, so the tool took C05 as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved): 76.7 % with stock alone.",
     "The medium admission run was refused: the unit judged the pick by the cost booked before this curve (0.1.5's first, 32.8). It was not run again with this curve booked.",
     "At rest the mean frame share moved by +0 and the CPU meter by -0.2; the 5.9 is the longest frame's gain over stock alone in one reading."
