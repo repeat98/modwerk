@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { pack7 } from '../engine/elektron/dn2-link'
 import type { MidiAccessLike, MidiIn, MidiOut } from '../engine/elektron/os-upgrade-midi'
-import { ElektronUnit, MC_UNIT, ModelCyclesUnit, RYTM_UNIT, RytmUnit } from './ModelCyclesUnit'
+import { Dt2Unit, ElektronUnit, MC_UNIT, ModelCyclesUnit, RYTM_UNIT, RytmUnit } from './ModelCyclesUnit'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 // The diagnostics collector (octatrack-diagnostics.ts): whether the member shares, and what the page hands it.
 const diagnostics = vi.hoisted(() => ({ sharing: false, on: { enabled: true }, off: { enabled: false }, report: vi.fn(async () => {}) }))
@@ -102,6 +102,26 @@ describe('the Analog Rytm MKII page', () => {
     await renderRytm(unit({ 0x01: RYTM_IDENT }, 'Elektron Analog Rytm'))
     await connect(); await settle()
     expect(text()).toContain('No Analog Rytm over USB')
+  })
+})
+// The Digitakt II's ident (its link.c): four counts, eleven development fields (armed … the loader's refusal), the
+// replies dropped, then the set identity.
+const DT2_IDENT = [1, 3, 0, 228, 1, 0, 0, 0, 0, 0, 0, 0x47feffbc, 1, 0, 0, 0, 0x5dca65cf, 62172].flatMap(put32)
+const renderDt2 = (access: MidiAccessLike | null) => act(() => root.render(createElement(Dt2Unit, { device: DEVICES_BY_ID['digitakt-ii'], request: access && (async () => access) })))
+describe('the Digitakt II page', () => {
+  it('shows a development base, its live modules and its load', async () => {
+    let windows = 10
+    await renderDt2(unit({ 0x01: DT2_IDENT, 0x33: [...MODS], 0x23: () => [463, 528, 528, windows++, 14396].flatMap(put32) }, 'Elektron Digitakt II'))
+    await connect(); await settle()
+    expect(text()).toContain('Connected · Modwerk base · 1 module')
+    expect(text()).toContain('Set 5dca65cf · 62172 bytes')
+    expect(text()).toContain('46.3%')
+    expect(text()).toContain('the sixteen tracks’ sound and the FX')
+  })
+  it('finds no Digitakt II on a first Digitakt’s port', async () => {
+    await renderDt2(unit({ 0x01: DT2_IDENT }, 'Elektron Digitakt'))
+    await connect(); await settle()
+    expect(text()).toContain('No Digitakt II over USB')
   })
 })
 describe('the Analog Rytm MKII page and diagnostics', () => {
