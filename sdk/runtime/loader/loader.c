@@ -1153,7 +1153,7 @@ static int __attribute__((used)) prepare_context(void *u, const uint8_t *data, u
         dsp.engine_count = dsp.count, dsp.engine_relocation_count = dsp.relocation_count, dsp.count = 0, dsp.relocation_count = 0;
         dsp.entry_count = (uint8_t)entries, dsp.init_count = init_words, dsp.claims = claim, dsp.entries = entry;
     }
-    dsp.present = (uint8_t)!!(image || sites || dsp.count || engine);
+    dsp.present = (uint8_t)!runtime_set_removes(data, length);
     mu_sha256(data, length, dsp.package_sha256);
     /* ABI 9: a stock-DSP hook needs a hook slot no ABI 9 base has; a feature this base lacks. */
     if ((entries && !engine) || (dsp.requires & ~modwerk_machine_dsp_features())) return refuse(RUNTIME_CONFLICT);

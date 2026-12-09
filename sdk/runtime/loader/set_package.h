@@ -22,6 +22,13 @@
 #define RUNTIME_SET_COST_BYTES 12u /* one entry */
 static inline uint32_t runtime_set_u32(const uint8_t *p)
 { return (uint32_t)p[0]<<24 | (uint32_t)p[1]<<16 | (uint32_t)p[2]<<8 | p[3]; }
+/* Classify the extent of an admitted MWRM. Older ABIs have no DSP word count.
+ * The length guards allow callers to check truncated headers safely. */
+static inline int runtime_set_removes(const uint8_t *package, uint32_t length)
+{
+    if (!package || length < 28u || runtime_set_u32(package + 8) || runtime_set_u32(package + 24)) return 0;
+    return package[5] < 5u || (length >= 36u && !runtime_set_u32(package + 32));
+}
 /* Full bounds, padding and duplicate checks precede any allocation. */
 static inline int runtime_set_parse(const uint8_t *data, uint32_t bytes,
     const uint8_t *package[RUNTIME_SET_CHANGES], uint32_t length[RUNTIME_SET_CHANGES])

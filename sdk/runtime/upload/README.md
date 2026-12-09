@@ -39,6 +39,15 @@ budget. SHA-256 integrity is not module authorization or an execution sandbox.
    remains pending. The real device adapter must expose and retry that state;
    a disconnect alone cannot prove rollback.
 
+A backend with a durable Keep may set the upload context's optional
+`rollback_allowed` callback. When a commit might already be durable, it can
+refuse rollback and disconnect before they change the upload phase. The same
+Accept remains available to reconcile the storage outcome.
+
+Storage adapters can hash data as it is read back with `mu_sha256_start`,
+`mu_sha256_update` and `mu_sha256_finish`. The one-shot `mu_sha256` uses the
+same implementation.
+
 Whole-set backends may return `MU_PUBLISHING_MORE`. Wire v1 appends phase
 `publishing` (7) and result `progress` (12), preserving all earlier values.
 Each repeated Commit uses the same transaction, digest and generation. A
