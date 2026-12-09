@@ -15,7 +15,26 @@ The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026
 
 Build: the listed module at this pull request's head, `public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm`, SHA-256 `522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d`, named "Tuned Comb" from its catalogue document as CI builds it. `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm --no-emulator --price-base 'development twin 2b383411 of base 0.8.6, MKII'` on the owner's MKII, OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6.
 
-Results: in progress.
+Revision `d669ff0b5ef8`, 9 December 2026, steps 6 to 10 in one turn of the unit queue, 587 s.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed (`module:doctor -- tuned-comb`) |
+| 2 | Beside every other module | passed (`modules:compat -- tuned-comb`) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (no ot_emu session) |
+| 6 | Read the unit | passed: Part 1 on C02, working = saved |
+| 7 | Scripted unit pass | passed: self-test with the module intact (longest frame 414 µs, peaks CPU 39.1 %, T1-4 33.8 %, T5-8 52.6 %); Tuned Comb on FX2 of T1 alone and of T5 alone admitted in 118 and 119 ms (peaks 28.5 and 47.7 % of a frame); on FX2 of T1-T3 and T5-T7 at once while playing, CPU 38.4 %, core peaks 48.8 and 57.2 %, T4 and T8 refused by the base; 12 of 12 Part switches ran their effects within 3 s; inventory the same at the end |
+| 8 | Soak | passed: 2,400 operations in 122 s, worst CPU 49.9 %, no crash, stall, freeze or skipped track. No pattern changed in it (patternChanges 0: the unit took none of the soak's program changes) |
+| 9 | Cost on the unit | passed: frame interrupt 38.6 % before, at rest and on T1 FX2 (CPU meter 54.4 % in all three; DSP T1-4 +2.8 in use); the price 0 % of a frame; curve on T1, T3, T6, T7 first 0, each 0; admitted alone on the empty and the medium pattern (C05, 81.6 % with stock alone), nothing dropped, no stalls |
+| 10 | Put back | passed: back on C02, Part 1 reloaded, working = saved |
+| 11 | Agent by hand | not again on this package: the 8 December checks by hand (package 77ecdfce) stand, below |
+| 12 | Submitter's own stage | to do: the owner's listening, Keep and power cycle |
+
+#### Edge cases
+
+522c2947 and 5aaeff8c differ in 7 bytes, the case of the name in the header (`cmp -l`: offsets 52-60), so the edge cases run on 5aaeff8c below hold for this package; T4 and T8 were refused again here, as there.
 
 ### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-09, package 5aaeff8c (not shipped)
 
