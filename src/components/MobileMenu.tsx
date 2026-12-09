@@ -38,6 +38,7 @@ export function MobileMenu({ route, online, selectedCount, configurationHref, ad
       ...(highlightDevelop ? [develop] : []),
       { href: '#all', label: 'All modules', icon: 'grid', current: route === 'all' },
       ...(bookmarks ? [{ href: '#bookmarks', label: 'Bookmarked', icon: 'bookmark' as const, current: route === 'bookmarks', fresh: bookmarks.fresh, count: !bookmarks.fresh && bookmarks.count ? bookmarks.count : undefined }] : []),
+      { href: '#picks', label: 'Picks', icon: 'pin', current: route === 'picks' },
       ...(configurationHref ? [{ href: configurationHref, label: w.Set, icon: 'sliders' as const, current: '#' + route === configurationHref, count: selectedCount }] : []),
     ],
     [
