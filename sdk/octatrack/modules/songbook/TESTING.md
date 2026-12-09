@@ -1,10 +1,10 @@
 # Songbook testing
 
-Version 0.2.1-experimental (RELOAD in pattern mode keeps the sound; section "RELOAD in pattern mode keeps the sound"
-below) on 0.2.0-experimental (setlists; section "Setlists (0.2.0)") and 0.1.0-experimental (books), called Arr Setlists
-until 22 November 2026. Host gate, emulator runs and the developer's own tests on their MKI, each on the named build
-below; the release build is package `47745c2a`, tested on the unit on 7 December 2026 on the release base 0.8.5 and the
-development twin 17abd3e0.
+Version 0.2.2-experimental (a setlist no longer writes its tempo into a pattern; section "A setlist no longer writes
+its tempo into a pattern") on 0.2.1-experimental (RELOAD in pattern mode keeps the sound), 0.2.0-experimental
+(setlists; section "Setlists (0.2.0)") and 0.1.0-experimental (books), called Arr Setlists until 22 November 2026. Host
+gate, emulator runs and the developer's own tests on their MKI, each on the named build below; the release build is
+package `0f04d409`, tested on the unit on 9 December 2026 on the development twin 355cfdfa of base 0.8.6.
 
 ## Host gate
 
@@ -245,6 +245,54 @@ shows the setlist while it is due to come back, and since `331dd4536` one job of
 `331dd4536` (package `346fd848`), as the developer reported it: A back in its setlist on song 2 and PLAY going on to song
 3; the module's event log showed one job of its own after stock's load; about as many jobs on the screen as loading a
 project the module brings nothing back for (B on book 1), one more.
+
+## A setlist no longer writes its tempo into a pattern (0.2.2, the developer's report, 9 December 2026), package `0f04d409`
+
+What was wrong (0.2.0 and 0.2.1): with per-pattern tempo on, pattern D02 stored at 70 came back at 140 after a setlist
+rehearsal. A setlist left for pattern mode, or CUE + YES there, restarted the setlist with the arranger off, and stock's
+`select_arr` applied the song's first row anyway: its tempo went into the pattern in front, saved with the bank. What
+changed: CUE + YES on the main screen is the module's only in arranger mode; pattern mode only pauses a setlist, and
+FUNC + PATTERN back returns into it on the same song; FUNC + PATTERN while a setlist plays is refused with STOP TO LEAVE
+SETLIST. And, after book 1 twice showed book 2's arrangements on the developer's unit after an update (card files
+intact, RELOAD brought book 1 back; not reproduced on the development twin with one module or with their set): after
+every start the module compares the slots' names with book 1's files and keeps another book's slots as that book.
+
+Host gate (`python3 verify.py`): 311 checks pass; the new pattern-mode and name-check cases fail on 0.2.1's code.
+
+ot_emu (adapted, MKI panel, development twin 46c30886 of base 0.8.2, package `0f04d409`; emulator, not hardware): the
+five UI captures match 0.2.1's byte for byte; the book switch 1 to 2 costs 13,997,734 instructions (2 to 1:
+7,967,323); 20 stress cycles ran without a stall.
+
+By the developer on their MKI (OS 1.40C), flashed base 0.8.6 with their set, on `e1e0536e` (the same code but for the
+start-up name check), as they reported:
+
+| Case | Result |
+|---|---|
+| D02 saved at 70, a setlist from D01 played, then pattern mode and D02 again | 70 (on 0.2.1: 140) |
+| Pattern mode while a setlist is stopped, then FUNC + PATTERN back | back in the setlist, on the same song, from its start; tempo stays 70 everywhere |
+| CUE + YES on the main screen in pattern mode | stock's; nothing chosen |
+| FUNC + PATTERN while a setlist plays | STOP TO LEAVE SETLIST, mode unchanged; stopped, it switches |
+| Book 1 after a Keep of a new package (twice, 9 December) | book 1 showed book 2's arrangements until RELOAD; card intact. The 0.2.2 guard ran in the host gate only |
+
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure songbook` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- songbook` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: no adapted ot_emu: build it once (scripts/octatrack-emulator/README.md) and set MODWERK_OT_EMU to it, or pass --emulator OT_EMU; no development twin: build one outside Git (docs/OCTATRACK_DRIVING.md, the first paragraph) and set MODWERK_OT_TWIN to its folder, or pass --twin DIR |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on B02: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/device-test.md /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.2-experimental.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on B02: nothing to put back; working = saved | `node scripts/device.mjs try /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.2-experimental.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 16-19 --log /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' /Users/drossel/Projects/modwerk-sb021/public/octatrack-modules/songbook/0.2.2-experimental.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on B02: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start /var/folders/7w/c9jrjkp51jjdp_6nr6z41kcw0000gn/T/modwerk-procedure/songbook-2026-12-09-f217e75e/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | to do |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+
+Step 5 ran by hand in ot_emu (above). Steps 11 and 12 were the developer's hand tests above, on `e1e0536e`.
+
+Tested on a unit: package 0f04d409f42c, MKI, OS 1.40C, development twin 355cfdfa of base 0.8.6, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done on e1e0536e.
+Edge cases: the table above, one row a case.
 
 ## RELOAD in pattern mode keeps the sound (0.2.1, the developer's report, 7 December 2026), package `47745c2a`
 
