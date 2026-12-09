@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "id": "midi-velocity-lfo",
+  "name": "MIDI Velocity LFO",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt",
+  "category": "midi-usb",
+  "exclusive": false,
+  "author": { "github": "grav", "credits": ["grav"] },
+  "maintainers": ["grav"],
+  "presentation": {
+    "label": "MIDI VELOCITY LFO",
+    "family": "MIDI velocity modulation",
+    "summary": "Prototype of relative and absolute MIDI note velocity from the stock track LFO.",
+    "overview": "An unqualified OS 1.54 prototype with stock-selector adapters for VEL REL and VEL ABS. Relative mode scales each trig's resolved velocity; absolute mode replaces it. Selector fragments pass privately, but the running panel, persistence and hardware are not qualified.",
+    "highlights": ["Uses the stock LFO, with no second clock.", "Leaves note-offs unchanged and clamps sounding velocities to 1–127."],
+    "usage": ["Development only: do not flash until the exact build passes boot, panel and persistence qualification.", "Intended panel flow: select MIDI track A–H, press LFO and turn DEST to VEL REL or VEL ABS.", "Set DEP and use the stock waveform, speed and trigger controls. Physical panel behavior is not yet verified."]
+  },
+  "access": { "location": "MIDI track > LFO > DEST (unqualified prototype)", "steps": ["Select MIDI track A–H.", "Press LFO.", "Turn DEST to VEL REL or VEL ABS. The adapter is implemented; the running panel is not yet verified."], "screenshots": [] },
+  "controls": [
+    { "name": "DEST", "default": 0, "doc": "Preserves stock destinations and appends VEL REL and VEL ABS after CC8 Value. New destination slots are 41 and 42; UI-only ids 164 and 165 are never saved.", "labels": ["VEL REL", "VEL ABS"] },
+    { "name": "DEP", "default": null, "doc": "Uses stock bipolar LFO depth. Relative mode scales the resolved trig velocity; absolute mode centres the velocity on 64. No new default is imposed.", "labels": null },
+    { "name": "SPD / MULT / FADE / WAVE / PHAS / MODE", "default": null, "doc": "Existing stock LFO controls and defaults are unchanged. The module adds no clock or oscillator.", "labels": null }
+  ],
+  "compatibility": { "releases": ["1.54"], "requires": [], "conflicts": [], "limitations": ["Development prototype, not qualified for flashing.", "Selector/list/label adapters pass fragment tests, not a booted panel or physical encoder test.", "Live LFO behavior, timing, combinations, project persistence and safe removal remain unverified."] },
+  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165"] },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": { "display": "Not measured yet", "method": "unmeasured", "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting." }
+  },
+  "evidence": { "tier": "none", "moduleVersion": "0.1.0-experimental", "sourceSha256": null, "reports": [], "hardware": null, "verifiedBy": null },
+  "tests": { "report": "TESTING.md", "summary": "13 host/ABI/ownership tests, private stock note/selector fragments and 16 source/browser link combinations pass. No booted panel, live LFO, persistence or hardware qualification." },
+  "license": { "spdx": "GPL-3.0-or-later", "file": "LICENSE", "declaration": "Original module implementation by grav, GPL-3.0-or-later. No stock code or tables are included." },
+  "media": [
+    { "path": "media/thumbnail.svg", "kind": "thumbnail", "caption": "Midi Velocity Lfo thumbnail", "alt": "Placeholder thumbnail for Midi Velocity Lfo", "credit": "grav", "license": "GPL-3.0-or-later", "source": "Original placeholder from the Modwerk SDK template; replace with your own artwork." }
+  ]
+}

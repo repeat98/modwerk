@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "sources": ["src/main.c", "src/velocity.c", "src/note.s", "src/selector.c", "src/selector.s"],
+  "defsym": {},
+  "cflags": ["-std=c99", "-Os", "-msoft-float", "-fno-common", "-fno-asynchronous-unwind-tables", "-Wall", "-Wextra", "-Werror"],
+  "weak": [],
+  "subscribe": [],
+  "contribute": [],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165"],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.54": {
+      "defsym": {},
+      "cflags": [],
+      "sites": [{
+        "addr": "0x400e1998",
+        "len": 6,
+        "stockSha256": "d566c64d1d5e9ef385d0ab04db85e25e9b130b27a5bb4290711f9308866cd590",
+        "op": "jsr",
+        "target": "mvl_note_hook"
+      }, {
+        "addr": "0x40078fa6",
+        "len": 6,
+        "stockSha256": "ba5d0a8fdb65e2f27b8bfd39faeb5f62c0ef4e921b621466795e30e1bce87711",
+        "op": "jmp",
+        "target": "mvl_midi_destination"
+      }, {
+        "addr": "0x40078d80",
+        "len": 10,
+        "stockSha256": "6fac3f4794a986259c5b1076561f1b40f68fd968c6940bb6c785ee20e1334617",
+        "op": "jmp",
+        "target": "mvl_destination_slot"
+      }, {
+        "addr": "0x400790ea",
+        "len": 10,
+        "stockSha256": "6fac3f4794a986259c5b1076561f1b40f68fd968c6940bb6c785ee20e1334617",
+        "op": "jmp",
+        "target": "mvl_destination_flags"
+      }, {
+        "addr": "0x400a4c2c",
+        "len": 4,
+        "stockSha256": "e69ab3ba82ee2eb1542e318e151951033dc1f3226b50beab254963a20caec226",
+        "op": "ptr",
+        "target": "mvl_destination_row"
+      }, {
+        "addr": "0x40152d3a",
+        "len": 4,
+        "stockSha256": "7140e2ef69a59dfa91a83a6275f87c0273e5c835f0411a0f5c9b87c2cc3433f0",
+        "op": "ptr",
+        "target": "mvl_destination_label"
+      }]
+    }
+  }
+}
