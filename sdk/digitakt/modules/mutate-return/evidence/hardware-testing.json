@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "reportedOn": "2026-12-09",
+  "source": "Direct author statements in the development conversation",
+  "reporter": "throwingsnow",
+  "status": "hardware-tested-author-reported",
+  "model": "Digitakt I",
+  "release": "1.54",
+  "moduleVersion": "0.1.0-experimental",
+  "builds": [
+    {
+      "name": "Core 4.4 + mutate-return 0.1.0-experimental",
+      "syxSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+      "statement": "Funktioniert!",
+      "steps": {
+        "1-2: boot, SETTINGS > MUTATE row and page, the README's quick tutorial (snapshot, PLAY, AMOUNT and NOTE, ORDER 127, STOP)": "works (reported as checked)",
+        "3-9: timing by ear at other speeds, lengths and swing; TRIG, LEN, EVERY, WOBBLE, KEEP, SCALE, ROOT; hand edits; MIDI tracks; pattern change; save, reload and power cycle; sound": "not reported"
+      }
+    }
+  ],
+  "durationMinutes": 15,
+  "limitations": [
+    "Only steps 1 and 2 of the nine asked were reported as checked.",
+    "Played for 15 to 60 minutes as the author reported (recorded as 15), nothing odd noticed.",
+    "Timing by ear, the SHAPE page controls, TRIG and LEN chaos, hand edits, MIDI tracks, pattern changes, saving and a power cycle were not reported."
+  ]
+}

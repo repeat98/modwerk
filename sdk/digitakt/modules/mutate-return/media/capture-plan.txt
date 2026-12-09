@@ -1,0 +1,80 @@
+wait 1000
+tap GLOBAL
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+snap settings-row
+tap YES
+wait 500
+tap YES
+wait 500
+turn A -1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn C 1 40
+turn C 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+wait 500
+snap chaos-page
+tap DOWN
+wait 300
+turn B -1 40
+turn B 1 40
+turn B 1 40
+turn C 1 40
+turn D 1 40
+wait 500
+snap shape-page

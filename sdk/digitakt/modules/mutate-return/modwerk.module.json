@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 3,
+  "id": "mutate-return",
+  "name": "Mutate Return",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "ThrowingSnow",
+    "credits": [
+      "ThrowingSnow"
+    ]
+  },
+  "maintainers": [
+    "ThrowingSnow"
+  ],
+  "presentation": {
+    "label": "MUTATE",
+    "family": "Pattern mutation",
+    "summary": "Lets a pattern drift away from a snapshot while it plays, with eight chaos controls, and ORDER pulls it back.",
+    "overview": "Take a snapshot of a pattern with YES. While it plays, each step that has just played may change a little on every pass: its trig, note, velocity, length and micro timing. ORDER pulls changed steps back to the snapshot, and STOP returns the pattern to it. Everything is written as ordinary trigs, two steps behind the playhead, so it follows tempo, track speed, length and swing.",
+    "highlights": [
+      "Eight chaos controls: how often, which fields and how far a step may wander",
+      "ORDER pulls the pattern back towards the snapshot; LEFT returns at once, STOP too",
+      "DRIFT lets changes build up; WOBBLE varies around the snapshot each pass",
+      "Notes stay in a chosen root and scale; KEEP protects the downbeats or empty steps",
+      "Hand edits become part of the snapshot and are never overwritten"
+    ],
+    "usage": [
+      "Press SETTINGS, choose MUTATE and press YES. The page opens on CHAOS and shows NO SNAP.",
+      "Make or load a pattern with a melodic track, then press YES on the page: the active track starts mutating.",
+      "Press PLAY and turn AMOUNT (knob A) up; turn NOTE (knob C) to 3 and listen to the notes wander.",
+      "Turn ORDER (knob H) to 127: within a loop the pattern is the snapshot again. Press STOP; the pattern is as it was."
+    ]
+  },
+  "access": {
+    "location": "SETTINGS > MUTATE opens its page; the mutation keeps running after the page is closed.",
+    "steps": [
+      "Press SETTINGS, choose MUTATE and press YES.",
+      "Press YES to take a snapshot of the pattern; the active track starts mutating.",
+      "Press trig keys 1–16 to choose which tracks mutate, then PLAY.",
+      "Turn knobs A–H on the CHAOS page; DOWN shows the SHAPE page, UP goes back.",
+      "LEFT returns to the snapshot, RIGHT freezes, NO closes the page."
+    ],
+    "screenshots": [
+      "media/mutate-settings-row.png",
+      "media/mutate-chaos-page.png",
+      "media/mutate-shape-page.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "AMOUNT",
+      "default": 40,
+      "doc": "CHAOS knob A, 0–127: the chance a step changes each time it plays",
+      "labels": null
+    },
+    {
+      "name": "TRIG",
+      "default": 0,
+      "doc": "CHAOS knob B, 0–127: the chance a change adds or removes the trig",
+      "labels": null
+    },
+    {
+      "name": "NOTE",
+      "default": 2,
+      "doc": "CHAOS knob C, 0–24: how many scale notes a note may wander each way",
+      "labels": null
+    },
+    {
+      "name": "VEL",
+      "default": 32,
+      "doc": "CHAOS knob D, 0–127: how far velocity may wander (half the value, each way)",
+      "labels": null
+    },
+    {
+      "name": "LEN",
+      "default": 0,
+      "doc": "CHAOS knob E, 0–127: how far note length may wander (up to 16 LEN steps each way)",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 0,
+      "doc": "CHAOS knob F, 0–127: how far micro timing may wander (up to ±23)",
+      "labels": null
+    },
+    {
+      "name": "EVERY",
+      "default": 0,
+      "doc": "CHAOS knob G: changes happen every 1, 2, 4, 8 or 16 loops of the track",
+      "labels": [
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ]
+    },
+    {
+      "name": "ORDER",
+      "default": 16,
+      "doc": "CHAOS knob H, 0–127: the chance a changed field returns to the snapshot each time it plays",
+      "labels": null
+    },
+    {
+      "name": "ROOT",
+      "default": 0,
+      "doc": "SHAPE knob A: the root of the scale wandering notes stay in, C to B",
+      "labels": [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B"
+      ]
+    },
+    {
+      "name": "SCALE",
+      "default": 0,
+      "doc": "SHAPE knob B: the notes a wandering note may land on",
+      "labels": [
+        "CHROM",
+        "MAJOR",
+        "MINOR",
+        "DORIA",
+        "PHRYG",
+        "MIXO",
+        "HMIN",
+        "MAPEN",
+        "MIPEN",
+        "FIFTH"
+      ]
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "doc": "SHAPE knob C: DRIFT lets changes build up within the ranges; WOBBLE picks afresh around the snapshot",
+      "labels": [
+        "DRIFT",
+        "WOBBL"
+      ]
+    },
+    {
+      "name": "KEEP",
+      "default": 0,
+      "doc": "SHAPE knob D: BEAT protects steps 1, 5, 9, 13…; TRIGS adds no trig to an empty step; BOTH",
+      "labels": [
+        "OFF",
+        "BEAT",
+        "TRIGS",
+        "BOTH"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.54"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "OS 1.54 only: it calls the OS 1.54 step setters.",
+      "Removing a trig clears that step's parameter locks, as on the TRIG page; returning brings the trig, note, velocity, length and micro timing back, not the locks.",
+      "The snapshot and the settings are lost at power-off; the pattern itself saves as usual.",
+      "Steps with trigless locks or other step types are left alone.",
+      "While the page is open its keys are the page's; PLAY, STOP and FUNC combinations work as usual."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "4.4",
+    "build": "build.json",
+    "events": [
+      "ev_settings",
+      "ev_key",
+      "ev_enc",
+      "ev_tick",
+      "ev_draw"
+    ],
+    "claims": [
+      "settings:MUTATE"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 13684,
+    "fastBytes": 0,
+    "load": {
+      "display": "No audio-interrupt code; no measurable change to the audio block, CPU busy 61.9% to 62.6% (emulator)",
+      "method": "emulator",
+      "conditions": "Emulator: OS 1.54 on Core 4.4, image 25d5cd77...cbb1, demo pattern playing, the MCF5441x instruction-timing model at 250 MHz, zero-wait memory. Mutation off: audio block 60.3% mean, 62.4% worst (3,605 blocks); all 16 tracks mutating with AMOUNT, TRIG, NOTE, VEL and TIME raised and the MUTATE page open: 60.3% mean, 62.3% worst (5,154 blocks). The module runs in the 30 Hz UI tick only. Whole-CPU busy 61.9% and 62.6%; the second run includes drawing the page. Not a hardware measurement."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "3bd6855c179afc528fdd9d9098deef367b41689c51937164d173d4d47b096f1a",
+    "reports": [
+      "evidence/hardware-testing.json",
+      "evidence/source-identity.json",
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt I",
+      "release": "1.54",
+      "testedOn": "2026-12-09",
+      "tester": "throwingsnow",
+      "durationMinutes": 15,
+      "summary": "throwingsnow flashed the module-alone build (core 4.4, image 25d5cd77) on their Digitakt I, OS 1.54, and reported that it works: it boots, SETTINGS shows the MUTATE row, and the README's quick tutorial behaves as described (snapshot, notes wander with AMOUNT and NOTE while playing, ORDER and STOP bring the pattern back). Nothing odd was noticed in 15 to 60 minutes of playing.",
+      "limitations": [
+        "Only the boot, the menu and the quick tutorial were reported as checked.",
+        "Timing by ear at other track speeds, lengths and swing, the SHAPE page, TRIG and LEN chaos, hand edits, MIDI tracks, pattern changes, saving and a power cycle were not reported.",
+        "Played for 15 to 60 minutes as the author reported (recorded as 15)."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Engine host tests pass (about 2.35 million checks under ASan and UBSan). In digiemu on OS 1.54: the SETTINGS row and page work, steps mutate while the pattern plays, STOP and ORDER return the pattern exactly to the snapshot, a trigless lock is left alone. On the author's Digitakt I (OS 1.54): boot, menu and the quick tutorial work; the rest is not yet reported.",
+    "documentation": {
+      "tutorial": {
+        "title": "Quick tutorial: let a pattern drift and bring it back",
+        "steps": [
+          "Press SETTINGS, choose MUTATE and press YES. The page opens on CHAOS and shows NO SNAP.",
+          "Make or load a pattern with a melodic track, then press YES on the page: the active track starts mutating.",
+          "Press PLAY and turn AMOUNT (knob A) up; turn NOTE (knob C) to 3 and listen to the notes wander.",
+          "Turn ORDER (knob H) to 127: within a loop the pattern is the snapshot again. Press STOP; the pattern is as it was."
+        ]
+      },
+      "screenshots": [
+        "media/mutate-settings-row.png",
+        "media/mutate-chaos-page.png",
+        "media/mutate-shape-page.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by the author. Replace if you choose another GPL-compatible licence."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Mutate Return thumbnail",
+      "alt": "A row of steps drifting above a snapshot row, with CHAOS lifting them and ORDER pulling them back down.",
+      "credit": "ThrowingSnow",
+      "license": "GPL-3.0-or-later",
+      "source": "Original illustration"
+    },
+    {
+      "path": "media/mutate-settings-row.png",
+      "kind": "screenshot",
+      "caption": "Press SETTINGS and scroll to the last row, MUTATE; YES opens its page.",
+      "alt": "The SETTINGS list scrolled to its end: SYSEX DUMP, AUDIO ROUTING, GLOBAL FX/MIX, SYSTEM, and MUTATE selected with OFF on the right.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-chaos-page.png",
+      "kind": "screenshot",
+      "caption": "Press YES for a snapshot, raise AMOUNT and NOTE, then PLAY and turn ORDER up to pull it back.",
+      "alt": "The MUTATE CHAOS page, READY: AMNT 127, TRIG 0, NOTE 4, VEL 32, LEN 0, TIME 0, EVRY 1, ORDR 96, and sixteen track boxes with track 1 filled.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-shape-page.png",
+      "kind": "screenshot",
+      "caption": "Press DOWN for SHAPE: pick a SCALE and try WOBBLE so a bassline wanders in key without straying.",
+      "alt": "The MUTATE SHAPE page, READY: ROOT C, SCALE MAJOR, MODE WOBBL, KEEP BEAT, and the track boxes with track 1 filled.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    }
+  ]
+}

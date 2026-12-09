@@ -1,0 +1,432 @@
+{
+ "schemaVersion": 1,
+ "machine": "digitakt",
+ "moduleId": "mutate-return",
+ "moduleVersion": "0.1.0-experimental",
+ "capturedAt": "2026-12-09",
+ "firmware": "1.54",
+ "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+ "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
+ "source": {
+  "repository": "https://github.com/repeat98/modwerk",
+  "revision": "uncommitted working tree on e68348a10d4e3632e88d37e5b269d54c55145df3, branch module/digitakt-mutate-return",
+  "path": "sdk/digitakt/modules/mutate-return"
+ },
+ "kit": {
+  "version": "0.7.0",
+  "lockSha256": "988278634b97bb45ec3b31692d5a377630cb209ff134a4a8db27dd82c8ea2207"
+ },
+ "catalog": {
+  "revision": "e68348a10d4e3632e88d37e5b269d54c55145df3",
+  "sha256": null,
+  "cores": 0,
+  "mods": 0
+ },
+ "build": {
+  "modules": [
+   {
+    "id": "core",
+    "version": "4.4",
+    "sha256": "dc65ffd32869036e961953707db304a5e9926e1b235b1bfbd28b772aae0b45ae"
+   },
+   {
+    "id": "mutate-return",
+    "version": "0.1.0-experimental",
+    "sha256": null
+   }
+  ],
+  "linker": "Modwerk engine linkMods (scripts/link-image.mjs)",
+  "outputVersion": "MR04",
+  "verified": true
+ },
+ "emulator": {
+  "repository": "https://github.com/irpina/digiemu",
+  "revision": "c1b5735835923e328f8b4950d6ba927875e5b669",
+  "unicorn": {
+   "version": "2.1.4",
+   "patches": {
+    "unicorn-2.1.4-m68k-digikit-accel.patch": "7048704a068cb074b93b751df4b1a73fd8972c1c0cc27e30774c4c2771ec2b5c",
+    "unicorn-2.1.4-m68k-digikit-speed.patch": "9560613223502656e82adc1ecc36d5d8486995bed13ea8ddad168f8c4558a799",
+    "unicorn-2.1.4-m68k-emac-mac-load.patch": "ac128dd6836997de55e0d2ad70d7a2978639168090f552c5634da50fddc70bfe",
+    "unicorn-2.1.4-m68k-emac-modes.patch": "5fc44429ea913c5256c34a6e9c93ab90f727f120b4f12922a8f35a952fd1dace",
+    "unicorn-2.1.4-m68k-fast-mem.patch": "7f79332f318352cbd8055386dbf5149efc801d0663ae2450e33f9f39fed53374",
+    "unicorn-2.1.4-m68k-hook-ccr-sync.patch": "56de71acf2adbd5ca2f448095478e65e49fd79d378aeb5b5e4217d2c90f52f4e"
+   },
+   "librarySha256": "d7ae7053655c1362be082650c88f68d2cbe2c727a522800c6730efc725f6e726"
+  },
+  "python": "3.12.16",
+  "platform": "Linux x86_64 (CachyOS), bwrap --unshare-net",
+  "hle": false,
+  "audioRecording": false,
+  "cycleTiming": false,
+  "framebuffer": "firmware front LCD buffer at panel_diff flush",
+  "scale": 6,
+  "frameSelection": "Most populated actual LCD frame within the final 250 ms after the latest panel action; 6x integer scaling."
+ },
+ "setup": {
+  "project": "Disposable first-boot A01, stock initial track state; no owner projects or samples.",
+  "fixture": "No sample fixture; the first-boot project.",
+  "sandbox": "Private temporary output only, network unshared (bwrap)."
+ },
+ "inputs": [
+  [
+   1000.0,
+   "press 6"
+  ],
+  [
+   1100.0,
+   "release 6"
+  ],
+  [
+   1414.234,
+   "press 15"
+  ],
+  [
+   1514.237,
+   "release 15"
+  ],
+  [
+   1814.246,
+   "press 15"
+  ],
+  [
+   1914.249,
+   "release 15"
+  ],
+  [
+   2214.258,
+   "press 15"
+  ],
+  [
+   2314.261,
+   "release 15"
+  ],
+  [
+   2614.269,
+   "press 15"
+  ],
+  [
+   2714.272,
+   "release 15"
+  ],
+  [
+   3014.281,
+   "press 15"
+  ],
+  [
+   3114.284,
+   "release 15"
+  ],
+  [
+   3414.293,
+   "press 15"
+  ],
+  [
+   3514.295,
+   "release 15"
+  ],
+  [
+   3814.304,
+   "press 15"
+  ],
+  [
+   3914.307,
+   "release 15"
+  ],
+  [
+   4214.316,
+   "press 15"
+  ],
+  [
+   4314.319,
+   "release 15"
+  ],
+  [
+   4614.328,
+   "press 15"
+  ],
+  [
+   4714.33,
+   "release 15"
+  ],
+  [
+   5014.34,
+   "press 12"
+  ],
+  [
+   5114.342,
+   "release 12"
+  ],
+  [
+   5914.365,
+   "press 12"
+  ],
+  [
+   6014.369,
+   "release 12"
+  ],
+  [
+   6814.391,
+   "turn 1 -4"
+  ],
+  [
+   6860.0,
+   "turn 1 +4"
+  ],
+  [
+   6900.0,
+   "turn 1 +4"
+  ],
+  [
+   6940.0,
+   "turn 1 +4"
+  ],
+  [
+   6980.0,
+   "turn 1 +4"
+  ],
+  [
+   7027.231,
+   "turn 1 +4"
+  ],
+  [
+   7080.0,
+   "turn 1 +4"
+  ],
+  [
+   7120.0,
+   "turn 1 +4"
+  ],
+  [
+   7160.0,
+   "turn 1 +4"
+  ],
+  [
+   7200.0,
+   "turn 1 +4"
+  ],
+  [
+   7247.737,
+   "turn 1 +4"
+  ],
+  [
+   7293.899,
+   "turn 1 +4"
+  ],
+  [
+   7340.0,
+   "turn 1 +4"
+  ],
+  [
+   7381.075,
+   "turn 1 +4"
+  ],
+  [
+   7427.232,
+   "turn 1 +4"
+  ],
+  [
+   7480.0,
+   "turn 1 +4"
+  ],
+  [
+   7520.0,
+   "turn 1 +4"
+  ],
+  [
+   7560.0,
+   "turn 1 +4"
+  ],
+  [
+   7600.0,
+   "turn 1 +4"
+  ],
+  [
+   7647.749,
+   "turn 1 +4"
+  ],
+  [
+   7693.9,
+   "turn 1 +4"
+  ],
+  [
+   7740.0,
+   "turn 1 +4"
+  ],
+  [
+   7780.0,
+   "turn 1 +4"
+  ],
+  [
+   7820.0,
+   "turn 1 +4"
+  ],
+  [
+   7860.0,
+   "turn 1 +4"
+  ],
+  [
+   7914.423,
+   "turn 1 +4"
+  ],
+  [
+   7960.0,
+   "turn 1 +4"
+  ],
+  [
+   8000.0,
+   "turn 1 +4"
+  ],
+  [
+   8040.0,
+   "turn 1 +4"
+  ],
+  [
+   8080.0,
+   "turn 1 +4"
+  ],
+  [
+   8127.235,
+   "turn 1 +4"
+  ],
+  [
+   8180.0,
+   "turn 3 +4"
+  ],
+  [
+   8220.0,
+   "turn 3 +4"
+  ],
+  [
+   8260.0,
+   "turn 8 +4"
+  ],
+  [
+   8300.0,
+   "turn 8 +4"
+  ],
+  [
+   8340.438,
+   "turn 8 +4"
+  ],
+  [
+   8381.104,
+   "turn 8 +4"
+  ],
+  [
+   8427.236,
+   "turn 8 +4"
+  ],
+  [
+   8480.0,
+   "turn 8 +4"
+  ],
+  [
+   8520.0,
+   "turn 8 +4"
+  ],
+  [
+   8560.0,
+   "turn 8 +4"
+  ],
+  [
+   8614.444,
+   "turn 8 +4"
+  ],
+  [
+   8660.0,
+   "turn 8 +4"
+  ],
+  [
+   8700.0,
+   "turn 8 +4"
+  ],
+  [
+   8740.0,
+   "turn 8 +4"
+  ],
+  [
+   8780.0,
+   "turn 8 +4"
+  ],
+  [
+   8827.238,
+   "turn 8 +4"
+  ],
+  [
+   8880.0,
+   "turn 8 +4"
+  ],
+  [
+   8920.0,
+   "turn 8 +4"
+  ],
+  [
+   8960.571,
+   "turn 8 +4"
+  ],
+  [
+   9014.455,
+   "turn 8 +4"
+  ],
+  [
+   9060.0,
+   "turn 8 +4"
+  ],
+  [
+   9100.0,
+   "turn 8 +4"
+  ],
+  [
+   9647.807,
+   "press 15"
+  ],
+  [
+   9747.81,
+   "release 15"
+  ],
+  [
+   10347.827,
+   "turn 2 -4"
+  ],
+  [
+   10393.91,
+   "turn 2 +4"
+  ],
+  [
+   10440.0,
+   "turn 2 +4"
+  ],
+  [
+   10480.0,
+   "turn 3 +4"
+  ],
+  [
+   10520.0,
+   "turn 4 +4"
+  ]
+ ],
+ "captures": [
+  {
+   "path": "media/mutate-settings-row.png",
+   "sha256": "b3e3a3a2861ba1a5cbb0370716190e7a2ed44361628de4a6f3cfe6ba832384fb",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\n",
+   "atMs": 5014.3395299145295,
+   "requestedAtMs": 5014.3395299145295
+  },
+  {
+   "path": "media/mutate-chaos-page.png",
+   "sha256": "a420d3d71ecfc22c06edf688b07b7ba4cb8c08504f6e9360f7c5c59ef8821a94",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\n",
+   "atMs": 9400.0,
+   "requestedAtMs": 9647.80705128205
+  },
+  {
+   "path": "media/mutate-shape-page.png",
+   "sha256": "d0df7bfa7ba1d1b8673add1dfc896ffb064b7f155d2f9c0fe31e688118dd4322",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\n",
+   "atMs": 10840.000213675214,
+   "requestedAtMs": 11060.578846153847
+  }
+ ]
+}

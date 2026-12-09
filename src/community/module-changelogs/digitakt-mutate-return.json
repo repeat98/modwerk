@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-09",
+    "changes": [
+      "First release for Digitakt I OS 1.54: a pattern drifts away from a snapshot while it plays, and ORDER pulls it back.",
+      "SETTINGS > MUTATE: AMOUNT, TRIG, NOTE, VEL, LEN, TIME, EVERY and ORDER on CHAOS; ROOT, SCALE, MODE and KEEP on SHAPE; trig keys pick the tracks.",
+      "STOP and LEFT return the pattern to the snapshot; YES keeps the pattern as it is now as the new snapshot.",
+      "Known issues: the snapshot and settings are lost at power-off; removing a trig clears its parameter locks."
+    ]
+  }
+]
