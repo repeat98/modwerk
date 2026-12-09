@@ -51,6 +51,13 @@ it('shows news mails, announcements and base releases newest first, filtered by 
   await act(() => { toggle.click() })
   expect(container.querySelector('.news-mail-body')?.classList.contains('is-folded')).toBe(false)
   expect(toggle.textContent).toBe('Show less')
+  // A mail just past the fold (22rem) stays whole: folding it would hide only what the fade covers, and a mail near the fold
+  // used to fold and open on its own, over and over, as the fold changed its measured height.
+  const near = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400)
+  await act(async () => root.render(createElement(NewsPage, { key: 'near' })))
+  near.mockRestore()
+  expect(container.querySelector('.news-mail-body')?.classList.contains('is-folded')).toBe(false)
+  expect(container.querySelector('.news-post.is-mail button[aria-expanded]')).toBeNull()
   vi.stubGlobal('fetch', vi.fn(async () => Response.json(news)))
   await act(async () => root.render(createElement(NewsPage, { key: 'short' })))
   await show('Base firmware')

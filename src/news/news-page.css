@@ -24,7 +24,9 @@
 .news-source time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* A mail is the long read: rendered as it went out, folded to its first screen */
-.news-mail-body { margin-top: 12px; }
+/* flow-root keeps the paragraphs' margins inside in both states, so the fold measures the same height folded and open (without it
+   the height changed with the fold, and a mail near the fold folded and opened on its own, over and over) */
+.news-mail-body { display: flow-root; margin-top: 12px; }
 .news-mail-body.is-folded { position: relative; max-height: 22rem; overflow: hidden; }
 .news-mail-body.is-folded::after { content: ''; position: absolute; inset: auto 0 0; height: 6rem; background: linear-gradient(to bottom, transparent, var(--forum-surface, var(--surface))); pointer-events: none; }
 .news-mail-body img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
