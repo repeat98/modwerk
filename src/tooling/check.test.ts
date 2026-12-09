@@ -9,7 +9,7 @@ const generators = ['licenses:generate', 'machines:generate', 'modules:generate'
 const preflight = ['prepare', 'licenses:check', 'machines:check', 'modules:check', 'elekloader:check', 'modules:compat', ...generators]
 const appChecks = ['lint', 'typecheck', 'build:bundle']
 // scripts/check-policy.json at the values it ships with; a test overrides one switch at a time.
-const CONSERVATIVE = { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' }
+const CONSERVATIVE = { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' }
 
 // The real runner takes its root from import.meta.url. Keep its fixture, policy and last-run record
 // in the scratch repository while importing the same check implementations as the CLI.

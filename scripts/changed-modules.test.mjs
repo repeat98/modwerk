@@ -305,6 +305,11 @@ describe('every other path', () => {
     expect(result).toMatchObject({ all: false, ids: ['octatrack/alpha'] })
   })
 
+  it('lists the inert paths, and only those (the selection shadow, scripts/test-selection.mjs, reads them)', () => {
+    const result = after(() => { write('src/pages/Home.tsx', 'export const home = 2\n'); write('changelog/2026-12-08-x.md', 'x\n'); write('sdk/octatrack/modules/alpha/src/alpha.c', 'int a = 3;\n') })
+    expect([...result.inert].sort()).toEqual(['changelog/2026-12-08-x.md', 'src/pages/Home.tsx'])
+  })
+
   it.each([
     ['a path under module-adapters', () => write('sdk/machines/octatrack/module-adapters/adapter.py', '# changed\n'), 'sdk/machines/octatrack/module-adapters/adapter.py: no module owns this path'],
     ['a new path under module-adapters', () => write('sdk/machines/octatrack/module-adapters/new.py', '# new\n'), 'no module owns this path'],

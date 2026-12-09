@@ -2,7 +2,7 @@
 // Which modules a change changed, for the gates that may judge those alone (scripts/check-policy.json, "scope").
 //
 //   node scripts/changed-modules.mjs --base <commit> [--head <commit>] [--json]
-//   changedModules({ root, base, head }) -> { all, reason, modules: [{ machine, id, folder, draft }], behind }
+//   changedModules({ root, base, head }) -> { all, reason, modules: [{ machine, id, folder, draft }], inert, behind }
 //
 // It always computes; the caller applies the policy. `all` is the answer unless every changed path is proven to be one of:
 //
@@ -16,7 +16,8 @@
 // removed manifest or folder, a symbolic link, a deleted file outside 1 and 2, no base, every path for which the planner
 // plans every check, and every file the gates import that the planner misses (GATE_INPUTS in scripts/checks.mjs). So a new
 // kind of input costs time until someone lists it; it never shrinks what is judged.
-// When `all` is true, `modules` holds what was recognised so far and is not the set to judge.
+// When `all` is true, `modules` holds what was recognised so far and is not the set to judge. `inert` lists the paths rule 4
+// accepted (scripts/test-selection.mjs reads them); a result that compared nothing has none.
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -101,7 +102,7 @@ function reader(root, git) {
 function judge({ root, entries, base, head, machines, ask }) {
   const octatrack = machines.find(machine => machine.id === OCTATRACK) ?? null
   const byFolder = new Map(machines.map(machine => [machine.folder, machine]))
-  const modules = new Map(), problems = []
+  const modules = new Map(), problems = [], inert = []
   const all = (path, why) => { problems.push(path + ': ' + why) }
   const manifestAt = (rev, folder, names) => names.some(name => ask('exists', rev, folder + '/' + name))
   /** The module a folder holds, when it has a manifest at the head or had one at the base. */
@@ -218,10 +219,10 @@ function judge({ root, entries, base, head, machines, ask }) {
       continue
     }
     // 4. Nothing the module gates run for.
-    if (!reachesGates(path)) continue
+    if (!reachesGates(path)) { inert.push(path); continue }
     all(path, 'no module owns this path and no listed aggregate holds it')
   }
-  return { modules: [...modules.values()].sort((a, b) => a.folder < b.folder ? -1 : a.folder > b.folder ? 1 : 0), problems }
+  return { modules: [...modules.values()].sort((a, b) => a.folder < b.folder ? -1 : a.folder > b.folder ? 1 : 0), problems, inert }
 }
 
 export function changedModules({ root = fileURLToPath(new URL('..', import.meta.url)), base = null, head = null, warn = console.warn } = {}) {
@@ -238,9 +239,9 @@ export function changedModules({ root = fileURLToPath(new URL('..', import.meta.
     if (!settle()) break
     if (round > 8) throw new Error('The changed set did not settle')
   }
-  const { modules, problems } = result
+  const { modules, problems, inert } = result
   const reason = problems.length ? problems[0] + (problems.length > 1 ? ' (and ' + (problems.length - 1) + ' more)' : '') : null
-  return { all: problems.length > 0, reason, modules, behind: difference.behind }
+  return { all: problems.length > 0, reason, modules, inert, behind: difference.behind }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

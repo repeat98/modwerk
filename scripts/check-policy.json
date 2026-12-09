@@ -3,5 +3,6 @@
   "draftOwed": false,
   "hostTestCap": "report",
   "sleevePrice": "report",
-  "budget": "report"
+  "budget": "report",
+  "selectionShadow": "off"
 }

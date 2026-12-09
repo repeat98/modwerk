@@ -23,6 +23,7 @@ import { m68kToolchainProblem } from './m68k-preflight.mjs'
 import { checkModuleChangelogs } from './module-changelogs.mjs'
 import { BASE_NEXT, localPythonProblem, moduleScopeProblems, rerunCommand } from './pr-ready.mjs'
 import { findPython } from './python.mjs'
+import { selectionShadow } from './test-selection.mjs'
 import { readWorkUnits } from './work-units.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -53,7 +54,8 @@ delete process.env.MODWERK_GENERATE_ONLY
 // neither the work that belongs to no step nor into the file of a run that started this one.
 delete process.env.MODWERK_WORK_STEP
 delete process.env.MODWERK_WORK_UNITS
-const scope = !buildOnly && base ? readChangeScope({ root, base, head: part && process.env.GITHUB_ACTIONS ? 'HEAD' : null, includeFiles: true }) : null
+const head = part && process.env.GITHUB_ACTIONS ? 'HEAD' : null
+const scope = !buildOnly && base ? readChangeScope({ root, base, head, includeFiles: true }) : null
 const plan = planPrChecks(scope)
 const documentationOnly = plan.docs
 // The module gates and sdk:check run in Python 3.12+; an older python3 (macOS's own is 3.9) would crash inside them with no word on why.
@@ -79,6 +81,12 @@ if (unitsFile) { writeFileSync(unitsFile, ''); process.env.MODWERK_WORK_UNITS = 
 // Each step's seconds and CPU, the CPU from a Python parent where there is one (not on Windows, whose Python has no resource).
 const timed = [], cpuPython = process.platform === 'win32' ? null : findPython().command
 const owed = [], shadows = new Set()
+// Decisions D2, D3 and D9 beside the run (scripts/test-selection.mjs), only under "selectionShadow": "report"; a policy this cannot
+// read leaves it off here and fails where it did before. sdk:check writes each job's result to this file for it.
+const shadowOn = !buildOnly && (() => { try { return policy(root).selectionShadow === 'report' } catch { return false } })()
+const jobResults = shadowOn ? join(gitDirectory ?? tmpdir(), 'modwerk-check-jobs-' + process.pid + '.jsonl') : null
+const sdkEnv = jobResults ? { MODWERK_JOB_RESULTS: jobResults } : {}
+let suiteKey = null
 
 async function run(name, args = [], env = {}) {
   if (interrupted) return false
@@ -111,7 +119,7 @@ async function run(name, args = [], env = {}) {
       timed.push({ name, seconds, cpu: cpu ? Number(cpu) : null, passed })
       results.set(key, passed)
       if (!passed) failures.set(key, [name, firstCause(name, text)])
-      if (name === 'test') outputs.set(key, text)
+      if (name === 'test' || (shadowOn && name === 'lint')) outputs.set(key, text)
       // A draft's owed evidence and the scope shadow (decision D1), repeated at the end where a reader of the verdict sees them.
       if (name === 'modules:check') owed.push(...[...text.matchAll(OWED_LINE)].map(match => match[1]))
       if (name === 'modules:check' || name === 'modules:compat') for (const line of text.match(SHADOW_LINE) ?? []) shadows.add(line)
@@ -279,16 +287,17 @@ if (passed && !suiteOnly && documentationOnly) passed = await run('test', [...ne
 // module:doctor --draft copies a draft under sdk/octatrack/modules/ for its run, where the SDK suite, the other test files and the
 // build would read it as a listed module. Its tests wait out that parallel stage and run alone after it: the three that judge a draft
 // against the library whenever the gates run, all six when the doctor, its scaffold or the templates changed (scripts/check-entry.mjs).
-const draftDoctor = draftDoctorFilter(plan)
+const draftDoctor = draftDoctorFilter(plan), suitesStarted = passed
 if (passed && !documentationOnly) {
   const tests = async (args = []) => {
     const files = plan.full ? [] : filesForShard(await affectedTests(root, scope, plan), part)
     if (!plan.full && !files.length) return skip('test', 'no affected Vitest files')
     if (!plan.full) console.log('Affected Vitest files (' + files.length + '): ' + files.join(', '))
     const testArgs = plan.full ? args : files
+    suiteKey = ['test', ...testArgs].join(' ')
     return await run('test', testArgs, { MODWERK_DEFER_DRAFT_DOCTOR: '1' }) || rerunAlone(testArgs)
   }
-  const sdk = () => plan.sdk ? run('sdk:check') : skip('sdk:check', 'no changed path reaches it')
+  const sdk = () => plan.sdk ? run('sdk:check', [], sdkEnv) : skip('sdk:check', 'no changed path reaches it')
   async function appChecks() {
     const steps = []
     if (plan.lint) steps.push(() => run('lint', plan.full ? [] : plan.lintFiles))
@@ -308,12 +317,25 @@ if (passed && !documentationOnly) {
     return (await Promise.all(steps.map(step => step()))).every(Boolean)
   }
   const results = buildOnly ? [await build()]
-    : part === 'sdk' ? [await run('sdk:check')]
-    : part?.startsWith('sdk:') ? [await run('sdk:check', ['--shard', part.slice('sdk:'.length)])]
+    : part === 'sdk' ? [await run('sdk:check', [], sdkEnv)]
+    : part?.startsWith('sdk:') ? [await run('sdk:check', ['--shard', part.slice('sdk:'.length)], sdkEnv)]
     : suiteOnly ? [await tests(['--shard=' + part.slice(5)])]
     : [await appChecks()]
   if (!buildOnly && !suiteOnly && draftDoctor) results.push(await run('test', ['scripts/module-doctor.test.mjs', '-t', draftDoctor]))
   passed = results.every(Boolean) && !interrupted
+}
+// Printed and recorded, never judged: the verdict below is the full run's.
+if (shadowOn) {
+  const ran = name => [...results.keys()].find(key => key === name || key.startsWith(name + ' '))
+  const doctorKey = draftDoctor && ['test', 'scripts/module-doctor.test.mjs', '-t', draftDoctor].join(' '), lintKey = ran('lint'), sdkKey = ran('sdk:check')
+  await inProcess('selection-shadow', () => selectionShadow({ root, base, head, scope, plan, part, tree, verdict: passed,
+    skip: !base ? 'no base' : documentationOnly ? 'a documentation-only plan' : skipped.length ? 'a --rerun-failed run: ' + skipped.join(', ') + ' did not run'
+      : interrupted ? 'the run was interrupted' : !suitesStarted ? 'an earlier stage failed, so the suites did not start' : null,
+    test: suiteKey && results.has(suiteKey) ? { passed: results.get(suiteKey), failed: failedTestFiles(outputs.get(suiteKey) ?? ''), flaky } : null,
+    lint: lintKey ? { passed: results.get(lintKey), output: outputs.get(lintKey) ?? '' } : null,
+    sdk: sdkKey ? { passed: results.get(sdkKey), results: jobResults } : null,
+    failedSteps: [...results].filter(([, ok]) => !ok).map(([key]) => key === doctorKey ? 'draft doctor' : key.split(' ')[0]) }))
+  rmSync(jobResults, { force: true })
 }
 // Seconds and CPU per step. They vary with the computer, so they are printed and never judged.
 const byStep = new Map()

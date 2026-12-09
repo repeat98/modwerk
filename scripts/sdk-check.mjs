@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { pythonCommand } from './python.mjs'
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism, setPriority } from 'node:os'
 import { performance } from 'node:perf_hooks'
 import { skipsOf, skipReport } from './sdk-skips.mjs'
@@ -119,6 +119,8 @@ async function runJob(job) {
   executed += Math.max(0, total - skipped.length + skippedFixtures)
   skips.push(...skipped.map(reason => ({ job: job.name, reason })))
   if (code !== 0) failed.push(job.name)
+  // npm run check under "selectionShadow": "report" names a file for each job's result (scripts/test-selection.mjs); it never changes the verdict.
+  if (process.env.MODWERK_JOB_RESULTS) try { appendFileSync(process.env.MODWERK_JOB_RESULTS, JSON.stringify({ job: job.name, ok: code === 0, seconds: taken[job.name] }) + '\n') } catch { /* report only */ }
 }
 await runAdmitted(queue, { workers, budget: memory.budget, reserve: job => memory.reserves.get(job.name).bytes, run: runJob })
 try {

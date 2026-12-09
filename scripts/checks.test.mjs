@@ -10,7 +10,7 @@ import { touchesBaseSize } from './base-size.mjs'
 import { classifyChanges } from './change-scope.mjs'
 import { CONSERVATIVE, parsePolicy, policy } from './check-policy.mjs'
 import { CHECKS, ENTRY_POINTS, GATE_INPUTS, MAIN_ONLY, QUADRATIC_WAIVED, VERDICT_FILES, check, checksCovering, covered, measuredText } from './checks.mjs'
-import { planPrChecks } from './pr-check-plan.mjs'
+import { planPrChecks, plannedSteps } from './pr-check-plan.mjs'
 import { gateEdits } from './pr-ready.mjs'
 import { evaluate, parseFormula } from './work-units.mjs'
 
@@ -19,10 +19,10 @@ const read = path => readFileSync(resolve(root, path), 'utf8')
 const scripts = JSON.parse(read('package.json')).scripts
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean)
 const ids = CHECKS.map(row => row.id)
-const CLASSES = ['pr', 'owed', 'release', 'library'], SCALING = ['1', 'changed', 'N', 'N^2'], SCOPES = ['library', 'changed']
+const CLASSES = ['pr', 'owed', 'release', 'library', 'report'], SCALING = ['1', 'changed', 'N', 'N^2'], SCOPES = ['library', 'changed']
 // Steps of scripts/check.mjs that are a function call there, not an npm script, each with the call that stands for it.
 const IN_PROCESS = { 'base:size': 'checkBaseSize(', 'base:bound': 'checkBaseBound(', 'base:sources': 'checkBaseSources(', 'changelog:modules': 'checkModuleChangelogs(',
-  'changelog:app': 'checkChangelog(', docs: 'checkDocs(', 'module-scope': 'moduleScopeProblems(' }
+  'changelog:app': 'checkChangelog(', docs: 'checkDocs(', 'module-scope': 'moduleScopeProblems(', 'selection-shadow': 'selectionShadow(' }
 /** How a count grows when the library doubles twice, with one changed module: 1, N or N^2. */
 function growth(expression, constants) {
   const at = N => evaluate(expression, { N, changed: 1, referrers: 2, changedSleeves: 1, ...constants })
@@ -260,6 +260,13 @@ describe('the files that decide a verdict', () => {
     expect([...GATE_INPUTS].sort()).toEqual(GATE_INPUTS)
   })
 
+  it('hold the selection shadow as the one report row: it prints and records, and no plan runs it', () => {
+    expect(CHECKS.filter(row => row.class === 'report').map(row => row.id)).toEqual(['selection-shadow'])
+    expect(check('selection-shadow')).toMatchObject({ covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 150,
+      units: { gitSpawns: { library: '<= 30', changed: '<= 30' }, graphBuilds: { library: '<= 1', changed: '<= 1' } } })
+    for (const files of [['package.json'], ['sdk/octatrack/modules/euclid/src/euclid.c']]) expect(plannedSteps(planPrChecks({ files }), { files })).not.toContain('selection-shadow')
+  })
+
   it('name every file the planner plans a full run for as a checker, and only files it plans one for', () => {
     for (const path of ['scripts/check.mjs', 'scripts/pr-ready.mjs', 'scripts/change-scope.mjs', 'scripts/pr-check-plan.mjs', 'scripts/machine-slots.mjs']) expect(holds('full', path), path).toBe(true)
     for (const item of VERDICT_FILES.filter(item => item.full)) expect(planPrChecks({ files: [item.path.endsWith('/') ? item.path + 'x.yml' : item.path] }).full, item.path).toBe(true)
@@ -274,7 +281,7 @@ describe('the files that decide a verdict', () => {
     // machine-modules.mjs and base-snapshot.mjs judge modules (base-snapshot.mjs since the batched Git reads) and were missing;
     // test_module_compat_scope.py holds the compatibility gate's scope as test_module_compat.py holds its findings.
     expect(added).toEqual(['scripts/aggregate-rows.mjs', 'scripts/base-snapshot.mjs', 'scripts/changed-modules.mjs', 'scripts/check-entry.mjs', 'scripts/check-measured.json', 'scripts/check-policy.json', 'scripts/check-policy.mjs',
-      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/machine-modules.mjs', 'scripts/owed.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py', 'sdk/tests/test_module_compat_scope.py'])
+      'scripts/checks.mjs', 'scripts/diff-entries.mjs', 'scripts/machine-modules.mjs', 'scripts/owed.mjs', 'scripts/sdk-reach.json', 'scripts/test-selection.mjs', 'scripts/work-units.mjs', 'scripts/work_units.py', 'sdk/tests/test_module_compat_scope.py'])
     // pr-ready's generated pattern refuses exactly what the hand-written one did, and the added files.
     const refused = path => gateEdits(['sdk/octatrack/modules/euclid/manifest.py', path]).includes(path)
     expect(tracked.filter(refused)).toEqual(tracked.filter(path => refusedToday(path) || added.includes(path)))
@@ -302,14 +309,14 @@ describe('the policy', () => {
   it('ships with switches this file knows', () => {
     expect(Object.keys(policy()).sort()).toEqual(Object.keys(CONSERVATIVE).sort())
     expect(parsePolicy(JSON.parse(read('scripts/check-policy.json')))).toEqual(policy())
-    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail' })
+    expect(parsePolicy({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report' })).toEqual({ scope: 'changed', draftOwed: true, hostTestCap: 'fail', sleevePrice: 'fail', budget: 'fail', selectionShadow: 'report' })
     expect(Object.isFrozen(policy())).toBe(true)
   })
 
   it('ships every switch at its conservative value', () => {
     // Flipping a switch is the owner's decision: the pull request that flips it changes this line together with the JSON.
     expect(policy()).toEqual(CONSERVATIVE)
-    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' })
+    expect(CONSERVATIVE).toEqual({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' })
   })
 
   it.each([
@@ -322,6 +329,9 @@ describe('the policy', () => {
     ['an unknown price switch', { ...CONSERVATIVE, sleevePrice: 'warn' }, /sleevePrice is "warn"; it takes "report" or "fail"/],
     ['a missing budget switch', { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report' }, /missing budget\. Set it to "report"/],
     ['an unknown budget switch', { ...CONSERVATIVE, budget: 'warn' }, /budget is "warn"; it takes "report" or "fail"/],
+    ['a missing selection shadow switch', { scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' }, /missing selectionShadow\. Set it to "off"/],
+    // The narrowing values come with the pull request that flips a decision (D2, D3, D9), not before.
+    ...['direct', 'reach', 'own', 'on'].map(value => ['the selection value ' + value, { ...CONSERVATIVE, selectionShadow: value }, new RegExp('selectionShadow is "' + value + '"; it takes "off" or "report"')]),
     ['a list', [], /expected an object/],
     ['nothing', null, /expected an object/],
   ])('refuses %s', (_, value, message) => {

@@ -149,11 +149,16 @@ const fileConsumers = {
   'site assets': /^(?:scripts\/(?:app-startup|module-pages|site-pages|seo|redirect|static-security-policy|push-runtime|retain-module-media)\.test|src\/catalog\/)/,
 }
 
+/** Every Vitest file of the checkout, tracked or not (ignored ones left out), that exists on disk: what a selection chooses from. */
+export function testCandidates(root) {
+  const paths = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'src', 'scripts', 'desktop/src'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 ** 2 })
+  return [...new Set(paths.split('\0').filter(path => testFile.test(path) && existsSync(resolve(root, path))))]
+}
+
 export async function affectedTests(checkout, scope, plan) {
   // Vite resolves symlinked worktrees and temporary directories before building its graph.
   const root = realpathSync(checkout)
-  const paths = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'src', 'scripts', 'desktop/src'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 ** 2 })
-  const candidates = [...new Set(paths.split('\0').filter(path => testFile.test(path) && existsSync(resolve(root, path))))]
+  const candidates = testCandidates(root)
   const inputs = scope.files
   const inputNames = inputs.filter(path => area(path) !== 'release note')
   const selected = new Set()

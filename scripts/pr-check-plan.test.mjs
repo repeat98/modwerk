@@ -262,7 +262,8 @@ const UPPER_BOUND = {
   typecheck: 'skipped for test files under the tooling scripts',
 }
 it('plans a step exactly when its globs match a recorded change, and never beyond them', () => {
-  const rows = CHECKS.filter(row => row.class !== 'release'), seen = new Set(), beyond = []
+  // Release rows run on main, report rows by the policy (scripts/check-policy.json): neither by a plan.
+  const rows = CHECKS.filter(row => !['release', 'report'].includes(row.class)), seen = new Set(), beyond = []
   expect(Object.keys(UPPER_BOUND).filter(id => !rows.some(row => row.id === id))).toEqual([])
   let scoped = 0
   for (const [pr, files] of Object.entries(lists)) {

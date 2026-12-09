@@ -12,15 +12,19 @@
 //                "fail": it fails the build that renders it.
 //   budget       "report": a count of work that breaks scripts/checks.mjs (scripts/work-units.mjs) is printed as a Budget line.
 //                "fail": it fails the check (scripts/check.mjs) that counted it.
+//   selectionShadow  "off": nothing of decisions D2, D3 and D9 (narrower Vitest, SDK and package-deletion selections) is computed.
+//                "report": every check run with a base also computes them, prints which failed test or job they would have
+//                skipped and keeps a record (scripts/test-selection.mjs). It changes nothing that blocks either way; the
+//                narrowing values come with the pull request that flips a decision.
 //
 // A key or value this file does not know is refused, so a typing error never selects the lenient reading.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'], budget: ['report', 'fail'] }
+const VALUES = { scope: ['library', 'changed'], draftOwed: [false, true], hostTestCap: ['report', 'fail'], sleevePrice: ['report', 'fail'], budget: ['report', 'fail'], selectionShadow: ['off', 'report'] }
 /** The value every switch ships with. */
-export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report' })
+export const CONSERVATIVE = Object.freeze({ scope: 'library', draftOwed: false, hostTestCap: 'report', sleevePrice: 'report', budget: 'report', selectionShadow: 'off' })
 export const POLICY_PATH = 'scripts/check-policy.json'
 
 /** The policy a parsed check-policy.json holds; throws for an unknown or missing key and for a value outside the list. */

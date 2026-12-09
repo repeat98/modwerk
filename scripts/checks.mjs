@@ -9,6 +9,7 @@
 //             owed     evidence, a record or a claim a draft may still owe (scripts/owed.mjs); red once it is ready
 //             release  verification of what ships, run on main
 //             library  whole-library integrity that runs only when a check, this table or a budget changes
+//             report   prints and records; never changes the verdict (scripts/check-policy.json switches it on)
 //   covers    globs of the paths whose change selects the step ("**" crosses folders, "*" stays in one, a leading "!"
 //             takes paths out again, the last matching glob decides). A full plan selects every step whatever they say.
 //   scaling   how the step's work grows with the number of modules N when it judges the whole library, and when it
@@ -143,6 +144,10 @@ export const CHECKS = [
     scaling: { library: 'N', changed: 'N' }, commands: ['scripts/build-modules-isolated.sh', 'scripts/test-base-bound.sh', 'scripts/import-module-build.mjs'] },
   // sdk:check's cases that skip without m68k-elf-gcc, in the pinned image wherever the suite runs: every one in scripts/coldfire-cases.json must pass.
   { id: 'ci:coldfire-cases', class: 'pr', covers: SDK_SUITE, scaling: { library: 'N', changed: 'N' }, commands: ['scripts/test-coldfire-cases.sh'] },
+  // Decisions D2, D3 and D9 beside every check run with a base, under "selectionShadow": "report" (scripts/test-selection.mjs): what
+  // the narrower selections would have skipped, and whether any of it failed. memoryMb is the estimate (8 December 2026), unmeasured.
+  { id: 'selection-shadow', class: 'report', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 150,
+    units: { gitSpawns: { library: '<= 30', changed: '<= 30' }, graphBuilds: { library: '<= 1', changed: '<= 1' } } },
   // What main runs before it deploys (pages.yml): the same steps on the whole library, and the build.
   { id: 'build', class: 'release', covers: ['**'], scaling: { library: 'N', changed: 'N' }, twinOf: 'build:bundle' },
 ]
@@ -223,6 +228,8 @@ export const VERDICT_FILES = [
   { path: 'scripts/pr-check-plan.mjs', full: true, gate: true },
   { path: 'scripts/pr-ready.mjs', full: true, gate: true },
   { path: 'scripts/pr-triage.mjs', gate: true },
+  { path: 'scripts/sdk-reach.json', full: true, gate: true },
+  { path: 'scripts/test-selection.mjs', full: true, gate: true },
   { path: 'scripts/work-units.mjs', full: true, gate: true },
   { path: 'scripts/work_units.py', full: true, gate: true },
   { path: 'sdk/machines/octatrack/compatibility.json', gate: true },
