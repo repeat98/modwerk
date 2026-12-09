@@ -1,3 +1,60 @@
+# FM Synth 0.1.6 experimental
+
+0.1.6 is 0.1.5's source built for base 0.8.6. Base 0.8.6 owns FM Synth's 22 engine sites as hooks 69 to 90 (#2352), so the
+published 0.1.5 package `791e26c5`, which detours them, is refused there and stops the whole sync (#2846, #2844). The package
+builder on main already composes the subscribing form (`fm_runtime.py`, `machine-ports.json`); 0.1.6 releases it, adds the
+LIST flag to the machine row (#1578, with the author's OK there) and declares the price the unit measured. No file of the
+module's engine changed. FM Synth is Tim Hastie's module.
+
+## The package `cef807f6` on a 0.8.6 development twin (9 December 2026)
+
+Package `cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e`, module `e8c3e4fa`, 45 hooks, two stock-code sites
+(the STATIC renderer and FLEX start entries, which rest with the module), 38 copies. Owner's Octatrack MKII, OS 1.40C,
+development twin `2b383411` of base 0.8.6 (main `a01c678bc`), started from RAM; the flashed base stayed 0.8.5. Every install
+was a trial in RAM that was rolled back; nothing was kept.
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| 0.1.5 on base 0.8.6 | the report | `device try` of the published `791e26c5` on the twin | refused: loader refusal 9, RUNTIME_EVENT (reproduced) |
+| 0.1.6 installs on base 0.8.6 | the fix | `device:test` with `cef807f6` | pass: installed, self-test passed, inventory unchanged after the rollback |
+| FM SYNTH picked on T1 and T5 | takes at hooks 69 to 90 must reach the engine | `device:test` | pass: both rendered (render peak 4.1 % and 11.2 % of a frame); no crash, stall, frozen UI or skipped track in the log |
+| Twelve Part switches | hook 87 (slot assign) and the rest | `device:test` | pass: 12 of 12 within 3 s |
+| Double press of the track key on an FM track | LIST is new on the row | 45 s trial of `cef807f6`, FM SYNTH on T1, `T1*2`, screenshot | pass: the MACHINE: FM SYNTH list opened and NO closed it (a sample track opens its slot list with the same keys) |
+| Cost of a track | the hook form may cost more than detours | `device:test`, quiet against triggered | +5.0 points on T1 and on T5 (34.4 to 39.4 %); priced 6 |
+| FM SYNTH on all eight tracks | admission | `device:test` | T1 and T2 admitted, T3 to T8 refused by the CPU budget |
+| Listening: notes, glide, chords, STOP | STOP and the MIDI gates are call hooks now | not run | open: needs ears at the unit |
+| MIDI notes into an FM track, live recording | hooks 76 to 79 | not run | open (an earlier hook-form package, `d9c105d2`, played MIDI notes 60 and 100 on 3 December, #2352) |
+| Keep and a power cycle | the set is restored at boot through the same hooks | not run | open: needs base 0.8.6 flashed and the owner's power cycle |
+| The frame-cost curve of 0.1.6 | the release-cost record names 0.1.5 | not run | open: Dev17 C04 was not loaded |
+| 0.1.5 and 0.1.6 on one pattern | says whether the hook form costs more | not run | open: today's test script does not drive the 0.8.5 twin's Part menu |
+
+### Agent test on the unit, 2026-12-09
+
+Command: `npm run device:test -- --testing-entry testing-entry-final.md synth-016-final.mwrm`
+
+- Package `synth-016-final.mwrm`, FM Synth, SHA-256 `cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e`
+- Installed as a trial in RAM and rolled back at the end: nothing was kept
+- Self-test with the package installed: selftest passed; modules 1/1 intact, 0 with DSP effects; together 0/0 ran (last batch - - - - - - - -), peaks CPU 0% T1-4 0% T5-8 0%; longest frame 375 us; card set 4, 0/1
+- FM SYNTH (machine) alone, playing: T1 core peak 377 per mille, CPU 485 per mille, its render peak 4.1 % of a frame, T5 core peak 420 per mille, CPU 486 per mille, its render peak 11.2 % of a frame
+- FM SYNTH T1, mean frame interrupt: quiet 34.4 %, triggered 39.4 %, added +5.0 points; price 6 %.
+- FM SYNTH T5, mean frame interrupt: quiet 34.4 %, triggered 39.4 %, added +5.0 points; price 6 %.
+- All at once, playing (machines T1-T8: FM SYNTH, FM SYNTH, refused, refused, refused, refused, refused, refused): CPU 493, T1-4 peak 378, T5-8 peak 429 per mille
+- Part switches: 12 of 12 ran their own effects within 3 s
+- Crash test: not run
+- Inventory at the end: the same as before the run
+- Result: passed
+
+Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+
+Two earlier builds of the same source ran the same test that morning. `4063e2f6` and `01b21ede` came straight from
+`build.py`, without the two resting flags the publishing script adds (`restingReferences`), and read differently: quiet
+26.7 %, triggered 33.7 % on T1 (+7.0) and 29.3 to 37.0 % on T5 (+7.7), render peak 0.0. `10dd5ba9` (the release form at
+price 8) read +5.1 and +5.0. The quiet reading of the release form is 7.7 points over the unflagged builds' on T1: a track
+that has played keeps its cost while silent, as in 0.1.5 (#2030).
+
+The price: 0.1.5 was priced 4 from 3.2 points (a trig on every step, base 0.8, 23 November). The release form reads 5.0
+on base 0.8.6, so 0.1.6 declares 6. Whether the difference is the hooks' dispatch, the base or the pattern is not known.
+
 # FM Synth 0.1.5 experimental
 
 0.1.5 began as two drafts, #1928 (the sequencer clock read once a frame through the base's `ev_audio_frame_prepare`, and

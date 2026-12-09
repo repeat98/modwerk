@@ -705,7 +705,8 @@
     "hi": 1,
     "label": "FM SYNTH",
     "flags": [
-     "PROTECT"
+     "PROTECT",
+     "LIST"
     ],
     "fields": {
      "defaults": "fm_defaults",
@@ -715,7 +716,7 @@
      "render": "sy_render"
     }
    },
-   "cpuPrice": 4,
+   "cpuPrice": 6,
    "sequencer": {
     "rows": [
      [

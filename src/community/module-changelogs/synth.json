@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.6-experimental",
+    "date": "2026-12-09",
+    "changes": [
+      "Installs on Modwerk base 0.8.6 again. Version 0.1.5 was refused there, which stopped the whole sync.",
+      "A double press of the track key on an FM SYNTH track opens the machine list instead of a black screen.",
+      "Its CPU price is now 6 % of a frame a track (was 4), as measured on base 0.8.6. A busy Part may take fewer FM Synth tracks.",
+      "Known issue: an FM track that has played notes still costs CPU while silent or stopped.",
+      "Sound and controls are unchanged. Needs base 0.8.6."
+    ]
+  },
+  {
     "version": "0.1.5-experimental",
     "date": "2026-11-22",
     "changes": [
