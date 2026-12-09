@@ -102,6 +102,10 @@ if (values.help) {
   console.log(usage)
   process.exit(0)
 }
+if (values.share !== undefined && command !== 'serve') {
+  console.error(`--share is only for \`serve\` (to expose a shared bridge); pass \`--socket ${values.share}\` to connect through it.`)
+  process.exit(2)
+}
 let seconds = Number(values.seconds)
 if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
   (['serve', 'status', 'stats', 'usb', 'recover', 'lifecycle', 'screen', 'state', 'loader', 'report', 'missing', 'inuse', 'ui'].includes(command) && file) ||

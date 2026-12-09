@@ -11,3 +11,11 @@ it.each(['--help', '-h'])('prints device help for %s without connecting to a bri
   expect(result.stdout).toContain('stats')
   expect(result.stderr).toBe('')
 })
+
+it('rejects --share on client commands with a --socket hint before touching the bridge', () => {
+  const result = spawnSync(process.execPath, [
+    join(import.meta.dirname, 'device.mjs'), '--share', '/tmp/example.sock', 'status',
+  ], { encoding: 'utf8' })
+  expect(result.status).toBe(2)
+  expect(result.stderr).toContain('--socket /tmp/example.sock')
+})
