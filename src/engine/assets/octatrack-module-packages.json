@@ -1178,8 +1178,8 @@
       "fills": 0,
       "name": "Pickup FreeLoop",
       "module": "9b8547d4",
-      "bytes": 888,
-      "sha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733"
+      "bytes": 946,
+      "sha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d"
     }
   ],
   "usbAudio": {

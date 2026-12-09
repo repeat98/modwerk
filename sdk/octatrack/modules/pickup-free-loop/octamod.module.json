@@ -43,7 +43,7 @@
       "name": "TSTR",
       "default": 1,
       "count": 4,
-      "doc": "PICKUP SRC SETUP (Page 2, slot E). Adds OFF below AUTO; when effective TSTR is OFF, Pickup plays unstretched and skips tempo-nudge and bpm24==tempo24 overdub aborts.",
+      "doc": "PICKUP SRC SETUP (Page 2, slot E). Adds OFF below AUTO; when raw TSTR is OFF, Pickup plays unstretched and skips tempo-nudge and bpm24==tempo24 overdub aborts (AUTO keeps stock NORM).",
       "labels": [
         "OFF",
         "AUTO",
@@ -60,7 +60,7 @@
     "limitations": [
       "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
       "Stock OP = ONE mode was not tested on hardware (ONE2 and HOLD verified).",
-      "Overdub when effective TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
+      "Overdub when raw TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
     ],
     "effectId": null
   },
@@ -68,7 +68,7 @@
     "recorded": "2026-12-07",
     "storage": {
       "label": "ColdFire code",
-      "display": "296 bytes",
+      "display": "352 bytes",
       "value": null,
       "unit": "see display",
       "method": "static",
@@ -110,7 +110,7 @@
       "memory": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "296 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
+        "rationale": "352 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
         "source": "TESTING.md"
       }
     }
@@ -152,17 +152,17 @@
           {
             "name": "ColdFire code and data of the USB package",
             "space": "cpu-ram",
-            "words": 296,
+            "words": 352,
             "wordBits": 8,
-            "bytes": 296,
+            "bytes": 352,
             "scope": "shared"
           }
         ],
         "perInstanceBytes": 0,
-        "sharedBytes": 296,
+        "sharedBytes": 352,
         "maxInstances": 1,
-        "totalBytes": 296,
-        "conditions": "296 bytes ColdFire code and data from ABI 7 package header (`4be4aca004c9...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack).",
+        "totalBytes": 352,
+        "conditions": "352 bytes ColdFire code and data from ABI 7 package header (`e9a1acc9a32d...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack; `pt_tstr_clamp` saves 4 bytes briefly on stack).",
         "report": "TESTING.md"
       },
       "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",

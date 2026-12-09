@@ -39,14 +39,14 @@ class PickupFreeLoopTests(unittest.TestCase):
         self.assertEqual(module.key, "PICKUP FREE LOOP")
         self.assertEqual(module.author, "bgeorge77")
         self.assertEqual(len(module.linked), 1)
-        self.assertEqual(len(module.detours), 3)
+        self.assertEqual(len(module.detours), 4)
         self.assertEqual(len(module.symbol_refs), 1)
-        self.assertEqual(len(module.pokes), 7)
+        self.assertEqual(len(module.pokes), 6)
 
         spans: list[tuple[int, int, str]] = []
         for d in module.detours:
             self.assertEqual(d.site % 2, 0, f"unaligned detour {d.site:#x}")
-            self.assertEqual(d.pad_to, 10, f"unexpected pad_to at {d.site:#x}")
+            self.assertEqual(d.pad_to, len(d.expect), f"unexpected pad_to at {d.site:#x}")
             spans.append((d.site, d.site + len(d.expect), f"detour:{d.symbol}"))
 
         for s in module.symbol_refs:

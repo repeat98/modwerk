@@ -3,9 +3,9 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-07",
     "changes": [
-      "Adds TMPO (GRAB or OFF, default GRAB) on PICKUP SRC SETUP (Page 2, encoder A) so Pickup loops stop changing the project tempo.",
-      "Unlocks TSTR = OFF (encoder E) for raw, unstretched Pickup playback independently of TMPO.",
-      "Skips tempo-nudge and BPM-match overdub abort checks when effective TSTR is OFF while keeping the unity-pitch check."
+      "Adds TMPO (GRAB or OFF, default GRAB) on PICKUP SRC SETUP (Page 2, encoder A) so Pickup loops keep the project tempo and set ORIGINAL TEMPO in AED:ATTR to the actual current tempo.",
+      "Unlocks TSTR = OFF (encoder E) for raw, unstretched Pickup playback independently of TMPO while leaving TSTR = AUTO identical to stock.",
+      "Skips tempo-nudge and BPM-match overdub abort checks when TSTR is OFF while keeping the unity-pitch check."
     ]
   }
 ]

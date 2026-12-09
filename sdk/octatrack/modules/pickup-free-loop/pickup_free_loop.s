@@ -2,9 +2,11 @@
 | Copyright (C) 2026 bgeorge77
 |
 | PICKUP FREE-LOOP (TMPO GRAB/OFF + TSTR OFF on stock PICKUP Page 2 SRC SETUP):
-|   - Slot A: TMPO (GRAB / OFF, default GRAB) — stops Pickup from hijacking project BPM.
-|   - Slot E: TSTR gains OFF (OFF / AUTO / NORM / BEAT, default AUTO) — lets any Pickup
-|     track play back 100% raw & unstretched, independently of TMPO.
+|   - Slot A: TMPO (GRAB / OFF, default GRAB) — stops Pickup from hijacking project BPM
+|     and records the actual project BPM into AED:ATTR's ORIGINAL TEMPO.
+|   - Slot E: TSTR gains OFF (OFF / AUTO / NORM / BEAT, default AUTO) — lets explicit
+|     TSTR = OFF play 100% raw & unstretched and skip tempo overdub aborts cleanly,
+|     while keeping TSTR = AUTO 100% stock.
 |
 | Leaves stock PICKUP 100% intact (buttons, LEDs, screen, audio, overdub,
 | GAIN, OP, LEN, DIR, QREC/QPL).
@@ -14,6 +16,7 @@
         .global pt_rec_tempo
         .global pt_sync_tempo
         .global pt_dub_check
+        .global pt_tstr_clamp
 
         .equ    CUR_BANK,   0x46c82456  | u32: active bank pointer
         .equ    CUR_PART,   0x100b14cf  | u8:  active Part index (0..3)
@@ -21,6 +24,7 @@
         .equ    PART_STRIDE, 6322       | 0x18b2 bytes per Part
         .equ    TEMPO24,    0x80001814  | u32: project tempo * 24
         .equ    SET_TEMPO,  0x4009c708  | stock set_tempo24(bpm24)
+        .equ    SET_SAMPLE_TEMPO, 0x40099090 | stock set_sample_tempo(ss, bpm24, bars)
         .equ    SPRINTF,    0x40013a08  | stock sprintf(buf, fmt, ...)
 
 | Helper: d0 = track (0..7) -> d0 = 1 if PICKUP track has TMPO == OFF, else 0.
@@ -70,8 +74,18 @@ pt_rec_tempo:
         bsr.w   pt_is_off
         tst.l   %d0
         beq.s   .rec_stock
+        move.l  24(%sp),%d0             | length in samples
+        moveq   #64,%d1
+        cmp.l   %d0,%d1
+        bge.s   .rec_len_ok
+        moveq   #64,%d0                 | d0 = min(length, 64)
+.rec_len_ok:
+        move.l  %d0,-(%sp)
         move.l  (TEMPO24).l,%d0
-        move.l  %d0,0x114(%a2)          | keep loop BPMx24 == project BPMx24
+        move.l  %d0,-(%sp)
+        move.l  %a2,-(%sp)
+        jsr     (SET_SAMPLE_TEMPO).l    | sets 0x114 (bpm24), ratio table, bars, 0x128=0
+        lea     12(%sp),%sp
         jmp     (0x40095f86).l          | skip set_tempo24, return cleanly
 .rec_stock:
         tst.l   %d4                     | displaced
@@ -88,9 +102,13 @@ pt_sync_tempo:
         bsr.w   pt_is_off
         tst.l   %d0
         beq.s   .sync_stock
+        moveq   #64,%d0
+        move.l  %d0,-(%sp)
         move.l  (TEMPO24).l,%d0
-        move.l  %d0,0x114(%a2)          | keep loop BPMx24 == project BPMx24
-        move.l  %d0,-(%sp)              | preserve caller's stack layout
+        move.l  %d0,-(%sp)
+        move.l  %a2,-(%sp)
+        jsr     (SET_SAMPLE_TEMPO).l    | align SampleSettings BPM & AED:ATTR to project tempo
+        lea     8(%sp),%sp              | pop 2 of 3 args, keep 1 longword for caller cleanup
         jmp     (0x40005284).l          | skip jsr SET_TEMPO
 .sync_stock:
         move.l  0x114(%a2),-(%sp)       | displaced
@@ -101,14 +119,8 @@ pt_sync_tempo:
 | Runs every frame during Pickup playback/overdub before the abort-overdub check.
 pt_dub_check:
         adda.l  #0x800049fe,%a1         | displaced
-        mvz.b   0x1c(%a5),%d0           | live Page 2 slot E: TSTR (0=OFF, 1=AUTO, 2=NORM, 3=BEAT)
-        tst.l   %d0
-        beq.s   .dc_tstr_off            | TSTR = OFF -> skip nudge & bpm24 checks
-        subq.l  #1,%d0
-        bne.s   .dc_stock               | TSTR = NORM/BEAT -> stock checks
-        tst.l   0x110(%a3)              | TSTR = AUTO -> check SampleSettings->tstr
-        beq.s   .dc_tstr_off            | sample TIMESTRETCH = OFF -> skip nudge & bpm24 checks
-.dc_stock:
+        tst.b   0x1c(%a5)               | live Page 2 slot E: raw TSTR == 0 (OFF)?
+        beq.s   .dc_tstr_off            | yes -> skip nudge & bpm24 checks
         tst.w   (%a1)                   | displaced: tempo nudge == 0?
         bne.s   .dc_abort               | displaced: if != 0 -> abort
         jmp     (0x40006c9c).l          | continue to stock bpm24 + PTCH checks
@@ -116,6 +128,22 @@ pt_dub_check:
         jmp     (0x40006ca8).l          | skip nudge & bpm24, still check PTCH == 0x4000
 .dc_abort:
         jmp     (0x40006cb2).l          | stock abort path ("P%d DUB ABORTED")
+
+| Detour 4: 0x40007d9c (12 bytes: cmpl %d0,%d2; bnes +8; tstl %d1; bnes +4; moveb #2,%d1)
+| Allow only raw track TSTR==OFF (0) to stay OFF; keep TSTR==AUTO (1) + buffer OFF clamped to NORM (2).
+pt_tstr_clamp:
+        cmp.l   %d0,%d2                 | machine == PICKUP (4)?
+        bne.s   .tc_done
+        tst.l   %d1                     | effective TSTR == 0?
+        bne.s   .tc_done
+        move.l  %a0,-(%sp)              | preserve live %a0 (used at 0x40007dc4)
+        movea.l -72(%fp),%a0            | live Page 2 params pointer (loaded at 0x40007d7c)
+        tst.b   0x1c(%a0)               | raw track TSTR == 0 (OFF)?
+        movea.l (%sp)+,%a0              | restore %a0 (movea does not alter CCR flags)
+        beq.s   .tc_done                | raw TSTR == OFF -> keep d1 = 0 (OFF)
+        moveq   #2,%d1                  | raw TSTR == AUTO + buffer OFF -> stock clamp to NORM (2)
+.tc_done:
+        jmp     (0x40007da8).l
 
 | Page 2 slot A formatter: void tmpo_fmt(char *buf, int raw)
 tmpo_fmt:

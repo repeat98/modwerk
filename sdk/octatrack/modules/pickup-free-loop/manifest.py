@@ -15,7 +15,7 @@ MODULE = Module(
         "(OFF / AUTO / NORM / BEAT, default AUTO) on PICKUP Page 2 SRC SETUP "
         "so Pickup tracks can stop modifying project tempo and play unstretched."
     ),
-    category=Category.MACHINES,
+    category=Category.MACHINES,  # octabam schema has no PLAYBACK; octamod.module.json category is playback (same as repitch)
     author="bgeorge77",
     author_url="https://github.com/bgeorge77",
     proof=Proof.HARDWARE,
@@ -45,8 +45,16 @@ MODULE = Module(
             stock_guard(0x40006C92, 10, "c7eeb667b12fdedef19baa9b75a1b234cc7bdacfd8f068dc7e61061c0fe6d5d1"),
             "pickup_free_loop",
             "pt_dub_check",
-            "Pickup overdub check: skip nudge and bpm24==tempo24 abort when effective TSTR=OFF",
+            "Pickup overdub check: skip nudge and bpm24==tempo24 abort when raw TSTR=OFF",
             pad_to=10,
+        ),
+        Detour(
+            0x40007D9C,
+            stock_guard(0x40007D9C, 12, "0f3d65c1e01a9ca475f3f80136688ca16ca6f9c3b131fa4a3e225cf9fa6e2dc1"),
+            "pickup_free_loop",
+            "pt_tstr_clamp",
+            "Pickup renderer: allow only raw TSTR=OFF past PICKUP NORM clamp",
+            pad_to=12,
         ),
     ),
     symbol_refs=(
@@ -94,12 +102,6 @@ MODULE = Module(
             stock_guard(0x400D3726, 4, "88185d128d9922e0e6bcd32b07b6c7f20f27968eab447a1d8d1cdf250f79f7d3"),
             H("00000004"),
             "PICKUP Page 2 slot E TSTR count: 3 -> 4 (OFF / AUTO / NORM / BEAT)",
-        ),
-        Poke(
-            0x40007D9C,
-            stock_guard(0x40007D9C, 12, "0f3d65c1e01a9ca475f3f80136688ca16ca6f9c3b131fa4a3e225cf9fa6e2dc1"),
-            H("4e714e714e714e714e714e71"),
-            "Pickup renderer: allow TSTR=OFF by nop-ing PICKUP AUTO clamp",
         ),
     ),
     gates=(Gate("modules/pickup-free-loop/verify.py", remix_arg=False),),

@@ -12,9 +12,9 @@ Existing Pickup tracks keep stock defaults (`TMPO = GRAB`, `TSTR = AUTO`), so pr
 
 - **TMPO** (`PICKUP SRC SETUP`, encoder A): `GRAB` / `OFF` (default `GRAB`).
   - `GRAB`: stock Octatrack behaviour; finishing or syncing a Pickup recording updates the project BPM.
-  - `OFF`: prevents Pickup record/sync paths from changing the project BPM and aligns the loop's internal `BPMx24` to the project tempo.
+  - `OFF`: prevents Pickup record/sync paths from changing the project BPM and calls stock `set_sample_tempo` so the loop's internal `BPMx24`, tempo ratio table, bars metadata, and `AED:ATTR` `ORIGINAL TEMPO` all match the actual project tempo rather than a length-estimated perceived tempo.
 - **TSTR** (`PICKUP SRC SETUP`, encoder E): `OFF` / `AUTO` / `NORM` / `BEAT` (default `AUTO`).
-  - Adds `OFF` below `AUTO` on Pickup tracks. When effective timestretch is `OFF` (`TSTR = OFF`, or `TSTR = AUTO` with the sample's `TIMESTRETCH` attribute `OFF`), Pickup plays unstretched and skips stock's tempo-nudge and `bpm24 == tempo24` overdub-abort checks while still enforcing unity `PTCH` (`0.0`).
+  - Adds `OFF` below `AUTO` on Pickup tracks. Only explicit `TSTR = OFF` bypasses stock's Pickup `NORM` clamp (`0x40007D9C`) to play unstretched and skip stock's tempo-nudge and `bpm24 == tempo24` overdub-abort checks while still enforcing unity `PTCH` (`0.0`). `TSTR = AUTO` keeps stock behaviour (even if a short recording's buffer has `TIMESTRETCH = OFF`).
 
 ## Usage
 
@@ -30,11 +30,23 @@ Existing Pickup tracks keep stock defaults (`TMPO = GRAB`, `TSTR = AUTO`), so pr
 3. Record a free-length loop at an unquantized length (RLEN = MAX, OP = HOLD or ONE2), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.
 4. Set TMPO = GRAB and TSTR = AUTO to return to stock Pickup behaviour.
 
+## Stock-page change
+
+- **What changes:** Adds `TMPO` (`GRAB`/`OFF`, default `GRAB`) on PICKUP Page 2 (`SRC SETUP`) slot A, and lowers slot E `TSTR` minimum from `1` (`AUTO`) to `0` (`OFF`) so PICKUP Page 2 offers `OFF`, `AUTO`, `NORM`, and `BEAT`.
+- **Why:** Allows Pickup tracks to record and loop independently of the project tempo (`TMPO = OFF`) and play unstretched (`TSTR = OFF`).
+- **Scope:** All UI pokes and runtime detours apply only while Pickup Free-Loop is installed; defaults remain `TMPO = GRAB` and `TSTR = AUTO` (including short `<= 0.71 s` buffers under `TSTR = AUTO`), leaving stock flows untouched until a track switches to `OFF`.
+- **Neighbouring flows checked:** Stock `TMPO = GRAB` / `TSTR = AUTO`, `NORM` / `BEAT`, `OP` (`ONE`, `ONE2`, `HOLD`), `LEN`, `DIR`, `GAIN`, `QREC` / `QPL`, `RLEN`, `PTCH`, and `AED:ATTR` `ORIGINAL TEMPO` (re-verified on the final packaged build in `TESTING.md`).
+
+## Saved Parts
+
+- Saving a Part with `TMPO = OFF` (`1` in PICKUP Page 2 slot A) or `TSTR = OFF` (`0` in slot E, below stock's minimum `1`) stores those bytes in the stock Part record.
+- Opening a saved Part on the Modwerk base with Pickup Free-Loop removed, or on official OS `1.40C`, keeps the rest of the Part intact and shows what `TSTR` displays and how the Pickup track plays in [TESTING.md](TESTING.md). (Pending hardware check on final package.)
+
 ## Compatibility and limitations
 
-- Claims **PICKUP Page 2 slot A (`TMPO`)** and **PICKUP Page 2 slot E (`TSTR = OFF`)** (`11` stock-code sites: `3` detours, `1` symbol reference, `7` pokes).
+- Claims **PICKUP Page 2 slot A (`TMPO`)** and **PICKUP Page 2 slot E (`TSTR = OFF`)** (`11` stock-code sites: `4` detours, `1` symbol reference, `6` pokes).
 - **MKI:** Not tested. Tested only on Octatrack MKII running OS 1.40C.
-- Overdub with effective `TSTR = OFF` skips tempo-nudge and `bpm24 == tempo24` checks, while preserving the unity pitch (`PTCH = 0.0`) guard.
+- Overdub with raw `TSTR = OFF` skips tempo-nudge and `bpm24 == tempo24` checks, while preserving the unity pitch (`PTCH = 0.0`) guard.
 
 ## Tests and measurements
 
