@@ -705,7 +705,8 @@
     "hi": 1,
     "label": "FM SYNTH",
     "flags": [
-     "PROTECT"
+     "PROTECT",
+     "LIST"
     ],
     "fields": {
      "defaults": "fm_defaults",
@@ -715,7 +716,7 @@
      "render": "sy_render"
     }
    },
-   "cpuPrice": 4,
+   "cpuPrice": 10,
    "sequencer": {
     "rows": [
      [
@@ -750,16 +751,7 @@
     "mw_fm_transport_stop": "fm_hook_transport_stop",
     "mw_midi_chromatic_on_gate": "fm_hook_midi_chromatic_on_gate",
     "mw_midi_chromatic_off_gate": "fm_hook_midi_chromatic_off_gate"
-   },
-   "dropRests": [
-    "0x40003ca4",
-    "0x4000d03e",
-    "0x4000b51a",
-    "0x4000b2c8",
-    "0x4000c634",
-    "0x4000685c",
-    "0x4000d514"
-   ]
+   }
   },
   "quantizer": {
    "sources": {

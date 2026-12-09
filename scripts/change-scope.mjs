@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { manifestBuildFields } from './module-source.mjs'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { touchesBaseSize } from './base-size.mjs'
+import { diffEntries } from './diff-entries.mjs'
 
 // The machine registry names each machine's module folder: the Octatrack's, the elemod machines' (compiled firmware)
 // and the Zoom pedals' (prebuilt effect files, no compile job).
@@ -138,7 +139,8 @@ export function classifyChanges(changes) {
     if (change.path === '.github/workflows/pages.yml') scope.modules ||= compilerJob(change.before, 'source-packages') !== compilerJob(change.after, 'source-packages')
     scope.worker ||= workerChange(change)
     scope.logger ||= change.path.startsWith('sdk/runtime/logging/') && !isDocumentationPath(change.path)
-    scope.windows ||= /^src\/catalog\/module-folder\.|^scripts\/(modules|module-cpu-price|machine-modules|module-qualification)\.mjs$/.test(change.path)
+    // modules:check and what it imports: its path handling runs on Windows too (module-pr.yml, module-paths-windows).
+    scope.windows ||= /^src\/catalog\/module-folder\.|^scripts\/(modules|module-cpu-price|machine-modules|module-qualification|changed-modules|aggregate-rows|owed|check-policy|base-snapshot)\.mjs$|^scripts\/check-policy\.json$/.test(change.path)
       || /^scripts\/(prepare-runtime-spans|runtime_private_paths)\.py$|^sdk\/tests\/test_runtime_spans\.py$/.test(change.path)
       || /^scripts\/frontend-mcp(?:-private-host)?\.mjs$|^sdk\/tests\/test_frontend_mcp_host\.py$/.test(change.path)
   }
@@ -155,13 +157,12 @@ export const reachesSdkSuite = path => !outsideSdkSuite.test(path)
  * alone, and with the owner's stock files take over fifteen minutes, so npm run check leaves them out of sdk:check otherwise. */
 export const reachesOwnBuilder = path => /^sdk\/(?:firmware_builder\/|tests\/test_own_builder_)/.test(path)
 
-/** Compare exact Git trees; local checks also include unstaged and untracked edits. */
-export function readChangeScope({ root, base, head = null, includeFiles = false }) {
+/** Compare exact Git trees; local checks also include unstaged and untracked edits (scripts/diff-entries.mjs, which the changed
+ * set reads too). `warn` hears when the base is not an ancestor of the head. */
+export function readChangeScope({ root, base, head = null, includeFiles = false, warn = console.warn }) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 32 * 1024 * 1024 })
-  const commit = git('rev-parse', '--verify', base + '^{commit}').trim()
-  if (head) git('rev-parse', '--verify', head + '^{commit}')
-  const names = git('diff', '--name-only', '--no-renames', '-z', commit, ...(head ? [head] : []), '--').split('\0').filter(Boolean)
-  if (!head) names.push(...git('ls-files', '--others', '--exclude-standard', '-z').split('\0').filter(Boolean))
+  const difference = diffEntries({ root, base, head, warn }), commit = difference.commit
+  const names = difference.entries.map(entry => entry.path)
   const read = (ref, path) => {
     if (!ref) {
       try { return { text: readFileSync(resolve(root, path), 'utf8'), regular: lstatSync(resolve(root, path)).isFile() } }
@@ -176,8 +177,7 @@ export function readChangeScope({ root, base, head = null, includeFiles = false 
   if (includeFiles) {
     // Include both sides of renames and changes of file type. An import graph for the
     // new checkout cannot recover all consumers of a deleted source or linked tree.
-    const raw = git('diff', '--raw', '--no-renames', '-z', commit, ...(head ? [head] : []), '--').split('\0')
-    wide = raw.some((item, i) => i % 2 === 0 && /^:(?:120000|160000) |^:\d+ (?:120000|160000) | D$/.test(item))
+    wide = difference.entries.some(entry => entry.status === 'D' || [entry.oldMode, entry.newMode].some(mode => mode === '120000' || mode === '160000'))
     if (!head && !wide) wide = files.some(path => { try { return !lstatSync(resolve(root, path)).isFile() } catch { return true } })
   }
   const sdk = names.length === 0 || names.some(reachesSdkSuite)
@@ -185,7 +185,7 @@ export function readChangeScope({ root, base, head = null, includeFiles = false 
     // Only manifests/catalogs/workflows need their contents; never dump image or firmware bytes.
     const inspect = manifest.test(path) || digiManifest.test(path) || catalogs.has(path) || path === 'sdk/catalog.json' || /^\.github\/workflows\/(module-pr|pages)\.yml$/.test(path)
     if (!inspect) return { path, before: '', after: '', regular: true }
-    const before = read(commit, path), after = read(head, path)
+    const before = read(commit, path), after = read(difference.head, path)
     return { path, before: before.text, after: after.text, regular: before.regular && after.regular }
   })), sdk, base: names.some(touchesBaseSize), ...(includeFiles ? { files, wide } : {}) }
 }
