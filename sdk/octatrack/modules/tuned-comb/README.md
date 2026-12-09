@@ -26,9 +26,11 @@ Select an audio track, hold FUNC and press FX1 (or FX2) for its SETUP page, turn
 
 ## Quick tutorial: a tuned ring
 
-1. On an audio track that plays drums or a short sound, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES. (FX2 works the same way.)
-2. Press FX1 for the main page and turn MIX (encoder F) to 127: the track rings at C3. Turn PTCH (encoder A) to pick the note, and FB (encoder D) towards 127 for a longer ring.
-3. Turn LP (encoder C) down: the ring darkens and shortens, but the note stays where it was. Turn MIX back to 0 for the dry track, or pick NONE in FX1 SETUP to take TUNED COMB off.
+1. Select a track playing drums or a sustained sound, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES; press FX1 for its page and turn MIX (F) to 127 to hear the comb alone.
+2. Set the note with PTCH (A); 26 is C3. Turn FB (D) toward 127 for a longer ring, then close LP (C): the ring darkens and shortens but stays on the note.
+3. Turn FB below 64 for the hollow ring an octave down. Turn MIX to 0 for the dry track, or pick NONE in SETUP to remove the effect.
+
+FX2 works the same way: FUNC + FX2 for its SETUP page.
 
 ## Compatibility and limitations
 

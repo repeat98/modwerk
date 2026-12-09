@@ -1,7 +1,7 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-12-08",
+    "date": "2026-12-09",
     "changes": [
       "First release: Bryan T's in-tune comb filter, for FX1 or FX2 of any track.",
       "The note is the one PTCH and FINE name, at any LP and FB: closing LP darkens the ring without pulling it flat.",
