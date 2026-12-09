@@ -11,7 +11,15 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026, FX1 of all eight tracks), are recorded in `manifest.py`'s `proof_note` as he reported them. The runs below are Modwerk's, on the owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of base 0.8.5 (nothing flashed), 8 December 2026.
 
-### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-09, the package that ships
+### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-09, the package that ships (522c2947)
+
+Build: the listed module at this pull request's head, `public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm`, SHA-256 `522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d`, named "Tuned Comb" from its catalogue document as CI builds it. `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm --no-emulator --price-base 'development twin 2b383411 of base 0.8.6, MKII'` on the owner's MKII, OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6.
+
+Results: in progress.
+
+### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-09, package 5aaeff8c (not shipped)
+
+5aaeff8c was built while `modules:generate` had stopped, so the builder named it from its DSP key ("TUNED COMB"); with the catalogue document in place the same source builds 522c2947 ("Tuned Comb"), which ships. The two differ only in those seven bytes.
 
 Build: the listed module at this pull request's head, the package that ships, `public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm`, SHA-256 `5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf` (built in Docker and by `npm run octatrack:module-packages`; it differs from 522c2947 below only in the case of its name, TUNED COMB). `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm --no-emulator --price-base 'development twin 2b383411 of base 0.8.6, MKII'` on the owner's MKII, OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6.
 
