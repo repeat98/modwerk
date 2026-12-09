@@ -14,6 +14,7 @@
     dt2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
     dt2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
     dt2_link.py loader               # the runtime loader's state: phase, the live set's digest, staged bytes
+    dt2_link.py mods                 # the module pool's free bytes and the live modules, by id and name
     dt2_link.py try MODULE.mwrm [--seconds N] [--keep]
                                      # armed, stopped: load a module to RAM for a trial, watch it N seconds (the
                                      # test value), then roll it back, or with --keep keep it until a power cycle
@@ -33,7 +34,7 @@ import zlib
 
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
 CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
-       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30}
+       'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33}
 STATUS = {0: 'ok', 1: 'not armed (SETTINGS > REMOTE CTRL)', 2: 'bad request', 3: 'busy', 4: 'out of range',
           5: 'a person is at the unit', 6: 'an OS upload waits at UPGRADE OS NOW?: confirm it at the unit',
           7: 'no UPGRADE OS NOW? waits for this upload: nothing pressed'}
@@ -374,31 +375,11 @@ def hello(port):
     return submit('hello', 0, bytes(32), port=port)
 
 
-def expected_base(given):
-    """The 32-byte build digest from a .identity file or its hex, or None."""
-    if not given:
-        return None
-    import os
-    text = open(given).read() if os.path.exists(given) else given
-    digest = bytes.fromhex(text.strip())
-    if len(digest) != 32:
-        raise ValueError('a build identity is 32 bytes (64 hex digits)')
-    return digest
-
-
-def check_base(h, want):
-    """Exit unless the unit's HELLO names the development build the package was made for."""
-    if want is not None and h['base'] != want:
-        sys.exit('the unit runs development build %s, not %s: flash or RAM boot that build first'
-                 % (h['base'].hex()[:16], want.hex()[:16]))
-
-
-def load(package, port, base=None):
+def load(package, port):
     """Stages a package and publishes it as a trial; returns the trial's transaction and session. A refusal leaves
-    upload mode at once (abort, then leave) rather than waiting for the unit's ten seconds. With base, only on the
-    development build of that identity."""
+    upload mode at once (abort, then leave) rather than waiting for the unit's ten seconds. The unit binds the offer to
+    the set it booted (HELLO's base: the SHA-256 of ident's set CRC), so a package always goes to the running set."""
     h = hello(port)
-    check_base(h, base)
     if h['phase'] != 0:
         sys.exit('the loader is in phase %s: keep or undo first' % MU_PHASE[h['phase']])
     session, tx = h['session'], h['last'] + 1
@@ -544,13 +525,12 @@ def main():
     sub.add_parser('ramboot').add_argument('image')
     sub.add_parser('bootdiag')
     sub.add_parser('loader')
+    sub.add_parser('mods')
     for name in ('try', 'remove'):
         trial = sub.add_parser(name)
         trial.add_argument('module')
         trial.add_argument('--seconds', type=float, default=5)
         trial.add_argument('--keep', action='store_true')
-        trial.add_argument('--base', help="the development build the package was made for: its .identity file (machine-base.py "
-                           "--dev --out) or the digest; refused unless the unit's HELLO names that build")
     sub.add_parser('keep')
     sub.add_parser('undo')
     sub.add_parser('load')
@@ -594,6 +574,21 @@ def main():
             MU_PHASE[r['phase']], r['generation'], r['last'], r['received'], r['capacity'],
             r['active'].hex()[:16] if r['known'] else 'unknown'))
         return
+    if a.cmd == 'mods':
+        first, shown = 0, 0
+        while True:
+            b = unpack7(ok('mods', first, port=a.port))
+            free, largest, why, live = struct.unpack('>4I', b[:16])
+            if first == 0:
+                print('pool %d bytes free, largest run %d; %d live; last refusal %s'
+                      % (free, largest, live, REFUSALS[why] if why < len(REFUSALS) else why))
+            n = b[19]
+            for i in range(n):
+                e = b[20 + 24 * i:44 + 24 * i]
+                print('  %08x %s' % (struct.unpack('>I', e[:4])[0], e[8:24].split(b'\0')[0].decode('latin-1')))
+            first += n
+            if n < 3 or first >= live:
+                return
     if a.cmd in ('keep', 'undo'):
         r = finish(a.cmd == 'keep', a.port)
         print('%s: phase %s, live set %s' % ('kept' if a.cmd == 'keep' else 'rolled back', MU_PHASE[r['phase']], r['active'].hex()[:16]))
@@ -602,7 +597,7 @@ def main():
         package = open(a.module, 'rb').read()
         if a.cmd == 'remove':
             package = removal(package)
-        load(package, a.port, expected_base(a.base))
+        load(package, a.port)
         print('trial: %s %s' % (a.module, 'is live (%d bytes)' % len(package) if a.cmd == 'try' else 'is removed'))
         end = time.time() + a.seconds
         while True:
@@ -675,6 +670,8 @@ def main():
             line += '; last refusal %s' % (REFUSALS[v[14]] if v[14] < len(REFUSALS) else v[14])
         if len(v) >= 16 and v[15]:
             line += '; replies dropped (USB ring full) %d' % v[15]
+        if len(v) >= 18 and v[17]:
+            line += '; set %08x, %d bytes' % (v[16], v[17])
         print(line)
 
 

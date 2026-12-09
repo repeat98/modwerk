@@ -29,7 +29,7 @@ class Dt2Link(unittest.TestCase):
 
     def test_there_is_no_request_for_an_address(self):
         self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "load", "freeze", "log", "ramboot",
-                                          "bootdiag", "upload"})
+                                          "bootdiag", "upload", "mods"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
@@ -245,23 +245,6 @@ def recipe_cflags(*sections):
     return [flag for section in sections for flag in recipe[section].get("cflags", [])]
 
 
-def build_digest(tmp, name, cflags):
-    """machine-base.py's layout digest of a staged tree holding link.c and a mod.json with these cflags."""
-    import json
-    spec = importlib.util.spec_from_file_location("machine_base", APP / "scripts/machine-base.py")
-    base = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(base)
-    mods = pathlib.Path(tmp) / name / "mods"
-    (mods / "base").mkdir(parents=True)
-    (mods / "base/link.c").write_bytes((APP / "sdk/machines/digitakt-ii/elekloader/base/link.c").read_bytes())
-    (mods / "base/mod.json").write_text(json.dumps({"cflags": cflags}))
-    return base.layout_digest(mods)
-
-
-def c_bytes(hexdigest):
-    return "{" + ",".join("0x" + hexdigest[i:i + 2] for i in range(0, 64, 2)) + "}"
-
-
 class Dt2LinkOnTheHost(unittest.TestCase):
     """base/link.c's key handling compiled for the host with stock's queue and tables stubbed (dt2_link_host.c)."""
 
@@ -278,14 +261,9 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             # the recipe's values (base.json's dev cflags); its addresses (*_AT) are the host's own, in the driver
             cflags = recipe_cflags("add", "dev")
             values = [flag for flag in cflags if flag.startswith("-D") and not flag.split("=")[0].endswith("_AT")]
-            # two development builds that differ in one layout value, as machine-base.py stages them (layout_digest)
-            mine, other = (build_digest(tmp, name, values + extra) for name, extra in (("a", []), ("b", ["-DSTAGING_BYTES=0x30000"])))
-            self.assertNotEqual(mine, other)
-            self.assertEqual(mine, build_digest(tmp, "a2", values))       # the same build, the same identity
             upload = APP / "sdk/runtime/upload"
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Wno-pointer-to-int-cast", "-Wno-int-to-pointer-cast",
-                                    "-Wno-unused-function", *values, "-DMW_BUILD_DIGEST=" + c_bytes(mine),
-                                    "-DOTHER_BUILD_DIGEST=" + c_bytes(other), "-I" + str(APP / "sdk/runtime/loader"),
+                                    "-Wno-unused-function", *values, "-I" + str(APP / "sdk/runtime/loader"),
                                     "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dt2_link_host.c"),
                                     *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
                                    capture_output=True, text=True)
@@ -429,27 +407,6 @@ class Dt2RamBootResult(unittest.TestCase):
         self.assertIn("boot status 0", str(e.exception.code))
 
 
-class Dt2BuildIdentity(unittest.TestCase):
-    def test_a_trial_for_another_development_build_is_refused_before_anything_is_sent(self):
-        a, b = bytes(range(32)), bytes(range(1, 33))
-        link.check_base({"base": a}, a)
-        link.check_base({"base": a}, None)
-        with self.assertRaises(SystemExit):
-            link.check_base({"base": a}, b)
-
-    def test_an_identity_file_or_hex_names_the_build(self):
-        import tempfile
-        digest = bytes(range(32))
-        with tempfile.NamedTemporaryFile("w", suffix=".identity", delete=False) as f:
-            f.write(digest.hex() + "\n")
-        try:
-            self.assertEqual(link.expected_base(f.name), digest)
-        finally:
-            pathlib.Path(f.name).unlink()
-        self.assertEqual(link.expected_base(digest.hex()), digest)
-        self.assertIsNone(link.expected_base(None))
-        with self.assertRaises(ValueError):
-            link.expected_base("abcd")
 
 
 if __name__ == "__main__":

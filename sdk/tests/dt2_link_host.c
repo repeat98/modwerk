@@ -90,12 +90,20 @@ const struct mu_backend modwerk_runtime_backend = { 0, be_yes, be_yes, be_yes, b
 struct modwerk_runtime_api modwerk_runtime_api;
 unsigned modwerk_runtime_active(void) { return 0; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_OK; }
+uint32_t modwerk_runtime_free(uint32_t *largest) { *largest = 0x9000; return 0xa0000; }
+unsigned modwerk_runtime_list(uint8_t *out, unsigned first, unsigned most)
+{
+    (void)first; (void)most;
+    out[0] = 'M', out[1] = 'W', out[2] = 'I', out[3] = 0;           // an empty inventory
+    return 4;
+}
 #endif
 #include <stdlib.h>
 void mw_cache_push(void) {}
 void mw_cache_off(void) {}
 void mw_link_reset(void) { abort(); }               // the RAM boot's reset: never reached by these checks
 void mw_boot_enter(uint32_t arg) { (void)arg; abort(); }
+uint8_t __run_start[4], __run_words[1];               // the linker's: the boot gate's set identity
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)
@@ -308,7 +316,7 @@ static void screen_checks(void)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
                 && i != CMD_DIAG && i != CMD_LOAD && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
 #ifdef CMD_UPLOAD
-                && i != CMD_UPLOAD
+                && i != CMD_UPLOAD && i != CMD_MODS
 #endif
                 )
                 CHECK(request(i, 0x40000000, 128) == ST_BAD && last_len == HEADER + 2);
@@ -539,12 +547,18 @@ int main(void)
     for (i = 0; i < 17; i++)
         CHECK(get32(last_reply + 9 + 5 * i) == 0x11110000u + (uint32_t)i);   // DIAG 0-14, then MARK at 0x3c: words 15, 16
 
-#if defined(CMD_UPLOAD) && defined(OTHER_BUILD_DIGEST)
-    // HELLO names this build: an offer bound to another development build (another layout) is refused, one bound to
-    // this build is taken.
+#ifdef CMD_UPLOAD
+    // HELLO names the set identity's digest (mw_link_identity, from the boot gate): an offer bound to another set is
+    // refused, one bound to this set is taken; ident reports the set.
     {
-        static const uint8_t mine[MU_DIGEST_BYTES] = MW_BUILD_DIGEST, other[MU_DIGEST_BYTES] = OTHER_BUILD_DIGEST;
+        uint8_t mine[MU_DIGEST_BYTES], other[MU_DIGEST_BYTES];
+        static const uint8_t crc_mine[4] = {0x12, 0x34, 0x56, 0x78}, crc_other[4] = {0x12, 0x34, 0x56, 0x79};
         struct mu_offer o;
+        mw_link_identity(0x12345678u, 0x9000u);
+        mu_sha256(crc_mine, 4, mine);
+        mu_sha256(crc_other, 4, other);
+        CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK && last_len == HEADER + 1 + 18 * 5 + 1);
+        CHECK(get32(last_reply + 9 + 16 * 5) == 0x12345678u && get32(last_reply + 9 + 17 * 5) == 0x9000u);
         CHECK(upload_start() && !memcmp(controller.base, mine, MU_DIGEST_BYTES));
         CHECK(mu_enter(&controller) == MU_OK);
         memset(&o, 0, sizeof o);
@@ -556,6 +570,8 @@ int main(void)
         CHECK(mu_begin(&controller, &o) == MU_IDENTITY);
         memcpy(o.base, mine, MU_DIGEST_BYTES);
         CHECK(mu_begin(&controller, &o) == MU_OK);
+        // mods: free 0xa0000, largest 0x9000, no refusal, none live, then the inventory's "MWI" and its count
+        CHECK(ask1(CMD_MODS, 0, 0) == ST_OK && last_len == HEADER + 1 + 20 + (20 + 6) / 7 + 1);
     }
 #endif
 

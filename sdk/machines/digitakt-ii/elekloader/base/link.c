@@ -45,9 +45,6 @@
 #ifndef PIT0_COUNT                       // the host test gives its own
 #define PIT0_COUNT (*(volatile uint32_t *)0xfc080004u)
 #endif
-#if defined MODWERK_DEV && !defined MW_BUILD_DIGEST   // the host test gives its own
-#include "build_identity.h"             // this build's layout digest, written by machine-base.py (base.json dev identity)
-#endif
 #define COLD __attribute__((cold, noinline))
 #ifndef MASK_INTERRUPTS                  // the host test (sdk/tests/dn2_link_host.c) gives its own
 #define MASK_INTERRUPTS() __asm__ volatile("move.w #0x2700, %sr")
@@ -97,6 +94,8 @@
 #define CMD_BOOTDIAG 0x25               // the RAM boot gate's 15 words (DIAG) and the two marks (MARK): fixed, the base's own
 #define LOG_PART 128
 #define CMD_UPLOAD 0x30                 // armed: one upload controller frame (runtime.c, the loader's glue)
+#define CMD_MODS 0x33                   // the pool and the live modules, as the Model:Cycles' and Analog Rytm's
+#define MODS_MOST 3                     // entries a MODS reply carries
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
 #define PENDING 32                      // posted events not yet seen at ev_key/ev_enc
 #define HUMAN_TICKS 60                  // about 3 s
@@ -126,6 +125,9 @@ static uint8_t upload_in[UPLOAD_IN];
 static volatile uint32_t upload_len;
 #endif
 static uint32_t ticks;
+// The set identity: the CRC32 and length of the .run block (the base and its modules) as the core copied it, taken
+// by the boot gate before any handler writes to it, as the Analog Rytm's. Zero in a base without the gate.
+static uint32_t run_crc, run_bytes;
 
 // From link.s, in the MIDI task, for every SysEx stock's router gets.
 void mw_link_rx(const uint8_t *msg, uint32_t len, uint32_t source)
@@ -558,6 +560,8 @@ static void COLD act(const uint8_t *m, int len)
             p = put32(p, 0);            // armed .. the loader's refusal: development bases only
 #endif
         p = put32(p, reply_drops);                 // replies dropped while stock's USB ring was full (send)
+        p = put32(p, run_crc);                     // the set identity (link-image.mjs prints the same two as `run`)
+        p = put32(p, run_bytes);
         send(p);
         return;
     case CMD_DIAG:
@@ -586,6 +590,18 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, MARK[0]);
         p = put32(p, MARK[1]);
         send(p);
+        return;
+    }
+    case CMD_MODS: {                    // from the n-th live module: free, largest run, refusal, count, entries
+        uint32_t largest, free = modwerk_runtime_free(&largest);
+        uint32_t w[4] = {free, largest, (uint32_t)modwerk_runtime_refusal(), modwerk_runtime_active()};
+        uint8_t out[16 + 24 * MODS_MOST];
+        uint32_t first = n >= 5 ? get32(m + HEADER) : 0;
+        int i;
+        for (i = 0; i < 16; i++)
+            out[i] = (uint8_t)(w[i / 4] >> (24 - 8 * (i % 4)));
+        i = 16 + (int)modwerk_runtime_list(out + 16, first > 255u ? 255u : first, MODS_MOST);
+        send(pack(begin(seq, cmd, ST_OK), out, i));
         return;
     }
 #endif
@@ -727,19 +743,29 @@ static int unpack(const uint8_t *p, int n, uint8_t *out, int most)
     return got;
 }
 
+static uint8_t base_digest[MU_DIGEST_BYTES];
+
+// The set identity, and the base an upload's BEGIN names: the SHA-256 of its CRC, big-endian (the Model:Cycles' and
+// Analog Rytm's modules.c, mc-link.ts mcUploadBase).
+void COLD mw_link_identity(uint32_t crc, uint32_t bytes)
+{
+    uint8_t b[4] = {(uint8_t)(crc >> 24), (uint8_t)(crc >> 16), (uint8_t)(crc >> 8), (uint8_t)crc};
+    run_crc = crc, run_bytes = bytes;
+    mu_sha256(b, 4, base_digest);
+}
+
 static int COLD upload_start(void)
 {
-    // The base's identity for the host's offers: this build's layout digest (machine-base.py), so an offer made for
-    // another development build is refused. And a per-boot session bound to it: not secrets, the controller's freshness.
-    static const uint8_t digest[MU_DIGEST_BYTES] = MW_BUILD_DIGEST;
+    // The base's identity for the host's offers: the set identity's digest (mw_link_identity), so an offer made for
+    // another build is refused. And a per-boot session bound to it: not secrets, the controller's freshness.
     uint8_t session[MU_DIGEST_BYTES];
     uint32_t seed[4 + MU_DIGEST_BYTES / 4] = {ticks, rx_count, PIT0_COUNT, 0x4d575553u};
     uint32_t i;
     for (i = 0; i < MU_DIGEST_BYTES; i++)
-        ((uint8_t *)&seed[4])[i] = digest[i];
+        ((uint8_t *)&seed[4])[i] = base_digest[i];
     mu_sha256((const uint8_t *)seed, sizeof seed, session);
     session[0] |= 1u;
-    if (!mu_init(&controller, STAGING, STAGING_BYTES, digest, session, digest, 0, &modwerk_runtime_backend))
+    if (!mu_init(&controller, STAGING, STAGING_BYTES, base_digest, session, base_digest, 0, &modwerk_runtime_backend))
         return 0;
     controller_started = 1;
     return 1;
@@ -1000,6 +1026,8 @@ static uint32_t __attribute__((noinline, hot)) depack(const uint8_t *sec, uint32
     return s.bad || s.p != s.end ? 0 : n;
 }
 
+extern uint8_t __run_start[], __run_words[];   // the linker's (sdk/firmware_builder/link.py), as core.s uses them
+
 // From link.s at boot (0x4000053e): after the core's boot hook, before stock fills SRAM and clears its RAM, with the
 // data cache off. Returns to boot the image that is running; does not return when it unpacks and enters the copied one.
 void COLD mw_boot_gate(void)
@@ -1007,6 +1035,7 @@ void COLD mw_boot_gate(void)
     volatile uint32_t *mb = MAILBOX;
     const uint8_t *c = COPY, *e;
     uint32_t magic = mb[0], clen, ulen, off, plen, i, count, arg;
+    mw_link_identity(crc32(__run_start, (uint32_t)__run_words * 4), (uint32_t)__run_words * 4);
     if (magic != MB_BOOTED) {
         volatile uint32_t *d = DIAG;
         for (i = 0; i < 12; i++)
