@@ -5,12 +5,14 @@ import { DEVICES_BY_ID, deviceHref } from '../devices/registry'
 import { currentLibraryRoute, moduleHref } from '../routing'
 import { MODULE_SORT_VALUES } from '../community/module-statistics'
 
-export type CatalogBrowse = { route: string; query: string; family: string; sort: string; ids: readonly string[] }
+/** Where a module page's back link returns to and what it pages through. `label` names a place that is not a list of
+ *  results ("Back to Nathaniel’s picks"); `anchor` is the Picks row and card to bring back into view ("device:module"). */
+export type CatalogBrowse = { route: string; query: string; family: string; sort: string; ids: readonly string[]; label?: string; anchor?: string }
 const STORAGE_KEY = 'modwerk.catalog-browse'
 const sorts = MODULE_SORT_VALUES
 
 function validLibraryRoute(route: string) {
-  if (route === 'library' || LIBRARY_CATEGORIES.some(category => route === 'octatrack/' + category) || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])) return true
+  if (route === 'library' || route === 'picks' || LIBRARY_CATEGORIES.some(category => route === 'octatrack/' + category) || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])) return true
   const [machine, category, extra] = route.split('/')
   return (machine === 'all' || isDigiDevice(machine)) && !extra && (!category || LIBRARY_CATEGORIES.includes(category as typeof LIBRARY_CATEGORIES[number]))
 }
@@ -32,7 +34,9 @@ export function parseCatalogBrowse(json: string | null, betaAccess = false): Cat
     if (!validLibraryRoute(route)) return null
     // A previously browsed module may have been removed or paused since this tab was opened.
     const ids = [...new Set<string>(value.ids)].filter(id => target(id, betaAccess))
-    return { route, query: value.query, family: value.family, sort: value.sort, ids }
+    const label = typeof value.label === 'string' && value.label.length <= 80 ? value.label : undefined
+    const anchor = typeof value.anchor === 'string' && /^[a-z0-9-]+:[a-z0-9-]+$/.test(value.anchor) ? value.anchor : undefined
+    return { route, query: value.query, family: value.family, sort: value.sort, ids, ...(label ? { label } : {}), ...(anchor ? { anchor } : {}) }
   } catch { return null }
 }
 
@@ -49,5 +53,5 @@ export function catalogNeighbors(browse: CatalogBrowse | null | undefined, id: s
   const entries = browse.ids.flatMap(id => { const entry = target(id, betaAccess); return entry ? [entry] : [] })
   const index = entries.findIndex(entry => entry.id === id)
   if (index < 0) return null
-  return { previous: entries[index - 1], next: entries[index + 1], position: index + 1, total: entries.length, backHref: '#' + browse.route }
+  return { previous: entries[index - 1], next: entries[index + 1], position: index + 1, total: entries.length, backHref: '#' + browse.route, backLabel: browse.label ? 'Back to ' + browse.label : 'Back to results' }
 }

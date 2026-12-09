@@ -1,0 +1,1 @@
+Tools: `npm run module:doctor` in a fork's checkout now compares with `upstream/main`, as `pr:body` already does, instead of the fork's own `origin/main`, which could fail the module rules on other modules' changes that CI never sees.

@@ -247,6 +247,9 @@ def main():
             if not Path(os.environ['ELEKLOADER_DSP_ASM']).exists():
                 sys.exit('No DSP assembler at %s. Build it once in the octabam checkout `npm run upstream:tools` keeps '
                          '(make setup), or set ELEKLOADER_DSP_ASM.' % os.environ['ELEKLOADER_DSP_ASM'])
+            if os.name == 'nt' and Path(os.environ['ELEKLOADER_DSP_ASM']).read_bytes()[:4] == b'\x7fELF':
+                sys.exit('The DSP assembler at %s is a Linux build, which Windows cannot run. Build the DSP draft under WSL, '
+                         'or set ELEKLOADER_DSP_ASM to a Windows build.' % os.environ['ELEKLOADER_DSP_ASM'])
             package = dsp_packages.package(ob, a.id, document['version'], work)
             packages = Path(work) / 'dsp-packages.json'
             packages.write_text(json.dumps(dict(packages=[package])))

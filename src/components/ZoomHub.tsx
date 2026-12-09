@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DeviceImage } from '../devices/DeviceImage'
-import { zoomHubHref, type ZoomHubView } from '../devices/zoom-hub-route'
+import { ZOOM_EDITOR_DEVICES, zoomHubHref, type ZoomHubView } from '../devices/zoom-hub-route'
 import { deviceHref, type DeviceProfile } from '../devices/registry'
 import { ZOOM_EFFECTS, fetchZoomEffect, zoomSyncPlan, type ZoomEffect } from '../devices/zoom-effects'
 import type { Configuration } from '../config/workspace'
@@ -59,7 +59,7 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
   listed?: readonly ZoomEffect[]
 }) {
   const mobile = useMobileWorkspace()
-  const editing = view === 'editor', hasEditor = device.id === 'zoom-ms-70cdr'
+  const editing = view === 'editor', hasEditor = ZOOM_EDITOR_DEVICES.includes(device.id)
   const state = useZoomLink(link), { status, identity, notice, progress } = state
   const connected = status === 'ready' || status === 'reading' || status === 'writing', busy = status === 'reading' || status === 'writing' || status === 'connecting'
   const expected = ZOOM_DEVICE_IDS[device.id], other = connected && identity && expected !== undefined && identity.deviceId !== expected
@@ -255,7 +255,7 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
         </div>)}
         {editing && hasEditor && panel('editor', connected && !updating && !other && link
           ? <ZoomPatchEditor key={pedalKey} link={link} busy={busy} writable={canEditPatches(identity)} confirmModel={printedModel} files={files} listed={listed} inventoryError={!files ? error : undefined} onRetryInventory={read} />
-          : <p className="hub-empty">{updating ? 'Plug the MS-70CDR in normally to read its patch.' : 'Connect your MS-70CDR to see its active patch.'}</p>)}
+          : <p className="hub-empty">{updating ? 'Plug the ' + device.name + ' in normally to read its patch.' : 'Connect your ' + device.name + ' to see its active patch.'}</p>)}
         {panel('backups', <>
           <h2 className="hub-view-title">Backups</h2>
           {error && <p role="alert" className="hub-error">{error}</p>}

@@ -185,7 +185,7 @@ export function SupportPage() {
     <SupporterBoard />
 
 
-    <section className="support-maintainers-section" aria-labelledby="support-maintainers-title">
+    <section id="support-maintainers" className="support-maintainers-section" aria-labelledby="support-maintainers-title">
       <div className="support-section-heading">
         <h2 id="support-maintainers-title">Device maintainers</h2>
         <p>Each device has one maintainer who looks after it on Modwerk. Tips go straight to them on Ko-fi.</p>
@@ -193,7 +193,7 @@ export function SupportPage() {
       <div className="support-tiles">{people.map(person => <MaintainerTile key={person.login} person={person} support={supportOf(person.login)} failed={failed} />)}</div>
     </section>
 
-    {open.length > 0 && <section className="support-open-section" aria-labelledby="support-open-title">
+    {open.length > 0 && <section id="support-open" className="support-open-section" aria-labelledby="support-open-title">
       <div className="support-section-heading">
         <h2 id="support-open-title">Looking for maintainers</h2>
         <p>These devices have no maintainer yet. Know one well and want to look after it on Modwerk? Apply by mail to <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.</p>
