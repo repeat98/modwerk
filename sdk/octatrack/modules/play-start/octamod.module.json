@@ -97,7 +97,7 @@
       "dsp": {
         "level": "minimal",
         "basis": "source-estimate",
-        "rationale": "No DSP code.",
+        "rationale": "No DSP code: the module runs only on the ColdFire.",
         "source": "manifest.py"
       },
       "memory": {
