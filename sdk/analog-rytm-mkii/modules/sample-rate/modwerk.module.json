@@ -163,20 +163,20 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.7.0-experimental",
-    "sourceSha256": "6503f3111829bf0ef1c9b47d6fdd272eed0b14dbf4c8890bc0baa2c9aece4e0c",
+    "moduleVersion": "0.7.1-experimental",
+    "sourceSha256": "ed5af35c340bbedf709c9fbfcec84d35699a72e77cb3eb197cd385d2d47b83c6",
     "reports": [
       "TESTING.md"
     ],
     "hardware": {
       "model": "Analog Rytm MKII",
       "release": "1.74",
-      "testedOn": "2026-11-29",
+      "testedOn": "2026-12-08",
       "tester": "npp1993",
       "durationMinutes": null,
-      "summary": "0.7.0 ran on npp1993's Analog Rytm MKII, OS 1.74, as FJU1 (the author's combo set RC46 with this version of the module, layout unchanged), booted from RAM over the flashed RC46 in a scratch project: the rig's case sample-rate-list-jump passed all 11 checks. In the sample list FUNC + DOWN moved BD's SMP from OFF to 6 and 12, a plain DOWN to 13, FUNC + UP to 7, 1 and OFF (held there), 22 FUNC + DOWN presses to 127 (held there) and FUNC + UP to 121; the unit's screens show the list on 6, 7 and 127. The same case fails on RC46 in rytm-emu (one slot a press). 0.6.3 ran as SU63 (the rig's rest case, 30 checks); 0.6.0 as MSU1 (the rig's twelve cases; by hand, as the author reports, PIPO, the zero snap and labels, RATE through 0, TUN, a PIPO lock).",
+      "summary": "0.7.1 ran on npp1993's Analog Rytm MKII, OS 1.74, as SSU3 (the author's 26-module combo set with this version's screen code), booted from RAM over the flashed BG15: six rig cases passed. SMPL WAVEFORM showed TUN, RATE and BR as values and SMP in stock's places, LOP and LEV over the waveform on their boxes (PIPO and 127 the widest), the S label above LEV's box at STA 110, and a LEV lock inverted; the four screens match rytm-emu's pixel for pixel. The waveform view, TUN cents, coarse TUN, a TUN lock and the RATE label passed too. 0.7.0 ran as FJU1 (sample-list jump, 11 checks); 0.6.3 as SU63; 0.6.0 as MSU1, with hand results the author reports.",
       "limitations": [
-        "0.7.0 ran on the unit under the rig only: the jump was not pressed by hand, and a held trig's lock jump ran in rytm-emu only.",
+        "0.7.1 ran on the unit under the rig only, inside the combo set (its audio code carries the author's private CPU trim): not as a plain build, not by hand, with SMP OFF, and on pattern A16 (A01's lock memory was full).",
         "Hand results for 0.6.0 are reported by the author from playing; the rig's cases are its own checks.",
         "The images hold the author's development bases (with the link), not the published base.",
         "Not run on a unit: several voices in PIPO at once, a scene lock of PIPO, MIDI CC 30 by ear, samples over 0.64 s, a power cycle with PIPO saved, sound browser load, scene and performance locks on RATE."
