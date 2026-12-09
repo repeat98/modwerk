@@ -40,7 +40,11 @@ Existing Pickup tracks keep stock defaults (`TMPO = GRAB`, `TSTR = AUTO`), so pr
 ## Saved Parts
 
 - Saving a Part with `TMPO = OFF` (`1` in PICKUP Page 2 slot A) or `TSTR = OFF` (`0` in slot E, below stock's minimum `1`) stores those bytes in the stock Part record.
-- Opening a saved Part on the Modwerk base with Pickup Free-Loop removed, or on official OS `1.40C`, keeps the rest of the Part intact and shows what `TSTR` displays and how the Pickup track plays in [TESTING.md](TESTING.md). (Pending hardware check on final package.)
+- Opening that saved Part on MKII **with Pickup Free-Loop removed** (Modwerk base `117eb07f2ebc8040`) or on **official stock OS `1.40C`**:
+  - Slot A is empty (`---`, stock tempo-grab restored) and `TSTR` initially displays `OFF` while the byte remains `0`.
+  - Pickup plays back with normal stock timestretch (`AED:ATTR` shows `NORMAL`).
+  - All other settings in the Part remain intact.
+  - Nudging encoder E (`TSTR`) snaps it back into stock `AUTO / NORM / BEAT` (unable to return to `OFF`).
 
 ## Compatibility and limitations
 

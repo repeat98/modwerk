@@ -21,7 +21,7 @@
     "highlights": [
       "TMPO = OFF keeps the project BPM untouched when recording or syncing a Pickup track.",
       "Unlocks TSTR = OFF on PICKUP Page 2 for raw, unstretched playback independently of TMPO.",
-      "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (tested on MKII for ONE2 and HOLD; OP = ONE not tested)."
+      "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (verified on MKII across ONE, ONE2, and HOLD)."
     ],
     "usage": [
       "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A) to OFF to stop Pickup from hijacking project BPM.",
@@ -59,13 +59,12 @@
     "uiClaims": [],
     "limitations": [
       "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
-      "Stock OP = ONE mode was not tested on hardware (ONE2 and HOLD verified).",
       "Overdub when raw TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
     ],
     "effectId": null
   },
   "resources": {
-    "recorded": "2026-12-07",
+    "recorded": "2026-12-09",
     "storage": {
       "label": "ColdFire code",
       "display": "352 bytes",
@@ -77,11 +76,11 @@
     },
     "processing": {
       "label": "ColdFire worst event",
-      "display": "266000 cycles/event",
+      "display": "8269940 cycles/event",
       "value": null,
       "unit": "see display",
       "method": "hardware",
-      "conditions": "MKII USB matched 2-token pair timing on PICKUP SRC SETUP (<=1.0 ms upper bound at 266 MHz vs 26,600,000-cycle budget); frame-interrupt delta at rest measured 0.0% via device:price.",
+      "conditions": "MKII USB matched 2-token pair timing on PICKUP SRC SETUP on e9a1acc9a32d3333 (deltas 0.00-31.09 ms, median 1.38 ms; max delta 31.09 ms x 266 MHz = 8,269,940 cycles vs 26,600,000-cycle budget); frame-interrupt delta at rest measured +0 via device:price.",
       "source": "evidence/performance.json"
     },
     "cpuPrice": {
@@ -89,8 +88,8 @@
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
-      "date": "2026-12-07",
-      "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 26.8 % before, 26.8 % installed and used nowhere; CPU meter 39 % before, 39 % at rest.",
+      "date": "2026-12-09",
+      "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 27 % before, 27 % installed and used nowhere; CPU meter 39.6 % before, 39.4 % at rest.",
       "source": "evidence/cpu-price.json"
     },
     "impact": {
@@ -98,13 +97,13 @@
       "cpu": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "At-rest frame-interrupt delta measured +0.0 percentage points (26.8% before vs 26.8% installed across 3x8s readings on shipped package 4be4aca0) and CPU +0.0% (39.0% vs 39.0%).",
+        "rationale": "At-rest frame-interrupt delta measured +0 percentage points (27% before vs 27% installed across 3x8s readings on shipped package e9a1acc9a32d3333) and CPU -0.2 (39.6% vs 39.4%).",
         "source": "evidence/cpu-price.json"
       },
       "dsp": {
         "level": "minimal",
         "basis": "measured-comparison",
-        "rationale": "ColdFire-only module: 0 DSP words, 0 DSP slots; dsp1to4 (34.7%) and dsp5to8 (45.6%) unchanged.",
+        "rationale": "ColdFire-only module: 0 DSP words, 0 DSP slots; dsp1to4 (34.6%) and dsp5to8 (45.6%) unchanged.",
         "source": "evidence/cpu-price.json"
       },
       "memory": {
@@ -117,9 +116,9 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII hardware test:procedure passed steps 1 and 3-10 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, 0% frame-interrupt delta at rest, 2,400 MIDI operations soak); matched UI toggle timing passed within 1% of budget.",
+    "summary": "MKII hardware test:procedure passed steps 1-10 on shipped package e9a1acc9a32d3333 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, +0 frame delta at rest, 2,400 MIDI operations soak), matched UI toggle timing passed within 31% of budget, and bgeorge77 verified AED:ATTR ORIGINAL TEMPO, TSTR=AUTO parity, OP=ONE/ONE2/HOLD, PTCH!=0 guard, Saved Parts (removed module and official 1.40C), and Keep + power cycle on base 34fe3dd966ef8c41.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "bd89b1c0b7016470ffc618326c1a7150a1318557",
+    "evidenceRevision": "9e1bd63a75c171c83497edb304342c4774868e56",
     "gates": [
       "Host manifest, site-alignment, and ColdFire MCF54455 ISA checks pass (test_pickup_free_loop.py)",
       "MKII test:procedure, device:price, and 20-cycle playing stress pass on packaged pickup-free-loop build",
@@ -127,22 +126,22 @@
     ],
     "qualification": {
       "moduleVersion": "0.1.0-experimental",
-      "sourceSha256": "a7711935eca7a3962e9bafb4df9796e56433b04d7731fba213e0ea5e9aa8cfc9",
+      "sourceSha256": "01827ad233152772a3daf1e8dd381453d957ea708430b6d7be2cd7e148776010",
       "cycles": [
         {
           "processor": "coldfire",
-          "worstCase": 266000,
-          "maxConfiguration": 266000,
+          "worstCase": 8269940,
+          "maxConfiguration": 8269940,
           "maxInstances": 1,
           "budget": 26600000,
           "unit": "cycles/event",
           "method": "hardware",
           "conditions": {
-            "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII on shipped package 4be4aca0 (<=1.0 ms matched 2-token USB pair delta, 266,000 cycles upper bound at 266 MHz).",
+            "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII on shipped package e9a1acc9a32d3333 (deltas 0.00-31.09 ms, median 1.38 ms; max 31.09 ms x 266 MHz = 8,269,940 cycles at 266 MHz).",
             "parameterModulation": "Exercised repeated encoder switching while playing across 20 cycles of PLAY/toggle/STOP/Part switch on MKII with zero errors or hangs; LFO/scene/CC modulation is not applicable because TMPO and TSTR are Setup switches.",
-            "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 383-418 us) and 12 Part switches in device:test on 4be4aca0.",
-            "maxLoad": "Measured under 2,400-operation MIDI soak in test:procedure (122 s, 19.7 ops/s, CPU peak 41.3%, 0 stalls/crashes) and while playing B01 Part 1 (26.8% frame interrupt before and at rest).",
-            "inputConditions": "Module processes no audio buffers directly (`atRest` frame delta 0.0%, `pt_dub_check` executes 9 ColdFire instructions per Pickup overdub frame check)."
+            "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 389-416 us) and 12 Part switches in device:test on e9a1acc9a32d3333.",
+            "maxLoad": "Measured under 2,400-operation MIDI soak in test:procedure (122 s, 19.7 ops/s, CPU max 40.9%, 0 stalls/crashes) and at rest on B01 Part 1 (27% frame interrupt before and at rest).",
+            "inputConditions": "Module processes no audio buffers directly (`atRest` frame delta +0, `pt_dub_check` executes 9 ColdFire instructions per Pickup overdub frame check)."
           },
           "report": "evidence/performance.json"
         }
@@ -165,21 +164,19 @@
         "conditions": "352 bytes ColdFire code and data from ABI 7 package header (`e9a1acc9a32d...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack; `pt_tstr_clamp` saves 4 bytes briefly on stack).",
         "report": "TESTING.md"
       },
-      "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
+      "imageSha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d",
       "hardware": {
         "kind": "functional",
         "status": "reported",
         "model": "MKII",
-        "testedOn": "2026-12-07",
+        "testedOn": "2026-12-09",
         "tester": "bgeorge77",
-        "sourceRevision": "bd89b1c0b7016470ffc618326c1a7150a1318557",
-        "imageSha256": "4be4aca004c900e946e90045bd89b4e0e40ff6770bf78b5f7ed7ca588c8ac733",
-        "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5) on 2026-12-07, shipped package 4be4aca004c9 passed device:test (selftest passed, 12/12 Part switches, 0 failures), device:price (+0.0% frame interrupt at rest), and 20 playing toggle/Part-switch cycles (`gap` 383-418 us, 0 crashes/stalls), while identical-code test:procedure package 6096ae94 passed ot_emu rehearsal and 2,400-op MIDI soak. Musical audio, ONE/ONE2/HOLD parity, Overdub abort fix, Keep and power-cycle persistence were verified by bgeorge77 on pre-rename MKII prototypes v0.4 and v0.4.1 (base ddb56b72d1ac0b60).",
+        "sourceRevision": "9e1bd63a75c171c83497edb304342c4774868e56",
+        "imageSha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d",
+        "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60) on 2026-12-08/09, exact shipped package e9a1acc9a32d3333 passed test:procedure steps 1-10 (adapted ot_emu, device:test 12/12 Part switches, 2,400-op MIDI soak, device:price +0 frame delta) and 20 playing cycles (`gap` 389-416 us, 0 crashes/stalls). bgeorge77 verified on MKII that TMPO=OFF sets AED:ATTR ORIGINAL TEMPO to exact project BPM (120.00), TSTR=AUTO keeps stock behaviour, OP=ONE/ONE2/HOLD work, PTCH!=0.0 preserves the unity-pitch overdub guard, a Part saved with TMPO=OFF/TSTR=OFF opens safely on both removed-module base 117eb07f and official OS 1.40C (slot A empty, TSTR shows OFF and snaps to AUTO/NORM/BEAT when nudged, normal timestretch, rest of Part intact), and Keep + physical power cycle on base 34fe3dd966ef8c41 persists cleanly beside BBD Delay, Mini Verb, and DirectJmp Kyoti.",
         "limitations": [
           "Octatrack MKI: Not tested.",
-          "Overdub unity-pitch (PTCH != 0.0) abort check: Not explicitly triggered in isolated test (preserves stock guard jump to 0x40006ca8 by inspection).",
-          "Automated MAIN/CUE USB audio capture for sustained-sound dropouts: Not run on packaged build (overnight musical playing was verified by bgeorge77 on pre-rename MKII build v0.4.1).",
-          "Keep + physical power-cycle on the final listed release build stays with the submitter/device verification step once listed."
+          "Automated MAIN/CUE USB audio capture for sustained-sound dropouts: Not run (live musical playing was heard by bgeorge77 on MKII)."
         ],
         "report": "TESTING.md"
       },
