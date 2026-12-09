@@ -968,7 +968,7 @@ int main(void)
 
     /* The developer's MKI, 9 December 2026: a setlist left for pattern mode (FUNC + PATTERN) and CUE + YES there
      * restarted it with the arranger off; stock wrote the song's first-row tempo (140) into the pattern in front (D02).
-     * Pattern mode keeps the setlist waiting, and choosing nothing; arranger mode on again comes back into it. */
+     * Pattern mode keeps the setlist waiting, choosing nothing; arranger mode on again comes back into it as stock kept it. */
     { uint32_t y = yes_handler;
       as_setlists_open(); tap(UP); tap(UP); tap(YES); job(); as_tick(0);              /* from the first song */
       check("a setlist from the first song (pattern-mode case)", chosen == 6 && chain() == 7);
@@ -984,10 +984,8 @@ int main(void)
       as_key(CUE, 1);
       check("and CUE + YES there is still stock's", tap(YES) == 0);
       as_key(CUE, 0);
-      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); arr_mode = 1; as_tick(0); as_tick(0);
-      check("arranger mode on, FUNC still down: nothing chosen yet", chosen == 3);
-      as_key(FUNC, 0); for (int i = 0; i < 3; ++i) as_tick(0);
-      check("then back in the setlist: its song chosen from the first row, the next chained", chosen == 6 && chain() == 7 && posted == pp);
+      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(FUNC, 0); arr_mode = 1; for (int i = 0; i < 5; ++i) as_tick(0);
+      check("arranger mode on again: back in the setlist where stock kept it, nothing chosen or posted, the next still chained", chosen == 3 && chain() == 7 && posted == pp);
       yes_handler = 0; change_window = 0x46c7d384u; as_tick(0); job(); change_window = 0; as_tick(0);   /* ARR > BOOKS: ended */
       yes_handler = y; as_tick(0); }
 
