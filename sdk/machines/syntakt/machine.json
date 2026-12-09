@@ -48,6 +48,7 @@
   "stack": {
     "base": "started",
     "link": "started",
+    "loader": "started",
     "status": "started",
     "tools": "started"
   },

@@ -14,25 +14,36 @@ extern volatile uint32_t mw_usb_endpoint_head, mw_usb_endpoint_tail;
 extern const volatile uint8_t *volatile mw_usb_descriptor_head;
 
 enum { USB_PORT = 2, IDENT = 1, LINK_VERSION = 1, RING_CAPACITY = 4096 };
+#ifdef MODWERK_SYNTAKT_MODULES
+extern int mw_syntakt_module_receive(const uint8_t *, int);
+extern void mw_syntakt_module_tick(void);
+#endif
 
 // Zero means the slot is empty. The MIDI task fills it and the UI tick drains it.
 static volatile uint32_t pending;
 
 int mw_syntakt_usb_receive(const uint8_t *message, int length, int port)
 {
-    if (port != USB_PORT || length != 9 || message[0] != 0xf0 || message[1] != 0x7d ||
+    if (port != USB_PORT) return 0;
+    if (length != 9 || message[0] != 0xf0 || message[1] != 0x7d ||
         message[2] != 'M' || message[3] != 'W' || message[4] != 'L' || message[5] != LINK_VERSION ||
-        message[6] >= 0x80 || message[7] != IDENT || message[8] != 0xf7)
+        message[6] >= 0x80 || message[7] != IDENT || message[8] != 0xf7) {
+#ifdef MODWERK_SYNTAKT_MODULES
+        return mw_syntakt_module_receive(message, length);
+#else
         return 0;
+#endif
+    }
     if (!pending)
         pending = message[6] + 1u;
     return 1;
 }
 
-void mw_syntakt_usb_tick(void)
+// Consume the queued reply on success or if USB has been disabled.
+int mw_syntakt_usb_send(const uint8_t *reply, unsigned length)
 {
-    if (!pending || !mw_usb_try_lock(&mw_usb_mutex))
-        return;
+    if (!mw_usb_try_lock(&mw_usb_mutex)) return 0;
+    int consumed = 0;
 
     // Keep the USB ISR from changing the descriptor list or endpoint between the checks and stock's submit.
     // The empty endpoint takes the direct submit path, with no flush, descriptor wait or tripwire polling.
@@ -40,19 +51,36 @@ void mw_syntakt_usb_tick(void)
     __asm__ volatile ("move.w %%sr,%0\n\tmove.w #0x2700,%%sr" : "=d"(status) :: "cc", "memory");
     const volatile uint8_t *descriptor = mw_usb_descriptor_head;
     if (!mw_usb_midi_present || mw_usb_mode != 1 || !mw_usb_ready || (mw_usb_endpoint_disabled & (1u << 5))) {
-        pending = 0;
+        consumed = 1;
     } else if (mw_usb_sysex_state != 0xf0 && !mw_usb_ring_bytes && !mw_usb_endpoint_head &&
                !mw_usb_endpoint_tail && descriptor && !(descriptor[7] & 0x80)) {
-        const uint8_t reply[] = {0xf0, 0x7d, 'M', 'W', 'L', LINK_VERSION, (uint8_t)(pending - 1),
-                                 IDENT | 0x40, 0, 0x16, 1, 42, 'M', 'W', 'U', '1', 0xf7};
-        const unsigned packets = 4 * ((sizeof reply + 2) / 3);
+        const unsigned packets = 4 * ((length + 2) / 3);
         // Stock uses a producer cursor and subtracts each completion's size from the pending count.
         // An empty ring can wrap before the write so stock submits this reply as one transfer.
         if (mw_usb_ring_cursor >= RING_CAPACITY - packets)
             mw_usb_ring_cursor = 0;
-        mw_usb_write(sizeof reply, reply);
-        pending = 0;
+        mw_usb_write((int)length, reply);
+        consumed = 1;
     }
     __asm__ volatile ("move.w %0,%%sr" :: "d"(status) : "cc", "memory");
     mw_usb_unlock(&mw_usb_mutex);
+    return consumed;
+}
+
+void mw_syntakt_usb_tick(void)
+{
+    if (pending) {
+        const uint8_t reply[] = {0xf0, 0x7d, 'M', 'W', 'L', LINK_VERSION, (uint8_t)(pending - 1),
+                                 IDENT | 0x40, 0, 0x16, 1, 42, 'M', 'W',
+#ifdef MODWERK_SYNTAKT_MODULES
+                                 'T',
+#else
+                                 'U',
+#endif
+                                 '1', 0xf7};
+        if (mw_syntakt_usb_send(reply, sizeof reply)) pending = 0;
+    }
+#ifdef MODWERK_SYNTAKT_MODULES
+    mw_syntakt_module_tick();
+#endif
 }

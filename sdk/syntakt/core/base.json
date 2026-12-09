@@ -19,5 +19,10 @@
     "mw_stock_sender_state": "0x41bb32b0",
     "mw_stock_sender_index": "0x1000000c",
     "mw_stock_sender_blob": "0x4d84f2c5"
+  },
+  "plusdriveBindings": {
+    "mw_stock_mmc_write": "0x4010f7f8",
+    "mw_stock_mmc_ready": "0x444ba6fc",
+    "mw_stock_mmc_sectors": "0x444ba720"
   }
 }

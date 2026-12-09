@@ -39,6 +39,16 @@ node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .
 
 [synfact]: https://github.com/GSM1980/synfact-dev/blob/b6406a52b19f5b438bf6dc18d3480503c55585c7/docs/STOCK-SAMPLE-CORE-OVERLAP.md
 
+## MWT1 module probe
+
+Build the private loader and +Drive probe from the same official OS 1.42 file:
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out /private/syntakt-mwt1 --module-probe --verify-stream --elemod
+```
+
+The output includes the MWT1 SysEx, the pinned tick package, its optional development Elemod and a JSON report. The linked-image verifier exercises USB commands and uses simulated +Drive sectors. [Qualification record and unit test](../../machines/syntakt/KEEP.md#testing-mwt1-on-a-unit)
+
 ## Standalone boot probe
 
 The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalone boot probe for 1.40 and 1.42. It checks entry into Modwerk code and writes a signature into SRAM.

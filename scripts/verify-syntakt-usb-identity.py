@@ -48,11 +48,11 @@ def receive(cpu, seq, *, port=stock.USB_PORT, command=1):
     return visits[0x40104CB6]
 
 
-def tick(cpu):
+def tick(cpu, limit=stock.LIMIT):
     ctrl = stock.STACK + 0x200
     cpu.mem_write(ctrl + 0x20, b'\x35')
     visits = Counter()
-    assert run(cpu, 0x4000A220, [], visits, stop_at=0x4000A226, return_word=ctrl) == 0x4000A226
+    assert run(cpu, 0x4000A220, [], visits, stop_at=0x4000A226, return_word=ctrl, limit=limit) == 0x4000A226
     assert cpu.reg_read(UC_M68K_REG_D0) & 0xff == 0x35
     assert not cpu.reg_read(UC_M68K_REG_SR) & 0x0700
     assert visits[stock.WAIT_EVENT] == 0 and visits[stock.ACTIVE_CHECK] <= 1

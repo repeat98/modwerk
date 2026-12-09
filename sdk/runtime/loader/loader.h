@@ -12,8 +12,6 @@
 #define RUNTIME_CAPABILITY_FLAGS 7u     /* CF sites, hash-backed stock copies, authored constant fills; and 128, site events, when the machine has them (64 is the volatile journal) */
 #define RUNTIME_HEADER_BYTES 80u        /* ABI 9 and 10: ABI 8 (76) plus requires u16, claim and hook-entry counts u8;
                                          * older headers: 76, 72, 68, 50, 32, 28 */
-#define RUNTIME_IMAGE_BYTES 131072u      /* one module's image (Tape Echo's tone table is 86 KiB) */
-#define RUNTIME_MODULE_BYTES 294912u     /* one module's image and bss (MIDI Scenes' locks: 64 Parts of 4 KiB) */
 #define RUNTIME_RELOCATIONS 2048u
 #define RUNTIME_SITES 128u
 #define RUNTIME_SITE_BYTES 32u
@@ -26,6 +24,12 @@
 #define RUNTIME_DSP_HOOK_ENTRIES 8u      /* ABI 9: entries for the base's stock-DSP hook sites (ABI 10: an engine's) */
 #define RUNTIME_DSP_INIT_WORDS 4096u     /* ABI 10: an engine's claims' initial words, 24-bit */
 /* A machine may raise these (the Octatrack: 128 modules in 768 KiB, build_core.py). */
+#ifndef RUNTIME_IMAGE_BYTES
+#define RUNTIME_IMAGE_BYTES 131072u      /* one module's image (Tape Echo's tone table is 86 KiB) */
+#endif
+#ifndef RUNTIME_MODULE_BYTES
+#define RUNTIME_MODULE_BYTES 294912u     /* one module's image and bss (MIDI Scenes' locks: 64 Parts of 4 KiB) */
+#endif
 #ifndef RUNTIME_POOL_BYTES
 #define RUNTIME_POOL_BYTES 262144u       /* every module's memory, reclaimed once nothing can reach it */
 #endif
@@ -216,6 +220,9 @@ int modwerk_machine_in_use(const struct runtime_module *m);
  * machine that judges modules reads it from modwerk_machine_tables_changed, which every change of the resting set
  * calls. 0 without resting. */
 int modwerk_runtime_resting_at(uintptr_t address);
+#ifdef MODWERK_RUNTIME_SET_COSTS
+void modwerk_machine_frame_costs(const uint8_t *table, unsigned n);
+#endif
 void modwerk_machine_tables_changed(void);          /* masked, after rows changed; weak no-op by default */
 /* Masked: a site's bytes went back to stock (`patched` were its module's), so stock data that copied them can follow;
  * weak no-op by default. */

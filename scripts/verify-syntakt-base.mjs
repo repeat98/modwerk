@@ -17,9 +17,10 @@ import { elfToElemod } from './elemod-elf.mjs'
 
 const { values: args } = parseArgs({ options: {
   firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
-  'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' },
+  'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' }, 'module-probe': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link]')
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe]')
+const moduleProbe = args['module-probe'], usb = args['usb-link'] || moduleProbe
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
@@ -38,25 +39,53 @@ try {
     /DISCARD/ : { *(.comment) *(.note*) *(.gnu.attributes) }
   }\n`)
   run('as', ['-mcpu=54455', '-o', boot, resolve(source, 'base.s')])
-  const compile = (file, output) => run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
+  const compile = (file, output, options = []) => run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
     '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-Wall', '-Wextra', '-Werror',
-    '-c', resolve(source, file), '-o', output])
+    ...options, '-c', resolve(source, file), '-o', output])
   compile('stock-samples.c', samples)
   const objects = [boot, samples]
   const bindings = { ...base.bindings, mw_stock_resume: probe.releases[base.release].boot.resume,
-    ...(args['usb-link'] ? usbLink.bindings : {}) }
-  if (args['usb-link']) {
+    ...(usb ? usbLink.bindings : {}), ...(moduleProbe ? { ...base.plusdriveBindings, ...usbLink.moduleProbe.bindings } : {}) }
+  const moduleFlags = ['-ffunction-sections', '-fdata-sections', '-I', work, '-I', resolve(source, '../../runtime/upload'),
+    '-DMODWERK_SYNTAKT_MODULES', '-DMODWERK_RUNTIME_SETS', '-DMODWERK_RUNTIME_SET_COSTS', '-DMODWERK_CACHED_MODULES', '-DMODWERK_RUNTIME_IMAGE_EXTERNAL',
+    '-DRUNTIME_MODULES=2u', '-DRUNTIME_POOL_BYTES=2048u', '-DRUNTIME_IMAGE_BYTES=64u', '-DRUNTIME_MODULE_BYTES=128u']
+  if (usb) {
     const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
     run('as', ['-mcpu=54455', '-o', hooks, resolve(source, 'usb-hooks.s')])
-    compile('usb-identity.c', identity)
+    compile('usb-identity.c', identity, moduleProbe ? moduleFlags : [])
     objects.push(hooks, identity)
   }
+  let probePackage
+  if (moduleProbe) {
+    const obj = resolve(work, 'probe-module.o'), bin = resolve(work, 'probe-module.bin')
+    run('as', ['-mcpu=54455', '-o', obj, resolve(source, 'module-probe.s')])
+    run('objcopy', ['-j', '.text', '-O', 'binary', obj, bin])
+    const code = await readFile(bin), header = Buffer.alloc(48)
+    header.write('MWRM')
+    header.writeUInt16BE(4, 4)
+    header.writeUInt32BE(code.length, 8)
+    header.writeUInt32BE(4, 20)
+    header.writeUInt32BE(Number.parseInt(sha('syntakt-persistence-probe').slice(0, 8), 16), 28)
+    header.fill(0xff, 36)
+    probePackage = Buffer.concat([header, code])
+    await writeFile(resolve(work, 'module-probe.mwrm'), probePackage)
+    const literal = [...Buffer.from(sha(probePackage), 'hex')].join(',')
+    await writeFile(resolve(work, 'module-probe-build.h'), '#define MW_PROBE_DIGEST {' + literal + '}\n')
+    for (const file of ['module-board.c', 'module-midi.c', 'module-store.c', 'plusdrive.c', 'plusdrive-native.c',
+      '../../runtime/loader/loader.c', '../../runtime/upload/upload.c', '../../runtime/upload/wire.c', '../../runtime/upload/sha256.c']) {
+      const object = resolve(work, file.split('/').at(-1).replace(/\.c$/, '.o'))
+      compile(file, object, moduleFlags)
+      objects.push(object)
+    }
+  }
   const definitions = Object.entries(bindings).map(([symbol, address]) => '--defsym=' + symbol + '=' + address)
-  run('ld', ['-r', '-T', script, ...definitions, '-o', elf, ...objects])
+  const roots = ['mw_base_boot', ...base.sites.map(s => s.target), ...usbLink.sites.map(s => s.target)]
+  const gc = moduleProbe ? ['--gc-sections', ...roots.map(symbol => '--undefined=' + symbol)] : []
+  run('ld', ['-r', '-T', script, ...definitions, ...gc, '-o', elf, ...objects])
 
   const compiled = await readFile(elf)
   // elemod uses its existing "core" slot for the sole object carrying .boot.
-  const document = { id: 'core', version: args['usb-link'] ? usbLink.version : base.version, name: 'Modwerk Syntakt base', category: 'system',
+  const document = { id: 'core', version: moduleProbe ? usbLink.moduleProbe.version : usb ? usbLink.version : base.version, name: 'Modwerk Syntakt base', category: 'system',
     presentation: { summary: 'Resident RAM and stock sample streaming on Syntakt OS 1.42.' },
     author: { github: 'GSM1980' }, license: { spdx: 'GPL-3.0-or-later' }, compatibility: { requires: [], conflicts: [] } }
   const build = { weak: [], subscribe: [], contribute: [], collections: {}, copied: [], regions: [], claims: [], requires: [] }
@@ -64,9 +93,18 @@ try {
     section3_sha256: identity.mainSha256, section3_len: identity.mainLength }
   const core = elfToElemod(compiled, document, build, target)
   const checks = {}
+  let moduleBaseSha256
   const verifyLinked = async linked => {
-    if (args['usb-link']) {
-      const regression = execFileSync(python, ['-B', import.meta.dirname + '/verify-syntakt-usb-identity.py'],
+    if (moduleProbe) {
+      const start = linked.layout.runLoad - Number(stockMap.mainLoad)
+      const residentBytes = linked.layout.ddr[1] - linked.layout.ddr[0]
+      moduleBaseSha256 = sha(linked.image.subarray(start, start + residentBytes))
+    }
+    if (usb) {
+      const harness = moduleProbe
+        ? [import.meta.dirname + '/verify-syntakt-usb-modules.py', resolve(work, 'module-probe.mwrm'), moduleBaseSha256]
+        : [import.meta.dirname + '/verify-syntakt-usb-identity.py']
+      const regression = execFileSync(python, ['-B', ...harness],
         { input: linked.image, encoding: 'utf8' })
       checks.usbEmulator = JSON.parse(regression)
       console.log('Experimental Syntakt USB link passed ' + checks.usbEmulator.length + ' cases.')
@@ -88,10 +126,12 @@ try {
     release, stockSha256: sha(raw), imageSha256: sha(linked.image), syxSha256: sha(syx),
     compiler: run('gcc', ['--version']).split(/\r?\n/)[0],
     reserve: SYNTAKT_BASE_DDR, layout: linked.layout, writes, facts, stockMargin, hardware: 'not tested', ...checks,
+    ...(probePackage ? { moduleBaseSha256, probePackageSha256: sha(probePackage) } : {}),
   }
   await mkdir(args.out, { recursive: true })
   await writeFile(resolve(args.out, 'syntakt-' + release + '-base.syx'), syx)
   await writeFile(resolve(args.out, 'syntakt-base.json'), JSON.stringify(report, null, 2) + '\n')
+  if (probePackage) await writeFile(resolve(args.out, 'syntakt-module-probe.mwrm'), probePackage)
   if (args.elemod) {
     const bytes = JSON.stringify(syntaktBasePackage(core)) + '\n'
     await writeFile(resolve(args.out, 'modwerk-base-syntakt-dev-' + sha(bytes).slice(0, 8) + '.elemod'), bytes)
