@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
-<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<style>.k{fill:#1e1c1a}.s{fill:#138a7a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
 <rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
     <filter id="sleeve-cut-71" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="71"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
