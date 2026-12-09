@@ -272,7 +272,16 @@ start-up name check), as they reported:
 | Pattern mode while a setlist is stopped, then FUNC + PATTERN back | back in the setlist, on the same song, from its start; tempo stays 70 everywhere |
 | CUE + YES on the main screen in pattern mode | stock's; nothing chosen |
 | FUNC + PATTERN while a setlist plays | STOP TO LEAVE SETLIST, mode unchanged; stopped, it switches |
-| Book 1 after a Keep of a new package (twice, 9 December) | book 1 showed book 2's arrangements until RELOAD; card intact. The 0.2.2 guard ran in the host gate only |
+| Book 1 after a Keep of a new package (twice, 9 December) | book 1 showed book 2's arrangements until RELOAD; card intact. On 0.2.1 / `e1e0536e` |
+
+On package `0f04d409`, kept in the developer's set of 11 modules on the flashed base 0.8.6 (the owner's review of
+#2888), as they reported:
+
+| Case | Result |
+|---|---|
+| Keep of the set, then a power cycle | book 1 is book 1; RIGHT shows book 2, LEFT book 1 again |
+| Book 2 open in ARR > BOOKS, power cycle | BOOK 2 with book 2's arrangements; LEFT shows book 1 unchanged |
+| Book 1 open, one arrangement renamed and not saved, power cycle | BOOK 1 with the new name and the other arrangements in place; books 2 and 1 unchanged after RIGHT and LEFT. The main screen's name bar showed the old name (stock's text; the module only widens the bar) |
 
 |---|---|---|---|---|---|
 | 1 | Software checks | host | passed | `npm run module:doctor -- --procedure songbook` | logs/01-software.log |
@@ -291,7 +300,7 @@ start-up name check), as they reported:
 
 Step 5 ran by hand in ot_emu (above). Steps 11 and 12 were the developer's hand tests above, on `e1e0536e`.
 
-Tested on a unit: package 0f04d409f42c, MKI, OS 1.40C, development twin 355cfdfa of base 0.8.6, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done on e1e0536e.
+Tested on a unit: package 0f04d409f42c, MKI, OS 1.40C, development twin 355cfdfa of base 0.8.6, test:procedure steps 6, 7, 8, 9, 10; the developer's stage done on e1e0536e, the start-up name check on 0f04d409.
 Edge cases: the table above, one row a case.
 
 ## RELOAD in pattern mode keeps the sound (0.2.1, the developer's report, 7 December 2026), package `47745c2a`
