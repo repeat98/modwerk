@@ -32,7 +32,7 @@
       "To build a setlist, press CUE + YES on an arrangement in ARR > BOOKS; it goes to the end of the open setlist.",
       "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
       "In arranger mode, hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
-      "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open. Pattern mode only pauses it: arranger mode on again comes back to the song and row you left.",
+      "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open. Stopped, pattern mode only pauses it: arranger mode on again comes back to the same song. While it plays, FUNC + PATTERN is refused.",
       "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
     ]
   },
@@ -58,7 +58,8 @@
       "key:TRIG@ARR CHANGE",
       "key:TRIG@SETLSTS",
       "screen:MAIN ARR NAME BAR",
-      "screen:MAIN ARR POSITION"
+      "screen:MAIN ARR POSITION",
+      "key:FUNC+PATTERN@MAIN"
     ],
     "limitations": [
       "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",

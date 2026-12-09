@@ -975,7 +975,14 @@ int main(void)
       yes_handler = 0x4005e4c8u;                       /* the main screen's */
       int pp = posted;
       playing = 1;
-      as_key(FUNC, 1); as_key(0x2e, 1); as_key(0x2e, 0); as_key(FUNC, 0); arr_mode = 0; as_tick(0); as_tick(0);
+      as_key(FUNC, 1);
+      check("FUNC + PATTERN while a setlist plays: refused, stopping first", as_key(0x2e, 1) == 1 && as_key(0x2e, 0) == 1);
+      as_key(FUNC, 0);
+      playing = 0; as_tick(0);
+      as_key(FUNC, 1);
+      check("stopped, FUNC + PATTERN is stock's", as_key(0x2e, 1) == 0 && as_key(0x2e, 0) == 0);
+      as_key(FUNC, 0); arr_mode = 0; as_tick(0); as_tick(0);
+      playing = 1;                                     /* pattern mode, playing again */
       as_key(CUE, 1);
       check("CUE + YES on the main screen in pattern mode is stock's", tap(YES) == 0);
       as_key(CUE, 0);

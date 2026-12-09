@@ -159,6 +159,7 @@ struct as_state {
     uint8_t mode_on;         /* after a load: the project was left in arranger mode, so turn it on again */
     uint8_t mode_pref;       /* arranger mode as the musician left it: off only after their own FUNC + PATTERN */
     uint8_t func_down, mode_key, mode_key_ticks, mode_seen;
+    uint8_t pattern_held;    /* FUNC + PATTERN refused while a setlist plays: its release is ours too */
     uint8_t quiet;           /* frames since the last job, switch or mode change, after a load */
     uint16_t since_hook;     /* frames since stock's last project event: a load is several jobs */
     uint8_t loading;         /* a load or reload began: the slots hold the old book until stock's new-project step */
@@ -1890,6 +1891,13 @@ int as_key(int code, int pressed)
          * releases, which do not always reach the module (the developer's MKI, 29 November 2026: trigs took a book
          * only now and then). */
         if (pressed) { s->trig_alone = (uint8_t)(s->trig_held >= 6u); s->trig_held = 0; }
+    }
+    /* A setlist playing stays in arranger mode: FUNC + PATTERN waits for STOP (the developer's MKI, 9 December 2026). */
+    if (code == K_PATTERN && s->pattern_held) { if (!pressed) s->pattern_held = 0; return 1; }
+    if (code == K_PATTERN && pressed && s->func_down && s->sl_active && rd32(ARR_MODE) && !stopped()) {
+        s->pattern_held = 1;
+        message("STOP TO LEAVE SETLIST");
+        return 1;
     }
     if (code == K_PATTERN && pressed && s->func_down) { s->mode_key = 1; s->mode_key_ticks = 0; }  /* stock's again */
     if (code == K_CUE) {
