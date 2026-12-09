@@ -1300,6 +1300,25 @@
       "sha256": "965f279ec657e055e28067b36c2838c107327b397f21b499684b2b73f49a6a8e"
     },
     {
+      "id": "tuned-comb",
+      "slots": "both",
+      "cycles": 334,
+      "cyclesKind": "executed",
+      "state": 132,
+      "buffer": 3072,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/tuned-comb/0.1.0-experimental.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Tuned Comb",
+      "module": "70dc6b4b",
+      "bytes": 5702,
+      "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,
