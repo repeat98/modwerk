@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-05",
+    "changes": [
+      "First version: pick tracks on the trig keys and they pump to a volume shape you draw with SHP, SYM, SMO, PHS and MIX.",
+      "In time with the tempo (1/32 to four bars) or restarted by a key track's hits or AUDIO IN.",
+      "On the FX track: press COMP twice for the SC SHAPER page."
+    ]
+  }
+]

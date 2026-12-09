@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 2,
+  "id": "spectrum",
+  "key": "SPECTRUM",
+  "name": "Spectrum",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "sambanks",
+    "credits": [
+      "Sam Banks (sambanks): Spectrum's filters, design and DSP code, in octabam.",
+      "Yves Rosius: the stall and immediate-pass work in octabam's Spectrum.",
+      "Filter laws from audiojs/filter (moogLadder, oberheim; MIT, Dmitry Iv) and Airwindows Capacitor2 (MIT, Chris Johnson), re-derived in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "Spectrum",
+    "family": "Filter",
+    "summary": "A filter pedal: Moog-style ladder, SEM state-variable or isolator, with an envelope and an LFO on the cutoff and stereo width.",
+    "overview": "MODE picks the filter: LADR, a 24 dB/oct zero-delay Moog ladder that rings to the edge of self-oscillation; SEM, an Oberheim SEM-style state-variable filter whose SHPE knob sweeps low-pass to band-pass to high-pass; ISO, an isolator after Airwindows Capacitor2. ENV follows the track's level and LDP adds an LFO, both moving the cutoff; WDTH sets the stereo width. The defaults are an exact passthrough.",
+    "highlights": [
+      "Moog ladder, SEM state-variable and isolator in one filter",
+      "Envelope follower and LFO on the cutoff",
+      "Defaults pass the track through untouched"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to Spectrum, press YES.",
+      "Turn FREQ down and RES up; ENV and LDP move the cutoff with the track's level or the LFO.",
+      "FUNC + the FX key: MODE picks LADR, SEM or ISO, SHPE sweeps SEM from low-pass to high-pass."
+    ]
+  },
+  "controls": [
+    {
+      "name": "FREQ",
+      "default": 127,
+      "count": 128,
+      "doc": "cutoff, 60 Hz to 15 kHz exponential; LOW in ISO; ENV and the LFO move it",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 0,
+      "count": 128,
+      "doc": "resonance in LADR and SEM, COLR (the dielectric's colour) in ISO",
+      "labels": null
+    },
+    {
+      "name": "ENV",
+      "default": 64,
+      "count": 128,
+      "doc": "envelope follower onto the cutoff, drawn -64 to +63; 0 is none",
+      "labels": null
+    },
+    {
+      "name": "LDP",
+      "default": 0,
+      "count": 128,
+      "doc": "LFO depth onto the cutoff; 0 is none",
+      "labels": null
+    },
+    {
+      "name": "LSP",
+      "default": 64,
+      "count": 128,
+      "doc": "LFO speed, about 0.08 to 9 Hz, and the envelope's release (0 slow, 127 fast)",
+      "labels": null
+    },
+    {
+      "name": "WDTH",
+      "default": 64,
+      "count": 128,
+      "doc": "stereo width, drawn -64 to +63: 0 untouched, -64 mono, +63 doubles the sides",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 3,
+      "doc": "filter: LADR (Moog ladder), SEM (state-variable), ISO (isolator)",
+      "labels": [
+        "LADR",
+        "SEM",
+        "ISO"
+      ]
+    },
+    {
+      "name": "SHPE",
+      "default": 0,
+      "count": 128,
+      "doc": "SEM only: 0 low-pass, 64 band-pass, 127 high-pass, crossfaded; --- in the other modes",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit.",
+      "Upstream's VOWL formant mode is not in this module (one effect per module); a Part saved with octabam's VOWL plays as SEM.",
+      "SHPE shows its number, not LP / BP / HP, at its stops.",
+      "The effect id is assigned by the Modwerk base at install."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1020 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 1e785be8: 1020 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 892 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "273 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 272.8 executed instructions a sample (static floor 246), against FILTER 284.88 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 1.2 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.5 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.6 % before, 53.4 % at rest, 53.5 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.5 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0, each 0.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "272.8 executed instructions a sample worst case, 0.96 of FILTER (284.88) and 0.82 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "7120 bytes at 8 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 272.8 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "verify.py: identity with upstream spectrum.asm, FX2 live, state seeds and upstream's filter gates",
+      "Worst-case cycles and exact memory on a unit",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "308060fc160eb3c96dedf2187f3c87436dec5a5478a0e12ae9148d1801c0efe0",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 273,
+          "maxConfiguration": 1092,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 246 a sample from the perf:audit record; measured 272.8 at the dearest case. The measured worst (272.8, the per-call setup and a trig split included) is above the per-sample floor, so the worst case takes it, rounded up to 273. static: sdk/octabam/tools/build/cycle_count.py's measure() run on this draft's source (the draft is not in octabam's registry, so its .asm was put in the tool's source map): three mode loops dispatched once a block, priced as the worst of them: SEM (fs_sz) 139, LADR (fs_lz) 208 and ISO (fs_cz) 246 words a sample, ISO's two bsr fs_ccore calls charged inline (89 words each). Measured exceeds this floor by the per-call setup (knob decode, ENV and LDP), which a split runs twice a block. One cycle a word for straight-line code; per-call setup (knob decode, the per-block work) is outside this floor and do/bsr overhead and stalls are not modelled. measured: executed instructions a sample, worst block, from dsp_host's meter through sdk/octatrack/tools/dsp_gate.py, one instance on core 0 of the synthetic image (no buffer, allocator entries at $4000 (FX2); the dearest setting with a one-frame split also runs with every entry at $1000 (FX1, as verify.py runs it): 272.40, the same as at $4000), 4,096 blocks of 16 frames, two inputs (stereo noise at 0.7 and decaying full-scale noise bursts): the defaults, the manifest's dearest setting, the dearest setting with each other MODE, and a moving pattern (continuous knobs swept by triangles a quarter turn apart and jumped at random every 37 blocks, selects stepped through every value every 23 blocks), each unsplit and with a trig split at every position 1-15: 160 renders. Worst 272.80, the moving pattern with a split (unsplit 253.90); the manifest's dearest (ISO, RES 127, ENV and LDP full) 272.40 with a split, 253.70 unsplit; LADR 239.60 (217.30), SEM 176.20 (153.60). The defaults (FREQ 127, an exact passthrough) read 16.10, 32.20 with a split. The harness's null stub (init and proc only return) reads 0.1 a sample and is not subtracted. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Private script and logs: perf.py measure, not in the repository.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "The measured run rendered the dearest setting in every MODE, and the moving pattern stepped MODE and SHPE through every value every 23 blocks. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 273 = 1092 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: stereo noise at 0.7 and decaying full-scale noise bursts, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 1020,
+            "wordBits": 24,
+            "bytes": 3060,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 892,
+            "wordBits": 8,
+            "bytes": 892,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 396,
+        "sharedBytes": 3952,
+        "maxInstances": 8,
+        "totalBytes": 7120,
+        "conditions": "From the header of the USB package 1e785be8 (ABI 6). Its scratch words are inside its state; its subroutines (bsr) use only the DSP's hardware stack. It touches no Y memory, keeps no delay buffer and reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "1e785be84554e98f4e00cb0339d49b6107ac4369e0d1aabc2c447c75795d1a4f",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "1e785be84554e98f4e00cb0339d49b6107ac4369e0d1aabc2c447c75795d1a4f",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 1e785be8 built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 0, each 0, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put Spectrum on FX1 of a drum track and turn FREQ down to about 60: the ladder closes over the hats.",
+            "Raise RES to 100 and ENV to +40: each hit opens the filter and it rings back down.",
+            "Set MODE to SEM and sweep SHPE from 0 to 127 to go from low-pass to high-pass.",
+            "Turn FREQ back to 127, RES to 0 and ENV to 0 (or select NONE) to get the dry track back."
+          ]
+        },
+        "screenshots": [
+          "media/spectrum-fx2-setup.png",
+          "media/spectrum-fx2-page.png",
+          "media/spectrum-fx1-setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Spectrum by Sam Banks (sambanks), with Yves Rosius, in octabam. Upstream octabam MIT licence (Copyright (c) 2026 Sam Banks) preserved verbatim. Filter laws re-derived from audiojs/filter (MIT) and Airwindows Capacitor2 (MIT). No Elektron firmware, stock code or tables included."
+  },
+  "media": [
+    {
+      "path": "media/spectrum-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to Spectrum and press YES. Its SETUP page holds MODE (LADR, SEM, ISO) and SHPE, which reads --- outside SEM.",
+      "alt": "Octatrack FX2 SETUP: the effect list with Spectrum selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Spectrum ran alone as a 150-second RAM trial of package 1e785be8, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/spectrum-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. FREQ (A) and RES (B) set the cutoff and resonance, ENV (C) moves the cutoff with the input, LDP (D) and LSP (E) set the LFO's depth and speed, WDTH (F) the stereo width.",
+      "alt": "Octatrack FX2 page of Spectrum on track 2, pattern C02: FREQ, RES, ENV, LDP, LSP and WDTH at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Spectrum ran alone as a 150-second RAM trial of package 1e785be8, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/spectrum-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "It fits FX1 too: FUNC + FX1, LEVEL to Spectrum, YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with Spectrum selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Spectrum ran alone as a 150-second RAM trial of package 1e785be8, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, effect chooser row Spectrum",
+    "steps": [
+      "Select an audio track and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to Spectrum and press YES.",
+      "Press the FX key for FREQ, RES, ENV, LDP, LSP and WDTH. MODE and SHPE are on the second page.",
+      "The defaults (FREQ 127, RES 0, ENV and WDTH centred, LDP 0, MODE LADR) pass the track through, or select NONE."
+    ],
+    "screenshots": [
+      "media/spectrum-fx2-setup.png",
+      "media/spectrum-fx2-page.png",
+      "media/spectrum-fx1-setup.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/spectrum"
+  }
+}

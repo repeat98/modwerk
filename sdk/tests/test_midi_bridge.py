@@ -87,6 +87,20 @@ class Bridge(unittest.TestCase):
         with self.assertRaises(LookupError):
             self.output(System([['Microsoft GS Wavetable Synth']]))
 
+    def test_default_name_falls_back_to_sole_usb_midi_device_and_reopens(self):
+        system = System([['IAC Driver Bus 1', 'USB MIDI Device']], dead={0})
+        out = self.output(system)
+        self.assertEqual(out.opened, 'USB MIDI Device')
+        self.assertEqual(bridge.answer(out, 'c001\n'), 'ok 1\n')
+        self.assertEqual(out.reopened, 1)
+        self.assertEqual(system.sent, [(1, b'\xc0\x01')])
+
+    def test_explicit_name_or_ambiguous_usb_midi_devices_never_guess(self):
+        with self.assertRaises(LookupError):
+            bridge.Output(System([['USB MIDI Device']]), 'Custom')
+        with self.assertRaises(LookupError):
+            self.output(System([['USB MIDI Device 1', 'USB MIDI Device 2']]))
+
 
 if __name__ == '__main__':
     unittest.main()

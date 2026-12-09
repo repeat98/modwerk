@@ -61,7 +61,7 @@ export async function fetchForumThreads(api: string, warn: (message: string) => 
 /** The forum's own page: every public thread, newest first as the API lists them, each linking to its static page. */
 export function forumIndexPageHtml(html: string, threads: ForumPageThread[], base: string): string {
   const description = 'Questions, module ideas, tests, tutorials and shared configurations from the Modwerk community.'
-  return sitePageHtml(html, { path: 'forum/', name: 'Forum', description, content: appUrl => link(appUrl.href, 'Module library') + '<h1>Forum</h1>' + paragraph(description)
+  return sitePageHtml(html, { path: 'forum/', name: 'Forum', description, image: 'forum-social-preview-v1.jpg', alt: 'Modwerk forum: questions, ideas and mods in the making. A cut-paper drawing of three overlapping speech bubbles, one of them red.', content: appUrl => link(appUrl.href, 'Module library') + '<h1>Forum</h1>' + paragraph(description)
     + (threads.length ? '<ul>' + threads.map(thread => `<li>${link(new URL(threadPath(thread.id, thread.title), appUrl).href, thread.title)} · ${escapeHtml((FORUM_CATEGORIES as Record<string, string>)[thread.category] ?? thread.category)} · @${escapeHtml(thread.username)}</li>`).join('') + '</ul>' : '') }, base)
 }
 

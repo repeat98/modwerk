@@ -222,15 +222,19 @@ vdi_drypair:
         move    x:(r7+$22),b
         move    x:(r7+$30),a
         sub     b,a
+        asr     a                       ; halve: pair − dry spans ±2
         move    a,x0
         mpy     x0,y1,a
+        asl     a
         add     b,a
         move    a,x:(r7+$22)
         move    x:(r7+$23),b
         move    x:(r7+$31),a
         sub     b,a
+        asr     a                       ; halve: pair − dry spans ±2
         move    a,x0
         mpy     x0,y1,a
+        asl     a
         add     b,a
         move    a,x:(r7+$23)
 vdi_drydone:
@@ -560,16 +564,20 @@ vd_bal:
         move    x:(r7+$22),a
         move    x:(r7+$20),b
         sub     a,b
+        asr     b                       ; halve: noise − dry spans ±2 (#2610)
         move    b,x0
         mpy     x0,y1,a
+        asl     a
         move    x:(r7+$22),b
         add     b,a
         move    a,x:(r0)
         move    x:(r7+$23),a
         move    x:(r7+$21),b
         sub     a,b
+        asr     b                       ; halve: noise − dry spans ±2 (#2610)
         move    b,x0
         mpy     x0,y1,a
+        asl     a
         move    x:(r7+$23),b
         add     b,a
         move    a,x:(r0+n0)

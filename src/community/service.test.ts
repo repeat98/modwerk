@@ -50,6 +50,7 @@ async function fixture(){
  db.exec(readFileSync(new URL('../../migrations/0016_module_maintainers.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0020_issue_forum_threads.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0014_account_requests.sql',import.meta.url),'utf8'))
+ db.exec(readFileSync(new URL('../../migrations/0113_module_bookmarks.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0023_module_forum_threads.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0027_forum_organization.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0024_activity_notifications.sql',import.meta.url),'utf8'))
@@ -70,6 +71,7 @@ async function fixture(){
  db.exec(readFileSync(new URL('../../migrations/0089_octatrack_count_daily.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0087_shared_read_cache.sql',import.meta.url),'utf8'))
  db.exec(readFileSync(new URL('../../migrations/0097_site_count_daily.sql',import.meta.url),'utf8'))
+ db.exec(readFileSync(new URL('../../migrations/0112_developer_member_links.sql',import.meta.url),'utf8'))
  const env:Env={DB:adapter(db),APP_URL:'https://octamod.test',ADMIN_KEY_SHA256:await digest(adminKey)}
  const objects=new Map<string,ArrayBuffer>()
  env.MEDIA={async put(key,bytes){objects.set(key,bytes)},async get(key){const bytes=objects.get(key);return bytes?{body:new ReadableStream({start(controller){controller.enqueue(new Uint8Array(bytes));controller.close()}})}:null},async delete(key){objects.delete(key)}}
@@ -446,7 +448,7 @@ describe('administrator insights',()=>{
   for(const [id,module,date,status] of [['fresh','miniverb','2026-10-03 11:00:00','open'],['week','miniverb','2026-09-26 12:00:00','open'],['almost-week','miniverb','2026-09-26 12:01:00','open'],['month','removed-module','2026-09-03 12:00:00','open'],['closed','miniverb','2026-08-01 12:00:00','closed']])db.prepare("INSERT INTO issues(id,module_id,author_login,reporter_id,title,body,created_at,status) VALUES(?,?,'author','author','Private report title','Private report body',?,?)").run(id,module,date,status)
   await call('/modules/miniverb')
   for(const id of ['one','two'])db.prepare("INSERT INTO forum_posts(id,thread_id,user_id,body) VALUES(?,'module-miniverb','author','A comment body')").run(id)
-  for(const user of ['author','other']){db.prepare("INSERT INTO likes(module_id,user_id) VALUES('miniverb',?)").run(user);db.prepare("INSERT INTO ratings(module_id,user_id,value) VALUES('miniverb',?,?)").run(user,user==='author'?5:4)}
+  for(const user of ['author','other']){db.prepare("INSERT INTO module_bookmarks(module_id,user_id) VALUES('miniverb',?)").run(user);db.prepare("INSERT INTO ratings(module_id,user_id,value) VALUES('miniverb',?,?)").run(user,user==='author'?5:4)}
   db.prepare("INSERT INTO module_downloads(module_id,downloads) VALUES('miniverb',8)").run()
   const result=await (await call('/admin/insights','GET',undefined,'',undefined,admin)).json()
   expect(result.totals).toMatchObject({openIssues:4,closedIssues:1,comments:2,likes:2,ratings:2,downloads:8})
@@ -694,7 +696,7 @@ describe('public module popularity',()=>{
    expect((await call('/usage/count','POST',{event:'module_download',moduleId:invalid})).status).toBe(400)
   }
  })
- it('includes unrated likes and download-only modules without disclosing private statistics',async()=>{
+ it('includes unrated bookmarks and download-only modules without disclosing private statistics',async()=>{
   const {call,db,tokens}=await fixture()
   expect((await call('/modules/miniverb/like','POST',{liked:true},'octamod_session='+tokens.author)).status).toBe(200)
   const event=moduleDownload('tapeecho')
@@ -715,10 +717,10 @@ describe('public module popularity',()=>{
   expect((await (await call('/community/summary?fresh=1')).json()).find((item:{module_id:string})=>item.module_id==='miniverb').likes).toBe(0) // the member's own change asks for a fresh one
   expect((await (await call('/community/summary')).json()).find((item:{module_id:string})=>item.module_id==='miniverb').likes).toBe(0) // which everyone then gets
   db.prepare("UPDATE shared_read_cache SET computed_at=computed_at-60000").run()
-  db.prepare("INSERT INTO likes(module_id,user_id) VALUES('miniverb','author')").run()
+  db.prepare("INSERT INTO module_bookmarks(module_id,user_id) VALUES('miniverb','author')").run()
   expect((await (await call('/community/summary')).json()).find((item:{module_id:string})=>item.module_id==='miniverb').likes).toBe(1) // a minute later anyone's read counts again
   for(let fresh=1;fresh<30;fresh++)expect((await call('/community/summary?fresh=1')).status).toBe(200) // 30 fresh recounts an hour per address
-  db.prepare("DELETE FROM likes WHERE module_id='miniverb'").run()
+  db.prepare("DELETE FROM module_bookmarks WHERE module_id='miniverb'").run()
   expect((await (await call('/community/summary?fresh=1')).json()).find((item:{module_id:string})=>item.module_id==='miniverb').likes).toBe(1) // past them, the shared answer
   expect(String(db.prepare('SELECT body FROM shared_read_cache').get()!.body)).not.toMatch(/visitor|event_hash|eventId|configuration|email|author/i) // counts only
  })

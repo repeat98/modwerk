@@ -223,7 +223,7 @@
     {
       "path": "media/slow_lfo_mult_half.png",
       "captureType": "emulator",
-      "caption": "LFO SETUP with MULT at 1/2X. Hold [FUNC] and press [LFO], then turn C one step past 64X: the LFO runs at half the 1X rate, still in time with the tempo.",
+      "caption": "Hold FUNC and press LFO and turn C one step past 64X: 1/2X runs at half the 1X rate.",
       "alt": "LFO SETUP page for LFO 1: PMTR SRC PTCH, a triangle wave, MULT 1/2X, TRIG FREE, and SPD and DEP knobs",
       "credit": "nathangroth (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -240,7 +240,7 @@
     {
       "path": "media/slow_lfo_mult_eighth.png",
       "captureType": "emulator",
-      "caption": "MULT at 1/8X, the last value on the knob: the LFO takes eight times as long as at 1X. Turn C back to 64X or lower for stock rates.",
+      "caption": "At 1/8X, the slowest, one cycle takes eight times as long as at 1X.",
       "alt": "LFO SETUP page for LFO 1 with MULT 1/8X",
       "credit": "nathangroth (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

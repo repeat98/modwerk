@@ -1,0 +1,1 @@
+Developer tools: `npm run device:price -- --write` on a package with no module folder (a file not named `<id>.mwrm` and not in the catalogue) writes nothing and says why, instead of adding the curve to the shared `frame-costs-base.json`; only `--write-costs` writes that table, and a rewrite now keeps its `prices` and `paused` figures.

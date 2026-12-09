@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#8b8780;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-category-machines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-category-machines" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="13"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-category-machines" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="14" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-category-machines)">
+    <rect class="k" x="40" y="84" width="20" height="74" rx="10"/>
+    <rect fill="url(#sleeve-ht-category-machines)" x="68" y="74" width="20" height="84" rx="10"/>
+    <rect class="k" x="96" y="64" width="20" height="94" rx="10"/>
+    <rect fill="url(#sleeve-ht-category-machines)" x="124" y="84" width="20" height="74" rx="10"/>
+    <rect class="k" x="152" y="74" width="20" height="84" rx="10"/>
+    <rect class="s" x="180" y="14" width="20" height="144" rx="10"/>
+    <rect class="k" x="208" y="84" width="20" height="74" rx="10"/>
+    <rect fill="url(#sleeve-ht-category-machines)" x="236" y="74" width="20" height="84" rx="10"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-category-machines)"/>
+</svg>

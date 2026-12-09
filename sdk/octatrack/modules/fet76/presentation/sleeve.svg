@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-fet76" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-fet76" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="72"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-fet76" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="92" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-fet76)">
+    <rect class="k" x="60" y="98" width="12" height="52" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="80" y="54" width="12" height="24" rx="4"/>
+    <rect class="k" x="80" y="72" width="12" height="78" rx="4"/>
+    <rect class="k" x="100" y="80" width="12" height="70" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="120" y="28" width="12" height="50" rx="4"/>
+    <rect class="k" x="120" y="72" width="12" height="78" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="140" y="66" width="12" height="12" rx="4"/>
+    <rect class="k" x="140" y="72" width="12" height="78" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="160" y="42" width="12" height="36" rx="4"/>
+    <rect class="k" x="160" y="72" width="12" height="78" rx="4"/>
+    <rect class="k" x="180" y="90" width="12" height="60" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="200" y="20" width="12" height="58" rx="4"/>
+    <rect class="k" x="200" y="72" width="12" height="78" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="220" y="60" width="12" height="18" rx="4"/>
+    <rect class="k" x="220" y="72" width="12" height="78" rx="4"/>
+    <rect class="k" x="240" y="76" width="12" height="74" rx="4"/>
+    <rect fill="url(#sleeve-ht-fet76)" x="260" y="34" width="12" height="44" rx="4"/>
+    <rect class="k" x="260" y="72" width="12" height="78" rx="4"/>
+    <rect class="s" x="48" y="63" width="240" height="14" rx="7"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-fet76)"/>
+</svg>

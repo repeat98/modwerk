@@ -160,7 +160,7 @@
     {
       "path": "media/cc-select.png",
       "kind": "screenshot",
-      "caption": "CC Select (1/2): MIDI track A's stock CC SELECT page",
+      "caption": "On a MIDI track's AMP page, set the CC each VAL knob sends, then press AMP again for CC Receive.",
       "alt": "CC Select (1/2): the stock CC SELECT page of MIDI track A, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -176,7 +176,7 @@
     {
       "path": "media/cc-receive.png",
       "kind": "screenshot",
-      "caption": "CC Receive (2/2): the CC each VAL slot receives, 70–77 by default",
+      "caption": "On CC Receive, knobs A to H choose which incoming CC moves VAL1 to VAL8; untouched, they follow CC 70 to 77.",
       "alt": "CC Receive (2/2): the receive number of each VAL slot, 70–77 by default, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -192,7 +192,7 @@
     {
       "path": "media/cc-receive-set.png",
       "kind": "screenshot",
-      "caption": "CC Receive with VAL1 set to receive CC 66",
+      "caption": "Turn knob A to the CC your controller's first knob sends, here 66: that knob now moves VAL1.",
       "alt": "CC Receive with knob A turned: VAL1 now receives CC 66, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",

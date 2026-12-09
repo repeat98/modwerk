@@ -220,7 +220,7 @@
     {
       "path": "media/control-menu.png",
       "kind": "screenshot",
-      "caption": "Open the GLOBAL menu and choose CONTROL: SEQUENCER CONFIG, which holds the four rows, is its third item.",
+      "caption": "Open the GLOBAL menu and choose CONTROL, then SEQUENCER CONFIG, where the module's four settings live.",
       "alt": "CONTROL menu listing CONTROL INPUT 1, CONTROL INPUT 2 and SEQUENCER CONFIG.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -236,7 +236,7 @@
     {
       "path": "media/seq-config.png",
       "kind": "screenshot",
-      "caption": "SEQUENCER CONFIG gains four rows after AUTO TRK SWITCH, all unchecked by default; PAD LEAVES FX is the last.",
+      "caption": "The four rows sit after AUTO TRK SWITCH, all unchecked, so everything plays as stock until you check one.",
       "alt": "SEQUENCER CONFIG list with SILENT PAD+TRIG, SILENT P+T LIVEREC, MUTE ALL SOUND and PAD LEAVES FX after AUTO TRK SWITCH, boxes empty, PAD LEAVES FX highlighted.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -252,7 +252,7 @@
     {
       "path": "media/seq-config-checked.png",
       "kind": "screenshot",
-      "caption": "Press YES (or RIGHT) on a row to check it; each is set on its own and the GLOBAL slot keeps all four.",
+      "caption": "Check SILENT PAD+TRIG with YES: pads and trig keys now pick their track without sounding it.",
       "alt": "SEQUENCER CONFIG list with SILENT PAD+TRIG and PAD LEAVES FX checked, SILENT P+T LIVEREC and MUTE ALL SOUND empty, PAD LEAVES FX highlighted.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -268,7 +268,7 @@
     {
       "path": "media/fx-track.png",
       "kind": "screenshot",
-      "caption": "With SILENT PAD+TRIG and PAD LEAVES FX checked, press FX: the FX track's page is up.",
+      "caption": "With PAD LEAVES FX checked, press FX for the FX track, then tap a pad to leave it.",
       "alt": "FX track's DELAY page with TIM, X, WID, FDB, HPF, LPF, REV and VOL.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -284,7 +284,7 @@
     {
       "path": "media/silent-press.png",
       "kind": "screenshot",
-      "caption": "Then tap SD: the SD track's page comes up, as with TRK + SD, and the press is silent; FUNC + SD plays it.",
+      "caption": "Tap SD: its page comes up without a sound; hold FUNC and tap SD to hear it.",
       "alt": "SD track's SRC page with SNARE as the title, shown after a silent SD pad press from the FX track.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

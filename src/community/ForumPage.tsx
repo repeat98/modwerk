@@ -83,7 +83,7 @@ function ForumList({query,profile,machineHint}:{query:URLSearchParams;profile?:s
   // With shares to show they run as a strip above the discussions; with none, one slim row in the side column invites them.
   const showcase=overview&&<ForumShowcase machine={machine?.id} shareHref={shareHref} holdPlace={false}/>
   // Guests get one invitation card at the top of the side column (before the list on narrow screens).
-  const join=<MemberInvite id="forum-home-join" title="Join the community" text="Everyone can read the forum. A free account lets you post, like modules and follow threads." next={profile?'forum/profile/'+encodeURIComponent(profile):'forum'}/>
+  const join=<MemberInvite id="forum-home-join" title="Join the community" text="Everyone can read the forum. A free account lets you post, bookmark modules and follow threads." next={profile?'forum/profile/'+encodeURIComponent(profile):'forum'}/>
   const gallery=!profile&&category==='showcase'&&!saved&&!following&&!filtered&&page===0&&<ForumShowcase layout="grid" category="showcase" machine={machine?.id} shareHref={shareHref}/>
   // On a member's page the one primary action is about that person: write to them, or edit your own profile. It waits
   // for the session check, so the buttons appear once instead of swapping.

@@ -148,7 +148,7 @@
     {
       "path": "media/compressor-page.png",
       "kind": "screenshot",
-      "caption": "FX track, AMP: the compressor page. VOL is knob H, bottom right; its label inverts while the main output is over -18 dBFS RMS. Shown quiet, as on stock.",
+      "caption": "On the FX track press AMP and play loud: the VOL label inverts while the main output is over -18 dBFS RMS.",
       "alt": "COMPRESSOR page with THR, ATK, REL and MUP above RAT, SEQ, MIX and VOL, the VOL label drawn normally.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

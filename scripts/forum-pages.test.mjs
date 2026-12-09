@@ -19,7 +19,7 @@ it('provides thread cards to crawlers and loads the app relative to the thread p
   expect(page).toContain('<meta property="og:type" content="article" />')
   expect(page).toContain('<meta name="description" content="Here is how it sounds &lt;with&gt; a long tail." />')
   expect(page).toContain('<meta name="twitter:description" content="Here is how it sounds &lt;with&gt; a long tail." />')
-  expect(page).toContain('modwerk-social-preview-v2.jpg')
+  expect(page).toContain('modwerk-social-preview-v3.jpg')
   expect(page).toContain('<h1>Granular pad from &quot;Tapehead&quot;</h1>')
   expect(page).toContain('<p>Here is how it sounds &lt;with&gt; a long tail.</p>')
   expect(page.match(/rel="canonical"/g)).toHaveLength(1)
@@ -32,7 +32,7 @@ it('uses the first public image as the card and describes a thread without text 
   expect(page).toContain('<meta property="og:image" content="https://community.example.test/api/forum/media/abc" />')
   expect(page).toContain('<meta name="twitter:image" content="https://community.example.test/api/forum/media/abc" />')
   expect(page).not.toContain('og:image:width')
-  expect(page).not.toContain('modwerk-social-preview-v2.jpg')
+  expect(page).not.toContain('modwerk-social-preview-v3.jpg')
   expect(page).toContain('content="A Showcase discussion started by @synth_fan on the Modwerk forum." />')
 })
 
@@ -40,7 +40,7 @@ it('points a thread without a picture at its generated card', () => {
   const page = forumThreadPageHtml(html, thread, './', 'forum-thumbnails/x-abc.jpg')
   expect(page).toContain('<meta property="og:image" content="https://modwerk.app/forum-thumbnails/x-abc.jpg" />')
   expect(page).toContain('<meta name="twitter:image" content="https://modwerk.app/forum-thumbnails/x-abc.jpg" />')
-  expect(page).not.toContain('modwerk-social-preview-v2.jpg')
+  expect(page).not.toContain('modwerk-social-preview-v3.jpg')
   expect(forumThreadPageHtml(html, { ...thread, image: api + '/forum/media/abc' }, './', 'forum-thumbnails/x-abc.jpg')).toContain('forum/media/abc')
 })
 

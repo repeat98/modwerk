@@ -1,0 +1,53 @@
+# Sidechain Shaper 0.1.0: the SC SHAPER page, its two lists and a menu over it, in one case.
+# The FX track's AMP key steps COMP, SC SHAPER and back, and the view keeps its page from visit to visit, so a case
+# that opened the page and a later one that pressed AMP twice met different pages (a unit, 5 Dec 2026). This one
+# expects the view on COMP, as a RAM boot leaves it, and ends with it there. FLTR first: the FX track keeps the page it
+# was left on, and when that was COMP the first AMP stepped to SC SHAPER and the second back (a unit, 5 Dec 2026).
+# 1. COMP pressed twice opens SC SHAPER: the shape full width, the knobs' names where the knobs are.
+# 2. A turn of D opens KEY's list, NO closes it unchanged; the same for B and INV's list. NO never takes a row.
+# 3. GLOBAL over the page, then AMP: the menu's screen stays as it was (the SCDJ fault drew the page over it);
+#    the AMP steps the view back to COMP under the menu. NO twice leaves the menu.
+# Keys half a second apart: two AMP taps back to back reached COMP, not the page (a unit, 5 Dec 2026).
+# Changes nothing saved.
+name: sidechain-page
+state: safe
+start: home
+hold TRK
+key BD
+release TRK
+key FX
+wait 500
+key FLTR
+wait 500
+key AMP
+wait 500
+key AMP
+wait 3500
+screen page
+expect page == ref region 0 9 128 46
+nudge D +1
+wait 750
+screen key
+expect key == ref region 68 9 60 46
+key NO
+wait 3500
+screen after_key
+expect after_key == page region 0 9 128 46
+nudge B +1
+wait 750
+screen inv
+expect inv == ref region 68 9 60 46
+key NO
+wait 3500
+screen after_inv
+expect after_inv == page region 0 9 128 46
+key GLOBAL
+wait 750
+screen menu
+expect menu != page region 0 9 128 46
+key AMP
+wait 750
+screen menu_amp
+expect menu_amp == menu region 0 9 128 46
+key NO
+key NO

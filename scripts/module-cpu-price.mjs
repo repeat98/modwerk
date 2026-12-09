@@ -6,6 +6,7 @@
 // in place of the price. It is recomputed from the paired readings in its source (CPU_METER_RECORD), never taken on trust.
 // npm run modules:check (CI, pr:ready, the doctor's "module rules") refuses what cpuPriceProblems() names; module:doctor shows a line.
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { mayApprove, readTrustedAuthors } from '../src/release/author-updates.ts'
@@ -76,7 +77,7 @@ const readJson = path => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8'
 /** Each port's generated glue unit (machine_ports.py's glue()), by module id: the descriptor a ported machine's package links. */
 export function portGlue(root) {
   const script = 'import json, sys\nsys.path.insert(0, sys.argv[1])\nimport machine_ports as m\nprint(json.dumps({n: m.glue(n, e) for n, e in m.ports().items() if e.get("machine")}))'
-  const run = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
+  const run = spawnSync(pythonCommand(), ['-B', '-c', script, resolve(root, PORTS)], { cwd: root, encoding: 'utf8' })
   if (run.status !== 0) throw new Error('CPU price: machine_ports.py\'s glue could not be read: ' + (run.stderr || run.error?.message || '').trim().split('\n').pop())
   return JSON.parse(run.stdout)
 }
@@ -349,6 +350,8 @@ export function atRestStatus({ root, document, glue = null }) {
   if (!figure) return { state: 'info', detail: 'no cost at rest measured yet (test procedure step 9, npm run device:price)' }
   if (figure.value <= AT_REST_LIMIT + AT_REST_TOLERANCE) return { state: 'ok', detail: figure.value + ' points of the frame interrupt installed and used nowhere (' + figure.from + '), within ' + AT_REST_LIMIT }
   const date = releaseDate({ root, document }), refused = !date || date >= AT_REST_FROM
+  if (refused && releaseCostWaived({ root, document, ownerOnly: true })) return { state: 'ok', detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
+    ' (waived for this version by its approval, sdk/approvals/' + id + '-build-approval.json)' }
   return {
     state: refused ? 'fail' : 'warn',
     detail: 'installed and used nowhere it costs ' + figure.value + ' points of the frame interrupt (' + figure.from + '), more than ' + AT_REST_LIMIT +
@@ -396,11 +399,14 @@ export function curveProblem(record) {
   return null
 }
 /** The owner's approval of this exact version lists "release-cost" in `waived`: a module too heavy for the medium pattern
- *  (Grain, POLY8) can still ship an update. It excuses only curveProblem, never a curve read on another version. Only for a
+ *  (Grain, POLY8) can still ship an update. It excuses only curveProblem and the frame-interrupt figure at rest (an emulator
+ *  reading's scatter, Scat Johnson 0.1.0; the owner's own signature only, `ownerOnly`: every player pays it), never a curve read on
+ *  another version, the CPU meter at rest or unmarked rests. Only for a
  *  module without its own qualification record: that is when modules:check validates the approval in full, source hash included. */
-export function releaseCostWaived({ root, document }) {
-  if (document.tests?.qualification || document.tests?.releaseWaiver) return false
+export function releaseCostWaived({ root, document, ownerOnly = false }) {
+  if (document.tests?.qualification || document.tests?.releaseWaiver || document.tests?.retainedEvidence) return false
   const approval = readJson(resolve(root, 'sdk/approvals', document.id + '-build-approval.json'))
+  if (ownerOnly && approval?.approvedBy !== 'repeat98') return false
   return approval?.kind === 'owner-approved-update' && mayApprove(approval.approvedBy, document, readTrustedAuthors(root)) && approval.id === document.id &&
     approval.version === document.version && Array.isArray(approval.waived) && approval.waived.includes('release-cost')
 }
@@ -433,11 +439,12 @@ export function frameCostStatus({ root, document, glue = null }) {
     (refused ? '' : '; reported, not refused, for a release dated before ' + FRAME_COST_FROM), fix: frameCostHowTo(id) }
 }
 
-/** frame-costs.json's text: `about`, then `costs` one module a line, sorted, as a diff reads best. */
+/** frame-costs.json's text, every field kept in its order (a rewrite that dropped `prices` and `paused` lost the base's
+ *  measured figures): each on one line, but the module tables one module a line, `costs` sorted, as a diff reads best. */
 export function frameCostsJson(document) {
-  const lines = Object.keys(document.costs).sort().map(key => '    ' + JSON.stringify(key) + ': ' + JSON.stringify(document.costs[key]))
-  const stock = document.stock ? '  "stock": ' + JSON.stringify(document.stock) + ',\n' : ''
-  return '{\n  "about": ' + JSON.stringify(document.about) + ',\n' + stock + '  "costs": {\n' + lines.join(',\n') + '\n  }\n}\n'
+  const table = (rows, keys) => keys.length ? '{\n' + keys.map(key => '    ' + JSON.stringify(key) + ': ' + JSON.stringify(rows[key])).join(',\n') + '\n  }' : '{}'
+  return '{\n' + Object.entries(document).map(([field, value]) => '  ' + JSON.stringify(field) + ': ' + (field === 'costs' ? table(value, Object.keys(value).sort())
+    : ['prices', 'paused'].includes(field) ? table(value, Object.keys(value)) : JSON.stringify(value))).join(',\n') + '\n}\n'
 }
 /** The table admission charges (the site sends it with every module set): the base's own list, and every module's measured curve
  *  for its current version on top (its FRAME_COST_RECORD). Generated by npm run modules:generate, so module releases never

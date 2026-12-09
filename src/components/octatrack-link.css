@@ -1,4 +1,4 @@
-.status-dot.is-live { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.status-dot.is-live { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .link-hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-hint { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.7; }
 .usb-update .usb-identity { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--muted); font: 12px/1.5 var(--mono); }
@@ -7,19 +7,18 @@
 .usb-update .build-actions .text-button { align-self: center; margin-top: 4px; }
 /* The machine in the sidebar, with the USB connection as a dot on its picture. */
 .instrument-item { margin: 4px 0 2px; }
-.instrument-item[aria-current="page"] { border-color: var(--accent-line); }
+.instrument-item[aria-current="page"] { background: var(--accent-soft); }
 .instrument-picture { position: relative; display: inline-flex; flex: 0 0 auto; } /* not the label's flex: 1 */
 .instrument-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.instrument-dot { position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border: 2px solid var(--surface-raised); border-radius: 50%; background: #8a8a98; }
+.instrument-dot { position: absolute; right: -4px; bottom: -4px; width: 11px; height: 11px; border: 2px solid var(--surface-raised); border-radius: 50%; background: #8b8b8b; }
 .instrument-dot.is-connected { background: var(--grade-in-use); }
-.instrument-dot.is-busy { background: var(--accent); animation: link-pulse 1.5s ease-in-out infinite; }
+.instrument-dot.is-busy { background: var(--brand); animation: link-pulse 1.5s ease-in-out infinite; }
 .instrument-dot.is-stock { background: var(--warn); }
 /* A base update over USB: red and blinking until it is done, so nobody unplugs the cable. */
 .instrument-dot.is-updating, .status-dot.is-updating { background: #ef6b61; animation: link-pulse .8s ease-in-out infinite; }
 .unit-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 18px; color: var(--muted); font-size: 13px; }
 .unit-strip.is-connected { color: var(--text-secondary); }
 .unit-tag { flex: none; margin-right: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; white-space: nowrap; }
-.unit-tag.is-on { border-color: #456354; background: #25332c; color: #bcd7c5; }
 .also-on-unit .selected-list .button { flex: none; min-height: 32px; padding: 5px 10px; }
 .stock-effect-toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .stock-effect-toggles label { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 13px; cursor: pointer; }
@@ -28,7 +27,7 @@
 button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .octatrack-status-bar { display: flex; align-items: center; gap: 7px; }
 .octatrack-activity { display: flex; align-items: center; gap: 10px; max-width: min(460px, calc(100vw - 40px)); padding: 10px 12px 10px 16px; border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-popover); font-size: 13px; }
-.octatrack-activity.is-error { border-color: #6a4348; }
+.octatrack-activity.is-error::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
 .octatrack-activity .button { min-height: var(--control-h-sm); padding: 5px 10px; }
 @keyframes link-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .status-dot.is-live, .instrument-dot.is-busy, .instrument-dot.is-updating, .status-dot.is-updating { animation: none; } }
@@ -50,27 +49,24 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 /* Lit LED: on the Octatrack right now (the sidebar's connected green). Outlined: only in the module set. */
 .module-tile-state { position: absolute; top: 7px; left: 7px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 7px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--background) 85%, transparent); color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.2; }
 .module-tile-state i { flex: none; width: 6px; height: 6px; border-radius: 50%; }
-.module-tile-state.is-on { color: var(--grade-in-use); }
 .module-tile-state.is-on i { background: var(--grade-in-use); }
-.module-tile-state.is-load { color: var(--accent); }
 .module-tile-state.is-load i { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.module-tile-state.is-leaving { color: #efb9bd; }
 .module-tile-state.is-leaving i { background: #e8868e; }
+.module-tile-state.is-update { color: var(--accent); font-weight: 600; }
+.module-tile-state.is-update i { background: var(--accent); }
 .module-tile-state.is-off { color: var(--muted); }
 .module-tile-state.is-off i { box-shadow: inset 0 0 0 1.5px var(--faint); }
 .module-tile-state.is-set i { display: none; }
 .module-tile-state.is-legend { position: static; padding: 0; background: none; font-size: 12px; }
 .module-grid-summary:has(.is-legend) { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-/* Keep the module's artwork at full colour in every sync state. The labels carry the change. */
-.module-tile.is-load { border-color: var(--accent-line); }
-.module-tile.is-leaving { border-color: #6a3f45; }
+/* Every sync state keeps the artwork at full colour and the tile plain: the state chip's LED carries the change. */
 /* The one action sits beside the name; the state leads the detail line (an LED alone when nothing changes). */
 /* From the top (artwork 112px + 8px), so it stays beside the name in a tile stretched to its row. */
 .module-tile-controls { position: absolute; top: 120px; right: 6px; }
 .module-tile:has(> .module-tile-controls) .module-tile-open > :is(strong, small) { margin-right: 44px; }
 .module-tile:has(> .module-tile-controls > .text-button) .module-tile-open > :is(strong, small) { margin-right: 66px; }
 .module-tile-open small .module-tile-state { position: static; display: inline-flex; margin-right: 6px; padding: 0; background: none; font-size: inherit; vertical-align: baseline; }
-.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
+.module-tiles:not(:has(> .module-tile.is-load, > .module-tile.is-leaving, > .module-tile.is-update)) .module-tile-open small .module-tile-state.is-on { gap: 0; font-size: 0; }
 .module-tile-action.icon-button, .module-tile-action.text-button { min-width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--surface); color: var(--text-secondary); }
 .module-tile-action.icon-button { background: none; color: var(--muted); }
 .module-tile-action.text-button { padding-inline: 10px; border-radius: 16px; }
@@ -78,7 +74,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .module-tile-action:active { background: var(--accent-soft); }
 .module-tile.is-add { border: 0; background: none; }
 .module-tile.is-add a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 100%; border: 1px dashed var(--control-border); border-radius: var(--radius-md); color: var(--muted); font-size: 11px; }
-.module-tile.is-add a:hover { border-color: var(--accent-line); color: var(--accent); }
+.module-tile.is-add a:hover { background: var(--surface-hover); color: var(--text); }
 .module-tile.is-add strong { color: var(--text); font-size: 13px; }
 @media (max-width: 600px) { .module-tile.is-add small { padding-inline: 10px; font-size: var(--text-sm); line-height: 1.45; text-align: center; } }
 .module-grid-save { margin-top: 14px; }
@@ -93,11 +89,11 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .sync-bar-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 /* Stock effects as tiles like the modules': the effect's name as art, a click switches it in or out. */
 .stock-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.stock-tile-art { display: flex; align-items: flex-end; justify-content: center; height: 72px; padding-bottom: 14px; border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 60% 100%, #a5adff18, transparent 75%), var(--preview); color: var(--accent); font: var(--text-xs) var(--mono); letter-spacing: 1px; }
+.stock-tile-art { display: flex; align-items: flex-end; justify-content: center; height: 72px; padding-bottom: 14px; border-bottom: 1px solid var(--line); background: var(--preview); color: var(--accent); font: var(--text-xs) var(--mono); letter-spacing: 1px; }
 .stock-tile.is-off .module-tile-open { opacity: .45; }
 /* Most stock effects just stay: their LED alone says so (the label stays for screen readers), so changes stand out. */
 .stock-tile.is-on .module-tile-state { gap: 0; padding: 5px; font-size: 0; }
-.stock-tile:is(.is-off, .is-leaving) .stock-tile-art { color: var(--muted); background: var(--preview); }
+.stock-tile:is(.is-off, .is-leaving) .stock-tile-art { color: var(--muted); }
 /* A module's page in a dialog over the module set: the panel in the middle, chevrons in the gutters beside it. */
 .module-dialog { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 24px 16px; border: 0; background: none; color: var(--text); overflow: hidden; }
 .module-dialog[open] { display: grid; grid-template-columns: minmax(76px, 1fr) minmax(0, 1120px) minmax(76px, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; animation: module-dialog-fade .2s ease-out; }
@@ -111,7 +107,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 @supports not (animation-timeline: scroll()) { .module-dialog-bar::before { animation: none; opacity: 1; } }
 .module-dialog-meta { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .module-dialog-bar .module-tile-state, .load-change .module-tile-state { position: static; padding: 4px 10px 4px 9px; font-size: 11px; white-space: nowrap; }
-.module-dialog-position { display: inline-flex; align-items: center; gap: 11px; color: var(--muted); font: var(--text-xs) var(--mono); }
+.module-dialog-position { display: inline-flex; align-items: center; gap: 11px; color: var(--muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .module-dialog-position em { margin: 0 3px; color: var(--line-hover); font-style: normal; }
 /* Where you are in the set, lit like the Octatrack's trig keys, in groups of four. */
 .module-dialog-trigs { display: flex; gap: 3px; }
@@ -153,7 +149,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .unit-led.is-on { background: var(--grade-in-use); }
 .unit-led.is-load { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .unit-led.is-leaving { background: #e8868e; }
-.unit-led.is-off { box-shadow: inset 0 0 0 1.5px #8a8a98; }
+.unit-led.is-off { box-shadow: inset 0 0 0 1.5px #8b8b8b; }
 /* The sidebar's Octatrack card: the unit, then the set you are editing. */
 .instrument-item.is-unit { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
 .instrument-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
@@ -164,12 +160,10 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .instrument-item .instrument-editing strong { margin: 0; font-size: 13px; }
 .instrument-editing b { color: var(--muted); font-size: 11px; font-weight: 500; white-space: nowrap; }
 .instrument-item .instrument-editing small { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
-.instrument-editing small.is-on { color: #c4e6cf; }
-.instrument-editing small.is-load { color: var(--accent); }
 /* The card's next step (connect, install, retry), joined to its foot. */
 .instrument-item.is-unit:has(+ .instrument-action) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .instrument-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; margin-bottom: 2px; padding: 0 10px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: var(--surface-raised); color: var(--accent); font: inherit; font-size: 12px; font-weight: 550; text-align: left; cursor: pointer; transition: background .15s; }
-.instrument-item[aria-current="page"] + .instrument-action { border-color: var(--accent-line); }
+.instrument-action:has(+ .instrument-action) { margin-bottom: 0; border-radius: 0; }
 .instrument-action:hover { background: var(--surface-hover); }
 .instrument-action:disabled { color: var(--muted); cursor: wait; }
 /* A base the site no longer syncs to: the one next step that blocks everything else, so it is filled. */
@@ -257,8 +251,6 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .hub-screen-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   min-height: 15.5rem; aspect-ratio: 2 / 1; padding: 20px; border-radius: inherit; text-align: center;
-  background-image: radial-gradient(rgb(165 173 255 / 12%) .65px, transparent .85px);
-  background-size: 8px 8px;
 }
 .hub-screen-mark {
   display: grid; place-items: center; margin-bottom: 4px; flex: none; color: var(--accent-hover);
@@ -289,9 +281,10 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .hub-cell-chart { grid-area: chart; } .hub-cell-health { grid-area: health; } .hub-cell-unit { grid-area: unit; } .hub-cell-history { grid-area: history; }
 /* Size containment: their lists never size the row, so a long history can't stretch the graph; they scroll instead. */
 .hub-cell-unit, .hub-cell-history { display: flex; flex-direction: column; contain: size; }
-/* Modules the unit's project uses but the unit lacks: a yellow-edged note, one band wide where there is room. */
+/* Modules the unit's project uses but the unit lacks: a plain note with an ochre dot, one band wide where there is room. */
 .usb-missing { padding: 14px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); }
 .usb-missing h3 { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.usb-missing h3::before, .load-blocked > p:first-child::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--warn); vertical-align: 1px; }
 .usb-missing ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 7px 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
 .usb-missing li { min-width: 0; overflow-wrap: anywhere; }
 .usb-missing p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -334,7 +327,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .hub-history-name small { display: block; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .hub-history-end { display: grid; justify-items: end; gap: 2px; }
 .hub-history time { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.hub-history .hub-report { min-height: 24px; color: var(--issue-confirmed); font-size: 12px; }
+.hub-history .hub-report { min-height: 24px; font-size: 12px; }
 /* A module set: one header (name, sync state, Sync and its menu), then its modules. */
 .hub-editor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-block-end: 24px; }
 .hub-editor-head > div:first-child { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
@@ -346,7 +339,7 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .hub-sync { margin: 4px 0 0; color: var(--muted); font-size: var(--text-base); line-height: 1.5; }
 .hub-insync { display: flex; align-items: center; gap: 8px; }
 .hub-view-set .usb-missing, .hub-fill { margin: 0 0 16px; }
-.hub-fill { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius-md); background: var(--surface-raised); }
+.hub-fill { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
 .hub-fill p { margin: 0; color: var(--text-secondary); font-size: 13px; }
 .module-grid-empty { display: grid; justify-items: start; gap: .75rem; }
 .hub-mobile .module-grid-empty .button, .hub-mobile .hub-empty-set .button { min-height: 44px; }
@@ -471,7 +464,6 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change-name { flex: 1; min-width: 0; }
 .load-change strong { display: block; font-size: 14px; font-weight: 500; }
 .load-change small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
-.load-change.is-leaving { border-color: #6a3f45; }
 .load-change.is-on { background: none; }
 .load-blocked { margin: 12px 0 16px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text); font-size: 13px; line-height: 1.5; }
 .load-dialog .module-caution { margin: 12px 0 16px; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
@@ -485,7 +477,6 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-studio-only li { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500; }
 .load-studio-only p { margin: 0; }
 .load-blocked p + p { display: flex; gap: 16px; margin-top: 6px; }
-.load-blocked .text-button { color: var(--warn); }
 .load-dialog .progress-row { margin: 16px 0 12px; }
 .load-dialog .link-hint { margin: 12px 0 0; }
 .load-dialog .base-install-footer > .link-hint { margin: 0; }
@@ -515,14 +506,14 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .base-install-stage .risk-acceptance { margin-top: 16px; font-size: 13px; }
 .base-install-stage .risk-acceptance p, .base-install-stage .risk-acceptance label { font-size: 13px; line-height: 1.55; }
 .base-install-stage .risk-acceptance label { min-height: 44px; }
-.base-install-stage .base-install-warning { display: flex; max-width: none; gap: 10px; margin-top: 16px; padding: 10px 12px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--warn); font-size: 13px; line-height: 1.5; }
-.base-install-warning svg { flex-shrink: 0; margin-top: 3px; }
+.base-install-stage .base-install-warning { display: flex; max-width: none; gap: 10px; margin-top: 16px; padding: 10px 12px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.base-install-warning svg { flex-shrink: 0; margin-top: 3px; color: var(--warn); }
 .base-install-warning strong, .base-install-warning a { color: var(--text); }
 .base-install-route { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .base-install-route svg { flex: none; margin-top: 2px; color: var(--accent); }
 .base-install-route strong { color: var(--text); font-weight: 600; }
 /* A status under the actions: a quiet line on a raised background, not a second box of text. */
-.base-install-stage .base-install-note { max-width: none; margin-top: 16px; padding: 12px 16px; border-left: 2px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; }
+.base-install-stage .base-install-note { max-width: none; margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; }
 .base-install-note .status-dot.is-updating { width: 8px; height: 8px; margin-right: 10px; vertical-align: 1px; }
 .base-install-stage .success-note, .base-install-stage .file-error { max-width: none; }
 .base-install-stage .success-note { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 12px 16px; line-height: 1.5; }
@@ -534,8 +525,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .base-instructions p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 /* Keys and menu names on the instrument, as key caps. */
 .base-install-dialog kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--control-border); border-bottom-width: 2px; border-radius: var(--radius-xs); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; }
-/* A route through the instrument's menus (not a key): one mono box, its separators as written. */
-.base-install-dialog .menu-path { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--field); color: var(--text); font: 12px/18px var(--mono); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A route through the instrument's menus (not a key): one box, its separators as written. */
+.base-install-dialog .menu-path { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--field); color: var(--text); font-family: inherit; font-size: 12px; line-height: 18px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* The why, the exceptions and the other ways: a quiet disclosure under the actions. */
 .base-install-recovery { margin-top: 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .base-install-recovery summary, .base-download-recovery summary, .base-install-stage .risk-acceptance summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 32px; color: var(--muted); cursor: pointer; list-style: none; }
@@ -543,7 +534,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .base-install-recovery summary::before, .base-download-recovery summary::before, .base-install-stage .risk-acceptance summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
 .base-install-recovery[open] summary::before, .base-download-recovery details[open] summary::before, .base-install-stage .risk-acceptance details[open] summary::before { transform: rotate(45deg); }
 .base-install-recovery summary:hover, .base-download-recovery summary:hover, .base-install-stage .risk-acceptance summary:hover { color: var(--text); }
-.base-file-ready { display: flex; align-items: center; gap: 8px; color: var(--grade-in-use); }
+.base-file-ready { display: flex; align-items: center; gap: 8px; }
+.base-file-ready svg { color: var(--grade-in-use); }
 .base-install-stage .base-install-recovery p { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 @media (max-width: 600px) {
   .base-install-progress { gap: 4px; margin-bottom: 18px; }
@@ -570,10 +562,11 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 }
 .base-download-file strong { display: block; color: var(--text); font-weight: 600; }
 .base-download-file .text-button { display: inline-block; padding: 3px 0; }
-.base-download-file-status { display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--grade-in-use); font-size: 13px; font-weight: 600; }
+.base-download-file-status { display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.base-download-file-status svg { color: var(--grade-in-use); }
 .base-download-recovery {
   display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 12px 16px;
-  border-left: 2px solid var(--issue-confirmed); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--warn-soft); font-size: 13px; line-height: 1.5;
+  border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); font-size: 13px; line-height: 1.5;
 }
 .base-download-recovery > svg { flex: none; margin-top: 1px; color: var(--issue-confirmed); }
 .base-download-recovery strong { color: var(--text); font-weight: 600; }
@@ -611,24 +604,24 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .progress-row { display: flex; align-items: center; gap: 12px; }
 .progress-bar { flex: 1; height: 10px; border-radius: 999px; background: var(--field); box-shadow: inset 0 0 0 1px var(--control-border); overflow: hidden; }
 .progress-bar > span { display: block; height: 100%; min-width: 10px; border-radius: inherit; background-color: var(--progress); transition: width .35s ease; }
-.progress-bar.is-busy > span { background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%); background-size: 220% 100%; animation: progress-sheen 1.5s linear infinite; }
+.progress-bar.is-busy > span { background-image: linear-gradient(100deg, transparent 30%, rgba(30, 28, 26, .2) 50%, transparent 70%); background-size: 220% 100%; animation: progress-sheen 1.5s linear infinite; }
 .progress-bar.is-indeterminate > span { width: 38%; animation: progress-run 1.4s ease-in-out infinite; }
 .progress-value { flex: 0 0 3.2em; color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 @keyframes progress-sheen { from { background-position: 120% 0; } to { background-position: -100% 0; } }
 @keyframes progress-run { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
 @media (prefers-reduced-motion: reduce) { .progress-bar > span { transition: none; } .progress-bar.is-busy > span { animation: none; background-image: none; } .progress-bar.is-indeterminate > span { animation: none; width: 100%; opacity: .45; } }
 /* While a base update runs: the one thing to know, above everything else in the window. */
-.base-update-hands-off { display: flex; gap: 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--warn); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text-secondary); }
+.base-update-hands-off { display: flex; gap: 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text-secondary); }
 .base-update-hands-off svg { flex-shrink: 0; margin-top: 2px; color: var(--warn); }
 .base-update-hands-off strong { display: block; color: var(--text); font-size: var(--text-md); line-height: 1.35; }
 .base-install-stage .base-update-hands-off p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; }
 .base-update-overall { margin: 4px 0 0; }
 .base-update-overall .progress-bar { height: 12px; }
 .base-install-stage .base-update-step { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 0; color: var(--text); font-size: 14px; }
-.base-install-stage .base-update-step.is-done { color: var(--grade-in-use); }
+.base-install-stage .base-update-step.is-done svg { color: var(--grade-in-use); }
 .base-update-step .status-dot.is-updating { flex-shrink: 0; width: 8px; height: 8px; background: var(--progress); }
 /* A note above the stages (USB Audio off in this base): framed as the notes inside them are. */
-.base-install-dialog > .base-install-note { max-width: none; margin: 12px 0 16px; padding: 12px 16px; border-left: 2px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.base-install-dialog > .base-install-note { max-width: none; margin: 12px 0 16px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
 /* The update's three steps (StagePlan compact): the install guide's step bar, a segment each, under the subtitle. */
 .base-update-plan.is-compact { gap: 6px; margin: 0 0 20px; }
 .base-update-plan.is-compact li { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 8px 2px 0; border-top: 3px solid var(--control-border); font-size: 13px; line-height: 1.3; }

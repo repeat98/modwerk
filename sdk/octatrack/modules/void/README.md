@@ -1,6 +1,6 @@
 # VOID
 
-Version **0.1.0-experimental** · @ilia-murzinov · noise scrape from octabam `modules/void`.
+Version **0.1.1-experimental** · @ilia-murzinov · noise scrape from octabam `modules/void`.
 
 This release is **experimental**. Stage 1 USB evidence is on MKII; Keep, power-cycle and listening taste are Stage 2.
 

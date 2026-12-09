@@ -1,0 +1,1 @@
+Development: when `module:qualify` finds no `procedure.json`, or a procedure that failed, it says to fix the cause and run the whole `npm run test:procedure` again, since steps run by hand leave no record it can read. `docs/TEST_PROCEDURE.md` says the same.

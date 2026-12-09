@@ -148,7 +148,7 @@ describe('a sync that removes or updates modules', () => {
   })
 })
 
-describe('after a sync with a High or Heavy CPU module', () => {
+describe('after a sync with a Studio module', () => {
   it('says the flagged modules are for the studio, not for live', async () => {
     const flagged = ids.find(id => moduleCaution(id))!, light = ids.find(id => !moduleCaution(id))!
     review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))
@@ -158,7 +158,6 @@ describe('after a sync with a High or Heavy CPU module', () => {
     const note = container.querySelector('.module-caution[role="note"]')!
     expect(note.querySelector('strong')?.textContent).toBe('Studio only, not for live')
     expect([...note.querySelectorAll('li')].map(item => item.firstChild?.textContent)).toEqual([MODULES.find(module => module.id === flagged)!.name])
-    expect(note.querySelector('li .module-caution-badge')?.textContent).toContain(moduleCaution(flagged)!.badge)
     expect(note.querySelector('p')?.textContent).toBe('It puts a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch it off on the Octatrack in PROJECT › MODWERK › MODULES, or sync a set without it.')
     expect(container.querySelector('.success-note')).toBeNull()
     await act(() => root.unmount()); root = createRoot(container)

@@ -1,0 +1,69 @@
+# Dice Lock 0.1.0: beside modules that add pages behind its page keys. Needs an image with
+# sample-layer (ENGINE, SMPL's third page) and lfo-rnd (LFO RND, LFO's second page); on Dice Lock
+# alone the ENGINE and LFO RND steps land on stock pages and fail. Knob A held + LEVEL opens the
+# window on SMPL and LFO (a lock on every step, then NO puts them back) and writes nothing on
+# ENGINE and LFO RND. Reads pattern A01's lock block (BD steps 1 to 11, 0x407e0774). Run stopped,
+# needs the unit on pattern A01, SAMPLER as BD's engine, SMPL showing its knob view. Ends on LFO
+# RND with BD's locks as they were.
+name: dice-lock-beside
+state: changes
+hold TRK
+key BD
+release TRK
+key SMPL
+wait 1500
+screen smpl_page
+mem m0 0x407e0774 1024
+hold PUSH_A
+wait 300
+enc LEVEL +1 x10
+wait 1500
+screen smpl
+mem m1 0x407e0774 1024
+expect m1 != m0
+key NO
+wait 300
+release PUSH_A
+wait 500
+mem m2 0x407e0774 1024
+expect m2 == m0
+key SMPL
+wait 800
+key SMPL
+wait 1500
+screen engine
+hold PUSH_A
+wait 300
+enc LEVEL +1 x10
+wait 1500
+screen engine_held
+mem m3 0x407e0774 1024
+expect m3 == m0
+release PUSH_A
+wait 500
+key LFO
+wait 1500
+screen lfo
+hold PUSH_A
+wait 300
+enc LEVEL +1 x10
+wait 1500
+screen lfo_held
+mem m4 0x407e0774 1024
+expect m4 != m0
+key NO
+wait 300
+release PUSH_A
+wait 500
+key LFO
+wait 1500
+screen lfornd
+hold PUSH_A
+wait 300
+enc LEVEL +1 x10
+wait 1500
+screen lfornd_held
+mem m5 0x407e0774 1024
+expect m5 == m0
+release PUSH_A
+wait 500

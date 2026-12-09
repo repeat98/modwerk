@@ -1,67 +1,34 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { MODULES } from '../src/catalog/modules.ts'
 import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import type { FirmwareModule } from '../src/catalog/modules.ts'
-import { DETAILS } from '../src/catalog/details.ts'
-import { MODULE_DOCUMENTS_BY_ID } from '../src/catalog/documents.ts'
-import { ModulePreview } from '../src/components/ModulePreview.tsx'
-import { DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
+import { DIGI_MODS, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
 import { digiContent, octatrackContent } from './seo-content.ts'
+import { RECIPE, cacheDir, keyInputs, openSleeves, sleeveMode, sleevePrice, type SleeveKeyInputs, type SleeveMode, type SleevePrice, type Sleeves } from './sleeve-cache.mjs'
 
-/** Rasterize the same artwork and CSS used by the module cards, without browser or firmware input. */
-export async function moduleThumbnail(id: string, stylesheet: string): Promise<Buffer> {
-  const markup = renderToStaticMarkup(createElement(ModulePreview, { id }))
-  let artwork = markup.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/)?.[0]
-  if (!artwork) throw new Error('Missing module thumbnail artwork: ' + id)
-  // librsvg cannot fetch the browser's relative image URL. Embed the same published SVG for server previews.
-  if (artwork.includes('<image ')) {
-    const document = MODULE_DOCUMENTS_BY_ID[id]
-    const source = readFileSync(new URL(`../public/module-media/${id}/${document.version}/presentation/thumbnail.svg`, import.meta.url))
-    artwork = artwork.replace(/(<image\b[^>]*href=")[^"]+("[^>]*>)/, '$1data:image/svg+xml;base64,' + source.toString('base64') + '$2')
-  }
-  const rules = Array.from(stylesheet.matchAll(/([^{}]+)\{([^{}]+)\}/g), match => ({ selector: match[1].trim(), declarations: match[2] }))
-  const palette = rules.find(rule => rule.selector === `.module-preview[data-module="${id}"]`) ?? rules.find(rule => rule.selector === '.module-preview')
-  const color = palette?.declarations.match(/--signal:\s*([^;]+)/)?.[1]
-  const rgb = palette?.declarations.match(/--signal-rgb:\s*([^;]+)/)?.[1]
-  if (!color || !rgb) throw new Error('Missing module thumbnail palette: ' + id)
-  const styles = rules.filter(rule => /^(?:\.signal-[\w-]+(?:, \.rhythm-on)?|\.rhythm-off|\.reel-[\w-]+|\.signal-art (?:text|\.rhythm-count))$/.test(rule.selector)).map(rule => {
-    const declarations = rule.declarations.split(';').filter(declaration => /^\s*(?:stroke[\w-]*|fill|opacity|font[\w-]*|letter-spacing)\s*:/.test(declaration)).join(';')
-    return `${rule.selector}{${declarations}}`
-  }).join('\n').replaceAll('var(--signal)', color).replaceAll('var(--signal-rgb)', rgb).replaceAll('var(--mono)', 'monospace')
-  const controls = DETAILS[id].controls.slice(0, 3)
-  const artworkHeight = controls.length ? 558 : 630
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <style>${styles}</style>
-    <defs><radialGradient id="glow" cx="60%" cy="100%" r="75%"><stop stop-color="${color}" stop-opacity=".075"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="1200" height="630" fill="#1c1c22"/><rect width="1200" height="630" fill="url(#glow)"/>
-    <circle cx="1140" cy="48" r="7" fill="${color}" opacity=".6"/>
-    ${artwork.replace('<svg ', `<svg width="1200" height="${artworkHeight}" `)}
-    ${controls.map((control, index) => `<text x="${[55, 600, 1145][index]}" y="595" text-anchor="${['start', 'middle', 'end'][index]}" fill="${color}" opacity=".75" font-family="monospace" font-size="22" letter-spacing="1">${escapeHtml(control)}</text>`).join('')}
-  </svg>`
-  return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer()
+/** A module's sleeve (public/module-sleeves, by library id) as the SVG its card is rendered from: the recipe's size, cropped to the drawing without the card's extra paper. */
+export function sleeveSvg(key: string): Buffer {
+  let sleeve: string
+  try { sleeve = readFileSync(new URL(`../public/module-sleeves/${key}.svg`, import.meta.url), 'utf8') }
+  catch (error) { throw new Error(`No sleeve public/module-sleeves/${key}.svg to render the ${key} sharing card from (docs/MODULE_SLEEVES.md).`, { cause: error }) }
+  return Buffer.from(sleeve.replace('<svg ', `<svg width="${RECIPE.width}" height="${RECIPE.height}" `).replace(/viewBox="[^"]*"/, `viewBox="${RECIPE.viewBox}"`))
 }
 
-/** A Digitakt, Digitone or Analog Rytm module's saved thumbnail, the library card's cover art, fitted to a 1200 × 630 card. */
-export async function digiModuleThumbnail(mod: DigiMod): Promise<Buffer> {
-  const document = digiModuleDocument(mod), thumbnail = document.media.find(item => item.kind === 'thumbnail')
-  if (!thumbnail) throw new Error(`Missing module thumbnail artwork: ${mod.device}/${mod.id}`)
-  const source = readFileSync(new URL(`../public/module-media/${mod.device}-${mod.id}/${document.version}/${thumbnail.path}`, import.meta.url))
-  // The 5:3 artwork at full height; its own background fills the sides.
-  const fill = source.toString('utf8').match(/<rect\b[^>]*\bfill="(#[0-9a-fA-F]{3,6})"/)?.[1] ?? '#1c1c22'
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-    <rect width="1200" height="630" fill="${fill}"/>
-    <image x="75" y="0" width="1050" height="630" href="data:image/svg+xml;base64,${source.toString('base64')}"/>
-  </svg>`
-  return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer()
+/** The 1200 × 630 sharing card of a sleeve SVG; the sleeve bleeds to fill it. What decides its bytes besides the SVG is in sleeveInputs(). */
+export function renderSleeve(svg: Buffer): Promise<Buffer> {
+  return sharp(svg).jpeg({ quality: RECIPE.quality }).toBuffer()
+}
+
+/** What a cached card is keyed by besides its sleeve: this file and the cache's own, the recipe, sharp's libraries, the platform and architecture. */
+export function sleeveInputs(): SleeveKeyInputs {
+  return keyInputs(['./module-pages.ts', './sleeve-cache.mjs'].map(file => fileURLToPath(new URL(file, import.meta.url))))
 }
 
 /** The public site URL from the built page's own Open Graph tags, under the Pages project path when there is one. */
@@ -110,32 +77,98 @@ export function digiModulePageHtml(html: string, mod: DigiMod, imagePath: string
   return pageContentHtml(page, digiContent(mod, appUrl))
 }
 
-async function renderThumbnails<T>(modules: readonly T[], render: (module: T) => Promise<Buffer>): Promise<Buffer[]> {
+export type SleeveRender = { name: string; entry: string; rendered: boolean; cpuMs: number }
+export type SleeveReport = { sleeves: SleeveRender[]; renders: number; hits: number; pruned: number; averageCpuMs: number }
+
+export type RenderOptions = { price?: SleevePrice | null; svg?: (name: string) => Buffer; render?: (svg: Buffer) => Promise<Buffer> }
+
+/**
+ * The cards of the named sleeves, through the cache: an entry is read, a miss is rendered, checked and kept.
+ * `price` (sleevePrice) judges each render's CPU against its cap, so a change that makes a sleeve dearer to draw shows in
+ * its own pull request: `problem` names the renders above the cap, and with `fail` the call throws it instead.
+ * A judged render is kept only at the end, and only within the cap: a dear sleeve, a build that fails or one stopped
+ * halfway leaves nothing a later build would read without judging it.
+ * The clock is the whole process's, so the price is judged where the process does nothing else: pass null where other
+ * work shares the process (a test worker beside other test files).
+ */
+export async function renderThumbnails(names: readonly string[], sleeves: Sleeves, { price = null, svg = sleeveSvg, render = renderSleeve }: RenderOptions = {}): Promise<{ thumbnails: Buffer[]; report: SleeveRender[]; problem: string | null }> {
   // Sharp and filesystem reads share libuv's worker pool. Only queue two images at a time.
   const batchSize = 2
-  const thumbnails: Buffer[] = []
-  for (let start = 0; start < modules.length; start += batchSize) {
-    const batch = modules.slice(start, start + batchSize)
-    thumbnails.push(...await Promise.all(batch.map(render)))
+  const thumbnails: Buffer[] = [], report: SleeveRender[] = []
+  // Read every sleeve before anything renders: a module without one fails here at once, whatever the cache holds.
+  const sources = names.map(svg)
+  for (let start = 0; start < names.length; start += batchSize) {
+    const batch = names.slice(start, start + batchSize)
+    // CPU from the batch's first render starting to its last ending, shared between its renders by their wall time.
+    let active = 0, from = process.cpuUsage(), cpuMs = 0
+    const wallMs = new Map<string, number>()
+    const timed = (name: string) => async (bytes: Buffer) => {
+      if (active++ === 0) from = process.cpuUsage()
+      const started = performance.now()
+      try { return await render(bytes) }
+      finally {
+        wallMs.set(name, performance.now() - started)
+        if (--active === 0) { const used = process.cpuUsage(from); cpuMs += (used.user + used.system) / 1000 }
+      }
+    }
+    const cards = await Promise.all(batch.map((name, index) => sleeves.thumbnail(name, sources[start + index], timed(name), { keep: !price })))
+    const wallTotal = [...wallMs.values()].reduce((sum, value) => sum + value, 0)
+    for (const [index, name] of batch.entries()) {
+      const { image, entry, rendered } = cards[index]
+      thumbnails.push(image)
+      report.push({ name, entry, rendered, cpuMs: rendered ? (wallTotal > 0 ? cpuMs * wallMs.get(name)! / wallTotal : cpuMs / wallMs.size) : 0 })
+    }
   }
-  return thumbnails
+  if (!price) return { thumbnails, report, problem: null }
+  const problem = sleevePriceProblem(report, price.capCpuMs)
+  if (problem && price.fail) throw new Error(problem)
+  sleeves.keep(report.filter(sleeve => sleeve.rendered && sleeve.cpuMs <= price.capCpuMs).map(sleeve => sleeve.entry))
+  return { thumbnails, report, problem }
 }
 
-export function modulePages(): Plugin {
+/** Why renders cost too much, naming the dearest sleeve above the cap; null while every render is within it. Entries read from the cache are not judged. */
+export function sleevePriceProblem(report: readonly SleeveRender[], capCpuMs: number): string | null {
+  const over = report.filter(sleeve => sleeve.rendered && sleeve.cpuMs > capCpuMs).sort((a, b) => b.cpuMs - a.cpuMs)
+  if (!over.length) return null
+  const [dearest, ...more] = over
+  return `Rendering the sleeve public/module-sleeves/${dearest.name}.svg costs ${Math.round(dearest.cpuMs)} ms of CPU, above the cap of ${capCpuMs} ms a render `
+    + `(scripts/checks.mjs, build:bundle sleeveRenders)${more.length ? `; ${more.length} more render${more.length === 1 ? ' is' : 's are'} above it` : ''}. `
+    + 'Make the sleeve or its rendering (scripts/module-pages.ts) cheaper: every deploy and every build that misses the cache pays this price.'
+}
+
+export type SleeveOptions = { dir?: string; mode?: SleeveMode; price?: SleevePrice | null }
+
+/** The mode and price of a build: what `options` names, the rest from MODWERK_SLEEVES and CI (sleeveMode, sleevePrice). */
+export function sleeveOptions({ mode, price }: SleeveOptions = {}, env: Record<string, string | undefined> = process.env): { mode: SleeveMode; price: SleevePrice | null } {
+  const resolved = mode ?? sleeveMode(env)
+  return { mode: resolved, price: price === undefined ? sleevePrice(resolved, env) : price }
+}
+
+/** `sleeves` overrides where and how the cards are cached (MODWERK_SLEEVES and the checkout decide otherwise); `api.sleeves()` is the last build's report. */
+export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions } = {}): Plugin<{ sleeves(): SleeveReport | null }> {
   let config: ResolvedConfig
+  let last: SleeveReport | null = null
   return {
     name: 'octamod-module-pages',
     apply: 'build',
     enforce: 'post',
+    api: { sleeves: () => last },
     configResolved(resolved) { config = resolved },
     async generateBundle(_options, bundle) {
       const index = bundle['index.html']
       if (!index || index.type !== 'asset') throw new Error('Missing built app HTML for module previews.')
       const html = String(index.source)
       this.emitFile({ type: 'asset', fileName: '404.html', source: notFoundPageHtml(html, config.base) })
-      const stylesheet = readFileSync(resolve(config.root, 'src/styles.css'), 'utf8')
-      const thumbnails = await renderThumbnails(MODULES, module => moduleThumbnail(module.id, stylesheet))
-      const cards = await renderThumbnails(DIGI_MODS, digiModuleThumbnail)
+      const { mode, price } = sleeveOptions(options)
+      const sleeves = openSleeves({ dir: options.dir ?? cacheDir(config.root), mode, inputs: sleeveInputs() })
+      const names = [...MODULES.map(module => module.id), ...DIGI_MODS.map(mod => mod.device + '-' + mod.id)]
+      const { thumbnails: images, report, problem } = await renderThumbnails(names, sleeves, { price })
+      const thumbnails = images.slice(0, MODULES.length), cards = images.slice(MODULES.length)
+      const { renders, hits, pruned } = sleeves.close()
+      last = { sleeves: report, renders, hits, pruned, averageCpuMs: renders ? report.reduce((sum, sleeve) => sum + sleeve.cpuMs, 0) / renders : 0 }
+      config.logger?.info(`module pages: ${renders} sleeve${renders === 1 ? '' : 's'} rendered${renders ? ` at ${Math.round(last.averageCpuMs)} ms of CPU each` : ''}, ${hits} read from the cache${pruned ? `, ${pruned} unused removed` : ''}`)
+      // Under sleevePrice "report" (scripts/check-policy.json) the price is printed and fails nothing.
+      if (problem) config.logger?.warn(problem)
       for (const [index, module] of MODULES.entries()) {
         const thumbnail = thumbnails[index]
         const hash = createHash('sha256').update(thumbnail).digest('hex').slice(0, 12)

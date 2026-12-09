@@ -17,6 +17,7 @@
 // module whose performance.json records far fewer instructions a sample than the scan saw it execute. The records live
 // here, not in the module folders: those belong to their authors.
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -259,14 +260,14 @@ export async function check(base = root) {
 function scan(tree, target) {
   const dir = mkdtempSync(join(tmpdir(), 'cycle-scan-')), out = join(dir, 'scan.json')
   try {
-    execFileSync('python3', ['-B', join(root, 'sdk/cycle-scan/interlock_scan.py'), target, '--sweep', '--json', out],
+    execFileSync(pythonCommand(), ['-B', join(root, 'sdk/cycle-scan/interlock_scan.py'), target, '--sweep', '--json', out],
       { cwd: tree, env: { ...process.env, OCTABAM_ROOT: tree }, stdio: ['ignore', 'ignore', 'inherit'], timeout: 1800000 })
     return readJson(out)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 /** The setting of the sweep's run at the module's defaults (sdk/cycle-scan/defaults_setting.py). */
-const defaultsSetting = (tree, id) => JSON.parse(execFileSync('python3', ['-B', join(root, 'sdk/cycle-scan/defaults_setting.py'), id],
+const defaultsSetting = (tree, id) => JSON.parse(execFileSync(pythonCommand(), ['-B', join(root, 'sdk/cycle-scan/defaults_setting.py'), id],
   { cwd: tree, env: { ...process.env, OCTABAM_ROOT: tree }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })).setting
 
 async function record(ids) {
