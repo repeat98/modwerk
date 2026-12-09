@@ -43,7 +43,7 @@ function logBytes() {
   return bytes
 }
 // A Digitakt II with a Modwerk base (link.c): ident in its own layout (eighteen numbers: a release base sends zeros
-// from armed to the loader's refusal), load (0x23), diag (0x22) and log (0x24: the offset, the log's seq, then up to
+// from armed to the boot record), load (0x23), diag (0x22) and log (0x24: the offset, the log's seq, then up to
 // 128 bytes), or status 2 from a base without them. bumps: the log's seq moves before each of the first `bumps`
 // closing reads of part 0. loader: the runtime loader compiled for the computer (hostLoader below): a whole upload
 // frame (0x30) goes to it, mods (0x33) answers from it; without it, a base before the loader.
@@ -143,11 +143,11 @@ describe('the developer MCP’s Digitakt II over its link', () => {
       Buffer.alloc(4), Buffer.from([0x4e, 0x75, 0x4e, 0x71])])
     return { child, loader, pkg }
   }
-  it.skipIf(!cc)('reviews a package, puts it on trial, undoes it and keeps it, a whole frame a request', async () => {
+  it.skipIf(!cc).each([['a development', false], ['a release', true]])('reviews a package on %s base, puts it on trial, undoes it and keeps it, a whole frame a request', async (_, release) => {
     const { child, loader, pkg } = hostLoader()
     try {
       await writeFile(join(images, 'hello.mwrm'), pkg)
-      const access = fakeDt2({ set: { crc: 0x12345678, bytes: 64 }, release: false, loader })
+      const access = fakeDt2({ set: { crc: 0x12345678, bytes: 64 }, release, loader })
       service = await open(access, { allowDeviceWrites: true })
       const review = await service.call('device_review', { moduleIds: ['hello.mwrm'] })
       expect(review).toMatchObject({ machine: 'digitakt-ii', changes: [{ module: 'hello.mwrm', bytes: pkg.length, undoAvailable: true }] })

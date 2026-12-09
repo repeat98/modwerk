@@ -21,7 +21,7 @@ const BOOT: Record<number, string> = { 0: 'none', 1: 'booted from RAM', 2: 'mail
   4: 'lengths', 5: 'container CRC', 6: 'no MAIN OS section', 8: 'failed after the unpack (reset)' }
 const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cycles', 'in use', 'stock bytes differ', 'event site',
   'feature', 'UI open', 'buffer']
-// ident's numbers in order (link.c, CMD_IDENT): a release base sends zeros from `armed` to `refusal`; a base before
+// ident's numbers in order (link.c, CMD_IDENT): a release base sends zeros from `armed` to `diagAt`; a base before
 // the USB ring guard ends after `refusal`, one before the set identity after `replyDrops`.
 const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personAtUnit', 'personPresses', 'posted', 'refused',
   'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes'] as const
@@ -33,9 +33,9 @@ export type Dt2Identity = {
   personAtUnit: boolean
   counts: { received: number; dropped: number; posted: number; refused: number; personPresses: number; ticks: number; replyDrops: number }
   ramBoot: { status: string; imageCrc: number }
-  /** True for a release base: no loader, keys, screen or RAM boot. */
+  /** True for a release base: no keys, screen or RAM boot (since 9 December 2026 it carries the loader). */
   release: boolean
-  /** The runtime loader's live modules and its last refusal (development bases). */
+  /** The runtime loader's live modules and its last refusal (zero from a base without the loader). */
   loader: { live: number; refusal: string }
   /** The CRC32 and length of the running set's .run block, taken at boot; null from a base without it. */
   set: { crc: number; bytes: number } | null

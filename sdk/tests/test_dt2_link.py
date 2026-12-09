@@ -272,8 +272,8 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
 
     def test_a_release_base_answers_reads_only(self):
-        """link.c as every base builds it (add's cflags, no MODWERK_DEV): ident, diag, load and log; nothing that changes
-        the unit."""
+        """link.c as every base builds it (add's cflags, no MODWERK_DEV): ident, diag, load, log, mods and the loader's
+        upload; none of the developer's commands."""
         import shutil
         import subprocess
         import tempfile
@@ -284,9 +284,12 @@ class Dt2LinkOnTheHost(unittest.TestCase):
         self.assertNotIn("-DMODWERK_DEV", values)
         with tempfile.TemporaryDirectory() as tmp:
             binary = pathlib.Path(tmp) / "dt2_link_release_host"
+            upload = APP / "sdk/runtime/upload"
             build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Werror", "-Wno-pointer-to-int-cast",
-                                    "-Wno-int-to-pointer-cast", *values, "-o", str(binary),
-                                    str(APP / "sdk/tests/dt2_link_release_host.c")], capture_output=True, text=True)
+                                    "-Wno-int-to-pointer-cast", *values, "-I" + str(APP / "sdk/runtime/loader"),
+                                    "-I" + str(upload), "-o", str(binary), str(APP / "sdk/tests/dt2_link_release_host.c"),
+                                    *(str(upload / n) for n in ("upload.c", "wire.c", "sha256.c"))],
+                                   capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(binary)], capture_output=True, text=True)
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)

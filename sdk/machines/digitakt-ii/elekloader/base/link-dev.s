@@ -90,15 +90,6 @@ mw_link_reset:
         move.b  %d0, 0xec090000
 1:      bra.s   1b
 
-| The boot site, OS 1.17 0x4000053e (the same 8 bytes as the Rytm's 0x400008c6): stock's
-| two calls (jsr 0x4000045c: .data to SRAM; jsr 0x400004b2: clear 0x40312000-0x47e28470,
-| the staged upload included), the gate first. The second's rts returns to the padding.
-        .globl  mw_boot_site
-mw_boot_site:
-        jsr     mw_boot_gate
-        jsr     mw_boot_data            | 0x4000045c
-        jmp     mw_boot_bss             | 0x400004b2
-
 | mw_boot_enter(arg): enters the image now at 0x40000400 as the bootstrap does, with the
 | instruction and branch caches invalidated first, by three instructions run from the
 | stack (never fetched before). The Rytm's.

@@ -43,6 +43,8 @@ static int32_t usb_in_flight;                  // stock's USB bytes not yet sent
 #define QUEUE_POST_AT ((uintptr_t)stub_queue_post)
 #define KEY_INDEX_AT ((uintptr_t)key_index)
 #define KEY_BITS_AT ((uintptr_t)key_bits)
+static int32_t func_down;                       // the panel scan's FUNC-down word
+#define FUNC_DOWN_AT ((uintptr_t)&func_down)
 #define UPLOAD_AT ((uintptr_t)upload_buf)
 // "DDR" for the test: the frame on the screen and, around it, bytes no reply may carry.
 static uint8_t ddr[8192];
@@ -410,6 +412,19 @@ int main(void)
     CHECK(releases_of(9) == 1);
     CHECK(ui_sees_key(9, KEY_RELEASE) == 1);           // taken: stock would answer the prompt with it
     upload_buf[0] = 0;
+    // FUNC + key: a press carries stock's FUNC flag while the link or the panel holds FUNC; FUNC's own press does not
+#define LAST_FLAGS() (posted[(posted_count_host - 1) % 256].value)
+#define PRESS(key, value, expect) CHECK(request(CMD_KEY, key, value) == ST_OK && LAST_FLAGS() == (expect) && ui_sees_key(key, expect) == 0)
+    PRESS(KEY_FUNC, KEY_DOWN, KEY_DOWN);
+    PRESS(3, KEY_DOWN, KEY_DOWN | KEY_WITH_FUNC);
+    PRESS(3, KEY_RELEASE, KEY_RELEASE);
+    PRESS(KEY_FUNC, KEY_RELEASE, KEY_RELEASE);
+    PRESS(3, KEY_DOWN, KEY_DOWN);
+    func_down = 1;
+    PRESS(4, KEY_DOWN, KEY_DOWN | KEY_WITH_FUNC);
+    func_down = 0;
+    PRESS(3, KEY_RELEASE, KEY_RELEASE);
+    PRESS(4, KEY_RELEASE, KEY_RELEASE);
     CHECK(request(CMD_KEY, 10, KEY_DOWN) == ST_OK);
     CHECK(ui_sees_key(10, KEY_DOWN) == 0);
     CHECK(request(CMD_KEY, 10, KEY_RELEASE) == ST_OK);

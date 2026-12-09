@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Digitakt II link (base/link.c) as every base builds it, without MODWERK_DEV: run by test_dt2_link.py. It answers
-// ident, diag, load and log, and refuses everything that would change the unit (keys, turns, RAM boot, the freeze test,
-// the loader's upload) as an unknown command. Exit 0 and "ok" when every check holds; a failed check prints its line.
+// ident (with the set identity the boot gate takes), diag, load, log, mods and the runtime loader's upload, and refuses
+// the developer's commands (keys, turns, screen, RAM boot, the freeze test) as unknown. Exit 0 and "ok" when every check holds; a failed check prints its line.
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +20,28 @@ static int32_t usb_in_flight;
 #define SYSEX_SEND_AT ((uintptr_t)stub_send)
 #define USB_SYSEX_STATE_AT ((uintptr_t)&usb_state)
 #define USB_IN_FLIGHT_AT ((uintptr_t)&usb_in_flight)
+static uint8_t staging[64];
+static uint32_t pit0;
+#define PIT0_COUNT pit0
+#define STAGING_AT ((uintptr_t)staging)
 #include "../machines/digitakt-ii/elekloader/base/link.c"
+
+// The runtime loader as the upload controller sees it (dt2_link_host.c's).
+static int be_yes(void *u) { (void)u; return 1; }
+static int be_prepare(void *u, const uint8_t *p, uint32_t n) { (void)u; (void)p; (void)n; return 1; }
+static enum mu_publication be_publish(void *u) { (void)u; return MU_APPLIED; }
+const struct mu_backend modwerk_runtime_backend = { 0, be_yes, be_yes, be_yes, be_prepare, be_yes, be_publish, be_yes, be_yes };
+struct modwerk_runtime_api modwerk_runtime_api;
+unsigned modwerk_runtime_active(void) { return 2; }
+enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_OK; }
+uint32_t modwerk_runtime_free(uint32_t *largest) { *largest = 0x9000; return 0xa0000; }
+unsigned modwerk_runtime_list(uint8_t *out, unsigned first, unsigned most)
+{
+    (void)first; (void)most;
+    out[0] = 'M', out[1] = 'W', out[2] = 'I', out[3] = 0;
+    return 4;
+}
+uint8_t __run_start[4], __run_words[1];           // the linker's (a count as an address: the gate never runs here)
 
 static uint32_t log_words[75];
 const volatile void *mw_diag_log_at(void) { return log_words; }
@@ -49,10 +70,18 @@ static int ask(int cmd, int words, uint32_t a)      // one request through the r
 
 int main(void)
 {
+    void (*volatile gate)(void) = mw_boot_gate;          // every base has the boot gate; it hands mw_link_identity:
+    CHECK(gate != 0);
+    mw_link_identity(0x12345678u, 0x9000u);
     CHECK(ask(CMD_IDENT, 0, 0) == ST_OK);
     CHECK(get32(last + 9) == LINK_VERSION);
-    for (int i = 4; i < 15; i++)
-        CHECK(get32(last + 9 + 5 * i) == 0);           // armed .. the loader's refusal: none in a release base
+    for (int i = 4; i < 12; i++)
+        CHECK(get32(last + 9 + 5 * i) == 0);           // armed .. the boot record: none in a release base
+    CHECK(get32(last + 9 + 5 * 12) == 2);               // the loader's live modules
+    CHECK(get32(last + 9 + 5 * 16) == 0x12345678u && get32(last + 9 + 5 * 17) == 0x9000u);
+    CHECK(ask(CMD_MODS, 0, 0) == ST_OK);
+    CHECK(!controller_started);
+    CHECK(ask(CMD_UPLOAD, 0, 0) == ST_OK && controller_started);    // no arm: the controller answered the frame
     CHECK(ask(CMD_LOAD, 0, 0) == ST_OK);
     CHECK(get32(last + 9) == 123 && get32(last + 14) == 456 && get32(last + 19) == 789);
     CHECK(get32(last + 24) == 7 && get32(last + 29) == 5250);
@@ -61,7 +90,7 @@ int main(void)
     CHECK(ask(CMD_LOG, 1, 7) == ST_RANGE);
     static const int changes[] = { 0x02 /* disarm */, 0x10 /* key */, 0x11 /* enc */, 0x12 /* release */,
                                    0x14 /* ramboot */, 0x20 /* screen */, 0x25 /* bootdiag */, 0x26 /* freeze */,
-                                   0x30 /* upload */, 0x21 /* the old mem */ };
+                                   0x21 /* the old mem */ };
     for (unsigned i = 0; i < sizeof changes / sizeof changes[0]; i++)
         CHECK(ask(changes[i], 2, 1) == ST_BAD);
     printf(failed ? "failed\n" : "ok\n");

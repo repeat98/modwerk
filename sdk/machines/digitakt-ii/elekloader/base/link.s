@@ -20,3 +20,12 @@ mw_link_router:
         lea     16(%sp), %sp
         lea     SYSEX_TABLE, %a3        | the instruction the site replaced
         rts
+
+| The boot site, OS 1.17 0x4000053e (the same 8 bytes as the Rytm's 0x400008c6): stock's
+| two calls (jsr 0x4000045c: .data to SRAM; jsr 0x400004b2: clear 0x40312000-0x47e28470,
+| the staged upload included), the gate first: every base takes the set identity there, a development base also its RAM boot. The second's rts returns to the padding.
+        .globl  mw_boot_site
+mw_boot_site:
+        jsr     mw_boot_gate
+        jsr     mw_boot_data            | 0x4000045c
+        jmp     mw_boot_bss             | 0x400004b2
