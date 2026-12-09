@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
-<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}.v{fill:none;stroke:#e0543a;stroke-width:7;stroke-linecap:round;mix-blend-mode:multiply}.u{fill:none;stroke:#1e1c1a;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.h{fill:none;stroke:url(#sleeve-ht-tuned-comb);stroke-width:15;stroke-linecap:round;stroke-linejoin:round}</style>
 <rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
     <pattern id="sleeve-ht-tuned-comb" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
@@ -7,23 +7,7 @@
     <filter id="sleeve-grain-tuned-comb" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="58" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
   </defs>
   <g filter="url(#sleeve-cut-tuned-comb)">
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="108" y="52" width="12" height="98" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="132" y="69" width="12" height="81" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="156" y="83" width="12" height="67" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="180" y="94" width="12" height="56" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="204" y="104" width="12" height="46" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="228" y="113" width="12" height="37" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="252" y="119" width="12" height="31" rx="4"/>
-    <rect fill="url(#sleeve-ht-tuned-comb)" x="276" y="125" width="12" height="25" rx="4"/>
-    <rect class="k" x="62" y="30" width="16" height="120" rx="8"/>
-    <rect class="s" x="100" y="46" width="12" height="104" rx="6"/>
-    <rect class="s" x="124" y="63" width="12" height="87" rx="6"/>
-    <rect class="s" x="148" y="77" width="12" height="73" rx="6"/>
-    <rect class="s" x="172" y="88" width="12" height="62" rx="6"/>
-    <rect class="s" x="196" y="98" width="12" height="52" rx="6"/>
-    <rect class="s" x="220" y="107" width="12" height="43" rx="6"/>
-    <rect class="s" x="244" y="113" width="12" height="37" rx="6"/>
-    <rect class="s" x="268" y="119" width="12" height="31" rx="6"/>
+    <g transform="translate(184 80) rotate(-14) scale(0.9) translate(-130 0)"><g transform="translate(6 6)"><g fill="url(#sleeve-ht-tuned-comb)"><path d="M92 -9 C116 -10 124 -34 156 -36 L246 -38 Q262 -38 262 -22 L262 -10 L132 -10 C122 -10 118 8 92 9 Z"/><rect x="70" y="-9" width="30" height="18" rx="9"/></g><path class="h" style="stroke-width:14" d="M-2 -17 H56 A17 17 0 0 1 56 17 H-2"/></g><g class="k"><path d="M92 -9 C116 -10 124 -34 156 -36 L246 -38 Q262 -38 262 -22 L262 -10 L132 -10 C122 -10 118 8 92 9 Z"/><rect x="70" y="-9" width="30" height="18" rx="9"/></g><path class="u" style="stroke-width:14" d="M-2 -17 H56 A17 17 0 0 1 56 17 H-2"/><g class="k"><rect x="136.0" y="-16" width="8" height="52.0" rx="4"/><rect x="148.6" y="-16" width="8" height="51.0" rx="4"/><rect x="161.2" y="-16" width="8" height="50.0" rx="4"/><rect x="173.8" y="-16" width="8" height="49.0" rx="4"/><rect x="186.4" y="-16" width="8" height="48.0" rx="4"/><rect x="199.0" y="-16" width="8" height="47.0" rx="4"/><rect x="211.6" y="-16" width="8" height="46.0" rx="4"/><rect x="224.2" y="-16" width="8" height="45.0" rx="4"/><rect x="236.8" y="-16" width="8" height="44.0" rx="4"/><rect x="249.4" y="-16" width="8" height="43.0" rx="4"/></g><path class="v" style="stroke-width:7" d="M-18.2 -25.0 A13 13 0 0 0 -18.2 -9.0"/><path class="v" style="stroke-width:7" d="M-28.5 -33.0 A26 26 0 0 0 -28.5 -1.0"/><path class="v" style="stroke-width:7" d="M-18.2 9.0 A13 13 0 0 0 -18.2 25.0"/><path class="v" style="stroke-width:7" d="M-28.5 1.0 A26 26 0 0 0 -28.5 33.0"/></g>
   </g>
   <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-tuned-comb)"/>
 </svg>
