@@ -61,14 +61,19 @@ const SUITES = new Set(['test', 'sdk:check'])
  * the path list runs that the shape's part and place run; `left` the planned rows they do not, each with the reason; `unmeasured`
  * the steps without a figure for the place, counted as nothing. Locally the steps run one after another, so their seconds add up;
  * on CI the contract job, each suite part and each ci: job run side by side after the scope job, so the slowest decides.
+ * Two optional fields of a shape say what the recorded list cannot: `removed`, the paths of the list the pull request deleted (a
+ * deletion plans the full check, as scripts/change-scope.mjs reads it), and `selected`, the Vitest files its plan selects with the
+ * seconds and CPU of that run on this computer, which prices the test step of a local shape instead of the whole suite.
  */
 export function shapeCost(shape, files, measured) {
-  const scope = listScope(files), plan = planPrChecks(scope), left = [], unmeasured = []
+  const scope = { ...listScope(files), wide: (shape.removed ?? []).length > 0 }, plan = planPrChecks(scope), left = [], unmeasured = []
+  const picked = shape.place === 'local' ? shape.selected : null
+  if (picked) measured = { ...measured, test: { ...measured.test, local: picked.seconds, cpu: picked.cpu } }
   const steps = plannedSteps(plan, scope).filter(id => {
     const why = id === 'module:doctor' ? 'the entry point runs the draft doctor (test:module-doctor), not module:doctor'
       : id.startsWith('ci:') && shape.place === 'local' ? 'a CI job'
         : shape.part === 'contract' && (id === 'sdk:check' || (id === 'test' && !plan.inline)) ? 'a suite part of its own'
-          : id === 'test' && !plan.full ? 'a selection of the suite, and scripts/check-measured.json holds the whole suite'
+          : id === 'test' && !plan.full && !picked ? 'a selection of the suite, and scripts/check-measured.json holds the whole suite'
             : check(id).gateTest && id !== 'test:module-doctor' ? 'a file of the test step' : null
     if (why) left.push(id + ': ' + why)
     return !why
@@ -192,6 +197,8 @@ export async function staticFindings({ root = ROOT, base = defaultBase(root) } =
   const lists = { ...recorded.main, ...recorded.base }
   for (const [name, shape] of Object.entries(budgets)) {
     if (!lists[shape.pr]) { problems.push('Budget: shape ' + name + ' names #' + shape.pr + ', which scripts/pr-file-lists.json does not record. Name a recorded pull request in ' + BUDGETS_PATH + '.'); continue }
+    const stray = (shape.removed ?? []).filter(path => !lists[shape.pr].includes(path))
+    if (stray.length) problems.push('Budget: shape ' + name + ' says #' + shape.pr + ' removed ' + stray.join(', ') + ', which its recorded list does not hold. Name paths of that list in ' + BUDGETS_PATH + '.')
     const found = shapeFindings(name, shape, shapes[name] = shapeCost(shape, lists[shape.pr], measured), measured)
     problems.push(...found.problems)
     notes.push(...found.notes)

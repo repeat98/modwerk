@@ -144,7 +144,7 @@ Of the caches, a pull request job saves only the Docker layers of the pinned too
 | `draftOwed` | `false`, `true` | A draft owes its missing CPU price, `TESTING.md` for the version and board claim instead of failing. A ready pull request is judged in full either way. | Nothing in the code. It is the owner's call that a green draft may lack them. |
 | `hostTestCap` | `report`, `fail` | A module's own host test over its CPU cap (10 s here, 30 s on CI) fails that module's pull request. Exceptions live in `HOST_TEST_CAP.exceptions` in `scripts/checks.mjs` and can only shrink. | Every test named on the `Module host tests: ... cap 10 each; ...` line is fixed or listed as an exception. |
 | `sleevePrice` | `report`, `fail` | A sleeve render over its CPU cap fails the build in the check. | A clean run on the CI runner and on a 16 GB 8-core Mac with no render over the cap. |
-| `budget` | `report`, `fail` | A `Budget:` line and a failing budget test fail the check. | `scripts/check-measured.json` re-recorded on the computers that run the check (see [`--record`](#record)), so no budget shape is over its budget on its own figures (`--report` shows each shape against its budget). |
+| `budget` | `report`, `fail` | A `Budget:` line and a failing budget test fail the check. | `scripts/check-measured.json` re-recorded on the computers that run the check (see [`--record`](#record)), so no budget shape is over its budget on its own figures (`--report` shows each shape against its budget), and decision D3 answered: today every whole check and every CI SDK part prints `Budget: sdk:check: ... pairsInTests, at most ... allowed` (24,512 counted here, 21,586 on CI, 8,778 allowed), and a run with no base prints `Budget: modules:check: the step ran and counted no gitSpawns`. The budget test and `--report` pass without those lines, so under `fail` the checks go red where the test stays green. This is not a one-line flip until both are settled. |
 | `selectionShadow` | `off`, `report` | `report` computes what a test selection would have run, beside every run with a base, and prints it. Nothing is skipped. | Nothing; it only costs the computation. Using a selection for real is separate work, judged on the shadow's `--report` (see [Test selection](#test-selection-shadow)). |
 | `sessions` | `slots`, `shared` | `shared` leases memory per check instead of counting heavy checks. | A whole check's lease must be small enough that two checks fit in the memory a computer has free. On a 16 GB 8-core Mac a whole check leases more than is free beside another, so `shared` runs checks one after the other where `slots` runs two together. |
 
@@ -174,7 +174,7 @@ Of the caches, a pull request job saves only the Docker layers of the pinned too
 
 ## The budget test and probe
 
-The row `test:check-budget` (class `library`) runs `scripts/check-budget.mjs`. It judges the checks themselves: the time and work a pull request of a given shape costs, against `scripts/check-budgets.json`. The shapes are a one-module change (`module.ci`, `module.local.contract`) and a site change (`site.ci`, `site.local`), on CI and on this computer. Each has `pr` (a pull request `scripts/pr-file-lists.json` records the changed paths of), `place` (`ci` or `local`), `part` (`whole` or `contract`), `seconds`, `cpu`, `target` and `measured` (where the figure came from); the static part refuses a budget above its target.
+The row `test:check-budget` (class `library`) runs `scripts/check-budget.mjs`. It judges the checks themselves: the time and work a pull request of a given shape costs, against `scripts/check-budgets.json`. The shapes are a one-module change (`module.ci`, `module.local.contract`) and a site change (`site.ci`, `site.local`), on CI and on this computer. Each has `pr` (a pull request `scripts/pr-file-lists.json` records the changed paths of), `place` (`ci` or `local`), `part` (`whole` or `contract`), `seconds`, `cpu`, `target` and `measured` (where the figure came from); the static part refuses a budget above its target. Two optional fields say what a recorded path list cannot: `removed` (paths of the list the pull request deleted; a deletion plans the full check, with lint) and `selected` (a local shape whose test step runs a selection: the files, seconds and CPU of that run, which price the step instead of the whole suite). A shape adds its steps one after another, so its sum is above the wall time where steps overlap (typecheck, lint and the bundle), and a CI shape sums only the slowest job's steps, without set-up, the scope job or the wait for a runner: the two `ci` budgets are advisory, not a guard on push to verdict.
 
 It has two parts:
 
@@ -197,7 +197,7 @@ node scripts/check-budget.mjs --report
 
 The observers are `scripts/observe-units.mjs` (Node, loaded with `--import`) and `scripts/observe_units.py` (Python, an audit hook loaded by `sitecustomize`); `MODWERK_OBSERVE` switches them on and `MODWERK_OBSERVE_ROOT` names the root paths are relative to. They record each process a step starts and each module folder it reads, whatever the step counted. In the table, the constant `K` of `gateRunsInTests` is the number of whole-gate runs the tests of a step start (`constants` of the rows `test` and `sdk:check`). The `pairsInTests` bound of `sdk:check` is over its allowance and is reported, not failed.
 
-`"budget": "fail"` makes the findings fail the row; at `report` they are lines. Do not flip it before the measured figures are re-recorded on the computer that runs the checks: `check-measured.json` does not say which computer measured a figure.
+`"budget": "fail"` makes the findings fail the row; at `report` they are lines. Do not flip it before the measured figures are re-recorded on the computer that runs the checks (`check-measured.json` does not say which computer measured a figure), nor before the two `Budget:` lines the [policy table](#the-policy-file) names are answered: the budget test passes without them, and every whole check and CI SDK part prints them.
 
 ## SDK shards and weights
 
@@ -238,6 +238,7 @@ A case that passes only with the toolchain and is not listed is reported as `::w
 - It samples memory with `ps` while the step runs: the larger of the whole process tree and the largest single process's peak.
 - It prints `Recorded <step> in scripts/check-measured.json...`. If the step did not run and pass in this check it says `--record <step>: the step did not run and pass in this check, so nothing was recorded...`.
 - Record on the computer you want the figure for. Run nothing else at the same time.
+- `mb` is held below what a step declares (`memoryMb` in `scripts/checks.mjs`, test `declares memory for every step`). On the 16 GB 8-core Mac a cold `lint` peaked at 2,065 MB, `typecheck` at 2,005 MB, `machines:check` at 84 MB and `machines:generate` at 83 MB, above what is declared less 25 %, so those four rows keep an older `mb` until their `memoryMb` is raised; a lease priced from them under `shared` is short by about 20 % for `lint`.
 
 ## Several sessions
 
@@ -275,7 +276,7 @@ The saving is far smaller than the design promised: a module-only change still r
 
 It prints one summary line, `selection shadow (report only; the full run is the verdict): D2 would run N of M Vitest files, D3 would run N of M SDK jobs, ...; none of the skipped failed.`, and when a selection would have skipped something that failed in the full run, one line each: `selection shadow: D2|D3|D9 would have missed <file> (failed here[, passed alone])`. `sdk-reach: row <job> ignored: <why>` means a row of `scripts/sdk-reach.json` was not honoured: the job or a file it loads names the library or a gate, loads code by a computed name, or starts a process and its reason was not written by hand. Rows are re-checked on every run. `Headroom: selection-shadow scanned N files of 5000` is the scan's own budget.
 
-It is not computed with no base, for a documentation-only plan, when a rerun carried steps, when the run was interrupted or the suites never started; `npm run build` never runs it. The record goes to `<git common dir>/modwerk-cache/selection-shadow.jsonl` locally; in CI it is a `::notice title=Selection shadow::` annotation and at most four warnings.
+It is not computed with no base, for a documentation-only plan, when a rerun carried steps, when the run was interrupted or the suites never started; `npm run build` never runs it. The record goes to the shadow file in `<git common dir>/modwerk-cache/` locally (`--report --local` below reads it); in CI it is a `::notice title=Selection shadow::` annotation and at most four warnings.
 
 ```bash
 node scripts/test-selection.mjs --base origin/main --list

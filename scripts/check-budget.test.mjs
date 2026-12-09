@@ -34,7 +34,10 @@ describe('the budget of the checks', () => {
     expect(budgetsText(table)).toBe(text)
     expect(Object.keys(table).sort()).toEqual(['module.ci', 'module.local.contract', 'site.ci', 'site.local'])
     for (const [name, shape] of Object.entries(table)) {
-      expect(Object.keys(shape), name).toEqual(['pr', 'place', 'part', 'seconds', 'cpu', 'target', 'measured'])
+      // `removed` and `selected` say what a recorded path list cannot (shapeCost); a shape holds no other extra field.
+      expect(Object.keys(shape).filter(key => !['removed', 'selected'].includes(key)), name).toEqual(['pr', 'place', 'part', 'seconds', 'cpu', 'target', 'measured'])
+      if (shape.removed) expect(shape.removed.every(path => typeof path === 'string'), name + '.removed').toBe(true)
+      if (shape.selected) expect(Object.keys(shape.selected), name + '.selected').toEqual(['files', 'seconds', 'cpu'])
       expect(name.split('.')[1], name + ' place').toBe(shape.place)
       expect(['whole', 'contract'], name).toContain(shape.part)
       for (const key of ['pr', 'seconds', 'target']) expect(shape[key] > 0, name + '.' + key).toBe(true)
@@ -68,6 +71,27 @@ describe('the budget of the checks', () => {
     expect(ci.left).toContain('test: a selection of the suite, and scripts/check-measured.json holds the whole suite')
     // A full plan runs the whole suite: on CI its part is the slowest job then.
     expect(shapeCost({ place: 'ci', part: 'whole' }, ['package.json'], measured).seconds).toBe(100)
+  })
+
+  it('plans a shape by what its pull request really did: a deleted path plans the full check, a selection prices the test step', () => {
+    const files = ['public/octatrack-modules/a/0.1.2.mwrm', 'public/octatrack-modules/a/0.1.3.mwrm', 'sdk/octatrack/modules/a/octamod.module.json']
+    const measured = Object.fromEntries(CHECKS.map(row => [row.id, { ci: 1, local: 1, cpu: 2 }]))
+    measured.test = { ci: 100, local: 100, cpu: 100 }
+    // The list says no path was deleted, so it is read as added files: no lint, a plan that is not full.
+    const added = shapeCost({ place: 'local', part: 'contract' }, files, measured)
+    expect(added.steps).not.toContain('lint')
+    const removed = shapeCost({ place: 'local', part: 'contract', removed: [files[0]] }, files, measured)
+    expect(removed.steps).toEqual(expect.arrayContaining(['lint', 'typecheck', 'build:bundle']))
+    expect(removed.seconds).toBeGreaterThan(added.seconds)
+    // A selection prices the test step by its own run, only where the shape runs locally.
+    const site = ['src/App.tsx']
+    expect(shapeCost({ place: 'local', part: 'whole' }, site, measured).left).toContain('test: a selection of the suite, and scripts/check-measured.json holds the whole suite')
+    const priced = shapeCost({ place: 'local', part: 'whole', selected: { files: 3, seconds: 7, cpu: 9 } }, site, measured)
+    const plain = shapeCost({ place: 'local', part: 'whole' }, site, measured)
+    expect(priced.steps).toContain('test')
+    expect(priced.seconds).toBe(plain.seconds + 7)
+    expect(priced.cpu).toBe(plain.cpu + 9)
+    expect(shapeCost({ place: 'ci', part: 'whole', selected: { files: 3, seconds: 7, cpu: 9 } }, site, measured).steps).not.toContain('test')
   })
 
   it('names a planned step without a figure as a problem, and the steps a shape leaves out', () => {

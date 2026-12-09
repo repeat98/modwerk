@@ -23,7 +23,7 @@
   "prepare": { "ci": 1.8, "local": 1.2, "cpu": 1.4, "mb": 226 },
   "sdk:check": { "ci": 155.3, "local": 302.5, "cpu": 550.4, "mb": 1315 },
   "sdk:imports:check": { "ci": null, "local": 0.2, "cpu": 0.2, "mb": 91 },
-  "selection-shadow": { "ci": null, "local": 0.2, "cpu": 0, "mb": null },
+  "selection-shadow": { "ci": null, "local": 0.7, "cpu": 0.9, "mb": null },
   "test": { "ci": 180.4, "local": 297.4, "cpu": 517.3, "mb": 2150 },
   "test:module-doctor": { "ci": 36.8, "local": 31.9, "cpu": 35.9, "mb": null },
   "typecheck": { "ci": 10.5, "local": 14.8, "cpu": 23.2, "mb": 1882 }
