@@ -37,8 +37,9 @@ FX2 works the same way: FUNC + FX2 for its SETUP page.
 - An insert on its own effect id, so no stock effect is replaced. It patches nothing in the stock OS and claims no keys or screens.
 - **No FUNC stops yet:** in octabam, holding FUNCTION while turning a knob steps through stops (octaves, quarter tones, octave-spaced LP, set decay times). Those are ColdFire knob handlers, and a Modwerk USB package's page cannot carry one yet, so here FUNCTION + turn does what it does on the stock comb.
 - Runs on FX1 or FX2 of any audio track, on both DSP cores. It uses all 3,072 words of an FX1 slot's buffer for its two delay lines.
+- On FX2, at most three tracks a DSP core can take it at once: the base refuses a fourth (T4 or T8 when T1-T3 or T5-T7 already have it), as for other FX2 effects that read their slot's buffer.
 - **Modwerk differs from octabam here:** octabam's SLOTS build setting chose between an FX1-only build (an FX2 instance a dry pass, so it could sit beside octabam's bus servers) and FX1+FX2. Modwerk has no bus servers and its base places an effect on either slot, so this port is the FX1+FX2 build, always.
-- Heavier than the stock comb on the DSP: at most 333 executed instructions a sample in dsp_host, 3.1x stock COMB FILTER and level with SPRING REV. On the owner's MKII it adds 0.1 points of the frame interrupt on one slot and nothing at rest, and it was admitted on a busy pattern (TESTING.md).
+- Heavier than the stock comb on the DSP: at most 333 executed instructions a sample in dsp_host, 3.1x stock COMB FILTER and level with SPRING REV. On the owner's MKII (base 0.8.6) it added nothing measurable to the frame interrupt, at rest or on one slot, and it was admitted on a busy pattern (TESTING.md).
 - A project that selects TUNED COMB on a unit without it falls back to no effect on that slot.
 
 ## Tests and measurements

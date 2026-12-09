@@ -1,31 +1,31 @@
 {
   "module": "tuned-comb",
   "version": "0.1.0-experimental",
-  "base": "development twin 17abd3e0 of base 0.8.5, MKII",
-  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80.7 % with stock alone",
+  "base": "development twin 2b383411 of base 0.8.6, MKII",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 81.5 % with stock alone",
   "seconds": 8,
-  "measuredAt": "2026-12-08T13:51:39.433Z",
+  "measuredAt": "2026-12-09T11:40:11.525Z",
   "tracks": [
     "T1",
     "T3",
     "T6",
     "T7"
   ],
-  "rest": 0,
+  "rest": 3.5,
   "first": 0,
   "each": 0,
   "points": [
-    81.2,
-    77.7,
-    80.4,
-    76.9,
-    80.4
+    82.9,
+    80,
+    82.7,
+    79,
+    78.7
   ],
   "adds": [
-    -3.5,
-    -0.8,
-    -4.3,
-    -0.8
+    -2.9,
+    -0.2,
+    -3.9,
+    -4.2
   ],
   "admission": [
     {
@@ -34,8 +34,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 39.4,
-      "frame": 29.5,
+      "frameMax": 40,
+      "frame": 30.2,
       "dropped": 0,
       "stalls": 0
     },
@@ -45,8 +45,8 @@
       "track": "T1",
       "seconds": 8,
       "admitted": true,
-      "frameMax": 76.8,
-      "frame": 37.8,
+      "frameMax": 81.4,
+      "frame": 38.6,
       "dropped": 0,
       "stalls": 0
     }

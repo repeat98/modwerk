@@ -15,7 +15,34 @@ The author's own runs, on his MKII in octabam builds 98 and 99 (27 November 2026
 
 Build: the listed module at this pull request's head, the package that ships, `public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm`, SHA-256 `5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf` (built in Docker and by `npm run octatrack:module-packages`; it differs from 522c2947 below only in the case of its name, TUNED COMB). `npm run test:procedure -- tuned-comb --package public/octatrack-modules/tuned-comb/0.1.0-experimental.mwrm --no-emulator --price-base 'development twin 2b383411 of base 0.8.6, MKII'` on the owner's MKII, OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6.
 
-Results: in progress.
+Revision `6cb76c4ed314`, 9 December 2026, steps 6 to 10 in one turn of the unit queue.
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Software checks | passed (`module:doctor -- tuned-comb`) |
+| 2 | Beside every other module | passed (`modules:compat -- tuned-comb`) |
+| 3 | Name the build | passed |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (no ot_emu session) |
+| 6 | Read the unit | passed: Part 1 on C02, working = saved |
+| 7 | Scripted unit pass | passed: self-test with the module intact (longest frame 427 µs, peaks CPU 43.7 %, T1-4 33.9 %, T5-8 46.8 %); TUNED COMB on FX2 of T1 alone and of T5 alone admitted in 118 ms (peaks 28.6 and 47.7 % of a frame); on FX2 of T1-T3 and T5-T7 at once while playing, CPU 38.4 %, core peaks 48.7 and 57.3 %, T4 and T8 refused (below); 12 of 12 Part switches ran their effects within 3 s; inventory unchanged |
+| 8 | Soak | passed: 2,400 operations in 122 s, worst CPU 50.0 %, no crash, stall, freeze or skipped track. No pattern changed in it (patternChanges 0: the unit took none of the soak's program changes) |
+| 9 | Cost on the unit | passed: frame interrupt 38.6 % before, at rest and on T1 FX2 (CPU meter 54.3, 54.4, 54.5 %; DSP T1-4 +6.8 in use); the price 0 % of a frame; curve on T1, T3, T6, T7 first 0, each 0; admitted alone on the empty and the medium pattern (C05, 81.5 % with stock alone), nothing dropped. evidence/cpu-price.json and frame-cost.json are this run's. The record's `rest` of 3.5 is the longest frame's change (79.4 to 82.9 %), within that reading's own spread of 3.5 |
+| 10 | Put back | passed: back on C02, Part 1 reloaded |
+| 11 | Agent by hand | not again on this package: done on 8 December on 77ecdfce (below), the same DSP code |
+| 12 | Submitter's own stage | to do: the owner's listening, Keep and power cycle |
+
+**T4 and T8 on FX2.** With the 3,072-word buffer declared, the all-at-once pass placed TUNED COMB on FX2 of three tracks a core and the base refused the fourth (T4, T8). Package 77ecdfce, the same code with no buffer declared, placed seven of eight on 8 December. So it is the base's rule for an FX2 effect that reads its slot buffer, as Midiverb meets it, not the DSP load. FX1 on T4 and T8 was not tried.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX2 on every track at once | the declared buffer is new in this package | step 7's all-at-once pass | three a core placed, T4 and T8 refused cleanly; no incident |
+| FX1 and FX2, both DSP cores | Modwerk's port makes FX2 live | 8 December by hand, T1 FX1, T1 FX2 and T5 FX1 at once (package 77ecdfce) | ran; no incident |
+| A boot away from the twin during a trial | the unit queue shares the unit | not planned: after step 10 the unit was RAM-booted into another session's base draft twin and did not come back on USB; the trial had rolled back by then | needs a power cycle; not this package's doing as far as seen |
+| DSP FULL; a Part saved with it, project reload, power cycle; removed while a saved Part names it | persistence and admission | not tested (the Keep and the power cycle are the owner's) | |
+
 
 ### Test procedure: tuned-comb 0.1.0-experimental, 2026-12-08
 
@@ -30,13 +57,13 @@ Build: revision `c8361cf785f6` with this draft's uncommitted changes, package SH
 | 5 | Emulator rehearsal | not run (no ot_emu session) |
 | 6 | Read the unit | passed: Part 1 on C02, working = saved |
 | 7 | Scripted unit pass | passed: self-test with the module intact, peaks CPU 44 %, T1-4 43.6 %, T5-8 54.7 %, longest frame 412 µs |
-| 8 | Soak | passed: 2,400 operations in 122 s, pattern and Part changes, worst CPU 52.4 %; no crash, stall, freeze or skipped track |
+| 8 | Soak | passed: 2,400 operations in 122 s, worst CPU 52.4 %; no crash, stall, freeze or skipped track. No pattern changed in it (patternChanges 0; corrected 9 December: this line said pattern and Part changes) |
 | 9 | Cost on the unit | passed; written by a second `device:price --write` run on the same package named `tuned-comb.mwrm` (the procedure's run read the same, but takes the module id from the file name): at rest frame +0, CPU -0.1; in use on T1 FX2 frame +0.1, CPU +0.1, DSP T1-4 +8.7; curve on T1, T3, T6, T7 first 0, each 0; admitted on the empty pattern (longest frame 39.4 %) and the medium one (C05, 76.8 %), 0 dropped, 0 stalls |
 | 10 | Put back | passed: back on C02, Part 1 reloaded |
 | 11 | Agent by hand | done, below |
 | 12 | Submitter's own stage | to do: the owner's listening, Keep and power cycle |
 
-**Still open: the buffer.** Package 77ecdfce declared no slot buffer (buffer 0, `module:dev`'s default for a draft), but the effect writes all 3,072 words of it, and the base plans slot buffers from that figure (dsp.c `BUFFER_READS`, the NO ROOM check). The release must declare it: `npm run module:dev -- tuned-comb --build-only --cycles 334 --cycles-kind executed --state 132 --buffer 3072` (package 522c2947, 8 December 2026). The test procedure was started again on that package on the owner's MKII; its results are not recorded here yet, so run it again before listing.
+**Still open: the buffer.** Package 77ecdfce declared no slot buffer (buffer 0, `module:dev`'s default for a draft), but the effect writes all 3,072 words of it, and the base plans slot buffers from that figure (dsp.c `BUFFER_READS`, the NO ROOM check). The release must declare it: `npm run module:dev -- tuned-comb --build-only --cycles 334 --cycles-kind executed --state 132 --buffer 3072` (package 522c2947, 8 December 2026). Its unit steps 6 to 8 passed on 8 December; the release ran the whole procedure again on 9 December on the package that ships (above).
 
 By hand (step 11), in RAM trials of the same package:
 

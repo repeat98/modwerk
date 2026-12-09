@@ -10511,7 +10511,7 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-08",
+        "recorded": "2026-12-09",
         "storage": {
           "label": "DSP program / state",
           "display": "1336 words / 132-word state",
@@ -10552,12 +10552,12 @@
           }
         },
         "cpuPrice": {
-          "value": 0.1,
+          "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-08",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 80.7 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.6 % before, 53.5 % at rest, 53.7 % in use.",
+          "date": "2026-12-09",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 81.5 % with stock alone; base development twin 2b383411 of base 0.8.6, MKII; 3 readings of 8 s a state. Frame interrupt 38.6 % before, 38.6 % installed and used nowhere, 38.6 % on T1 FX2; CPU meter 54.3 % before, 54.4 % at rest, 54.5 % in use.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -10565,7 +10565,7 @@
         "report": "TESTING.md",
         "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: the unit steps passed, then picks on both slots and both cores and LCD captures by hand; perf:audit worst 333.44 instructions a sample, stress clean with sixteen instances. The owner's listening, Keep and power cycle are still to come.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "c8361cf785f638a21db6e3a8be08e0672f07ef31",
+        "evidenceRevision": "6cb76c4ed3146a68a8a6146546b4d175889ce88f",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -10589,8 +10589,8 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "0739d315813683874c8fd48ae7963f66eb0091ae3305af8e8a236135e0f09dea",
-          "imageSha256": "77ecdfce81b5e1a98ce30a504abb7f2a723b23f38b748974e40ef71b1a9930fc",
+          "sourceSha256": "55050bc38cf9be58069dae83e90182e82206f2f5c892ad437301731e9be0aa23",
+          "imageSha256": "5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf",
           "cycles": [
             {
               "processor": "dsp",
@@ -10656,16 +10656,18 @@
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-08",
+            "testedOn": "2026-12-09",
             "tester": "repeat98",
-            "sourceRevision": "c8361cf785f638a21db6e3a8be08e0672f07ef31",
-            "imageSha256": "77ecdfce81b5e1a98ce30a504abb7f2a723b23f38b748974e40ef71b1a9930fc",
-            "summary": "On the owner's Octatrack MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026, package 77ecdfce built from c8361cf7: npm run test:procedure passed its unit steps (read the unit, the scripted pass with the self-test, a 120 s soak of 2,400 operations, the cost, put back). The CPU price is 0.1 % of a frame on one slot and 0 at rest; the instance curve first 0, each 0; admitted on the empty and the medium pattern. By hand: picked on T1 FX1, T1 FX2 and T5 FX1 at once (both slots, both DSP cores, different settings), every knob swept end to end while playing, and the FX1 chooser and both pages captured from the LCD: no crash, stall or skipped track in the unit's log.",
+            "sourceRevision": "6cb76c4ed3146a68a8a6146546b4d175889ce88f",
+            "imageSha256": "5aaeff8c9b00e0de5aaf887bd6c5fca6b6f95f7cbfcf919191811789cccaa8cf",
+            "summary": "On the owner's Octatrack MKII (OS 1.40C, RAM-booted on development twin 2b383411 of base 0.8.6, nothing flashed), 9 December 2026, npm run test:procedure on the package that ships, 5aaeff8c, built from 6cb76c4e: software checks, beside every other module, the DSP cost model, reading the unit, the scripted unit pass, a 122 s soak of 2,400 operations (no pattern changed in it: the unit took none of its program changes), the cost on the unit and the put-back all passed. Self-test with it installed passed (longest frame 427 us); TUNED COMB on FX2 of T1 and of T5 alone was admitted in 118 ms; on FX2 of T1-T3 and T5-T7 at once it ran while playing (CPU 38.4 %, core peaks 48.7 and 57.3 %); twelve Part switches each ran their effects within 3 s; no crash, stall, freeze or skipped track. CPU price 0 % of a frame: the frame interrupt 38.6 % before, at rest and on T1 FX2; instance curve first 0, each 0; admitted alone on the empty and the medium pattern. On 8 December, in RAM trials of package 77ecdfce (the same DSP code, no buffer declared), it was picked by keys on T1 FX1, T1 FX2 and T5 FX1 at once with every knob swept while playing, without an incident.",
             "limitations": [
-              "Nobody has listened to it on a Modwerk unit yet: how it sounds and plays is still the owner's step.",
+              "On FX2 at most three tracks a core take it at once: in the all-at-once pass the base refused T4 and T8. With no buffer declared (package 77ecdfce) seven of eight placed, so this is the base's rule for an effect that reads its slot buffer on FX2 (as with Midiverb), not the DSP load.",
+              "Nobody has listened to it on a Modwerk unit yet: how it sounds and plays, and timing by ear, are the owner's step.",
               "Not done: MAIN and CUE recorded over USB with a sustained sound and checked for dropouts.",
               "Not done: MIDI, scenes and recording with it; it beside other modules installed on a unit (modules:compat checks the declarations).",
-              "Not done: a Keep, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's).",
+              "Not done: two instances with different settings checked by ear; a Keep, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's).",
+              "The page and its controls were checked by hand on 8 December on package 77ecdfce (the screenshots in media/), not again on 5aaeff8c, whose only difference is its name's case.",
               "Not run: the emulator rehearsal (no ot_emu session here)."
             ],
             "report": "TESTING.md"
