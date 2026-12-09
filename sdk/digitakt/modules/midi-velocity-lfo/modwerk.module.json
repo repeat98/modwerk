@@ -23,9 +23,9 @@
     { "name": "SPD / MULT / FADE / WAVE / PHAS / MODE", "default": null, "doc": "Existing stock LFO controls and defaults are unchanged. The module adds no clock or oscillator.", "labels": null }
   ],
   "compatibility": { "releases": ["1.54"], "requires": [], "conflicts": [], "limitations": ["Development prototype, not qualified for flashing.", "Chooser and compact labels pass booted-emulator panel tests; physical encoder behavior is not verified.", "Live LFO behavior, timing, combinations, project persistence and safe removal remain unverified."] },
-  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165"] },
+  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165", "midi-lfo-file-destination:45", "midi-lfo-file-destination:46"] },
   "resources": {
-    "memoryBytes": 788,
+    "memoryBytes": 860,
     "fastBytes": 0,
     "load": { "display": "Not measured yet", "method": "unmeasured", "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting." }
   },

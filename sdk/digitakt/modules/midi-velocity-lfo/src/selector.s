@@ -47,6 +47,39 @@ mvl_destination_flags:
         move.l  #0x0e00,%d0
         rts
 
+        | The project's MIDI LFO codec has a separate, closed mapping. RAM
+        | slots are not file enums: extend both directions without copying its
+        | stock conversion table. Unrecognized stock inputs still delegate.
+        .globl mvl_encode_destination
+mvl_encode_destination:
+        move.w  6(%sp),%d0
+        cmp.w   #41,%d0
+        beq.s   1f
+        cmp.w   #42,%d0
+        beq.s   2f
+        clr.w   %d0
+        lea     -136(%sp),%sp
+        jmp     0x400792ba
+1:      moveq   #45,%d0
+        rts
+2:      moveq   #46,%d0
+        rts
+
+        .globl mvl_decode_destination
+mvl_decode_destination:
+        move.w  6(%sp),%d0
+        cmp.w   #45,%d0
+        beq.s   1f
+        cmp.w   #46,%d0
+        beq.s   2f
+        clr.w   %d0
+        lea     -132(%sp),%sp
+        jmp     0x40079504
+1:      moveq   #41,%d0
+        rts
+2:      moveq   #42,%d0
+        rts
+
         .globl mvl_destination_row
 mvl_destination_row:
         | This callback returns a stock std::string through hidden A0, not a

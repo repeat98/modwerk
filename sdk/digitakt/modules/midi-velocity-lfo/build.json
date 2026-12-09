@@ -9,7 +9,7 @@
   "collections": {},
   "copied": [],
   "regions": [],
-  "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165"],
+  "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165", "midi-lfo-file-destination:45", "midi-lfo-file-destination:46"],
   "requires": [],
   "derive": null,
   "releases": {
@@ -40,6 +40,18 @@
         "stockSha256": "6fac3f4794a986259c5b1076561f1b40f68fd968c6940bb6c785ee20e1334617",
         "op": "jmp",
         "target": "mvl_destination_flags"
+      }, {
+        "addr": "0x400792b4",
+        "len": 6,
+        "stockSha256": "9b0ee78952f799ff73eeaf65b8f91940bf4e1baa98ada6378fe3eab8d1e61f66",
+        "op": "jmp",
+        "target": "mvl_encode_destination"
+      }, {
+        "addr": "0x400794fe",
+        "len": 6,
+        "stockSha256": "7cfbf2a33a58bed72da95cb70dbb4c741fabb9f90830631ee27802ff5aa4da44",
+        "op": "jmp",
+        "target": "mvl_decode_destination"
       }, {
         "addr": "0x400a4c2c",
         "len": 4,

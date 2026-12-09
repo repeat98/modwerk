@@ -55,6 +55,17 @@ class SiteOwnership(unittest.TestCase):
             self.assertFalse(set(build['claims']) & set(other['platform']['claims']), str(path))
 
 
+    def test_both_project_codec_directions_are_registered(self):
+        build = json.loads((MODULE / 'build.json').read_text())
+        sites = {s['target']: s for s in build['releases']['1.54']['sites']}
+        for name, address in (('mvl_encode_destination', '0x400792b4'),
+                              ('mvl_decode_destination', '0x400794fe')):
+            self.assertEqual(sites[name]['addr'], address)
+            self.assertEqual(sites[name]['op'], 'jmp')
+            self.assertEqual(sites[name]['len'], 6)
+        for value in (45, 46):
+            self.assertIn('midi-lfo-file-destination:' + str(value), build['claims'])
+
     def test_compact_hook_uses_the_midi_not_audio_registration(self):
         sites = json.loads((MODULE / 'build.json').read_text())['releases']['1.54']['sites']
         label = [site for site in sites if site['target'] == 'mvl_destination_label']

@@ -32,7 +32,7 @@ print(json.dumps({'run': result.testsRun, 'skipped': len(result.skipped),
 '''
         run = subprocess.run([sys.executable, '-B', '-c', 'BLOCK = ' + repr(unavailable) + '\n' + code],
                              cwd=ROOT, capture_output=True, text=True, check=True)
-        self.assertEqual(json.loads(run.stdout), {'run': 6, 'skipped': 6, 'errors': 0, 'failures': 0})
+        self.assertEqual(json.loads(run.stdout), {'run': 7, 'skipped': 7, 'errors': 0, 'failures': 0})
 
     def test_missing_unicorn_skips_instead_of_import_error(self):
         self.check_missing('unicorn')
