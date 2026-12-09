@@ -46,6 +46,20 @@ static unsigned recipe(void) /* 1 integer, 1 string, slot 2 inherited, one forma
     put32(code + 8, 0x16);                      /* the knob names, descriptor-relative */
     return 160;
 }
+/* Words that point into [low, low + bytes): big-endian at every even address of the modelled memory outside that
+ * range, and the base's own tables and lists. After a removal none may remain (#2616). */
+static unsigned into(uint32_t low, uint32_t bytes)
+{
+    unsigned n = 0;
+    for (uint32_t a = 0; a + 4u <= sizeof modwerk_test_memory; a += 2u)
+        if (a - low >= bytes && be32(modwerk_test_memory + a) - low < bytes) ++n;
+    const uint32_t *held[] = {modwerk_test_tables[0], modwerk_fx1_list, modwerk_fx2_list, modwerk_wide_table, wide[0][0]};
+    const unsigned count[] = {4u * MODWERK_FX_IDS, MODWERK_LIST_ROWS, MODWERK_LIST_ROWS,
+                              sizeof modwerk_wide_table / 4u, sizeof wide / 4u};
+    for (unsigned h = 0; h < 5u; ++h)
+        for (unsigned i = 0; i < count[h]; ++i) n += held[h][i] - low < bytes;
+    return n;
+}
 
 int main(void)
 {
@@ -85,6 +99,7 @@ int main(void)
           modwerk_fx2_list[5] == ADDR(pages[27]) && TABLE(3)[27] == 5);
     modwerk_fxpage_drop(26);
     CHECK(!modwerk_fx1_list[3] && modwerk_fx2_list[4] == ADDR(d) && TABLE(1)[26] == 0x1000 && !TABLE(3)[26]);
+    CHECK(!memcmp(pages[26], AT(0x1000), PAGE));               /* before the first tick its page becomes NONE's */
     formats = 0; modwerk_fxpage_names(ADDR(pages[26]), 2, 1, 0); CHECK(!formats);   /* a dropped page: nothing */
     /* Refused: another donor's bytes, a fixup past its code, the image cut short, a stock effect's id. */
     bytes = recipe(); image[8] ^= 1; CHECK(!modwerk_fxpage_build(26, image, bytes, 2));
@@ -124,6 +139,16 @@ int main(void)
           MISSING_PAGE[3] == 0 && MISSING_PAGE[0x40] == 0x5a);
     bytes = recipe(); CHECK(modwerk_fxpage_build(26, image, bytes, 2) && TABLE(1)[26] == ADDR(pages[26]) && TABLE(0)[26] == ADDR(MISSING_PAGE));
     modwerk_fxpage_drop(26); CHECK(TABLE(1)[26] == ADDR(MISSING_PAGE) && modwerk_fxpage_current(26, 0, 0, 0));
+    /* Removal leaves nothing behind (#2616): 26 built from a second image while 27 keeps the first, a wide formatter
+     * included. Its page held formatter addresses into its image; after the drop no word does, and the page stock may
+     * still hold draws MISSING. The other image keeps its words: the sweep sees them. */
+    bytes = recipe(); image[52 + 16 + 3] = 64;
+    uint8_t *other = modwerk_test_memory + 0x3000;
+    memcpy(other, image, bytes); put32(other + 52 + 16 + 4, ADDR(other + 128));
+    CHECK(modwerk_fxpage_build(26, other, bytes, 3) && modwerk_fxpage_build(27, image, recipe(), 2));
+    CHECK(into(ADDR(other), bytes) > 0 && into(ADDR(image), bytes) > 0);
+    modwerk_fxpage_drop(26);
+    CHECK(into(ADDR(other), bytes) == 0 && !memcmp(pages[26], MISSING_PAGE, PAGE) && into(ADDR(image), bytes) > 0);
     if (failures) { fprintf(stderr, "%u FX page checks failed\n", failures); return 1; }
     puts("Octatrack FX pages: a recipe becomes its descriptor and chooser rows, follows its handle, and is refused when it is wrong.");
     return 0;

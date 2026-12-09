@@ -155,7 +155,7 @@
   {
    "path": "media/perf-dest-off.png",
    "kind": "screenshot",
-   "caption": "GLOBAL > CONTROL > CONTROL INPUT 1 in MODE CV: PERF DEST is the last row, at OFF.",
+   "caption": "Plug a CV source or expression pedal into EXP/CV IN 1, then open GLOBAL > CONTROL > CONTROL INPUT 1 in CV mode.",
    "alt": "CONTROL INPUT 1 menu: MODE CV, CV ZERO LEVEL 0, CV MAX LEVEL 5000, and PERF DEST inverted reading OFF; level bars at the left.",
    "credit": "Iced-Cream documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -171,7 +171,7 @@
   {
    "path": "media/perf-dest-pf1.png",
    "kind": "screenshot",
-   "caption": "PERF DEST turned to PF1: the jack now drives performance macro 1.",
+   "caption": "Set PERF DEST to PF1: the jack now plays performance macro 1 and its locks, as its knob would.",
    "alt": "CONTROL INPUT 1 menu: MODE CV, CV ZERO LEVEL 0, CV MAX LEVEL 5000, and PERF DEST inverted reading PF1; level bars at the left.",
    "credit": "Iced-Cream documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",

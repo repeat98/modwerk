@@ -105,6 +105,18 @@ it('drafts a draft\'s whole release record from Mackity\'s evidence, its price a
   expect(problems.map(problem => problem.detail)).toEqual([expect.stringMatching(/fields are still marked as drafted by module:qualify/)])
 })
 
+// A ColdFire module device:price cannot put in use has an at-rest reading only; the rationale said "rose undefined points" (#2746).
+it('drafts the CPU rationale from the at-rest reading when nothing was priced in use', () => {
+  const { folder, procedure, document } = layout({ draft: true, fresh: true })
+  const price = fixture('price.json')
+  for (const result of price.results) { delete result.inUse; delete result.inUseAdds; delete result.inUseOn; delete result.curve }
+  writeFileSync(join(procedure, 'price.json'), JSON.stringify(price, null, 1) + '\n')
+  const { document: drafted } = draftRecord({ document: { ...document, compatibility: { ...document.compatibility, effectId: null } }, evidence: readEvidence({ folder, procedure }), options: { base: BASE } })
+  const rationale = drafted.resources.impact?.cpu?.rationale ?? ''
+  expect(rationale).toMatch(/points installed and unused; in use it was not priced/)
+  expect(rationale).not.toContain('undefined')
+})
+
 it('keeps a price measured again after the procedure instead of the procedure\'s own reading', async () => {
   // A procedure's price was read while a saved Part drove the module; device:price --write measured it again later.
   const { folder, procedure, document } = layout()

@@ -195,7 +195,7 @@
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "captureType": "hardware",
-      "caption": "Select an audio track, hold FUNC and press SRC: PLAYBACK SETUP opens with the machine list. Go DOWN to UNGEMACH and press YES. The right side shows its two setup knobs: SPRD (stereo width) and PNCH (a punch on every trig).",
+      "caption": "Hold FUNC and press SRC on an audio track, go DOWN to UNGEMACH and press YES.",
       "alt": "PLAYBACK SETUP with the machine list FLEX, THRU, NEIGHBOR, PICKUP and UNGEMACH selected, and the SPRD and PNCH knobs on the right.",
       "otUi": {
         "page": "SRC SETUP (PLAYBACK SETUP) machine list",
@@ -212,7 +212,7 @@
       "license": "LicenseRef-OT-UI-Documentation",
       "source": "original",
       "captureType": "hardware",
-      "caption": "Press SRC for the main page. DISS widens the chord from unison to a scream, WAVE goes from dull to shrill, RATE drifts freely up to 63 and pulses with the track from 64. Put a trig on the track, set the AMP HOLD high and press PLAY; try DISS 40 and RATE 16 for a slowly moving dark chord.",
+      "caption": "Press SRC, add a trig with AMP HOLD high and press PLAY; try DISS 40 and RATE 16.",
       "alt": "The SRC page of track 1 with PTCH, DISS and TONE on the top row and WAVE, RATE and DIRT below; the footer reads SRC UNGEMACH.",
       "otUi": {
         "page": "SRC main page",

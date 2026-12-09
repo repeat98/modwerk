@@ -200,7 +200,7 @@
     {
       "path": "media/amiga-machine-list.png",
       "captureType": "hardware",
-      "caption": "Double-tap a track key, or open SRC SETUP, to reach the machine list. Move down to AMIGA and press YES to put the machine on the track.",
+      "caption": "Double-tap a track key, move down to AMIGA and press YES.",
       "alt": "Octatrack machine list, SELECT MACHINE TYPE: STATIC, FLEX, THRU, NEIGHBOR, PICKUP and AMIGA, with FLEX marked and the cursor on AMIGA.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -217,7 +217,7 @@
     {
       "path": "media/amiga-src.png",
       "captureType": "hardware",
-      "caption": "Press SRC. PTCH, STRT, LEN and RATE are stock's; knob E is SPD and knob F is GRN. Turn PTCH up and the loop keeps its length; turn SPD down to 32 for half speed at the same pitch.",
+      "caption": "Press SRC: PTCH sets the pitch and SPD the speed, so SPD 32 plays half speed at the same pitch.",
       "alt": "Octatrack SRC page of an Amiga track: knobs PTCH, STRT, LEN, RATE, SPD and GRN, tempo 121.0, and the status line 8 BIT AMIGA.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -234,7 +234,7 @@
     {
       "path": "media/amiga-src-setup.png",
       "captureType": "hardware",
-      "caption": "Hold FUNC and press SRC for SRC SETUP. Knob C switches LED, the lowpass; D is SRR, the storage rate; E is STR (OFF, ON, PCH or SYNC) and F is BITS. Try SRR at about 20 with LED on.",
+      "caption": "Hold FUNC and press SRC and try SRR about 20 with LED on for a grittier 8-bit sound.",
       "alt": "Octatrack SRC SETUP page of an Amiga track: AMIGA marked in the machine list; LOOP AUTO, SLIC OFF, LED OFF, SRR 0, STR SYNC and the BITS knob.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

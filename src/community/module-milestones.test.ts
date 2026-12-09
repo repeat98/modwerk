@@ -28,7 +28,7 @@ async function fixture() {
   db.prepare("INSERT INTO auth_accounts(id,accountId,providerId,userId,createdAt,updatedAt) VALUES('link','4242','github','maker',?,?)").run(new Date().toISOString(), new Date().toISOString())
   const downloads = (moduleId: string, count: number) => db.prepare('INSERT INTO module_downloads(module_id,downloads) VALUES(?,?) ON CONFLICT(module_id) DO UPDATE SET downloads=excluded.downloads').run(moduleId, count)
   let fans = 0
-  const likes = (moduleId: string, count: number) => { for (let i = 0; i < count; i++) { const id = 'fan' + ++fans; db.prepare('INSERT INTO users(id,display_name) VALUES(?,?)').run(id, id); db.prepare('INSERT INTO likes(module_id,user_id) VALUES(?,?)').run(moduleId, id) } }
+  const likes = (moduleId: string, count: number) => { for (let i = 0; i < count; i++) { const id = 'fan' + ++fans; db.prepare('INSERT INTO users(id,display_name) VALUES(?,?)').run(id, id); db.prepare('INSERT INTO module_bookmarks(module_id,user_id) VALUES(?,?)').run(moduleId, id) } }
   const bell = async () => (await (await server.call('/notifications', 'GET', undefined, session)).json()).items as BellItem[]
   const run = () => recordModuleMilestones(server.env.DB!)
   return { ...server, downloads, likes, bell, run }
@@ -56,7 +56,7 @@ describe('module milestones', () => {
     expect(await f.run()).toEqual({ announced: 0 })
     const items = await f.bell()
     expect(items.map(item => [item.kind, item.excerpt]).sort()).toEqual([['module_milestone', 'downloads:1000'], ['module_milestone', 'likes:10']])
-    expect(notificationLines(items).map(line => [line.text, line.official]).sort()).toEqual([['Mini Verb reached 1,000 downloads', true], ['Mini Verb reached 10 likes', true]])
+    expect(notificationLines(items).map(line => [line.text, line.official]).sort()).toEqual([['Mini Verb reached 1,000 downloads', true], ['Mini Verb reached 10 bookmarks', true]])
     // A count that drops and climbs back stays quiet; the digest mails the milestones without waiting for a release.
     f.downloads('miniverb', 900); await f.run(); f.downloads('miniverb', 1001)
     expect(await f.run()).toEqual({ announced: 0 })

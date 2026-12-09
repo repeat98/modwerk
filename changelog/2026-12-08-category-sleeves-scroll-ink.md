@@ -1,0 +1,1 @@
+Site: on a phone, the Octatrack's category sleeves take their colour as each card scrolls past the middle of the screen, since there is no pointer to hover with. Browsers without scroll-driven animations keep them grey.

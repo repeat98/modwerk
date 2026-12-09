@@ -1,0 +1,69 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "c675513f2fb4c04c309e7166b0198d9971260ca1dd93828921fc1c5fabeb1982",
+ "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+ "sourceDirty": false,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Track Trig Mode ran alone as a 240-second RAM trial of package c675513f, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Pattern C02, stopped; tracks 1 and 2. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T1",
+  "FUNC+DOWN",
+  "capture track-trig-mode-list.png",
+  "T1",
+  "FUNC+DOWN (to SLOTS)",
+  "capture track-trig-mode-t1-slots.png",
+  "T2",
+  "capture track-trig-mode-t2-chromatic.png",
+  "T1",
+  "capture track-trig-mode-t1-again.png"
+ ],
+ "images": [
+  {
+   "path": "track-trig-mode-list.png",
+   "sha256": "a1227145a30a409aa368e6aed50c121e1a35cab4442d9c69bf5e1aa3f4193cef",
+   "scale": 2,
+   "page": "Trig mode list (FUNC + DOWN)",
+   "state": "Hold FUNC and press DOWN on an audio track: stock's trig mode list opens. The mode you pick stays with that track."
+  },
+  {
+   "path": "track-trig-mode-t1-slots.png",
+   "sha256": "f44a6fc181825ab49c0a0f8288a3867e71b86c2a45c2d49e3490a42d8c73749e",
+   "scale": 2,
+   "page": "Pattern screen, track 1",
+   "state": "Track 1 set to SLOTS: the trig keys play sample slots."
+  },
+  {
+   "path": "track-trig-mode-t2-chromatic.png",
+   "sha256": "892c3186749aec78c01268c91131a8a8951f11af509f4373dbbf7bb305a02656",
+   "scale": 2,
+   "page": "Pattern screen, track 2",
+   "state": "Select track 2: its own mode, CHROMATIC, comes back."
+  },
+  {
+   "path": "track-trig-mode-t1-again.png",
+   "sha256": "f44a6fc181825ab49c0a0f8288a3867e71b86c2a45c2d49e3490a42d8c73749e",
+   "scale": 2,
+   "page": "Pattern screen, track 1",
+   "state": "Back on track 1, SLOTS again: each track keeps the mode you gave it."
+  }
+ ]
+}
