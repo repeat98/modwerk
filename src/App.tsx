@@ -64,7 +64,7 @@ import { ShareModuleButton } from './community/ShareModuleButton'
 import { useFirstBaseInstall } from './hooks/useBaseInstallPrompt'
 import { OctatrackLinkContext, useInventory, useMissing } from './hooks/useOctatrackLink'
 import { recordLoad } from './hooks/useOctatrackLoad'
-import { baseGuideToReopen, forgetBaseGuideReopen, pendingBaseInstall } from './config/octatrack-progress'
+import { baseGuideToReopen, forgetBaseGuideReopen } from './config/octatrack-progress'
 import { coreBuildPreviewOpen, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './engine/elekloader/protocol'
 import { comesWithBase, USB_AUDIO_PACKAGED, USB_AUDIO_LAYOUTS, USB_AUDIO_MODULE, usbAudioLayout, type UsbAudioConfiguration } from './config/usb-audio'
 import { downloadSelection, parseSelection } from './config/selection'
@@ -254,9 +254,9 @@ export default function App() {
     const layout = reopenGuide?.layout
     return layout === 'off' || USB_AUDIO_LAYOUTS.some(item => item.id === layout) ? layout as BaseLayout : undefined
   })
-  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : pendingBaseInstall() || reopenGuide ? 'manual' : null)
+  const [baseInstall, setBaseInstall] = useState<'welcome' | 'manual' | 'preview' | null>(() => usbPreview === 'diagnostics' ? null : usbPreview === 'base-install' ? 'preview' : reopenGuide ? 'manual' : null)
   // The module set the guided load dialog is open for: the only way anything goes onto the unit.
-  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => pendingBaseInstall()?.returnSetId ?? reopenGuide?.returnSetId)
+  const [loadingSet, setLoadingSet] = useState<string | undefined>(() => reopenGuide?.returnSetId)
   const remoteSessionSeen = useRemoteSessionSeen()
   const firstInstall = useFirstBaseInstall(session.user?.verified ? session.user.id : null, !usbLinkPreview ? usbLink ?? null : null)
   const openBaseInstall = (layout?: BaseLayout) => {
