@@ -36,6 +36,12 @@ Two 600 s trials of package `fc5edb16` on the same twin, each rolled back with a
 - **Arranger mode:** turning the arranger on with FUNC+ARR stopped the playing pattern, and [PLAY] then did nothing until the arranger was turned off again; after that the sequencer ran as expected. The same with ON and with OFF. The module patches nothing on the arranger branch, so this is not its doing; what the project's arrangement held was not recorded.
 - **[PLAY] while live recording:** it ended the recording and started again from step 1. The same with ON and with OFF.
 
+#### Keep and power cycle on the flashed base 0.8.6
+
+Same unit, flashed base 0.8.6 (`e05aee5b…`), after a power cycle back from the twin; the inventory held the owner's 24 kept modules. Package `fc5edb16` in a 20 s trial with `--accept` (`npm run device -- try … --seconds 20 --accept`): verdict clean (no crash, stall, freeze or skipped track), accepted; the inventory then listed 25 modules and `do saved` read card set 7, 25 saved, 25 live.
+
+Reported by the author: on 0.8.6 the SETTINGS row read OFF, the default, since this base had never had the module; the choice made on the twin was the twin's own. The author set it to ON, saved the project and power-cycled: it still read ON. Not separated: whether the choice survives a power cycle without a project save.
+
 #### Edge cases for this change
 
 | Case | Why this change makes it a risk | How run | Result |
@@ -45,7 +51,8 @@ Two 600 s trials of package `fc5edb16` on the same twin, each rolled back with a
 | [PLAY] while playing and while paused, ON | the remaining two detours | 8 timed pairs and 20 presses with STOP and a Part change between | transport playing after every press |
 | The Part after the gestures | a silent change to the Part | procedure steps 6 and 10 | working = saved, nothing to put back |
 | Install, trial, roll back | the loader | steps 7 to 9 and three hand trials | every verdict clean; nothing kept |
-| Remove, USB unplugged mid-transfer, Keep and power cycle on this package | the loader and persistence | not run on `fc5edb16`; Keep, power cycle, sync and Undo ran on `a2b33aed2` (below), the settings record is unchanged | not run |
+| Keep and power cycle on this package | the loader and persistence | flashed base 0.8.6, above | pass: kept, 25 modules; ON kept through a project save and a power cycle |
+| Remove, USB unplugged mid-transfer, sync and Undo on this package | the loader | not run on `fc5edb16`; sync and Undo ran on `a2b33aed2` (below) | not run |
 
 ### Earlier build `a2b33aed2` (package 372f41b8): test procedure, 2026-12-09
 
