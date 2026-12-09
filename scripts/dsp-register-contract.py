@@ -145,7 +145,9 @@ def disassembler():
                  '/opt/toolchain/vendor/dsp56300'):
         if tree:
             candidates.append(pathlib.Path(tree) / 'build/source/disassemble/dsp56kDisassemble')
-    found = [str(p) for p in candidates if p.is_file()] + [shutil.which('dsp56kDisassemble') or '']
+    # A Linux build in the cache (made under WSL into the Windows home) cannot run on Windows: treated as missing.
+    runs = lambda p: p.is_file() and not (os.name == 'nt' and p.read_bytes()[:4] == b'\x7fELF')
+    found = [str(p) for p in candidates if runs(p)] + [shutil.which('dsp56kDisassemble') or '']
     return next((p for p in found if p), None)
 
 
