@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/analog-bd",
+  "version": "0.2.3-experimental",
+  "date": "2026-12-04",
+  "changes": [
+    "Every hit starts from a voice at rest: ab_trig clears the voice (the 808's TONE filter, the desk, the 909's thump, click, noise and slews), so a hit on a voice that still sounds, and a hit after silence, play exactly like the first hit after the machine is chosen. That first hit is byte-identical to 0.2.2's."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/analog-bd/analog-bd-0.2.3-experimental-os1.74.elemod",
+      "sha256": "1251b3ca8e66e1cdfbd85baafa257ffe02bc06175d673527f5729b8f28e8866a"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/analog-bd/TESTING.md",
+  "requires": []
+}

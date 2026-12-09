@@ -23,7 +23,7 @@
     {
       "path": "media/ot-usb-audio.png",
       "captureType": "emulator",
-      "caption": "Open SEND TO to choose a computer or Outbox 8, LAYOUT to choose which tracks or mixes to send, and INPUTS to play audio from the computer into the Octatrack.",
+      "caption": "Use SEND TO to pick a computer or Outbox 8, and LAYOUT to pick which tracks or mixes to send.",
       "alt": "USB AUDIO shows SEND TO set to COMPUTER, LAYOUT to 20 CH, TRACK TAP to PRE LEVEL, OUTPUT MODE to ALL and INPUTS to OFF.",
       "credit": "Modwerk, Octatrack MKII emulator capture",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -57,7 +57,7 @@
     {
       "path": "media/ot-inputs.png",
       "captureType": "emulator",
-      "caption": "With SEND TO on COMPUTER, open INPUTS. AB or CD plays USB 1/2 from the computer into inputs A/B or C/D; ABCD plays USB 1–4 into all four. OFF keeps the jacks. INPUTS ran on macOS with 0.4.0 and runs on Windows 11 with 0.4.1.",
+      "caption": "With SEND TO on COMPUTER, open INPUTS and choose AB, CD or ABCD to play computer audio into the inputs.",
       "alt": "INPUTS lists OFF, AB, CD and ABCD with OFF selected and YES SELECT.",
       "credit": "Modwerk, Octatrack MKII emulator capture",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -74,7 +74,7 @@
     {
       "path": "media/ot-outbox-pairs.png",
       "captureType": "emulator",
-      "caption": "With OUTBOX 8 selected, INPUTS gives way to the four output pairs. Open each pair and choose its source: a track, Main, Cue or OFF for silence.",
+      "caption": "With OUTBOX 8, open each output pair and choose its source: a track, Main or Cue.",
       "alt": "USB AUDIO with SEND TO on OUTBOX 8 shows OUT 1/2 to OUT 7/8 set to TRACK 1 to TRACK 4, with OUT 7/8 highlighted.",
       "credit": "Modwerk, Octatrack MKII emulator capture",
       "license": "LicenseRef-OT-UI-Documentation",

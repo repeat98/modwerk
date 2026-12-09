@@ -65,7 +65,8 @@ export function ForumShowcase({ machine, category, shareHref, layout = 'strip', 
   // storage is on wherever the forum runs; a failed load keeps the strip's place with only the invitation.
   if (settled && !session.forumMedia) return null
   const loading = !items && !failed, empty = !loading && !items?.length
-  if (layout === 'invite' ? !empty : !holdPlace && !items?.length) return null
+  // Without holdPlace the strip still shows loading cards while it loads, so the page does not jump when shares arrive.
+  if (layout === 'invite' ? !empty : !holdPlace && !loading && !items?.length) return null
   if (layout === 'invite') return <section className="forum-showcase" data-layout="invite" aria-label="Showcase">
     <a className="forum-showcase-share" href={shareHref}>
       <span className="forum-showcase-invite-icon" aria-hidden="true"><Icon name="wave" size={16} /></span>

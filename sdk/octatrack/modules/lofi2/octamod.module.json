@@ -310,7 +310,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES. The SETUP page then shows RNGE (range) on encoder A, MODE on encoder C and AMPH on encoder E.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to LOFI2 and press YES; MODE picks ring modulator or frequency shifter.",
       "alt": "FX2 SETUP with LOFI2 highlighted under NONE in the effect list; knobs RNGE, MODE and AMPH on the right.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -327,7 +327,7 @@
     {
       "path": "media/ot-main.png",
       "captureType": "emulator",
-      "caption": "Press FX2 for the main page: FREQ, MIX and GAIN above SRR, BRR and LPF. At these defaults LOFI2 passes the track through unchanged.",
+      "caption": "Press FX2: the defaults leave the track unchanged, so raise SRR and BRR for lo-fi grit.",
       "alt": "FX2 main page of LOFI2 with FREQ, MIX and GAIN above SRR, BRR and LPF.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -344,7 +344,7 @@
     {
       "path": "media/ot-ring.png",
       "captureType": "emulator",
-      "caption": "Turn MIX (encoder B) to 127 and FREQ (encoder A) to 64 for a full ring modulation; GAIN (encoder C) makes up its level. Then raise SRR and BRR for reduction, or lower LPF to darken.",
+      "caption": "Turn MIX to 127 and FREQ to 64 for full ring modulation.",
       "alt": "FX2 main page of LOFI2 with FREQ at 64 and MIX at 127; GAIN, SRR, BRR and LPF below.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -361,7 +361,7 @@
     {
       "path": "media/ot-mode-up.png",
       "captureType": "emulator",
-      "caption": "In FX2 SETUP turn MODE (encoder C) to UP or DOWN for the frequency shifter; the value shows under the knob while it turns. RNGE picks the sub-audio or audio range and AMPH only acts in RING.",
+      "caption": "Back in SETUP, turn MODE to UP or DOWN to shift every partial up or down.",
       "alt": "FX2 SETUP of LOFI2 with MODE showing UP beneath its knob; RNGE and AMPH beside it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -378,7 +378,7 @@
     {
       "path": "media/ot-shift.png",
       "captureType": "emulator",
-      "caption": "With MODE on UP the third main-page knob is FDBK, the shifter's feedback (60 here). To bypass LOFI2 set MIX, SRR and BRR to 0 and LPF to 127, or choose NONE in FX2 SETUP.",
+      "caption": "With MODE on UP the third knob becomes FDBK, the shifter's feedback, at 60 here.",
       "alt": "FX2 main page of LOFI2 in shift mode: FREQ, MIX and FDBK at 60 above SRR, BRR and LPF.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

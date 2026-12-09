@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-01",
+    "changes": [
+      "CONTROL > METRONOME gains PHONES VOLUME above CUE VOLUME: in MATRIX the click on the headphones has its own level, beside CUE and MAIN.",
+      "It is saved with the project. A project saved before this version keeps its sound: PHONES VOLUME starts at its CUE VOLUME.",
+      "Outside MATRIX the row reads N/A, and the headphones play stock's MAIN/CUE blend as before.",
+      "Over USB, update the Modwerk base before the next sync."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-10-16",
     "changes": [

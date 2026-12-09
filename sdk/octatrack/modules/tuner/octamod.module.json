@@ -270,7 +270,7 @@
     {
       "path": "media/01-track-page.png",
       "captureType": "emulator",
-      "caption": "Select an audio track before opening Tuner. This page is the starting point; hold UP first and then press TEMPO to open the tuner window.",
+      "caption": "Select the audio track you want to tune, with a steady pitched sound playing through it.",
       "alt": "Track source-parameter page with six dial graphics and no modal window.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -287,7 +287,7 @@
     {
       "path": "media/02-tuner-open.png",
       "captureType": "emulator",
-      "caption": "Hold UP first, then press TEMPO to open Tuner for the selected track. This stopped capture has no populated pitch reading; use a steady pitched sound for the hardware check, whose result remains pending.",
+      "caption": "Hold UP first, then press TEMPO to open the tuner on the selected track.",
       "alt": "Tuner overlay with a pitch ruler and center mark; the pitch readout is unpopulated.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -304,7 +304,7 @@
     {
       "path": "media/05-closed-tempo.png",
       "captureType": "emulator",
-      "caption": "Press TEMPO while Tuner is open to return to the track page. YES and NO provide alternate close paths, recorded in the supplementary captures.",
+      "caption": "Press TEMPO, YES or NO to close the tuner.",
       "alt": "Track source-parameter page with the tuner overlay absent.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -321,7 +321,7 @@
     {
       "path": "media/06-normal-tempo.png",
       "captureType": "emulator",
-      "caption": "With Tuner closed and UP released, press TEMPO alone. The ordinary tempo dialog remains available; this picture does not test timing or audio.",
+      "caption": "TEMPO on its own still opens the tempo window.",
       "alt": "Ordinary tempo popup over the track page, without a tuner overlay.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -338,7 +338,7 @@
     {
       "path": "media/07-func-tempo.png",
       "captureType": "emulator",
-      "caption": "With Tuner closed, use FUNC + TEMPO for the ordinary tapping gesture. Record the tempo before and after a hardware check because tapping can change it.",
+      "caption": "Hold FUNC and press TEMPO to tap the tempo, as usual.",
       "alt": "Centered tempo-tapping dialog with four beat-indicator boxes over the track page.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -355,7 +355,7 @@
     {
       "path": "media/08-tuner-a4-440.png",
       "captureType": "emulator",
-      "caption": "The tuner on T8 reading a 440 Hz sine on input A: A4, the needle centred, +0c, 440.0Hz.",
+      "caption": "Tune at the source until the needle is centred: here 440 Hz reads A4, +0c.",
       "alt": "Tuner window titled TUNER T8 showing A4, a centred needle, +0c and 440.0Hz.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -372,7 +372,7 @@
     {
       "path": "media/09-tuner-e2-82.png",
       "captureType": "emulator",
-      "caption": "An 82.41 Hz sine (the low E string) reads E2 +0c 82.4Hz.",
+      "caption": "Low notes work too: the low E string, 82.4 Hz, reads E2.",
       "alt": "Tuner window showing E2, a centred needle, +0c and 82.4Hz.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -389,7 +389,7 @@
     {
       "path": "media/10-tuner-a4-445.png",
       "captureType": "emulator",
-      "caption": "A 445 Hz sine (about 20 cents sharp of A4) reads A4 +19c 445.0Hz with the needle right of centre.",
+      "caption": "A sharp note moves the needle right, here 19 cents, so tune down until it centres.",
       "alt": "Tuner window showing A4, the needle right of centre, +19c and 445.0Hz.",
       "credit": "Tuner by Tim Hastie; documentary emulator capture; underlying interface by Elektron Music Machines.",
       "license": "LicenseRef-OT-UI-Documentation",

@@ -142,7 +142,7 @@
   {
    "path": "media/action-menu.png",
    "kind": "screenshot",
-   "caption": "GLOBAL > CONTROL > CONTROL INPUT 1 in ACTION mode, ACTION set to MUTE HLD, with the module's bars at the left.",
+   "caption": "In GLOBAL > CONTROL > CONTROL INPUT 1, set MODE to ACTION and ACTION to MUTE HLD: hold the footswitch, tap pads to mute.",
    "alt": "CONTROL INPUT 1 menu: MODE ACTION, the ACTION row inverted reading MUTE HLD, then ACTION LEARN and REVERSE DIRECTION; at the left a shaded level bar with brackets and an empty box.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -158,7 +158,7 @@
   {
    "path": "media/action-learn.png",
    "kind": "screenshot",
-   "caption": "ACTION LEARN's message: PRESS OR SEND A FEW GATES. / PRESS YES/NO WHEN DONE.",
+   "caption": "For a footswitch, choose ACTION LEARN, press the switch a few times and press YES.",
    "alt": "A boxed two-line message over the CONTROL INPUT menu.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -174,7 +174,7 @@
   {
    "path": "media/fill-latch.png",
    "kind": "screenshot",
-   "caption": "The ACTION row at its last choice, FILL LAT.",
+   "caption": "Set ACTION to FILL LAT and each tap of the switch turns FILL on or off.",
    "alt": "CONTROL INPUT 1 menu with the ACTION row inverted, reading FILL LAT.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",

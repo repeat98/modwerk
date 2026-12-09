@@ -12,7 +12,8 @@ frozen: Modwerk no longer follows it, and the checkout stays for its DSP
 assembler, emulator and hardware tools. rytm-emu is the Analog Rytm MKII emulator the capture guide uses;
 a hand-made clone falls behind its fixes, so take it from here. Ziddle,
 Berbasoft's Zoom effect emulator, has no Git upstream: its source archive is
-pinned by address and SHA-256, and a newer archive is pinned by hand.
+pinned by address and SHA-256, and a newer archive is pinned by hand. Berbasoft
+serves only its newest archive, so each of its releases breaks the pin until then.
 These are developer tools only: nothing in a checkout enters a Modwerk build,
 catalogue or release fingerprint, and no firmware is read or written here.
 Octabam's reviewed host-tool repairs (sdk/machines/octatrack/hw) are applied in
@@ -124,8 +125,12 @@ def fetch_archive(entry, base):
     if archive.exists():
         data = archive.read_bytes()
     else:
-        with urllib.request.urlopen(entry['archive']) as response:
-            data = response.read()
+        try:
+            with urllib.request.urlopen(entry['archive']) as response:
+                data = response.read()
+        except OSError as error:
+            raise ValueError('Cannot fetch %s (%s). If its host replaced it, pin the newer archive listed at %s/ '
+                             'in sdk/upstream-tools.json by hand.' % (entry['archive'], error, entry['archive'].rsplit('/', 1)[0]))
     if sha(data) != entry['sha256']:
         raise ValueError('%s does not match its pin (sha256 %s).' % (entry['archive'], sha(data)))
     archive.write_bytes(data)
@@ -182,7 +187,8 @@ def main():
             count = sum(p.is_file() for p in (octabam / 'tools/hw').iterdir())
             print('Hardware tools (%d): %s/tools/hw' % (count, octabam))
             print('Recorder:    swiftc -O %s/tools/hw/rec.swift -o %s/tools/rec' % (octabam, octabam))
-            print('Emulator and DSP assembler: run "make setup" then "make emu-cf" in %s (builds into its ignored vendor/).' % octabam)
+            print('Emulator and DSP assembler: run "make setup-mac" (macOS) or "make setup-linux" (Linux, WSL2), '
+                  'then "make emu-cf" in %s (builds into its ignored vendor/).' % octabam)
         if args.instrument in (None, 'rytm'):
             rytm = pins['rytm-emu']
             rytm_emu = sync('rytm-emu', rytm['repository'], rytm['commit'], base, False)

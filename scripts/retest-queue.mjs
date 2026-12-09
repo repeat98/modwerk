@@ -49,7 +49,7 @@ export function retestQueue({ documents, packages, history = {}, bases = [] }) {
   const due = [], unrecorded = []
   for (const document of documents) {
     const tests = document.tests ?? {}, q = tests.qualification, hardware = q?.hardware, shipped = packages.find(row => row.id === document.id)
-    if (!['reported', 'verified'].includes(tests.hardwareStatus) || !shipped) continue
+    if (!['reported', 'verified'].includes(tests.hardwareStatus) || !shipped?.sha256) continue // no package built yet: nothing to compare
     const image = hardware?.imageSha256 ?? (hardware?.kind === 'owner-waived' ? null : q?.imageSha256)
     if (!hardware || hardware.kind === 'owner-waived' || !image) { unrecorded.push(document.id); continue }
     if (image === shipped.sha256) continue

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-01-tables-in-builds",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (50a44d75): the sound word's knob pictures (ABI 2, as Amp Decay's), and the four tables (mw_machines, mw_machine_switches, mw_voice_hooks, mw_sound_word) read both from records linked into the build and from the runtime loader's rows, so a module that contributes to them can be built into an image and stay through a power cycle; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-50a44d75.elemod",
+      "sha256": "50a44d7599662c85eef49d0397310a37e1be91b8a4822a7679150bcff95aad26",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "94a7e3a78a22571d1f8939cc2cefccea7bb10bdc",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-50a44d75.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

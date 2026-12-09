@@ -5,7 +5,7 @@
 // so every failure here ends in "unplug to undo" at worst.
 import { runSelftest, waitUntilSaved } from './selftest.ts'
 import { sha } from '../elektron/bytes.ts'
-import { UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
+import { setBudget, UploadDeviceError, UploadSession, UploadUnconfirmedError } from './upload-session.ts'
 import { UPLOAD_CHUNK, type UploadResultName } from './upload-wire.ts'
 import { findVendorInterface, RuntimeFeature, UsbVendorTransport, VendorTransportError, type BaseSlots, type ControlDevice, type MissingModule, type OffModule, type RestoreReport, type SelftestRecord, type VendorIdentity } from './upload-usb.ts'
 import * as formats from '../elektron/firmware-formats.ts'
@@ -57,9 +57,6 @@ const KEEPALIVE_MS = 1000
 const EP0_DIAGNOSTIC_MS = 1000
 /** Asked while playing, the base presses STOP itself and answers `unsafe` that once; ask again until it has stopped. */
 const STOP_RETRY_MS = 200
-/** A whole set publishes and restores one row per engine turn (20 rows took 3.8 s at the 200 ms retry interval):
- * 500 ms a row, 10 s at least, so a set of up to 128 changes is not cut off midway. */
-const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 /** How often a unit another window or app holds is tried again, so it connects once they let go. */
 const BUSY_RETRY_MS = 3000
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -1061,6 +1058,10 @@ export class OctatrackLink {
     // The six counters over the sync, then the last descriptor's status byte as it stands (#1596: a short stage or an error).
     const counts = after && usb ? [...after.counts.map((count, i) => (count - usb.counts[i]) >>> 0), after.token] : undefined
     const remaining = counts && counts[2] === 0 && counts[3] > 0 ? after?.remainingBytes : undefined
+    // A publication left unconfirmed (December 2026: sets of 11-23 modules ran out of time at `activate` on four units, while
+    // smaller sets went through) keeps the loader's last refusal, 0 for none, read before the rollback below changes it.
+    const publishing = this.step === 'activate' && error instanceof UploadUnconfirmedError ?
+      await this.transport?.selftest(false).catch(() => undefined) : undefined
     if (connection !== this.connection) return
     let clean = !session, settled = session?.connectionTrusted ? session : undefined, recovered = false
     if (session && !session.connectionTrusted && error instanceof UploadUnconfirmedError && this.transport && this.state.identity?.base) {
@@ -1075,7 +1076,7 @@ export class OctatrackLink {
     const refusedAs = error instanceof UploadDeviceError ? error.status.result : undefined
     const record = refusedAs && ['rejected', 'backend', 'unsafe'].includes(refusedAs) ?
       await this.transport?.selftest(false).catch(() => undefined) : undefined
-    const why = refusedAs === 'unsafe' ? undefined : record?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
+    const why = refusedAs === 'unsafe' ? undefined : record?.refusal ?? publishing?.refusal, busy = refusedAs === 'unsafe' ? record?.busy : undefined
     if (connection !== this.connection) return
     const label = error instanceof UploadDeviceError ? 'device' : error instanceof UploadUnconfirmedError ? 'transport' : error instanceof StaleLoadError ? 'stale' : error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'unknown'
     // An unclassified failure names its error type (never the message), so the diagnostics can tell a bug from a refusal;

@@ -15,6 +15,10 @@ export const DISPLAY_AUTHORS: Readonly<Record<string, Required<ModuleContributor
   'airwindows-chorus': { github: 'airwindows', name: 'Chris Johnson' },
   mackity: { github: 'airwindows', name: 'Chris Johnson' },
   midiverb: { github: 'emeb', name: 'Eric Brombaugh' },
+  // Modwerk's own code after Sam Banks' octabam modules (MODULATION, PATTERN MUTE): shown as his (owner, 8 December 2026).
+  flanger: { github: 'sambanks', name: 'Sam Banks' },
+  phaser: { github: 'sambanks', name: 'Sam Banks' },
+  'pattern-mute': { github: 'sambanks', name: 'Sam Banks' },
 }
 
 export const contributorSearchText = (contributors?: readonly ModuleContributor[]) => contributors?.map(person => person.github + ' ' + (person.name ?? '')).join(' ') ?? ''

@@ -91,7 +91,7 @@ describe('community request database budgets',()=>{
   await ensureModuleThreadsOnce(env.DB!)
   const id=(db.prepare('SELECT id FROM users WHERE username=?').get('performance_member') as {id:string}).id
   db.prepare('INSERT INTO ratings(module_id,user_id,value) VALUES(?,?,?)').run('digitakt-digiperform',id,4)
-  db.prepare('INSERT INTO likes(module_id,user_id) VALUES(?,?)').run('digitakt-digiperform',id)
+  db.prepare('INSERT INTO module_bookmarks(module_id,user_id) VALUES(?,?)').run('digitakt-digiperform',id)
   db.prepare("UPDATE module_download_meta SET value=? WHERE key='collection_started'").run('2026-10-01T00:00:00Z')
   for(const [post,hidden] of [['count-visible',0],['count-hidden',1]] as const)db.prepare('INSERT INTO forum_posts(id,thread_id,user_id,body,hidden) VALUES(?,?,?,?,?)').run(post,'module-digitakt-digiperform',id,'A comment',hidden)
   const prepare=vi.spyOn(env.DB!,'prepare')
