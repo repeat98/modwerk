@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "play-start",
+  "version": "0.2.0-experimental",
+  "sourceSha256": "8ed8ba9e0dece9c9d94e0143b59f15d53d8877224b81da76baffb41c9a6849c9",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 3990000,
+    "budget": 26600000,
+    "method": "Timed on the author's unit (OS 1.40C), development twin ad5835d6 of beta base 0.8.5 (RAM boot), package fc5edb16 in a 300 s trial over USB, 9 December 2026, PLAY START ON, the project's current pattern playing: eight pairs of 'NO screen' then 'PLAY screen' sent to the device session, 342-373 ms and 343-359 ms. The dearest press is [PLAY] while playing, which the module turns into a restart from step 1 (the transport read playing after every press). Within a pair PLAY took at most 15 ms more: the press, stock's restart and the redraw together, counted as 15 ms x 266 MHz = 3,990,000 cycles, an upper bound that includes the USB link's jitter, not an instruction count. The module's own code is the [PLAY] gate of two six-byte detours."
+  },
+  "stress": {
+    "events": 20,
+    "playing": true,
+    "hangs": 0,
+    "method": "On the author's unit, same twin and package, PLAY START ON, 9 December 2026: [PLAY] pressed 10 times while the pattern played, STOP, a Part change to Part 2, PLAY, 10 more presses, STOP, Part 1 again. The transport read playing after all 20 presses (with OFF a press while playing pauses). CPU meter afterwards 38.6 %; the trial's verdict is in TESTING.md, and it rolled back."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "contribute": [
+    {"to": "ot_settings", "data": "ps_setting", "order": 50}
+  ]
+}

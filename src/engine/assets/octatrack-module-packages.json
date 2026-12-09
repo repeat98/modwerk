@@ -1397,6 +1397,21 @@
       "module": "4ed99a86",
       "bytes": 3092,
       "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
+    },
+    {
+      "id": "play-start",
+      "octabam": true,
+      "version": "0.2.0-experimental",
+      "path": "octatrack-modules/play-start/0.2.0-experimental.mwrm",
+      "name": "Play Start",
+      "abi": 8,
+      "features": 129,
+      "sites": 2,
+      "copies": 0,
+      "fills": 0,
+      "module": "ebc3bbc8",
+      "bytes": 600,
+      "sha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3"
     }
   ],
   "usbAudio": {
