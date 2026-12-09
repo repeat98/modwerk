@@ -365,7 +365,7 @@
     {
       "path": "media/midiverb-chooser.png",
       "captureType": "hardware",
-      "caption": "Select an audio track, hold FUNC and press FX2. Turn LEVEL down the list to MIDIVRB I/II and press YES to put it on FX2.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to MIDIVRB I/II and press YES.",
       "alt": "Octatrack FX2 SETUP: the effect list from COMPRESSOR to MIDIVRB I/II, the cursor on MIDIVRB I/II.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -382,7 +382,7 @@
     {
       "path": "media/midiverb-page.png",
       "captureType": "hardware",
-      "caption": "Press FX2 for its page: PROG (A) picks the program, LEVL (B) drives the input, BANK (D) switches between Midiverb, Midiverb II and Midifex, MIX (F) sets dry and wet.",
+      "caption": "Press FX2: PROG picks the program and MIX blends it with the dry track.",
       "alt": "Octatrack FX2 page of Midiverb I/II: knobs PROG, LEVL, BANK and MIX.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -399,7 +399,7 @@
     {
       "path": "media/midiverb-prog.png",
       "captureType": "emulator",
-      "caption": "Turn PROG: a message box names each program as you go, its number on the original first, here 3 .2S MEDIUM BRIGHT. Try the long halls near the end of the Midiverb bank, the gated and reverse programs, or the Midiverb II's flanges and choruses.",
+      "caption": "Turn PROG while a loop plays: a message box names each program, from short rooms to long halls.",
       "alt": "The FX2 page with a message box reading 3 .2S MEDIUM BRIGHT.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -433,7 +433,7 @@
     {
       "path": "media/midiverb-mix.png",
       "captureType": "hardware",
-      "caption": "Turn MIX up to hear more of the reverb: 0 is exactly dry, 127 wet only. STOP, STOP, STOP cuts the tail.",
+      "caption": "Turn MIX up for more reverb; press STOP three times to cut the tail.",
       "alt": "The FX2 page with MIX at 80.",
       "credit": "Modwerk documentation capture; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

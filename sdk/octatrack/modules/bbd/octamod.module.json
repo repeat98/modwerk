@@ -348,7 +348,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to BBD DELAY at the end of the effect list and press YES. The SETUP knobs beside it: STGS on A sets the bucket count (1024 gives 50-200 ms, 4096 200-800 ms), LIM on C governs self-oscillation, and HPF on E cuts bass going into the line (0 is off).",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to BBD DELAY and press YES; STGS 4096 gives longer delays.",
       "alt": "FX2 SETUP with BBD DELAY highlighted at the end of the effect list; STGS and LIM above, HPF below.",
       "credit": "JamCones (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -365,7 +365,7 @@
     {
       "path": "media/ot-main.png",
       "captureType": "emulator",
-      "caption": "Press FX2 for the main page: TIME, FDBK and FRZ on encoders A-C, TONE, FREQ and MIX on D-F. Turn TIME to set the clock; MIX 64 adds the wet at unity over the dry.",
+      "caption": "Press FX2 and play a short sound: TIME sets the delay, MIX how loud the echo is.",
       "alt": "FX2 main page of BBD DELAY with TIME, FDBK and FRZ above TONE, FREQ and MIX, all at their defaults.",
       "credit": "JamCones (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -382,7 +382,7 @@
     {
       "path": "media/ot-feedback.png",
       "captureType": "emulator",
-      "caption": "Turn encoder B (FDBK) to 70 for repeating echoes, encoder D (TONE) left for resonant repeats and encoder E (FREQ) to place the peak. Turn FDBK and MIX back to 0 for the exact dry signal.",
+      "caption": "Turn FDBK to 70 for repeating echoes and TONE left for resonant repeats.",
       "alt": "FX2 main page of BBD DELAY with FDBK at 70, TONE at -24 and FREQ at 44.",
       "credit": "JamCones (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

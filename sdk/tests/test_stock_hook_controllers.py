@@ -94,8 +94,7 @@ class StockHookControllers(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'exact bounded strong'):
                     controllers.compile_original('output-matrix', SDK, builder, Path(tmp), fixture_imports=imports)
 
-    @unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
-                         'ColdFire assembler or Elekloader checkout unavailable')
+    @unittest.skipUnless(shutil.which('m68k-elf-as'), 'ColdFire assembler unavailable')
     def test_encoded_packages_are_base_bound_and_deterministic(self):
         base = {'modwerk_controller_write_begin': 0x41234560, 'modwerk_controller_write_end': 0x41234600,
                 'modwerk_cue_cfg_clamp': 0x41234680}

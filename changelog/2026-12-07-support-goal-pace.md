@@ -1,0 +1,1 @@
+Site: the Support Modwerk chip and the support page's goal bars are coloured by pace: red while tips trail the month, ochre on pace, green once the goal is covered, and from 150% a moving rainbow with a diamond. The chip's tooltip says whether the month is on pace.

@@ -479,7 +479,7 @@
   },
   "analog-bassdrum": {
    "schema": 1,
-   "imageSha256": "def6e605e215a1864a054bcb2694102f7e06642f3ae3a19d7dce8e2397b90e44",
+   "imageSha256": "b3701775a72e90e2156169bc1564c7e114ff53dd50e0d51940d8af4bc7d6caec",
    "sources": {
     "sdk/machines/octatrack/module-adapters/analog_bd_runtime.py": "b9c0e0f96632a0d0ab5283387edaae1b604e4e82e27e26b3fdc1666867d31daf",
     "sdk/machines/octatrack/module-adapters/analog_bd_write_lease.py": "3e6a3766f32176e9be69627ef2b71272970f2d02a2088e77673946b640d365c7",

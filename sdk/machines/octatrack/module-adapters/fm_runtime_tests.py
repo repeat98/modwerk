@@ -56,8 +56,7 @@ class SourceTests(unittest.TestCase):
                 port(module, SDK, work, composition=True)
 
 
-@unittest.skipUnless(shutil.which('m68k-elf-as') and (UPSTREAM / 'elekloader/sdk/octabam.py').is_file(),
-                     'native binutils and pinned Elekloader checkout required')
+@unittest.skipUnless(shutil.which('m68k-elf-as'), 'native binutils required')
 class LinkTests(unittest.TestCase):
     def test_composed_callbacks_link_with_glue_and_replace_all_three_detours(self):
         import machine_ports

@@ -10,7 +10,7 @@ const STORAGE_KEY = 'modwerk.catalog-browse'
 const sorts = MODULE_SORT_VALUES
 
 function validLibraryRoute(route: string) {
-  if (route === 'library' || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])) return true
+  if (route === 'library' || LIBRARY_CATEGORIES.some(category => route === 'octatrack/' + category) || LIBRARY_CATEGORIES.includes(route as typeof LIBRARY_CATEGORIES[number])) return true
   const [machine, category, extra] = route.split('/')
   return (machine === 'all' || isDigiDevice(machine)) && !extra && (!category || LIBRARY_CATEGORIES.includes(category as typeof LIBRARY_CATEGORIES[number]))
 }

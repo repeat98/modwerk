@@ -491,21 +491,11 @@
   },
   {
    "base": "0.8.6",
-   "identity": "2b419dec29bb66191078e5c383f19f5f7a593ea069a7e87e704d9a9d904e7aff",
+   "identity": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
    "layouts": {
     "off": {
-     "main": 1365719,
-     "container": 851272
-    }
-   }
-  },
-  {
-   "base": "0.8.7",
-   "identity": "23b620d59b5e156653501a4f943cc98a53213b570f035924ddb0bbecfbf6dbbf",
-   "layouts": {
-    "off": {
-     "main": 1365379,
-     "container": 850944
+     "main": 1365592,
+     "container": 851096
     }
    }
   }

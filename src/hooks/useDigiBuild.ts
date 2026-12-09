@@ -27,13 +27,11 @@ export type BuildStorage = { lock?: StorageLock; save: (lock: StorageLock) => vo
 /** Local Digitakt/Digitone builds and the DTII and Rytm previews. The engine loads only when asked; changed inputs discard checks and results.
  * storage: each build starts from the configuration's lockfile and saves the one it returns, so a rebuild keeps every mod's
  * stored data where projects on the unit expect it. It is not part of the inputs: saving a lockfile keeps the result. */
-export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage) {
+export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage, betaUi = false) {
   const [engaged, setEngaged] = useState(false), [attempt, setAttempt] = useState(0), [loaded, setLoaded] = useState(false)
-  const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort()])
+  const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort(), betaUi])
   const key = inputs + '#' + attempt
   const [view, setView] = useState<DigiBuildState>({ phase: 'idle', key: '' })
-  // Local build outcomes include preview machines; their download gates remain separate.
-  const usageMachine = machine
   const client = useRef<Builder | null>(null), operation = useRef(0), storageRef = useRef(storage)
   useEffect(() => { storageRef.current = storage })
   useEffect(() => () => { client.current?.dispose(); client.current = null }, [])
@@ -45,7 +43,7 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       if(operation.current!==request)return
       started = true
       client.current ??= createMachineBuilder()
-      return prepareBuild(client.current, { machine, release, stock: file, moduleIds })
+      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi })
     }).then(prepared => {
       if (operation.current !== request || !prepared) return
       setLoaded(true)
@@ -91,7 +89,7 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
           if (operation.current !== request) return
           emitSiteDiagnosticEvent({ event: 'build_failed', phase: 'verifying', buildKind: elekloaderBuildKind(machine), error: 'build' }, context)
           setView({ phase: 'failed', key, enabled, device, error: 'The build did not pass the preflight check, so it is not offered.', problems: error instanceof PreflightError ? error.problems : [message(error, 'The preflight could not run.')] })
-          trackUsage('build_failed', usageMachine)
+          if (machine !== 'analog-four-mkii') trackUsage('build_failed', machine)
           return
         }
         if (operation.current !== request) return
@@ -99,13 +97,13 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       const lock = builtLock(result)
       if (lock && storage && JSON.stringify(lock) !== JSON.stringify(storage.lock)) storage.save(lock)
       setView(result.ok ? { phase: 'built', key, enabled, device, moduleIds: [...moduleIds], result, preflight } : { phase: 'failed', key, enabled, device, error: result.error, result })
-      trackUsage(result.ok ? 'build_succeeded' : 'build_failed', usageMachine)
+      if (machine !== 'analog-four-mkii') trackUsage(result.ok ? 'build_succeeded' : 'build_failed', machine)
     } catch (error) {
       if (operation.current !== request) return
       setView({ phase: 'failed', key, enabled, device, error: message(error, 'The build failed.') })
       // A refused sign-in is not a failed build; a rejected OS version name returns above without counting.
       if (started && !isExpectedDiagnosticCancellation(error)) emitSiteDiagnosticEvent({ event: 'build_failed', phase: step, buildKind: elekloaderBuildKind(machine), error: 'build' }, context)
-      if (started) trackUsage('build_failed', usageMachine)
+      if (started && machine !== 'analog-four-mkii') trackUsage('build_failed', machine)
     }
   }
   function cancel() {

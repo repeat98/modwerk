@@ -2,7 +2,7 @@
  {
   "module": "sidechain-compressor",
   "moduleId": 2513434262,
-  "controllerSha256": "09f654725b6b0de472939719a7734015aecbc2b892a742c0646d33b8ae74d681",
+  "controllerSha256": "2f1de6874025f42ed1605f20c0015a775ba86a42f22a32fb75da83fba5c4112e",
   "sourcePolicySha256": "33d3ebe65c4f2a593644ef6b44dd8bc9a0ed66ba30ca4a8d2e05d9145c7bd283",
   "revisions": [
    1,
@@ -21,7 +21,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "cdef4c7be9a8489755cd0e476d02f92fb2c784db0abc211cec9a1af06c22e6e9",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -40,7 +40,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "cdef4c7be9a8489755cd0e476d02f92fb2c784db0abc211cec9a1af06c22e6e9",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -59,7 +59,7 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "cdef4c7be9a8489755cd0e476d02f92fb2c784db0abc211cec9a1af06c22e6e9",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
   "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
@@ -78,7 +78,7 @@
  {
   "module": "analog-bassdrum",
   "moduleId": 2883261509,
-  "controllerSha256": "08055477d673f6f37ce4310fdbd3d2cf89d6588ed66e08ffd6c02ab35fe380b0",
+  "controllerSha256": "c629cffb54a686cc447e8dac900fe4ad4959bb25184f38cafbc21646a8b8afd3",
   "sourcePolicySha256": "1dbdb4c098610789474eb35d6b72fa8ca404659ca0e8bc5bcd19b4ac88068df2",
   "revisions": [
    1,

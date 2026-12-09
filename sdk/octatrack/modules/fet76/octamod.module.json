@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 2,
+  "id": "fet76",
+  "key": "FET76",
+  "name": "FET76",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "braikomarko-hub",
+    "credits": [
+      "MaMarko (Marko Brajković, braikomarko-hub): FET76's idea, listening and unit tests; code written with Claude (Anthropic) in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "FET76",
+    "family": "Dynamics",
+    "summary": "Feedback FET peak limiter: drive into a fixed threshold, pick a ratio button, let the release follow the music.",
+    "overview": "A FET gain cell in a feedback loop with a fixed threshold that INPT drives into. Four ratio buttons and ALL, a 20 µs to 800 µs attack and a two-capacitor release that lets go quickly after short peaks and slowly after held limiting. Stereo-linked. MIX 0 is an exact passthrough.",
+    "highlights": [
+      "Ratio buttons 4:1, 8:1, 12:1, 20:1 and ALL",
+      "Program-dependent release",
+      "LN clean or BLUE with more 2nd harmonic"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to FET76, press YES.",
+      "Raise INPT until the loud hits are held, then set the level with OUTP; RATI ALL with ATK 127 is the hard, gritty sound.",
+      "Lower MIX for parallel limiting; MIX 0 or NONE returns to the dry track."
+    ]
+  },
+  "controls": [
+    {
+      "name": "INPT",
+      "default": 64,
+      "count": 128,
+      "doc": "INPUT: -30 .. +30 dB into the fixed threshold (64 = 0 dB); more input, more limiting",
+      "labels": null
+    },
+    {
+      "name": "OUTP",
+      "default": 64,
+      "count": 128,
+      "doc": "OUTPUT: -30 .. +30 dB (64 = 0 dB)",
+      "labels": null
+    },
+    {
+      "name": "ATK",
+      "default": 100,
+      "count": 128,
+      "doc": "ATTACK: 1 = 800 us .. 127 = 20 us; 0 = OFF, no limiting",
+      "labels": null
+    },
+    {
+      "name": "REL",
+      "default": 64,
+      "count": 128,
+      "doc": "RELEASE: 0 = 1.1 s .. 127 = 50 ms, after held limiting; short peaks let go faster",
+      "labels": null
+    },
+    {
+      "name": "RATI",
+      "default": 3,
+      "count": 5,
+      "doc": "the ratio buttons: 4:1, 8:1, 12:1, 20:1, ALL (all four in)",
+      "labels": [
+        "4:1",
+        "8:1",
+        "12:1",
+        "20:1",
+        "ALL"
+      ]
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "dry/wet: 127 = the limiter alone, 0 = exact passthrough",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "count": 2,
+      "doc": "LN = the FET linearised (low distortion); BLUE = the earlier revision, more 2nd harmonic",
+      "labels": [
+        "LN",
+        "BLUE"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "Run on the owner's MKII by the test procedure (steps 6 to 11, 8 December 2026); not yet listened to on a unit.",
+      "The effect id is assigned by the Modwerk base at install; a Part saved with FET76 shows the base's id on stock OS."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "544 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package d31be0ab: 544 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 816 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "305 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 305 executed instructions a sample (static floor 310), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 11.2 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.2 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.6 % before, 53.4 % at rest, 53.7 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 79.2 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 3.3, each 0.1.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "305 executed instructions a sample worst case, 4.23 of COMPRESSOR (72.06) and 0.92 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "5616 bytes at 8 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 305 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "verify.py: bit-exact vs fet76_ref.fixed() plus the model's ratio, attack, THD and release gates",
+      "Worst-case cycles and exact memory on a unit",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "c561661d9d7dc8ea4346f0b0252b307ef622522703690583e2dbde87e20377ab",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 310,
+          "maxConfiguration": 1240,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 310 a sample from the perf:audit record; measured 305 at the dearest case. The measured worst (305) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: cycle_count.py measure() on the draft source: the per-sample loop (do n7,>f76_end) 166 words, two bsr f76_chan at 40 words a call charged inline, two counted inner loops (1 word x 24 more trips each): 310. measured: dsp_gate.py, one instance, 4,096 blocks, noise and bursts, defaults, dearest, every RATI and REV, moving, each unsplit and split 1-15 (256 renders): 292.50 unsplit, 305.00 with a split, in every case.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "The measured run rendered every RATI and REV value. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 310 = 1240 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: noise and full-scale bursts, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 544,
+            "wordBits": 24,
+            "bytes": 1632,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 816,
+            "wordBits": 8,
+            "bytes": 816,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 396,
+        "sharedBytes": 2448,
+        "maxInstances": 8,
+        "totalBytes": 5616,
+        "conditions": "From the header of the USB package d31be0ab (ABI 6). Its per-sample scratch words are inside its state; its subroutines (bsr) use only the DSP's hardware stack. It touches no Y memory, keeps no delay buffer and reuses no stock block.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "d31be0ab0ce2ee561122777e21cd2c84170c14809e2057578b5f6e7227cc649b",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "d31be0ab0ce2ee561122777e21cd2c84170c14809e2057578b5f6e7227cc649b",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package d31be0ab built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 3.3, each 0.1, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put FET76 on the master track's FX2 (or any track's FX1 or FX2) and play the pattern.",
+            "Raise INPT until the loud hits are held down, then bring the level back with OUTP. Try RATI ALL and ATK 127 for the hard, gritty sound; lower MIX for parallel limiting.",
+            "MIX 0 is an exact passthrough; selecting NONE removes the effect."
+          ]
+        },
+        "screenshots": [
+          "media/fet76-fx2-setup.png",
+          "media/fet76-fx2-page.png",
+          "media/fet76-fx1-setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "FET76 by MaMarko (braikomarko-hub), written with Claude in octabam. Upstream octabam MIT licence (Copyright (c) 2026 Sam Banks, with the octamax notice) preserved verbatim. No Elektron firmware, stock code or tables included."
+  },
+  "media": [
+    {
+      "path": "media/fet76-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to FET76 and press YES. Its SETUP page holds REV (LN or BLUE).",
+      "alt": "Octatrack FX2 SETUP: the effect list with FET76 selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/fet76-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. INPT (A) drives into the fixed threshold, OUTP (B) sets the output, ATK (C) and REL (D) the attack and release, RATI (E) picks the ratio buttons and MIX (F) sets dry and wet.",
+      "alt": "Octatrack FX2 page of FET76 on track 2, pattern C02: INPT, OUTP, ATK, REL, RATI and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/fet76-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "It fits FX1 too: FUNC + FX1, LEVEL to FET76, YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with FET76 selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). FET76 ran alone as a 150-second RAM trial of package d31be0ab, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP, effect chooser row FET76",
+    "steps": [
+      "Select an audio track and open FX SETUP with FUNC + FX1 or FX2. Turn LEVEL to FET76 and press YES.",
+      "Press the FX key for INPT, OUTP, ATK, REL, RATI and MIX. REV (LN or BLUE) is on the second page.",
+      "MIX 0 returns to the dry track, or select NONE."
+    ],
+    "screenshots": [
+      "media/fet76-fx2-setup.png",
+      "media/fet76-fx2-page.png",
+      "media/fet76-fx1-setup.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/fet76"
+  }
+}

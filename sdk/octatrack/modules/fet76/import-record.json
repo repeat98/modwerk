@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/fet76",
+  "modules": [
+    "fet76"
+  ],
+  "author": {
+    "github": "braikomarko-hub"
+  },
+  "files": [
+    {
+      "path": "upstream/modules/fet76/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/README.md",
+      "sourceBytes": 5100,
+      "sourceGitBlob": "12b63d1d3d42210537ebec2642e84eb4b0930bdb",
+      "sourceSha256": "6551ca35fb72b078bd802329e7950fba1e581d69d0eb9ab42a0c75935ceb55a4",
+      "vendoredSha256": "6551ca35fb72b078bd802329e7950fba1e581d69d0eb9ab42a0c75935ceb55a4",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/fet76/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/manifest.py",
+      "sourceBytes": 8456,
+      "sourceGitBlob": "bbe515f4c25ca23b5b0862bd965536be590a7964",
+      "sourceSha256": "d25e7269be77a9c7996e36f830e18167e0cfbf565577aee75d2f281bc438a878",
+      "vendoredSha256": "d25e7269be77a9c7996e36f830e18167e0cfbf565577aee75d2f281bc438a878",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/fet76/fet76_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/fet76_ref.py",
+      "sourceBytes": 13437,
+      "sourceGitBlob": "1022b69c1e4981a0cd09b94f2927c8ee1a2c4a3c",
+      "sourceSha256": "e1797d1198f69b4257d0a6a38d7e8af7dde031cb6d2d01974f5f4b3b98446bb1",
+      "vendoredSha256": "e1797d1198f69b4257d0a6a38d7e8af7dde031cb6d2d01974f5f4b3b98446bb1",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/fet76/fet76.tmpl.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/fet76.tmpl.asm",
+      "sourceBytes": 17157,
+      "sourceGitBlob": "822585c79fffc2f230c73b57228436788341faa7",
+      "sourceSha256": "e66402587dfbdcd87fed06b38fb3ec04c91b1ad38fed3ee48bbce38671c2aebe",
+      "vendoredSha256": "e66402587dfbdcd87fed06b38fb3ec04c91b1ad38fed3ee48bbce38671c2aebe",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/tools/verify/verify_fet76.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_fet76.py",
+      "sourceBytes": 10968,
+      "sourceGitBlob": "6df831ec65b6a6e3b756ff65db65d7b5c51dfea4",
+      "sourceSha256": "c69ef3ac1f0b270b3a22c1bbc48620a9e7bc6e6de351aaf11795af029a20d87c",
+      "vendoredSha256": "c69ef3ac1f0b270b3a22c1bbc48620a9e7bc6e6de351aaf11795af029a20d87c",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged: octabam's MIT licence with the Sam Banks and octamax notices."
+    },
+    {
+      "path": "fet76.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/fet76.asm",
+      "sourceBytes": 17178,
+      "sourceGitBlob": "334ab8457c00554fc84708852ce715ecc090c1e6",
+      "sourceSha256": "46c1d3db6880154c3465ccfcb5effb381f67ee315469c5a30d78d42b283751a7",
+      "vendoredSha256": "aac0ea0195e61f371de6a50095ec017489fe96a6d2ee9ca213203d75e6e53704",
+      "note": "The generated DSP source, committed as octabam's generate_asm.py wrote it.",
+      "transforms": [
+        "Header comment: the generate_asm.py instructions replaced by a note that Modwerk edits the generated file directly (no templating).",
+        "One comment path: modules/fet76/README.md -> upstream/modules/fet76/README.md. Code lines unchanged.",
+        "Comments only: the original unit's trademarked names reworded (header, section title, stereo link)."
+      ]
+    },
+    {
+      "path": "fet76_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/fet76_ref.py",
+      "sourceBytes": 13437,
+      "sourceGitBlob": "1022b69c1e4981a0cd09b94f2927c8ee1a2c4a3c",
+      "sourceSha256": "e1797d1198f69b4257d0a6a38d7e8af7dde031cb6d2d01974f5f4b3b98446bb1",
+      "vendoredSha256": "caf0d651a4ad44f211b448dc4d2b7fa095f805eafc4799df1e54fa6c9fed38f0",
+      "note": "The bit-exact fixed-point model and the float model.",
+      "transforms": [
+        "Finds sdk/octabam/tools from the draft folder instead of octabam's tools/toolpath.",
+        "The DSP56300 primitives (_w56, s24, lim, a1, a0, acc, mpy, clb_normf) copied unchanged into the file from the same author's modules/distorx/distorx_ref.py at ad1523f2 (git blob 2741689d4dd103e4dcbc826f091af86807f169c6, sha256 9a1d3df8f19407d54dfc3b1d59f063b125c81f852beee6c1d962e29c1b2daa23) instead of importing DISTORX, which is not ported.",
+        "Docstring names the source; the models are unchanged.",
+        "Two comments reworded without the original unit's trademarked name."
+      ]
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/fet76/manifest.py",
+      "sourceBytes": 8456,
+      "sourceGitBlob": "bbe515f4c25ca23b5b0862bd965536be590a7964",
+      "sourceSha256": "d25e7269be77a9c7996e36f830e18167e0cfbf565577aee75d2f281bc438a878",
+      "vendoredSha256": "f0eefe51ea88deefe0a787a9e76a95473af16986c88f3734f7dfde8736d71f11",
+      "note": "Modwerk native manifest.",
+      "transforms": [
+        "Dropped octabam Evidence records (Level imports); proof=Proof.RENDER with this draft's verify.py gate.",
+        "fx2_id 0x1d -> 0x0a placeholder: the Modwerk base assigns the effect id at install (no registry id).",
+        "author braikomarko-hub (GitHub login; upstream 'MaMarko'); docstring and knob docs reworded without the original unit's trademarked names.",
+        "Gate path modules/fet76/verify.py; the model, constants, CONSTQ and P table unchanged.",
+        "One section comment reworded without the original unit's trademarked name."
+      ]
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_fet76.py",
+      "sourceBytes": 10968,
+      "sourceGitBlob": "6df831ec65b6a6e3b756ff65db65d7b5c51dfea4",
+      "sourceSha256": "c69ef3ac1f0b270b3a22c1bbc48620a9e7bc6e6de351aaf11795af029a20d87c",
+      "vendoredSha256": "5aed5f6eed4f8b79e049df0ecf95a6c0ef7751601e60ec146d0854fe074e5bd0",
+      "note": "Modwerk render gate.",
+      "transforms": [
+        "Moved from tools/verify/verify_fet76.py.",
+        "Renders fet76.asm through dsp_asm + dsp_host directly (void/mackity harness) instead of octabam's audition image and registry; the P table placed at $3000.",
+        "Dropped the generate_asm.py --check gate (fet76.asm committed as generated).",
+        "Upstream's gates unchanged except three labels reworded without the original unit's trademarked name; a two-seed r7 state gate added."
+      ]
+    },
+    {
+      "path": "README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourceSha256": null,
+      "vendoredSha256": "9fea9224fdb6318987fbe2314dc6eac0aff6e8f1e8b5453ffe6e348cf42e7511",
+      "note": "Modwerk catalogue README."
+    },
+    {
+      "path": "TESTING.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourceSha256": null,
+      "vendoredSha256": "13d006e27460efe4f59d52df1e042045af397310c47714cd742442b5b6371632",
+      "note": "Modwerk testing record."
+    },
+    {
+      "path": "octamod.module.json",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourceSha256": null,
+      "vendoredSha256": "c4bc1bcfa96092646fc5b43a06e87d99ad608a4072d46e187d1a1dc45820505d",
+      "note": "Modwerk module contract."
+    }
+  ],
+  "notes": "FET76 by MaMarko (braikomarko-hub), written with Claude in octabam; ported at ad1523f2 as a self-contained DSP effect on FX1 and FX2. Not ported: generate_asm.py and the template build, octabam's remix (remixes/test/fet76), registry id and evidence records."
+}
