@@ -101,7 +101,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.2.6 keeps T8 in the audition while MASTER TRACK is on, as stock's own solo does (#2534: MAIN went silent). Reproduced in ot_emu booted as an MKI and on the author's MKII (MUTE MODE OT); the fix heard on that MKII in a rolled-back trial of this package on beta base ddb56b72. Emulator control, audio (with a new MASTER TRACK case, also booted as an MKI) and routine suites passed; measured worst event 1,692 cycles, static bound 2,629. Stock benchmark and stress were waived by the owner for 0.2.4 (no MIDI path); renewal pending. See TESTING.md.",
+    "summary": "0.2.6 keeps T8 in the audition while MASTER TRACK is on, as stock's own solo does (#2534: MAIN went silent). Reproduced in ot_emu booted as an MKI and on the author's MKII (MUTE MODE OT); the fix heard on that MKII on this package on beta base ddb56b72 in rolled-back trials, then kept through a power cycle (17 of 17 modules restored) and played with MUTE MODE OT and OT+FX, and reported by the reporter on his MKI in a trial. Emulator control, audio (with a new MASTER TRACK case, also booted as an MKI) and routine suites passed; measured worst event 1,692 cycles, static bound 2,629. Stock benchmark and stress were waived by the owner for 0.2.4 (no MIDI path); renewal pending. See TESTING.md.",
     "hardwareStatus": "reported",
     "gates": [
       "python3 -B verify.py",
@@ -191,7 +191,8 @@
         "limitations": [
           "Author-reported panel observations with no audio measurement or timing.",
           "The flashed base answers no screen or memory reads, so the agent's own stage shows loading, running and rollback only.",
-          "Not tested on 0.2.6: an MKI (the reporter offered a trial), the soft Mute Modes (OT+FX, OTFX-T, DT-T) with MASTER TRACK on, Keep and power cycle, external MIDI, arranger rows, Pickup recording, removal."
+          "Kept on 8 December and power-cycled: the start's restore record loaded 17 of 17 modules, Track Solo at the 0.2.6 package size; then the author reported MUTE MODE OT and OT+FX both working with TRACK 8 = MASTER. The reporter's MKI (OS 1.40C, base ddb56b72) ran this package in a 120-second trial, as reported on #2534.",
+          "Not tested on hardware with 0.2.6: MUTE MODE OTFX-T and DT-T, external MIDI, arranger rows, Pickup recording, removal."
         ],
         "report": "TESTING.md"
       },
