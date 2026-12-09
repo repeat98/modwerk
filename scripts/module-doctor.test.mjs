@@ -52,7 +52,9 @@ describe('module doctor', () => {
   // build where the toolchain is (the same tools module-dev.test.mjs looks for). Named so npm run check runs it alone, with the test above.
   it.skipIf(process.env.MODWERK_DEFER_DRAFT_DOCTOR === '1')('checks a draft where every gate looks: a fresh module:new draft of each kind', () => {
     const upstream = join(homedir(), '.cache/modwerk-upstream')
-    const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm'))
+    // A Linux build of dsp_asm in the cache (made under WSL into the Windows home) cannot run on Windows.
+    const asm = process.env.ELEKLOADER_DSP_ASM ?? join(upstream, 'octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm')
+    const tools = existsSync(join(upstream, 'elekloader/elekloader')) && existsSync(asm) && !(process.platform === 'win32' && readFileSync(asm).subarray(0, 4).toString('latin1') === '\x7fELF')
     // A ColdFire draft also needs m68k-elf binutils on PATH (scripts/module-dev-package.py).
     const onPath = tool => (process.env.PATH ?? '').split(delimiter).some(dir => dir && existsSync(join(dir, tool)))
     const binutils = ['as', 'ld', 'readelf', 'objcopy', 'nm'].every(tool => onPath('m68k-elf-' + tool))
