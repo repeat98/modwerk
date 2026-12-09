@@ -56,7 +56,7 @@ python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --second
 
 ## Stored sets
 
-A Keep stores the live set on the +Drive, and the base restores it about a second after the next start
+A Keep stores the live set on the +Drive, and the base restores it shortly after the next start
 ([`base/setstore.c`](elekloader/base/setstore.c); stock's file calls in
 [`base/setstore-fs.c`](elekloader/base/setstore-fs.c)). An Undo writes nothing. Everything is in `/MODWERK`:
 the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a generation, and one
