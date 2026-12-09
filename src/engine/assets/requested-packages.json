@@ -212,7 +212,7 @@
     {
       "label": "poly",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -245,7 +245,7 @@
     {
       "label": "fm_qzk",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -268,7 +268,7 @@
     {
       "label": "fm_qzc",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -291,7 +291,7 @@
     {
       "label": "fm_qzs",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -314,7 +314,7 @@
     {
       "label": "fm_qz",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -337,7 +337,7 @@
     {
       "label": "fmpage",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -360,7 +360,7 @@
     {
       "label": "fmmachine",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",
@@ -383,7 +383,7 @@
     {
       "label": "fmregistration",
       "moduleId": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "key": "SYNTH MACHINE",
       "author": "timhastie",
       "nativeAuthor": "timhastie",

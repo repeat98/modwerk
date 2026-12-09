@@ -109,13 +109,6 @@ def check_packages(builder):
         return available
 
     def build_for_check(entry, out, *args, **kwargs):
-        # FM hooks drop synth's migrated rests; published 0.1.5 cannot rebuild until the 0.1.6 follow-up on this base.
-        if entry.get('id') == 'synth' and entry.get('version') == '0.1.5-experimental':
-            data = (APP / 'public' / entry['path']).read_bytes()
-            Path(out).write_bytes(data)
-            print('%-18s %s kept unreproducible (FM hooks adapter; 0.1.6 follow-up)' % (
-                entry['id'], entry['sha256'][:16]), flush=True)
-            return data
         try:
             return build(entry, out, *args, **kwargs)
         except subprocess.CalledProcessError:
