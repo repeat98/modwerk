@@ -6,7 +6,7 @@
       "Fixed: with per-pattern tempo on, a pattern could keep a setlist song's tempo (D02 saved at 140 instead of 70).",
       "It happened after leaving arranger mode in a setlist and pressing CUE + YES on the main screen. In pattern mode CUE + YES is stock's again.",
       "Pattern mode now only pauses a setlist, and FUNC + PATTERN waits for STOP while one plays. Arranger mode on again comes back to the same song.",
-      "Fixed: after an update, book 1 could show book 2's arrangements until RELOAD. The module now checks the names, and a save no longer overwrites book 1."
+      "Added a check at start-up: if book 1 shows another book's arrangements, Songbook keeps them as that book, so a save cannot write them over book 1."
     ]
   },
   {
