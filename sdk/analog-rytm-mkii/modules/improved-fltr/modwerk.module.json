@@ -181,7 +181,7 @@
     {
       "path": "media/band-base.png",
       "kind": "screenshot",
-      "caption": "FILTER page, BW: FRQ turned down to 47 (about 208 Hz) with WID at 0, a narrow band at the base.",
+      "caption": "Press FILTER, turn TYP past PK to BW, then turn FRQ to set the band's lower edge.",
       "alt": "FILTER page with TYP showing a band picture, the graph drawing a narrow peak near the left, and the knob labels FRQ (reading 47) and WID.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -197,7 +197,7 @@
     {
       "path": "media/band-width.png",
       "kind": "screenshot",
-      "caption": "WID turned up: the band's top edge at 440 Hz, shown on the knob.",
+      "caption": "Turn WID, on RES's knob, to open the band upward: the knob shows its top edge, here 440 Hz.",
       "alt": "FILTER page titled WIDTH, the graph drawing a band from the base, and WID reading 440Hz.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -213,7 +213,7 @@
     {
       "path": "media/band-wide.png",
       "kind": "screenshot",
-      "caption": "WID further up: a wider, lower band with its top edge at 1.05 kHz.",
+      "caption": "Turn WID further for a wider band, then add ENV so the whole band sweeps on every hit.",
       "alt": "FILTER page titled WIDTH, the graph drawing a wide, low band, and WID reading 1.05kHz.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

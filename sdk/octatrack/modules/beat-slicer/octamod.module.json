@@ -260,7 +260,7 @@
     {
       "path": "media/ot-beat-grid-menu.png",
       "captureType": "hardware",
-      "caption": "Select the sample, open AED and press AMP for SLICE, then YES. CREATE BEAT GRID sits directly above stock CREATE SLICE GRID. FUNC+AED also reaches it: the first press opens stock CREATE SLICE GRID, the second CREATE BEAT GRID.",
+      "caption": "Open the recorded sample in AED, press AMP for SLICE and YES, then choose CREATE BEAT GRID.",
       "alt": "SLICE menu with CREATE BEAT GRID immediately above CREATE SLICE GRID.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -277,7 +277,7 @@
     {
       "path": "media/ot-create-beat-grid.png",
       "captureType": "hardware",
-      "caption": "Encoder A chooses SAMPLE or PROJECT BPM, B the beats per slice and C SNAP OFF or ON. Here SAMPLE BPM is 115.00, 4 beats, SNAP ON: 4 slices replacing the existing ones. YES opens the stock REPLACE SLICES? question; with SNAP ON the base then aligns the grid to zero crossings. NO closes without changing markers.",
+      "caption": "Set the BPM source with A and the beats per slice with B, then press YES.",
       "alt": "CREATE BEAT GRID popup showing BPM SAMPLE, BEATS 4, SNAP ON, tempo 115.00, 4 SLICE and REPLACE.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

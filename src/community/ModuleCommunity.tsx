@@ -1,6 +1,6 @@
 import { MemberPrompt } from './MemberPrompt'
 import { useEffect, useState } from 'react'
-import { api, apiFetch, post } from './api'
+import { api, apiFetch } from './api'
 import { apiUrl, assetUrl } from '../hosting'
 import { moduleMediaDocument } from './module-media'
 import { moduleMediaGuide } from '../catalog/module-media-guides'
@@ -11,12 +11,13 @@ import { AudioPlayer } from '../components/AudioPlayer'
 import { MediaCredits } from '../components/MediaCredits'
 import { DeviceText } from '../components/DeviceText'
 import { ModulePopularity } from './ModulePopularity'
-import { modulePageHref, moduleThreadId } from './modules'
-import { useLoginPrompt } from './LoginPromptDialog'
+import { moduleThreadId } from './modules'
 import { ForumThreadView } from './ForumThreadView'
 import { MODULE_STATISTICS_CHANGED } from './module-statistics'
+import { useBookmarkToggle } from '../components/use-bookmark-toggle'
 import { SubmittedAudioPreviews } from '../components/SubmittedAudioPreviews'
 import { useModuleAudioPreviews } from '../components/audio-preview-context'
+// `likes` and `liked` are the module's bookmark count and whether this member had bookmarked it when it loaded.
 type Data = {likes:number;liked:boolean;downloads?:number;downloadsStarted?:string|null;discussionCount?:number;sharedConfigurations?:number;worksReports?:number;media:PublicMedia[]}
 function MediaPreview({item,privatePreview}:{item:PublicMedia;privatePreview:boolean}) {
   const [preview,setPreview]=useState<{id:string;url:string}|null>(null),[error,setError]=useState('')
@@ -48,15 +49,16 @@ function ModuleMediaGallery({id,version,media}:{id:string;version:string;media:r
   })}</div>
 }
 export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscussionCount}:{id:string;mode?:'all'|'media'|'discussion'|'overview'|'likes';onDiscuss?:()=>void;onReportIssue?:()=>void;onDiscussionCount?:(count:number)=>void}) {
-  const {session,refresh} = useCommunity()
+  const {session} = useCommunity()
   const {onAdd:onAddPreview} = useModuleAudioPreviews(id)
-  // Visitors see live buttons; pressing one opens the sign-in prompt and brings them back to this page.
-  const {dialog,gate}=useLoginPrompt(modulePageHref(id).slice(1))
   const document=moduleMediaDocument(id),sourceMedia=document?.media??[]
   // Declared recordings already play in the main preview; the gallery contains screenshots only.
   const screenshots=sourceMedia.filter(item=>item.captureType!=='audio')
   const mediaGuide=moduleMediaGuide<ModuleMedia>(id,document?.version??'',screenshots)
-  const [data,setData] = useState<Data | null>(null), [error,setError] = useState(''), [busy,setBusy] = useState(false), [notice,setNotice] = useState('')
+  const [data,setData] = useState<Data | null>(null), [error,setError] = useState('')
+  const bookmark=useBookmarkToggle(id)
+  // The ribbon answers at once; the count follows it until the server's count is read again.
+  const bookmarks=data?data.likes-Number(data.liked)+Number(bookmark.on):undefined
   useEffect(() => {
     let cancelled=false, latest=0
     // Also refresh when a feedback report is posted elsewhere on this page.
@@ -71,15 +73,6 @@ export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscuss
   },[id,session.available,session.user?.id])
   const discussionCount=data?.discussionCount
   useEffect(()=>{if(discussionCount!==undefined)onDiscussionCount?.(discussionCount)},[discussionCount,onDiscussionCount])
-  async function toggleLike() {
-    setBusy(true);setError('');setNotice('')
-    try {
-      await post('/modules/' + id + '/like',{liked:!data?.liked})
-      await refresh();setData(await api<Data>('/modules/' + id))
-      window.dispatchEvent(new Event(MODULE_STATISTICS_CHANGED))
-      setNotice(data?.liked?'Like removed.':'Liked.')
-    } catch(error){setError(error instanceof Error?error.message:'Unable to save.')} finally{setBusy(false)}
-  }
   const mediaSection = <section className="detail-section">
     <div className="section-title"><h2>{mode === 'media' ? 'Previews' : 'Screenshots'}</h2>{onAddPreview ? <button type="button" className="text-button" onClick={onAddPreview}>Add preview <Icon name="plus" size={15}/></button> : <a className="text-button" href={'#submit/' + id}>Add media <Icon name="plus" size={15}/></a>}</div>
     {mode === 'media' && <SubmittedAudioPreviews id={id}/>}
@@ -93,14 +86,14 @@ export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscuss
     {!!data?.media.length && <MediaGallery media={data.media}/>}
     {mode !== 'media' && !screenshots.length && !data?.media.length && <div className="media-empty"><Icon name="file" size={24}/><div><strong>Share a preview</strong><p>{onAddPreview ? 'Add an audio recording with Add preview. Screenshots can be submitted via PR.' : 'Share a screenshot or audio preview via PR.'}</p></div></div>}
   </section>
-  // Likes are the community's verdict here; the working count shows once, in the page's hero.
+  // Bookmarks are the community's verdict here; the working count shows once, in the page's hero.
   const unavailable=!session.available||(!data&&error)
   const signals = (overview:boolean) => <section className={'community-signals'+(overview?'':' detail-section')} aria-label="Community feedback">
     <h2>Community</h2>
-    <button className={'button community-like '+(data?.liked?'button-added':'button-quiet')} title="Like this module" aria-label={(data?.liked?'Unlike ':'Like ')+id} aria-pressed={data?.liked??false} disabled={!session.available||!data||busy} onClick={gate('Sign in to like this module',()=>void toggleLike())}><Icon name="heart" size={16}/><strong>{data?.likes.toLocaleString()??'—'}</strong><span>{data?.liked?'Liked':'Likes'}</span></button>
+    <button className={'button community-like '+(bookmark.on?'button-added':'button-quiet')} title={bookmark.on?'Remove bookmark':'Bookmark this module'} aria-label={(bookmark.on?'Remove bookmark from ':'Bookmark ')+id} aria-pressed={bookmark.on} disabled={!session.available||!data} onClick={bookmark.press}><Icon name="bookmark" size={16}/><strong>{bookmarks?.toLocaleString()??'—'}</strong><span>{bookmark.on?'Bookmarked':bookmarks===1?'Bookmark':'Bookmarks'}</span></button>
     <ModulePopularity statistics={data??undefined} id={id} secondary/>
     {overview&&<button className="button button-quiet" onClick={onDiscuss}>Join the discussion <Icon name="arrow" size={14}/></button>}
-    {(unavailable||mode==='likes')&&<p className="service-note">{unavailable?'Community figures unavailable.':'Likes come from registered members.'}</p>}
+    {(unavailable||mode==='likes')&&<p className="service-note">{unavailable?'Community figures unavailable.':'Bookmarks come from registered members.'}</p>}
     {!data&&error&&<button className="text-button" onClick={()=>{setError('');void api<Data>('/modules/'+id).then(value=>setData(value)).catch(error=>setError(error.message))}}>Try again</button>}
     {!overview&&<MemberPrompt/>}
   </section>
@@ -109,14 +102,14 @@ export function ModuleCommunity({id,mode='all',onDiscuss,onReportIssue,onDiscuss
       {mediaSection}
       {signals(true)}
     </div>
-    {error&&<p className="file-error" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}{dialog}
+    {error&&<p className="file-error" role="alert">{error}</p>}{bookmark.dialog}
   </>
   return <>
     {mode !== 'discussion' && mode !== 'likes' && mediaSection}
     {mode !== 'media' && <div className="community-grid">{mode !== 'likes' && <section className="detail-section module-discussion forum-page"><ForumThreadView key={id} id={moduleThreadId(id)} embedded onReportIssue={onReportIssue} onReplyCount={onDiscussionCount}/></section>}
     {signals(false)}</div>}
-    {mode !== 'media' && <p className="community-privacy">{mode === 'likes' ? 'Likes are public.' : 'Usernames, posts and likes are public.'} Sign in to manage your activity across devices. Email addresses stay private. Older guest names remain unverified. Posts are moderated.</p>}
-    {mode !== 'media' && !session.available && <p className="service-note">Community is unavailable. {mode === 'likes' ? 'Likes are paused.' : 'Discussions and likes are paused.'}</p>}
-    {error&&<p className="file-error" role="alert">{error}</p>}{notice&&<p className="success-note" role="status">{notice}</p>}{dialog}
+    {mode !== 'media' && <p className="community-privacy">{mode === 'likes' ? 'Bookmark counts are public.' : 'Usernames, posts, likes and bookmark counts are public.'} Sign in to manage your activity across devices. Email addresses stay private. Older guest names remain unverified. Posts are moderated.</p>}
+    {mode !== 'media' && !session.available && <p className="service-note">Community is unavailable. {mode === 'likes' ? 'Bookmarks are paused.' : 'Discussions and bookmarks are paused.'}</p>}
+    {error&&<p className="file-error" role="alert">{error}</p>}{bookmark.dialog}
   </>
 }
