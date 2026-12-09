@@ -1,0 +1,131 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Inventory } from '../config/inventory'
+import type { Configuration } from '../config/workspace'
+import { DEVICES_BY_ID } from '../devices/registry'
+import { DT2_BASE_VERSION, dt2BaseOutdated } from '../engine/elektron/dt2-base'
+import { dt2Inventory, dt2ModuleId } from '../engine/elektron/dt2-module-set'
+import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+import { useOctatrackLink } from '../hooks/useOctatrackLink'
+import { HubSetHead, type SetAction } from './HubSets'
+import { HubShell, type HubShellView } from './HubShell'
+import { Icon } from './Icon'
+import { LoadChart, Meter } from './OctatrackLoad'
+import { DT2_SYNC } from './sync-machine'
+import './octatrack-load.css'
+
+export type Dt2HubView = 'status' | 'setup' | 'set'
+/** `#digitakt-ii` is Status, as `#octatrack` is the Octatrack's; `#digitakt-ii/set` the set you edit. */
+export const DT2_HUB_VIEWS: readonly HubShellView[] = [
+  { view: 'status', title: 'Status', href: '#digitakt-ii/unit', icon: 'grid' },
+  { view: 'setup', title: 'Setup', href: '#digitakt-ii/unit/setup', icon: 'sliders' },
+]
+const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
+const tenths = (percent: number | null | undefined) => percent == null ? null : Math.round(percent * 10)
+const SERIES: { key: 'audio' | 'block'; title: string; className: string }[] = [{ key: 'audio', title: 'Audio', className: 'load-core1' }, { key: 'block', title: 'Busiest block', className: 'load-cpu' }]
+const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
+
+/**
+ * Your Digitakt II: the Octatrack's page (OctatrackHub.tsx) on the Digitakt's own link (dt2-unit-link.ts, USB MIDI).
+ * Status reads the unit; Setup installs or updates the base; a module set syncs to what the base keeps on its +Drive,
+ * through the Octatrack's sync dialog (`onSync`). The page's header and the set's modules (`grid`) are App's.
+ */
+export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, onSync, onInstall, onNew, onImport, onSetAction }: {
+  view: Dt2HubView; link: Dt2Link; sets: Configuration[]; selectedId?: string; header: ReactNode; grid: ReactNode
+  onSelect: (id: string) => void; onSync: (id: string) => void; onInstall: () => void
+  onNew: () => void; onImport?: () => void; onSetAction: (id: string, action: SetAction) => void
+}) {
+  const state = useOctatrackLink(link), { status, identity } = state
+  // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
+  // tells only of state changes; move it there when another view needs the load.
+  const [, refresh] = useState(0)
+  useEffect(() => { const timer = setInterval(() => refresh(n => n + 1), 2000); return () => clearInterval(timer) }, [])
+  const reading = link.reading(), history = link.loadHistory()
+  const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
+  const busy = ['sending', 'trial', 'finishing', 'connecting'].includes(status)
+  const kept = canSync ? link.kept() : undefined, inventory: Inventory | undefined = kept && dt2Inventory(kept)
+  const needsBase = connected && (dt2BaseOutdated(identity?.base) || !identity?.canSubmit)
+  const selected = sets.find(set => set.id === selectedId) ?? sets[0]
+  const onUnit = (set: Configuration) => !!inventory && set.moduleIds.length > 0 && same(set.moduleIds, [...inventory.moduleIds, ...inventory.offIds ?? []])
+  const version = identity?.base.replace('digitakt-ii@', '')
+  const name = (id: string) => DT2_SYNC.moduleName(id) ?? reading?.modules?.modules.find(module => module.id === id)?.name ?? 'Module ' + id
+  const outdated = inventory?.outdated ?? []
+
+  const connect = <button key="connect" className="button button-primary" onClick={() => void link.connect()}>Connect</button>
+  const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = status === 'unsupported' ? ['This browser can’t use MIDI', null, 'Open Modwerk in Chrome or Edge on a computer.']
+    : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
+    : status === 'stock' ? ['Connected · original OS', <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
+    : status === 'busy' ? ['Digitakt II isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
+    : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
+      needsBase ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
+    : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
+    : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
+    : ['Not connected', connect]
+  const led = connected ? 'on' : busy ? 'load' : 'off'
+  const points = history.map(({ at, load }) => ({ at, reading: load && load.windowPercent !== null ? { audio: tenths(load.windowPercent)!, block: tenths(load.windowPeakPercent) ?? 0 } : null }))
+  const latest = connected ? points.at(-1)?.reading : null, load = reading?.load
+  const offCell = <p className="hub-empty">{status === 'stock' ? 'It runs Elektron’s OS. Install the base to sync modules.' : 'Connect your Digitakt II to read it.'}</p>
+  const review = canSync && inventory && selected ? DT2_SYNC.review(selected, inventory, identity) : undefined
+
+  return <HubShell device={DEVICES_BY_ID['digitakt-ii']} model="Digitakt II" header={header} led={led} line={line} hint={hint} action={action}
+    facts={connected && <div><dt>Base</dt><dd>{version}</dd></div>}
+    views={DT2_HUB_VIEWS} view={view} sets={sets} selected={selected} contents={set => set.moduleIds.map(name).join(' · ')}
+    setState={set => { const on = onUnit(set); return { on, label: on ? 'On your Digitakt II' : undefined } }}
+    onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
+    panels={{
+      status: <div className="hub-console">
+        <Meter area="hub-cell-cpu" title="Audio now" value={latest?.audio} note="Its share of the CPU, last half second" />
+        <Meter area="hub-cell-dsp1" title="Peak block now" value={latest?.block} note="The busiest audio block, last half second" />
+        <Meter area="hub-cell-dsp2" title="Peak since power-on" value={connected ? tenths(load?.peakPercent) : null} note={load ? load.windows + ' windows measured' : undefined} />
+        <LoadChart points={points} now={Date.now()} series={SERIES} onClear={() => {}} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
+          note={latest ? 'Every two seconds while Modwerk is open. Audio is the share of the CPU the sixteen tracks’ sound and the FX take; the rest runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
+        <section className="hub-cell hub-cell-health" aria-labelledby="dt2-base-cell">
+          <h3 id="dt2-base-cell">Base</h3>
+          {!connected ? offCell : <>
+            <p className="hub-test"><span className={'unit-led is-' + (needsBase ? 'load' : 'on')} aria-hidden="true" />Modwerk base {version}</p>
+            <p className="hub-empty">{needsBase ? <>Base {DT2_BASE_VERSION} is out. Update it in Setup to sync modules.</> : 'The newest base. Modules you keep stay on its +Drive and come back after a power cycle.'}</p>
+          </>}
+        </section>
+        <section className="hub-cell hub-cell-unit" aria-labelledby="dt2-memory-cell">
+          <h3 id="dt2-memory-cell">Module memory</h3>
+          {!connected ? offCell : !reading?.modules ? <p className="hub-empty">This base loads no modules over USB.</p> : <>
+            <p className="hub-test">{(reading.modules.free / 1024).toFixed(1)} KB free</p>
+            <p className="hub-empty">Largest free block {(reading.modules.largest / 1024).toFixed(1)} KB.{reading.modules.refusal !== 'none' && <> Last refused: {reading.modules.refusal}.</>}</p>
+          </>}
+        </section>
+        <section className="hub-cell hub-cell-history" aria-labelledby="dt2-modules-cell">
+          <div className="hub-cell-head"><h3 id="dt2-modules-cell">On your Digitakt II{kept && <> · {kept.length}</>}</h3>
+            {outdated.length > 0 && selected && <button type="button" className="text-button" onClick={() => onSync(selected.id)}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
+          {!connected ? offCell : !kept ? <p className="hub-empty">Update the base to see what it keeps.</p> : !kept.length ? <p className="hub-empty">No modules. Sync a module set to put some on it.</p>
+            : <ul className="hub-history">{kept.map(module => { const id = dt2ModuleId(module)
+              return <li key={module.id}><span className={'unit-led is-' + (module.live ? 'on' : 'off')} aria-hidden="true" /><span className="hub-history-name"><strong>{name(id)}</strong></span>
+                <span className="hub-history-end"><small>{!module.sha ? 'on trial' : outdated.includes(id) ? 'update available' : module.on ? 'kept' : 'switched off'}</small></span></li> })}</ul>}
+        </section>
+      </div>,
+      setup: <>
+        <h2 className="hub-view-title">Setup</h2>
+        <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
+          <h3 id="dt2-setup-base-title">Modwerk base</h3>
+          <p>{connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
+            : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. The base is built in your browser from your own OS file and sent over USB as an OS update: confirm it on the Digitakt II.'
+            : 'Connect your Digitakt II to see which base it runs.'}</p>
+          <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
+          <p className="link-hint">Elektron’s own OS update puts the original OS back. Your projects and samples stay.</p>
+        </section>
+        <details className="hub-section hub-help" open={state.noDevice || undefined}>
+          <summary>Can’t connect?</summary>
+          <p>Use Chrome or Edge on a computer, and allow MIDI with SysEx when the browser asks.</p>
+          <p><strong>Not found?</strong> Use a USB cable that carries data, straight into the computer. Set <b>SETTINGS › SYSTEM › USB CONFIG</b> to a mode with MIDI.</p>
+          <p><strong>In use by another app:</strong> close Elektron Transfer, Overbridge and other editors, then connect again.</p>
+        </details>
+      </>,
+      set: selected ? <>
+        <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction}
+          status={!connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
+            : review.problem ? <span role="alert">{review.problem.message}</span>
+            : review.needsSync ? [review.changes?.add.length && 'Adds ' + review.changes.add.length, review.changes?.remove.length && 'Removes ' + review.changes.remove.length, review.updates?.length && 'Updates ' + review.updates.length].filter(Boolean).join(' · ')
+            : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.'}
+          action={<button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
+        {grid}
+      </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
+    }} />
+}

@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LinkState } from '../engine/elekloader/octatrack-link'
+import type { Dt2Link, Dt2Reading } from '../engine/elektron/dt2-unit-link'
+import { DT2_PACKAGES } from '../engine/elektron/dt2-module-set'
+import { newConfiguration } from '../config/workspace'
+import { Dt2Hub, type Dt2HubView } from './Dt2Hub'
+
+let root: Root, container: HTMLDivElement
+const row = (id: string) => DT2_PACKAGES.find(item => item.id === id)!
+const kept = (id: string, on = true, sha = row(id).sha256.slice(0, 32)) => ({ id: row(id).module, on, live: on, sha })
+const text = () => container.textContent ?? ''
+const fake = (state: LinkState, set = [kept('track-names'), kept('chord-arp', true, '00'.repeat(16))]) => ({
+  getState: () => state, subscribe: () => () => {}, start: () => () => {}, connect: vi.fn(async () => {}), retry: vi.fn(async () => {}),
+  kept: () => set, loadHistory: () => [{ at: Date.now(), load: { windowPercent: 41.5, windowPeakPercent: 50, peakPercent: 52.2, windows: 12 } }],
+  reading: () => ({ set, modules: { free: 651584, largest: 651584, refusal: 'none', active: 2, modules: [] }, load: { windowPercent: 41.5, windowPeakPercent: 50, peakPercent: 52.2, windows: 12 } }) as unknown as Dt2Reading,
+}) as unknown as Dt2Link
+const ready = (base = 'digitakt-ii@0.2.0', canSubmit = true): LinkState => ({ status: 'ready', identity: { canSubmit, base, model: 'Digitakt II' } })
+beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
+afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.unstubAllGlobals() })
+const live = { ...newConfiguration('Live'), moduleIds: ['track-names', 'chord-arp'], device: 'digitakt-ii' }
+const render = (link: Dt2Link, view: Dt2HubView = 'status', handlers = { onSync: vi.fn(), onInstall: vi.fn() }) => act(() => root.render(createElement(Dt2Hub,
+  { view, link, sets: [live], selectedId: live.id, header: null, grid: null, onSelect() {}, onNew() {}, onSetAction() {}, ...handlers })))
+
+describe('your Digitakt II', () => {
+  it('asks to connect while nothing is connected', async () => {
+    await render(fake({ status: 'idle' }))
+    expect(text()).toContain('Not connected')
+    expect([...container.querySelectorAll('button')].some(b => b.textContent === 'Connect')).toBe(true)
+  })
+  it('shows the base, the load and what it keeps, with an update', async () => {
+    await render(fake(ready()))
+    expect(text()).toContain('Connected · 2 modules on it · same as Live')
+    expect(text()).toContain('Modwerk base 0.2.0')
+    expect(text()).toContain('41.5%')
+    expect(text()).toContain('Track Names')
+    expect(text()).toContain('update available')
+    expect(text()).toContain('1 module update')
+    expect(text()).toContain('On your Digitakt II')
+  })
+  it('asks an older base to update before a sync', async () => {
+    const handlers = { onSync: vi.fn(), onInstall: vi.fn() }
+    await render(fake(ready('digitakt-ii@0.1', false)), 'set', handlers)
+    expect(text()).toContain('Update the base to sync this set.')
+    await act(() => { [...container.querySelectorAll('button')].find(b => b.textContent === 'Update the base' && b.closest('.hub-view-set'))!.click() })
+    expect(handlers.onInstall).toHaveBeenCalled()
+  })
+  it('syncs the open set', async () => {
+    const handlers = { onSync: vi.fn(), onInstall: vi.fn() }
+    await render(fake(ready()), 'set', handlers)
+    expect(text()).toContain('Updates 1')
+    await act(() => { [...container.querySelectorAll('button')].find(b => b.textContent === 'Sync to Digitakt II')!.click() })
+    expect(handlers.onSync).toHaveBeenCalledWith(live.id)
+  })
+})

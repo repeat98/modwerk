@@ -6,11 +6,11 @@
 // several keeps all but the last at once and leaves the last on trial for keep() (or undo()).
 import type { LinkState, SetChange } from '../elekloader/octatrack-link'
 import { DT2_PORT, Dt2Refused, dt2Set, parseDt2Ident, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { mcFinish, mcTry } from './mc-link'
+import { McRefused, mcFinish, mcModules, mcTry, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
-const IDENT = 0x01
+const IDENT = 0x01, LOAD = 0x23, BAD_REQUEST = 2, HISTORY = 150
 /** The first base with `set` (link.c CMD_SET): the site can tell what is kept, so it can sync. */
 const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, PING_MS = 3000, TIMEOUT_MS = 2000
@@ -30,6 +30,8 @@ const atLeast = (version: number[] | null, wanted: number[]) => {
 /** The base as the shared pages name it: `digitakt-ii@0.2.0`; `digitakt-ii@0.1` for the released one. */
 export const dt2BaseName = (identity: Dt2Identity) => 'digitakt-ii@' + (identity.baseVersion ?? '0.1')
 
+export type Dt2Reading = { identity: Dt2Identity; set: Dt2SetModule[] | null; modules: McModules | null; load: McLoad | null }
+
 export class Dt2Link {
   private state: LinkState
   private readonly listeners = new Set<() => void>()
@@ -40,8 +42,10 @@ export class Dt2Link {
   /** Requests go out one at a time: the base answers one line. */
   private queue: Promise<unknown> = Promise.resolve()
   private abort?: AbortController
-  /** The last identity and set read: what liveSet and the inventory answer from. */
-  private last?: { identity: Dt2Identity; set: Dt2SetModule[] | null }
+  /** The last read: what liveSet, the inventory and Status answer from. */
+  private last?: Dt2Reading
+  /** The load windows read, oldest first, while the link polls (Status's chart): null where a reading was missed. */
+  private history: { at: number; load: McLoad | null }[] = []
 
   /** `request` asks the browser for MIDI with SysEx; null where it has none. */
   private readonly request: (() => Promise<MidiAccessLike>) | null
@@ -89,10 +93,13 @@ export class Dt2Link {
         const payload = await call(IDENT)
         if (!payload) return null
         const identity = parseDt2Ident(payload)
-        return { identity, set: atLeast(versionOf(identity), FIRST_SYNCING) ? await dt2Set(call) : null }
+        const optional = async <T>(read: () => Promise<T | null>) => { try { return await read() } catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error } }
+        return { identity, set: atLeast(versionOf(identity), FIRST_SYNCING) ? await dt2Set(call) : null,
+          modules: await optional(() => mcModules(call)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }) }
       })
       if (['sending', 'trial', 'finishing'].includes(this.state.status)) return
       this.last = read ?? undefined
+      if (read) this.history = [...this.history, { at: Date.now(), load: read.load }].slice(-HISTORY)
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
       const next: LinkState = { status: 'ready', identity: { canSubmit, base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice: this.state.status === 'ready' ? this.state.notice : undefined }
@@ -108,6 +115,9 @@ export class Dt2Link {
   async liveSet() { return this.liveKey() ?? undefined }
   /** The live and kept modules with their kept packages' hashes, from the last read; undefined before one. */
   kept(): readonly Dt2SetModule[] | undefined { return this.last?.set ?? undefined }
+  /** The last reading (identity, kept set, live modules, load), and the load history; undefined before one. */
+  reading(): Dt2Reading | undefined { return this.last }
+  loadHistory(): readonly { at: number; load: McLoad | null }[] { return this.history }
 
   /** Sends a sync: every change but the last tried and kept at once, the last left on trial until keep() or undo().
    * Resolves once the last runs on trial, or the sync failed (the notice says why). */

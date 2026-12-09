@@ -15,8 +15,11 @@ const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === mod
 
 /** What the unit runs and keeps, in the site's module ids: switched-off modules in `offIds`, packages that differ
  * from the site's in `outdated`, modules the site doesn't publish by the unit's id and a name in `localNames`. */
+/** A kept module's id on the site: its package's, or the unit's runtime id for one the site doesn't publish. */
+export const dt2ModuleId = (module: Pick<Dt2SetModule, 'id'>) => byModule(module.id)?.id ?? module.id
+
 export function dt2Inventory(kept: readonly Dt2SetModule[]): Inventory {
-  const id = (module: Dt2SetModule) => byModule(module.id)?.id ?? module.id
+  const id = dt2ModuleId
   const on = kept.filter(module => module.on), local = kept.filter(module => !byModule(module.id))
   return {
     moduleIds: on.map(id), removedStockFx: [],
