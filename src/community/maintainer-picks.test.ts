@@ -139,3 +139,14 @@ describe('picks on the site', () => {
     expect(html).toContain('(opens in a new tab)')
   })
 })
+
+describe('back from a module opened on Picks', () => {
+  it('returns to the maintainer’s picks and pages through them', async () => {
+    const { parseCatalogBrowse, catalogNeighbors } = await import('../catalog/catalog-browse')
+    const browse = parseCatalogBrowse(JSON.stringify({ route: 'picks', query: '', family: 'all', sort: 'updated', label: 'Nathaniel’s picks', anchor: 'analog-rytm-mkii:chorus', ids: ['analog-rytm-mkii-improved-machine-browser', 'analog-rytm-mkii-chorus'] }), true)
+    expect(browse).toMatchObject({ route: 'picks', anchor: 'analog-rytm-mkii:chorus' })
+    expect(catalogNeighbors(browse, 'analog-rytm-mkii-chorus', true)).toMatchObject({ backHref: '#picks', backLabel: 'Back to Nathaniel’s picks', position: 2, total: 2 })
+    const results = parseCatalogBrowse(JSON.stringify({ route: 'library', query: '', family: 'all', sort: 'updated', ids: ['tapeecho'] }), true)
+    expect(catalogNeighbors(results, 'tapeecho', true)?.backLabel).toBe('Back to results')
+  })
+})
