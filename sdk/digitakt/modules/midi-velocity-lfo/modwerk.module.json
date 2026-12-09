@@ -23,14 +23,14 @@
     { "name": "SPD / MULT / FADE / WAVE / PHAS / MODE", "default": null, "doc": "Existing stock LFO controls and defaults are unchanged. The module adds no clock or oscillator.", "labels": null }
   ],
   "compatibility": { "releases": ["1.54"], "requires": [], "conflicts": [], "limitations": ["Development prototype, not qualified for flashing.", "Chooser and compact labels pass booted-emulator panel tests; physical encoder behavior is not verified.", "Live LFO behavior, timing, combinations, project persistence and safe removal remain unverified."] },
-  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165"] },
+  "platform": { "kind": "elemod", "core": "4.4", "build": "build.json", "events": [], "claims": ["ui:MIDI LFO:VEL REL/VEL ABS destinations", "midi-lfo-destination:41", "midi-lfo-destination:42", "ui-parameter-id:164", "ui-parameter-id:165", "midi-lfo-file-destination:41", "midi-lfo-file-destination:42"] },
   "resources": {
-    "memoryBytes": 788,
+    "memoryBytes": 812,
     "fastBytes": 0,
     "load": { "display": "Not measured yet", "method": "unmeasured", "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting." }
   },
   "evidence": { "tier": "none", "moduleVersion": "0.1.0-experimental", "sourceSha256": null, "reports": [], "hardware": null, "verifiedBy": null },
-  "tests": { "report": "TESTING.md", "summary": "16 host/ABI/ownership tests and 16 source/browser link combinations pass. MV02 boots and renders both destinations. Basic 18-note and readback-driven varying-wave 78-note sequencer runs match the arithmetic model and emulated MIDI output, with balanced note-offs. Full LFO, persistence, timing and hardware qualification remain pending." },
+  "tests": { "report": "TESTING.md", "summary": "18 host/ABI/ownership tests pass, including the project reader adapter. The private stock writer/reader probe passes 46 complete-record comparisons. The earlier prototype passed 16 source/browser link combinations. MV02 boots and renders both destinations. Basic 18-note and readback-driven varying-wave 78-note sequencer runs match the arithmetic model and emulated MIDI output, with balanced note-offs. Full LFO, persistence, timing and hardware qualification remain pending." },
   "license": { "spdx": "GPL-3.0-or-later", "file": "LICENSE", "declaration": "Original module implementation by grav, GPL-3.0-or-later. No stock code or tables are included." },
   "media": [
     { "path": "media/thumbnail.svg", "kind": "thumbnail", "caption": "The stock LFO shapes outgoing note velocities.", "alt": "A stock LFO signal transforms even velocities into a rising and falling phrase", "credit": "grav", "license": "GPL-3.0-or-later", "source": "Original signal-art illustration by grav; conceptual, not an instrument screen or measured output." }

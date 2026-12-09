@@ -47,6 +47,19 @@ mvl_destination_flags:
         move.l  #0x0e00,%d0
         rts
 
+        | Saving already preserves the destination word. The MIDI record reader
+        | remaps its high byte through a closed stock table; our two new slots
+        | must bypass that lookup. Delegate every other (including invalid) byte.
+        .globl mvl_project_destination
+mvl_project_destination:
+        mvs.b   8(%a0),%d0
+        cmp.w   #41,%d0
+        beq.s   1f
+        cmp.w   #42,%d0
+        beq.s   1f
+        move.l  (%a3,%d0.l*4),%d0
+1:      jmp     0x4007a104
+
         .globl mvl_destination_row
 mvl_destination_row:
         | This callback returns a stock std::string through hidden A0, not a

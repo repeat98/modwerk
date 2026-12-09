@@ -99,6 +99,32 @@ def main():
                 raise AssertionError('The proposed destination slot was not unused in stock')
             if (Bridge.call(patched, 0x40011910, 0x300100, 55, slot << 8) & 0xff) != 1:
                 raise AssertionError('Stock destination validation rejected a new mode')
+        # Use the actual MIDI writer and reader, not a guessed legacy codec.
+        # Compare whole decoded records, including invalid-byte delegation.
+        project_cases = 0
+        for slot in (*range(44), 127, 255):
+            raw = bytearray(struct.pack('>53H', *(((i * 3 + 7) % 128) << 8 for i in range(53))) + bytes(6))
+            raw[8:10] = struct.pack('>H', slot << 8)
+            stock.mem_write(0x304000, bytes(raw))
+            stock.mem_write(0x304200, bytes(108))
+            if Bridge.call(stock, 0x4007a122, 0x304200, 0x304000) != 1:
+                raise AssertionError('The real MIDI writer rejected the synthetic record')
+            blob = bytes(stock.mem_read(0x304200, 108))
+            stock.mem_write(0x304400, bytes(112))
+            patched.mem_write(0x304200, blob)
+            patched.mem_write(0x304600, bytes(112))
+            if Bridge.call(stock, 0x4007a0c2, 0x304400, 0x304200) != 1 or Bridge.call(patched, 0x4007a0c2, 0x304600, 0x304200) != 1:
+                raise AssertionError('The real MIDI reader rejected the saved record')
+            before = bytes(stock.mem_read(0x304400, 112))
+            after = bytes(patched.mem_read(0x304600, 112))
+            expected = bytearray(before)
+            if slot in (41, 42):
+                if before[8:10] != bytes(2):
+                    raise AssertionError('Stock removal does not fall back to NONE')
+                expected[8:10] = struct.pack('>H', slot << 8)
+            if after != bytes(expected):
+                raise AssertionError('The MIDI project reader changed unrelated fields')
+            project_cases += 1
         steps = []
         for current, delta, expected in ((32, 1, 41), (41, 1, 42), (42, -1, 41),
                                          (41, -1, 32), (42, 1, 42), (0, -1, 0),
@@ -147,7 +173,7 @@ def main():
         receipt = {'moduleVersion': '0.1.0-experimental', 'mainSha256': MAIN_SHA256,
                    'authoredSourceSha256': source.hexdigest(),
                    'stockMidiChoicesPreserved': True, 'audioChoicesUnchanged': True,
-                   'stockDestinationValidationPassed': True,
+                   'stockDestinationValidationPassed': True, 'midiProjectRoundTrips': project_cases,
                    'newChoices': rows, 'stockChooserSteps': steps, 'compactLabelTextCallsPassed': len(labels),
                    'limitations': ['Synthetic allocator and minimal parameter contexts.',
                                    'No boot, rendered panel, actual encoder events, project save/reload or hardware evidence.']}

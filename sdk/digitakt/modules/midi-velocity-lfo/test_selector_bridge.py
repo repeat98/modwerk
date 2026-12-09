@@ -92,6 +92,20 @@ class SelectorBridge(unittest.TestCase):
                 self.assertEqual(bool(sr & 1), value < 164)
                 self.assertEqual(cpu.reg_read(reg.UC_M68K_REG_D1), value)
 
+    def test_project_load_preserves_only_the_two_new_slots(self):
+        cpu = self.cpu()
+        # Authored LSL.L #8,D0; MOVE.W D0,8(A0); RTS continuation.
+        cpu.mem_write(0x4007a104, bytes.fromhex('e188314000084e75'))
+        for value in (0, 1, 29, 40, 41, 42, 43, 127, 255):
+            signed = value if value < 128 else value - 256
+            mapped = 80 + signed % 31
+            # call() seeds nonvolatile A3 to this synthetic stock table.
+            cpu.mem_write(0x300130 + 4 * signed, struct.pack('>I', mapped))
+            cpu.mem_write(0x300808, struct.pack('>H', (value << 8) | 0x55))
+            expected = (value if value in (41, 42) else mapped) << 8
+            self.assertEqual(self.call(cpu, 'mvl_project_destination', a0=0x300800), expected)
+            self.assertEqual(bytes(cpu.mem_read(0x300808, 2)), struct.pack('>H', expected))
+
     def test_row_constructor_and_stock_delegation(self):
         from unicorn import UC_HOOK_CODE
         cpu = self.cpu()

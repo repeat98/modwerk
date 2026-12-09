@@ -55,6 +55,14 @@ Module runtime source: **`7d801b1d87d06b4bd89556bcbe5803ce70ff3a3b`**. Firmware 
 - A readback-driven run uses successive small encoder events, not large-delta assumptions: stock waveform index 6, mode 0, speed word 0x4800 and depth words 0x4400/0x3c00 are reached through native UI events. Seven steady positive-depth relative notes vary **90–111**, seven negative-depth relative notes **91–112**, and six absolute notes **58–69**, all from base velocity 100. Every steady-phase wire velocity matches its note preparation. Including notes during configuration, all **78** preparations match the independent arithmetic model and the complete wire capture has **78 note-ons / 78 note-offs**, with no outstanding channel/key balances after STOP. This demonstrates varying stock-LFO output in these cases, not every waveform/mode or physical timing.
 - The corrected source still passes all **16** source/browser companion-link cases. Native UI/MIDI behavior with those companions remains untested. Public capture provenance and the browser package remain pending.
 
+### Project-load regression: MV02/MV03 rejected, MV04 pending
+
+Native save/reload runs retain stock destination 29 but reset new slots 41/42 to NONE. Read-only tracing shows SAVE keeps both new words in the kit and record; the actual MIDI reader then indexes past its closed stock remapping table and writes NONE. An initial adapter for a different, unused legacy conversion path did not fix this; that speculative change was reverted. Neither image is a handoff candidate.
+
+The corrected adapter intercepts only the observed MIDI record-reader lookup and preserves bytes 41/42. The real stock writer plus patched reader now pass **46** complete-record comparisons: all 41 legacy destination bytes, both new bytes, and three invalid/boundary bytes. Only the two intended destination words differ; every other decoded byte matches stock. The updated **18** host/ABI/ownership tests pass. The source recipe measures **812 bytes .run, zero .fast**. MV04 full-image qualification is pending.
+
+Flush an emulated card's overlay before copying it into a fresh boot; closing a session discards unflushed writes. A settled load screen and a fresh emulator boot are software evidence, never physical flash or reboot qualification.
+
 ### Edge cases
 
 | Case | Observed result / remaining limit |

@@ -17,7 +17,7 @@ The effect prototype adds **VEL REL** and **VEL ABS** to a MIDI track's LFO dest
 
 SPD, MULT, FADE, WAVE, PHAS, MODE and DEP remain the stock MIDI LFO controls. Absolute mode intentionally ignores the original trig velocity; relative mode preserves its dynamics. Selecting another destination must bypass the effect. The default destination remains stock's.
 
-The selector appends the two choices after CC8 Value, using internal destination slots 41 and 42. UI-only ids 164 and 165 are translated back to those slots; only the existing destination word is intended to be saved. Real panel selection, persistence and safe removal must be qualified before release. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
+The selector appends the two choices after CC8 Value, using destination slots 41/42 and UI-only ids 164/165. The existing destination word is saved unchanged. A guarded MIDI record-reader adapter preserves those two new slots instead of remapping them through the closed stock table. The private stock-writer/reader probe checks complete decoded records; full-image persistence and safe removal still need qualification. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
 
 ## Usage
 
@@ -32,7 +32,7 @@ Do not flash the prototype. Developers can run the firmware-free tests and priva
 ## Compatibility and limitations
 
 - OS 1.54 only. No dependency on MIDI Expression or any other module.
-- The note path patches the six-byte preparation site **0x400e1998**, before stock buffer append. Five additional guarded sites adapt MIDI destination lookup, reverse lookup, list eligibility, row-label callback creation and compact-label registration. None overlaps checked-out module/dependency or base-registry sites. The MIDI LFO entry and note append entry owned by MIDI Expression are untouched.
+- The note path patches the six-byte preparation site **0x400e1998**, before stock buffer append. Six additional guarded sites adapt MIDI destination lookup, reverse lookup, list eligibility, row-label callback creation, compact-label registration and the MIDI project-record reader. None overlaps checked-out module/dependency or base-registry sites. The MIDI LFO entry and note append entry owned by MIDI Expression are untouched.
 - It reads the current MIDI track's existing depth-scaled LFO result in the MIDI task. There is no channel-to-track lookup, polling, MIDI driver call, extra message, deferred queue or independent clock.
 - The proposed transform acts on sequenced note-ons at that site, including the already resolved velocity. Note-offs use a separate untouched path. Live MIDI input paths, retrig dispatch, chords, swing, transport and locks still require execution tests; their behavior has not been established by the arithmetic tests.
 - Other destinations bypass exactly. Zero-velocity note-ons, invalid tracks and invalid velocity inputs are unchanged. Valid sounding notes are clamped to 1–127.
@@ -52,7 +52,7 @@ python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_note_bridge.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_selector_bridge.py
 ```
 
-The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. Those fragment probes are not booted-UI or live-LFO evidence. Separate MV02 full-image tests observed the real selector and compact-label path, 18 basic sequenced notes, and 78 notes in a readback-driven varying-wave run, all matching the arithmetic model and emulated MIDI output with balanced note-offs. The native source package contains 788 bytes in its sole `.run` section and no `.fast` allocation; stack, stock heap use, hardware timing and audible output are not measured. See [TESTING.md](TESTING.md).
+The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. Those fragment probes are not booted-UI or live-LFO evidence. Separate MV02 full-image tests observed the real selector and compact-label path, 18 basic sequenced notes, and 78 notes in a readback-driven varying-wave run, all matching the arithmetic model and emulated MIDI output with balanced note-offs. The native source package contains 812 bytes in its sole `.run` section and no `.fast` allocation; stack, stock heap use, hardware timing and audible output are not measured. See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 

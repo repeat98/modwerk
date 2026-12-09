@@ -55,6 +55,14 @@ class SiteOwnership(unittest.TestCase):
             self.assertFalse(set(build['claims']) & set(other['platform']['claims']), str(path))
 
 
+    def test_project_loader_hook_covers_the_observed_remapping(self):
+        build = json.loads((MODULE / 'build.json').read_text())
+        sites = {s['target']: s for s in build['releases']['1.54']['sites']}
+        site = sites['mvl_project_destination']
+        self.assertEqual((site['addr'], site['len'], site['op']), ('0x4007a0fc', 8, 'jmp'))
+        for value in (41, 42):
+            self.assertIn('midi-lfo-file-destination:' + str(value), build['claims'])
+
     def test_compact_hook_uses_the_midi_not_audio_registration(self):
         sites = json.loads((MODULE / 'build.json').read_text())['releases']['1.54']['sites']
         label = [site for site in sites if site['target'] == 'mvl_destination_label']
