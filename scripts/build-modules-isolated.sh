@@ -29,6 +29,15 @@ if ! command -v docker > /dev/null; then
   problem 'Docker is not installed. On a Mac, run brew install --cask docker-desktop in your own Terminal (it asks for your password), then open Docker once.'
 elif ! docker info > /dev/null 2>&1; then
   problem 'Docker is installed but not running: open Docker (or colima start) and run this again.'
+else
+  # An image built before the Dockerfile last changed is another toolchain: its packages need not match CI's.
+  changed=$(git -C "$source_dir" log -1 --format=%cI -- sdk/build/Dockerfile)
+  created=$(docker image inspect "$image_id" --format '{{.Created}}' 2> /dev/null || true)
+  if [ -n "$changed" ] && [ -n "$created" ] && node -e '
+const [created, changed] = process.argv.slice(1).map(time => Date.parse(time.replace(/(\.\d{3})\d+/, "$1")))
+process.exit(created < changed ? 0 : 1)' "$created" "$changed"; then
+    problem "The image was built $created, before sdk/build/Dockerfile last changed ($changed): rebuild it with docker build --file sdk/build/Dockerfile --tag modwerk-source-tools . and pass its new ID."
+  fi
 fi
 [ -z "$problems" ] || { printf 'The isolated build cannot start:\n%s' "$problems" >&2; exit 2; }
 mkdir -p "$output_dir"

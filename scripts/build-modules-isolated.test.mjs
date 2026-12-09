@@ -20,9 +20,9 @@ function fixture({ catalog = '1.0.0', manifest = '1.0.0' } = {}) {
   return { root, repo, bin, output: join(root, 'out') }
 }
 const run = (fix, args, PATH) => spawnSync('/bin/bash', [script, fix.repo, ...args], { encoding: 'utf8', env: { HOME: fix.root, PATH } })
-// A docker that answers info with DOCKER_INFO's status and records what it was asked to run.
-function docker(fix, info) {
-  writeFileSync(join(fix.bin, 'docker'), `#!/bin/sh\n[ "$1" = info ] && exit ${info}\necho "$@" > "${join(fix.root, 'docker-run')}"\n`)
+// A docker that answers info with this status, image inspect with when the image was built, and records what it was asked to run.
+function docker(fix, info, created = '2099-01-01T00:00:00.123456789Z') {
+  writeFileSync(join(fix.bin, 'docker'), `#!/bin/sh\n[ "$1" = info ] && exit ${info}\n[ "$1" = image ] && echo ${created} && exit 0\necho "$@" > "${join(fix.root, 'docker-run')}"\n`)
   chmodSync(join(fix.bin, 'docker'), 0o755)
   return fix.bin + ':' + process.env.PATH
 }
@@ -51,5 +51,18 @@ describe.skipIf(process.platform === 'win32')('build-modules-isolated.sh', () =>
     expect(built.stderr).toBe('')
     expect(built.status).toBe(0)
     expect(readFileSync(join(fix.root, 'docker-run'), 'utf8')).toContain(image + ' python3 -B scripts/build-module-packages.py')
+  })
+
+  it('refuses an image built before sdk/build/Dockerfile last changed, and takes one built after', () => {
+    const fix = fixture(), git = (...args) => execFileSync('git', args, { cwd: fix.repo })
+    mkdirSync(join(fix.repo, 'sdk/build')); writeFileSync(join(fix.repo, 'sdk/build/Dockerfile'), 'FROM scratch\n'); git('add', '-A')
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'toolchain'],
+      { cwd: fix.repo, env: { ...process.env, GIT_COMMITTER_DATE: '2026-11-26T08:14:59+01:00' } })
+    const old = run(fix, [fix.output, image], docker(fix, 0, '2026-11-20T10:00:00.704580963Z'))
+    expect(old.status).toBe(2)
+    expect(old.stderr).toContain('- The image was built 2026-11-20T10:00:00.704580963Z, before sdk/build/Dockerfile last changed (2026-11-26T08:14:59+01:00): rebuild it')
+    const fresh = run(fix, [fix.output, image], docker(fix, 0, '2026-12-09T01:00:31.704580963Z'))
+    expect(fresh.stderr).toBe('')
+    expect(fresh.status).toBe(0)
   })
 })
