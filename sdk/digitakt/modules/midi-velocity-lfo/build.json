@@ -47,9 +47,9 @@
         "op": "ptr",
         "target": "mvl_destination_row"
       }, {
-        "addr": "0x40152d3a",
+        "addr": "0x40152d14",
         "len": 4,
-        "stockSha256": "7140e2ef69a59dfa91a83a6275f87c0273e5c835f0411a0f5c9b87c2cc3433f0",
+        "stockSha256": "c2cb84da8375a30bd92ef2a9f861980f439ed042665adbffc06a8eecae10c804",
         "op": "ptr",
         "target": "mvl_destination_label"
       }]

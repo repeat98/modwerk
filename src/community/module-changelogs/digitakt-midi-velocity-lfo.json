@@ -6,7 +6,8 @@
       "Development prototype: relative and absolute velocity arithmetic using the stock MIDI LFO output.",
       "A separate note-on hook avoids the existing MIDI Expression entry patches.",
       "Add guarded stock-selector adapters for VEL REL and VEL ABS, preserving the existing MIDI list and excluding audio tracks.",
-      "Not released or ready to flash: booted panel behavior, live LFO operation, project persistence and hardware remain unverified."
+      "Unreleased prototype fix: use the MIDI compact-label callback and two-row VEL/REL or VEL/ABS display, rather than the audio callback that left MIDI DEST showing ERR.",
+      "Not ready to flash: running LFO behavior, complete panel qualification, persistence and hardware remain unverified."
     ]
   }
 ]

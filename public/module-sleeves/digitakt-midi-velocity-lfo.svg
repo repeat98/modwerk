@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Even note velocities become a rising and falling phrase">
+<style>.k{fill:#1e1c1a}.s{fill:#2f8fcf;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+<filter id="mvl-cut" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="164"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="mvl-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="165" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118 0 0 0 0 0.11 0 0 0 0 0.102 0.2 0 0 0 -0.055"/></filter>
+</defs>
+<g filter="url(#mvl-cut)">
+<g class="k"><rect x="39" y="18" width="22" height="38" rx="5"/><rect x="79" y="18" width="22" height="38" rx="5"/><rect x="119" y="18" width="22" height="38" rx="5"/><rect x="159" y="18" width="22" height="38" rx="5"/><rect x="199" y="18" width="22" height="38" rx="5"/><rect x="239" y="18" width="22" height="38" rx="5"/></g>
+<g class="s"><rect x="39" y="116" width="22" height="30" rx="5"/><rect x="79" y="92" width="22" height="54" rx="5"/><rect x="119" y="72" width="22" height="74" rx="5"/><rect x="159" y="92" width="22" height="54" rx="5"/><rect x="199" y="116" width="22" height="30" rx="5"/><rect x="239" y="132" width="22" height="14" rx="5"/></g>
+</g>
+<rect x="-200" y="-39" width="700" height="250" filter="url(#mvl-grain)"/>
+</svg>

@@ -120,25 +120,45 @@ class SelectorBridge(unittest.TestCase):
     def test_compact_label_is_midi_only(self):
         from unicorn import UC_HOOK_CODE
         cpu = self.cpu()
-        cpu.mem_write(0x40060b80, bytes.fromhex('203c000012344e75'))
-        cpu.mem_write(0x40060baa, bytes.fromhex('588f4e75'))  # discard pushed name; RTS
-        seen = []
+        cpu.mem_write(0x40065d3e, bytes.fromhex('203c000012344e75'))
+        for address in (0x400c19b2, 0x400c29f4):
+            cpu.mem_write(address, bytes.fromhex('4e75'))
+        seen, cleared = [], []
         def put(uc, address, size, data):
             sp = uc.reg_read(reg.UC_M68K_REG_A7)
-            pointer = struct.unpack('>I', uc.mem_read(sp, 4))[0]
-            seen.append(bytes(uc.mem_read(pointer, 8)).split(b'\0')[0].decode('ascii'))
-        cpu.hook_add(UC_HOOK_CODE, put, begin=0x40060baa, end=0x40060baa)
+            args = struct.unpack('>9I', uc.mem_read(sp + 4, 36))
+            self.assertEqual(args[:2], (0x300300, 0x40200ebc))
+            self.assertEqual(args[4:8], (1, 0, 0x401c3de2, 0x401d0d7e))
+            label = bytes(uc.mem_read(args[8], 4)).split(b'\0')[0].decode('ascii')
+            seen.append((args[2], args[3], label))
+        def clear(uc, address, size, data):
+            sp = uc.reg_read(reg.UC_M68K_REG_A7)
+            cleared.append(struct.unpack('>6I', uc.mem_read(sp + 4, 24)))
+        cpu.hook_add(UC_HOOK_CODE, put, begin=0x400c29f4, end=0x400c29f4)
+        cpu.hook_add(UC_HOOK_CODE, clear, begin=0x400c19b2, end=0x400c19b2)
         for track in range(8, 16):
             cpu.mem_write(0x4197c6b4, struct.pack('>I', track))
-            for slot, label in ((41, 'VEL REL'), (42, 'VEL ABS')):
-                self.call(cpu, 'mvl_destination_label', 0x300200, slot << 8, 1, 2)
-                self.assertEqual(seen[-1], label)
+            for slot, label in ((41, 'REL'), (42, 'ABS')):
+                self.call(cpu, 'mvl_destination_label', 0x300200, slot << 8, 0x300300, 10, 20)
+                self.assertEqual(cleared[-1], (0x300300, 9, 20, 28, 36, 1))
+                self.assertEqual(seen[-2:], [(18, 30, 'VEL'), (18, 22, label)])
         for track in (*range(8), 16, 0xffffffff):
             cpu.mem_write(0x4197c6b4, struct.pack('>I', track))
-            self.assertEqual(self.call(cpu, 'mvl_destination_label', 0x300200, 41 << 8, 1, 2), 0x1234)
+            self.assertEqual(self.call(cpu, 'mvl_destination_label', 0x300200, 41 << 8, 0x300300, 10, 20), 0x1234)
         cpu.mem_write(0x4197c6b4, struct.pack('>I', 8))
-        self.assertEqual(self.call(cpu, 'mvl_destination_label', 0x300200, 21 << 8, 1, 2), 0x1234)
-        self.assertEqual(len(seen), 16)
+        self.assertEqual(self.call(cpu, 'mvl_destination_label', 0x300200, 21 << 8, 0x300300, 10, 20), 0x1234)
+        self.assertEqual(len(seen), 32)
+        self.assertEqual(len(cleared), 16)
+
+    def test_compact_hook_uses_the_midi_not_audio_registration(self):
+        import json
+        sites = json.loads((ROOT / 'build.json').read_text())['releases']['1.54']['sites']
+        label = [site for site in sites if site['target'] == 'mvl_destination_label']
+        self.assertEqual(len(label), 1)
+        self.assertEqual(label[0]['addr'], '0x40152d14')
+        self.assertEqual(label[0]['op'], 'ptr')
+        self.assertEqual(label[0]['len'], 4)
+        self.assertNotIn('0x40152d3a', [site['addr'] for site in sites])
 
 
 if __name__ == '__main__':

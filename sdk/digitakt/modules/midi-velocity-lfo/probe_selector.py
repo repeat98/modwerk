@@ -119,27 +119,28 @@ def main():
                 raise AssertionError('The stock string constructor did not produce the row label')
             Bridge.call(patched, 0x40179470, 0x300400)
             rows.append(label)
-        # Execute the actual callback registration operand and stock text-call
-        # setup. The drawing boundary is captured, not a rendered screen.
-        patched.emu_start(0x40152d38, 0x40152d44, count=10)
-        callback = word(patched, 0x4197d3b8)
+        # Execute the actual MIDI callback registration, not the separate audio
+        # callback. Capture authored two-row drawing at stock ABI boundaries.
+        patched.emu_start(0x40152d12, 0x40152d1e, count=10)
+        callback = word(patched, 0x4197d3c8)
         if callback != Bridge.symbols['mvl_destination_label']:
             raise AssertionError('The compact-label callback was not registered')
         patched.mem_write(0x400c29f4, bytes.fromhex('4e75'))
+        patched.mem_write(0x400c19b2, bytes.fromhex('4e75'))
         labels = []
         def text_call(uc, address, size, data):
             sp = uc.reg_read(reg.UC_M68K_REG_A7)
             argv = struct.unpack('>9I', uc.mem_read(sp + 4, 36))
-            if argv[0] != 0x300900 or argv[2:6] != (15, 23, 1, 0):
-                raise AssertionError('The label adapter changed stock text coordinates/flags')
+            if argv[0] != 0x300900 or argv[2] != 18 or argv[3] not in (22, 30) or argv[4:6] != (1, 0):
+                raise AssertionError('The label adapter changed MIDI text coordinates/flags')
             labels.append(bytes(uc.mem_read(argv[8], 8)).split(b'\0')[0].decode('ascii'))
         patched.hook_add(UC_HOOK_CODE, text_call, begin=0x400c29f4, end=0x400c29f4)
         for track in range(8, 16):
             patched.mem_write(0x4197c6b4, struct.pack('>I', track))
             for slot, label in ((41, 'VEL REL'), (42, 'VEL ABS')):
                 Bridge.call(patched, callback, 0x300800, slot << 8, 0x300900, 10, 20)
-                if labels[-1] != label:
-                    raise AssertionError('The stock text-call setup received the wrong label')
+                if labels[-2:] != ['VEL', label.split()[1]]:
+                    raise AssertionError('The MIDI text-call setup received the wrong two-row label')
         source = hashlib.sha256()
         for path in sorted((ROOT / 'src').glob('*')):
             source.update(path.name.encode() + b'\0' + path.read_bytes())

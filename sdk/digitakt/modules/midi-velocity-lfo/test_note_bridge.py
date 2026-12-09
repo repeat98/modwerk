@@ -13,6 +13,7 @@ try:
     from unicorn import m68k_const as reg
 except ImportError:
     Uc = None
+    UC_ARCH_M68K = UC_MODE_BIG_ENDIAN = reg = None
 
 ROOT = Path(__file__).resolve().parent
 TOOLS = ('m68k-elf-gcc', 'm68k-elf-as', 'm68k-elf-ld', 'm68k-elf-objcopy', 'm68k-elf-nm')

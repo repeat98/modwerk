@@ -75,8 +75,8 @@ mvl_destination_row:
 
         .globl mvl_destination_label
 mvl_destination_label:
-        | Audio track destinations keep their original meaning, including
-        | machine-pages/base handling inside the original label routine.
+        | Installed on the MIDI callback, never the separate audio callback.
+        | Unexpected tracks and ordinary destinations delegate unchanged.
         move.l  0x4197c6b4,%d0
         subq.l  #8,%d0
         cmp.l   #7,%d0
@@ -87,8 +87,7 @@ mvl_destination_label:
         beq.s   1f
         cmp.l   #42,%d0
         bne.s   3f
-        pea     mvl_absolute_label
-        jmp     0x40060baa
-1:      pea     mvl_relative_label
-        jmp     0x40060baa
-3:      jmp     0x40060b80
+1:      | The MIDI callback has two text rows and its own clear rectangle.
+        | Tail-call authored C with the original five cdecl arguments.
+        jmp     mvl_draw_destination_label
+3:      jmp     0x40065d3e
