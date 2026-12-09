@@ -52,6 +52,15 @@ class BuildPackage(unittest.TestCase):
                     tool.recipe(module(tmp, **fields), "1.17")
 
     @unittest.skipUnless(shutil.which("m68k-elf-gcc"), "no m68k-elf toolchain")
+    def test_the_site_s_packages_are_what_their_sources_build(self):
+        # The site syncs these (scripts/digitakt-ii-module-packages.py): a module change without a new package, or a
+        # package by hand, fails here.
+        import subprocess, sys
+        result = subprocess.run([sys.executable, "-B", str(APP / "scripts/digitakt-ii-module-packages.py"), "--check"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(shutil.which("m68k-elf-gcc"), "no m68k-elf toolchain")
     def test_the_library_s_modules_build(self):
         # Track Names: core events alone. Euclidean Scale and Chord Arp: the base's tables, a kit-data or project
         # record, SETTINGS through the raised entry and the generation the base keeps current.
