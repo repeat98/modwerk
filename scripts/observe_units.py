@@ -57,8 +57,8 @@ def install():
         elif event == 'subprocess.Popen':  # (executable, args, cwd, env); a shell command is one string
             argv = args[1]
             started.append(program(argv.split() if isinstance(argv, str) else argv))
-        elif event == 'os.system':
-            started.append(program(str(args[0]).split()))
+        elif event == 'os.system':  # the command as bytes on POSIX
+            started.append(program(os.fsdecode(args[0]).split()))
         elif event in ('os.exec', 'os.spawn'):  # (path, args, env) and (mode, path, args, env)
             started.append(program(args[1] if event == 'os.exec' else args[2]))
         # shortcut: os.posix_spawn is left out, since subprocess raises it after subprocess.Popen; count it once a check calls it directly.

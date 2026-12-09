@@ -3,17 +3,24 @@
 // test:check-budget in scripts/checks.mjs) and in every full run. Its own logic is held here as for any script; what it finds in
 // the repository is a Budget line, failed only while scripts/check-policy.json sets "budget" to "fail".
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { BUDGETS_PATH, budgetsText, growthProblems, observeEnv, probeDue, quadraticCounts, shapeCost, staticFindings, waiverFindings } from './check-budget.mjs'
+import { BUDGETS_PATH, baseLists, budgetsText, defaultBase, growthProblems, importClosure, observeEnv, probeDue, quadraticCounts, removeStaleProbes, shapeCost, shapeFindings, staticFindings, waiverFindings } from './check-budget.mjs'
 import { policy } from './check-policy.mjs'
 import { CHECKS, check, covered } from './checks.mjs'
 import { findPython } from './python.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+/** A temporary Git repository: { dir, git(...args) → stdout }. */
+function repository() {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'modwerk-budget-repo-')))
+  const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { encoding: 'utf8' }).stdout.trim()
+  git('init', '-q')
+  return { dir, git }
+}
 /** Budget lines are printed; they fail the test only while the policy says "fail". */
 function judge({ problems, notes }) {
   for (const line of notes) console.log(line)
@@ -63,6 +70,15 @@ describe('the budget of the checks', () => {
     expect(shapeCost({ place: 'ci', part: 'whole' }, ['package.json'], measured).seconds).toBe(100)
   })
 
+  it('names a planned step without a figure as a problem, and the steps a shape leaves out', () => {
+    const shape = { pr: 1, place: 'ci', part: 'whole', seconds: 100, cpu: null, target: 300 }
+    const cost = { seconds: 50, cpu: null, steps: ['lint', 'ci:octatrack-source'], left: ['test: a selection of the suite'], unmeasured: ['ci:octatrack-source'] }
+    expect(shapeFindings('module.ci', shape, cost, {})).toEqual({
+      problems: ['Budget: shape module.ci (#1, whole, ci): scripts/check-measured.json has no CI seconds for ci:octatrack-source, which its plan runs, so they count as nothing. Record each (a ci: job: its job time on CI): npm run check -- --base origin/main --record <step>'],
+      notes: ['Shape module.ci leaves out test: a selection of the suite'] })
+    expect(shapeFindings('module.ci', shape, { ...cost, left: [], unmeasured: [] }, {})).toEqual({ problems: [], notes: [] })
+  })
+
   it('names each quadratic count with its waiver, and refuses one without', () => {
     const rows = [{ id: 'a', class: 'pr', scaling: { library: 'N^2', changed: 'N' }, units: { pairs: { library: 'N * (N - 1) / 2', changed: 'changed * N' } } },
       { id: 'b', class: 'pr', scaling: { library: 'N', changed: 'N' }, units: { runs: { library: '<= 3 * N * N', changed: '<= 3 * N * N' } } },
@@ -74,6 +90,9 @@ describe('the budget of the checks', () => {
       'Waived: a (pairs) grows with the square of the library under "library", until decision D1 (QUADRATIC_WAIVED in scripts/checks.mjs)',
       'Waived: b (runs) grows with the square of the library under "changed", until decision D3 (QUADRATIC_WAIVED in scripts/checks.mjs)'])
     expect(problems).toEqual(['Budget: b (runs) grows with the square of the library under "library" and QUADRATIC_WAIVED does not list it. Make it grow no faster than N; only the owner adds a waiver (docs/CHECKS.md).'])
+    // A waiver of a row's own scaling holds no unit of that row: a new quadratic count needs its own waiver.
+    const doctor = [{ id: 'd', class: 'pr', scaling: { library: 'N^2', changed: 'N' }, units: { reads: { library: 'N * N', changed: 'N' } } }]
+    expect(waiverFindings(quadraticCounts(doctor), [{ step: 'd', unit: null, scope: 'library', until: 'D1' }]).problems).toEqual(['Budget: d (reads) grows with the square of the library under "library" and QUADRATIC_WAIVED does not list it. Make it grow no faster than N; only the owner adds a waiver (docs/CHECKS.md).'])
     // sdk:check stays quadratic under "changed" until D3 (its tests pair the whole library): named, not refused.
     expect(waiverFindings().notes).toContain('Waived: sdk:check (pairsInTests) grows with the square of the library under "changed", until decision D3 (QUADRATIC_WAIVED in scripts/checks.mjs)')
   })
@@ -87,6 +106,20 @@ describe('the budget of the checks', () => {
     // Shrinking is fine, and a list the base did not have yet is not compared.
     expect(growthProblems({ QUADRATIC_WAIVED: [waiver, other, { ...other, step: 'c' }], HOST_TEST_CAP: { exceptions: head.HOST_TEST_CAP.exceptions } }, head)).toEqual([])
     expect(growthProblems({}, head)).toEqual([])
+  })
+
+  it('reads the lists of the base\'s table, and says so when its copy does not load on its own', async () => {
+    const { dir, git } = repository()
+    try {
+      mkdirSync(join(dir, 'scripts'))
+      writeFileSync(join(dir, 'scripts/checks.mjs'), "export const QUADRATIC_WAIVED = []\nexport const HOST_TEST_CAP = { exceptions: ['a'] }\n")
+      git('add', '-A'); git('commit', '-q', '-m', 'lists')
+      expect(await baseLists(dir, 'HEAD')).toEqual({ QUADRATIC_WAIVED: [], HOST_TEST_CAP: { exceptions: ['a'] } })
+      writeFileSync(join(dir, 'scripts/checks.mjs'), "import { a } from './checks-extra.mjs'\nexport const QUADRATIC_WAIVED = a\n")
+      git('commit', '-q', '-a', '-m', 'an import')
+      expect((await baseLists(dir, 'HEAD')).unreadable).toMatch(/checks-extra\.mjs/)
+      expect(await baseLists(dir, 'HEAD~2')).toBeNull()
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
   it('sees what Node and Python processes start and read, and the pairs compared, without their own counts', () => {
@@ -103,21 +136,27 @@ describe('the budget of the checks', () => {
       const node = spawnSync(process.execPath, ['-e', [
         "const { readFileSync, readdirSync } = require('node:fs'), { execFileSync, spawnSync } = require('node:child_process')",
         "readFileSync('sdk/octatrack/modules/a/README.md'); readdirSync('sdk/octatrack/modules/a'); readFileSync('outside.txt', { flag: 'a+' })",
-        "execFileSync('git', ['--version']); spawnSync(process.execPath, ['-e', 'require(\"node:fs\").existsSync(\"sdk/octatrack/modules/a/x\")'])"].join('\n')], { cwd: dir, env, encoding: 'utf8' })
+        "execFileSync('git', ['--version']); spawnSync(process.execPath, ['-e', 'require(\"node:fs\").existsSync(\"sdk/octatrack/modules/a/x\")'])",
+        // Git through a shell or env: the observers see the shell, the git on PATH sees Git.
+        "execFileSync('sh', ['-c', 'git --version']); require('node:child_process').execSync('cd . && git --version'); execFileSync('env', ['git', '--version'])"].join('\n')], { cwd: dir, env, encoding: 'utf8' })
       expect(node.status, node.stderr).toBe(0)
       const python = findPython().command
       const py = spawnSync(python, ['-B', '-c', ['import os, subprocess', "open('sdk/octatrack/modules/a/README.md').read(); os.listdir('sdk/octatrack/modules/a')",
-        "subprocess.run(['git', '--version'], capture_output=True)", 'def ledger_findings(selected, platform): return []',
+        "subprocess.run(['git', '--version'], capture_output=True); subprocess.run('git --version', shell=True, capture_output=True)",
+        "os.system('git --version > /dev/null'); os.popen('git --version').read()", 'def ledger_findings(selected, platform): return []',
         "ledger_findings(['x', 'y'], {}); ledger_findings(['x', 'y'], {}); ledger_findings(['x', 'y', 'z'], {})"].join('\n')], { cwd: dir, env, encoding: 'utf8' })
       expect(py.status, py.stderr).toBe(0)
       const records = readFileSync(file, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))
       const nodes = records.filter(record => !('pairs' in record)), pythons = records.filter(record => 'pairs' in record)
       // The node process and the one it started, which NODE_OPTIONS loaded the observer into.
       expect(nodes).toHaveLength(2)
-      expect(nodes[1]).toMatchObject({ step: 'modules:check', started: [['git', '--version'], [expect.stringMatching(/^node/), '-e']], opened: ['list sdk/octatrack/modules/a', 'read sdk/octatrack/modules/a/README.md'] })
+      expect(nodes[1]).toMatchObject({ step: 'modules:check', started: [['git', '--version'], [expect.stringMatching(/^node/), '-e'], ['sh', '-c'], ['cd', '.'], ['env', 'git']], opened: ['list sdk/octatrack/modules/a', 'read sdk/octatrack/modules/a/README.md'] })
       expect(nodes[0]).toMatchObject({ started: [], opened: ['stat sdk/octatrack/modules/a/x'] })
       expect(pythons).toHaveLength(1)
-      expect(pythons[0]).toMatchObject({ step: 'modules:check', started: [['git', '--version']], opened: ['list sdk/octatrack/modules/a', 'read sdk/octatrack/modules/a/README.md'], pairs: 2 })
+      // os.system hands its command over as bytes on POSIX.
+      expect(pythons[0]).toMatchObject({ step: 'modules:check', started: [['git', '--version'], ['sh', '-c'], ['git', '--version'], ['sh', '-c']], opened: ['list sdk/octatrack/modules/a', 'read sdk/octatrack/modules/a/README.md'], pairs: 2 })
+      // Every Git process, by whatever route: four from Node, four from Python.
+      expect(readFileSync(file + '.git', 'utf8')).toBe('git --version\n'.repeat(8))
     } finally { rmSync(scratch, { recursive: true, force: true }) }
   })
 
@@ -129,7 +168,14 @@ describe('the budget of the checks', () => {
     const due = probeDue(root)
     if (!due.due) skip(due.reason)
     // In its own process: the probe judges its scratch change as a draft, which must not reach this one.
-    const run = spawnSync(process.execPath, ['scripts/check-budget.mjs', '--probe', '--json'], { cwd: root, encoding: 'utf8', timeout: 540000, maxBuffer: 64 * 1024 * 1024 })
+    // What the probe runs for itself counts into no step of the check that started this test.
+    const units = join(mkdtempSync(join(tmpdir(), 'modwerk-probe-units-')), 'units.jsonl')
+    writeFileSync(units, '')
+    const run = spawnSync(process.execPath, ['scripts/check-budget.mjs', '--probe', '--json'], { cwd: root, encoding: 'utf8', timeout: 540000, maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, MODWERK_WORK_UNITS: units, MODWERK_WORK_STEP: 'test' } })
+    const counted = readFileSync(units, 'utf8')
+    rmSync(dirname(units), { recursive: true, force: true })
+    expect(counted).toBe('')
     let found
     try { found = JSON.parse(run.stdout.trim().split('\n').at(-1)) } catch { found = { problems: ['Budget: the probe did not finish (' + (run.error?.message ?? 'exit ' + run.status) + '): ' + (run.stderr || run.stdout).trim().split('\n').slice(-3).join(' ')], notes: [] } }
     found.notes.unshift('The probe ran: ' + due.reason)
@@ -139,18 +185,22 @@ describe('the budget of the checks', () => {
   it('is planned for the paths it watches', () => {
     const covers = check('test:check-budget').covers
     expect(check('test:check-budget')).toMatchObject({ class: 'library', gateTest: 'scripts/check-budget.test.mjs' })
-    for (const path of ['scripts/checks.mjs', 'scripts/check-policy.json', 'scripts/check-budgets.json', 'scripts/check-measured.json', 'scripts/observe_units.py', 'scripts/work-units.mjs', 'scripts/modules.mjs', 'scripts/module-compat.py'])
+    for (const path of ['scripts/checks.mjs', 'scripts/check-policy.json', 'scripts/check-budgets.json', 'scripts/check-measured.json', 'scripts/observe_units.py', 'scripts/work-units.mjs', 'scripts/modules.mjs', 'scripts/module-compat.py',
+      // What the gates import, with no import of the test's own leading there; and what module-compat.py imports.
+      'src/catalog/module-folder.ts', 'src/catalog/resource-impact.ts', 'src/release/author-updates.ts', 'sdk/octabam/tools/remix/ledger.py'])
       expect(covered(covers, path), path).toBe(true)
     for (const path of ['src/App.tsx', 'sdk/octatrack/modules/euclid/engine.asm', 'docs/CHECKS.md', 'scripts/module-pages.ts']) expect(covered(covers, path), path).toBe(false)
   })
 
   it('runs the probe only when the change touches what it watches, so a module or site change never meets it', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'modwerk-probe-due-'))
-    const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { encoding: 'utf8' }).stdout.trim()
+    const { dir, git } = repository()
     try {
-      git('init', '-q')
-      mkdirSync(join(dir, 'scripts'))
+      mkdirSync(join(dir, 'scripts')); mkdirSync(join(dir, 'src/catalog'), { recursive: true })
       writeFileSync(join(dir, 'scripts/checks.mjs'), 'a\n'); writeFileSync(join(dir, 'README.md'), 'a\n')
+      // A gate and what it imports, which the covers do not name: a change to that is a change to the gate.
+      expect(covered(check('test:check-budget').covers, 'src/catalog/gate-helper.ts')).toBe(false)
+      writeFileSync(join(dir, 'scripts/modules.mjs'), "import { file } from '../src/catalog/gate-helper.ts'\nimport catalog from '../src/catalog/data.json'\n")
+      writeFileSync(join(dir, 'src/catalog/gate-helper.ts'), 'export const file = 1\n'); writeFileSync(join(dir, 'src/catalog/data.json'), '{}\n')
       git('add', '-A'); git('commit', '-q', '-m', 'base')
       const base = git('rev-parse', 'HEAD')
       writeFileSync(join(dir, 'README.md'), 'b\n'); git('commit', '-q', '-a', '-m', 'a change of no check')
@@ -158,6 +208,50 @@ describe('the budget of the checks', () => {
       writeFileSync(join(dir, 'scripts/checks.mjs'), 'b\n')
       expect(probeDue(dir, base)).toEqual({ due: true, reason: 'scripts/checks.mjs changed' })
       expect(probeDue(dir, null).due).toBe(true)
+      git('checkout', '-q', '--', 'scripts/checks.mjs')
+      expect(importClosure(dir, ['scripts/modules.mjs', 'scripts/absent.mjs'])).toEqual(['scripts/modules.mjs', 'src/catalog/gate-helper.ts'])
+      writeFileSync(join(dir, 'src/catalog/data.json'), '{ "a": 1 }\n')
+      expect(probeDue(dir, base).due).toBe(false)
+      writeFileSync(join(dir, 'src/catalog/gate-helper.ts'), 'export const file = 2\n')
+      expect(probeDue(dir, base)).toEqual({ due: true, reason: 'src/catalog/gate-helper.ts changed' })
     } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('compares with upstream/main in a fork\'s checkout, as pr:ready does, not with its stale origin/main', () => {
+    const { dir, git } = repository()
+    try {
+      mkdirSync(join(dir, 'scripts'))
+      writeFileSync(join(dir, 'scripts/checks.mjs'), 'a\n'); writeFileSync(join(dir, 'README.md'), 'a\n')
+      git('add', '-A'); git('commit', '-q', '-m', 'the fork\'s main')
+      const stale = git('rev-parse', 'HEAD')
+      writeFileSync(join(dir, 'scripts/checks.mjs'), 'b\n'); git('commit', '-q', '-a', '-m', 'upstream changes a check')
+      const upstream = git('rev-parse', 'HEAD')
+      writeFileSync(join(dir, 'README.md'), 'b\n'); git('commit', '-q', '-a', '-m', 'the pull request')
+      git('remote', 'add', 'origin', 'https://example.invalid/fork.git'); git('remote', 'add', 'upstream', 'https://example.invalid/modwerk.git')
+      git('update-ref', 'refs/remotes/origin/main', stale); git('update-ref', 'refs/remotes/upstream/main', upstream)
+      expect(defaultBase(dir)).toBe(upstream)
+      expect(probeDue(dir).due).toBe(false)
+      git('remote', 'remove', 'upstream')
+      expect(defaultBase(dir)).toBe(stale)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('removes the work tree of a probe a signal stopped, and nothing of another work tree', () => {
+    const { dir, git } = repository()
+    const scratch = [], folder = name => { const path = realpathSync(mkdtempSync(join(tmpdir(), name))); scratch.push(path); return path }
+    try {
+      writeFileSync(join(dir, 'README.md'), 'a\n'); git('add', '-A'); git('commit', '-q', '-m', 'base')
+      const gone = spawnSync(process.execPath, ['-e', '']).pid
+      const stopped = folder('modwerk-budget-probe-'), running = folder('modwerk-budget-probe-'), other = folder('modwerk-other-'), unmounted = folder('modwerk-other-')
+      writeFileSync(join(stopped, 'owner'), String(gone)); writeFileSync(join(running, 'owner'), String(process.pid))
+      for (const at of [stopped, running, other, unmounted]) git('worktree', 'add', '--detach', '--quiet', join(at, 'tree'))
+      // A work tree whose folder is away now (a disk not mounted) keeps its entry.
+      rmSync(unmounted, { recursive: true, force: true })
+      removeStaleProbes(dir)
+      expect(existsSync(stopped)).toBe(false)
+      const listed = git('worktree', 'list', '--porcelain')
+      expect(listed).not.toContain(stopped)
+      for (const at of [running, other, unmounted]) expect(listed).toContain(join(at, 'tree'))
+    } finally { for (const path of [dir, ...scratch]) rmSync(path, { recursive: true, force: true }) }
   })
 })
