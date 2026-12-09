@@ -38,7 +38,7 @@ class Device:
     trailer: str                 # None, or 'hmac' for a sealed file (syx.seal_key)
     isa: str                     # the CPU's instruction set: 'coldfire'
     hmac_key_from: tuple = ()    # for 'hmac': (section id, seed string), the key comes from the stock file itself
-    container: str = 'ele3'      # the file family: 'ele3' (syx.py) or 'elek' (elek.py)
+    container: str = 'ele3'      # the file family: 'ele3' (syx.py), 'ele2' (ele2.py) or 'elek' (elek.py)
     version_len: int = 4         # characters of the version field the unit displays
     version_at: int = 0x14       # 'ele3': the version field's offset in the container header
     version_optional: bool = False   # a build given no version keeps the stock field

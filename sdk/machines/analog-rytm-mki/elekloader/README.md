@@ -22,11 +22,16 @@ No send bus yet (one variant, `plain`). The addresses and how each was found are
 
 ```sh
 npm run machine:base -- analog-rytm-mki --stock /private/Analog-Rytm_OS1.74.syx
+npm run machine:base -- analog-rytm-mki --stock ... --out /private/NEW-DIR --image MW07   # and a test OS file
 ```
 
-It needs an Elekloader kit that knows the MKI (its device profile and the ELE2 reader); the pinned kit does not
-yet, and the build says so. Until then there is no `base-binding.json`. The package that passed on a unit (MW06, 8 November 2026)
-was built from core-ar2 0.7's source; Modwerk's own core has been assembled and compiled for the MKI, not yet built as a
-package or run on a unit.
+Modwerk's builder carries the MKI's device ([`device.json`](device.json): an ELE2 file, the ranges no build may
+change, the MKII's storage layout) and reads and writes ELE2, so this is prepared to build the base from your own
+stock 1.74 file; it has not been built yet (the ELE2 code has run only on synthetic files in tests). It needs Python
+3.12+, `npm run upstream:tools` and m68k-elf GCC 16.2.0 with binutils 2.47, as the
+[MKII's build](../../analog-rytm-mkii/elekloader/README.md#build-it) says. `--image` also links the base alone into a test OS file beside the package, verified as every build is, for a run on
+a unit. There is no `base-binding.json` yet: the first build with the stock file records it (`--write`). The package
+that passed on a unit (MW06, 8 November 2026) was built from core-ar2 0.7's source; Modwerk's own core has been
+assembled and compiled for the MKI, not yet built as a package or run on a unit.
 
 Modwerk's own sources, GPL-2.0-or-later.

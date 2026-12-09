@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""One interface over the OS file families a device profile names (`Device.container`): 'ele3' (syx.py) and
-'elek' (elek.py, the Octatrack's SysEx and card files).
+"""One interface over the OS file families a device profile names (`Device.container`): 'ele3' (syx.py), 'ele2'
+(ele2.py, the Analog Rytm MKI's) and 'elek' (elek.py, the Octatrack's SysEx and card files).
 
     stock, dev, rel = load(path)            # a stock file, or the maker's zip of it, recognised by hash
     built = parse(path, dev)                # any file of that device's family
@@ -12,7 +12,7 @@ import hashlib
 import io
 import zipfile
 
-from . import devices, elek, syx
+from . import devices, ele2, elek, syx
 
 MAX_ZIP_MEMBER = 64 << 20
 
@@ -29,9 +29,9 @@ def _read(path_or_bytes):
 
 
 def parse(path_or_bytes, dev):
-    """A file of `dev`'s family -> syx.Syx or elek.ElekFile."""
+    """A file of `dev`'s family -> syx.Syx, ele2.Ele2File or elek.ElekFile."""
     raw = _read(path_or_bytes)
-    readers = {'ele3': syx.Syx, 'elek': elek.ElekFile}
+    readers = {'ele3': syx.Syx, 'ele2': ele2.Ele2File, 'elek': elek.ElekFile}
     reader = readers.get(dev.container)
     if reader is None:
         raise FormatError('%s: no reader for the %s family' % (dev.name, dev.container))
@@ -81,7 +81,7 @@ def check_version(dev, version):
     if version is None:
         return
     text = version.encode('ascii', 'replace')
-    if dev.container == 'ele3' and len(text) != dev.version_len:
+    if dev.container in ('ele2', 'ele3') and len(text) != dev.version_len:
         raise FormatError('the version is exactly %d ASCII characters' % dev.version_len)
     if not 0 < len(text) <= dev.version_len:
         raise FormatError('the version is 1 to %d ASCII characters' % dev.version_len)
@@ -89,7 +89,7 @@ def check_version(dev, version):
 
 def pack_main(image, dev):
     """A main OS image -> its stored section in `dev`'s family."""
-    return syx.pack_main(image) if dev.container == 'ele3' else elek.pack_main(image)
+    return elek.pack_main(image) if dev.container == 'elek' else syx.pack_main(image)
 
 
 def write(stock, stored_main, dev, version=None):
@@ -98,6 +98,8 @@ def write(stock, stored_main, dev, version=None):
     try:
         if dev.container == 'ele3':
             return {'syx': syx.write(stock, stored_main, dev, version)}
+        if dev.container == 'ele2':
+            return {'syx': ele2.write(stock, stored_main, version)}
         return elek.write(stock, stored_main, dev, version)
     except (syx.SyxError, elek.ElekError) as e:
         raise FormatError(str(e))
@@ -112,6 +114,8 @@ def verify(outputs, stock, want_main, dev, version=None):
             facts = syx.verify(outputs['syx'], stock, want_main, dev, version)
             kept = [sid for sid, info in sorted(facts['sections'].items()) if info['stock']]
             facts['untouched'] = ['sections %s, byte for byte' % ', '.join(kept)]
+        elif dev.container == 'ele2':
+            facts = ele2.verify(outputs['syx'], stock, want_main, dev, version)
         else:
             facts = elek.verify(outputs, stock, want_main, dev, stock_main, version)
     except (syx.SyxError, elek.ElekError) as e:
@@ -133,6 +137,8 @@ def header_problems(stock, built, dev):
             if sid != dev.main_section and built.section(sid) != stock.section(sid):
                 bad.append('section %d differs from stock; a mod can only change the main OS' % sid)
         size, (lo, hi) = 0x1C, (dev.version_at, dev.version_at + 4)
+    elif dev.container == 'ele2':
+        size, (lo, hi) = ele2.HEADER, ele2.VERSION
     else:
         size, (lo, hi) = elek.SECT, elek.VERSION
     changed = [i for i in range(size) if built.header[i] != stock.header[i]]

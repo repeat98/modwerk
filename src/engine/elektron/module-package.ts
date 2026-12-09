@@ -233,11 +233,11 @@ export class Mod implements AnyMod {
     this.id = str(doc.id)
     this.version = str(doc.version)
     ;[this.dev, this.rel] = resolveTarget(doc, name)
-    // the version the unit shows: exactly versionLen characters in an ELE3 container, up to it otherwise
+    // the version the unit shows: exactly versionLen characters in an ELE3 or ELE2 container, up to it otherwise
     const shown = get(doc, 'ele3_version')
     if (shown !== null) {
       const n = typeof shown === 'string' ? encodeAsciiReplace(shown).length : -1
-      const exact = this.dev.container === 'ele3'
+      const exact = this.dev.container !== 'elek'
       if ((exact && n !== this.dev.versionLen) || n <= 0 || n > this.dev.versionLen)
         throw new ModError(`${name}: ele3_version is ${exact ? 'exactly' : 'up to'} ${this.dev.versionLen} ASCII characters on the ${this.dev.name}`)
     }

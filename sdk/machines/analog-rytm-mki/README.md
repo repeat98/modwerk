@@ -6,11 +6,11 @@ The Analog Rytm MKI runs the MKII's code base on the same ColdFire family: its O
 
 ## Modwerk stack
 
-The MKI follows the [machine recipe](../../../docs/MACHINE_RECIPE.md) on its own Modwerk base: the MKII base's plain variant built for the MKI, which passed on a unit (8 November 2026), with a send-bus variant in progress. Mods reach the unit as a full OS file sent with Transfer. The site's builder, the USB link, loading without a reflash and the machine page come after an Elekloader kit that knows the MKI is pinned.
+The MKI follows the [machine recipe](../../../docs/MACHINE_RECIPE.md) on its own Modwerk base: the MKII base's plain variant built for the MKI, which passed on a unit (8 November 2026), with a send-bus variant in progress. Mods reach the unit as a full OS file sent with Transfer. Modwerk's builders carry the MKI and read and write its ELE2 files, so `npm run machine:base -- analog-rytm-mki` is prepared to build the base from your own OS file. It has not built it yet (its ELE2 code has run only on synthetic files): the base waits for its first build from a real OS 1.74 file and a run on a unit. Site builds, the USB link, loading without a reflash and the machine page follow once that build has run on a unit.
 
 ## What differs from the MKII
 
-- **Files.** ELE2, not ELE3: one packed section after a 0x14-byte header and the load address, no table and no seal. Elekloader reads and writes it since [elekloader/elekloader#351](https://github.com/elekloader/elekloader/pull/351) (merged 13 November 2026, not yet in a release); until a kit with it is pinned, the base and modules build only with a privately registered device, and the site cannot build the MKI.
+- **Files.** ELE2, not ELE3: one packed section after a 0x14-byte header and the load address, no table and no seal. Modwerk's builders read and write it (`src/engine/elektron/ele2.ts` in the browser, `sdk/firmware_builder/ele2.py` for `machine:base`), with the MKI's device from [`elekloader/device.json`](elekloader/device.json); the site does not build the MKI before its base has run on a unit.
 - **Screen.** 122 x 32 pixels, not 128 x 64: in `ev_draw`, y counts up from 0 to 31. A page keeps stock's layout: the title box on the left (x 0-51), the eight knobs in two rows on the right.
 - **Keys.** The same key ids as the MKII for the keys both have. The MKI has no PLAY MODE key: stock's kit reload (FX settings included) is NO + KIT (the key rytm-emu names FX).
 - **Encoders.** Stock steps a value once per encoder count; a module that waits for two counts a step, as some MKII code does, turns at half speed.
@@ -68,7 +68,7 @@ Send the .syx with Elektron Transfer over USB and press YES on the unit; it rest
 
 ## Status
 
-Research. The base passed on a unit (MW06), and ten MKII modules built for it ran there together (MW32, 9 November 2026). Each module comes in its own pull request, Ctrl All first. The machine moves to preview once a kit that knows the MKI is pinned and the first module validates.
+Research. The base passed on a unit (MW06), and ten MKII modules built for it ran there together (MW32, 9 November 2026). Each module comes in its own pull request, Ctrl All first. The machine moves to preview once Modwerk's own MKI base has been built from a real OS 1.74 file, has run on a unit and the first module validates.
 
 ## Credits
 

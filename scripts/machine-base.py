@@ -36,7 +36,10 @@ over the staged ones; each names the file it was made from and that file's SHA-2
 original has changed, so a copy is redone rather than silently left behind. A machine's own base uses copies too,
 where the imported core must differ, so the imported files stay exact (the Digitakt II's kit-data room).
 A recipe's device the pinned kit lacks is carried by Modwerk's builder (owner, 19 November 2026): a machine's
-elekloader/device.json holds its facts, and the build registers it with the kit's SDK before it starts.
+elekloader/device.json holds its facts (its file family, protected ranges and the device whose storage layout it
+shares among them), and the build registers it with the kit's SDK before it starts.
+--image VERSION (with --out) also links each variant's package alone into a test OS file beside it, its version field
+VERSION, for a run on a unit: a local test image, never recorded or released.
 """
 import argparse
 import fnmatch
@@ -100,8 +103,9 @@ def carried_devices():
     return found
 
 
-def carry_device(devices, key):
-    """Register the carried device `key` with the kit's Python SDK, unless the kit knows it. -> whether it is known now."""
+def carry_device(devices, key, store=None):
+    """Register the carried device `key` with the kit's Python SDK (and its storage layout with `store`, the SDK's
+    store module, when the facts name one), unless the kit knows it. -> whether it is known now."""
     if any(d.key == key for d in devices.devices()):
         return True
     facts = carried_devices().get(key)
@@ -109,6 +113,9 @@ def carry_device(devices, key):
         return False
     num = lambda value: int(value, 16) if isinstance(value, str) else value
     span = lambda pair: (num(pair[0]), num(pair[1]))
+    if facts.get('storage') and store is not None:
+        store.DEVICES.setdefault(key, store.DEVICES[facts['storage']])
+    hmac = facts.get('hmac_key_from')
     releases = {r['version']: devices.Release(version=r['version'], syx_sha256=r['syx_sha256'],
                                               main_sha256=r['main_sha256'], main_len=r['main_len'])
                 for r in facts['releases']}
@@ -116,7 +123,9 @@ def carry_device(devices, key):
         key=facts['key'], name=facts['name'], sysex_id=num(facts['sysex_id']), releases=releases,
         main_section=facts['main_section'], main_load=num(facts['main_load']), stage=num(facts['stage']),
         flash_at=num(facts['flash_at']), flash_limit=num(facts['flash_limit']), trailer=facts['trailer'],
-        hmac_key_from=(facts['hmac_key_from'][0], facts['hmac_key_from'][1].encode()), isa=facts['isa'],
+        hmac_key_from=(hmac[0], hmac[1].encode()) if hmac else (), isa=facts['isa'],
+        container=facts.get('container', 'ele3'),
+        protected=tuple((num(lo), num(hi), why) for lo, hi, why in facts.get('protected', ())),
         areas={name: span(area) for name, area in facts['areas'].items()}, ddr=span(facts['ddr']),
         recovery=facts['recovery'], toolchain=facts['toolchain']))
     return True
@@ -355,7 +364,7 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
-def build(machine, stock, upstream, out, dev=False):
+def build(machine, stock, upstream, out, dev=False, image=None):
     config = json.loads((APP / 'sdk/machines' / machine / 'elekloader/base.json').read_text())
     if dev and 'dev' not in config:
         raise ValueError('base.json of %s has no dev: this machine has no development base yet.' % machine)
@@ -369,10 +378,10 @@ def build(machine, stock, upstream, out, dev=False):
         raise ValueError('%s does not match base.json.' % reference['file'])
     firmware_codec.use_elekloader(upstream)
     from elekloader.sdk import build as sdk
-    from elekloader import devices
+    from elekloader import devices, patch, store
     device = config.get('recipe', {}).get('device')
     if device and not any(d.key == device for d in devices.devices()):
-        if not carry_device(devices, device):
+        if not carry_device(devices, device, store):
             raise ValueError('The builder has no %s device yet, so this base cannot be built with it.' % device)
     os.environ['ELEKLOADER_CROSS'] = config['toolchain']['cross']
     built = []
@@ -404,7 +413,15 @@ def build(machine, stock, upstream, out, dev=False):
                              % (name, reference['file'], ', '.join(missing)))
         if out:
             # the name the site's catalog serves it under: one file per variant, told apart by its identity
-            (out / ('modwerk-base-%s%s-%s.elemod' % (machine, '-dev' if dev else '', sha(data)[:8]))).write_bytes(data)
+            path = out / ('modwerk-base-%s%s-%s.elemod' % (machine, '-dev' if dev else '', sha(data)[:8]))
+            path.write_bytes(data)
+            if image:
+                try:
+                    outputs, manifest = patch.build(str(stock), [str(path)], image, log=lambda line: None)
+                except patch.PatchError as error:
+                    raise ValueError('The base (%s) does not link into a test image: %s' % (name, error))
+                patch.save(outputs, manifest, str(path.with_suffix('.syx')))
+                print('%s test image %s (%s): %s' % (machine, path.with_suffix('.syx').name, name, manifest['output']['sha256']))
         built.append((name, sha(data), packages[0].name, package))
     _, identity, file, package = built[0]
     binding = {
@@ -430,7 +447,11 @@ def main():
     parser.add_argument('--write', action='store_true', help='record the built identity in base-binding.json')
     parser.add_argument('--dev', action='store_true', help="build development bases (base.json's dev on top): never "
                         'recorded or released')
+    parser.add_argument('--image', metavar='VERSION', help="with --out: also link each variant's package alone into a "
+                        'test OS file beside it, its version field VERSION; for a unit run, never released')
     args = parser.parse_args()
+    if args.image and not args.out:
+        parser.error('--image writes the test OS file beside the package: give --out.')
     if args.dev and args.write:
         parser.error('--dev builds development bases, which are never recorded: leave out --write.')
     binding_path = APP / 'sdk/machines' / args.machine / 'base-binding.json'
@@ -438,7 +459,7 @@ def main():
         parser.error('--out must be a new folder outside every Git work tree: %s' % args.out)
     try:
         binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(), args.upstream.expanduser().resolve(),
-                                   args.out.expanduser().resolve() if args.out else None, args.dev)
+                                   args.out.expanduser().resolve() if args.out else None, args.dev, args.image)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
     for name, identity, sections, sites in layouts:
