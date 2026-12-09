@@ -167,7 +167,7 @@ export async function requireFolderQualification(folder, document, baseline, wai
     if(approved) return approved
   }
   requireModuleQualificationForPublication(document)
-  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source; remeasure and retest this source')
+  if(document.tests.qualification.sourceSha256!==await moduleNativeSourceSha256(folder,document)) throw new Error(document.id+': qualification source SHA-256 differs from current native source: if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
   if(document.tests.qualification.hardware.kind==='owner-waived') {
     // The owner waived only fresh hardware evidence, for this exact version, source and image. Documentation and media are not part of that binding. The approval is a
     // separate record, so the module folder cannot grant it to itself; every software record must still describe the same build.
