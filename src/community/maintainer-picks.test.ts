@@ -8,6 +8,7 @@ import { digest } from '../../server/security'
 import { pickIds, MAX_PICKS, type DevicePicks } from './picks'
 import { pickOptions, pickSetName } from './maintainer-picks'
 import { MaintainerPicksPage } from '../components/MaintainerPicks'
+import { usagePage } from './usage-pages'
 
 const databases: DatabaseSync[] = []
 afterEach(() => { databases.splice(0).forEach(db => db.close()) })
@@ -74,6 +75,16 @@ describe('picks API', () => {
     expect(pickOptions('zoom-ms-70cdr').some(option => option.id === 'galactic')).toBe(true)
   })
 
+  it('reports when the last picks that show were saved, for the sidebar’s dot', async () => {
+    const { call } = await fixture()
+    const latest = async () => (await (await call('/community/picks/latest')).json() as { latest: string | null }).latest
+    expect(await latest()).toBeNull()
+    expect((await call('/developer/picks', 'PUT', { device: 'analog-rytm-mkii', moduleIds: [] }, 'rytm')).status).toBe(200)
+    expect(await latest()).toBeNull()
+    const saved = await (await call('/developer/picks', 'PUT', { device: 'analog-rytm-mkii', moduleIds: ['chorus'] }, 'rytm')).json() as { updatedAt: string }
+    expect(await latest()).toBe(saved.updatedAt)
+  })
+
   it('drops a row written under an earlier maintainer', async () => {
     const { db, picks } = await fixture()
     db.prepare('INSERT INTO maintainer_picks(device,user_id,module_ids,updated_at) VALUES(?,?,?,?)').run('analog-rytm-mkii', 'nobody', '["chorus"]', '2026-12-09T00:00:00Z')
@@ -82,6 +93,10 @@ describe('picks API', () => {
 })
 
 describe('picks on the site', () => {
+  it('counts the apply link’s Support page as the Support page', () => {
+    expect(usagePage('support/maintainers')).toBe(usagePage('support'))
+  })
+
   it('checks the saved list’s shape', () => {
     expect(pickIds(['a', 'b-c'])).toEqual(['a', 'b-c'])
     expect(() => pickIds(['a', 'a'])).toThrow('once')
@@ -102,6 +117,8 @@ describe('picks on the site', () => {
     ]
     const html = renderToStaticMarkup(createElement(MaintainerPicksPage, { picks, onCopy: () => {}, renderCard: (device: string, id: string) => createElement('article', { className: 'card-' + device }, id) }))
     expect(html).toContain('<h1>Picks</h1>')
+    expect(html).toContain('Want to see your picks here? <a href="#support/maintainers">Apply as a maintainer</a>')
+    expect(html).toMatch(/class="button button-primary" aria-label="Copy Nathaniel’s picks/)
     expect(html).toMatch(/<h2 id="picks-analog-rytm-mkii"><a href="[^"]*nathaniel_pavel[^"]*">Nathaniel’s picks<\/a><\/h2>/)
     expect(html).toContain('/forum/avatars/pic1')
     expect(html).toContain('<article class="card-analog-rytm-mkii">improved-machine-browser</article>')

@@ -15,29 +15,47 @@ type Profile = { login: string; username: string | null; displayName: string | n
 
 const known = (device: string, ids: string[]) => ids.filter(id => !!nativeModule(device, id))
 
+/** Each device's saved picks that count: written by the device's current maintainer from a confirmed, unsuspended
+ * GitHub account, keeping only modules still in the catalogue. A device without such a row is absent. */
+async function countedPicks(db: Database) {
+  const rows = (await db.prepare('SELECT p.device,u.github_login,p.module_ids,p.updated_at FROM maintainer_picks p JOIN users u ON u.id=p.user_id WHERE u.suspended=0 AND u.github_id IS NOT NULL').all<Row>()).results
+  const counted = new Map<string, { moduleIds: string[]; updatedAt: string }>()
+  for (const person of deviceMaintainers()) for (const device of person.devices) {
+    const row = rows.find(item => item.device === device.id && item.github_login?.toLowerCase() === person.login.toLowerCase())
+    if (!row) continue
+    try { counted.set(device.id, { moduleIds: known(device.id, pickIds(JSON.parse(row.module_ids))), updatedAt: row.updated_at }) } catch { /* Hide damaged rows. */ }
+  }
+  return counted
+}
+
 /** Public: every maintained device with its maintainer's profile and picks, in machine order. A row written under an
  * earlier maintainer, or by an account since suspended, counts as no picks. */
 export async function picksRoute(db: Database) {
   const people = deviceMaintainers(), logins = people.map(person => person.login.toLowerCase())
   if (!logins.length) return response({ picks: [] })
   const marks = logins.map(() => '?').join(',')
-  const [profiles, rows] = await Promise.all([
+  const [profiles, counted] = await Promise.all([
     // A maintainer can act as two member accounts (GitHub sign-in and the Creator settings link): the linked one wins,
     // then the lower id, and an account without a public name never hides one that has it.
     db.prepare(`SELECT d.github_login AS login,m.username,m.display_name AS displayName,m.avatar_id AS avatar
       FROM users d LEFT JOIN member_developers l ON l.developer_id=d.id LEFT JOIN users m ON m.id=l.member_id AND m.suspended=0 AND m.username IS NOT NULL
       WHERE d.suspended=0 AND d.github_id IS NOT NULL AND lower(d.github_login) IN (${marks})
       ORDER BY m.id IS NULL,EXISTS(SELECT 1 FROM developer_member_links x WHERE x.developer_id=d.id AND x.member_id=m.id) DESC,m.id`).bind(...logins).all<Profile>(),
-    db.prepare('SELECT p.device,u.github_login,p.module_ids,p.updated_at FROM maintainer_picks p JOIN users u ON u.id=p.user_id WHERE u.suspended=0 AND u.github_id IS NOT NULL').all<Row>(),
+    countedPicks(db),
   ])
   const picks: DevicePicks[] = people.flatMap(person => person.devices.map(device => {
     const profile = profiles.results.find(item => item.login.toLowerCase() === person.login.toLowerCase())
-    const row = rows.results.find(item => item.device === device.id && item.github_login?.toLowerCase() === person.login.toLowerCase())
-    let ids: string[] = []
-    try { ids = row ? known(device.id, pickIds(JSON.parse(row.module_ids))) : [] } catch { /* Hide damaged rows. */ }
-    return { device: device.id, login: person.login, username: profile?.username ?? null, displayName: profile?.displayName ?? null, avatar: profile?.avatar ?? null, moduleIds: ids, updatedAt: row?.updated_at ?? null }
+    const row = counted.get(device.id)
+    return { device: device.id, login: person.login, username: profile?.username ?? null, displayName: profile?.displayName ?? null, avatar: profile?.avatar ?? null, moduleIds: row?.moduleIds ?? [], updatedAt: row?.updatedAt ?? null }
   }))
   return response({ picks })
+}
+
+/** Public: when any maintainer last saved picks that show (`/api/community/picks/latest`), for the sidebar's dot.
+ * Clearing a row lights nothing: there is nothing new to look at. */
+export async function picksLatestRoute(db: Database) {
+  const shown = [...(await countedPicks(db)).values()].filter(row => row.moduleIds.length).map(row => row.updatedAt)
+  return response({ latest: shown.length ? shown.reduce((a, b) => a > b ? a : b) : null })
 }
 
 /** `PUT /api/developer/picks` {device, moduleIds}: the signed-in maintainer replaces one device's picks. */
