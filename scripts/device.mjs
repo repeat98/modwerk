@@ -45,7 +45,7 @@ import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { basename, join, resolve } from 'node:path'
-import { createConnection, createServer } from 'node:net'
+import { createConnection } from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { rmSync } from 'node:fs'
@@ -65,7 +65,7 @@ import { describeRefusal } from './loader-refusals.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { trialVerdict } from '../src/dev/trial-verdict.ts'
-import { Bench, benchEndpoint, device, enumerate, shareBench } from './usb-bench.mjs'
+import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
@@ -830,21 +830,16 @@ if (command === 'serve') {
     return out.join('\n') + '\n'
   }
   rmSync(path, { force: true })
-  createServer(c => {
-    let line = ''
-    c.setEncoding('utf8').on('data', d => {
-      line += d
-      if (!line.includes('\n')) return
-      const request = line.slice(0, line.indexOf('\n')), waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-      // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
-      const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
-      serial(() => {
-        const work = capture(request, Date.now() + limit)
-        Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply => c.end(reply))
-        // The next request waits until this sequence has stopped: two sequences pressing keys at once retired
-        // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
-        return Promise.race([work, wait(limit + 30000)])
-      })
+  requestServer((request, reply) => {
+    const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
+    // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
+    const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
+    serial(() => {
+      const work = capture(request, Date.now() + limit)
+      Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply)
+      // The next request waits until this sequence has stopped: two sequences pressing keys at once retired
+      // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
+      return Promise.race([work, wait(limit + 30000)])
     })
   }).listen(path, () => console.log('serving on ' + path))
   // --share PATH: the bench for one more client, such as the frontend MCP (--device-socket PATH), its transfers between
