@@ -285,12 +285,12 @@
     },
     "stack": {
       "base": "started",
-      "link": "open",
-      "flash": "open",
-      "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "done"
     },
     "art": {
       "body": "compact",

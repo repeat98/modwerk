@@ -1,11 +1,70 @@
 # Digitakt II USB link
 
-The DT2 OS 1.17 port starts with the Rytm's MWL SysEx wire and the Digitone II's
-link and runtime work, not another protocol or loader. The native DT2 responder
-and runtime glue are **not implemented**. The independent prerequisite below is
-implemented; passing it does not qualify a firmware build or a device connection.
+Modwerk's link over the stock USB MIDI, in the Analog Rytm MKII's wire format (`F0 7D 'MWL'`,
+[the Rytm's LINK.md](../analog-rytm-mkii/LINK.md)), with the Digitone II's link and runtime glue mapped to
+OS 1.17 ([`elekloader/base/`](elekloader/base/)). It needs no change to the USB descriptors, so MIDI, Audio/MIDI and
+Overbridge stay as stock has them.
 
-## Check the stock bindings before porting
+## What it answers
+
+| Command | Every base | Development base (`--dev`) |
+| --- | --- | --- |
+| `ident` 0x01 | link version, counts, replies dropped, the set identity (the `.run` block's CRC32 and length, taken at boot) | also the arm (SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot, the loader's live modules and last refusal |
+| `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
+| `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot | the same |
+| `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
+| `upload` 0x30, `mods` 0x33 | refused | the runtime loader: one whole upload-controller frame a request, the pool and the live modules |
+
+A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
+host that stops reading never holds the UI task.
+
+## Tools
+
+- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`,
+  `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
+- The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
+  `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and
+  `device_review`, `device_trial`, `device_keep`, `device_undo` with a runtime package.
+- The site: `dt2-link.ts`, the beta Status page `#digitakt-ii/unit`, and the build page's send over USB
+  (`usb-upgrade.ts`: the unit asks UPGRADE OS NOW?, only YES writes the flash).
+
+## Loading modules
+
+A module's own folder builds as a runtime package with
+[`tools/build_package.py`](tools/build_package.py): its `build.json` sources, defines and symbols for OS 1.17, and a
+one-line adapter for each `ev_tick`, `ev_draw`, `ev_key` or `ev_enc` subscription. The base hands a package handler
+stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. A module that
+contributes to the base's collections, patches stock sites or takes other events is refused: it needs the flashed
+base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
+neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
+
+```sh
+python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
+python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --seconds 10
+```
+
+## Known gaps
+
+- **FUNC combos:** keys the link posts reach stock one at a time; stock reads FUNC + key from its own panel scan
+  (the bit tables beside `0x44dc8644`), not from `is_key_held`, so FUNC + FLTR opens FILTER, not SETUP.
+- **Release bases** carry no loader yet: hot reload needs a development base.
+- **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
+
+## On a unit, 9 December 2026
+
+| Build | What ran | Seen |
+| --- | --- | --- |
+| dev `662a483f` (set `5dca65cf`), flashed | `ident`, `mods`, `loader`, `load` | the set identity, an empty 640 KB pool, load 40-46 % stopped |
+| the same | `try corner_dot.mwrm --seconds 8`, `screen` during and after | the dot bottom right while live; gone after the undo, 0 live |
+| the same | `try corner_dot.mwrm --keep`, 12 s later `mods`, then a power cycle | kept past the ten-second lapse (`aee18e5a`); after the cycle 0 live, the pool whole, the same set |
+| the same | the MCP: `device_status`, `device_load`, `device_log`, `device_review`, `device_trial`, `device_undo` | the matching `.syx` named; the log's START; `corner_dot` live and undone to the reviewed set |
+| the same | `sendOverUsb` of the same image, YES at UPGRADE OS NOW? | 1,093 blocks in 6 s; the unit restarted on set `5dca65cf` |
+| dev `69eb376f` (set `f50c7d9e`), sent over USB | `build_package.py track-names`, `try --seconds 10`, then `--keep`; the owner opened the Internal Mixer | live 10 s at the usual load, undone, kept: every fader shows its track number (owner) |
+
+The pool gives up a few kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
+Track Names) and stays level after.
+
+## Check the stock bindings (offline preflight)
 
 With Node 24, from the repository root:
 
@@ -42,53 +101,9 @@ Tests use invented USB descriptors, not firmware fixtures:
 npx vitest run scripts/dt2-link-preflight.test.mjs
 ```
 
-## Verification, 26 November 2026
-
-On Node 24.22.3, the owner's stock file passed against working-tree recipes
-based on main `4d4af12f2c035387db711ac555e77794e1f2b4e6` (22 sites) and cumulative
-DT2 base `de972bf0ca8c08c6270bc0c94a8099a57eaf411e` (47 sites). Both checks found
-the three MIDI interfaces and no guarded-range overlap. The 12 new tests and
-11 existing ELE3/shared link-wire tests passed, as did ESLint and the machine
-base Python suite (29 passed, three Model:Cycles C fixtures skipped because no
-host C compiler was available). No firmware build, emulator or unit test ran.
-
-DN2 runtime source was inspected at PR #1842 head
-`4bb7a2897bac83f7fc44c05e7e62efe04691b1cf`; it is an open contribution by
-prodbysmolec, not a merged or DT2-qualified implementation. The DT2 port's
-ownership and transmit bound have been raised on the board with its holder.
-
-## What must be settled before a native port
-
-The [26 November bounded-transmit investigation](../../../docs/verification/2026-11-26-digitakt-ii-bounded-transmit.md)
-traces the additional descriptor-allocation wait, the conditional try-allocate
-path and reset ownership. It identifies a DN2-shaped router site and a guarded
-native integration candidate; neither is implemented or hardware-qualified.
-
-- **Shared ownership:** the DN2 link task held by prodbysmolec explicitly includes
-  sharing with DT2. Coordinate the DT2 adapter boundary there. Claptom's Mixer,
-  machine and sequencer work stays on the DT2 cumulative base draft #1999.
-- **Bounded transmission:** DT2's stock SysEx sender reaches queue-space waits
-  in the USB MIDI serializer. The outer sender's abort pointer does not bound
-  those inner waits. DN2 PR #1842 still calls its stock sender from the UI tick.
-  That design alone is not proof of bounded DT2 sending. A disconnected or
-  non-reading host must not stall the UI or sequencer. Stop if a safe adapter
-  requires taking over stock's driver or an unprotected check-then-send race.
-- **Identity and diagnostics:** use the source/layout identity generated by
-  `machine-base.py`, unit-chosen bounded reads and the shared log layout. No
-  arbitrary memory reads or fabricated upload capability.
-- **Loading:** reuse `sdk/runtime/upload` and `sdk/runtime/loader`. Establish
-  DT2's stopped state, uncached alias and cache operations, every paused task,
-  patchable range and exclusive pool/staging ownership. DN2 addresses and its
-  reported hardware results are not DT2 bindings or evidence.
-- **Hardware:** qualify the exact resulting build, stock MIDI traffic and
-  audio/Overbridge coexistence in all three modes, including disconnect and
-  transmit backpressure. No such DT2 link test has been performed here.
-
 ## Provenance
 
-Bindings were independently checked against the owner's exact stock OS 1.17
-through Modwerk's reader on 26 November 2026, recovering the static findings
-from the 16 November investigation. Only addresses, hashes and USB interface
-facts are recorded. No DigiKit source, loader, dispatcher, binary component or
-mechanical translation is used. These facts do not establish an original
-implementation of the native USB driver. Stock firmware remains private.
+Addresses were mapped from the owner's exact stock OS 1.17 through Modwerk's reader and disassembly; only addresses,
+hashes and USB interface facts are recorded. The link, log and loader glue are the Digitone II's (Lukas Schmolz,
+GPL-3.0-or-later), the wire format and RAM boot the Analog Rytm MKII's; OS 1.17's task table and stack facts come from
+btzz5w8w5d-star's work. Stock firmware stays private.

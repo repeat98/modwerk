@@ -28,9 +28,7 @@
     "core": "done",
     "mods": "done"
   },
-  "stack": {
-    "base": "started"
-  },
+  "stack": { "base": "started", "link": "done", "flash": "done", "loader": "done", "status": "started", "diagnostics": "started", "tools": "done" },
   "research": [
     {
       "label": "elekloader DTII core and OS 1.17 tests",
