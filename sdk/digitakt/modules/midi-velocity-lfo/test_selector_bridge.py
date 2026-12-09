@@ -92,18 +92,6 @@ class SelectorBridge(unittest.TestCase):
                 self.assertEqual(bool(sr & 1), value < 164)
                 self.assertEqual(cpu.reg_read(reg.UC_M68K_REG_D1), value)
 
-    def test_project_codec_pairs_and_original_stack_frames(self):
-        cpu = self.cpu()
-        # Authored continuation stubs undo the adapter's original-sized frame.
-        cpu.mem_write(0x400792ba, bytes.fromhex('4fef00884e75'))
-        cpu.mem_write(0x40079504, bytes.fromhex('4fef00844e75'))
-        for slot, stored in ((41, 45), (42, 46)):
-            self.assertEqual(self.call(cpu, 'mvl_encode_destination', slot) & 0xffff, stored)
-            self.assertEqual(self.call(cpu, 'mvl_decode_destination', stored) & 0xffff, slot)
-        for value in (0, 1, 29, 32, 40, 43, 52, 127, 0x7fff, 0x8000, 0xffff):
-            for name in ('mvl_encode_destination', 'mvl_decode_destination'):
-                self.assertEqual(self.call(cpu, name, value) & 0xffff, 0)
-
     def test_row_constructor_and_stock_delegation(self):
         from unicorn import UC_HOOK_CODE
         cpu = self.cpu()

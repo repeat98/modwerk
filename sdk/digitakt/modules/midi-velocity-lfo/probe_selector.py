@@ -99,21 +99,6 @@ def main():
                 raise AssertionError('The proposed destination slot was not unused in stock')
             if (Bridge.call(patched, 0x40011910, 0x300100, 55, slot << 8) & 0xff) != 1:
                 raise AssertionError('Stock destination validation rejected a new mode')
-        # MIDI project values use a different enum from RAM destination slots.
-        # Preserve every legacy conversion and reject reserved values without
-        # the module; both directions are needed for actual project reloads.
-        codec_cases = 0
-        values = (*range(256), 0x7fff, 0x8000, 0xffff)
-        for address, additions in ((0x400792b4, {41: 45, 42: 46}),
-                                    (0x400794fe, {45: 41, 46: 42})):
-            for value in values:
-                before = Bridge.call(stock, address, value) & 0xffff
-                after = Bridge.call(patched, address, value) & 0xffff
-                if value in additions and before != 0:
-                    raise AssertionError('The proposed project enum was not unused in stock')
-                if after != additions.get(value, before):
-                    raise AssertionError('The project codec changed a stock conversion')
-                codec_cases += 1
         steps = []
         for current, delta, expected in ((32, 1, 41), (41, 1, 42), (42, -1, 41),
                                          (41, -1, 32), (42, 1, 42), (0, -1, 0),
@@ -162,7 +147,7 @@ def main():
         receipt = {'moduleVersion': '0.1.0-experimental', 'mainSha256': MAIN_SHA256,
                    'authoredSourceSha256': source.hexdigest(),
                    'stockMidiChoicesPreserved': True, 'audioChoicesUnchanged': True,
-                   'stockDestinationValidationPassed': True, 'projectCodecCases': codec_cases,
+                   'stockDestinationValidationPassed': True,
                    'newChoices': rows, 'stockChooserSteps': steps, 'compactLabelTextCallsPassed': len(labels),
                    'limitations': ['Synthetic allocator and minimal parameter contexts.',
                                    'No boot, rendered panel, actual encoder events, project save/reload or hardware evidence.']}

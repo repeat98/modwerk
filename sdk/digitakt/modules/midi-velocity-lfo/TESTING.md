@@ -55,14 +55,6 @@ Module runtime source: **`7d801b1d87d06b4bd89556bcbe5803ce70ff3a3b`**. Firmware 
 - A readback-driven run uses successive small encoder events, not large-delta assumptions: stock waveform index 6, mode 0, speed word 0x4800 and depth words 0x4400/0x3c00 are reached through native UI events. Seven steady positive-depth relative notes vary **90–111**, seven negative-depth relative notes **91–112**, and six absolute notes **58–69**, all from base velocity 100. Every steady-phase wire velocity matches its note preparation. Including notes during configuration, all **78** preparations match the independent arithmetic model and the complete wire capture has **78 note-ons / 78 note-offs**, with no outstanding channel/key balances after STOP. This demonstrates varying stock-LFO output in these cases, not every waveform/mode or physical timing.
 - The corrected source still passes all **16** source/browser companion-link cases. Native UI/MIDI behavior with those companions remains untested. Public capture provenance and the browser package remain pending.
 
-### Project-codec regression and pending MV03 fix
-
-MV02 is also rejected for persistence: native SAVE PROJECT AS / reload retains the ordinary stock destination 29 on MIDI A but changes VEL ABS (42) on MIDI B to NONE. A second three-track run confirms both new modes disappear while stock destination 29 survives. These are emulator observations, not a physical unit report.
-
-The MIDI project codec has a separate closed mapping from RAM destination slots. The authored adapters now map RAM 41/42 to unused MIDI file values 45/46 and back, delegating every other value to stock. The updated private stock probe passes **518 codec cases** (0–255 and signed-word boundaries in both directions), including unchanged legacy conversions, rejection of the new values before patching and stock fallback to NONE without the module. No stock conversion table is copied. Both new guarded codec sites avoid existing ownership. The source recipe measures **860 bytes `.run`, zero `.fast`**. The updated **18** host/ABI/ownership tests pass; the full-image MV03 tests remain pending.
-
-For emulator persistence tests, explicitly flush the emulated card's overlay before copying it into a fresh boot; `Session.close()` deliberately discards unflushed writes. Read a completed project screen, not an in-progress load. Neither operation attests physical flash or reboot persistence.
-
 ### Edge cases
 
 | Case | Observed result / remaining limit |

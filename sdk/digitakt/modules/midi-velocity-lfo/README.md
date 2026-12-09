@@ -17,7 +17,7 @@ The effect prototype adds **VEL REL** and **VEL ABS** to a MIDI track's LFO dest
 
 SPD, MULT, FADE, WAVE, PHAS, MODE and DEP remain the stock MIDI LFO controls. Absolute mode intentionally ignores the original trig velocity; relative mode preserves its dynamics. Selecting another destination must bypass the effect. The default destination remains stock's.
 
-The selector appends the two choices after CC8 Value, using RAM destination slots 41/42 and UI-only ids 164/165. The MIDI project codec uses separate file values 45/46; the module translates both directions without copying the stock conversion table. Unmodified OS 1.54 decodes those two unused file values to NONE. This is a fragment-tested fallback, not yet physical rollback evidence. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
+The selector appends the two choices after CC8 Value, using internal destination slots 41 and 42. UI-only ids 164 and 165 are translated back to those slots; only the existing destination word is intended to be saved. Real panel selection, persistence and safe removal must be qualified before release. No SysEx command is implemented or claimed; incoming SysEx is not consumed.
 
 ## Usage
 
@@ -52,7 +52,7 @@ python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_note_bridge.py
 python3 -B sdk/digitakt/modules/midi-velocity-lfo/test_selector_bridge.py
 ```
 
-The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. Those fragment probes are not booted-UI or live-LFO evidence. Separate MV02 full-image tests observed the real selector and compact-label path, 18 basic sequenced notes, and 78 notes in a readback-driven varying-wave run, all matching the arithmetic model and emulated MIDI output with balanced note-offs. The source build with the project-codec fix contains 860 bytes in its sole `.run` section and no `.fast` allocation; stack, stock heap use, hardware timing and audible output are not measured. See [TESTING.md](TESTING.md).
+The two bridge suites need Unicorn and ColdFire GCC/binutils; they skip explicitly if absent and execute authored code against synthetic memory/OS stubs. The local-only `probe_selector.py` also checks the actual stock list builder, choice stepping, lookup preservation, string construction/destruction and compact-label text-call setup using a bounded synthetic allocator. No stock bytes or tables are committed. Those fragment probes are not booted-UI or live-LFO evidence. Separate MV02 full-image tests observed the real selector and compact-label path, 18 basic sequenced notes, and 78 notes in a readback-driven varying-wave run, all matching the arithmetic model and emulated MIDI output with balanced note-offs. The native source package contains 788 bytes in its sole `.run` section and no `.fast` allocation; stack, stock heap use, hardware timing and audible output are not measured. See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
