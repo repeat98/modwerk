@@ -4,7 +4,7 @@
 # suite's test files that name the m68k-elf tools or hold a listed case in the pinned toolchain image, from tracked sources
 # only, with no network and no firmware: once with the tools hidden, once with them. Every case in scripts/coldfire-cases.json
 # must pass with them (a renamed or removed one fails too), and nothing in those files may fail only with them, a class or
-# module fixture included, as sdk:check would with them on PATH. A case that runs only with them and is not listed is reported.
+# module fixture included, as sdk:check would with them on PATH. A case that runs only with them and is not listed fails until it is listed.
 # The list: every case that passes with m68k-elf-gcc 16 on PATH and skips without it, no firmware path set (module-pr.yml job coldfire-cases).
 set -euo pipefail
 if [[ $# != 1 || ! $1 =~ ^sha256:[a-f0-9]{64}$ ]]; then
@@ -107,13 +107,13 @@ said = {case.split('::')[0] for case in broken + [case for case, _ in wrong]}
 crashed = [file for file in files if output[('with', file)][0] and not output[('without', file)][0] and file not in said]
 for file in crashed:
     print('::error::%s exited %d with the ColdFire toolchain and 0 without it: run it with m68k-elf-gcc 16 on PATH and fix it.' % (file, output[('with', file)][0]))
-# Reported, never failed: listing a case is the owner's call. One with no record without the toolchain sat in a class or module that skipped.
+# Red too: otherwise taking a case out of the list would drop it from the gate unseen. One with no record without the toolchain sat in a class or module that skipped.
 new = sorted(case for case, outcome in toolchain.items() if outcome == 'passed' and without.get(case) in (None, 'skipped') and case not in listed and ours(case))
 for case in new:
-    print('::warning::%s runs only with the ColdFire toolchain and is not listed: add it to %s.' % (case, LIST))
+    print('::error::%s runs only with the ColdFire toolchain and is not listed: add it to %s.' % (case, LIST))
 print('ColdFire cases: %d files, %d listed, %d passed with the toolchain, %d other failures only with it, %d unlisted ones reported.'
       % (len(files), len(listed), len(listed) - len(wrong), len(broken) + len(crashed), len(new)))
-sys.exit(1 if wrong or broken or crashed else 0)
+sys.exit(1 if wrong or broken or crashed or new else 0)
 PY
 )
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \

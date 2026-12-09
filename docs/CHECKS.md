@@ -224,9 +224,8 @@ Tests that build ColdFire code skip themselves when `m68k-elf-gcc` is not on `PA
 
 - a listed case fails, is skipped or did not run (renamed or removed, or its file, class or module did not load);
 - a case, subtest or fixture that is not listed fails only with the toolchain;
-- a test file exits red only with the toolchain and no case says why: it crashed outside unittest's records.
-
-A case that passes only with the toolchain and is not listed is reported as `::warning::` `... runs only with the ColdFire toolchain and is not listed: add it to scripts/coldfire-cases.json`, never failed: listing it is the owner's call.
+- a test file exits red only with the toolchain and no case says why: it crashed outside unittest's records;
+- a case passes only with the toolchain and is not listed (`... runs only with the ColdFire toolchain and is not listed: add it to scripts/coldfire-cases.json`), so a case taken out of the list is seen.
 
 `module-pr-ok` needs this job wherever the SDK suite runs, so it blocks merges. To update the list, run `sdk:check` once with `m68k-elf-gcc` 16 on `PATH` and once without, with no firmware variables set, and list the cases that skip without and pass with. On a computer without the toolchain the check prints `Not run here, runs in CI job coldfire-cases: ...`. The list is not a verdict file; adding it to `VERDICT_FILES` is the owner's choice.
 

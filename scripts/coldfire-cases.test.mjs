@@ -141,11 +141,11 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
     for (const image of ['modwerk-source-tools', 'sha256:abc']) expect(run([], { image })).toMatchObject({ status: 2, out: 'usage: test-coldfire-cases.sh image-id\n' })
   })
 
-  it('passes when every listed case passes with the toolchain, and reports an unlisted one that runs only with it', () => {
+  it('fails on an unlisted case that runs only with the toolchain, so a case taken out of the list is seen', () => {
     const { status, out } = run([HOST, CASES + 'test_compiles'])
-    expect(status, out).toBe(0)
-    expect(out).toContain('::warning::' + CASES + 'test_new runs only with the ColdFire toolchain and is not listed: add it to scripts/coldfire-cases.json.')
-    expect(out).not.toMatch(/::warning::.*(?:test_plain|test_firmware|test_steps)/)
+    expect(status, out).toBe(1)
+    expect(out).toContain('::error::' + CASES + 'test_new runs only with the ColdFire toolchain and is not listed: add it to scripts/coldfire-cases.json.')
+    expect(out).not.toMatch(/::error::.*(?:test_plain|test_firmware|test_steps)/)
     expect(out).toContain('ColdFire cases: 2 files, 2 listed, 2 passed with the toolchain, 0 other failures only with it, 1 unlisted ones reported.')
     expect(out).toContain('::group::sdk/tests/test_cases.py with the ColdFire toolchain')
   })
@@ -158,7 +158,8 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
     ['runs without the toolchain too and passes', CASES + 'test_plain', null],
     ['no longer exists', CASES + 'test_gone', 'did not run: it was renamed or removed, or its file, class or module did not load'],
   ])('judges a listed case that %s', (_, id, error) => {
-    const { status, out } = run([HOST, id].sort(), { extra: id.startsWith(RED) ? REDS : {} })
+    // The passing case lists the fixture's two toolchain-only cases as well: an unlisted one fails.
+    const { status, out } = run([...new Set([HOST, id, ...(error ? [] : [CASES + 'test_compiles', CASES + 'test_new'])])].sort(), { extra: id.startsWith(RED) ? REDS : {} })
     if (!error) return expect(status, out).toBe(0)
     expect(status, out).toBe(1)
     expect(out).toContain('::error::' + id + ' ' + error + '.')
@@ -188,7 +189,7 @@ describe.skipIf(process.platform === 'win32')('scripts/test-coldfire-cases.sh', 
       'sdk/tests/fixtures/test_fixture.py': [...named, 'sys.exit(1)'],
     } })
     expect(status, out).toBe(1)
-    expect(out).toContain('::warning::sdk/tests/test_whole.py::test_whole.Whole.test_links runs only with the ColdFire toolchain and is not listed')
+    expect(out).toContain('::error::sdk/tests/test_whole.py::test_whole.Whole.test_links runs only with the ColdFire toolchain and is not listed')
     expect(out).toContain('::error::sdk/octatrack/modules/n/test_new.py::__main__.New.test_fails failed with the ColdFire toolchain only.')
     expect(out).toContain('::error::sdk/octatrack/modules/n/tools/test_exit.py exited 3 with the ColdFire toolchain and 0 without it')
     expect(out).not.toMatch(/sdk\/octabam\/|_draft|test_fixture/)
