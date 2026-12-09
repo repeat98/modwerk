@@ -207,7 +207,7 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press SRC on a PICKUP track to open SRC SETUP. Pickup Free-Loop adds TMPO in slot A (default GRAB) while keeping TSTR (default AUTO) in slot E.",
+      "caption": "Hold FUNC and press SRC on a Pickup track.",
       "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing MACHINE PICKUP selected on the left, TMPO set to GRAB with a 2-position switch in slot A, TSTR set to AUTO in slot E, and TSNS in slot F.",
       "credit": "bgeorge77",
       "license": "MIT",
@@ -224,7 +224,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "Turn encoder A to switch TMPO to OFF so Pickup loops stop modifying the project BPM, and turn encoder E to switch TSTR to OFF for unstretched playback and free-running overdub.",
+      "caption": "Turn A for TMPO, E for TSTR.",
       "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.",
       "credit": "bgeorge77",
       "license": "MIT",
