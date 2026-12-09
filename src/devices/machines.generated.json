@@ -67,7 +67,10 @@
         }
       ]
     },
-    "deviceMaintainer": "repeat98"
+    "deviceMaintainers": [
+      "Lasl00",
+      "repeat98"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -363,7 +366,9 @@
         }
       ]
     },
-    "deviceMaintainer": "btzz5w8w5d-star"
+    "deviceMaintainers": [
+      "btzz5w8w5d-star"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -431,7 +436,9 @@
         "note": "prodbysmolec's unit: stock 1.12 with core-dn2 0.3 and hello-marker, then hooks-check-dn2, built with toonst's elekloader at 3d7c2e3 and flashed with Transfer; boot, normal playback, all six UI events and the return to stock 1.12 observed."
       }
     ],
-    "deviceMaintainer": "prodbysmolec"
+    "deviceMaintainers": [
+      "prodbysmolec"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -523,7 +530,9 @@
         "note": "Static analysis of the owner's 1.40 and 1.42 files: boot chain, memory ownership with verdicts, hook sites with guards, cross-release diff, the boot-probe core. Nothing run on a unit."
       }
     ],
-    "deviceMaintainer": "GSM1980"
+    "deviceMaintainers": [
+      "GSM1980"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -704,7 +713,9 @@
         }
       ]
     },
-    "deviceMaintainer": "npp1993"
+    "deviceMaintainers": [
+      "npp1993"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -791,7 +802,9 @@
         }
       ]
     },
-    "deviceMaintainer": "npp1993"
+    "deviceMaintainers": [
+      "npp1993"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -1149,7 +1162,9 @@
         }
       ]
     },
-    "deviceMaintainer": "durchgemacht"
+    "deviceMaintainers": [
+      "durchgemacht"
+    ]
   },
   {
     "schemaVersion": 1,
@@ -1308,7 +1323,9 @@
     "deviceReviewers": [
       2836170
     ],
-    "deviceMaintainer": "themanro"
+    "deviceMaintainers": [
+      "themanro"
+    ]
   },
   {
     "schemaVersion": 1,
