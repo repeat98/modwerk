@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "444b6e4dc771ab0353e960385a6af7771e5fc624",
+  "sourceCommit": "254193ecf796fdce8c3176442ab16cfc314e276d",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "53610fcc03eec63bf69fd5ebd98a8619f23fbfce7dca776e8af67623e846e4c4",
-  "compilerSha256": "7987fb308039b01198bee37f9e1dcb1ed0a0402b3fbec7cc7ed415e4861f3c5c",
+  "sourceTreeSha256": "55a4c6681651f48babce2a156d1fd7934e9db7c0ea4dae2344ca80a3d2fef7e6",
+  "compilerSha256": "0db5d3a614c5b07a05cabea5044d6275205dec92008d9fa1bdcb8ec607bdb356",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -48,7 +48,7 @@
     "mute-modes": "0.2.4-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
-    "output-matrix": "0.1.1-experimental",
+    "output-matrix": "0.2.0-experimental",
     "quantize-live-rec-toggle": "0.1.1-experimental",
     "apply-scene": "0.2.0-experimental",
     "direct-jump-kyoti": "0.2.0-experimental",
@@ -64,13 +64,12 @@
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
-    "bounce": "0.4.0-experimental",
-    "play-start": "0.2.0-experimental"
+    "bounce": "0.4.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
       "bytes": 202920,
-      "sha256": "9729125159868192771058c67eeaea9001142b90b6f4bc4f2b8283de4fa19118"
+      "sha256": "6def9a6a75f8f727a099fac3c73bb0bb3877fe1759d300ed5cd15e5a1ad4de3c"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -101,8 +100,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1577133,
-      "sha256": "49af58710868dccb1fb0a775c5a5b96af85570838b4677b785b5135cf4582b93"
+      "bytes": 1578125,
+      "sha256": "8a1ba28ce1776c730d4bfacd9067564e9518440c4bc618503680560b63bed7d0"
     },
     "utility-packages.json": {
       "bytes": 11735,

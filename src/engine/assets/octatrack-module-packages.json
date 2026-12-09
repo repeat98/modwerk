@@ -339,25 +339,25 @@
       "name": "SIDECHAIN COMP",
       "module": "95cff696",
       "bytes": 2636,
-      "sha256": "d004461ea19504d3c2b7023aa14b54b4001e0ba232443ae0165061f4b7e0c3af",
+      "sha256": "ba32f3bb59a18aa4342b7ad927ef547c8aafd6e1253c402f3f731611e92a41dc",
       "path": "octatrack-modules/sidechain-compressor/0.2.2-experimental.mwrm",
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     {
       "id": "output-matrix",
       "base": true,
       "abi": 7,
       "features": 3,
-      "sites": 20,
+      "sites": 30,
       "copies": 6,
       "fills": 0,
-      "version": "0.1.1-experimental",
+      "version": "0.2.0-experimental",
       "name": "OUTPUT MATRIX",
       "module": "caf158b5",
-      "bytes": 3740,
-      "sha256": "8988d9209de36c7453aa2797449bf15a7ceb8cb7f568c4f07e87a9a8b727521c",
-      "path": "octatrack-modules/output-matrix/0.1.1-experimental.mwrm",
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "bytes": 4870,
+      "sha256": "6218e4bf134ebb0cb7875a4cf71f885045a5d9fffe6edff786800b648583b007",
+      "path": "octatrack-modules/output-matrix/0.2.0-experimental.mwrm",
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     {
       "id": "cc-map",
@@ -373,7 +373,7 @@
       "bytes": 966,
       "sha256": "c7cd39a5f645d69279d3a288c40b8366e6638acdc042cf0fe68dfb9964a68ea2",
       "path": "octatrack-modules/cc-map/0.1.2-experimental.mwrm",
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     {
       "id": "quantize-live-rec-toggle",
@@ -449,9 +449,9 @@
       "name": "Recorder Loop",
       "module": "823e0f45",
       "bytes": 1818,
-      "sha256": "8c048f93108db1ebd1d80e271cc21a84011ea3448cdfb2a575c79c1ae47439e7",
+      "sha256": "14247c8bc46d09f3419fead5ae2a2f738aa1e63d328fd41b9df7fad814f3ff8a",
       "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     {
       "id": "analog-bassdrum",
@@ -465,9 +465,9 @@
       "name": "Analog BD",
       "module": "abdb1445",
       "bytes": 26172,
-      "sha256": "0e65ba9544b85822f22a5acee7003f90c8d836c6cae026043865de8aaa739b01",
+      "sha256": "230e4753e6cd3815415cb8cc2b9e309fc69ade26f65bf3d1d6d7266d86db1923",
       "path": "octatrack-modules/analog-bassdrum/0.1.7-experimental.mwrm",
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49",
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
       "requires": 0,
       "claims": 1,
       "entries": 1
@@ -1408,7 +1408,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     "configurable-0.4.2": {
       "name": "USB Audio",
@@ -1422,7 +1422,7 @@
       "copies": 4,
       "fills": 0,
       "installPresets": true,
-      "requiredBase": "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
+      "requiredBase": "6935b75b1899be988dcd6e9f0898959a74a2f897017e3b170c623f6981b1d68f"
     },
     "configurable-0.4.1": {
       "name": "USB Audio",

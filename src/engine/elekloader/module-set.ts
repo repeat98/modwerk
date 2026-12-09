@@ -120,6 +120,10 @@ const SITE_KINDS = siteEvents.events.map((event, i) => {
 const RAISE = 255
 /** loader.h struct modwerk_take: claims and entry, the record a take event's hook word points at. */
 const TAKE_RECORD = 8
+/** lfo_pmtr_dest.c's collect(): an ot_lfo_pmtr_dest record with MODWERK_LFO_PMTR_MORE in its flags (the u16 at +2) chains
+ * the next whole struct modwerk_lfo_pmtr_dest (16 bytes, after_store included), up to four records in all. */
+const LFO_PMTR = siteEvents.events.find(event => event.event === 'ot_lfo_pmtr_dest')?.index ?? -1
+const LFO_PMTR_STRUCT = 16, LFO_PMTR_RUN = 4, LFO_PMTR_MORE = 0x8000
 const invalidPackage = () => new ModuleSetError('The site’s module package list is inconsistent. Reload the page before syncing.')
 const bounded = (n: unknown, max: number) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max
 /** Header bytes by ABI (sdk/runtime/loader/README.md): ABI 9 adds requires u16, the claim count u8 and the hook-entry count
@@ -214,6 +218,13 @@ function checkPackage(entry: RuntimePackage, data: Uint8Array, id: string, varia
     const { kind, record } = SITE_KINDS[i - 4] ?? fail(), at = header + 4 * hooks + handler
     if (hook >>> 24 === RAISE ? kind !== 'raise' || handler + 4 > image || data.subarray(at, at + 4).some(byte => byte !== 0) :
       handler + (kind === 'take' ? TAKE_RECORD : kind === 'table' ? record : 0) > image) fail()
+    // The base walks a destination's MORE run record by record: every one it reads must lie in the image, and the
+    // fourth may not ask for a fifth. A MORE flag on a package's last record would otherwise read past it.
+    if (i === LFO_PMTR) for (let run = 0, next = handler; ; run++, next += LFO_PMTR_STRUCT) {
+      if (next + LFO_PMTR_STRUCT > image) fail()
+      if (!(view.getUint16(imageStart + next + 2) & LFO_PMTR_MORE)) break
+      if (run + 1 === LFO_PMTR_RUN) fail()
+    }
   }
   if (subscribed !== subscriber) fail() // the manifest names the base feature its subscriptions need
   for (let i = 0; i < relocations; i++) {

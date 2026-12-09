@@ -1,0 +1,1 @@
+- Developer tools: `npm run device -- set` (and the base test procedure's large set) gives a set as long to publish and roll back as the site does, 500 ms a module and 10 s at least, instead of a flat 10 s. A 58-module set ran past the old limit while the unit was still publishing it. The site and the tool now share one `setBudget`.
