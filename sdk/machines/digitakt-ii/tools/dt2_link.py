@@ -324,6 +324,8 @@ def upload(syx, port):
 
 
 # ---- the runtime loader: its upload controller's wire v1 (sdk/runtime/upload/README.md) over the link's upload ------
+REFUSALS = ['ok', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cycles', 'in use', 'stock (the bytes under a site are not the stock bytes its hash names)',
+            'event (a site meets a stock site the base owns as an event)', 'feature', 'ui open', 'buffer']  # loader.h runtime_refusal
 MU = {'hello': 0, 'enter': 1, 'begin': 2, 'chunk': 3, 'verify': 4, 'commit': 5, 'accept': 6, 'rollback': 7, 'abort': 8,
       'leave': 9}
 MU_RESULT = ['ok', 'state', 'unsafe (the unit plays: stop it)', 'identity', 'limit', 'stale', 'length', 'conflict',
@@ -660,7 +662,9 @@ def main():
         if len(v) >= 11:
             line += '; boot %d (%s), image crc %08x' % (v[9], BOOT_STATUS.get(v[9], '?'), v[10])
         if len(v) >= 14:
-            line += '; modules live %d' % v[12]
+            line += '; modules live %d, test value %08x' % (v[12], v[13])
+        if len(v) >= 15 and v[14]:
+            line += '; last refusal %s' % (REFUSALS[v[14]] if v[14] < len(REFUSALS) else v[14])
         print(line)
 
 

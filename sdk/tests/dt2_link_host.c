@@ -86,6 +86,7 @@ static enum mu_publication be_publish(void *u) { (void)u; return MU_APPLIED; }
 const struct mu_backend modwerk_runtime_backend = { 0, be_yes, be_yes, be_yes, be_prepare, be_yes, be_publish, be_yes, be_yes };
 struct modwerk_runtime_api modwerk_runtime_api;
 unsigned modwerk_runtime_active(void) { return 0; }
+enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_OK; }
 #endif
 #include <stdlib.h>
 void mw_cache_push(void) {}

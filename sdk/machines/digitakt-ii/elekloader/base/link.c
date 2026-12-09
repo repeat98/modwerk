@@ -7,7 +7,7 @@
 // bit in bit 6 of the group's leading byte.
 //   ident   0x01 -> link version, messages received, messages dropped, ticks, armed, person at the unit,
 //                   presses and turns from a person, events posted, requests refused, RAM boot status and image,
-//                   the boot record's address, modules live, the modules' test value
+//                   the boot record's address, modules live, the modules' test value, the loader's last refusal
 //   disarm  0x02 -> turns the arm off and lets go of every key the link holds (a release the queue cannot take yet
 //                   follows from the UI tick)
 //   key     0x10 ID FLAGS -> a panel key message (flags bit 0 down, 0x10 a release), armed only; refused while an
@@ -517,6 +517,7 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, (uint32_t)DIAG);
         p = put32(p, modwerk_runtime_active());
         p = put32(p, modwerk_runtime_api.value);   // the value itself: no address for the host to read
+        p = put32(p, modwerk_runtime_refusal());   // why the loader refused the last package (loader.h), 0 if it did not
         send(p);
         return;
     case CMD_DIAG:

@@ -93,7 +93,7 @@ static const struct { uint32_t tcb, stack, size; } tasks[] = {
     {0x44e4aeecu, 0x44e4b448u, 0x8000u},  /* 4, 0x40135334: three records TCB_STRIDE apart, kept in address order */
     {0x44e4af60u, 0x44e54448u, 0x8000u},  /* 4, 0x401352a0 */
     {0x44e4afd4u, 0x44e5d448u, 0x8000u},  /* 5, 0x40135218 */
-    {0x405a0ef0u, 0x405a0f44u, 0x4000u},  /* 5, 0x40153c56 */
+    {0x405a0ef0u, 0x405ad15cu, 0x4000u},  /* 5, 0x40153c56 (0x405a0f44 is the queue created just before it) */
 };
 #define TASKS (sizeof tasks / sizeof tasks[0])
 #define CURRENT_TCB 0x47db3f64u
