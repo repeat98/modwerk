@@ -80,6 +80,8 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
   const ids = draft ?? pick.moduleIds, editing = !!draft
   const track = useRef<HTMLOListElement>(null), adder = useRef<HTMLSelectElement>(null), opener = useRef<HTMLButtonElement>(null)
   const after = useRef<After | null>(null), wasEditing = useRef(false)
+  const glide = useRef(0), glideTarget = useRef<number | null>(null)
+  useEffect(() => () => cancelAnimationFrame(glide.current), [])
   const [edges, setEdges] = useState({ start: true, end: true })
   // Measured again when the row changes size, and when editing ends: while editing the list is a grid that never scrolls.
   useEffect(() => {
@@ -121,18 +123,30 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
   const external = pick.username ? {} : { target: '_blank', rel: 'noreferrer' }
 
   /** One page of whole cards, landing exactly on a card's edge so nothing nudges the row after the glide (the row snaps
-   *  only under a finger, see the CSS). An explicit `behavior` overrides the stylesheet, so reduced motion is asked for here. */
+   *  only under a finger, see the CSS). The glide is animated here, not by the browser, so it shows even where the system
+   *  asks for reduced motion and the browser would jump: the owner chose that for this short slide the visitor starts. */
   function scroll(direction: 1 | -1) {
     const list = track.current
     if (!list) return
+    cancelAnimationFrame(glide.current)
     const box = list.getBoundingClientRect(), inset = parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0
     const cards = Array.from(list.children, card => card.getBoundingClientRect())
     if (!cards.length) return
-    const first = Math.max(0, cards.findIndex(card => card.left >= box.left - 1))
+    // Measured from where the row is heading if a glide is under way, so quick clicks page on instead of stalling.
+    const from = list.scrollLeft, base = glideTarget.current ?? from
+    const first = Math.max(0, cards.findIndex(card => card.left - from + base >= box.left - 1))
     const page = Math.max(1, cards.filter(card => card.left >= box.left - 1 && card.right <= box.right + 1).length)
     const index = Math.min(cards.length - 1, Math.max(0, first + direction * page))
-    const left = Math.min(list.scrollWidth - list.clientWidth, Math.max(0, cards[index].left - box.left + list.scrollLeft - inset))
-    list.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const to = Math.min(list.scrollWidth - list.clientWidth, Math.max(0, cards[index].left - box.left + from - inset))
+    const started = performance.now(), duration = 420
+    glideTarget.current = to
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration), eased = 1 - Math.pow(1 - t, 3)
+      list.scrollLeft = from + (to - from) * eased
+      if (t < 1) glide.current = requestAnimationFrame(step)
+      else glideTarget.current = null
+    }
+    glide.current = requestAnimationFrame(step)
   }
   function move(index: number, by: 1 | -1) {
     if (!draft || busy || index + by < 0 || index + by >= draft.length) return
