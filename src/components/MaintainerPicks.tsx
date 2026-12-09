@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { pickOptions, pickSetName, pickShown } from '../community/maintainer-picks'
+import { pickOptions, pickRowId, pickSetName, pickShown } from '../community/maintainer-picks'
 import { MAX_PICKS, type DevicePicks } from '../community/picks'
-import { maintainedDevices } from '../community/device-support'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { ForumAvatar } from '../community/ForumIdentity'
@@ -24,7 +23,7 @@ type Props = {
   renderCard: (device: string, id: string, onBrowse: () => void) => ReactNode
   /** Opening a card remembers this row and card, so the module page's back link returns here (App keeps it). */
   onBrowse?: (pick: DevicePicks, moduleId: string) => void
-  /** The row and card to bring back into view once the picks have loaded ("device:module"), after the back link. */
+  /** The row and card to bring back into view once the picks have loaded ("<pickRowId>:<module>"), after the back link. */
   returnTo?: string
   onReturned?: () => void
   /** The picks to show; loaded from the API when left out (tests pass them). */
@@ -46,25 +45,26 @@ export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderC
     void api<{ picks: DevicePicks[] }>('/community/picks').then(body => { if (!cancelled) setLoaded(body.picks) }).catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [given, attempt])
-  const own = new Set(maintainedDevices(developer?.user?.login).map(device => device.id))
+  // A device may have several maintainers: each edits only their own row.
+  const me = developer?.user?.login?.toLowerCase(), mine = (pick: DevicePicks) => !!me && pick.login.toLowerCase() === me
   // `hidden` are picks this visitor cannot add right now (a paused module, beta access): a maintainer's save keeps them.
   const rows = (loaded ?? []).map(pick => ({ ...pick, moduleIds: pick.moduleIds.filter(id => pickShown(pick.device, id, octatrackIds)), hidden: pick.moduleIds.filter(id => !pickShown(pick.device, id, octatrackIds)) }))
-    .filter(pick => pick.moduleIds.length || own.has(pick.device) && pickOptions(pick.device, octatrackIds).length)
+    .filter(pick => pick.moduleIds.length || mine(pick) && pickOptions(pick.device, octatrackIds).length)
     .sort((a, b) => Number(b.device === firstDevice) - Number(a.device === firstDevice))
   // Back from a module page: the row, then the card in its carousel, once the rows exist.
   useEffect(() => {
     if (!returnTo || !loaded) return
-    const [device, moduleId] = returnTo.split(':')
-    document.getElementById('picks-' + device)?.closest('section')?.scrollIntoView({ block: 'start' })
-    document.querySelector('[data-pick-row="' + device + '"] [data-pick="' + moduleId + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const [row, moduleId] = returnTo.split(':')
+    document.getElementById('picks-' + row)?.closest('section')?.scrollIntoView({ block: 'start' })
+    document.querySelector('[data-pick-row="' + row + '"] [data-pick="' + moduleId + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     onReturned?.()
   }, [returnTo, loaded, onReturned])
-  const saved = (next: DevicePicks) => { setLoaded(current => current?.map(pick => pick.device === next.device ? next : pick) ?? null); onSaved?.() }
+  const saved = (next: DevicePicks) => { setLoaded(current => current?.map(pick => pickRowId(pick) === pickRowId(next) ? next : pick) ?? null); onSaved?.() }
   return <div className="picks-page module-library">
     <header className="page-heading picks-intro">
       <div><h1>Picks</h1><p>The modules each machine’s maintainer would install first.</p><p className="picks-apply">Want to see your picks here? <a href="#support/maintainers">Apply as a maintainer</a></p></div>
     </header>
-    {rows.map(pick => <PickRow key={pick.device} onBrowse={moduleId => onBrowse?.(pick, moduleId)} pick={pick} editable={own.has(pick.device)} octatrackIds={octatrackIds} renderCard={renderCard} copyLabel={'Copy to my ' + w.sets} onCopy={() => onCopy(pick.device, pickSetName(pick), pick.moduleIds)} onSaved={saved} />)}
+    {rows.map(pick => <PickRow key={pickRowId(pick)} onBrowse={moduleId => onBrowse?.(pick, moduleId)} pick={pick} editable={mine(pick)} octatrackIds={octatrackIds} renderCard={renderCard} copyLabel={'Copy to my ' + w.sets} onCopy={() => onCopy(pick.device, pickSetName(pick), pick.moduleIds)} onSaved={saved} />)}
     {loaded && !rows.length && <p className="picks-note">No maintainer has picked modules yet. <a href={deviceHref(ALL_MACHINES)}>Browse the library</a></p>}
     {!loaded && (failed
       ? <p className="file-error" role="alert">Picks could not be loaded. <button type="button" className="text-button" onClick={() => { setFailed(false); setAttempt(count => count + 1) }}>Try again</button></p>
@@ -112,7 +112,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
     else card?.querySelector<HTMLElement>('[data-act="' + target.act + '"]')?.focus()
   }, [draft])
 
-  const title = pickSetName(pick), id = 'picks-' + pick.device, device = DEVICES_BY_ID[pick.device]
+  const title = pickSetName(pick), id = 'picks-' + pickRowId(pick), device = DEVICES_BY_ID[pick.device]
   // The title carries the variant: the Analog Rytm MKI and MKII share one name.
   const machine = device ? deviceTitle(device) : pick.device
   const all = draft ? pickOptions(pick.device, octatrackIds) : []
@@ -179,7 +179,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
     finally { setBusy(false) }
   }
 
-  return <section className="picks-row" aria-labelledby={id} data-pick-row={pick.device}>
+  return <section className="picks-row" aria-labelledby={id} data-pick-row={pickRowId(pick)}>
     <div className="picks-head">
       <div className="picks-who">
         {/* The picture repeats the heading's link for the pointer; keyboard and screen readers use the heading. */}
