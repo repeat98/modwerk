@@ -1,6 +1,8 @@
-# Syntakt MWH1 MAIN event probe
+# Syntakt MAIN event probes
 
-Private OS 1.42 build, 9 December 2026. [Build and unit procedure](../../sdk/syntakt/core/README.md#mwh1-main-events)
+Private OS 1.42 builds. [Build and unit procedure](../../sdk/syntakt/core/README.md#mwh2-main-events)
+
+## MWH1
 
 | Item | Exact build |
 | --- | --- |
@@ -19,4 +21,26 @@ Private OS 1.42 build, 9 December 2026. [Build and unit procedure](../../sdk/syn
 | Undo with menu open | Retain the native selection callback, Undo the RAM trial and then call it and the stock UI sites | Pass. Module callbacks stop, no second row is inserted, and the trial and Undo write zero eMMC sectors. |
 | Stock PCM path | Run five linked sender and AUDIO parser cases, including all 64 slots filled and a failed PCM read | Pass in Unicorn. The base still verifies all other sections against the stock container. |
 | Host checks | Run the Syntakt USB/Status and linker tests, the +Drive host fixture, TypeScript and ESLint | Pass. |
-| Physical UI and audio | Run `try-ui` on MWH1, select MODWERK, Undo, reopen SETTINGS and play a pattern | Not run. Pending a physical Syntakt test of this build. |
+| Physical UI and Undo | Run `try-ui` on MWH1 and look for MODWERK in SETTINGS | The developer reported 621 trial ticks, with draw, key and encoder all true. MODWERK was absent and both SETTINGS flags stayed false. Undo completed with kept generation 0 and no pending Keep. Audio playback and stock recovery were not reported for this run. |
+
+## MWH2
+
+Stock can construct SETTINGS before the first UI tick and before a USB trial subscribes. MWH2 inserts the row during stock construction. The menu owns the row, and its base callback looks up the current subscribers when selected.
+
+| Item | Exact build |
+| --- | --- |
+| MWH2 SysEx SHA-256 | `42a1d34c5541a2989f7f9196a737277bff3e6bc3ba5190801bb8f800b33412cd` |
+| Resident identity SHA-256 | `1636830bfa26d58ba166fb9d18a6882603f70c0ea729e364bb470042da492751` |
+| UI probe MWRM SHA-256 | `d3c45f81e4017361b9c7af04e1f4d28734eb0e625ffc9d6e3b1f5cd98c728c9a` |
+| Toolchain | [Windows ColdFire GCC 13.2.0 and binutils 2.40](https://github.com/iratahack/m68k-elf-gcc/releases/tag/v13.2.0_latest) |
+| Linked image | 11 guarded stock sites, 22,588 bytes free in resident MAIN DDR |
+| Container | 1,969,088 bytes, 6,320 bytes of in-place depack margin, 128,064 bytes of upgrade headroom |
+
+| Case | How run | Result |
+| --- | --- | --- |
+| SETTINGS construction | Run the linked stock hook before the first tick with simulated native allocation, construction, label and insertion calls | Pass. One row is inserted, and the label callback passes MODWERK to the native string constructor. |
+| SETTINGS selection and Undo | Invoke the same menu callback before Trial, during Trial and after Undo | Pass. Only the live probe sees selection. Undo leaves the existing row safe and writes zero eMMC sectors. |
+| Tick, draw, key and encoder | Run the linked USB trial and exercise the stock sites with and without a live subscriber | Pass. The tick counter advances, stock draws first, and only consumed inputs bypass stock. |
+| Stock PCM path | Run five linked sender and AUDIO parser cases, including all 64 slots filled and a failed PCM read | Pass in Unicorn. The base still verifies all other sections against the stock container. |
+| Host checks | Run Syntakt USB/Status and linker tests, the +Drive host fixture, TypeScript and ESLint | Pass. |
+| Physical UI, audio and recovery | Install MWH2, confirm the row is visible before Trial, run `try-ui`, check the row and audio after Undo, and reinstall stock OS 1.42 | Awaiting the MWH2 run on a Syntakt. |

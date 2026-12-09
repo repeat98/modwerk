@@ -31,10 +31,9 @@ mw_probe_enc:
 1:
         rts
 mw_probe_settings:
-        movea.l 4(%sp),%a0
         tst.l 12(%sp)
-        bne.s 1f
-        bset #3,1(%a0)
-        rts
-1:      bset #4,1(%a0)
+        beq.s 1f
+        movea.l 4(%sp),%a0
+        bset #4,1(%a0)
+1:
         rts

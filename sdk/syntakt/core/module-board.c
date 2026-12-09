@@ -23,6 +23,8 @@ static volatile uint8_t engine_busy, in_module;
 static enum mw_plusdrive_result boot_result = MW_PLUSDRIVE_IO;
 
 #ifdef MODWERK_SYNTAKT_MAIN_HOOKS
+extern volatile uint8_t mw_syntakt_settings_row_built;
+
 /* Hooks and the loader share one stock task. Do not follow a module pointer
  * from a different task, during nested dispatch or during a loader operation. */
 int mw_syntakt_ui_begin(void)
@@ -142,7 +144,11 @@ static void respond(void)
     } else if (command == CMD_DIAG && !length) {
         put32(data, boot_result);
         put32(data + 4, store.kept_generation);
-        put32(data + 8, modwerk_runtime_api.value);
+        uint32_t value = modwerk_runtime_api.value;
+#ifdef MODWERK_SYNTAKT_MAIN_HOOKS
+        if (mw_syntakt_settings_row_built) value |= 1u << 19;
+#endif
+        put32(data + 8, value);
         put32(data + 12, store.keep_pending);
         used = pack(data, 16, out);
         status = MW_SYNTAKT_UPLOAD_OK;

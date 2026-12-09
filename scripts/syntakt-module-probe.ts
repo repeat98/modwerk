@@ -22,8 +22,9 @@ async function main() {
     JSON.parse(await readFile(join(folder, 'syntakt-base.json'), 'utf8'))
   const expectedBase = report.moduleBaseSha256
   const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
-  if (!['MWT1', 'MWH1'].includes(expectedBuild) || (action === 'try-ui' && expectedBuild !== 'MWH1'))
-    throw new Error('Use an MWH1 build directory for try-ui.')
+  const isUiProbe = expectedBuild === 'MWH1' || expectedBuild === 'MWH2'
+  if ((!isUiProbe && expectedBuild !== 'MWT1') || (action === 'try-ui' && !isUiProbe))
+    throw new Error('Use a MAIN hooks build directory for try-ui.')
   const smoke = await readFile(join(folder, 'syntakt-module-probe.mwrm'))
   if (!expectedBase || !/^[0-9a-f]{64}$/.test(expectedBase) || hash(smoke) !== report.probePackageSha256)
     throw new Error('The probe package and build report must come from the same private build.')
@@ -42,11 +43,11 @@ async function main() {
         if (bytes.length !== 16) throw new Error('Invalid Syntakt probe diagnostics.')
         const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
         const value = data.getUint32(8)
-        const hooks = expectedBuild === 'MWH1'
+        const hooks = isUiProbe
           ? Object.fromEntries(uiFlags.map((name, bit) => [name, Boolean(value & (1 << (16 + bit)))]))
           : undefined
         return { build: expectedBuild, restore: data.getUint32(0), keptGeneration: data.getUint32(4),
-          ticks: expectedBuild === 'MWH1' ? value & 0xffff : value, keepPending: data.getUint32(12) !== 0, hooks }
+          ticks: isUiProbe ? value & 0xffff : value, keepPending: data.getUint32(12) !== 0, hooks }
       }
       const transport: UploadTransport = {
         async exchange(frame, signal) {
@@ -67,6 +68,7 @@ async function main() {
         return
       }
       const session = await UploadSession.connect(transport, expectedBase)
+      let missingHooks: string[] = []
       if (action === 'undo') {
         if (!session.adopt()) throw new Error('There is no retained upload to undo.')
         if (['receiving', 'verified'].includes(session.status.phase)) await session.cancel()
@@ -104,9 +106,12 @@ async function main() {
             await session.leaveUploadMode()
             throw new Error('The probe did not advance its tick counter.')
           }
-          const ticks = expectedBuild === 'MWH1' ? (last.ticks - first.ticks) & 0xffff : (last.ticks - first.ticks) >>> 0
+          const ticks = isUiProbe ? (last.ticks - first.ticks) & 0xffff : (last.ticks - first.ticks) >>> 0
           console.log('Trial ran for ' + ticks + ' UI ticks and was undone.')
-          if (action === 'try-ui') console.log(JSON.stringify(last.hooks, null, 2))
+          if (action === 'try-ui') {
+            console.log(JSON.stringify(last.hooks, null, 2))
+            missingHooks = uiFlags.filter(name => !last.hooks?.[name])
+          }
         } else await session.accept()
       }
       if (session.status.phase !== 'normal') await session.leaveUploadMode()
@@ -114,6 +119,7 @@ async function main() {
       if (['trial', 'try-ui', 'undo'].includes(action) && before.keptGeneration !== after.keptGeneration)
         throw new Error('The kept generation changed during Undo.')
       console.log(JSON.stringify(after, null, 2))
+      if (missingHooks.length) throw new Error('Hooks not observed: ' + missingHooks.join(', '))
     } finally { line.close() }
   } finally { access.close() }
 }

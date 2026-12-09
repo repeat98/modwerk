@@ -65,6 +65,7 @@ extern void mw_syntakt_menu_add(void *menu, void *item);
 extern void mw_syntakt_settings_label(void);
 const char mw_syntakt_settings_title[] = "MODWERK";
 uint8_t mw_syntakt_string_allocator;
+volatile uint8_t mw_syntakt_settings_row_built;
 
 static int manage_capture(const void **dest, const void *const *source, unsigned operation)
 {
@@ -96,16 +97,19 @@ static void settings_change(void) {}
 
 void mw_syntakt_settings_build(void *menu)
 {
-    if (!modwerk_runtime_event_row[0][0] || !mw_syntakt_ui_begin()) return;
+    /* Stock can build this menu before the first UI tick and before any module
+     * is live. It owns the lifetime of the row and its base-owned callbacks. */
     const struct menu_function label = {0, 0, manage_capture, (uintptr_t)mw_syntakt_settings_label};
     const struct menu_function select = {menu, 0, manage_capture, (uintptr_t)settings_select};
     const struct menu_function draw = {0, 0, manage_capture, (uintptr_t)settings_draw};
     const struct menu_function change = {menu, 0, manage_capture, (uintptr_t)settings_change};
     void *item = mw_syntakt_menu_item_new(0x54);
-    if (item) {
-        mw_syntakt_menu_item_ctor(item, &label, &select, &draw, &change, -1, 8);
-        mw_syntakt_menu_add(menu, item);
+    if (!item) return;
+    mw_syntakt_menu_item_ctor(item, &label, &select, &draw, &change, -1, 8);
+    mw_syntakt_menu_add(menu, item);
+    mw_syntakt_settings_row_built = 1;
+    if (modwerk_runtime_event_row[0][0] && mw_syntakt_ui_begin()) {
         settings_dispatch(menu, 0);
+        mw_syntakt_ui_end();
     }
-    mw_syntakt_ui_end();
 }

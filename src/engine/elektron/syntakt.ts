@@ -106,10 +106,12 @@ const basePlacements = [
   { ...probe.releases[SYNTAKT_BASE_OS].boot, target: 'mw_base_boot', op: 'jmp' },
   ...base.sites,
 ]
+const mainHooksLabel = (compiled: Record<string, unknown>) =>
+  compiled.version === mainHooks.version ? mainHooks.label : compiled.version === '0.1.3-main-hooks-dev' ? 'MWH1' : null
 const hasUsbLink = (compiled: Record<string, unknown>) =>
-  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || compiled.version === mainHooks.version
+  compiled.version === usbLink.version || compiled.version === usbLink.moduleProbe.version || mainHooksLabel(compiled) !== null
 const placementsFor = (compiled: Record<string, unknown>) =>
-  compiled.version === mainHooks.version ? [...basePlacements, ...usbLink.sites, ...mainHooks.sites]
+  mainHooksLabel(compiled) ? [...basePlacements, ...usbLink.sites, ...mainHooks.sites]
     : hasUsbLink(compiled) ? [...basePlacements, ...usbLink.sites] : basePlacements
 
 /** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
@@ -124,8 +126,8 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
 export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
-  label = compiled.version === mainHooks.version ? mainHooks.label
-    : compiled.version === usbLink.moduleProbe.version ? usbLink.moduleProbe.label : hasUsbLink(compiled) ? usbLink.label : 'MWB1',
+  label = mainHooksLabel(compiled) ??
+    (compiled.version === usbLink.moduleProbe.version ? usbLink.moduleProbe.label : hasUsbLink(compiled) ? usbLink.label : 'MWB1'),
   verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')
@@ -134,7 +136,7 @@ export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<st
   if (parsed.id !== 'core') throw new Error('The Syntakt development build requires its resident core package.')
   const linked = await linkMods([parsed], image)
   let tailBudget: number | undefined
-  if (compiled.version === usbLink.moduleProbe.version || compiled.version === mainHooks.version) {
+  if (compiled.version === usbLink.moduleProbe.version || mainHooksLabel(compiled)) {
     // The pinned reset copies the SRAM source before the resident copier.
     // All appended staging bytes must stay inside the following BSS clear.
     const tailStart = device.mainLoad + image.length
