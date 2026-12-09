@@ -3,44 +3,67 @@
 0.1.6 is 0.1.5's source built for base 0.8.6. Base 0.8.6 owns FM Synth's 22 engine sites as hooks 69 to 90 (#2352), so the
 published 0.1.5 package `791e26c5`, which detours them, is refused there and stops the whole sync (#2846, #2844). The package
 builder on main already composes the subscribing form (`fm_runtime.py`, `machine-ports.json`); 0.1.6 releases it, adds the
-LIST flag to the machine row (#1578, with the author's OK there) and declares the price the unit measured. No file of the
-module's engine changed. FM Synth is Tim Hastie's module.
+LIST flag to the machine row (#1578, with the author's OK there) and declares a price from the unit's readings. No file of
+the module's engine changed. FM Synth is Tim Hastie's module.
 
-## The package `cef807f6` on a 0.8.6 development twin (9 December 2026)
+The package that ships is `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`: module `e8c3e4fa`, 45 hooks, two stock-code sites (the STATIC renderer and FLEX start
+entries, which rest with the module), 38 copies. Everything below ran on the owner's Octatrack MKII, OS 1.40C, on the
+development twin `2b383411` of base 0.8.6 (main `a01c678bc`) started from RAM, on 9 December 2026; the flashed base stayed
+0.8.5. Every install was a trial in RAM that was rolled back; nothing was kept.
 
-Package `cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e`, module `e8c3e4fa`, 45 hooks, two stock-code sites
-(the STATIC renderer and FLEX start entries, which rest with the module), 38 copies. Owner's Octatrack MKII, OS 1.40C,
-development twin `2b383411` of base 0.8.6 (main `a01c678bc`), started from RAM; the flashed base stayed 0.8.5. Every install
-was a trial in RAM that was rolled back; nothing was kept.
+## Test procedure: synth 0.1.6-experimental, 2026-12-09
+
+Build: revision `423cf70ae705`, package `synth-016-ship.mwrm` SHA-256 `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`. `npm run test:procedure -- synth --package synth-016-ship.mwrm --no-emulator`, 684 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- synth` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- synth` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on C02: working = saved, saved once so that RELOAD works at the end; T3 muted at the start, as step 10 leaves them | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry device-test.md synth-016-ship.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on C02: Part 1 on C02 reloaded, mutes back to T3; working = saved | `node scripts/device.mjs try synth-016-ship.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 32-35 --log soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | **failed** on the release-cost rule, which the owner waived (the curve itself was read; below): exit 1: npm run device:price -- --share /tmp/modwerk-share.sock --out price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 synth-016-ship.mwrm | `npm run device:price -- --share /tmp/modwerk-share.sock --out price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 synth-016-ship.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on C02: back on C02 from C05; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | not run: stopped: step 9 (Cost on the unit) failed |  |  |
+| 12 | Submitter's own stage | unit | not run: stopped: step 9 (Cost on the unit) failed |  |  |
+
+
+#### Edge cases for this change
 
 | Case | Why this change makes it a risk | How run | Result |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | 0.1.5 on base 0.8.6 | the report | `device try` of the published `791e26c5` on the twin | refused: loader refusal 9, RUNTIME_EVENT (reproduced) |
-| 0.1.6 installs on base 0.8.6 | the fix | `device:test` with `cef807f6` | pass: installed, self-test passed, inventory unchanged after the rollback |
-| FM SYNTH picked on T1 and T5 | takes at hooks 69 to 90 must reach the engine | `device:test` | pass: both rendered (render peak 4.1 % and 11.2 % of a frame); no crash, stall, frozen UI or skipped track in the log |
-| Twelve Part switches | hook 87 (slot assign) and the rest | `device:test` | pass: 12 of 12 within 3 s |
-| Double press of the track key on an FM track | LIST is new on the row | 45 s trial of `cef807f6`, FM SYNTH on T1, `T1*2`, screenshot | pass: the MACHINE: FM SYNTH list opened and NO closed it (a sample track opens its slot list with the same keys) |
-| Cost of a track | the hook form may cost more than detours | `device:test`, quiet against triggered | +5.0 points on T1 and on T5 (34.4 to 39.4 %); priced 6 |
-| FM SYNTH on all eight tracks | admission | `device:test` | T1 and T2 admitted, T3 to T8 refused by the CPU budget |
+| 0.1.6 installs on base 0.8.6 | the fix | step 7 | pass: installed, self-test passed, inventory unchanged after the rollback |
+| FM SYNTH picked on T1 and T5 | takes at hooks 69 to 90 must reach the engine | step 7 | pass: both rendered (render peak 3.9 % and 11.2 % of a frame); no crash, stall, frozen UI or skipped track in the log |
+| Twelve Part switches, then a 7-minute trial under the soak | hook 87 (slot assign), STOP and the rest under churn | steps 7 and 8 | pass |
+| Double press of the track key on an FM track | LIST is new on the row | 45 s trial of `cef807f6` (this package but for the price byte), FM SYNTH on T1, `T1*2`, screenshot | pass: the MACHINE: FM SYNTH list opened and NO closed it (a sample track opens its slot list with the same keys) |
+| Cost of a triggered track | the hook form may cost more than detours | step 7 and five earlier `device:test` runs | +6.1 and +6.2 points here; 5.0 to 8.4 over the day (below); priced 10 |
+| Cost on a medium pattern | the release-cost rule | step 9 | longest frame 79.7 % with stock alone, 87.8 % installed on no track, then 102, 100.1, 104.3, 104.4 % with one to four FM tracks: first 14.2, each 4.2. Alone it was admitted there and read 102.4 %, no frame dropped, no stall. Past 100 %: released under the owner's release-cost waiver |
+| Installed on no track | the rest must still cost nothing | step 9 | mean frame share +0, CPU meter +0.1; the longest frame rose by 8.1 points (spread 8), and by 5.9 in the earlier curve. 0.1.5's record read 0: open, not explained |
+| FM SYNTH on all eight tracks | admission | step 7 | T1 and T2 admitted, T3 to T8 refused by the CPU budget |
+| A busy pattern with 0.1.5's cost still booked | the unit keeps the last cost table sent | `device:test` on C05 before the new curve was sent | FM SYNTH refused on T1 and T5 (booked 32.8); after the curve run it was admitted there |
 | Listening: notes, glide, chords, STOP | STOP and the MIDI gates are call hooks now | not run | open: needs ears at the unit |
 | MIDI notes into an FM track, live recording | hooks 76 to 79 | not run | open (an earlier hook-form package, `d9c105d2`, played MIDI notes 60 and 100 on 3 December, #2352) |
-| Keep and a power cycle | the set is restored at boot through the same hooks | not run | open: needs base 0.8.6 flashed and the owner's power cycle |
-| The frame-cost curve of 0.1.6 | the release-cost record names 0.1.5 | `device:price --curve T1,T3,T6,T7`, read on C05 (T1-T6 a trig on steps 1, 5, 9 and 13; 76.7 % with stock alone), picks on C02 | longest frame 87.7 % at rest, then 99.8, 98.4, 103.5, 104.3 %: first 12.1, each 5.1 (`evidence/frame-cost.json`). At rest the mean frame share moved by +0 |
-| Admission alone on the medium pattern | the release-cost rule | the same run | refused, judged by 0.1.5's booked first (32.8); not run again with the new curve booked. On the empty pattern it was admitted (longest frame 55.5 %) |
-| A hushed FM track's cost | the base's paused figure was 0.1.5's (20.0) | not run | open: booked at the curve's first (12.1) until it is read |
+| Keep and a power cycle; a project that names it after removal | the set is restored at boot through the same hooks | not run | open: needs base 0.8.6 flashed and the owner's power cycle |
+| A hushed FM track's cost | the base's paused figure was 0.1.5's (20.0) | not run | open: booked at the curve's first (14.2) until it is read |
 | 0.1.5 and 0.1.6 on one pattern | says whether the hook form costs more | not run | open: today's test script does not drive the 0.8.5 twin's Part menu |
+
+#### The scripted pass (step 7)
 
 ### Agent test on the unit, 2026-12-09
 
-Command: `npm run device:test -- --testing-entry testing-entry-final.md synth-016-final.mwrm`
+Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry device-test.md synth-016-ship.mwrm`
 
-- Package `synth-016-final.mwrm`, FM Synth, SHA-256 `cef807f66312ab5b72de06ae0a08c2ce5da7b9a11a620b5f5d35bd900e5b198e`
+- Package `synth-016-ship.mwrm`, FM Synth, SHA-256 `232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`
 - Installed as a trial in RAM and rolled back at the end: nothing was kept
-- Self-test with the package installed: selftest passed; modules 1/1 intact, 0 with DSP effects; together 0/0 ran (last batch - - - - - - - -), peaks CPU 0% T1-4 0% T5-8 0%; longest frame 375 us; card set 4, 0/1
-- FM SYNTH (machine) alone, playing: T1 core peak 377 per mille, CPU 485 per mille, its render peak 4.1 % of a frame, T5 core peak 420 per mille, CPU 486 per mille, its render peak 11.2 % of a frame
-- FM SYNTH T1, mean frame interrupt: quiet 34.4 %, triggered 39.4 %, added +5.0 points; price 6 %.
-- FM SYNTH T5, mean frame interrupt: quiet 34.4 %, triggered 39.4 %, added +5.0 points; price 6 %.
-- All at once, playing (machines T1-T8: FM SYNTH, FM SYNTH, refused, refused, refused, refused, refused, refused): CPU 493, T1-4 peak 378, T5-8 peak 429 per mille
+- Self-test with the package installed: selftest passed; modules 1/1 intact, 0 with DSP effects; together 0/0 ran (last batch - - - - - - - -), peaks CPU 0% T1-4 0% T5-8 0%; longest frame 396 us; card set 4, 0/1
+- FM SYNTH (machine) alone, playing: T1 core peak 377 per mille, CPU 498 per mille, its render peak 3.9 % of a frame, T5 core peak 420 per mille, CPU 498 per mille, its render peak 11.2 % of a frame
+- FM SYNTH T1, mean frame interrupt: quiet 35.6 %, triggered 41.7 %, added +6.1 points; price 10 %.
+- FM SYNTH T5, mean frame interrupt: quiet 35.6 %, triggered 41.8 %, added +6.2 points; price 10 %.
+- All at once, playing (machines T1-T8: FM SYNTH, FM SYNTH, refused, refused, refused, refused, refused, refused): CPU 504, T1-4 peak 378, T5-8 peak 429 per mille
 - Part switches: 12 of 12 ran their own effects within 3 s
 - Crash test: not run
 - Inventory at the end: the same as before the run
@@ -48,20 +71,22 @@ Command: `npm run device:test -- --testing-entry testing-entry-final.md synth-01
 
 Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
 
-Two earlier builds of the same source ran the same test that morning. `4063e2f6` and `01b21ede` came straight from
-`build.py`, without the two resting flags the publishing script adds (`restingReferences`), and read differently: quiet
-26.7 %, triggered 33.7 % on T1 (+7.0) and 29.3 to 37.0 % on T5 (+7.7), render peak 0.0. `10dd5ba9` (the release form at
-price 8) read +5.1 and +5.0. The quiet reading of the release form is 7.7 points over the unflagged builds' on T1: a track
-that has played keeps its cost while silent, as in 0.1.5 (#2030).
+#### The cost of a track over the day
 
-## Test procedure record
+| Package | Quiet | Triggered | Added (T1, T5) |
+|---|---|---|---|
+| `01b21ede` (no resting flags, price 4) | 26.7, 29.3 % | 33.7, 37.0 % | +7.0, +7.7 |
+| `4063e2f6` (no resting flags, price 8) | 26.7, 29.3 % | 33.7, 37.0 % | +7.0, +7.7 |
+| `10dd5ba9` (price 8) | 34.3, 34.3 % | 39.4, 39.3 % | +5.1, +5.0 |
+| `cef807f6` (price 6) | 34.4, 34.4 % | 39.4, 39.4 % | +5.0, +5.0 |
+| `cef807f6` again, after a Part save | 30.9, 32.1 % | 39.0, 40.5 % | +8.1, +8.4 (over 6: that run failed on it) |
+| `232db5f4` (price 10, ships) | 35.6, 35.6 % | 41.7, 41.8 % | +6.1, +6.2 |
 
-`npm run test:procedure -- synth --package synth-016-ship.mwrm --no-emulator` on the package that ships,
-`232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`. It is `cef807f6` with one byte changed, the price (6 to 10).
-(PROCEDURE-RECORD)
-
-The price: 0.1.5 was priced 4 from 3.2 points (a trig on every step, base 0.8, 23 November). The release form reads 5.0
-on base 0.8.6, so 0.1.6 declares 6. Whether the difference is the hooks' dispatch, the base or the pattern is not known.
+The packages differ in the price byte, the LIST flag (`01b21ede` lacks it) and the two resting flags the publishing script
+adds. The quiet reading moves by up to 9 points between runs while the triggered one stays within 39 to 42 % on the flagged
+builds, so the added figure depends mostly on what the quiet reading caught: a track that has played keeps its cost while
+silent, as in 0.1.5 (#2030). 0.1.5 was priced 4 from 3.2 points (a trig on every step, base 0.8, 23 November). 0.1.6 declares
+10, over the highest figure read. Whether the hooks' dispatch, the base or the pattern makes the difference to 0.1.5 is not known.
 
 # FM Synth 0.1.5 experimental
 
