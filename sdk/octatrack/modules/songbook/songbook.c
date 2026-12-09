@@ -159,6 +159,7 @@ struct as_state {
     uint8_t mode_on;         /* after a load: the project was left in arranger mode, so turn it on again */
     uint8_t mode_pref;       /* arranger mode as the musician left it: off only after their own FUNC + PATTERN */
     uint8_t func_down, mode_key, mode_key_ticks, mode_seen;
+    uint8_t check1;          /* after a start: slots taken for book 1 are compared with its names once */
     uint8_t pattern_held;    /* FUNC + PATTERN refused while a setlist plays: its release is ours too */
     uint8_t quiet;           /* frames since the last job, switch or mode change, after a load */
     uint16_t since_hook;     /* frames since stock's last project event: a load is several jobs */
@@ -1178,6 +1179,26 @@ static int names_are(struct as_state *s, unsigned book)
 /* The record's book unless the slots are book 1 as stock read it, by its names: anything else (an arrangement named or
  * renamed and not saved before a power cycle) stays the record's book, written only as edited (the owner's review of
  * #2431: book 2 taken for book 1 was synced over arr01-08). */
+static int any_name(void)
+{
+    for (unsigned n = 0; n < SLOTS; ++n) {
+        if (n >= 6u && lent()) continue;
+        char name[NAME_LEN];
+        slot_name(name, n);
+        if (name[0]) return 1;
+    }
+    return 0;
+}
+/* Taken for book 1 at a start, slots that hold another book by their names stay that book, written only as edited:
+ * twice on the developer's MKI (9 December 2026, an update installed after a setlist of book 2's songs) book 1 showed
+ * book 2's arrangements until RELOAD; a save then would have written them over arr01-08. */
+static void book1_check(struct as_state *s)
+{
+    s->check1 = 0;
+    if (s->book != 0 || !any_name() || names_are(s, 0)) return;
+    for (unsigned b = 1; b < BOOKS; ++b)
+        if (names_are(s, b)) { s->book = (uint8_t)b; s->backup = 0; s->damaged = 1; ev(0xd); remember(s); return; }
+}
 static void book_check(struct as_state *s)
 {
     s->verify = 0;
@@ -1205,6 +1226,7 @@ int as_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4)
     if (s->ours) { s->ours = 0; s->hush = 1; }
     if (s->new_check) new_resolve(s);                     /* stock's new-project step is done: the slots tell */
     if (s->verify && !s->load_read) book_check(s);
+    if (s->check1 && !s->load_read && !s->loading && !s->new_check) book1_check(s);
     if (s->dir[0] && !s->load_read && !s->loading && !same_dir(s->dir, projdir())) {
         place_path(s->path, "work");                      /* a directory of the module's own already: never written over */
         if (!file_exists(s)) { s->hush = 1; copy_project(s); }   /* SAVE TO NEW: the module's files into the copy */
@@ -1580,6 +1602,7 @@ unsigned as_modules_ready(void)
      * apart: base 0.8.1 brings the module up before stock touches them (the developer's MKI, 24 November 2026). */
     if ((s->rec7 & 0x80u) && slots_are_foreign()) s->boot_place = 1;
     else s->rec7 = 0;
+    s->check1 = 1;                                        /* book 1 by the names too, in the next card job */
     dir_keep(s);
     remember(s);
     return 0;

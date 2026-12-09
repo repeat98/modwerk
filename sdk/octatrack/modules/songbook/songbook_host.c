@@ -459,6 +459,13 @@ int main(void)
     check("a second ev_modules_ready changes nothing", book() == 0);
     tap(RIGHT); job();
     check("from there, book 2's own songs come back", book() == 1 && marked(0x20));
+    /* the developer's MKI, 9 December 2026: after an update the module took book 2's slots for book 1 (how its record
+     * came to say book 1 is not known); the names now put it right in the next card job, and nothing is written */
+    rec[4] = 0; rec[8] ^= 0xff;                    /* the record says book 1, and its fingerprint does not match */
+    as_host_reinstall(); as_modules_ready();
+    check("a start whose record says book 1 over book 2's slots: book 1 until a card job", book() == 0);
+    { int w0 = writes; job();
+      check("the card job finds book 2's names: book 2, nothing written", book() == 1 && marked(0x20) && writes == w0); }
 
     as_project_load(); as_project_loaded();       /* stock's first job: it only checks the files */
     check("while stock's first load job runs, the slots still hold book 2, and it knows", book() == 1 && marked(0x20));
