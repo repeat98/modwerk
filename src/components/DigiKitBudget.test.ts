@@ -7,6 +7,7 @@ import { DEVICES_BY_ID } from '../devices/registry'
 import { DigiConfiguration } from '../devices/MachinePages'
 import { BUILDER_CATALOG } from '../engine/elekloader/machine-build'
 import type { Catalog } from '../engine/elektron/builder-catalog'
+import type { useDigiFirmware } from '../hooks/useDigiFirmware'
 
 const fixture = vi.hoisted(() => ({ catalog: undefined as Catalog | undefined }))
 vi.mock('../engine/elekloader/machine-build', async original => {
@@ -14,7 +15,15 @@ vi.mock('../engine/elekloader/machine-build', async original => {
   return { ...actual, planBuild: (...args: Parameters<typeof actual.planBuild>) => actual.planBuild(args[0], args[1], args[2], fixture.catalog) }
 })
 vi.mock('../hooks/useDigiFirmware', () => ({
-  useDigiFirmware: () => ({ state: 'empty', inspect: vi.fn(), remove: vi.fn() }),
+  useDigiFirmware: (): ReturnType<typeof useDigiFirmware> => ({
+    state: 'empty',
+    hostedReleases: [],
+    hostedLoading: false,
+    hostedError: undefined,
+    inspect: vi.fn(),
+    remove: vi.fn(),
+    chooseHosted: vi.fn(),
+  }),
 }))
 
 const euclidean = BUILDER_CATALOG.mods.find(mod => mod.device === 'digitakt-mk2' && mod.id === 'euclidean-scale')!
