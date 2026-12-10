@@ -40,19 +40,23 @@ async function fixture(siteToken = SITE_TOKEN) {
 }
 
 describe('device maintainers', () => {
-  it('names one person per device and groups a person’s devices on one card', () => {
+  it('names each device’s maintainers and groups a person’s devices on one card', () => {
     const people = deviceMaintainers()
-    expect(people.map(person => person.login)).toEqual(['repeat98', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
+    expect(people.map(person => person.login)).toEqual(['Lasl00', 'repeat98', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     expect(maintainedDevices('NPP1993').map(device => device.id)).toEqual(['analog-rytm-mkii', 'analog-rytm-mki'])
     expect(deviceNames(maintainedDevices('npp1993'))).toEqual(['Analog Rytm'])
+    expect(maintainedDevices('lasl00').map(device => device.id)).toEqual(['octatrack'])
     expect(maintainedDevices('someone-else')).toEqual([])
   })
 
-  it('accepts only a single GitHub login as a device maintainer', () => {
+  it('accepts a list of distinct GitHub logins as device maintainers', () => {
     const machine = (MACHINES as unknown[])[0] as Record<string, unknown>
-    expect(parseMachineProfile({ ...machine, deviceMaintainer: 'Example-1' }).deviceMaintainer).toBe('Example-1')
-    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: ['one', 'two'] })).toThrow('machine.deviceMaintainer')
-    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: 'https://github.com/x' })).toThrow('expected one GitHub login')
+    expect(parseMachineProfile({ ...machine, deviceMaintainers: ['Example-1', 'two'] }).deviceMaintainers).toEqual(['Example-1', 'two'])
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: 'Example-1' })).toThrow('machine.deviceMaintainers')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: [] })).toThrow('machine.deviceMaintainers')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: ['one', 'ONE'] })).toThrow('lists a login twice')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: ['https://github.com/x'] })).toThrow('expected a GitHub login')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: 'Example-1' })).toThrow('deviceMaintainer')
   })
 })
 
@@ -97,7 +101,7 @@ describe('device maintainer Ko-fi support', () => {
     expect((await pay('wrong-token-0000')).status).toBe(401)
     expect(await rytm()).toMatchObject({ koFiUrl: 'https://ko-fi.com/rytm', goal: 50, currency: 'USD', total: 7.5 })
     expect(await coverage()).toBe(4) // the site's own Ko-fi counts only its own tips
-    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
+    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['Lasl00', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'person@mail.test', MAINTAINER_TOKEN]) expect(stored).not.toContain(personal)
   })

@@ -1,0 +1,61 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "77ecdfce81b5e1a98ce30a504abb7f2a723b23f38b748974e40ef71b1a9930fc",
+ "sourceRevision": "c8361cf785f638a21db6e3a8be08e0672f07ef31",
+ "sourceDirty": true,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Tuned Comb ran alone as a RAM trial of package 77ecdfce, the one the test procedure ran (built by module:dev from this draft with 334 executed cycles declared), built from c8361cf78 with the pull request's uncommitted draft changes; the trial rolled back. Picked on track 2 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX1 for the chooser and FX1 for the page, then the same on FX2. The unit was on pattern C05, the price run's medium pattern. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "pickid:T2:FX1:30",
+  "FUNC+FX1",
+  "capture tuned-comb-fx1-setup.png",
+  "NO",
+  "FX1",
+  "capture tuned-comb-fx1-page.png",
+  "pickid:T2:FX2:30",
+  "FX2",
+  "capture tuned-comb-fx2-page.png"
+ ],
+ "images": [
+  {
+   "path": "tuned-comb-fx1-setup.png",
+   "sha256": "d4a9fc01435d7f8cec2bc84e01f0644a0c94843c24285a3e8d3bf383dc032167",
+   "scale": 2,
+   "page": "FX1 SETUP (effect chooser)",
+   "state": "Select an audio track, hold FUNC and press FX1, turn LEVEL to TUNED COMB and press YES."
+  },
+  {
+   "path": "tuned-comb-fx1-page.png",
+   "sha256": "d585d7bb0e349fc2d7bfcb7b5d932d017a14ff913e3497926147cbc878a76fd9",
+   "scale": 2,
+   "page": "FX1",
+   "state": "Press FX1 for its page. PTCH (A) sets the note, FINE (B) tunes it by up to a semitone, LP (C) darkens the ring, FB (D) sets how long it rings and MIX (F) how much comb."
+  },
+  {
+   "path": "tuned-comb-fx2-page.png",
+   "sha256": "e72f30270d92d9f3a417598ce1700442b3bb4ec052085d7f2e49c042840f060e",
+   "scale": 2,
+   "page": "FX2",
+   "state": "It runs on FX2 too: FUNC + FX2, LEVEL to TUNED COMB, YES; the same page under FX2."
+  }
+ ]
+}
