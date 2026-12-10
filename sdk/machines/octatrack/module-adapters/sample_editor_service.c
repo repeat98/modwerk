@@ -1,13 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "sample_editor_service.h"
 
-/* Owner, #2699 (9 Dec 2026): the UI-task entry points and their helpers are
- * built for size to keep the beta base inside its flash slot. They hold the
- * machine lock only for metadata compares and copies, never a pair read. What
- * the engine task runs (current, capture_equal, publish_edit, the SNAP and
- * peak steps), and what stock/loader sites call (changed_locked,
- * retire_locked), stays at the kit's -O2. */
-#define MW_UI_SIZE __attribute__((optimize("Os")))
 
 /* Byte copies avoid implicit aggregate memcpy and work for host/native owner
  * layouts. No copied object contains a pointer to sample memory. */

@@ -4,6 +4,16 @@
 #include "modwerk_sample_editor.h"
 #include "loader.h"
 #include "sample_editor_snap.h"
+/* Owner, #2699 (9 Dec 2026): the sample editor's UI-task code is built for
+ * size to keep the beta base inside its flash slot; what the engine task runs
+ * (the pair reads and the checks around them) and what stock or loader sites
+ * call with the lock held stays at the kit's -O2. Host compilers without the
+ * attribute build everything at their own level. */
+#if defined(__GNUC__) && !defined(__clang__)
+#define MW_UI_SIZE __attribute__((optimize("Os")))
+#else
+#define MW_UI_SIZE
+#endif
 #define MW_SAMPLE_FILE_SLOTS 128u
 #define MW_SAMPLE_RECORDER_COUNT 8u
 

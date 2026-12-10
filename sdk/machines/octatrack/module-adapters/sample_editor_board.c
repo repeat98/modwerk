@@ -250,7 +250,7 @@ void mw_sample_editor_bootstrap(void)
 /* Base API buffers must belong to the exact active owner's data extent; a
  * mistaken package pointer may not write base state, stock, another owner or
  * freed memory. copy's destination is BSS, not initialized code/metadata. */
-static int buffer(const void *p,uint32_t bytes,unsigned output)
+MW_UI_SIZE static int buffer(const void *p,uint32_t bytes,unsigned output)
 {
     const struct runtime_owner *o=&mw_sample_editor.owner;
     if(!p || !mw_sample_owner_current_locked(o) || o->image_offset>o->extent_bytes ||
@@ -260,38 +260,38 @@ static int buffer(const void *p,uint32_t bytes,unsigned output)
     uintptr_t at=(uintptr_t)p;
     return !(at&3u) && at>=low && at<=high && bytes<=high-at;
 }
-static unsigned api_copy(uint32_t token,struct modwerk_sample_view *out)
+MW_UI_SIZE static unsigned api_copy(uint32_t token,struct modwerk_sample_view *out)
 {
     uint32_t saved=modwerk_machine_lock();
     unsigned why=buffer(out,sizeof *out,1)?mw_sample_editor_copy(&mw_sample_editor,token,out):MODWERK_SAMPLE_INVALID;
     modwerk_machine_unlock(saved);return why;
 }
-static unsigned api_confirm(uint32_t token,const struct modwerk_sample_grid *grid)
+MW_UI_SIZE static unsigned api_confirm(uint32_t token,const struct modwerk_sample_grid *grid)
 {
     uint32_t saved=modwerk_machine_lock();
     unsigned why=buffer(grid,sizeof *grid,0)?mw_sample_editor_confirm(&mw_sample_editor,token,grid):MODWERK_SAMPLE_INVALID;
     modwerk_machine_unlock(saved);return why;
 }
-static void api_cancel(uint32_t token)
+MW_UI_SIZE static void api_cancel(uint32_t token)
 {
     uint32_t saved=modwerk_machine_lock();
     mw_sample_editor_cancel(&mw_sample_editor,token);
     modwerk_machine_unlock(saved);
 }
-static unsigned api_replace(uint32_t token,const struct modwerk_sample_grid *grid)
+MW_UI_SIZE static unsigned api_replace(uint32_t token,const struct modwerk_sample_grid *grid)
 {
     uint32_t saved=modwerk_machine_lock();
     unsigned why=buffer(grid,sizeof *grid,0)?mw_sample_editor_replace(&mw_sample_editor,token,grid):MODWERK_SAMPLE_INVALID;
     modwerk_machine_unlock(saved);return why;
 }
-static unsigned api_replace_options(uint32_t token,const struct modwerk_sample_grid *grid,uint32_t options)
+MW_UI_SIZE static unsigned api_replace_options(uint32_t token,const struct modwerk_sample_grid *grid,uint32_t options)
 {
     uint32_t saved=modwerk_machine_lock();
     unsigned why=buffer(grid,sizeof *grid,0)?
         mw_sample_editor_replace_options(&mw_sample_editor,token,grid,options):MODWERK_SAMPLE_INVALID;
     modwerk_machine_unlock(saved);return why;
 }
-static unsigned api_read(uint32_t token,uint32_t frame,uint32_t count,uint32_t span,uint32_t channel,
+MW_UI_SIZE static unsigned api_read(uint32_t token,uint32_t frame,uint32_t count,uint32_t span,uint32_t channel,
     int32_t *peaks,uint32_t cap,uint32_t *got)
 {
     uint32_t saved=modwerk_machine_lock();
