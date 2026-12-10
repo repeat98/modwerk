@@ -64,6 +64,9 @@ class ModuleProbe:
 
         self.cpu.hook_add(UC_HOOK_CODE, mmc, begin=0x4010f612, end=0x4010f7f8)
 
+    def tick(self):
+        return linked.tick(self.cpu, 6_000_000)
+
     def request(self, command, payload=b'', port=stock.USB_PORT):
         self.seq = (self.seq + 1) & 0x7f
         message = b'\xf0\x7dMWL\x01' + bytes([self.seq, command]) + payload + b'\xf7'
@@ -73,10 +76,10 @@ class ModuleProbe:
         assert linked.run(self.cpu, 0x40103a4c, [buf, len(message), port], visits, limit=10000) == stock.RETURN
         if port != stock.USB_PORT:
             assert visits[0x40104cb6] == 1
-            assert linked.tick(self.cpu, 6_000_000) == 0
+            assert self.tick() == 0
             return None
         assert visits[0x40104cb6] == 0
-        assert linked.tick(self.cpu, 6_000_000) == 1
+        assert self.tick() == 1
         packets = bytes(self.cpu.mem_read(stock.RING_DATA, stock.read_word(self.cpu, stock.RING_BYTES)))
         reply = bytes(b for i in range(0, len(packets), 4)
                       for b in packets[i + 1:i + 1 + (3 if packets[i] == 4 else packets[i] - 4)])

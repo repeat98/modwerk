@@ -9,8 +9,13 @@ mw_syntakt_draw_hook:
         addq.l #8,%sp
         lea -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
-        move.l 20(%sp),-(%sp)          | controller, then bitmap
+        .ifdef MW_REPRODUCE_MWH3
+        move.l 20(%sp),-(%sp)          | legacy: bitmap, then controller
         move.l 28(%sp),-(%sp)
+        .else
+        move.l 24(%sp),-(%sp)          | controller, then bitmap
+        move.l 24(%sp),-(%sp)
+        .endif
         jsr mw_syntakt_main_draw
         lea 8(%sp),%sp
         movem.l (%sp),%d0-%d1/%a0-%a1

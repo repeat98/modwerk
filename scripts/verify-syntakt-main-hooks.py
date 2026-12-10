@@ -14,14 +14,30 @@ module = import_module('verify-syntakt-usb-modules')
 stock, linked = module.stock, module.linked
 
 
-def verify(image, package, base_sha):
-    probe = module.ModuleProbe(image, {})
+REDRAW = stock.STACK + 0x220
+
+
+class HooksProbe(module.ModuleProbe):
+    def __init__(self, image):
+        super().__init__(image, {})
+        self.redraws = 0
+
+    def tick(self):
+        submits = linked.tick(self.cpu, 6_000_000, redraw_values=(0x35, 1))
+        self.redraws += self.cpu.mem_read(REDRAW, 1) == b'\1'
+        return submits
+
+
+def verify(image, package, base_sha, build):
+    legacy = build == 'MWH3'
+    probe = HooksProbe(image)
     cpu = probe.cpu
     calls = Counter()
     menu, item = (stock.STACK + offset for offset in (0x600, 0x800))
     string, string_rep = (stock.STACK + offset for offset in (0xb00, 0xc00))
     stock.write_word(cpu, menu, 0x40077a10)
     label, select = item + 12, item + 28
+    draw_calls = []
 
     def native(machine, pc, _size, _context):
         if pc not in (0x40100992, 0x4000839e, 0x400083f0, 0x4010394c, 0x400fa082, 0x401bd6aa):
@@ -82,7 +98,7 @@ def verify(image, package, base_sha):
     assert calls[0x400fa082] == 1 and stock.read_word(cpu, select) == menu
     read_label()
     invoke(select)
-    assert probe.request(1) == (0, b'\x16\x01\x2aMWH3')
+    assert probe.request(1) == (0, b'\x16\x01\x2a' + build.encode('ascii'))
     assert probe.command(0)[48:80].hex() == base_sha
     assert probe.diag() == (1, 0, 0x80000, 0)
     for address in (0x4000a286, 0x4000b420, 0x4000b468):
@@ -95,9 +111,31 @@ def verify(image, package, base_sha):
         raise RuntimeError(f'MWRM trial stopped at 0x{pc:08x} ({bytes(cpu.mem_read(pc, 4)).hex()})') from error
     probe.command(9, tx, session)
     assert probe.diag()[2] & 0xffff
+
+    # Find the loaded probe's entry in the reserved RAM, then observe the ABI
+    # at the actual MWRM call. The assembly probe itself only reads the API.
+    draw_offset = struct.unpack_from('>I', package, 76 + 4)[0]
+    image_size = struct.unpack_from('>I', package, 8)[0]
+    code = package[96:96 + image_size]
+    resident, size = 0x46000000, 0x10000
+    memory = cpu.mem_read(resident, size)
+
+    def observe_draw(machine, _pc, _size, _context):
+        sp = machine.reg_read(UC_M68K_REG_A7)
+        draw_calls.append(struct.unpack('>2I', machine.mem_read(sp + 4, 8)))
+
+    offset = memory.find(code)
+    assert offset >= 0
+    while offset >= 0:
+        address = resident + offset + draw_offset
+        cpu.hook_add(UC_HOOK_CODE, observe_draw, begin=address, end=address)
+        offset = memory.find(code, offset + 1)
+
     for address, flag in ((0x4000a286, 0x10000), (0x4000b420, 0x20000), (0x4000b468, 0x40000)):
         site(address)
         assert probe.diag()[2] & flag
+    expected_draw = (0x40012342, 0x40012340) if legacy else (0x40012340, 0x40012342)
+    assert draw_calls == [expected_draw], draw_calls
     for address in (0x4000b420, 0x4000b468):
         site(address, arg=0, result=1)
     read_label()
@@ -106,7 +144,9 @@ def verify(image, package, base_sha):
     assert all(calls[pc] == 2 for pc in (0x40100992, 0x4000839e, 0x400083f0))
     probe.command(1, session=session)
     probe.command(7, tx, session)
+    assert cpu.mem_read(REDRAW, 1) == (b'\x35' if legacy else b'\1')
     probe.command(9, tx, session)
+    assert cpu.mem_read(REDRAW, 1) == b'\x35'
     tx, session = probe.trial(package)
     probe.command(9, tx, session)
     assert probe.diag()[2] & 0x1f0000 == 0x80000
@@ -119,13 +159,30 @@ def verify(image, package, base_sha):
     for address in (0x4000a286, 0x4000b420, 0x4000b468):
         site(address)
     assert probe.diag()[2] == value and calls[0x400fa082] == 1 and not probe.writes
-    return ['USB Trial dispatches MAIN tick, draw, key and encoder',
+    assert draw_calls == [expected_draw]
+    cases = ['USB Trial dispatches MAIN tick, draw, key and encoder',
+            'Draw callback receives the historical swapped arguments' if legacy else 'Draw callback receives bitmap, then controller',
             'Stock draw runs first, unclaimed input reaches stock, and consumed input stops',
             'SETTINGS constructs a native menu item and renders its label through the stock string constructor',
             'Undo stops all callbacks and leaves an already built SETTINGS row safe']
+    if not legacy:
+        tx, session = probe.trial(package)
+        probe.command(6, tx, session)
+        probe.command(9, tx, session)
+        assert probe.diag()[1] == 1
+        redraws = probe.redraws
+        removal = b'MWRM\0\4\0\0' + bytes(20) + package[28:32]
+        tx, session = probe.trial(removal)
+        probe.command(6, tx, session)
+        probe.command(9, tx, session)
+        assert probe.diag()[1] == 2
+        assert probe.redraws == redraws + 1
+        assert draw_calls == [expected_draw]
+        cases.append('Undo and Clear request a redraw after the last tick subscriber is removed')
+    return cases
 
 
 if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Run the linked MAIN hook verification without Python optimization.')
-    print(json.dumps(verify(sys.stdin.buffer.read(), Path(sys.argv[1]).read_bytes(), sys.argv[2])))
+    print(json.dumps(verify(sys.stdin.buffer.read(), Path(sys.argv[1]).read_bytes(), sys.argv[2], sys.argv[3])))
