@@ -17,6 +17,7 @@ import { Icon } from './Icon'
 import { InstrumentItem } from './InstrumentItem'
 import { OctatrackSidebarStatus } from './OctatrackStatus'
 import { LoadChart, Meter } from './OctatrackLoad'
+import { DT2_DSP_BLOCK_CYCLES } from '../engine/elektron/mc-link'
 import { DT2_SYNC } from './sync-machine'
 import './octatrack-load.css'
 
@@ -29,7 +30,12 @@ const DT2_HUB_VIEWS: readonly HubShellView[] = [
 ]
 const modules = (n: number) => n + (n === 1 ? ' module' : ' modules')
 const tenths = (percent: number | null | undefined) => percent == null ? null : Math.round(percent * 10)
-const SERIES: { key: 'audio' | 'block'; title: string; className: string }[] = [{ key: 'audio', title: 'Audio', className: 'load-core1' }, { key: 'block', title: 'Busiest block', className: 'load-cpu' }]
+/** Cycles of one sound chip block as tenths of a percent of it. */
+const dspTenths = (cycles: number | null | undefined) => cycles == null ? null : Math.round(cycles * 1000 / DT2_DSP_BLOCK_CYCLES)
+const kilocycles = (cycles: number) => Math.round(cycles / 1000).toLocaleString('en') + 'k'
+const SERIES: { key: 'audio' | 'dsp' | 'dspBlock'; title: string; className: string }[] = [
+  { key: 'audio', title: 'CPU', className: 'load-cpu' }, { key: 'dsp', title: 'DSP', className: 'load-core1' }, { key: 'dspBlock', title: 'DSP busiest block', className: 'load-core0' },
+]
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
 
 /**
@@ -69,8 +75,11 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : ['Not connected', connect]
   const led = connected ? 'on' : busy ? 'load' : 'off'
-  const points = history.map(({ at, load }) => ({ at, reading: load && load.windowPercent !== null ? { audio: tenths(load.windowPercent)!, block: tenths(load.windowPeakPercent) ?? 0 } : null }))
-  const latest = connected ? points.at(-1)?.reading : null, load = reading?.load
+  const points = history.map(({ at, load }) => ({ at, reading: load && load.windowPercent !== null
+    ? { audio: tenths(load.windowPercent)!, dsp: dspTenths(load.dsp?.windowCycles), dspBlock: dspTenths(load.dsp?.windowPeakCycles) } : null }))
+  const latest = connected ? points.at(-1)?.reading : null, load = reading?.load, dsp = connected ? load?.dsp : undefined
+  const dspNote = (cycles: number | null | undefined, what: string) => !load ? undefined : !load.dsp ? 'Base ' + DT2_BASE_VERSION + ' measures the sound chip.'
+    : cycles == null ? 'Waiting for the sound chip.' : kilocycles(cycles) + ' of ' + kilocycles(DT2_DSP_BLOCK_CYCLES) + ' cycles ' + what
   const offCell = <p className="hub-empty">{status === 'stock' ? 'It runs Elektron’s OS. Install the base to sync modules.' : 'Connect your Digitakt II to read it.'}</p>
   const review = canSync && inventory && selected ? DT2_SYNC.review(selected, inventory, identity) : undefined
 
@@ -81,11 +90,11 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
     onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
     panels={{
       status: <div className="hub-console">
-        <Meter area="hub-cell-cpu" title="Audio now" value={latest?.audio} note="Its share of the CPU, last half second" />
-        <Meter area="hub-cell-dsp1" title="Peak block now" value={latest?.block} note="The busiest audio block, last half second" />
-        <Meter area="hub-cell-dsp2" title="Peak since power-on" value={connected ? tenths(load?.peakPercent) : null} note={load ? load.windows + ' windows measured' : undefined} />
+        <Meter area="hub-cell-cpu" title="CPU · audio now" value={latest?.audio} note="Preparing each block for the sound chip, last half second" />
+        <Meter area="hub-cell-dsp1" title="DSP · working now" value={latest?.dsp} note={dspNote(dsp?.windowCycles, 'a block on average')} />
+        <Meter area="hub-cell-dsp2" title="DSP · busiest block" value={latest?.dspBlock} note={dsp && dsp.peakCycles ? 'Peak since power-on ' + (dspTenths(dsp.peakCycles)! / 10).toFixed(1) + ' %' : dspNote(dsp?.windowPeakCycles, 'at most')} />
         <LoadChart points={points} now={now} series={SERIES} onClear={() => {}} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
-          note={latest ? 'Every two seconds while Modwerk is open. Audio is the share of the CPU the sixteen tracks’ sound and the FX take; the rest runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
+          note={latest ? 'Every two seconds while Modwerk is open. The DSP is the sound chip: the sixteen tracks’ voices, filters and FX, in blocks of 32 samples it must finish in time. The CPU prepares each block and runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
         <section className="hub-cell hub-cell-health" aria-labelledby="dt2-base-cell">
           <h3 id="dt2-base-cell">Base</h3>
           {!connected ? offCell : <>

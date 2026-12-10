@@ -49,7 +49,25 @@ export type McLoad = {
   /** The dearest block since boot. */
   peakPercent: number
   windows: number; blocks: number
+  /** A sound chip's own block time, where the base sends it (the Digitakt II's from base 0.2.1, base/load.c). */
+  dsp?: McDspLoad
 }
+
+/** The Digitakt II sound chip's block handler time in cycles, over the same half-second windows. */
+export type McDspLoad = {
+  /** The window's average block; null when no block of it gave a measure. */
+  windowCycles: number | null
+  /** The window's dearest block. */
+  windowPeakCycles: number | null
+  /** The dearest block since boot. */
+  peakCycles: number
+  /** The window's blocks that gave a measure (750 when every one did). */
+  measured: number
+  /** The last word read from the reply, as it came. */
+  last: number
+}
+/** One Digitakt II sound chip block: 32 samples at 48 kHz on the 1 GHz core. */
+export const DT2_DSP_BLOCK_CYCLES = 1e9 * 32 / 48000
 
 /** A refusal by the unit's link, with its status byte. */
 export class McRefused extends Error {
@@ -85,11 +103,15 @@ export function parseMcIdent(payload: Uint8Array): McIdentity {
   }
 }
 
-/** load's payload; tenths of a percent on the wire. */
+/** load's payload; tenths of a percent on the wire, then (a Digitakt II base from 0.2.1) the sound chip's cycles. */
 export function parseMcLoad(payload: Uint8Array): McLoad {
   if (payload.length < 25) throw new Error('The link sent a short load reading.')
   const [avg, wmax, peak, windows, blocks] = [0, 1, 2, 3, 4].map(i => get32(payload, 5 * i))
-  return { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  const load: McLoad = { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  if (payload.length < 50) return load
+  const [cycles, cyclesMax, cyclesPeak, measured, last] = [5, 6, 7, 8, 9].map(i => get32(payload, 5 * i))
+  const valid = windows > 0 && measured > 0
+  return { ...load, dsp: { windowCycles: valid ? cycles : null, windowPeakCycles: valid ? cyclesMax : null, peakCycles: cyclesPeak, measured, last } }
 }
 
 /** A request over one line; `setOf`, when the machine's identity is not the Model:Cycles' layout, reads the set

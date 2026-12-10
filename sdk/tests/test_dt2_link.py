@@ -297,6 +297,25 @@ class Dt2LinkOnTheHost(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
 
 
+class Dt2LoadOnTheHost(unittest.TestCase):
+    """base/load.c on the host: the frame share and the sound chip's block cycles, window by window (dt2_load_host.c)."""
+
+    def test_the_sound_chip_block_time_is_kept_per_window_and_since_boot(self):
+        import shutil
+        import subprocess
+        import tempfile
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = pathlib.Path(tmp) / "dt2_load_host"
+            build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-o", str(binary), str(APP / "sdk/tests/dt2_load_host.c")],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
+
 class Dt2DiagSave(unittest.TestCase):
     def setUp(self):
         import tempfile

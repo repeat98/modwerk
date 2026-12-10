@@ -249,6 +249,7 @@ extern const volatile void *mw_diag_log_at(void);
 extern uint32_t mw_diag_log_bytes(void), mw_diag_frames(void);
 extern volatile uint32_t mw_diag_test_freeze;
 extern uint32_t mw_load_avg, mw_load_wmax, mw_load_peak, mw_load_windows, mw_load_blocks;   // load.c
+extern uint32_t mw_dsp_avg, mw_dsp_wmax, mw_dsp_peak, mw_dsp_measured, mw_load_dsp;   // load.c
 
 #ifdef MODWERK_DEV
 
@@ -586,6 +587,11 @@ static void COLD act(const uint8_t *m, int len)
         p = put32(p, mw_load_peak);
         p = put32(p, mw_load_windows);
         p = put32(p, mw_load_blocks);
+        p = put32(p, mw_dsp_avg);       // the sound chip (base 0.2.1, load.c), in cycles: the window's average block,
+        p = put32(p, mw_dsp_wmax);      // its dearest, the dearest since boot; then the window's measured blocks and
+        p = put32(p, mw_dsp_peak);      // the last word read
+        p = put32(p, mw_dsp_measured);
+        p = put32(p, mw_load_dsp);
         send(p);
         return;
 #ifdef MODWERK_DEV

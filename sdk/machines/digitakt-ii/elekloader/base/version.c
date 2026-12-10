@@ -5,7 +5,7 @@
 #include <stdint.h>
 #define MAJOR 0
 #define MINOR 2
-#define PATCH 0
+#define PATCH 1
 #define TEXT(n) #n
 #define DOTTED(a, b, c) TEXT(a) "." TEXT(b) "." TEXT(c)
 const char mw_base_version[] = DOTTED(MAJOR, MINOR, PATCH);

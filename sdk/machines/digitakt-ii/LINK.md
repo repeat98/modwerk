@@ -11,7 +11,7 @@ Overbridge stay as stock has them.
 | --- | --- | --- |
 | `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot), the stored set's state, the base's version (`base/version.c`, major << 16 \| minor << 8 \| patch; none before 0.2.0) | also the arm (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
 | `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
-| `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot | the same |
+| `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot; from base 0.2.1 also the sound chip's block time in cycles (`base/load.c`): the half second's average block, its dearest, the dearest since boot, the half second's measured blocks and the last word read | the same |
 | `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
 | `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
 | `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |

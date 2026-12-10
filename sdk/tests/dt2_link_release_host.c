@@ -72,6 +72,7 @@ uint32_t mw_diag_log_bytes(void) { return sizeof log_words; }
 uint32_t mw_diag_frames(void) { return 42; }
 volatile uint32_t mw_diag_test_freeze;
 uint32_t mw_load_avg = 123, mw_load_wmax = 456, mw_load_peak = 789, mw_load_windows = 7, mw_load_blocks = 5250;
+uint32_t mw_dsp_avg = 208422, mw_dsp_wmax = 233100, mw_dsp_peak = 251000, mw_dsp_measured = 750, mw_load_dsp = 210001;
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)

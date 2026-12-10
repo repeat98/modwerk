@@ -106,6 +106,7 @@ uint32_t mw_diag_log_bytes(void) { return sizeof diag_log_words; }
 uint32_t mw_diag_frames(void) { return 0; }
 volatile uint32_t mw_diag_test_freeze;
 uint32_t mw_load_avg = 123, mw_load_wmax = 456, mw_load_peak = 789, mw_load_windows = 7, mw_load_blocks = 5250;   // load.c
+uint32_t mw_dsp_avg = 208422, mw_dsp_wmax = 233100, mw_dsp_peak = 251000, mw_dsp_measured = 750, mw_load_dsp = 210001;
 #ifdef CMD_UPLOAD
 // The runtime loader as the upload controller sees it: a unit that is stopped, so an offer is judged on its identity.
 static int be_yes(void *u) { (void)u; return 1; }
@@ -284,6 +285,10 @@ static void backpressure_checks(void)
         mw_link_tick();
     CHECK(ring_head == ring_tail && quiet <= RING / PER_TICK);
     CHECK(ask1(CMD_IDENT, 0, 0) == ST_OK);              // and the link answers as before
+    // load: the frame share (tenths of %), then from base 0.2.1 the sound chip block in cycles, the last word as read
+    CHECK(ask1(CMD_LOAD, 0, 0) == ST_OK && last_len == HEADER + 1 + 10 * 5 + 1);
+    CHECK(get32(last_reply + 9) == 123 && get32(last_reply + 9 + 5 * 5) == 208422 && get32(last_reply + 9 + 8 * 5) == 750
+          && get32(last_reply + 9 + 9 * 5) == 210001);
 #ifdef CMD_UPLOAD
     {
         uint8_t frame[HEADER + 2] = { 0xF0, 0x7D, 'M', 'W', 'L', LINK_VERSION, 7, CMD_UPLOAD, 0, 0xF7 };
