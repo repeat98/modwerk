@@ -371,3 +371,28 @@ On the submitter's Model:Cycles, as reported (all steps as expected):
   power-on): two samples opened on two tracks, then about five stock sound presets opened on another track and more
   browsed; a third sample still opens without the message, and a stock preset opened with the table full shows none.
 - Not run on a unit: the package `b97f3fa4…` itself.
+
+## Stock's mark where stock leaves +96 unset (base 2e62c60f, 10 December 2026)
+
+The review asked whether a stock preset read after one that names a sample could still carry that sample's id at +96,
+which `known` (and `on_drive`, since the id is a real file) would accept on a stock machine's track. It could. Stock's
+reader (0x400a2a28, called from 0x400a3052 only) reads the record after the file's 48-byte header into a buffer on its
+stack that it never clears, then copies all 112 bytes, so a file shorter than 48 + 100 bytes leaves +96 with what that
+stack held, often the last preset read. The converter from version 1 (0x4005cbec; from 0x4005d600 and from the two
+loops that convert a kit, 100 bytes a record) writes +4 .. +95 of memory it did not clear. Only the base writes an id,
+and only into a whole record of version 2, which neither path touches. So the base now hooks both functions at their
+start (8 bytes each, their two first instructions replayed): when the converter did its work it puts stock's end mark
+0xbacef00c at the new record's +96 (`mw_sample_converted`), and when the reader did its work on a file shorter than a
+whole record it puts the mark there too (`mw_sample_read`). The check from b97f3fa4 stays as a second guard.
+`test_sample.c` adds it: every file size from 48 to 160 bytes after a buffer that held a known id (the mark below 148,
+the file's word from 148), a stock machine's track loading the short record takes no number, and a converted record gets
+the mark; taking out either write makes the test fail. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `edd01c84…` (`--version SM07`, #2808's base
+`ea108c48` with this code and the test machine):
+- A sample opened on a test-machine track and its sound saved as a preset; on a KICK track the browser's cursor rested
+  on that preset, then on several factory presets, and one of them opened: it plays as on stock, with no message. The
+  track switched to the test machine stays silent.
+- The saved preset opened on another test-machine track plays its sample.
+- Not run on a unit: the package `2e62c60f…` itself. Whether any preset opened was of version 0 or 1, or shorter than
+  a record, was not checked, so neither hook is shown to have run there; the host test covers both.

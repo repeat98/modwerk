@@ -25,6 +25,8 @@
 void mw_sample_tick(void *ctrl);
 void mw_sample_saved(uint8_t *rec, const uint8_t *sound);
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec);
+void mw_sample_converted(uint8_t *rec);
+void mw_sample_read(uint8_t *rec, const uint32_t *entry);
 extern uint32_t mw_test_notes;
 #define PARTS (96 + 2)
 void mw_sample_draw(void *bmp, void *ctrl);
@@ -451,6 +453,32 @@ int main(void)
         name(back, 0, 0xe021);
         CHECK(mw_sample_of(back) == 0xe021 && lock_calls == 0 && locked == 0);
         fw_fs_lock_word[0] = 0;
+
+        // The reader's buffer after a preset that names a sample (0xe01b has a number now): a short preset read next
+        // gets stock's end mark at +96 and leaves a stock machine's track without a sample; a whole one keeps its word.
+        // A record stock converted gets the mark too. Nothing else in the record changes.
+        {
+            uint32_t entry[4] = { 70, 0xe023, 0, 0 };
+            for (uint32_t size = 48; size <= 160; size++) {
+                memset(rec, 0x55, sizeof rec);
+                put32(rec + 96, 0xe01b);
+                entry[2] = size;
+                mw_sample_read(rec, entry);
+                CHECK(get32(rec + 96) == (size < 148 ? 0xbacef00cu : 0xe01bu) && rec[95] == 0x55);
+            }
+            put32(rec + 96, 0xe01b);
+            entry[2] = 140;
+            mw_sample_read(rec, entry);
+            name(back, 0, 0);
+            mw_sample_loaded(back, rec);
+            CHECK(number(back) == 0 && mw_sample_of(back) == 0);
+            memset(rec, 0x55, sizeof rec);
+            put32(rec + 96, 0xe01b);             // what the converter's fresh memory held: a sample's id
+            mw_sample_converted(rec);
+            CHECK(get32(rec + 96) == 0xbacef00cu && rec[95] == 0x55);
+            mw_sample_loaded(back, rec);
+            CHECK(number(back) == 0);
+        }
 
         // Every number given: a new id gets none, a known one keeps its own, and the screen says so for about 3 s.
         unsigned first = number(other);

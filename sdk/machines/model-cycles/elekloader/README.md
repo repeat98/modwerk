@@ -45,6 +45,12 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-10 with stock's end mark where stock leaves +96 unset: after stock converts a record from version 1
+  (0x4005cbec) and after it reads a preset file shorter than a record (0x400a2a28), the base writes 0xbacef00c there,
+  so a stock machine's track never takes a sample's id from what the converter's memory or the reader's stack held
+  before. Package `2e62c60f…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58978 `.run`, 136672 `.bss`,
+  138 sites. Host test `test_sample.c`; on a unit inside #2808's `ea108c48` as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#stocks-mark-where-stock-leaves-96-unset-base-2e62c60f-10-december-2026)).
 - Built 2026-12-08 with the record's id checked on a load: stock leaves +96 unset when it converts an older record
   (older presets and projects), and that word took a number, or showed "Too many samples!" on a full table. It is now
   an id only on an added machine's record or when it has a number already or is in the +Drive's index. Package

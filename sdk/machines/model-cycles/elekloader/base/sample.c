@@ -18,8 +18,10 @@
  * record functions run from more than one task, so a new number is added with interrupts masked, as stock guards its
  * own short sections; every reader reads only numbers already published. Once every number is given, a new id gets
  * none: a load leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many
- * samples!" for about 3 s (mw_sample_draw). A loaded record's +96 names a file only on an added machine's record or by
- * an id that has a number or is in the +Drive's index: stock leaves that word unset when it converts an older record.
+ * samples!" for about 3 s (mw_sample_draw). Stock leaves +96 unset when it converts an older record (0x4005cbec) and
+ * when it reads a preset file shorter than a record (0x400a2a28); the base puts stock's end mark there in both
+ * (mw_sample_converted, mw_sample_read). A loaded record's +96 then names a file only on an added machine's record or
+ * by an id that has a number or is in the +Drive's index.
  *
  * Where it rests (OS 1.13, Cycles One-Shot's pool.c, on a unit there since October 2026; model27 notes/63):
  * - The pool, 0x43000000 to 0x46000000: RAM the stock OS leaves unused; the base's own memory is 0x47e00000 up, and a
@@ -56,6 +58,8 @@
 #define REST_BLOCKS 2u                   /* blocks no voice played from a slot before its memory goes back */
 #define MACHINES (MW_MACHINE_FIRST + MW_MACHINE_SLOTS)
 #define FULL_TICKS 90u                           /* about 3 s of "Too many samples!" */
+#define END_MARK 0xbacef00cu                     /* what stock writes at a record's +96 */
+#define PRESET_HEADER 48u                        /* a preset file: this header, then the record */
 
 #define BARRIER() __asm__ volatile("" : : : "memory")
 
@@ -186,15 +190,39 @@ void mw_sample_choose(uint8_t *sound, uint32_t id)
     }
 }
 
+static void put_record_word(uint8_t *rec, uint32_t w)
+{
+    rec[MW_SAMPLE_RECORD] = (uint8_t)(w >> 24), rec[MW_SAMPLE_RECORD + 1] = (uint8_t)(w >> 16);
+    rec[MW_SAMPLE_RECORD + 2] = (uint8_t)(w >> 8), rec[MW_SAMPLE_RECORD + 3] = (uint8_t)w;
+}
+
 /* After a save that did its work (switches.s): the sound's id at +96, over stock's end mark; none, the mark stays. */
 void mw_sample_saved(uint8_t *rec, const uint8_t *sound);
 void mw_sample_saved(uint8_t *rec, const uint8_t *sound)
 {
     uint32_t id = mw_sample_of(sound);
-    if (!(id & 1))
-        return;
-    rec[MW_SAMPLE_RECORD] = (uint8_t)(id >> 24), rec[MW_SAMPLE_RECORD + 1] = (uint8_t)(id >> 16);
-    rec[MW_SAMPLE_RECORD + 2] = (uint8_t)(id >> 8), rec[MW_SAMPLE_RECORD + 3] = (uint8_t)id;
+    if (id & 1)
+        put_record_word(rec, id);
+}
+
+/* After stock converted a record from version 1 (0x4005cbec, switches.s): it built the new record in memory it did not
+ * clear and wrote +4 .. +95, so +96 gets the end mark a save writes. Only the base writes an id, and only into a
+ * record of version 2, which is never converted. */
+void mw_sample_converted(uint8_t *rec);
+void mw_sample_converted(uint8_t *rec)
+{
+    put_record_word(rec, END_MARK);
+}
+
+/* After stock read a preset file into a record's buffer (0x400a2a28, switches.s; entry {inode, id, size, -}): it copies
+ * 112 bytes whatever the file holds, so a file shorter than its 48-byte header and a whole record leaves +96 with what
+ * the reader's stack held before, often the last preset read. Such a file gets the end mark there. A preset the base
+ * saved holds a whole record. */
+void mw_sample_read(uint8_t *rec, const uint32_t *entry);
+void mw_sample_read(uint8_t *rec, const uint32_t *entry)
+{
+    if (entry[2] < PRESET_HEADER + SOUND_SIZE)
+        put_record_word(rec, END_MARK);
 }
 
 /* An id that has its number already. */
@@ -222,10 +250,10 @@ static int on_drive(uint32_t id)
     return i >= 0;
 }
 
-/* After a load that did its work: k 27 the number of the record's id, 0 where it holds stock's mark. Stock leaves +96
- * unset when it converts an older record (0x4005cbec builds the new one in fresh memory and writes +4 .. +95), and a
- * preset shorter than a record leaves the rest of its read buffer there. So a word there names a file only on an added
- * machine's record, which only the base writes, or when the id has a number already or is in the +Drive's index. */
+/* After a load that did its work: k 27 the number of the record's id, 0 where it holds stock's mark. A converted record
+ * and a short preset get the mark first (mw_sample_converted, mw_sample_read). As a second guard, a word there names a
+ * file only on an added machine's record, which only the base writes, or when the id has a number already or is in
+ * the +Drive's index. */
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec);
 void mw_sample_loaded(uint8_t *sound, const uint8_t *rec)
 {

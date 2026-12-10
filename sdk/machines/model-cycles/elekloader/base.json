@@ -996,6 +996,20 @@
         "target": "mw_switch_load"
       },
       {
+        "addr": "0x4005cbec",
+        "len": 8,
+        "stockSha256": "aafc8f979f6aeb11a4358bcf7b01706892acebe4c40d3e520f88528b3cac80a8",
+        "op": "jmp",
+        "target": "mw_switch_convert"
+      },
+      {
+        "addr": "0x400a2a28",
+        "len": 8,
+        "stockSha256": "53f34b5e43d0aee2725a6ab182f6e7beb67e1cf1522f4f022fa5c082d4492c1a",
+        "op": "jmp",
+        "target": "mw_switch_read"
+      },
+      {
         "addr": "0x4001e814",
         "len": 6,
         "stockSha256": "b806f010f13616a431043cb7fbc959a028b2fda3c89c9b829d70d30c346b9224",

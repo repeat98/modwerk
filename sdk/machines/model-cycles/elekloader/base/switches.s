@@ -4,7 +4,7 @@
 
         .text
         .extern mw_switch_press, mw_switch_leds, mw_switch_mach, mw_params_saved, mw_params_loaded, mw_fallback_saved, mw_fallback_loaded
-        .extern mw_sample_saved, mw_sample_loaded
+        .extern mw_sample_saved, mw_sample_loaded, mw_sample_converted, mw_sample_read
 
 | 0x4001ac4a (6 bytes, jmp): the function PUNCH's and GATE's presses call, (view, parameter) at 4(sp) and 8(sp). A
 | switch flipped: back to the press's caller; else its first two instructions and on into stock's body.
@@ -85,6 +85,53 @@ mw_switch_load:
         lea     -12(%sp),%sp
         movem.l %a2-%a4,(%sp)
         jmp     0x4005aed4
+
+| 0x4005cbec (8 bytes, jmp): stock's converter of a sound record from version 1 to 2, (new record, old record), from
+| 0x4005d600 and from the two loops that convert a kit (100 bytes a record). It writes the new record's +4 .. +95 only.
+| When it did its work (d0's byte), sample.c puts stock's end mark at the new record's +96. d0 is kept for the caller.
+        .globl  mw_switch_convert
+mw_switch_convert:
+        move.l  8(%sp),-(%sp)
+        move.l  8(%sp),-(%sp)
+        pea     mw_after_convert
+        lea     -16(%sp),%sp
+        movem.l %d2/%a2-%a4,(%sp)
+        jmp     0x4005cbf4
+
+mw_after_convert:
+        tst.b   %d0
+        beq.s   1f
+        move.l  %d0,-(%sp)
+        move.l  4(%sp),-(%sp)           | the new record
+        jsr     mw_sample_converted
+        addq.l  #4,%sp
+        move.l  (%sp)+,%d0
+1:      addq.l  #8,%sp
+        rts
+
+| 0x400a2a28 (8 bytes, jmp): stock's reader of a preset file into a record's buffer, (buffer, entry {inode, id, size,
+| -}), from 0x400a3052 only. It copies 112 bytes into the buffer whatever the file's length. When it did its work (d0 0),
+| sample.c puts stock's end mark at +96 of a file too short to hold it. d0 is kept for the caller.
+        .globl  mw_switch_read
+mw_switch_read:
+        move.l  8(%sp),-(%sp)
+        move.l  8(%sp),-(%sp)
+        pea     mw_after_read
+        link.w  %fp,#-224
+        movem.l %d2-%d7/%a2-%a3,(%sp)
+        jmp     0x400a2a30
+
+mw_after_read:
+        tst.l   %d0
+        bne.s   1f
+        move.l  %d0,-(%sp)
+        move.l  8(%sp),-(%sp)           | the entry
+        move.l  8(%sp),-(%sp)           | the buffer
+        jsr     mw_sample_read
+        addq.l  #8,%sp
+        move.l  (%sp)+,%d0
+1:      addq.l  #8,%sp
+        rts
 
 mw_after_save:
         tst.b   %d0
