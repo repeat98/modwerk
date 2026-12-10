@@ -163,6 +163,13 @@
       "entry": 4,
       "room": 4,
       "purpose": "Null-terminated pointers to struct dt2_machine records (mk2/machines.h): track machines added after the seven stock types, each with its own machine type 7-10 (claimed as machine:<type>, saved with kits), the stock type it stands for, its names and its five knob names on the stand-in's parameters. The base lists them in the machine menu, keeps them through kit load, shows their knob names while a page shows that machine and, when the module's package carries a build.sharc player, sends their voices to it on the sound chip through that type's registry slot; without one they play as the stock type they stand for."
+    },
+    {
+      "name": "core_filters",
+      "since": "1.1",
+      "entry": 4,
+      "room": 4,
+      "purpose": "Null-terminated pointers to struct dt2_filter records (mk2/filters.h): filter types added after the six stock ones, each with its own fixed type from 7 (claimed as filter-id digitakt-ii/N, saved with kits; numbers have no fixed end below 127, room limits how many are installed together), the stock type it stands for, its names and its three knob names (E-G) on the stand-in's parameters. The base lists them in the FLTR page's type list, shows their names and the stand-in's picture, keeps them through kit load (an unregistered type loads as the stock default, as on the official OS) and, when the module's package carries a build.sharc filter routine, calls it for their voices on the sound chip in one of four slots with the stand-in's per-voice state; without one they filter as the stock type they stand for. Proposal board index: tables/7, after core_fx (#2146)."
     }
   ],
   "exports": [
