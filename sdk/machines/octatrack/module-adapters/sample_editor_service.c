@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: MIT */
 #include "sample_editor_service.h"
 
+/* Owner, #2699 (9 Dec 2026): the UI-task entry points and their helpers are
+ * built for size to keep the beta base inside its flash slot. They hold the
+ * machine lock only for metadata compares and copies, never a pair read. What
+ * the engine task runs (current, capture_equal, publish_edit, the SNAP and
+ * peak steps), and what stock/loader sites call (changed_locked,
+ * retire_locked), stays at the kit's -O2. */
+#define MW_UI_SIZE __attribute__((optimize("Os")))
+
 /* Byte copies avoid implicit aggregate memcpy and work for host/native owner
  * layouts. No copied object contains a pointer to sample memory. */
 static void copy(void *out,const void *in,uint32_t n)
@@ -14,13 +22,13 @@ static int equal(const void *left,const void *right,uint32_t n)
     for(uint32_t i=0;i<n;++i)if(a[i]!=b[i])return 0;
     return 1;
 }
-static void records_copy(struct modwerk_slice_record *to,const struct modwerk_slice_record *from)
+MW_UI_SIZE static void records_copy(struct modwerk_slice_record *to,const struct modwerk_slice_record *from)
 {
     for(uint32_t i=0;i<MODWERK_SAMPLE_EDITOR_SLICES;++i) {
         to[i].start=from[i].start;to[i].end=from[i].end;to[i].loop=from[i].loop;
     }
 }
-static void view_copy(struct modwerk_sample_view *to,const struct modwerk_sample_view *from)
+MW_UI_SIZE static void view_copy(struct modwerk_sample_view *to,const struct modwerk_sample_view *from)
 {
 #define FIELD(f) to->f=from->f
     FIELD(kind);FIELD(slot);FIELD(frames);FIELD(frame_rate);FIELD(trim_start);
@@ -47,7 +55,7 @@ static int binding(const struct mw_sample_editor *e)
 }
 static void peak_clear(struct mw_sample_editor *e)
 {e->peak.armed=e->peak.ready=0;}
-static void owner_copy(struct runtime_owner *to,const struct runtime_owner *from)
+MW_UI_SIZE static void owner_copy(struct runtime_owner *to,const struct runtime_owner *from)
 {
     to->generation=from->generation;to->module=from->module;
     to->owned_extent=from->owned_extent;to->extent_bytes=from->extent_bytes;
@@ -63,7 +71,7 @@ static int owner_equal(const struct runtime_owner *a,const struct runtime_owner 
         equal(a->package_sha256,b->package_sha256,MU_DIGEST_BYTES) &&
         equal(a->controller_sha256,b->controller_sha256,MU_DIGEST_BYTES);
 }
-static int view_valid(const struct modwerk_sample_view *v)
+MW_UI_SIZE static int view_valid(const struct modwerk_sample_view *v)
 {
     unsigned recorder=v->kind==MODWERK_SAMPLE_FLEX && v->slot>=MW_SAMPLE_FILE_SLOTS;
     uint32_t slots=MW_SAMPLE_FILE_SLOTS+(v->kind==MODWERK_SAMPLE_FLEX?MW_SAMPLE_RECORDER_COUNT:0u);
@@ -88,7 +96,7 @@ static int view_valid(const struct modwerk_sample_view *v)
      * proposals still require strictly increasing starts. */
     return 1;
 }
-int mw_sample_editor_init(struct mw_sample_editor *e,const struct mw_sample_backend *b)
+MW_UI_SIZE int mw_sample_editor_init(struct mw_sample_editor *e,const struct mw_sample_backend *b)
 {
     if(!e || e->initialized || !b || !b->lock || !b->unlock || !b->ready ||
        !b->owner || !b->capture || !b->publish)return 0;
@@ -121,9 +129,9 @@ static __attribute__((noinline)) unsigned current(struct mw_sample_editor *e,uin
         (!(e->options&MODWERK_SAMPLE_SNAP_ZERO) || e->before.channels==e->observed.channels)?
         MODWERK_SAMPLE_OK:MODWERK_SAMPLE_STALE;
 }
-unsigned mw_sample_editor_begin(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token)
+MW_UI_SIZE unsigned mw_sample_editor_begin(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token)
 {return mw_sample_editor_begin_flags(e,owner,token,0);}
-unsigned mw_sample_editor_begin_flags(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token,uint32_t flags)
+MW_UI_SIZE unsigned mw_sample_editor_begin_flags(struct mw_sample_editor *e,const struct runtime_owner *owner,uint32_t *token,uint32_t flags)
 {
     if(!binding(e) || !owner || !token)return MODWERK_SAMPLE_UNSUPPORTED;
     const struct mw_sample_backend *b=e->backend;
@@ -146,7 +154,7 @@ unsigned mw_sample_editor_begin_flags(struct mw_sample_editor *e,const struct ru
     }
     b->unlock(b->context,saved);return why;
 }
-unsigned mw_sample_editor_copy(struct mw_sample_editor *e,uint32_t token,struct modwerk_sample_view *out)
+MW_UI_SIZE unsigned mw_sample_editor_copy(struct mw_sample_editor *e,uint32_t token,struct modwerk_sample_view *out)
 {
     if(!binding(e) || !out)return MODWERK_SAMPLE_INVALID;
     const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
@@ -155,7 +163,7 @@ unsigned mw_sample_editor_copy(struct mw_sample_editor *e,uint32_t token,struct 
     else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
     b->unlock(b->context,saved);return why;
 }
-static unsigned prepare(struct mw_sample_editor *e,const struct modwerk_sample_grid *g,unsigned replacing)
+MW_UI_SIZE static unsigned prepare(struct mw_sample_editor *e,const struct modwerk_sample_grid *g,unsigned replacing)
 {
     const struct modwerk_sample_view *v=&e->before.view;
     uint32_t minimum=v->frames<64u?v->frames:64u;
@@ -194,7 +202,7 @@ static unsigned prepare(struct mw_sample_editor *e,const struct modwerk_sample_g
     }
     return MODWERK_SAMPLE_OK;
 }
-static unsigned confirm(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g,unsigned replacing,uint32_t options)
+MW_UI_SIZE static unsigned confirm(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g,unsigned replacing,uint32_t options)
 {
     if(!binding(e) || !g || (options&~MODWERK_SAMPLE_SNAP_ZERO))return MODWERK_SAMPLE_INVALID;
     if(options && !e->backend->read_pair)return MODWERK_SAMPLE_UNSUPPORTED;
@@ -211,11 +219,11 @@ static unsigned confirm(struct mw_sample_editor *e,uint32_t token,const struct m
     } else if(token==e->serial && why!=MODWERK_SAMPLE_BUSY){e->state=MW_SAMPLE_CLOSED;peak_clear(e);}
     b->unlock(b->context,saved);return why;
 }
-unsigned mw_sample_editor_confirm(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g)
+MW_UI_SIZE unsigned mw_sample_editor_confirm(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g)
 {return confirm(e,token,g,0,0);}
-unsigned mw_sample_editor_replace(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g)
+MW_UI_SIZE unsigned mw_sample_editor_replace(struct mw_sample_editor *e,uint32_t token,const struct modwerk_sample_grid *g)
 {return confirm(e,token,g,1,0);}
-unsigned mw_sample_editor_replace_options(struct mw_sample_editor *e,uint32_t token,
+MW_UI_SIZE unsigned mw_sample_editor_replace_options(struct mw_sample_editor *e,uint32_t token,
                                           const struct modwerk_sample_grid *g,uint32_t options)
 {return confirm(e,token,g,1,options);}
 static unsigned publish_edit(struct mw_sample_editor *e)
@@ -229,7 +237,7 @@ static unsigned publish_edit(struct mw_sample_editor *e)
     if(e->revision==UINT32_MAX)e->poisoned=1;else ++e->revision;
     e->completion=why;return why;
 }
-unsigned mw_sample_editor_answer(struct mw_sample_editor *e,uint32_t token,unsigned yes)
+MW_UI_SIZE unsigned mw_sample_editor_answer(struct mw_sample_editor *e,uint32_t token,unsigned yes)
 {
     if(!binding(e))return MODWERK_SAMPLE_UNSUPPORTED;
     const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
@@ -250,7 +258,7 @@ unsigned mw_sample_editor_answer(struct mw_sample_editor *e,uint32_t token,unsig
     }
     b->unlock(b->context,saved);return why;
 }
-void mw_sample_editor_cancel(struct mw_sample_editor *e,uint32_t token)
+MW_UI_SIZE void mw_sample_editor_cancel(struct mw_sample_editor *e,uint32_t token)
 {
     if(!binding(e))return;
     const struct mw_sample_backend *b=e->backend;uint32_t saved=b->lock(b->context);
@@ -295,7 +303,7 @@ static int32_t absolute_peak(int32_t value)
     if(value>=0)return value;
     return value==INT32_MIN?INT32_MAX:(int32_t)-value;
 }
-__attribute__((optimize("Os"))) unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_t frame,
+MW_UI_SIZE unsigned mw_sample_editor_read(struct mw_sample_editor *e,uint32_t token,uint32_t frame,
     uint32_t count,uint32_t span,uint32_t channel,int32_t *peaks,uint32_t cap,uint32_t *got)
 {
     if(!binding(e) || !peaks || !got || channel>2u || !count || count>MODWERK_SAMPLE_READ_FRAMES ||
