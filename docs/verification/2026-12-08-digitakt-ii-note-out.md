@@ -11,18 +11,18 @@ A musician sequences outboard gear, here a modular kick through a MIDI-to-CV con
 - **A per-track switch.** Any of the sixteen audio tracks can be set to NOTE OUT. A track that is switched on sends each of its note trigs as a MIDI note on DIN, on the MIDI channel of the track's own number (track 1 on channel 1). Choosing another channel per track is a nice to have, sixteen small values saved with the project, and not part of the first release. Switched off, nothing changes: a fresh install is a bit-exact passthrough.
 - **The same note.** The pitch and velocity are those of the audio event, after parameter locks, chords, scale and any other module's pitch change (`ev_seq_note`); velocity is never sent as 0, which is a note-off on the wire. The note-off comes from the audio event's length. A sample's event may carry no usable length (a one-shot plays to its end), so the base states what the event holds and the module uses a documented default gate when it holds none. A trig that arrives while the same note still sounds sends the note-off first. A stop, a pattern change, a mute or removing the module ends every sounding note.
 - **Stock timing.** The note leaves on the sequencer's own step, tempo, track speed and swing ([sequencing.md](../module-guides/sequencing.md)): no clock of its own.
-- **Where to look.** One row in SETTINGS, NOTE OUT, that opens a sixteen-track mask on the TRIG keys, lit as on the FX page. It is saved with the project (`core_projdata`, two bytes). The developer to confirm: this row, or a per-track gesture.
+- **Where to look.** One row in SETTINGS, NOTE OUT, that opens a sixteen-track mask on the TRIG keys, lit as on the FX page. It is saved with the project in a `core_project_archive` block (index 7, two bytes), because a package cannot reach `core_projdata`. The row goes through `ev_settings` (index 4) and lands in SETTINGS > MODWERK > SETTINGS. The developer to confirm: this row, or a per-track gesture.
 - **Silent kick.** Stock output routing already sends a track to nothing and needs no module.
 
 ## Interfaces proposed
 
-### `ev_seq_note_out` (event, ColdFire, sequencer context)
+### Velocity and length in the `ev_seq_note` context (event 5, ColdFire, sequencer context)
 
-Read-only observer, called after the audio note is constructed and the `ev_seq_note` pitch chain has settled, before the note enters the stock queue, with the note's track, final pitch, velocity, length in stock ticks, step and deadline. Subscribers run in ascending contribution order, up to four, and cannot change the note. The base fills in the context, so a module never reads stock structures. Same sites and shapes as `ev_seq_note`; if the base can pass velocity and length from that site, this is an extension of its context, not a second site.
+Owner's answer on #2841: extend what exists. Add velocity, length in stock ticks, step and deadline **at the end** of `struct dt2_seq_note_context` (`modwerk/seq-note.h`), because packages already read the fields it has. The module is a read-only subscriber at the site `ev_seq_note` already owns, after the pitch chain has settled and before the note enters the stock queue. The base fills in the context, so a module never reads stock structures. A separate `ev_seq_note_out` event is added only if the stock site turns out unable to supply velocity and length, and the reason is written here first.
 
-### `core_midi_out` (export, ColdFire)
+### `core_midi_out` (raise, ColdFire)
 
-`int core_midi_out(uint8_t status, uint8_t d1, uint8_t d2)`: queues one channel message for DIN. It is bounded: a fixed ring of 64 messages, returns 0 when full and counts the drop in `core_midi_out_dropped`. It never waits, never sleeps on a mutex and never calls a stock routine that can block (the [USB record](2026-11-26-digitakt-ii-bounded-transmit.md) found stock's serializer waits without a deadline). The base drains the ring from the MIDI task or a tick the stock OS already runs, so stock's own MIDI messages keep their order and real-time bytes pass through between ours. USB MIDI is not part of this proposal.
+`int core_midi_out(uint8_t status, uint8_t d1, uint8_t d2)`: queues one channel message for DIN. It is bounded: a fixed ring of 64 messages, returns 0 when full and counts the drop in `core_midi_out_dropped`. It never waits, never sleeps on a mutex and never calls a stock routine that can block (the [USB record](2026-11-26-digitakt-ii-bounded-transmit.md) found stock's serializer waits without a deadline). The base drains the ring from the MIDI task or a tick the stock OS already runs, so stock's own MIDI messages keep their order and real-time bytes pass through between ours. USB MIDI is not part of the first release, and the ring is designed for it: one queue with a port per message, beside the base's own `send()` in `base/link.c` (which sends through stock's `sysex_send` only while stock's in-flight count leaves room, and otherwise drops and counts), not the adapter in #2524. For a package to call it, `core_midi_out` is a raise like `mw_additem` (index 9), at the next free index, 11. It is named here and claimed on the board once the design settles.
 
 Note-offs belong to the module: it keeps up to sixteen sounding notes (one per track) and sends every outstanding note-off on stop, pattern change, mute and removal.
 
@@ -66,6 +66,10 @@ The developer's kick is a modular voice triggered over DIN through a MIDI-to-CV 
 
 ## Stated limits
 
-- OS 1.17 only. The developer's unit is on 1.16 until they upgrade, so nothing here has run on it.
+- OS 1.17 only. The developer's unit is now on 1.17. Nothing here has run on it yet.
 - A micro-timed trig falls back to stock in the base's note path, so it may send no note. The developer's silent kick should be nudged with the sample's start offset, not micro-timing, until this is settled.
 - Microtimed trigs, and playback through source rests, fall back to stock in the base's note path today ([README](../../sdk/machines/digitakt-ii/elekloader/modwerk/README.md)). The proposal inherits that until the owner decides otherwise.
+
+## Update, 10 December 2026
+
+Folds in the owner's replies on #2841 (9 and 10 December): velocity and length extend `ev_seq_note`'s context; the two bytes use `core_project_archive`; the settings row uses `ev_settings`; `core_midi_out` is a raise at index 11; the ring sits beside `send()` and is shared with USB later. Open questions 3 to 5 are facts to find from OS 1.17 on the developer's own computer and to record here as addresses, lengths and SHA-256 only: stock's channel for an audio track, clock and DIN THRU, the length a sample's event holds, and the DIN transmit site. Not done yet.
