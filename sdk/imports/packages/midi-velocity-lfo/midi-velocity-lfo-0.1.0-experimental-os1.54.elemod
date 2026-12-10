@@ -1,0 +1,294 @@
+{
+ "elemod": 2,
+ "id": "midi-velocity-lfo",
+ "version": "0.1.0-experimental",
+ "title": "MIDI Velocity LFO",
+ "description": "Shape MIDI note velocities with the track LFO: scale your sequence or replace its dynamics.",
+ "category": "midi-usb",
+ "author": "grav",
+ "license": "GPL-3.0-or-later",
+ "target": {
+  "device": "digitakt-mk1",
+  "product": "Digitakt mk1",
+  "os": "1.54",
+  "syx_sha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
+  "section3_sha256": "5c58bf9e3949ef09977c5fc007a61e8d026931f67f1621238379dfb8ee4d31a2",
+  "section3_len": 2479680
+ },
+ "sections": {
+  ".run": {
+   "align": 4,
+   "len": 812,
+   "parts": [
+    [
+     "hex",
+     "4feffff048d703037000102a001f2f002f024eb900000000508f1f40005f4cd703034fef00104e752f0372072f02202f0010b2af000c654e2200747e5381b4816544222f000c766a74014c0318002041d1fc421c919073d0e089204141e8ffd7b4886522262f000c74504c0238002043d1fc421f4bac2f102f002f014eb9000000004fef000c241f261f4e752f02747e202f000c2200206f00085381b481654422080681ffffffd7e2896638222f00100c81000040006f30223c000040007429b48866340681000040004c010800720e068000002000e2a04a806728747fb4806c02707f241f4e750c81ffffc0006cce223cffffc00060c60681000040802001e08060d4700160dc42004e56fffc1d40ffff203c000000a4b0ae000c6622203c00000000486effff2f002f2e00084eb94017af204fef000c202e00084e5e4e75203c0000000060dc4feffff07229202f0018e08048d71c04246f0020266f0024b2806600008c243c0000000048780001287c400c29f4486b0010486a00122f0b486affff508a2f2f00304eb9400c19b24879000000002f3c401d0d7e2f3c401c3de242a748780001486b000a2f0a2f3c40200ebc2f2f00544e944fef00382e822f3c401d0d7e2f3c401c3de242a748780001486b00022f0a2f3c40200ebc2f2f003c4e944cef1c0400244fef00344e75243c000000006000ff740000202f00040c800000002967100c800000002a671072344ef940078fac203c000000a44e75203c000000a54e75222f00040c81000000a467140c81000000a567100c81000000a44ef940078d8a70294e75702a4e75222f00040c81000000a467140c81000000a5670c0c81000000a44ef9400790f4203c00000e004e75712800080c400029670a0c40002a670420330c004ef94007a1044feffff448d70c0424482f2f00144eb9400c41e0588f0c80000000a467180c80000000a56710204a4cd70c044fef000c4ef9400a44482f002f0a4eb900000000508f4cd70c044fef000c4e7520394197c6b451800c8000000007621c202f0008e0800c800000002967080c800000002a66064ef9000000004ef940065d3e56454c204142530056454c2052454c0052454c004142530056454c00"
+    ]
+   ]
+  }
+ },
+ "symbols": {
+  "mvl_note_hook": [
+   ".run",
+   0
+  ],
+  "mvl_destination_label": [
+   ".run",
+   734
+  ],
+  "mvl_destination_row": [
+   ".run",
+   658
+  ],
+  "mvl_destination_flags": [
+   ".run",
+   592
+  ],
+  "mvl_absolute_label": [
+   ".run",
+   784
+  ],
+  "mvl_make_destination_row": [
+   ".run",
+   264
+  ],
+  "mvl_relative_label": [
+   ".run",
+   792
+  ],
+  "mvl_note_velocity": [
+   ".run",
+   40
+  ],
+  "mvl_midi_destination": [
+   ".run",
+   508
+  ],
+  "mvl_destination_slot": [
+   ".run",
+   552
+  ],
+  "mvl_project_destination": [
+   ".run",
+   632
+  ],
+  "mvl_draw_destination_label": [
+   ".run",
+   328
+  ],
+  "mvl_velocity": [
+   ".run",
+   140
+  ]
+ },
+ "exports": [
+  "mvl_absolute_label",
+  "mvl_destination_flags",
+  "mvl_destination_label",
+  "mvl_destination_row",
+  "mvl_destination_slot",
+  "mvl_draw_destination_label",
+  "mvl_make_destination_row",
+  "mvl_midi_destination",
+  "mvl_note_hook",
+  "mvl_note_velocity",
+  "mvl_project_destination",
+  "mvl_relative_label",
+  "mvl_velocity"
+ ],
+ "imports": [],
+ "weak": [],
+ "relocs": [
+  [
+   ".run",
+   20,
+   "abs32",
+   "sec:.run",
+   40
+  ],
+  [
+   ".run",
+   126,
+   "abs32",
+   "sec:.run",
+   140
+  ],
+  [
+   ".run",
+   288,
+   "abs32",
+   "sec:.run",
+   792
+  ],
+  [
+   ".run",
+   322,
+   "abs32",
+   "sec:.run",
+   784
+  ],
+  [
+   ".run",
+   360,
+   "abs32",
+   "sec:.run",
+   800
+  ],
+  [
+   ".run",
+   402,
+   "abs32",
+   "sec:.run",
+   808
+  ],
+  [
+   ".run",
+   498,
+   "abs32",
+   "sec:.run",
+   804
+  ],
+  [
+   ".run",
+   718,
+   "abs32",
+   "sec:.run",
+   264
+  ],
+  [
+   ".run",
+   774,
+   "abs32",
+   "sec:.run",
+   328
+  ]
+ ],
+ "sites": [
+  {
+   "addr": "0x400e1998",
+   "len": 6,
+   "stock_sha256": "d566c64d1d5e9ef385d0ab04db85e25e9b130b27a5bb4290711f9308866cd590",
+   "new": "4eb900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mvl_note_hook",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40078fa6",
+   "len": 6,
+   "stock_sha256": "ba5d0a8fdb65e2f27b8bfd39faeb5f62c0ef4e921b621466795e30e1bce87711",
+   "new": "4ef900000000",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mvl_midi_destination",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40078d80",
+   "len": 10,
+   "stock_sha256": "6fac3f4794a986259c5b1076561f1b40f68fd968c6940bb6c785ee20e1334617",
+   "new": "4ef9000000004e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mvl_destination_slot",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400790ea",
+   "len": 10,
+   "stock_sha256": "6fac3f4794a986259c5b1076561f1b40f68fd968c6940bb6c785ee20e1334617",
+   "new": "4ef9000000004e714e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mvl_destination_flags",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x4007a0fc",
+   "len": 8,
+   "stock_sha256": "0c3c4da2e285753a68adcccdfa4f2f55919fc1d788dc9156f31627bf790be759",
+   "new": "4ef9000000004e71",
+   "kind": "code",
+   "relocs": [
+    [
+     2,
+     "abs32",
+     "sym:mvl_project_destination",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x400a4c2c",
+   "len": 4,
+   "stock_sha256": "e69ab3ba82ee2eb1542e318e151951033dc1f3226b50beab254963a20caec226",
+   "new": "00000000",
+   "kind": "data",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:mvl_destination_row",
+     0
+    ]
+   ]
+  },
+  {
+   "addr": "0x40152d14",
+   "len": 4,
+   "stock_sha256": "c2cb84da8375a30bd92ef2a9f861980f439ed042665adbffc06a8eecae10c804",
+   "new": "00000000",
+   "kind": "data",
+   "relocs": [
+    [
+     0,
+     "abs32",
+     "sym:mvl_destination_label",
+     0
+    ]
+   ]
+  }
+ ],
+ "collections": {},
+ "contribute": [],
+ "copied": [],
+ "resources": {
+  "regions": [],
+  "names": [
+   "ui:MIDI LFO:VEL REL/VEL ABS destinations",
+   "midi-lfo-destination:41",
+   "midi-lfo-destination:42",
+   "ui-parameter-id:164",
+   "ui-parameter-id:165",
+   "midi-lfo-file-destination:41",
+   "midi-lfo-file-destination:42"
+  ],
+  "core": "4.4"
+ },
+ "requires": [
+  "core"
+ ],
+ "conflicts": [],
+ "signature": null
+}
