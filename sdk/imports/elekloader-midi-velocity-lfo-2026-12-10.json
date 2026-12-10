@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "midi-velocity-lfo-2026-12-10",
+  "about": "Source-only MIDI Velocity LFO package for Digitakt mk1 OS 1.54. Authored runtime and guarded patch recipes only; no firmware. First release remains a draft pending qualification.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "midi-velocity-lfo-0.1.0-experimental-os1.54.elemod",
+      "sha256": "c7afd8ac550e8fc55a64c6358f47ca6d05c5056378a1608eeb135d87bf3fd7a8",
+      "id": "midi-velocity-lfo",
+      "version": "0.1.0-experimental",
+      "device": "digitakt-mk1",
+      "os": "1.54",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "498441974574f080fc317e7c21e1cc0f96aeee9d",
+        "path": "sdk/imports/packages/midi-velocity-lfo/midi-velocity-lfo-0.1.0-experimental-os1.54.elemod"
+      },
+      "title": "MIDI Velocity LFO",
+      "requires": ["core"],
+      "conflicts": [],
+      "summary": "Shape MIDI note velocities with the track LFO: scale your sequence or replace its dynamics.",
+      "description": "VEL REL scales each trig's velocity; VEL ABS replaces it with the stock MIDI LFO's movement. Uses the existing waveform, depth and timing controls.",
+      "category": "MIDI",
+      "author": "grav",
+      "needs_core": "4.4",
+      "on_unit": "Hardware feedback is not recorded yet; this first-release pull request remains a draft. Software/emulator evidence is in the module's TESTING.md."
+    }
+  ]
+}

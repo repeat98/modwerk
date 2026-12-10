@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt",
+  "moduleId": "midi-velocity-lfo",
+  "moduleVersion": "0.1.0-experimental",
+  "capturedAt": "2026-12-10",
+  "firmware": "1.54",
+  "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+  "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
+  "source": {
+    "repository": "https://github.com/repeat98/modwerk",
+    "revision": "498441974574f080fc317e7c21e1cc0f96aeee9d",
+    "runtimeRevision": "798f9a888bb2759899bafd41da3b21d44c1752ce",
+    "path": "sdk/digitakt/modules/midi-velocity-lfo",
+    "note": "Capture plan and documentation added after this source/package pin; runtime source is unchanged."
+  },
+  "kit": {
+    "implementation": "Modwerk firmware-build.ts",
+    "sourceCommit": "498441974574f080fc317e7c21e1cc0f96aeee9d",
+    "entrypointSha256": "70a51c2e5df9df65c5308b17dcd57c534a79a2fbbdf85ed901b9fe43b5ded599",
+    "lockSha256": "988278634b97bb45ec3b31692d5a377630cb209ff134a4a8db27dd82c8ea2207"
+  },
+  "catalog": {
+    "revision": "013d55c4c3d752bfe0d7f66f85fe2fba2ff0814a00a4290e73cf5a364cab2fd6",
+    "sha256": "910aa7c722e9c952a01c7ef6189b55b778a3237e9794bac97e4ddc599773a9b6",
+    "cores": 41,
+    "mods": 84
+  },
+  "build": {
+    "modules": [
+      {
+        "id": "core",
+        "version": "4.4",
+        "file": "core-4.4-os1.54.elemod",
+        "sha256": "dc65ffd32869036e961953707db304a5e9926e1b235b1bfbd28b772aae0b45ae"
+      },
+      {
+        "id": "midi-velocity-lfo",
+        "version": "0.1.0-experimental",
+        "file": "midi-velocity-lfo-0.1.0-experimental-os1.54.elemod",
+        "sha256": "c7afd8ac550e8fc55a64c6358f47ca6d05c5056378a1608eeb135d87bf3fd7a8"
+      }
+    ],
+    "linker": "Actual browser build() from src/engine/elektron/firmware-build.ts, not link-image.mjs's older default DDR profile.",
+    "outputVersion": "VD01",
+    "verified": true
+  },
+  "emulator": {
+    "repository": "https://github.com/irpina/digiemu",
+    "revision": "c1b5735835923e328f8b4950d6ba927875e5b669",
+    "unicorn": {
+      "version": "2.1.4",
+      "librarySha256": "6cc3a09ecd7f205f6a6b1021dbf0c7cd88d4c06e985880b51c1fd628b749976e",
+      "patchSet": "Six reviewed patches pinned by this emulator revision."
+    },
+    "python": "3.12.9",
+    "platform": "macOS arm64",
+    "hle": false,
+    "audioRecording": false,
+    "cycleTiming": false,
+    "ddrBytes": 134217728,
+    "scale": 6,
+    "framebuffer": "Firmware front LCD buffer observed at panel_diff flush",
+    "frameSelection": "Most populated actual LCD frame within the final 250 ms after the latest panel action; 6x integer scaling."
+  },
+  "setup": {
+    "project": "Fresh disposable A01, MIDI A, stopped; core 4.4 and Velocity LFO only. No user projects or samples.",
+    "sandbox": "sandbox-exec: network denied, credential directories unreadable, isolated HOME; no host MIDI/audio or physical instrument access.",
+    "hostAdapter": "Bind FirmwarePaths.env(), assert actual card path and match 128 MiB DDR. Read-only destination checks require 41/42/0 and other tracks unchanged. No guest parameter writes or changed rendering.",
+    "limitations": "Screens prove rendered UI only; no audible, timing, physical persistence or full companion qualification."
+  },
+  "panelPlan": "wait 500\npress TRK\ntap 9\nrelease TRK\ntap TRIG\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nwait 1800\nsnap lfo-trigger\ntap LFO\ntap D\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\ntap D\ntap D\nturn D -1 650\nturn D -1 650\nturn D -1 650\nturn D -1 650\nturn D -1 650\nsnap velocity-chooser\ntap D\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nturn H 1 80\nwait 1800\nsnap velocity-relative\ntap D\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\nturn D 8 650\ntap D\nwait 1800\nsnap velocity-absolute\ntap D\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\nturn D -8 650\ntap D\nwait 1800\nsnap velocity-bypass\n",
+  "captures": [
+    {
+      "path": "media/lfo-trigger.png",
+      "sha256": "5a41b667c0e5350b45fe0de49c8486316fd63b8148daca7ae6723b0063286022",
+      "atMs": 3980.000641025641,
+      "requestedAtMs": 3980.000641025641,
+      "plan": "Run media/capture-plan.txt from the fresh disposable boot through snap lfo-trigger. All changes use native keys and encoders."
+    },
+    {
+      "path": "media/velocity-chooser.png",
+      "sha256": "fb30a6585f7a9c977691717947d73470e4a266051a403d062b475b2a08a8297d",
+      "atMs": 15331.30641025641,
+      "requestedAtMs": 15331.30641025641,
+      "plan": "Run media/capture-plan.txt from the fresh disposable boot through snap velocity-chooser. All changes use native keys and encoders."
+    },
+    {
+      "path": "media/velocity-relative.png",
+      "sha256": "f4691bc7f93c3a412e5aec45954ca2b3d47a96a97bf0208264c0870779b26e1d",
+      "atMs": 18198.055982905982,
+      "requestedAtMs": 18198.055982905982,
+      "plan": "Run media/capture-plan.txt from the fresh disposable boot through snap velocity-relative. All changes use native keys and encoders."
+    },
+    {
+      "path": "media/velocity-absolute.png",
+      "sha256": "a8ae2a6645db6b71e3c3862b3c45d45bde2de71737816202203e881935eeccf5",
+      "atMs": 27298.32094017094,
+      "requestedAtMs": 27298.32094017094,
+      "plan": "Run media/capture-plan.txt from the fresh disposable boot through snap velocity-absolute. All changes use native keys and encoders."
+    },
+    {
+      "path": "media/velocity-bypass.png",
+      "sha256": "251861093aae3b01fb111487cabba67fc73fb2798a111bb1345c781efcb3d5c5",
+      "atMs": 49398.9641025641,
+      "requestedAtMs": 49398.9641025641,
+      "plan": "Run media/capture-plan.txt from the fresh disposable boot through snap velocity-bypass. All changes use native keys and encoders."
+    }
+  ]
+}

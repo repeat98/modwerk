@@ -89,6 +89,22 @@ The developer then reproduced depth-only behavior in an instrumented interactive
 
 All snapshots, stock analysis, raw receipts and complete images remain private. The interactive test's normal host MIDI routing is retained; no firmware is sent to a physical device.
 
+### Browser package and documentation captures — 10 December 2026
+
+The authored source-only export is now committed at `sdk/imports/packages/midi-velocity-lfo/midi-velocity-lfo-0.1.0-experimental-os1.54.elemod`, SHA-256 **c7afd8ac550e8fc55a64c6358f47ca6d05c5056378a1608eeb135d87bf3fd7a8**, package commit **498441974574f080fc317e7c21e1cc0f96aeee9d**. Its catalogue overlay pins that commit and hash. The existing exporter reproduces it with `--check`; every runtime section, symbol, import/export, resource and patch recipe agrees with the tested MV04 source recipe. Only the package description changed. The 50 `src/engine/elekloader/digi-build.test.ts` tests pass, including the formerly missing OS 1.54 pin. Compilation here used the installed GNU toolchain; fresh isolated CI reproduction is separate.
+
+A direct call to the actual browser `build()` revealed that `link-image.mjs` defaults to the compatibility linker's older DDR profile. The earlier 16-case matrix explicitly aligned both profiles and remains valid as a static comparison; it did not establish that the unmodified command-line tool produces the browser's image. No shared linker or check was changed in this module PR. The browser builds below have different complete-image hashes and layouts from MV04/VR01, so earlier full-image or hardware qualification must not be transferred to them.
+
+- **VD01**, browser core 4.4 plus Velocity LFO: image SHA-256 **018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83**. Browser verification preserves every non-MAIN section, decodes MAIN to the linked image and verifies in-place decompression bounds. Shared DDR spare **258,948 bytes**, fast spare **2,304 bytes**, flash headroom **1,906,704 bytes**.
+- **VD02**, browser core 4.4 plus MIDI Retrig 2.0.1 and Velocity LFO: SHA-256 **8eccc7554477d1b4ee0b54e8f4e2d6fed1feabc1804dac4ec5586c5e5811d8a4**. The same browser container/readback checks pass. No MIDI Retrig source was edited. Runtime and physical companion qualification remain separate.
+- Fresh `probe_panel.py` runs on **both VD01 and VD02 pass**: native chooser stepping reaches both destinations, both compact labels render without ERR, other MIDI destinations remain unchanged and the audio LFO is unaffected. Each run binds and asserts its own card namespace. These are boot/UI regressions, not live MIDI, persistence or hardware tests of the new browser images.
+- Five source-matched **VD01** monochrome PNGs are included with the native panel plan, image/package/source/catalogue/emulator identities and PNG hashes in `media/capture.json`. They show LFO.T ON, both chooser rows, both compact labels and NONE bypass. All five images were opened and reviewed. Read-only destination assertions verify **41 / 42 / 0**, with the other seven MIDI destinations unchanged. An earlier capture plan that failed to select ABS/NONE was rejected, not relabelled.
+- Captures use reviewed digiemu **c1b5735**, patched Unicorn **2.1.4**, firmware-native drawing, a disposable project and 6× integer scaling. A host-only adapter binds the private card namespace, asserts its path and matches 128 MiB DDR; it never injects guest parameters. Network/credential access is denied. These stopped screens establish neither audible modulation nor timing, persistence or hardware behavior.
+
+Current browser-build procedure attempt: `npm run test:procedure -- midi-velocity-lfo --no-unit --no-emulator --package /private/browser-VD01.syx --out /private/procedure-VD01`, image **018ad88f**. It **stops at step 1** because the publication gate requires measured audio/CPU load; steps 2–12 do not run. No unit command is issued. The separate boot/UI checks above are not passes of those procedure steps.
+
+Current validation: `modules:generate` passes; the direct `requireModwerkDocumentation` validator passes the complete README, exact tutorial steps, all five monochrome PNGs and capture identities/hashes. `module:doctor` now accepts the OS 1.54 browser pin but fails module publication rules at **unmeasured audio/CPU load**. `npm run check -- --base upstream/main --rerun-failed` passes prepare, licence checks, machine profiles and changelog/document limits, then stops at that same load gate; later checks do not run. No gate was changed or waived.
+
 ### Edge cases
 
 | Case | Observed result / remaining limit |
@@ -102,26 +118,26 @@ All snapshots, stock analysis, raw receipts and complete images remain private. 
 | Companion modules | 16 static link cases pass; one VR01 triangle/FRE/absolute case includes 9 genuine repeats with matching output. Full runtime matrix pending. |
 | Locks, chords, retrigs, transport extremes | Limited VR01 repeat/stock-LFO.T investigation above; full locks/chord/rate/transport matrix remains unqualified. |
 | Project/pattern lifecycle and removal | MV04 emulator: project save, forced reload, fresh-boot reload and stock removal pass. Copy/clear and physical reboot remain untested. |
-| Hardware timing, flood, latency and sound | Not run; developer's Digitakt has not received a build. |
+| Hardware timing, flood, latency and sound | Not run by the assistant; developer hardware feedback is not recorded yet. |
 
 `test_optional_tools.py`: **2 tests passed**. Simulated missing Unicorn and missing ColdFire tools each produce seven explicit CPU-suite skips, without import errors. With tools present, all **18 regression tests pass**. The source and test changes do not waive any release gate.
 
 ## Not tested / release blockers
 
-The developer reports owning a Digitakt mk1 on OS 1.54. **No module build has run on that unit.** No flash or hardware write was performed.
+The developer reports owning a Digitakt mk1 on OS 1.54. **No author-hardware qualification is recorded here yet.** The assistant's automated preparation performed no flash or hardware write.
 
 - **Complete panel qualification remains pending.** MV02 chooser, push-to-close, compact redraw and MIDI A/B/audio track changes pass in the emulator. FUNC acceleration, lock editing, all tracks and physical panel behavior remain unverified. Slots 41/42 are not a released persistence contract.
 - Complete stock LFO output/depth interpretation, every waveform/polarity, fade, phase and trigger mode. The tested varying-wave cases above do not cover the complete matrix.
 - Complete sequenced velocity-lock, chord and MIDI Retrig coverage beyond the limited combined case above; live MIDI input pass-through.
 - Simultaneous tracks with different modes, including shared output channels, and MIDI Expression V.SNS/route combinations.
-- Pinned-toolchain release build/export and public browser-download path. The local 16-set link matrix passes, but no pinned public package exists.
+- Fresh isolated-toolchain CI reproduction and final publication verification. The source-only package and its download pin are now present; the browser container builds above pass. Actual public availability waits for review and merge.
 - Tempo and track-speed changes, swing and micro-timing, start/stop/continue and pattern changes at loop boundaries.
 - Note-offs and held notes on stop, pattern/channel changes, bypass and removal, including running status and interleaved real-time messages.
 - Pattern/project copy, paste, clear, save/reload and physical power-cycle persistence with saved baselines and unsaved edits.
 - Physical confirmation of the emulator's stock-OS saved-project fallback to NONE.
 - Hardware timing, added latency, worst-case event cost, MIDI flood/overflow behavior and shared-memory measurements.
-- Reviewed, version/source-matched UI capture provenance. The signal-art thumbnail and matching module sleeve concept are now authored; real panel captures remain pending.
+- Reviewer confirmation of screenshot page coverage and reuse rights. Five version/source-matched VD01 emulator captures and provenance are now included; they grant no hardware qualification.
 
 The common `npm run test:procedure -- midi-velocity-lfo --no-unit --no-emulator --package IMAGE.syx` was run with both private MV02 and MV04 (812bd6e0) images. It **stopped at step 1 (software checks)**; steps 2–12 did not run, and its package-naming step was not reached. The independent emulator investigations above do not turn those procedure steps into passes. The generated procedure record stays private.
 
-`module:doctor` is **not green**: it reports the missing browser package and complete documentation/capture provenance. `npm run check -- --base origin/main` passed prepare, licences and machine profiles, then stopped at the same documentation/capture gate in modules:check; the remaining suite did not run. No qualification item has been waived. Do not mark the PR ready or present this as a qualified public release. The exact private MV04 candidate is prepared only for the developer's first controlled hardware test, with backups and the original OS/DIN-recovery instructions; nothing has been flashed.
+Before the browser-package/capture work above, `module:doctor` reported the missing package and documentation/provenance. The earlier `npm run check -- --base origin/main` passed prepare, licences and machine profiles, then stopped at that gate; its remaining suite did not run. No qualification item has been waived. Do not mark the PR ready or present this as a qualified public release. The exact private MV04 candidate was prepared only for a controlled hardware test, with backups and the original OS/DIN-recovery instructions. No hardware qualification is recorded here.

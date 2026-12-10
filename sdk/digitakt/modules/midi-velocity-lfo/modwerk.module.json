@@ -16,7 +16,7 @@
     "highlights": ["Uses the stock LFO, with no second clock.", "Leaves note-offs unchanged and clamps sounding velocities to 1–127."],
     "usage": ["Hold TRK and press trig 9–16 to select MIDI track A–H. Match its MIDI channel to your receiving instrument and use a sound that responds to velocity.", "On TRIG, set H — LFO.T to ON so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.", "Press LFO. Push D to open DEST, turn D to VEL REL after CC8 Value, then push D to close.", "Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer.", "Try VEL ABS to replace the trig velocities. At zero depth, VEL REL keeps your trig velocities and VEL ABS gives 64.", "Select NONE to bypass velocity modulation and restore your sequence's own velocities. Press STOP to end playback."]
   },
-  "access": { "location": "MIDI track > LFO > DEST", "steps": ["Hold TRK and press trig 9–16 to select MIDI track A–H.", "On TRIG, set H — LFO.T to ON, then press LFO.", "Push encoder D to open DEST, turn D to VEL REL or VEL ABS after CC8 Value, then push D to close."], "screenshots": [] },
+  "access": {"location":"MIDI track > LFO > DEST","steps":["Hold TRK and press trig 9–16 to select MIDI track A–H.","On TRIG, set H — LFO.T to ON, then press LFO.","Push encoder D to open DEST, turn D to VEL REL or VEL ABS after CC8 Value, then push D to close."],"screenshots":["media/lfo-trigger.png","media/velocity-chooser.png","media/velocity-relative.png","media/velocity-absolute.png","media/velocity-bypass.png"]},
   "controls": [
     { "name": "DEST", "default": 0, "doc": "Choose VEL REL to scale each trig's velocity or VEL ABS to replace it. Both follow CC8 Value; select NONE to bypass velocity modulation.", "labels": ["VEL REL", "VEL ABS"] },
     { "name": "DEP", "default": null, "doc": "Set the amount and polarity of modulation. At zero, VEL REL keeps the trig velocity and VEL ABS gives 64. Sounding velocities stay between 1 and 127.", "labels": null },
@@ -31,9 +31,113 @@
     "load": { "display": "Not measured yet", "method": "unmeasured", "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting." }
   },
   "evidence": { "tier": "none", "moduleVersion": "0.1.0-experimental", "sourceSha256": null, "reports": [], "hardware": null, "verifiedBy": null },
-  "tests": { "report": "TESTING.md", "summary": "18 host/ABI/ownership tests, 46 real stock-record comparisons and 16 source/browser link combinations pass. MV04 boots, renders both destinations and matches the arithmetic model and emulated MIDI output on 78 balanced notes. Native project reload and a fresh emulator boot preserve both modes; stock OS 1.54 loads them as NONE while retaining a stock control. Full LFO, timing, runtime companions and physical hardware remain unqualified." },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. Full LFO, timing, load, runtime companion and physical qualification remain pending.",
+    "documentation": {
+      "tutorial": {
+        "title": "Make a moving velocity phrase",
+        "steps": [
+          "Hold TRK and press trig 9–16 to select MIDI track A–H. Match its MIDI channel to your receiving instrument and use a sound that responds to velocity.",
+          "On TRIG, set H — LFO.T to ON so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.",
+          "Press LFO. Push D to open DEST, turn D to VEL REL after CC8 Value, then push D to close.",
+          "Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer.",
+          "Try VEL ABS to replace the trig velocities. At zero depth, VEL REL keeps your trig velocities and VEL ABS gives 64.",
+          "Select NONE to bypass velocity modulation and restore your sequence's own velocities. Press STOP to end playback."
+        ]
+      },
+      "screenshots": [
+        "media/lfo-trigger.png",
+        "media/velocity-chooser.png",
+        "media/velocity-relative.png",
+        "media/velocity-absolute.png",
+        "media/velocity-bypass.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
+  },
   "license": { "spdx": "GPL-3.0-or-later", "file": "LICENSE", "declaration": "Original module implementation by grav, GPL-3.0-or-later. No stock code or tables are included." },
   "media": [
-    { "path": "media/thumbnail.svg", "kind": "thumbnail", "caption": "The stock LFO shapes outgoing note velocities.", "alt": "A stock LFO signal transforms even velocities into a rising and falling phrase", "credit": "grav", "license": "GPL-3.0-or-later", "source": "Original signal-art illustration by grav; conceptual, not an instrument screen or measured output." }
+    { "path": "media/thumbnail.svg", "kind": "thumbnail", "caption": "The stock LFO shapes outgoing note velocities.", "alt": "A stock LFO signal transforms even velocities into a rising and falling phrase", "credit": "grav", "license": "GPL-3.0-or-later", "source": "Original signal-art illustration by grav; conceptual, not an instrument screen or measured output." },
+    {
+      "path": "media/lfo-trigger.png",
+      "kind": "screenshot",
+      "caption": "On MIDI TRIG, turn H to set LFO.T ON so sequencer notes can trigger the LFO.",
+      "alt": "MIDI A TRIG page with LFO Trig=ON and the LFO.T switch enabled.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-chooser.png",
+      "kind": "screenshot",
+      "caption": "Push D on the LFO page, select VEL REL after CC8 Value, then push D to close.",
+      "alt": "MIDI A LFO destination chooser with VEL REL highlighted and VEL ABS directly below.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-relative.png",
+      "kind": "screenshot",
+      "caption": "With VEL REL selected, raise DEP to scale your trig velocities; try a stronger depth while the phrase plays.",
+      "alt": "MIDI A LFO page showing the two-row VEL REL destination label and positive depth.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-absolute.png",
+      "kind": "screenshot",
+      "caption": "Choose VEL ABS to replace the trig velocities; at zero depth, every note has velocity 64.",
+      "alt": "MIDI A LFO page showing the two-row VEL ABS destination label.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    },
+    {
+      "path": "media/velocity-bypass.png",
+      "kind": "screenshot",
+      "caption": "Select NONE with D to restore the sequence's own velocities; press STOP when you finish.",
+      "alt": "MIDI A LFO page with the destination cleared to dashes.",
+      "credit": "grav documentation capture; Elektron interface; grav module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
+        "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
+      }
+    }
   ]
 }

@@ -20,14 +20,16 @@ VEL REL and VEL ABS follow CC8 Value in the destination list. Selecting another 
 
 ## Usage
 
+Try this with a repeating MIDI phrase and a receiving sound that responds to velocity.
+
 ### Make a moving velocity phrase
 
-1. Hold TRK and press trig 9–16 to select MIDI track A–H. Set its MIDI channel to match your receiving instrument, and choose a sound that responds to velocity.
-2. On the TRIG page, set **H — LFO.T to ON** so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.
-3. Press LFO. Push encoder D to open DEST, turn D to **VEL REL** after CC8 Value, then push D again to close. The compact box shows VEL above REL.
-4. Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer. The receiving instrument determines how velocity changes its sound.
-5. Try **VEL ABS** to replace the trig velocities rather than scale them. Return DEP to zero to compare: VEL REL restores your trig velocities; VEL ABS gives every note velocity 64.
-6. Select **NONE** to bypass the effect and restore the sequence's own velocities. Press STOP to end playback.
+1. Hold TRK and press trig 9–16 to select MIDI track A–H. Match its MIDI channel to your receiving instrument and use a sound that responds to velocity.
+2. On TRIG, set H — LFO.T to ON so sequencer notes can trigger the LFO. Enter a repeating note pattern with the same velocity on each trig.
+3. Press LFO. Push D to open DEST, turn D to VEL REL after CC8 Value, then push D to close.
+4. Choose a triangle waveform and FRE mode. Start playback, raise DEP from zero and adjust SPD to hear the phrase grow louder and softer.
+5. Try VEL ABS to replace the trig velocities. At zero depth, VEL REL keeps your trig velocities and VEL ABS gives 64.
+6. Select NONE to bypass velocity modulation and restore your sequence's own velocities. Press STOP to end playback.
 
 **Depth changes the level but nothing moves over time?** Check **TRIG → H → LFO.T**, especially after Stop/Play. Set it to ON, then check the waveform, speed, depth and MODE on the LFO page.
 
@@ -49,4 +51,26 @@ Original implementation by **grav**, under **GPL-3.0-or-later**, with the comple
 
 ## Screens and audio
 
-The thumbnail is an original conceptual signal diagram, not an instrument screen or measured output. Screen capture provenance is tracked in [TESTING.md](TESTING.md). No audio preview is included.
+These are unmodified emulator LCD captures from the browser-built OS 1.54 image; they show the controls, not audible output or hardware qualification.
+
+![MIDI A TRIG page with LFO Trig=ON and the LFO.T switch enabled.](media/lfo-trigger.png)
+
+On MIDI TRIG, turn H to set LFO.T ON so sequencer notes can trigger the LFO.
+
+![MIDI A LFO destination chooser with VEL REL highlighted and VEL ABS directly below.](media/velocity-chooser.png)
+
+Push D on the LFO page, select VEL REL after CC8 Value, then push D to close.
+
+![MIDI A LFO page showing the two-row VEL REL destination label and positive depth.](media/velocity-relative.png)
+
+With VEL REL selected, raise DEP to scale your trig velocities; try a stronger depth while the phrase plays.
+
+![MIDI A LFO page showing the two-row VEL ABS destination label.](media/velocity-absolute.png)
+
+Choose VEL ABS to replace the trig velocities; at zero depth, every note has velocity 64.
+
+![MIDI A LFO page with the destination cleared to dashes.](media/velocity-bypass.png)
+
+Select NONE with D to restore the sequence's own velocities; press STOP when you finish.
+
+The thumbnail is an original conceptual signal diagram, not an instrument screen or measured output. See [capture provenance](media/capture.json), [capture rights](media/LICENSE.md) and [TESTING.md](TESTING.md). No audio preview is included.
