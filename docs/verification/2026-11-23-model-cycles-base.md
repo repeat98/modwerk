@@ -396,3 +396,15 @@ On the submitter's Model:Cycles, as reported (all steps as expected), image `edd
 - The saved preset opened on another test-machine track plays its sample.
 - Not run on a unit: the package `2e62c60f…` itself. Whether any preset opened was of version 0 or 1, or shorter than
   a record, was not checked, so neither hook is shown to have run there; the host test covers both.
+
+## Back to the official OS over USB (base ea108c48, 10 December 2026)
+
+The review asked for the way back to the official OS without a MIDI interface. On the submitter's Model:Cycles, as
+reported (all steps as expected), from image `edd01c84…` (`--version SM07`, #2808's base `ea108c48`, which contains
+`2e62c60f`, with the test machine):
+- A new project: a trig on track 1 (a stock machine) on step 1, track 2 on the test machine with a sample opened and a
+  trig on step 5, saved.
+- The official OS 1.13 file sent with Transfer over USB, as a normal OS update: the unit starts on stock, version 1.13.
+- That project loaded on stock without a message: track 1 plays its trig, track 2 plays CHORD on step 5, as the base
+  saves an added machine where stock reads one; MACHINES on track 2 shows CHORD and nothing freezes.
+- Not run: the stock file over MIDI IN (no MIDI interface here).
