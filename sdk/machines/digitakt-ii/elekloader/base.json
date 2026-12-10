@@ -553,6 +553,11 @@
         "event": "ev_enc",
         "fn": "mw_link_enc",
         "order": 1
+      },
+      {
+        "event": "ev_audio_frame",
+        "fn": "core_fx_insert_frame",
+        "order": 60
       }
     ],
     "contribute": [

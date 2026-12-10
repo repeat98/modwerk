@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Insert effects on the FX page (OS 1.17): the page. Development bases only until the proofs in
+/* Insert effects on the FX page (OS 1.17): the page and the frame. Development bases only until the proofs in
  * docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
  *
  * A track with an insert shows it on the FX page: the insert's six main values on knobs A, B, C, E, F and G, the
@@ -10,6 +10,12 @@
  * The page descriptor lookup (mixer-entry.s) asks here for every page a view opens or draws. The parameter rows are
  * one table for all tracks, so they carry the names and ranges of the active track's choice, the way machine-knobs.c
  * names an added machine's knobs: an insert's names while a track with an insert is active, stock's otherwise.
+ *
+ * The frame: stock sends the sound chip 0x802 bytes every audio frame, with a 0x60-byte block of 48 halfwords for
+ * each track from +0xdc. A block carries the track's values as they sound now, trig locks and LFOs applied (the
+ * ColdFire computes both). For a track with an insert the base keeps the six main values from the block and clears
+ * them there before the frame goes, so stock's bit reduction, overdrive, sample rate reduction and chorus send do
+ * nothing on that track. The kept values are what the insert's sound code will be given.
  *
  * How it joins the lookup, while it is a development part: a development base builds every C file with
  * -Dcore_mixer_descriptor=core_mixer_pages_descriptor (base.json), so mixer.c's answer has that name there and the
@@ -56,6 +62,12 @@ static const uint16_t MAIN_CODE[MAIN_VALUES] = {
     BIT_REDUCTION, OVERDRIVE, SAMPLE_RATE, SAMPLE_RATE_ROUTING, CHORUS_SEND, OVERDRIVE_ROUTING,
 };
 static const uint8_t MAIN_KNOB[MAIN_VALUES] = { 0, 1, 2, 4, 5, 6 };
+/* And their halfwords in a track's block of the frame. The sends beside them: delay 35, reverb 36. */
+static const uint8_t MAIN_HALF[MAIN_VALUES] = { 42, 45, 43, 44, 37, 46 };
+#define FRAME_DATA_BYTES 0x802u
+#define FRAME_BYTES 0xabcu
+#define FRAME_TRACKS 0xdcu
+#define FRAME_TRACK_BYTES 0x60u
 
 struct fx_insert {
     struct { const char *name, *label; } values[MAIN_VALUES];
@@ -140,4 +152,26 @@ const void *core_mixer_descriptor(uint32_t id)
 {
     const void *insert = insert_descriptor(id);
     return insert ? insert : core_mixer_pages_descriptor(id);
+}
+
+/* Each insert track's six main values as the last frame carried them: the value << 8, with fractions under an LFO. */
+volatile uint16_t core_fx_insert_values[TRACKS][MAIN_VALUES];
+
+/* An ev_audio_frame handler: it runs in the frame interrupt after stock has filled the frame and before it goes. */
+void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int frame_bytes, const void *reply)
+{
+    (void)reply;
+    if (data_bytes != FRAME_DATA_BYTES || frame_bytes != FRAME_BYTES) {
+        return;
+    }
+    for (uint32_t track = 0; track < TRACKS; ++track) {
+        if (!core_fx_insert[track]) {
+            continue;
+        }
+        uint16_t *block = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * track);
+        for (uint32_t i = 0; i < MAIN_VALUES; ++i) {
+            core_fx_insert_values[track][i] = block[MAIN_HALF[i]];
+            block[MAIN_HALF[i]] = 0;
+        }
+    }
 }

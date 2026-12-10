@@ -1,6 +1,6 @@
 # Proposal: insert effects on the Digitakt II's FX page
 
-Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proof 1 (the page) passed on 10 December 2026 in a development base; its results are at the end.
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end.
 
 ## What the musician gets
 
@@ -73,6 +73,47 @@ What the page code does, all on the ColdFire and only when the active track's ch
 - **Names and ranges.** The six parameter rows get the insert's names, a maximum of 127 and the plain number formatter (`0x400e1588`), and stock's values back for a Default track. The rows are one table for all tracks, so they follow the active track, as an added machine's knob names do.
 - **The widget look.** Each parameter code has a 0x44-byte widget record at `0x4293c040 + 0x44 * code`, built at start-up. Words 0, 2 and 4 are its kind (a knob or a two-way switch) and the function pairs at `+0x1c` and `+0x3c` draw its picture and value. The six take Overdrive's. A page reads them when it opens and when the active track changes.
 
-Still open from this proof, to settle with proof 2's transfer reads: what a track's former routing values above 1 do while another track is active (the rows then carry stock's maximum of 1), and that an LFO on an insert value reaches the transfer with the range of 127.
+Two questions this proof left were settled by proof 2's reads of the frame: a track's former routing values above 1 hold while another track is active (the rows then carry stock's maximum of 1), and an LFO on one of them reaches the frame above 1 either way.
 
 Tools: the unit was driven from Windows over the link (keys, turns, screen, RAM boot). Encoder turns of fewer than about 40 ticks in one message move nothing, on the unit and in the emulator.
+
+## Proof 2, the tone stage: passed (10 December 2026)
+
+Development base `bfbcb70f` adds the frame part to `insert-fx.c`, an `ev_audio_frame` handler.
+
+**Where the values travel.** Every audio frame stock sends the sound chip 0x802 bytes from `0x80005348` (the call at `0x4002dd60`; `0xabc` is the reply's length, and the reply buffer at `0x8000488c` ends where this one starts). From `+0xdc` each track has a 0x60-byte block of 48 halfwords, the value in the high byte. Read in the emulator by turning each knob on tracks 1, 2, 4 and 16 and comparing frames:
+
+| Halfword | Value | Halfword | Value |
+|---|---|---|---|
+| 35 | Delay Send | 43 | Sample-Rate Redux |
+| 36 | Reverb Send | 44 | SRR Routing |
+| 37 | Chorus Send | 45 | Overdrive |
+| 42 | Bit Reduction | 46 | OVR Routing |
+
+The block carries the values as they sound now. The ColdFire computes LFOs and writes the result here: with LFO 1 on Bit Reduction the halfword moved `040f`, `0462`, `04b8`, `050b` from frame to frame once a note had started the LFO, and nothing else in the frame moved. The LFO's own settings are not in the frame. The track's stored values (`0x80003362 + 142 * track`, one halfword a sound slot) do not move.
+
+**Former routing values above 1.** Track 2 with Test Rate and Test Width at 30: the frame carries `1e00` for both with track 2 active and with track 1 active. With LFO 1 on Test Rate it carries `2359` to `24f9` with track 2 active and `2461` to `22af` with track 1 active. Nothing clamps them to the stock range.
+
+**What the handler does.** After stock has filled the frame and before it goes, for each insert track it keeps the six halfwords (42, 45, 43, 44, 37, 46) and clears them in the frame. Captured at the transfer call itself, the last 300 frames of a run with every knob of track 2 and Bit Reduction of track 1 at 30:
+
+| Build | Track 2's six | Track 2's delay send | Track 1's Bit Reduction |
+|---|---|---|---|
+| `10e8f646`, no handler | 30 each | 30 | 30 |
+| `bfbcb70f`, with it | 0 each | 30 | 30 |
+
+**The sound, on the owner's unit.** Track 2's one-shot sample, started with its TRIG key over the link and recorded over USB (USB AUDIO/MIDI, 48 kHz, 24 bit), each take aligned on its onset and compared with a take of a build without the handler and every value at 0. Two takes of the same state differ by -54.6 dB.
+
+| Take | Level | Difference from the reference |
+|---|---|---|
+| no handler, Test Drive (bit reduction) at 127 | -26.4 dBFS | +12.1 dB |
+| no handler, all six raised | -14.3 dBFS | +24.6 dB |
+| handler, all six raised, two takes | -39.0 dBFS | -54.6 dB |
+| handler, all six at 0, two boots | -39.0 dBFS | -54.6 dB |
+
+So a track with the six cleared sounds as with the knobs at 0, whatever the knobs say, and no second path carries these values to the sound chip.
+
+One thing not explained: the three takes made before the first RAM boot in USB AUDIO/MIDI mode differ from every later take by -42.1 dB, with and without the handler, at the same level. The table compares takes from after that boot.
+
+The handler's cost is to measure with the load meter once an insert's sound code exists; it is one test a track, and twelve halfword moves an insert track, in the frame interrupt.
+
+Tools: the frames were captured in a ColdFire-only emulator run; the unit's USB CONFIG was set to USB AUDIO/MIDI for the takes and back to USB MIDI after.
