@@ -4,8 +4,7 @@
     "date": "2026-11-25",
     "changes": [
       "First release: LFO SETUP gains TMPO, which swings the tempo you see and save, and TSND, which swings the running tempo only.",
-      "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it.",
-      "Uses no effect slot and adds no page or key gesture.",
+      "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it. No effect slot, page or key gesture.",
       "Known issue: TMPO does nothing while the TEMPO page is on PTN.",
       "Needs base 0.8.6 or later: older bases' dial stops short of TMPO and TSND.",
       "Known issue: without Tempo LFO, an LFO left on TMPO drives DEL SEND until PMTR is turned back, so turn PMTR to a stock destination before removing the module."
