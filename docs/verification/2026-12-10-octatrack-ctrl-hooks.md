@@ -37,6 +37,19 @@ were not run. The development twin is not the release package `2444ff30`; its bo
 The unit was RAM-booted back to its starting base `ddb56b72d1ac0b60`. Its status was normal and its module
 inventory was empty, as before. No flash or Keep was performed.
 
+## Refusal diagnosis
+
+On the same MKII, the empty-row twin `8958c65d6492f34c` refused Ring SC alone with `RUNTIME_CONFLICT`; the other
+three packages in its four-package subset ran and rolled back. The controller board closes when its trust-row count is
+zero and then refuses a key-bus reader. A second RAM-only twin, `7ced7e07270656de4d06241c7b2da200c49b092aedbeee5d498975ff9fd55875`,
+with two controller rows generated for its own link, admitted Ring SC for ten seconds and rolled it back. This twin
+does not have the Analog BD trust row and is not the release base.
+
+On that second twin the original 69-package set passed verification but publication did not finish before its
+deadline. A fresh connection recovered to normal with an empty inventory; the cause of the publication timeout remains
+unknown. The starting Part still matched its saved copy. The unit was RAM-booted back to `ddb56b72d1ac0b60`, normal
+with an empty inventory. No flash or Keep was performed. The full procedure and edge cases remain outstanding.
+
 ## Edge cases
 
 | Case | Why this change makes it a risk | How run | Result |
