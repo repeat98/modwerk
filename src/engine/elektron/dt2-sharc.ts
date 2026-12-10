@@ -550,17 +550,39 @@ export async function planDt2Render(
   }
 }
 
-// Insert effects (docs/verification/2026-12-10-digitakt-ii-insert-fx.md), development bases only: each track's insert
-// number (0 none, 1-15 an effect) reaches the sound chip in the frame tail's words DT2_INSERT_WIRE.. (insert-fx.c
-// writes them: the magic, then tracks 1-8 and 9-16, four bits a track, track 1 lowest). They sit between a module's
-// frame writer (words 0-10) and the machine wire (16-66).
-export const DT2_INSERT_WIRE = 13, DT2_INSERT_MAGIC = 0x46584931 // "FXI1"
+// Insert effects (docs/verification/2026-12-10-digitakt-ii-insert-fx.md), development bases only. The ColdFire
+// (insert-fx.c) writes a mailbox into the frame tail's words 0-15 every frame, before the machine wire (16-66):
+// - word 0: DT2_INSERT_MAILBOX << 16 | check, the check the 32-bit sum of words 1-15 folded to 16 bits ((sum + (sum >>
+//   16)) & 0xffff);
+// - word 1: seq (the frame count mod 256) << 24 | n (pairs used, 0-6) << 16 | cleared (bit t: the ColdFire cleared
+//   track t + 1's six main values in the frame itself);
+// - words 2 and 3: each track's insert number (0 Default, 1-15 an effect), four bits a track, track 1 lowest;
+// - words 4-15: six pairs {channel << 8 | index, value}: channel 0-15 a track, index 0-15 its parameter slot, value as
+//   stock's (the knob's value << 8). Channels 16-31 are kept for shared effects and machine players.
+// The sound chip echoes what it holds in reply words DT2_INSERT_ECHO.. of both records: DT2_INSERT_ECHO_MAGIC, the held
+// numbers of tracks 1-8 and 9-16, then (frames with a bad or stale mailbox) << 8 | the last seq it took.
+export const DT2_INSERT_MAILBOX = 0x4658 // "FX"
+export const DT2_INSERT_ECHO = 632, DT2_INSERT_ECHO_MAGIC = 0x46585231 // "FXR1"
+export const DT2_INSERT_PAIRS = 6
 export const DT2_INSERT_EFFECTS = 15
 const TRACK_BUSES = 0x252df8, TRACK_BUS_BYTES = 0x100, BUS_TRACKS = 16
-// The dispatcher's data, in words from its start: the receiver's two insert words; the two the dispatcher last
-// unpacked; each track's number as of the last block, with DT2_INSERT_INIT_DUE added while its effect's init is due;
-// then the register save area.
-const SEEN = 2, NUMBERS = 4, SAVE_AT = NUMBERS + BUS_TRACKS
+// A track's six main values in its 24-word block of the frame (from frame word 55), in knob order A, B, C, E, F, G:
+// [word, upper half] for halfwords 42, 45, 43, 44, 37 and 46.
+const MAIN_HALVES: readonly (readonly [number, boolean])[] = [[21, false], [22, true], [21, true], [22, false], [18, true], [23, false]]
+const FRAME_TRACKS_WORD = 55, FRAME_TRACK_WORDS = 24
+/** Words a track's row has in the parameter table: 0-5 the main values, 6-11 the setup values, 12-15 kept. */
+export const DT2_INSERT_PARAM_WORDS = 16
+const ROW_BYTES = 4 * DT2_INSERT_PARAM_WORDS
+// The dispatcher's data, in words from its start: the held insert words (the receiver's); the two the dispatcher last
+// unpacked; the receiver's last seq, its counts of good and bad mailboxes and its register save; each track's number
+// as of the last block, with DT2_INSERT_INIT_DUE added while its effect's init is due; the parameter table; then the
+// dispatcher's register save area.
+const SEEN = 2, LAST_SEQ = 4, GOOD = 5, BAD = 6, RECEIVER_SAVE = 7
+const RECEIVER_KEPT = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7']
+const NUMBERS = RECEIVER_SAVE + RECEIVER_KEPT.length
+/** The parameter table's place in the dispatcher's data, in words: a row of DT2_INSERT_PARAM_WORDS words a track. */
+export const DT2_INSERT_PARAMS_AT = NUMBERS + BUS_TRACKS
+const SAVE_AT = DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * BUS_TRACKS
 /** Added to a track's number in the dispatcher's data while its effect's init is due (the number changed). */
 export const DT2_INSERT_INIT_DUE = 0x100
 // What the dispatcher keeps, saved in this order and restored in reverse. MODE1 comes first: the dispatcher then sets
@@ -610,7 +632,9 @@ export const DT2_INSERT_STACK_BYTES = 2048
 
 /** An insert effect: assembly at a short-word program counter (number), or a C function (`c`, its program counter)
  * called as C code calls, `c(bus, state, params)`: the track's bus, its state (`state + stateBytes * track`, or 0) and
- * its parameters (`params + paramBytes * track`, or 0; the layout is the effect's). `init`, if given, is called as
+ * its parameters: without `params`, the track's row of the receiver's parameter table (DT2_INSERT_PARAM_WORDS words,
+ * each a value as stock's, the knob's value << 8, with fractions under an LFO), else `params + paramBytes * track`
+ * (the layout the effect's). `init`, if given, is called as
  * `init(state, params)` for a track whose number became this effect's since the last block (the first block it runs
  * on that track included), before the effect runs there, so that a switch away and back starts from fresh state. */
 export type Dt2InsertEffect = number | {
@@ -627,9 +651,18 @@ export type Dt2InsertEffect = number | {
  * run on stock's stack. */
 export type Dt2InsertOptions = { stack?: { address: number; bytes?: number } }
 
-/** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) that keeps the tail's two
- * insert words at `dataAddress` (held while a frame lacks the magic; 0 until the first frame with it), and a dispatcher at the render site that walks the
- * sixteen track buses before the sends read them. The site is the entry of stock's send driver, which compiled code
+/** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) and a dispatcher at the
+ * render site that walks the sixteen track buses before the sends read them.
+ *
+ * The receiver reads the mailbox (above) of each render frame (command 3). It takes a mailbox whose header checks and
+ * whose seq is newer than the last it took (any seq the first time): it holds the insert numbers, which the
+ * dispatcher reads (until the first such mailbox every track is Default), and writes the pairs into the parameter
+ * table (DT2_INSERT_PARAMS_AT). A bad or stale mailbox changes nothing it holds. Then for every track whose held
+ * number is not Default it clears the six main values in the frame, before stock reads them, so stock's bit
+ * reduction, overdrive, sample rate reduction and chorus never hear an insert's values; unless the ColdFire cleared
+ * them itself (its mask, or any bad or stale mailbox), it first copies them into the track's row, slots 0-5. Last it
+ * writes the echo.
+ * The site is the entry of stock's send driver, which compiled code
  * calls, so the C calling convention holds there: the stack, and the modifier and length registers it fixes.
  *
  * A block in which no track has an insert, and none had one in the block before, costs a few instructions (the quiet
@@ -675,7 +708,7 @@ export function dt2InsertDispatcher(
       stack.bytes % 8 || stack.bytes < 64)) {
     throw new Error('Invalid SHARC insert stack')
   }
-  const words = dataAddress / 4, save = words + SAVE_AT
+  const words = dataAddress / 4, save = words + SAVE_AT, table = dataAddress + 4 * DT2_INSERT_PARAMS_AT
   const kept = [...INSERT_REGISTERS, ...(stack ? STACK_REGISTERS : [])]
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
@@ -696,13 +729,13 @@ ${bus('R0')}
   JUMP next` : `run${e}:
 ${bus('R4')}
 ${entry('R8', effect.state, effect.stateBytes)}
-${entry('R12', effect.params, effect.paramBytes)}
+${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.c}
   JUMP next${effect.init === undefined ? '' : `
 init${e}:
 ${entry('R4', effect.state, effect.stateBytes)}
-${entry('R8', effect.params, effect.paramBytes)}
+${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.init}
   JUMP run${e}`}`
@@ -799,24 +832,189 @@ ${load(0)}
 displaced: NOP
   JUMP ${RENDER_RESUME}
 ${effects.map(run).join('\n')}
-receive:
+receive:                   // the receiver (planDt2FrameReceive's contract: I3 the frame; R0, R1, I0-I2, M0 free)
+${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).join('\n')}
+  M0 = 0
+  R0 = DM(M0, I3)
+  R6 = 0xffff
+  R0 = R0 AND R6
+  R1 = 3
+  COMP(R0, R1)
+  IF NE JUMP done          // not a render frame
+  R7 = -16
   R0 = I3
   R1 = ${TAIL}
   R0 = R0 + R1
-  I0 = R0
-  M0 = ${DT2_INSERT_WIRE}
-  R0 = DM(M0, I0)
-  R1 = ${DT2_INSERT_MAGIC}
+  I0 = R0                  // the mailbox
+  R1 = DM(M0, I0)
+  R0 = LSHIFT R1 BY R7
+  R2 = ${DT2_INSERT_MAILBOX}
+  COMP(R0, R2)
+  IF NE JUMP bad
+  R0 = I0
+  R2 = 4
+  R0 = R0 + R2
+  I2 = R0
+  M0 = 1
+  R0 = 0
+  R3 = 15
+sum:
+  R2 = DM(I2, M0)
+  R0 = R0 + R2
+  R3 = R3 - 1
+  IF NE JUMP sum
+  R2 = LSHIFT R0 BY R7
+  R0 = R0 AND R6
+  R0 = R0 + R2
+  R0 = R0 AND R6
+  R1 = R1 AND R6
   COMP(R0, R1)
-  IF NE JUMP held           // a frame without the magic keeps the last good numbers: no re-init, no lost state
-  M0 = ${DT2_INSERT_WIRE + 1}
+  IF NE JUMP bad
+  R5 = DM(M0, I0)          // word 1
+  R2 = -24
+  R2 = LSHIFT R5 BY R2     // its seq
+  R0 = DM(${words + GOOD})
+  R0 = PASS R0
+  IF EQ JUMP good          // the first mailbox: any seq
+  R3 = DM(${words + LAST_SEQ})
+  R3 = R2 - R3
+  R0 = 0xff
+  R3 = R3 AND R0
+  IF EQ JUMP bad           // the same seq: a tail nobody wrote this frame
+  R0 = 128
+  COMP(R3, R0)
+  IF GE JUMP bad           // an older one
+good:
+  DM(${words + LAST_SEQ}) = R2
+  R0 = DM(${words + GOOD})
+  R0 = R0 + 1
+  DM(${words + GOOD}) = R0
+  M0 = 2
   R0 = DM(M0, I0)
   DM(${words}) = R0
-  M0 = ${DT2_INSERT_WIRE + 2}
+  M0 = 3
   R0 = DM(M0, I0)
   DM(${words + 1}) = R0
-  RTS
-held:
+  R3 = R5 AND R6           // the ColdFire's cleared mask
+  R4 = LSHIFT R5 BY R7
+  R0 = 7
+  R4 = R4 AND R0
+  IF EQ JUMP lanea
+  R0 = ${DT2_INSERT_PAIRS}
+  COMP(R4, R0)
+  IF GT R4 = PASS R0
+  R0 = I0
+  R1 = 16
+  R0 = R0 + R1
+  I2 = R0                  // the first pair
+  M0 = 1
+pair:
+  R0 = DM(I2, M0)          // channel << 8 | index
+  R1 = DM(I2, M0)          // its value
+  R2 = 0xfffff0f0
+  R2 = R0 AND R2
+  IF NE JUMP paired        // not a track's, or past its row
+  R2 = -4
+  R2 = LSHIFT R0 BY R2     // channel << 4
+  R5 = 15
+  R0 = R0 AND R5
+  R0 = R0 OR R2
+  R5 = 2
+  R0 = LSHIFT R0 BY R5
+  R5 = ${table}
+  R0 = R0 + R5
+  I1 = R0
+  DM(I1, M0) = R1
+paired:
+  R4 = R4 - 1
+  IF NE JUMP pair
+  JUMP lanea
+bad:
+  R0 = DM(${words + BAD})
+  R0 = R0 + 1
+  DM(${words + BAD}) = R0
+  R3 = R6                  // keep every track's last values: the frame's may be the ColdFire's zeros
+lanea:
+  R0 = DM(${words})
+  R1 = DM(${words + 1})
+  R0 = R0 OR R1
+  IF EQ JUMP echo          // every track on Default
+  R0 = I3
+  R1 = ${4 * FRAME_TRACKS_WORD}
+  R0 = R0 + R1
+  I0 = R0                  // track 1's block
+  I1 = ${table}            // and its row
+  R2 = DM(${words})
+  R4 = -${BUS_TRACKS}
+  R5 = -4
+lane:
+  R0 = 15
+  R0 = R2 AND R0
+  IF EQ JUMP laned         // Default
+  R0 = 1
+  R0 = R3 AND R0
+  IF NE JUMP wipe
+${MAIN_HALVES.map(([w, upper], slot) => `  M0 = ${w}
+  R1 = DM(M0, I0)
+  R0 = ${upper ? 'LSHIFT R1 BY R7' : 'R1 AND R6'}
+  M0 = ${slot}
+  DM(M0, I1) = R0`).join('\n')}
+wipe:
+  R0 = 0
+  M0 = 21
+  DM(M0, I0) = R0
+  M0 = 22
+  DM(M0, I0) = R0
+  M0 = 23
+  R1 = DM(M0, I0)
+  R0 = 0xffff0000
+  R1 = R1 AND R0
+  DM(M0, I0) = R1
+  M0 = 18
+  R1 = DM(M0, I0)
+  R1 = R1 AND R6
+  DM(M0, I0) = R1
+laned:
+  R2 = LSHIFT R2 BY R5
+  R0 = -1
+  R3 = LSHIFT R3 BY R0
+  R0 = I0
+  R1 = ${4 * FRAME_TRACK_WORDS}
+  R0 = R0 + R1
+  I0 = R0
+  R0 = I1
+  R1 = ${ROW_BYTES}
+  R0 = R0 + R1
+  I1 = R0
+  R4 = R4 + 1
+  IF EQ JUMP echo
+  R0 = -8
+  COMP(R4, R0)
+  IF NE JUMP lane
+  R2 = DM(${words + 1})    // tracks 9-16
+  JUMP lane
+echo:
+  I0 = ${REPLY_RECORDS[0] + 4 * DT2_INSERT_ECHO}
+  I1 = ${REPLY_RECORDS[1] + 4 * DT2_INSERT_ECHO}
+  M0 = 1
+  R0 = ${DT2_INSERT_ECHO_MAGIC}
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words})
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words + 1})
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+  R0 = DM(${words + BAD})
+  R1 = 8
+  R0 = LSHIFT R0 BY R1
+  R1 = DM(${words + LAST_SEQ})
+  R0 = R0 OR R1
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0
+done:
+${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).join('\n')}
   RTS
 `)
   if (program.length !== 1) throw new Error('Unexpected SHARC insert dispatcher layout')

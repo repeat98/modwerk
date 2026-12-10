@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  combineDt2Plans, DT2_INSERT_INIT_DUE, DT2_INSERT_MAGIC, DT2_INSERT_MODE1_CLEAR, DT2_INSERT_MODE1_SET,
+  combineDt2Plans, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
+  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT,
   DT2_INSERT_STACK_BYTES, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
@@ -254,6 +255,7 @@ describe('Digitakt II insert dispatcher', () => {
     return words
   }
   const regsOf = (m: Machine) => new Map(m.reg)
+  const ROW = (track: number, slot = 0) => DATA + 4 * (DT2_INSERT_PARAMS_AT + 16 * track + slot)
 
   it('refuses effects outside L2 program memory, more than fifteen, tables beyond 32 bits or a bad stack', () => {
     const refused = (list: Parameters<typeof dt2InsertDispatcher>[3]) =>
@@ -275,9 +277,9 @@ describe('Digitakt II insert dispatcher', () => {
   })
 
   it('places the dispatcher, its data and the stack at the given addresses, inside free L2', () => {
-    expect(plan.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, code.length], [DATA, 4 * (20 + 48)], [STACK, DT2_INSERT_STACK_BYTES]])
+    expect(plan.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, code.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 256 + 48)], [STACK, DT2_INSERT_STACK_BYTES]])
     const without = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects)
-    expect(without.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, without.allocations[0].bytes.length], [DATA, 4 * (20 + 44)]])
+    expect(without.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, without.allocations[0].bytes.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 256 + 44)]])
     expect(dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK, bytes: 576 } }).allocations[2].bytes).toHaveLength(576)
     expect(Array.from(plan.renderInstruction!)).toEqual(Array.from(encoding(`JUMP ${sharcProgramCounter(CODE)}`)))
     expect(() => dt2InsertDispatcher(DISPLACED, CODE, CODE + 0x40, effects)).toThrow('Invalid SHARC render allocation')
@@ -296,24 +298,144 @@ describe('Digitakt II insert dispatcher', () => {
     expect(offsets(code, `CCALL ${C}`)).toHaveLength(1)
     expect(offsets(code, `CCALL ${C2}`)).toHaveLength(1)
     expect(offsets(code, `CCALL ${C_INIT}`)).toHaveLength(1)
-    expect(code.length).toBeLessThan(2048)
+    expect(code.length).toBeLessThan(3072) // the receiver's included
   })
 
-  it('gives a frame receiver inside its code that keeps the tail\'s two insert words, and holds the last without the magic', () => {
-    const [receiver] = plan.frameReceivers!
-    expect(receiver).toBeGreaterThanOrEqual(CODE)
-    expect(receiver + 6).toBeLessThanOrEqual(CODE + code.length)
-    const frame = 0x264000, tail = (w: number) => frame + 0x804 + 4 * w
-    const held = [0x00000021, 0x30000000]
-    const cases: [number, number[]][] = [[DT2_INSERT_MAGIC, [0x12345678, 0x9abcdef0]], [DT2_INSERT_MAGIC + 1, held]]
-    for (const [magic, expected] of cases) {
-      const { m } = machine([7, 7])
-      m.reg.set(U.I(3), frame)
-      m.mem.set(DATA, held[0]).set(DATA + 4, held[1])
-      m.mem.set(tail(13), magic).set(tail(14), 0x12345678).set(tail(15), 0x9abcdef0)
-      m.run(sharcProgramCounter(receiver))
-      expect([m.word(DATA), m.word(DATA + 4)]).toEqual(expected)
+  describe('its frame receiver', () => {
+    const FRAME = 0x264000, TAIL = FRAME + 0x804, REPLIES = [0x266220, 0x267220]
+    const block18 = (t: number, w: number) => FRAME + 4 * (55 + 24 * t + w)
+    type Mail = { seq?: number; numbers?: Record<number, number>; cleared?: number; pairs?: [number, number, number][]; n?: number }
+    const mailbox = ({ seq = 1, numbers = {}, cleared = 0, pairs = [], n = pairs.length }: Mail) => {
+      const w = new Array<number>(16).fill(0)
+      w[1] = (seq << 24 | n << 16 | cleared) >>> 0;
+      [w[2], w[3]] = nibbles(numbers)
+      pairs.forEach(([channel, index, value], k) => { w[4 + 2 * k] = channel << 8 | index; w[5 + 2 * k] = value })
+      let sum = 0
+      for (let k = 1; k < 16; k++) sum = (sum + w[k]) >>> 0
+      w[0] = (DT2_INSERT_MAILBOX << 16 | ((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0
+      return w
     }
+    // A track's six main values (knob order A, B, C, E, F, G) at halfwords 42, 45, 43, 44, 37 and 46 of its block;
+    // the other halves of words 18 and 23 hold a pattern the receiver must keep.
+    const putMain = (m: Machine, t: number, v: readonly number[]) => {
+      m.mem.set(block18(t, 21), (v[0] | v[2] << 16) >>> 0).set(block18(t, 22), (v[3] | v[1] << 16) >>> 0)
+        .set(block18(t, 23), (0xaaaa0000 | v[5]) >>> 0).set(block18(t, 18), (0xbbbb | v[4] << 16) >>> 0)
+    }
+    const main = (m: Machine, t: number) => {
+      const w = (k: number) => m.word(block18(t, k))
+      return [w(21) & 0xffff, w(22) >>> 16, w(21) >>> 16, w(22) & 0xffff, w(18) >>> 16, w(23) & 0xffff]
+    }
+    const row = (m: Machine, t: number, from = 0, to = 6) => Array.from({ length: to - from }, (_, k) => m.word(ROW(t, from + k)))
+    const echo = (m: Machine, record: number) => [0, 1, 2, 3].map(k => m.word(REPLIES[record] + 4 * (DT2_INSERT_ECHO + k)))
+    const setup = () => {
+      const { m, plan: p } = machine([0, 0])
+      const receiver = sharcProgramCounter(p.frameReceivers![0])
+      const receive = (words: readonly number[], command = 3) => {
+        m.mem.set(FRAME, (0x12340000 | command) >>> 0)
+        words.forEach((word, k) => m.mem.set(TAIL + 4 * k, word))
+        m.reg.set(U.I(3), FRAME)
+        m.steps = 0
+        return m.run(receiver)
+      }
+      return { m, receive }
+    }
+    const V = [0x1100, 0x2200, 0x3300, 0x4400, 0x5500, 0x7f80], W = [0x0100, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600]
+
+    it('sits inside the dispatcher\'s code', () => {
+      const [receiver] = plan.frameReceivers!
+      expect(receiver).toBeGreaterThanOrEqual(CODE)
+      expect(receiver + 6).toBeLessThanOrEqual(CODE + code.length)
+    })
+
+    it('holds a good mailbox\'s numbers, writes its pairs into the table and echoes in both reply records', () => {
+      const { m, receive } = setup()
+      const before = regsOf(m)
+      receive(mailbox({ seq: 5, numbers: { 2: 1, 9: 3 }, pairs: [[2, 6, 0x4000], [9, 11, 0x7f00], [15, 15, 0x80]] }))
+      const numbers = nibbles({ 2: 1, 9: 3 })
+      expect([m.word(DATA), m.word(DATA + 4)]).toEqual(numbers)
+      expect([m.word(ROW(2, 6)), m.word(ROW(9, 11)), m.word(ROW(15, 15))]).toEqual([0x4000, 0x7f00, 0x80])
+      for (const record of [0, 1]) expect(echo(m, record)).toEqual([DT2_INSERT_ECHO_MAGIC, ...numbers, 5])
+      // planDt2FrameReceive's contract: a receiver may change R0, R1, I0-I2, M0, ASTATX and STKYX only.
+      const free = new Set([U.R(0), U.R(1), U.I(0), U.I(1), U.I(2), U.M(0), U.ASTATX, U.STKYX])
+      for (const [u, value] of before) if (!free.has(u) && u !== U.I(3)) expect([u, m.r(u)]).toEqual([u, value])
+    })
+
+    it('copies an insert track\'s six main values into its row, then clears them in the frame; Default tracks keep theirs', () => {
+      const { m, receive } = setup()
+      putMain(m, 0, V)
+      putMain(m, 1, W)
+      receive(mailbox({ numbers: { 0: 1 } }))
+      expect(row(m, 0)).toEqual(V)
+      expect(main(m, 0)).toEqual([0, 0, 0, 0, 0, 0])
+      expect([m.word(block18(0, 23)) >>> 16, m.word(block18(0, 18)) & 0xffff]).toEqual([0xaaaa, 0xbbbb])
+      expect(main(m, 1)).toEqual(W)
+      expect(row(m, 1)).toEqual([0, 0, 0, 0, 0, 0])
+    })
+
+    it('keeps the values of a track the ColdFire cleared, takes the ones it sends as pairs, and clears the track', () => {
+      const { m, receive } = setup()
+      putMain(m, 4, V)
+      receive(mailbox({ seq: 1, numbers: { 4: 2 } }))
+      putMain(m, 4, [0, 0, 0, 0, 0, 0x0700]) // the ColdFire cleared five; the sixth must still go
+      receive(mailbox({ seq: 2, numbers: { 4: 2 }, cleared: 1 << 4, pairs: [[4, 0, 0x1234]] }))
+      expect(row(m, 4)).toEqual([0x1234, ...V.slice(1)])
+      expect(main(m, 4)).toEqual([0, 0, 0, 0, 0, 0])
+    })
+
+    it('holds what it has on a bad, repeated or older mailbox, and still clears the tracks it holds', () => {
+      const { m, receive } = setup()
+      putMain(m, 1, V)
+      receive(mailbox({ seq: 10, numbers: { 1: 3 } }))
+      const broken = mailbox({ seq: 11 })
+      broken[0] ^= 1
+      for (const words of [broken, mailbox({ seq: 10 }), mailbox({ seq: 9 }), mailbox({ seq: 140 }), [0, ...mailbox({ seq: 11 }).slice(1)]]) {
+        putMain(m, 1, W)
+        receive(words)
+        expect([m.word(DATA), m.word(DATA + 4)]).toEqual(nibbles({ 1: 3 }))
+        expect(row(m, 1)).toEqual(V) // the frame's values may be the ColdFire's zeros: not taken
+        expect(main(m, 1)).toEqual([0, 0, 0, 0, 0, 0])
+      }
+      expect(echo(m, 0)[3]).toBe((5 << 8 | 10) >>> 0)
+      putMain(m, 1, W)
+      receive(mailbox({ seq: 11 }))
+      expect([m.word(DATA), m.word(DATA + 4)]).toEqual([0, 0])
+      expect(main(m, 1)).toEqual(W)
+      expect(echo(m, 1)[3]).toBe((5 << 8 | 11) >>> 0)
+    })
+
+    it('takes any seq the first time, and counts on across 255', () => {
+      const { m, receive } = setup()
+      receive(mailbox({ seq: 200, numbers: { 0: 1 } }))
+      expect(m.word(DATA)).toBe(1)
+      receive(mailbox({ seq: 3, numbers: { 0: 2 } }))
+      expect(m.word(DATA)).toBe(2)
+    })
+
+    it('ignores a pair past a track\'s row or for another channel, and takes six at most', () => {
+      const { m, receive } = setup()
+      const pairs: [number, number, number][] = [[16, 0, 1], [1, 16, 2], [31, 3, 3], [2, 6, 4], [3, 7, 5], [4, 8, 6]]
+      receive(mailbox({ pairs, n: 7 }))
+      expect([m.word(ROW(2, 6)), m.word(ROW(3, 7)), m.word(ROW(4, 8))]).toEqual([4, 5, 6])
+      const table = Array.from({ length: 256 }, (_, k) => m.word(DATA + 4 * (DT2_INSERT_PARAMS_AT + k)))
+      expect(table.filter(Boolean)).toEqual([4, 5, 6])
+    })
+
+    it('leaves frames other than render frames alone', () => {
+      const { m, receive } = setup()
+      putMain(m, 0, V)
+      receive(mailbox({ numbers: { 0: 1 } }), 1)
+      expect([m.word(DATA), main(m, 0), echo(m, 0)]).toEqual([0, V, [0, 0, 0, 0]])
+      expect(m.steps).toBeLessThan(25)
+    })
+
+    it('costs about 150 instructions with every track on Default, then about fifty an insert track', () => {
+      const { m, receive } = setup()
+      receive(mailbox({ seq: 1 }))
+      const none = m.steps
+      receive(mailbox({ seq: 2, numbers: Object.fromEntries(Array.from({ length: 8 }, (_, t) => [t, 1])), pairs: [[0, 6, 1]] }))
+      expect(none).toBeLessThan(160)
+      expect(m.steps).toBeLessThan(900) // eight insert tracks, the kit's limit (the round 3 prototype: about 780)
+    })
   })
 
   it('costs a few instructions and changes nothing when no track has an insert, now or in the last block', () => {
@@ -335,7 +457,7 @@ describe('Digitakt II insert dispatcher', () => {
     expect(seen).toEqual([
       ['be1e00', STATE, PARAMS, expect.anything()], ['be2000', bus(0), STATE, PARAMS], // the first block: init first
       ['asm', bus(1), 1],
-      ['be2100', bus(7), 0, 0],
+      ['be2100', bus(7), 0, ROW(7)], // no params of its own: the receiver's table
       ['be1e00', STATE + 16 * 8, PARAMS + 24 * 8, expect.anything()], ['be2000', bus(8), STATE + 16 * 8, PARAMS + 24 * 8],
       ['asm', bus(15), 1],
     ])
@@ -356,7 +478,7 @@ describe('Digitakt II insert dispatcher', () => {
     receive({ 3: 2 })
     block(m)
     expect(called()).toEqual([C_INIT, C])
-    expect(m.word(DATA + 4 * (4 + 3))).toBe(2) // the track's number, its init done
+    expect(m.word(DATA + 4 * (DT2_INSERT_PARAMS_AT - 16 + 3))).toBe(2) // the track's number, its init done
     receive({ 3: 2, 4: 2, 12: 9 })
     block(m)
     expect(called()).toEqual([C, C_INIT, C]) // track 4's init only; 9 is no effect's number

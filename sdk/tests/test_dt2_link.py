@@ -317,6 +317,27 @@ class Dt2LoadOnTheHost(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
 
 
+class Dt2InsertFxOnTheHost(unittest.TestCase):
+    """base/insert-fx.c's frame handler on the host: the mailbox, the clearing until the echo, the pairs
+    (dt2_insert_fx_host.c)."""
+
+    def test_the_mailbox_and_the_handshake(self):
+        import shutil
+        import subprocess
+        import tempfile
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = pathlib.Path(tmp) / "dt2_insert_fx_host"
+            build = subprocess.run([cc, "-std=c11", "-O1", "-I" + str(APP / "sdk/machines/digitakt-ii/include"),
+                                    "-o", str(binary), str(APP / "sdk/tests/dt2_insert_fx_host.c")],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
+
 class Dt2DiagSave(unittest.TestCase):
     def setUp(self):
         import tempfile
