@@ -2,6 +2,7 @@
 // so every wait in device:test means the same as on the unit, served by `npm run device -- serve --emulator`.
 //
 //   npm run device:emulator -- --image MAIN.raw [--emulator PATH] [--dsp] [--mki] [--dir DIR]  # until Ctrl-C; --mki: an MKI
+//   --dsp on macOS runs the cores in lockstep (no --dsp-rt); --real-time or --lockstep chooses either on any system
 //   npm run device:emulator -- --image MAIN.raw -- npm run test:procedure -- <module id>        # the procedure on it, then stop
 //   ... --card CARD.img --set SET --project NAME                                              # a CF card image (a copy is used): a saved set restores, a base's set trial runs
 //
@@ -23,8 +24,14 @@ const ROOT = resolve(import.meta.dirname, '../..')
  * unless `mki`: stock then takes the MKI's panel and its gestures (no PART key; device.mjs part() and the Part menu, #2099).
  * With `card`, a CF card image and the set and project it loads: without one the base's card gate never opens, so a saved set
  * is never restored and a whole-set offer is refused. */
-export function emulatorArgs({ image, bench, dsp = false, mki = false, card, set, project }) {
-  return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']), ...(dsp ? ['--dsp', '--dsp-rt', '--frame'] : []),
+export const LOCKSTEP_DEFAULT = process.platform === 'darwin'
+
+/** `lockstep` runs the DSP cores in step with the ColdFire instead of on their own threads (`--dsp-rt`): on macOS the real-time
+ * mode cannot start (shm_open: ot_emu's segment names pass the 31-character limit) or, with them shortened, left the frame
+ * interrupt at 0 frames, while lockstep ran it (10 December 2026, docs/OCTATRACK_HARDWARE_TRAPS.md). */
+export function emulatorArgs({ image, bench, dsp = false, mki = false, card, set, project, lockstep = LOCKSTEP_DEFAULT }) {
+  return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']),
+    ...(dsp ? ['--dsp', ...(lockstep ? [] : ['--dsp-rt']), '--frame'] : []),
     ...(card ? ['--card', card, '--set', set, '--project', project] : [])]
 }
 
@@ -48,7 +55,7 @@ async function until(test, ms, what, failed = () => null) {
 /** Start a session: ot_emu on IMAGE, settled, and `device.mjs serve --emulator` sharing it. Resolves once the shared and line
  * sockets exist, with stop() (ends both and removes the sockets) and `ended`, which resolves with a line when either process
  * stops by itself. `log` takes what both print (ot_emu's stderr); `spawn` and `exists` are the tests' seams. */
-export async function startSession({ emulator, image, dsp = false, mki = false, dir, settle = 20, log = text => process.stderr.write(text),
+export async function startSession({ emulator, image, dsp = false, mki = false, lockstep = LOCKSTEP_DEFAULT, dir, settle = 20, log = text => process.stderr.write(text),
   card, set, project, spawn: run = spawn, exists = existsSync, bootMs = 180000 }) {
   mkdirSync(dir, { recursive: true })
   if (card && !(set && project)) throw new Error('--card needs --set and --project: the set and project on the card to load')
@@ -77,7 +84,7 @@ export async function startSession({ emulator, image, dsp = false, mki = false, 
   }
   try {
     // 1. The emulator, its emulated time following the wall clock from the start (`pace on`, its stdin left open).
-    const emu = run(emulator, emulatorArgs({ image: resolve(image), bench: sockets.bench, dsp, mki, card: copy, set, project }), { stdio: ['pipe', 'pipe', 'pipe'] })
+    const emu = run(emulator, emulatorArgs({ image: resolve(image), bench: sockets.bench, dsp, mki, card: copy, set, project, lockstep }), { stdio: ['pipe', 'pipe', 'pipe'] })
     let ready = false
     emu.stdout?.on('data', data => { if (/^ready /m.test(data.toString())) ready = true })
     watch(emu, 'ot_emu', { stdout: false })
@@ -104,11 +111,11 @@ async function main() {
   const split = process.argv.indexOf('--')
   const own = split < 0 ? process.argv.slice(2) : process.argv.slice(2, split), command = split < 0 ? [] : process.argv.slice(split + 1)
   const { values } = parseArgs({ args: own, options: { image: { type: 'string' }, emulator: { type: 'string' }, dsp: { type: 'boolean' },
-    mki: { type: 'boolean' }, dir: { type: 'string' }, settle: { type: 'string', default: '20' }, card: { type: 'string' },
+    lockstep: { type: 'boolean' }, 'real-time': { type: 'boolean' }, mki: { type: 'boolean' }, dir: { type: 'string' }, settle: { type: 'string', default: '20' }, card: { type: 'string' },
     set: { type: 'string' }, project: { type: 'string' } } })
   const emulator = values.emulator ?? process.env.MODWERK_OT_EMU
   if (!values.image || !emulator) {
-    console.error('Usage: npm run device:emulator -- --image MAIN.raw --emulator OT_EMU [--dsp] [--mki] [--dir DIR] [--settle 20] [--card CARD.img --set SET --project NAME] [-- COMMAND…]\n' +
+    console.error('Usage: npm run device:emulator -- --image MAIN.raw --emulator OT_EMU [--dsp [--lockstep | --real-time]] [--mki] [--dir DIR] [--settle 20] [--card CARD.img --set SET --project NAME] [-- COMMAND…]\n' +
       '(MODWERK_OT_EMU names the adapted ot_emu from scripts/octatrack-emulator/build.py; docs/TEST_PROCEDURE.md, "One set of cases, two targets")')
     process.exit(2)
   }
@@ -116,7 +123,8 @@ async function main() {
   const end = async code => { await session?.stop(); process.exit(code) }
   process.on('SIGINT', () => end(130)); process.on('SIGTERM', () => end(143))
   try {
-    session = await startSession({ emulator, image: values.image, dsp: values.dsp, mki: values.mki, settle: Number(values.settle),
+    session = await startSession({ emulator, image: values.image, dsp: values.dsp, mki: values.mki,
+      lockstep: values.lockstep ? true : values['real-time'] ? false : LOCKSTEP_DEFAULT, settle: Number(values.settle),
       card: values.card && resolve(values.card), set: values.set, project: values.project,
       dir: resolve(values.dir ?? join(tmpdir(), 'mw-emu-' + process.pid)) })
   } catch (error) { console.error(error.message); process.exit(1) }

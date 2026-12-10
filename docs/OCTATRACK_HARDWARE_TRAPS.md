@@ -740,6 +740,10 @@ What `ot_emu` does not show:
 - It never restarts from RAM, so the park-and-upload path is not covered.
 - `--dsp` dies with a bus error in Docker unless `--shm-size=128m`;
   `--frame` is needed for the audio producer (USB audio) to run.
+- On macOS `--dsp-rt` does not run: its POSIX shared-memory names (`/ot_emu_win_<pid>_<pointer>`) pass
+  the 31-character limit, so it stops with `shm_open failed`, and with them shortened the frame
+  interrupt still counted 0 frames. `npm run device:emulator -- --dsp` therefore runs the cores in
+  lockstep there (`--dsp --frame`, no `--dsp-rt`): frames and the level page ran (10 December 2026, Intel Mac).
 - It honours one `--watch-mem`: given several, it reports only the last;
   upstream's `--scenario` child logs none ([TRAPS.md](../sdk/octabam/docs/TRAPS.md#trap-scenario-watch)).
 - It boots as an MKI unless given `--mkii`, and the MKI panel has no PROJ,
