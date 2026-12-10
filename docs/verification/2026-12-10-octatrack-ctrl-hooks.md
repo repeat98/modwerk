@@ -24,23 +24,28 @@ and the shared MIDI value emitter. Incoming CC receive and the NRPN subscriber a
 ## Unit attempt
 
 On 10 December, the developer's Octatrack MKII, OS 1.40C, started a development twin of these sources from RAM:
-base identity `8958c65d6492f34c`, without the release base's controller trust rows. The preflight passed with
-transport stopped and the current Part clean. On A01, Part 1, the starting-Part read then failed: the guarded
-SAVE action did not recognize the stock Part Edit popup and backed out without choosing a row. The procedure and
-hook edge cases were not run. This twin is not the release package `2444ff30`; its boot does not qualify it.
+base identity `8958c65d6492f34c`, without the release base's controller trust rows. The first starting-Part read
+failed because the SAVE action ran while the post-boot WAITING FOR MODWERK screen still held the panel. After a
+second RAM boot and a wait, the A01 Part 1 read and save passed.
 
-The unit was RAM-booted back to its starting base `ddb56b72d1ac0b60`. Its status was normal and its module inventory
-was empty, as before. No flash or Keep was performed. The cause of the Part-menu mismatch remains to be determined.
+`npm run test:procedure -- --base --share /tmp/modwerk-share.sock --no-emulator --scene 'A01, Part 1, stopped'`:
+host steps 1-4 and unit read passed. Step 7 failed: the 69-package set was refused at verify with
+`RUNTIME_CONFLICT`; the exact cause is not yet known. No modules were installed, and step 10 confirmed A01 Part 1
+working and saved copies still matched and the inventory was empty. Steps 8, 9, 11 and 12 and the hook edge cases
+were not run. The development twin is not the release package `2444ff30`; its boot does not qualify it.
+
+The unit was RAM-booted back to its starting base `ddb56b72d1ac0b60`. Its status was normal and its module
+inventory was empty, as before. No flash or Keep was performed.
 
 ## Edge cases
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| CTRL1/CTRL2 encoder callbacks fall through to stock with no subscriber | Each page has a new take hook at its callback entry | On the unit, turn each setup knob with no module installed and compare the stock CC value | not run: starting-Part read failed |
-| CTRL1/CTRL2 value text and press callbacks fall through to stock | Separate draw and press sites must preserve their own stock behavior | On the unit, inspect both pages' labels and press each knob with no module installed | not run: starting-Part read failed |
-| Shared value emitter remains correct for knob, LFO, p-lock and scene changes | One hook covers all four send paths | On the unit, exercise each source on an ordinary CC slot and inspect MIDI output | not run: starting-Part read failed |
-| Install, replace, remove and Undo; refused set, full pool and expired trial | The generated base package and event table changed | Run the base procedure's loader cases on the unit | not run: starting-Part read failed |
-| DSP FULL, both cores, receiver window, pipeline stalls and 85% admission boundary | New event dispatch must remain safe under load | Run the base procedure's DSP/load cases on the unit | not run: starting-Part read failed |
-| USB unplug mid-transfer, rollback and reconnect | The generated base package changed | Run the base procedure's USB cases on the unit | not run: starting-Part read failed |
+| CTRL1/CTRL2 encoder callbacks fall through to stock with no subscriber | Each page has a new take hook at its callback entry | On the unit, turn each setup knob with no module installed and compare the stock CC value | not run: step 7 failed |
+| CTRL1/CTRL2 value text and press callbacks fall through to stock | Separate draw and press sites must preserve their own stock behavior | On the unit, inspect both pages' labels and press each knob with no module installed | not run: step 7 failed |
+| Shared value emitter remains correct for knob, LFO, p-lock and scene changes | One hook covers all four send paths | On the unit, exercise each source on an ordinary CC slot and inspect MIDI output | not run: step 7 failed |
+| Install, replace, remove and Undo; refused set, full pool and expired trial | The generated base package and event table changed | Run the base procedure's loader cases on the unit | set refused at verify; no modules installed; other cases not run |
+| DSP FULL, both cores, receiver window, pipeline stalls and 85% admission boundary | New event dispatch must remain safe under load | Run the base procedure's DSP/load cases on the unit | not run: step 7 failed |
+| USB unplug mid-transfer, rollback and reconnect | The generated base package changed | Run the base procedure's USB cases on the unit | not run: step 7 failed |
 | Boot, restore and RAM boot back to the flashed base | The generated base identity changed | Run the base procedure's boot/restore cases on the unit | development twin boot and return to starting base passed; remaining cases not run |
-| Largest module set and Undo | Base-bound packages were relinked to the new identity | Install and Undo the procedure's largest set on the unit | not run: starting-Part read failed |
+| Largest module set and Undo | Base-bound packages were relinked to the new identity | Install and Undo the procedure's largest set on the unit | failed: set refused with `RUNTIME_CONFLICT`; no modules installed |
