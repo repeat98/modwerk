@@ -52,6 +52,20 @@
     "status": "started",
     "tools": "started"
   },
+  "sdk": {
+    "platform": "elemod",
+    "modules": "sdk/syntakt/modules",
+    "catalog": null,
+    "guide": "sdk/machines/syntakt/README.md",
+    "core": { "version": "0.2", "path": "sdk/syntakt/core" },
+    "toolchain": "ColdFire m68k-elf GCC and binutils, the guarded ELE3 linker and the MWRM runtime builder. Private development bases use the owner's official OS 1.42 SysEx.",
+    "budgets": [
+      { "name": "Module pool", "unit": "bytes", "value": 2048, "note": "The loader's shared pool inside the 64 KiB MAIN base reservation, including retained trial extents." },
+      { "name": "Module image and BSS", "unit": "bytes", "value": 128, "note": "MWH3 per-module limit. The image alone is also capped at this value." },
+      { "name": "Upload staging", "unit": "bytes", "value": 1024, "note": "Maximum serialised upload staged at once. The package header and framing still need room." },
+      { "name": "Runtime module slots", "unit": "slots", "value": 2, "note": "Internal slot limit. MWH3 admits the bundled probe by its exact package SHA-256." }
+    ]
+  },
   "research": [
     {
       "label": "Synfact base (GSM1980)",

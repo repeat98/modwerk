@@ -12,7 +12,10 @@ enum { CMD_DIAG = 0x22, CMD_MODS = 0x33, CMD_SET_IDENTITY = 0x34, REQUEST_MAX = 
        HEADER = 8, QUIET_TICKS = 300 };
 static struct mw_syntakt_module_store store;
 static struct mw_syntakt_module_midi midi;
-static uint8_t stage[1024], kept[1024], candidate[1024];
+#ifndef MW_SYNTAKT_UPLOAD_BYTES
+#define MW_SYNTAKT_UPLOAD_BYTES 1024u
+#endif
+static uint8_t stage[MW_SYNTAKT_UPLOAD_BYTES], kept[1024], candidate[1024];
 static const struct mw_syntakt_module_memory memory = {stage, kept, candidate, sizeof stage, sizeof kept};
 static const uint8_t probe_digest[32] = MW_PROBE_DIGEST;
 static uint8_t request[REQUEST_MAX], reply[HEADER + 2u + MW_SYNTAKT_UPLOAD_REPLY];

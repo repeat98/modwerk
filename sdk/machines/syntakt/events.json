@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "device": "syntakt",
+  "os": "1.42",
+  "context": "Handlers run on the stock UI task. Native pointers are borrowed for the duration of the call.",
+  "sites": [
+    { "site": "0x4000a220", "length": 6, "guard": "d9bc03331ce11cb823a5fcdc5a2aa6b7b25c8fccf2f55803bca6b2cc4dc446a0", "target": "mw_syntakt_tick_hook" },
+    { "site": "0x4000a286", "length": 6, "guard": "ad9a82e3559cb628cd5a31dd27e0c4679ffcbd4fe0010a92686fa7abb7aea92f", "target": "mw_syntakt_draw_hook" },
+    { "site": "0x4000b420", "length": 6, "guard": "45bd3ff1d08b81ada459e14389fd5760a1213e1cd272f40e9ea441b16cf1c8dc", "target": "mw_syntakt_key_hook" },
+    { "site": "0x4000b468", "length": 6, "guard": "a87940bfad7ce18e8df53cdadf9d11641b0451d11a35cef1785f0322cdbfef3c", "target": "mw_syntakt_enc_hook" },
+    { "site": "0x4005f176", "length": 6, "guard": "c7589861366d298dd3e07f1f5ebce25db0435f9cad638eae321d68e7542f6c74", "target": "mw_syntakt_settings_hook" }
+  ],
+  "events": [
+    {
+      "event": "ev_tick",
+      "index": 0,
+      "kind": "call",
+      "site": "0x4000a220",
+      "length": 6,
+      "prototype": "void f(struct modwerk_runtime_api *api, void *controller)",
+      "results": "notify",
+      "when": "After servicing USB and before stock checks whether to redraw"
+    },
+    {
+      "event": "ev_draw",
+      "index": 1,
+      "kind": "call",
+      "site": "0x4000a286",
+      "length": 6,
+      "prototype": "void f(void *bitmap, void *controller, struct modwerk_runtime_api *api)",
+      "results": "notify",
+      "when": "After the stock views draw"
+    },
+    {
+      "event": "ev_key",
+      "index": 2,
+      "kind": "call",
+      "site": "0x4000b420",
+      "length": 6,
+      "prototype": "int f(void *brain, const void *key_event, struct modwerk_runtime_api *api)",
+      "results": { "0": "next", "*": "done" },
+      "when": "Before stock dispatch of a key event"
+    },
+    {
+      "event": "ev_enc",
+      "index": 3,
+      "kind": "call",
+      "site": "0x4000b468",
+      "length": 6,
+      "prototype": "int f(void *brain, const void *encoder_event, struct modwerk_runtime_api *api)",
+      "results": { "0": "next", "*": "done" },
+      "when": "Before stock dispatch of an encoder event"
+    },
+    {
+      "event": "ev_settings",
+      "index": 4,
+      "kind": "call",
+      "site": "0x4005f176",
+      "length": 6,
+      "prototype": "void f(struct modwerk_runtime_api *api, void *menu, unsigned selected)",
+      "results": "notify",
+      "when": "On selection of the MODWERK row (selected = 1), or when the stock menu is built while a subscriber is live (selected = 0)"
+    }
+  ]
+}

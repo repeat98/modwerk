@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "../../runtime/loader/loader.h"
+#include "../../machines/syntakt/include/modwerk_events.h"
+
+_Static_assert(MODWERK_EV_TICK == RUNTIME_TICK && MODWERK_EV_DRAW == RUNTIME_DRAW &&
+               MODWERK_EV_KEY == RUNTIME_KEY && MODWERK_EV_ENC == RUNTIME_ENC &&
+               MODWERK_EV_SETTINGS == RUNTIME_EVENTS, "Syntakt hook indices must match the MWRM loader");
+_Static_assert(__builtin_types_compatible_p(modwerk_ev_key, modwerk_ev_enc),
+               "Syntakt key and encoder handlers share the input dispatcher");
 
 extern int mw_syntakt_ui_begin(void);
 extern void mw_syntakt_ui_end(void);
@@ -19,7 +26,7 @@ void mw_syntakt_main_tick(void *view)
     unsigned next = 0;
     uintptr_t handler;
     while ((handler = next_handler(RUNTIME_TICK, &next)))
-        ((void (*)(struct modwerk_runtime_api *, void *))handler)(&modwerk_runtime_api, view);
+        ((modwerk_ev_tick *)handler)(&modwerk_runtime_api, view);
     mw_syntakt_ui_end();
 }
 
@@ -29,7 +36,7 @@ void mw_syntakt_main_draw(void *bitmap, void *view)
     unsigned next = 0;
     uintptr_t handler;
     while ((handler = next_handler(RUNTIME_DRAW, &next)))
-        ((void (*)(void *, void *, struct modwerk_runtime_api *))handler)(bitmap, view, &modwerk_runtime_api);
+        ((modwerk_ev_draw *)handler)(bitmap, view, &modwerk_runtime_api);
     mw_syntakt_ui_end();
 }
 
@@ -40,7 +47,7 @@ static int input(enum runtime_event event, void *brain, const void *input_event)
     uintptr_t handler;
     int consumed = 0;
     while (!consumed && (handler = next_handler(event, &next)))
-        consumed = ((int (*)(void *, const void *, struct modwerk_runtime_api *))handler)(
+        consumed = ((modwerk_ev_key *)handler)(
             brain, input_event, &modwerk_runtime_api);
     mw_syntakt_ui_end();
     return consumed;
@@ -82,7 +89,7 @@ static void settings_dispatch(void *menu, unsigned selected)
 {
     uintptr_t volatile *handlers = modwerk_runtime_event_row[0];
     for (uintptr_t handler; (handler = *handlers++);)
-        ((void (*)(struct modwerk_runtime_api *, void *, unsigned))handler)(&modwerk_runtime_api, menu, selected);
+        ((modwerk_ev_settings *)handler)(&modwerk_runtime_api, menu, selected);
 }
 
 static void settings_select(const struct menu_function *select)

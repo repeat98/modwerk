@@ -14,13 +14,13 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | --- | --- | --- |
 | Resident memory | Verified on OS 1.42. The development base reserves 64 KiB of MAIN RAM. Boot, stock playback with all sample slots full and whole-window readback have unit evidence. The loader still needs a budget for module packages | [unit record](../../../docs/verification/2026-11-30-syntakt-base-ram-on-unit.md) |
 | Base | OS 1.42 resident development base builds with `machine:base` and relinks with `link-image.mjs`. It still needs its shared hook interface and browser build | [core](../../syntakt/core/README.md), [platform](../../../docs/SYNTAKT_OS_RESEARCH.md#8-platform-decision-brief) |
-| Hooks | A unit confirmed MAIN tick, draw, key, encoder and the MODWERK SETTINGS row with the private OS 1.42 MWH3 probe. SETTINGS still responded after Undo. Project save/load and sequencer step hooks still need investigation | [MAIN events](../../syntakt/core/README.md#mwh3-main-events) |
+| Hooks | A unit confirmed MAIN tick, draw, key, encoder and the MODWERK SETTINGS row with the private OS 1.42 MWH3 probe. The registry publishes the tested callback signatures and indices. Project save/load and sequencer step hooks still need investigation | [MAIN hook registry](HOOKS.md) |
 | USB link | Development identity and module uploads over stock USB MIDI. The private MWT1 build also reports loader and restore status | [USB link](LINK.md) |
 | Loading without a reflash | The private OS 1.42 MWT1 build ran its bundled tick probe on a Syntakt. Trial and Undo, Keep and restart, and removal and restart were tested on the unit | [runtime loader port](../../runtime/loader/README.md#porting-to-another-machine), [unit record](../../../docs/verification/2026-12-04-syntakt-module-probe.md) |
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
 | MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
 | Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
-| Modules | None. The linker refuses every module until a memory area and an interface exist | — |
+| Modules | Development SDK and MWH3 loader budgets recorded. MWH3 admits the bundled probe by its exact package SHA-256. A first standalone module needs its own private Trial and Keep build | [machine profile](machine.json) |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json` in the same pull request.
 

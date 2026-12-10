@@ -12,9 +12,11 @@ import mainHooks from '../sdk/syntakt/core/main-hooks.json' with { type: 'json' 
 import usbLink from '../sdk/syntakt/core/usb-link.json' with { type: 'json' }
 import probe from '../sdk/syntakt/core/probe.json' with { type: 'json' }
 import stockMap from '../sdk/syntakt/core/stock-map.json' with { type: 'json' }
+import machine from '../sdk/machines/syntakt/machine.json' with { type: 'json' }
 import { readEle3Syx, sectionImage } from '../src/engine/elektron/ele3.ts'
 import { buildSyntaktBase, SYNTAKT_BASE_DDR, syntaktBasePackage } from '../src/engine/elektron/syntakt.ts'
 import { elfToElemod } from './elemod-elf.mjs'
+import { checkSyntaktEvents } from '../sdk/machines/syntakt/events.mjs'
 
 const { values: args } = parseArgs({ options: {
   firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
@@ -23,6 +25,12 @@ const { values: args } = parseArgs({ options: {
 } })
 if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe | --main-hooks]')
 const ui = args['main-hooks'], moduleProbe = args['module-probe'] || ui, usb = args['usb-link'] || moduleProbe
+const events = ui ? checkSyntaktEvents() : []
+const budget = name => {
+  const entry = machine.sdk.budgets.find(item => item.name === name)
+  if (!Number.isSafeInteger(entry?.value) || entry.value < 1) throw new Error('Invalid Syntakt budget: ' + name)
+  return entry.value
+}
 const variant = ui ? mainHooks : moduleProbe ? usbLink.moduleProbe : usb ? usbLink : base
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -52,9 +60,12 @@ try {
     ...(ui ? mainHooks.bindings : {}) }
   const moduleFlags = ['-ffunction-sections', '-fdata-sections', '-I', work, '-I', resolve(source, '../../runtime/upload'),
     '-DMODWERK_SYNTAKT_MODULES', '-DMODWERK_RUNTIME_SETS', '-DMODWERK_RUNTIME_SET_COSTS', '-DMODWERK_CACHED_MODULES', '-DMODWERK_RUNTIME_IMAGE_EXTERNAL',
-    '-DRUNTIME_MODULES=2u', '-DRUNTIME_POOL_BYTES=2048u', ui ? '-DRUNTIME_IMAGE_BYTES=128u' : '-DRUNTIME_IMAGE_BYTES=64u',
-    '-DRUNTIME_MODULE_BYTES=128u']
-  if (ui) moduleFlags.push('-I', source, '-DMODWERK_SYNTAKT_MAIN_HOOKS', '-DMODWERK_RUNTIME_EVENTS')
+    '-DRUNTIME_MODULES=' + (ui ? budget('Runtime module slots') : 2) + 'u',
+    '-DRUNTIME_POOL_BYTES=' + (ui ? budget('Module pool') : 2048) + 'u',
+    '-DRUNTIME_IMAGE_BYTES=' + (ui ? budget('Module image and BSS') : 64) + 'u',
+    '-DRUNTIME_MODULE_BYTES=' + (ui ? budget('Module image and BSS') : 128) + 'u']
+  if (ui) moduleFlags.push('-I', source, '-DMODWERK_SYNTAKT_MAIN_HOOKS', '-DMODWERK_RUNTIME_EVENTS',
+    '-DMW_SYNTAKT_UPLOAD_BYTES=' + budget('Upload staging') + 'u')
   if (usb) {
     const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
     run('as', ['-mcpu=54455', ...(ui ? ['--defsym=MW_MAIN_HOOKS=1'] : []), '-o', hooks, resolve(source, 'usb-hooks.s')])
@@ -72,20 +83,21 @@ try {
     const obj = resolve(work, 'probe-module.o'), bin = resolve(work, 'probe-module.bin')
     run('as', ['-mcpu=54455', '-o', obj, resolve(source, ui ? 'main-hook-probe.s' : 'module-probe.s')])
     run('objcopy', ['-j', '.text', '-O', 'binary', obj, bin])
-    const code = await readFile(bin), headerSize = ui ? 76 : 32, header = Buffer.alloc(headerSize + (ui ? 20 : 16))
+    const code = await readFile(bin), headerSize = ui ? 76 : 32, hookCount = ui ? events.length : 4
+    const header = Buffer.alloc(headerSize + 4 * hookCount)
     header.write('MWRM')
     header.writeUInt16BE(ui ? 8 : 4, 4)
     header.writeUInt32BE(code.length, 8)
-    header.writeUInt32BE(ui ? 5 : 4, 20)
+    header.writeUInt32BE(hookCount, 20)
     header.writeUInt32BE(Number.parseInt(sha(ui ? 'syntakt-main-hook-probe' : 'syntakt-persistence-probe').slice(0, 8), 16), 28)
     if (ui) {
       const symbols = new Map(run('nm', ['-P', obj]).trim().split(/\r?\n/).map(line => {
         const [name, , address] = line.split(/\s+/)
         return [name, Number.parseInt(address, 16)]
       }))
-      for (const [index, name] of ['tick', 'draw', 'key', 'enc', 'settings'].entries()) {
-        const offset = symbols.get('mw_probe_' + name)
-        if (offset === undefined || !Number.isInteger(offset) || offset >= code.length) throw new Error('Missing probe hook ' + name)
+      for (const { index, event } of events) {
+        const offset = symbols.get('mw_probe_' + event.slice(3))
+        if (offset === undefined || !Number.isInteger(offset) || offset >= code.length) throw new Error('Missing probe hook ' + event)
         header.writeUInt32BE(offset, headerSize + 4 * index)
       }
     } else header.fill(0xff, 36)

@@ -57,15 +57,18 @@ identify the five stock sites. Modwerk's trampolines call the shared runtime
 loader's live hooks. All callbacks run in the stock UI task with borrowed
 native arguments that are valid only during the call.
 
-| MWRM hook index | Event | Syntakt callback and order |
-| --- | --- | --- |
-| 0 | `ev_tick` | `void (api, controller)` after servicing USB and before stock checks whether to redraw |
-| 1 | `ev_draw` | `void (bitmap, controller, api)` after the stock views draw |
-| 2 | `ev_key` | `int (brain, const keyEvent, api)` before stock dispatch. A nonzero result consumes the key |
-| 3 | `ev_enc` | `int (brain, const encoderEvent, api)` before stock dispatch. A nonzero result consumes the turn |
-| 4 | `ev_settings` | `void (api, menu, unsigned selected)` when the Modwerk row is selected (`1`), and if the stock menu is built while the subscriber is live (`0`) |
+The [MAIN hook registry](../../machines/syntakt/HOOKS.md) lists the MWRM indices,
+prototypes, stock sites and dispatch order. Modules include
+[`modwerk_events.h`](../../machines/syntakt/include/modwerk_events.h) for the C
+function types and hook numbers. Run
+`node sdk/machines/syntakt/events.mjs --write` after editing the registry.
 
-`api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The other arguments are native pointers. The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
+`api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
+
+The [machine profile](../../machines/syntakt/machine.json) gives the MWH3
+module pool, image-plus-BSS limit, upload staging capacity and runtime slot
+count. The development builder reads these limits when it compiles MWH3.
+The image still admits only the pinned probe by package SHA-256.
 
 ```sh
 node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh3-final --main-hooks --verify-stream --elemod
