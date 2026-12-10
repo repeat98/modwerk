@@ -628,7 +628,7 @@ export type Dt2InsertEffect = number | {
 export type Dt2InsertOptions = { stack?: { address: number; bytes?: number } }
 
 /** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) that keeps the tail's two
- * insert words at `dataAddress` (both 0 while the magic is absent), and a dispatcher at the render site that walks the
+ * insert words at `dataAddress` (held while a frame lacks the magic; 0 until the first frame with it), and a dispatcher at the render site that walks the
  * sixteen track buses before the sends read them. The site is the entry of stock's send driver, which compiled code
  * calls, so the C calling convention holds there: the stack, and the modifier and length registers it fixes.
  *
@@ -808,7 +808,7 @@ receive:
   R0 = DM(M0, I0)
   R1 = ${DT2_INSERT_MAGIC}
   COMP(R0, R1)
-  IF NE JUMP off
+  IF NE JUMP held           // a frame without the magic keeps the last good numbers: no re-init, no lost state
   M0 = ${DT2_INSERT_WIRE + 1}
   R0 = DM(M0, I0)
   DM(${words}) = R0
@@ -816,10 +816,7 @@ receive:
   R0 = DM(M0, I0)
   DM(${words + 1}) = R0
   RTS
-off:
-  R0 = 0
-  DM(${words}) = R0
-  DM(${words + 1}) = R0
+held:
   RTS
 `)
   if (program.length !== 1) throw new Error('Unexpected SHARC insert dispatcher layout')

@@ -299,15 +299,17 @@ describe('Digitakt II insert dispatcher', () => {
     expect(code.length).toBeLessThan(2048)
   })
 
-  it('gives a frame receiver inside its code that keeps the tail\'s two insert words, or zeros without the magic', () => {
+  it('gives a frame receiver inside its code that keeps the tail\'s two insert words, and holds the last without the magic', () => {
     const [receiver] = plan.frameReceivers!
     expect(receiver).toBeGreaterThanOrEqual(CODE)
     expect(receiver + 6).toBeLessThanOrEqual(CODE + code.length)
     const frame = 0x264000, tail = (w: number) => frame + 0x804 + 4 * w
-    const cases: [number, number[]][] = [[DT2_INSERT_MAGIC, [0x12345678, 0x9abcdef0]], [DT2_INSERT_MAGIC + 1, [0, 0]]]
+    const held = [0x00000021, 0x30000000]
+    const cases: [number, number[]][] = [[DT2_INSERT_MAGIC, [0x12345678, 0x9abcdef0]], [DT2_INSERT_MAGIC + 1, held]]
     for (const [magic, expected] of cases) {
       const { m } = machine([7, 7])
       m.reg.set(U.I(3), frame)
+      m.mem.set(DATA, held[0]).set(DATA + 4, held[1])
       m.mem.set(tail(13), magic).set(tail(14), 0x12345678).set(tail(15), 0x9abcdef0)
       m.run(sharcProgramCounter(receiver))
       expect([m.word(DATA), m.word(DATA + 4)]).toEqual(expected)
