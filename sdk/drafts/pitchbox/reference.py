@@ -7,7 +7,11 @@ The design is original and standard: a delay-line pitch shifter. The track goes,
 in the FX2 slot's buffer; each voice reads it with two heads half a window apart whose delay sweeps at (1 - ratio)
 a sample and wraps by the window. One head plays at a time, crossfading near the other's wrap; while a head is silent
 it searches nearby offsets for the one whose waveform best matches the playing head (a waveform-matched splice), so
-long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer. No product's code, tables or names.
+long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer. Each voice's
+window follows its pitch within the mode, changing while one head plays alone so the playing head keeps its place.
+GLID's upper half multiplies the ratio at each trig of the track and lets it fall back (a dive from above); MIX is a
+crossfade; FDBK 127 fades the input out of the ring and holds the feedback just under unity (a frozen spiral). No
+product's code, tables or names.
 """
 import math
 
@@ -17,7 +21,7 @@ Q = 1 << 23
 # The knobs in slot order. PTCH and INTV are stepped -12..+12 semitones (index 0-24); MODE is slot 6.
 KNOBS = ("PTCH", "FINE", "INTV", "VOC2", "FDBK", "MIX", "MODE", "TONE", "WIDE", "GLID", "DTUN", "DLY2")
 DEFAULTS = (24, 64, 19, 0, 0, 64, 0, 100, 0, 0, 0, 0)
-DEAREST = (24, 127, 0, 127, 127, 127, 0, 127, 127, 127, 127, 127)   # no branch in the sample loop: every setting costs the same
+DEAREST = (24, 127, 0, 127, 127, 127, 0, 127, 127, 127, 127, 127)   # no branch in the sample loop; FDBK 127 freezes, GLID 127 dives
 MODE_SLOT = 6
 MODE_NAMES = ("SMTH", "TIGHT", "GRIT")
 SEMIS = tuple(("+" if i > 12 else "") + str(i - 12) for i in range(25))
@@ -40,16 +44,34 @@ def onepole(hz):
     return 1 - math.exp(-2 * math.pi * hz / FS)
 
 
-# The modes: the window L (a power of two), its constants Lr = 2/L (the phase step's scale) and LQ = L/2^12 (the
-# delay's), and SQ, the crossfade's steepness / 64: S x (triangle - 1/2) + 1/2, limited, so one head plays alone except
-# over 1/S of the window (a full triangle's two heads always overlap, and its pitch drifts between their phases).
-WINDOWS = (2048, 1024, 512)  # 46, 23 and 12 ms
-SHARP = (8, 8, 64)           # a crossfade over an eighth of the window (one head plays alone the rest), GRIT's a hard switch
+# The modes. Each voice's window L (a power of two) follows its pitch within the mode: WINDOWS[mode] is (long, mid,
+# up): small shifts (under 1.5 semitones either way: unison, FINE, DTUN) and big downward ones (-6.5 and down) the
+# long window, the shifts between the mode's own middle one, big upward shifts (+6.5 and up) a shorter one (less
+# flutter and latency). Measured in the model on 110 and 440 Hz tones: downward, the longer the window the purer
+# (TIGHT -12 at 110 Hz: -9.7 dB of the energy off the note at 256, -1.4 at 1024, +0.8 at 2048: a lower pitch has longer
+# periods, and the head moves at most half a sample a sample, so the long window splices least); upward, a half window
+# flutters less (TIGHT +12: 0.037 against 0.053) but 256 samples breaks into a buzz (-40 dB), so GRIT stays at 512.
+# The crossfade's steepness S / 64: S x (triangle - 1/2) + 1/2, limited, so one head plays alone except over 1/S of
+# the window (GRIT's a hard switch).
+WINDOWS = ((2048, 2048, 1024), (2048, 1024, 512), (1024, 512, 512))   # SMTH, TIGHT, GRIT
+SHARP = (8, 8, 64)
 SPLICE = ((256, 16), (128, 16), (128, 8))  # the splice's search: offsets +-K samples in steps; a head's delay carries K
-# The crossfade as 2S (tri/2 - (S - 1) / 4S), limited to 0..1: M = 2S / 128 (then x128), C = (S - 1) / 4S.
-MODES = tuple((q23(2 / L), q23(L / 4096), q23(2 * s / 128), k, st, q23((s - 1) / (4 * s)))
-              for L, s, (k, st) in zip(WINDOWS, SHARP, SPLICE))
-MODES = MODES + (MODES[0],)  # a MODE word of 3 (the drafts' ARP, removed) plays SMTH's window
+T_SMALL, T_UP = (round(v / 24 * (1 << 23)) for v in (1.5, 6.5))   # in units of 2400 cents (x / 2)
+
+
+def mode_words(L, s, k, st):
+    """M = 2S / 128 (the crossfade's slope, then x128), C = (S - 1) / 4S (its offset); a window changes while one head
+    plays alone with a margin of 1/64 either side of its full span (HWM, from the middle), and an upward voice's window
+    doubles only once its head is past 2C (its delay then never reaches under DMIN while it can still be heard)."""
+    c = (s - 1) / (4 * s)
+    hw = 0.5 - (s + 1) / (4 * s)
+    return (q23(2 * s / 128), k, st, q23(c), q23(hw - 1 / 64), q23(2 * c)) + tuple(L)
+
+
+MODES = tuple(mode_words(L, s, k, st) for L, s, (k, st) in zip(WINDOWS, SHARP, SPLICE))
+MODES = MODES + (MODES[0],)  # a MODE word of 3 (the drafts' ARP, removed) plays SMTH
+QUARTER = 0x200000
+P0 = 0x2e0000               # the phase MODE starts both voices at: head A alone, under 2C, so any window change can follow
 
 # 0.5 x 2^(2 yh) for yh in [-0.534, 0.034], least squares, 4th order: 0.025 cents at worst.
 EXP_C = (0.500001, 0.693081, 0.479029, 0.21314, 0.054793)
@@ -63,8 +85,21 @@ TONE_K0 = q23(onepole(1000))
 TONE_KD = q23(onepole(18000) - onepole(1000))
 HALF, ONE = 0x400000, 0x7fffff
 DLY_K = q23(4410 * 256 / (1 << 21))   # DLY2: up to 100 ms, in samples x 256 (glided)
-THETA = 0x00001c            # the drift's phase a sample: about 0.15 Hz (a cycle is 2^24)
+THETA16 = 16 * 0x00001c     # the drift's phase a full call: about 0.15 Hz (a cycle is 2^24)
 DRIFT0, DRIFTA = q23(0.6), q23(0.4)   # DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 on a cosine
+TOP = 2                     # MIX: m^2 + 2m below an LSB, so the dry's gain less one is -1 exactly at MIX 127
+TRIG = 0x8000               # the track's frame word r6+$12: bit 15 in a frame that carries a trig, bits 0-3 its sample
+# GLID's upper half, the dive: a trig starts the voices q times their pitch, q/4 = GLID's word (q 2 at 64, nearly 4 at
+# 127: an octave to two above), and q - 1 falls toward -DIVE_C at K = KMIN + KR (2 (1 - GLID))^3 a call, so it lands on
+# the pitch in a finite time: about 30 ms at 64, 250 ms at 96 and 1.5 s at 127.
+DIVE_C = 0x020000           # in units of q/4: q falls toward 1 - 1/16
+KMIN, KR = q23(0.00094), q23(0.033)
+# FDBK 127 freezes: the input fades out of the ring and the feedback rises to FZ x (1 - v + v^2 / 2) (v = VOC2), whose
+# loop gain stays at most FZ with both voices in phase (it never grows; the crossfades, the interpolation and TONE take a
+# little each pass); F (0..1/2) moves 1/256 a call (about 46 ms either way). In the model, FZ 0.999 holds a unison or an
+# octave-down freeze within 0.3 dB over 2 s (0.996 lost 1.5 dB); an upward spiral climbs into the top and settles there.
+FZ = q23(0.999)
+FSTEP = 0x008000
 
 
 # ---- the fixed-point model -------------------------------------------------
@@ -127,36 +162,63 @@ def crossfade(phi, m, c):
 
 
 # State, X:(r7+...): $00 the ring's base (Y), $01 live (an FX2-sized slot), $02 the write frame (it counts down, so
-# older frames sit at higher addresses); $09 Lr, $0a LQ, $0b M (the crossfade's slope; $3f C, its offset); $0c TONE's k, $0d/$0e its states; runs (value, step a
-# sample) $0f/$10 MIX, $11/$12 the wet's level; $13 VOC2 (a call); $15 the feedback, $16 voice 1's right gain, $17 voice
-# 2's left gain, $18 the call's input OR'd (nonzero: something came in), $19 its loudest wet; $1a-$1f scratch. Once a
-# call: $20 the mode in use (index << 16), $21 a change pending, $22 seeded, $25 GLID's step, $26 quiet, $27 the mode
-# asked for; $34 a full call (16 frames since the last, or the first), $35 frames since the last full call; $28-$33 scratch; $36/$37 the guard's address and the dummy frame's; $38 K, $39 the search's step;
-# $03 ring words still to clear (the first calls clear CLEAR each and pass the frames dry), $04 the next chunk's first
-# word, $05 the last chunk's (it overlaps the one before); $3d the drift's phase; $3e voice 2's base target (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample.
-# Voice 1 at $40, voice 2 at $50: +0 phase (+1 unused), +2 its step, +3/+4 heads A/B's offsets, +5 the phase last call,
-# +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its mismatch, +a the
-# write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's delay.
-RUNS = (0x0f, 0x11)
+# older frames sit at higher addresses); $03 ring words still to clear (the first calls clear CLEAR each and pass the
+# frames dry), $04 the next chunk's first word, $05 the last chunk's (it overlaps the one before). Runs (value, step a
+# sample): $06/$07 the dry's gain less one (MIX's cut), $0f/$10 the wet's gain (MIX's D x the wet's level). $08 the
+# dive's q/4 (QUARTER: no dive); $0b M (the crossfade's slope), $3f C (its offset); $0c TONE's k, $0d/$0e its states;
+# $11 the wet's level (a MODE change's fade, a call); $12 the freeze F (0..1/2); $13 VOC2, $14 VOC2 x WIDE's gain; $15
+# the feedback, $16 voice 1's right gain, $17 voice 2's left gain, $18 the call's input OR'd (nonzero: something came
+# in), $19 its loudest wet; $1a-$1f scratch. Once a full call: $20 the mode in use (index << 16), $21 a change pending,
+# $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 GLID's step, $26 quiet, $27 the mode asked for; $34 a
+# full call, $35 the dispatcher's a1 (0: a split frame's first call); $28-$32 scratch; $36/$37 the
+# guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
+# (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample. The mode's windows: $09 long, $0a mid, $23 up; $3a HWM and $3b 2C (a window change's
+# limits); $3c -K, the dive's fall a call; $62 voice 1's head B base; $63 the voice whose pitch the next full call
+# works out (0 voice 1, 1 voice 2).
+# Voice 1 at $40, voice 2 at $50: +0 phase, +1 its window L, +2 its step (s / 2), +3/+4 heads A/B's offsets, +5 the
+# phase last call, +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its
+# mismatch, +a the write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's
+# delay, +d the step x Lr (a sample), +e L/2, +f the window its pitch asks for, +$20 Lr = 4 / L, +$21 the step's
+# target before the dive.
+RUNS = (0x0f, 0x06)
 VOICES = (0x40, 0x50)
+STATE = 0x72
 
 
 class Model:
     def __init__(self):
-        self.x = [0] * 0x60
+        self.x = [0] * STATE
         self.x[0x36], self.x[0x37] = GUARD, DUMMY
         self.y = [0] * R
         self.x[0x01] = 1
         self.x[0x03], self.x[0x04], self.x[0x05] = R, 0, R - CLEAR
 
+    def window(self, v, L):
+        x = self.x
+        x[v + 1], x[v + 14], x[v + 0x20] = L, L >> 1, (1 << 25) // L
+
     def mode(self, m):
         x = self.x
         x[0x20] = m << 16
-        x[0x09], x[0x0a], x[0x0b], x[0x38], x[0x39], x[0x3f] = MODES[m]
+        x[0x0b], x[0x38], x[0x39], x[0x3f], x[0x3a], x[0x3b], x[0x09], x[0x0a], x[0x23] = MODES[m]
         for v in VOICES:
             x[v + 3] = x[v + 4] = x[v + 6] = 0
+            x[v] = x[v + 5] = P0
+            x[v + 15] = x[0x0a]         # until the voice's next pitch asks again in this mode's windows
+            self.window(v, x[0x0a])
 
-    def call(self, frames, p):
+    def wanted(self, xh):
+        """The window a voice's pitch asks for (xh in units of 2400 cents, FINE and DTUN included, the dive not)."""
+        x = self.x
+        xs = s24(xh)
+        if xs >= T_UP:
+            return x[0x23]
+        if xs <= -T_UP or abs(xs) < T_SMALL:
+            return x[0x09]
+        return x[0x0a]
+
+    def call(self, frames, p, first=False):
+        """first: the dispatcher's first call of a frame split at a trig (a1 = 0); every other call ends a frame."""
         x = self.x
         if not x[0x01]:
             return list(frames)
@@ -169,6 +231,14 @@ class Model:
             self.y[start:start + CLEAR] = [0] * CLEAR
             return list(frames)
         n = len(frames)
+        # a full call ends a frame (the dispatcher's a1 nonzero: an unsplit frame, or under a trig split the call that
+        # starts at the trig), or is the very first; a split frame's first call is light: it only plays, every target,
+        # step and the splice as the last full call left them and the runs held, so the work is done once a frame
+        x[0x35] = 0 if first else 0x010000
+        x[0x34] = 1 if (x[0x35] or x[0x22] == 0) else 0
+        if not x[0x34]:
+            x[0x10] = x[0x07] = 0
+            return [self.sample(l, r) for l, r in frames]
         k = [p.get(i, 0) & 0x7fffff for i in range(6)]
         m = min((p.get(0xc, 0) & 0x7f0000) >> 16, 3)
         tone = (p.get(0xc, 0) & 0x00ff00) << 8
@@ -186,93 +256,181 @@ class Model:
                 x[0x21] = 0
         elif (m << 16) != x[0x20]:
             x[0x21] = 1
-        # a full call is the first, or one that brings 16 frames since the last full one; a light call only counts:
-        # every target, step and the splice stay as the last full call left them and the runs hold, so a trig split's
-        # two calls never do the work twice in a block
-        x[0x34] = 1 if (x[0x35] + n >= 16 or x[0x22] == 0) else 0
-        x[0x35] = 0 if x[0x34] else x[0x35] + n
-        x[0x3d] = (x[0x3d] + n * THETA) & 0xffffff
-        if not x[0x34]:
-            x[0x10] = x[0x12] = 0
-            return [self.sample(l, r) for l, r in frames]
-        p1 = k[0]
-        if x[0x34]:
-            # the drift: DTUN's depth swings, voice 1 on a sine, voice 2 on a cosine
-            sw, cw = wave(x[0x3d]), wave((x[0x3d] + HALF) & 0xffffff)
-            dt = lim(mpy(dtun, K_DTUN))
-            dt1 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(sw, DRIFTA))))
-            dt2 = lim(mpy(dt, lim(ld(DRIFT0) + mpy(cw, DRIFTA))))
-            # the pitch of each voice in units of 2400 cents, its phase step's target
-            fine = lim(mpy(lim(ld(k[1]) - ld(HALF)), K_FINE))
-            x1 = lim(w56(mpy(p1, K_SEMI) << 3) - ld(HALF) + ld(fine) + ld(dt1))
-            x2 = lim(w56(mpy(k[2], K_SEMI) << 3) - ld(HALF) + ld(fine) - ld(dt2))
-            x[0x4b], x[0x5b] = shift_word(x1), shift_word(x2)
-        u = lim(ld(ONE) - ld(glid))
-        g = lim(mpy(u, lim(mpy(u, u))))
-        x[0x25] = GMIN if g < GMIN else g
+        x[0x3d] = (x[0x3d] + THETA16) & 0xffffff
+        # each voice's pitch in units of 2400 cents (DTUN's drift: voice 1 on a sine, voice 2 on a cosine and the other
+        # way), the window it asks for and its phase step's target s / 2 before the dive: both voices on the first
+        # call, then one a full call in turn (voice 1, voice 2, ...), so a knob reaches its voice within two calls
+        fine = lim(mpy(lim(ld(k[1]) - ld(HALF)), K_FINE))
+        dt = lim(mpy(dtun, K_DTUN))
+        both = x[0x22] == 0
+        if both or x[0x63] == 0:
+            self.pitch(0x40, k[0], x[0x3d], dt, fine)
+        if both or x[0x63] == 1:
+            self.pitch(0x50, k[2], (x[0x3d] + HALF) & 0xffffff, lim(-ld(dt)), fine)
+        if not both:
+            x[0x63] ^= 1
+        # GLID: the lower half glides pitch changes ((1 - 2 GLID)^3 a call, at least 1/4096; 0 at once); the upper half
+        # changes at once, and a trig (in this full call: the frame's last) starts the dive
+        if glid < HALF:
+            u = lim(ld(ONE) - (ld(glid) << 1))
+            g = lim(mpy(u, lim(mpy(u, u))))
+            x[0x25] = GMIN if g < GMIN else g
+            x[0x08] = QUARTER
+        else:
+            x[0x25] = ONE
+            if p.get(0x12, 0) & TRIG:
+                x[0x08] = glid
+                w = lim(w56((ld(ONE) - ld(glid)) << 1))
+                x[0x3c] = lim(-(ld(KMIN) + mpy(lim(mpy(w, lim(mpy(w, w)))), KR)))
+            else:
+                qq = lim(mac(ld(x[0x08]), lim(ld(x[0x08]) - ld(QUARTER) + ld(DIVE_C)), x[0x3c]))
+                x[0x08] = QUARTER if qq < QUARTER else qq
+        for v in VOICES:                # the dive: the ratio times q, s' = 1/4 + q (s' - 1/4)
+            if x[0x08] != QUARTER:
+                d = lim(ld(x[v + 0x21]) - ld(QUARTER))
+                x[v + 11] = lim(w56(mpy(d, x[0x08]) << 2) + ld(QUARTER)) & 0xffffff
+            else:
+                x[v + 11] = x[v + 0x21]
         # quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared
         x[0x26] = 1 if (x[0x18] == 0 and x[0x19] < QUIET) else 0
         x[0x18] = x[0x19] = 0
         if x[0x26]:
             x[0x0d] = x[0x0e] = 0
+        # FDBK: x 0.75 x (1 - VOC2 / 2); at 127 the freeze takes over by F: the input fades out of the ring and the
+        # feedback rises to FZ x (1 - v + v^2 / 2); none when quiet or while a MODE change is pending (whose fade lets
+        # the frozen sound go: F falls meanwhile, so the new mode records again before it freezes)
+        if k[4] >= 0x7f0000 and not x[0x21]:
+            x[0x12] = min(x[0x12] + FSTEP, HALF)
+        else:
+            x[0x12] = max(x[0x12] - FSTEP, 0)
+        x[0x24] = HALF - x[0x12]
         v2h = lim(ld(ONE) - (ld(k[3]) >> 1))
-        fb = lim(mpy(lim(mpy(k[4], FB_MAX)), v2h))
-        x[0x15] = 0 if (x[0x26] or x[0x21]) else fb        # none when quiet or while a MODE change is pending
+        fbn = lim(mpy(lim(mpy(k[4], FB_MAX)), v2h))
+        fz = lim(mpy(lim(ld(ONE) - ld(k[3]) + (mpy(k[3], k[3]) >> 1)), FZ))
+        fb = lim(ld(fbn) + w56(mpy(lim(ld(fz) - ld(fbn)), x[0x12]) << 1))
+        x[0x15] = 0 if (x[0x26] or x[0x21]) else fb
         x[0x0c] = lim(mpy(lim(mpy(tone, tone)), TONE_KD) + ld(TONE_K0))
         x[0x16] = x[0x17] = lim(ld(ONE) - ld(wide))
-        mix = ONE if k[5] >= 0x7f0000 else k[5]
-        wl = 0 if x[0x21] else ONE
         x[0x13] = k[3]
+        x[0x14] = lim(mpy(k[3], x[0x17]))
+        # MIX: a crossfade, the wet's D = m (2 - m), the dry's K = 1 - m^2 kept as K - 1 (0 at MIX 0: the dry bit for
+        # bit; -1 exactly at 127, which snaps m to 1: the wet alone); 64 gives each 3/4 (about 2.5 dB down)
+        mm = ONE if k[5] >= 0x7f0000 else k[5]
+        dw = lim(w56((ld(mm) << 1) - mpy(mm, mm)))
+        cut = lim(-(mpy(mm, mm) + mpy(mm, TOP)))
+        wl = 0 if x[0x21] else ONE
         dtgt = hi(w56(mpy(dly, DLY_K)) >> 2)
         x[0x3e] = DMIN + x[0x38] + (dtgt >> 8)              # voice 2's base, which its delay slides to
         if x[0x22] == 0:
             x[0x42], x[0x52] = x[0x4b], x[0x5b]
-            for r, tg in zip(RUNS, (mix, wl)):
-                x[r] = tg
+            x[0x11] = wl
             x[0x5c] = x[0x3e]
             x[0x22] = 1
         else:
             for v in VOICES:
                 x[v + 2] = lim(mac(ld(x[v + 2]), lim(ld(x[v + 11]) - ld(x[v + 2])), x[0x25]))
-        x[0x10] = lim(w56((ld(mix) - ld(x[0x0f])) >> 4))
-        x[0x12] = lim(w56((ld(wl) - ld(x[0x11])) >> 8))
+            x[0x11] = lim(ld(x[0x11]) + (w56(ld(wl) - ld(x[0x11])) >> 4))
+        mw = lim(mpy(dw, x[0x11]))
+        x[0x10] = lim(w56(ld(mw) - ld(x[0x0f])) >> 4) & 0xffffff
+        st = lim(w56(ld(cut) - ld(x[0x06])) >> 4)          # a call's glide, the cut landing exactly once under 16 LSB away
+        if st == 0:
+            x[0x06] = cut
+        x[0x07] = st & 0xffffff
         x[0x4c] = DMIN + x[0x38]
-        if x[0x34]:
+        if not both:                    # the first call has nothing to splice yet
             for v in VOICES:
                 self.search(v, 1)
+        self.steps()
         return [self.sample(l, r) for l, r in frames]
 
-    def whole(self, phi):
-        a = w56(mpy(phi, self.x[0x0a]) >> 11)
+    def pitch(self, v, kword, theta, dts, fine):
+        x = self.x
+        dtv = lim(mpy(dts, lim(ld(DRIFT0) + mpy(wave(theta), DRIFTA))))
+        xh = lim(w56(mpy(kword, K_SEMI) << 3) - ld(HALF) + ld(fine) + ld(dtv))
+        x[v + 15] = self.wanted(xh)
+        x[v + 0x21] = (s24(shift_word(xh)) >> 1) & 0xffffff
+
+    def steps(self):
+        """Each voice's step x Lr a sample, rounded to 24 bits, and voice 1's heads' bases + offsets."""
+        x = self.x
+        for v in VOICES:
+            x[v + 13] = hi(w56((1 << 23) + mpy(x[v + 2], x[v + 0x20]))) & 0xffffff
+
+    def whole(self, phi, L):
+        a = mpy(phi, L)
         return s24(a >> 24), (a & 0xffffff) >> 1
 
     def frame(self, d):
         """A frame's word: wrapped once (a later frame up to 32 on reads into the guard)."""
         return 2 * (d - N if d >= N else d)
 
+    def rewindow(self, v):
+        """While one head plays alone and the other is silent, the voice's window halves or doubles toward the one its
+        pitch asks for: the phase keeps its high bits and its low bits move (doubled for a half window, halved for a
+        double), so the playing head's fraction stays exact, its whole frames change by whole - whole' and its offset
+        takes that; the silent head starts afresh (offset 0, its search from the start)."""
+        x = self.x
+        L, want = x[v + 1], x[v + 15]
+        if want == L:
+            return False
+        pa = x[v]
+        t = abs(pa - HALF)
+        if t <= x[0x3a]:
+            y_id, py = 1, pa
+        elif t >= HALF - x[0x3a]:
+            y_id, py = 2, (pa + HALF) & 0x7fffff
+        else:
+            return False
+        oy = s24(x[v + 2 + y_id])
+        if abs(oy) > x[0x38]:
+            return False
+        dbl = want > L
+        if dbl and s24(x[v + 2]) < 0 and py > x[0x3b]:
+            return False                # an upward voice doubles only once its head is past 2C
+        lr = x[v + 0x20]
+        if dbl:
+            low = (lr >> 2) - 1
+            pn = (pa & ~low & 0x7fffff) | ((pa & low) >> 1)
+            ln = L << 1
+        else:
+            low = (lr >> 1) - 1
+            pn = (pa & ~low & 0x7fffff) | ((pa << 1) & low)
+            ln = L >> 1
+        wa, wn = self.whole(pa, L)[0], self.whole(pn, ln)[0]
+        if y_id == 2:
+            wa, wn = wa ^ (L >> 1), wn ^ (ln >> 1)
+        x[v + 2 + y_id] = (oy + wa - wn) & 0xffffff
+        x[v + 5 - y_id] = 0             # the silent head: offset 0 (A is +3, B +4)
+        x[v], x[v + 5] = pn, pn
+        x[v + 6], x[v + 7], x[v + 9] = 3 - y_id, 0, ONE
+        self.window(v, ln)
+        return True
+
     def search(self, v, count):
-        """A head silent since its wrap tries `count` more offsets against the playing head's waveform."""
+        """A head silent since its wrap tries `count` more offsets against the playing head's waveform; a head
+        wrapping starts from offset 0. Between them, the window may change (rewindow)."""
         x, y = self.x, self.y
         pa = x[v]
         pb = (pa + HALF) & 0x7fffff
         da = abs(s24(pa - x[v + 5]))
         db = abs(s24(pb - ((x[v + 5] + HALF) & 0x7fffff)))
         if da > HALF:
-            x[v + 6], x[v + 7], x[v + 9] = 1, 0, ONE
+            x[v + 6], x[v + 7], x[v + 9], x[v + 3] = 1, 0, ONE, 0
         elif db > HALF:
-            x[v + 6], x[v + 7], x[v + 9] = 2, 0, ONE
+            x[v + 6], x[v + 7], x[v + 9], x[v + 4] = 2, 0, ONE, 0
         x[v + 5] = pa
-        if x[v + 6] == 0:
-            return
-        ga = crossfade(pa, x[0x0b], x[0x3f])
-        if (ga if x[v + 6] == 1 else lim(ld(ONE) - ld(ga))) != 0:
+        if self.rewindow(v) or x[v + 6] == 0:
+            return                      # a window change takes the call's candidate
+        t = abs(pa - HALF)              # silent: A while |pa - 1/2| >= 1/2 - C, B while it is <= C
+        if (t if x[v + 6] == 1 else HALF - t) < HALF - x[0x3f]:
             x[v + 6] = 0
             return
+        L = x[v + 1]
         me, other = (pa, pb) if x[v + 6] == 1 else (pb, pa)
         oo = x[v + 4] if x[v + 6] == 1 else x[v + 3]
         wd = x[0x02] + x[v + 12]
-        ao = self.frame(wd + self.whole(other)[0] + s24(oo))
-        dc0 = wd + self.whole(me)[0]
+        ao = self.frame(wd + self.whole(other, L)[0] + s24(oo))
+        dc0 = wd + self.whole(me, L)[0]
         for _ in range(count):
             if s24(x[v + 7]) > x[0x38]:
                 x[v + 6] = 0
@@ -288,27 +446,32 @@ class Model:
             c = s24(x[v + 7])                                # outward from 0: 0, +st, -st, +2st, ...
             x[v + 7] = ((-c + x[0x39]) if c <= 0 else -c) & 0xffffff
 
-    def head(self, v, phi, off):
-        """The frame wD + p L + off back and the one older, interpolated: four words in a row."""
+    def head(self, v, phi, off, gain):
+        """The frame wD + p L + off back and the one older, interpolated: four words in a row. Only a silent head
+        (gain 0) may read before the ring (an upward voice's head after a doubling, until its wrap): it plays nothing."""
         x, y = self.x, self.y
-        whole, frac = self.whole(phi)
+        whole, frac = self.whole(phi, x[v + 1])
         at = self.frame(x[v + 10] + whole + s24(off))
+        if gain:                        # an audible head reads a written frame, never the one being written or newer
+            assert DMIN <= x[v + 12] + whole + s24(off) <= N - 2, (v, x[v + 12] + whole + s24(off), gain)
+        if at < 0:
+            assert gain == 0, (v, at, gain)
+            return [0, 0]
+        assert at + 4 <= R - 2, at
         l0, r0, l1, r1 = y[at:at + 4]
         return [lim(mac(ld(l0), lim(ld(l1) - ld(l0)), frac)), lim(mac(ld(r0), lim(ld(r1) - ld(r0)), frac))]
 
     def voice(self, v):
         x = self.x
-        # the phase is 24 bits; its step x Lr is rounded to 24 once a call (at most 0.21 cents off, in SMTH)
-        inc = hi(w56((1 << 23) + mpy(x[v + 2], x[0x09])))
-        x[v] = (x[v] + inc) & 0x7fffff
+        x[v] = (x[v] + x[v + 13]) & 0x7fffff
         x[v + 10] = x[0x02] + x[v + 12]
         pa = x[v]
         pb = (pa + HALF) & 0x7fffff
         ga = crossfade(pa, x[0x0b], x[0x3f])
         gb = lim(ld(ONE) - ld(ga))
-        al, ar = self.head(v, pa, x[v + 3])
+        al, ar = self.head(v, pa, x[v + 3], ga)
         pl, pr = lim(mpy(al, ga)), lim(mpy(ar, ga))
-        bl, br = self.head(v, pb, x[v + 4])
+        bl, br = self.head(v, pb, x[v + 4], gb)
         return lim(mac(ld(pl), bl, gb)), lim(mac(ld(pr), br, gb))
 
     def sample(self, left, right):
@@ -320,28 +483,22 @@ class Model:
         d = x[0x3e] - x[0x5c]                                # voice 2's delay slides a sample a sample (no jump)
         x[0x5c] += 1 if d > 0 else (-1 if d < 0 else 0)
         v2l, v2r = self.voice(0x50)
-        c2 = lim(mpy(x[0x13], x[0x17]))
-        wl = lim(mac(ld(v1l), v2l, c2))
+        wl = lim(mac(ld(v1l), v2l, x[0x14]))
         wr = lim(mac(mpy(v1r, x[0x16]), v2r, x[0x13]))
         x[0x0d] = lim(mac(ld(x[0x0d]), lim(ld(wl) - ld(x[0x0d])), x[0x0c]))
         x[0x0e] = lim(mac(ld(x[0x0e]), lim(ld(wr) - ld(x[0x0e])), x[0x0c]))
         tl, tr = x[0x0d], x[0x0e]
         x[0x19] = max(x[0x19], lim(abs(ld(tl))), lim(abs(ld(tr))))
         w = x[0x02]
-        fl = lim(mac(ld(left) >> 1, tl, x[0x15]))
-        fr = lim(mac(ld(right) >> 1, tr, x[0x15]))
+        fl = lim(mac(mpy(left, x[0x24]), tl, x[0x15]))       # the input's share (1/2, or less as it freezes)
+        fr = lim(mac(mpy(tr, x[0x15]), right, x[0x24]))
         y[2 * w], y[2 * w + 1] = fl, fr
         g = GUARD + 2 * w if w < GUARDN else DUMMY              # frames 0-31 again after the ring, else the dummy
         y[g], y[g + 1] = fl, fr
         x[0x02] = N - 1 if w == 0 else w - 1
-        dry = lim(ld(ONE) - ld(x[0x0f]))
-        mw = lim(mpy(x[0x0f], x[0x11]))                         # MIX x the wet's level (a MODE change's fade)
-        out = []
-        for d, tt in ((left, tl), (right, tr)):
-            wet = lim(w56(ld(tt) << 1))
-            out.append(lim(mac(mpy(wet, mw), d, dry)))
-        return tuple(out)
-
+        mw, cut = x[0x0f], x[0x06]                              # the wet (x2) x D x level + the dry + the dry x (K - 1)
+        return (lim(w56(mpy(tl, mw) + mpy(tl, mw) + ld(left) + mpy(left, cut))),
+                lim(w56(mpy(right, cut) + ld(right) + mpy(tr, mw) + mpy(tr, mw))))
 
 def pblock(values, raw=None):
     v = list(values) + [0] * (12 - len(values))
@@ -365,10 +522,10 @@ def render(left, right, knob_rows, frames=16, split=0, raw=None, live=True, raws
         p = pblock(cur, rw)
         lo = blk * frames
         fr = list(zip(left[lo:lo + frames], right[lo:lo + frames]))
-        for part in ([fr[:split], fr[split:]] if split else [fr]):
+        for k, part in enumerate([fr[:split], fr[split:]] if split else [fr]):
             if not part:
                 continue
-            for l, r in m.call(part, p):
+            for l, r in m.call(part, p, first=bool(split) and k == 0):
                 out_l.append(l)
                 out_r.append(r)
     return out_l, out_r, m

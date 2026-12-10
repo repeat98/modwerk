@@ -11,7 +11,7 @@ sound on a unit.
 
 Gates:
   1. Every instruction decodes as written (signed mpy/mac x0,y1, no rep, no mpysu/macsu), no label is a prefix
-     of another, the state stays inside X:(r7+$00..$5f).
+     of another, the state stays inside X:(r7+$00..$71).
   2. Bit for bit the model: each mode at the defaults and the dearest setting, every knob swept in each mode,
      PTCH and INTV through every semitone, MODE changed while playing (with and without trig splits), FDBK high
      with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, a saved MODE 3 (the drafts' ARP)
@@ -19,7 +19,13 @@ Gates:
      before init, two seeds, two instances started in the same frame on their own garbage-filled buffers (the
      first calls clear each ring a chunk a call, the frames passing dry), and an FX1-sized slot (dry). Not a
      re-init in the middle of play: dsp_host calls init once (the unit's step 7 switches Parts).
-  3. Silence in is exact silence out; a burst's tail ends in exact silence, FDBK at full included.
+     The windows per pitch: PTCH and INTV moving across every window boundary in each mode (and split), unison.
+     The dive: a trig every frame at sample 0, 1, 7 and 13 (split there) on GLID's upper half; the sample bits
+     without bit 15 (no trig); and its fall, on a test build that reads the trig from VOC2's bit 22 so the rows can
+     place single trigs (dsp_host's trig word is the same every frame). MIX swept over the knob, and with an LFO's
+     fraction bits. The freeze: FDBK into 127 and out with VOC2, DLY2 and TONE, a MODE change while frozen (split too).
+  3. Silence in is exact silence out; a burst's tail ends in exact silence at FDBK 126 (127 freezes) and DLY2
+     full, and after a freeze once FDBK comes down.
   4. The cycle meter, printed for TESTING.md.
 """
 import pathlib
@@ -42,7 +48,7 @@ import dsp_gate as G  # noqa: E402
 import reference as R  # noqa: E402
 
 SOURCE = HERE / "engine.asm"
-STATE_LAST = 0x5f
+STATE_LAST = 0x71
 STEPPED = {0: (0, 24, 12), 2: (0, 24, 19)}
 
 
@@ -82,6 +88,32 @@ def rows_mode_changes():
     rows[block] = with_mode(R.DEFAULTS, 2)
     rows[block + 2] = with_mode(R.DEFAULTS, 0)
     return rows
+
+
+def knob(**kw):
+    row = list(R.DEFAULTS)
+    for k, v in kw.items():
+        row[R.KNOBS.index(k.upper())] = v
+    return tuple(row)
+
+
+def rows_windows(mode):
+    """PTCH and INTV through values on both sides of every window boundary (-7, -6, -1, 0, +1, +2, +6, +7, +12)."""
+    seq = (5, 6, 11, 12, 13, 14, 18, 19, 24, 0, 19, 12)
+    return {b: knob(mode=mode, ptch=seq[(b // 40) % len(seq)], intv=seq[(b // 55 + 3) % len(seq)], voc2=127, mix=127, glid=40,
+                    fine=64 + (b // 13) % 9 - 4) for b in range(0, 16 * 25 * 4, 10)}
+
+
+def rows_dives():
+    """Single trigs (VOC2 64 for one block) every 37 blocks at GLID 64-127 and PTCH moving; the model's trig words."""
+    rows, raws = {}, {}
+    for b in range(0, 1100):
+        glid = (64, 127, 96, 110, 70, 40)[(b // 180) % 6]
+        trig = b % 37 == 5
+        rows[b] = knob(glid=glid, voc2=64 if trig else 30, mix=127, ptch=(12, 19, 7, 24)[(b // 260) % 4], intv=19)
+        if trig:
+            raws[b] = {0x12: R.TRIG}
+    return rows, raws
 
 
 def main():
@@ -134,12 +166,13 @@ def main():
         same("2 FDBK full with GLID sweeping PTCH an octave down", G.Instance(t, t, rows=fb))
         rows = rows_over_ranges(0)
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
-        # A MODE word of 3 (the drafts' ARP, removed) plays SMTH, whatever the tempo and trig words say.
+        # A MODE word of 3 (the drafts' ARP, removed) plays SMTH, whatever the tempo and trig words say (the trig
+        # dives both: GLID is 127 at the dearest setting).
         saved = with_mode(R.DEAREST, 3)
         words = {0x13: 0xb40 << 8, 0x12: 0x8003}
-        r3 = same("2 a saved MODE 3 (the drafts' ARP), a trig and a tempo word", G.Instance(t, nl, knobs=saved),
-                  pwords=[(0, k, v) for k, v in words.items()], raw=words)
-        r0 = G.run(asm, [G.Instance(t, nl, knobs=with_mode(R.DEAREST, 0))])
+        pw = [(0, k, v) for k, v in words.items()]
+        r3 = same("2 a saved MODE 3 (the drafts' ARP), a trig and a tempo word", G.Instance(t, nl, knobs=saved), pwords=pw, raw=words)
+        r0 = G.run(asm, [G.Instance(t, nl, knobs=with_mode(R.DEAREST, 0))], pwords=pw)
         gate("2 a saved MODE 3 plays exactly SMTH", r3.outputs[0] == r0.outputs[0])
         dly = tuple(127 if s in (3, 11) else (12 if s in (0, 2) else (127 if s == 5 else v)) for s, v in enumerate(R.DEFAULTS))
         same("2 DLY2 full: voice 2 100 ms late, then swept back to 0 (glided)", G.Instance(t, nl, rows={0: dly, 300: R.DEFAULTS}))
@@ -163,6 +196,39 @@ def main():
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=R.DEFAULTS), live=False,
              image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000)
 
+        # 2. 0.2: the windows per pitch, the dive, MIX's crossfade, the freeze
+        for mode, word in enumerate(R.MODE_NAMES):
+            mv = rows_windows(mode)
+            same(f"2 {word}: PTCH and INTV across every window boundary, GLID 40", G.Instance(t, nr, rows=mv))
+            same(f"2 {word}: the same with a trig split every block", G.Instance(nl, t, rows=mv), split=7)
+        same("2 unison in both voices (the phase barely moves)", G.Instance(t, nl, knobs=knob(ptch=12, intv=12, voc2=127, mix=127)))
+        for at, glid in ((0, 64), (1, 100), (7, 127), (13, 90)):
+            tw = {0x12: R.TRIG | at}
+            same(f"2 a trig every frame at sample {at} (split there), GLID {glid}: every frame starts the dive",
+                 G.Instance(t, nl, knobs=knob(glid=glid, voc2=127, mix=127, ptch=10)), split=at or None,
+                 pwords=[(0, 0x12, tw[0x12])], raw=tw)
+        nt = {0x12: 0x7f05}
+        same("2 the trig word's sample bits without bit 15: no dive", G.Instance(t, nl, knobs=knob(glid=127, mix=127)),
+             pwords=[(0, 0x12, nt[0x12])], raw=nt)
+        # the fall: a test build reads the trig from VOC2's bit 22 (VOC2 64 and up), so the rows place single trigs
+        trig_asm = G.assemble(SOURCE, work, replace={"move    x:(r6+$12),b": "move    x:(r6+$3),b",
+                                                                f"and     #>${R.TRIG:06x},b": "and     #>$400000,b"}, name="t")
+        rows, raws = rows_dives()
+        for split in (None, 5):
+            inst = G.Instance(t, nl, rows=rows)
+            r = G.run(trig_asm, [inst], split=split, tag="trig")
+            gate.same(f"2 the dive's fall, single trigs at GLID 64-127 (test build: the trig from VOC2's bit 22){', split 5' if split else ''}",
+                      r.outputs[0], R.render(inst.left, inst.right, rows, split=split or 0, raws=raws)[:2])
+        mixes = {b: knob(mix=min(127, b // 2) if b < 260 else max(0, 127 - (b - 260)), ptch=19) for b in range(0, 520, 4)}
+        same("2 MIX swept 0-127 and back (the crossfade)", G.Instance(t, nl, rows=mixes))
+        mword = (100 << 16) | 0xc300
+        same("2 MIX with an LFO's fraction bits", G.Instance(nl, nr, knobs=knob(mix=100)), pwords=[(0, 5, mword)], raw={5: mword})
+        fz = {0: knob(fdbk=100, mix=110, voc2=127, dly2=90, tone=60, ptch=17), 80: knob(fdbk=127, mix=110, voc2=127, dly2=90, tone=60, ptch=17),
+              300: knob(fdbk=127, mix=110, voc2=127, dly2=20, tone=60, ptch=17, mode=1),
+              600: knob(fdbk=127, mix=110, voc2=40, tone=127, ptch=7, mode=1), 800: knob(fdbk=50, mix=110, mode=1)}
+        same("2 the freeze: FDBK into 127 and out, VOC2, DLY2, TONE, a MODE change while frozen", G.Instance(ll, lr, rows=fz))
+        same("2 the same with a trig split every block", G.Instance(ll, lr, rows=fz), split=11)
+
         # 3. silence
         z = [0] * n
         for mode, word in enumerate(R.MODE_NAMES):
@@ -170,9 +236,15 @@ def main():
                 (l, r), = G.run(asm, [G.Instance(z, z, knobs=with_mode(knobs, mode))], tag="zero").outputs
                 gate(f"3 {word}: silence in, silence out at {name}", not any(l + r))
             x = G.burst(4410, G.FS * 10)
-            (l, r), = G.run(asm, [G.Instance(x, x, knobs=with_mode(R.DEAREST, mode))], tag="tail").outputs
-            gate(f"3 {word}: a burst's tail ends in exact silence (FDBK full, DLY2 full: a spiral of up to 8 s)",
+            loud = with_mode(R.DEAREST, mode)
+            loud = loud[:4] + (126,) + loud[5:]
+            (l, r), = G.run(asm, [G.Instance(x, x, knobs=loud)], tag="tail").outputs
+            gate(f"3 {word}: a burst's tail ends in exact silence (FDBK 126, DLY2 full: a spiral of up to 8 s)",
                  not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
+        x = G.burst(4410, G.FS * 14)
+        held = {0: with_mode(R.DEAREST, 0), 5512: with_mode(R.DEAREST, 0)[:4] + (60,) + R.DEAREST[5:]}
+        (l, r), = G.run(asm, [G.Instance(x, x, rows=held)], tag="thaw").outputs
+        gate("3 frozen for 2 s, then FDBK down to 60: the tail ends in exact silence", not any(l[-G.FS // 2:] + r[-G.FS // 2:]))
 
         # 4. cost
         print("[INFO] cycle meter at the dearest setting: "
