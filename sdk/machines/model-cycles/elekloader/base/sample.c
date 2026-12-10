@@ -4,7 +4,8 @@
  * The UI tick (ev_tick, about 30 times a second, never two at once) is the only writer of the slot table. It keeps a
  * slot for each id a sound on a sample machine names, loads the file into the pool and gives a slot back once no sound
  * names it and no voice has played from it for two blocks. It looks at the sounds in passes: after a choice
- * (mw_sample_choose), a loaded record (mw_sample_loaded) or a change of the machine table, the next tick looks at every
+ * (mw_sample_choose), a loaded record (mw_sample_loaded), a file opened or previewed in the PRESET browser
+ * (mw_sample_browse, or the sound it marks changing) or a change of the machine table, the next tick looks at every
  * sound at once; otherwise each tick looks at one part (a kit, the working kit, the tracks' live sounds), so a pass
  * takes 98 ticks (about 3.3 s) and catches what changed without passing the base (a copy, a paste, an undo). A slot
  * goes back after a whole pass in one tick that saw no sound naming it, or after two passes in parts. The audio side only
@@ -16,12 +17,13 @@
  * the id at +96 (mw_sample_saved and mw_sample_loaded, from the record functions' hook in switches.s). The table only
  * grows until the next power cycle, so a number in a copy or the clipboard never comes to mean another file. The
  * record functions run from more than one task, so a new number is added with interrupts masked, as stock guards its
- * own short sections; every reader reads only numbers already published. Once every number is given, a new id gets
- * none: a load leaves the sound without a sample, a choice leaves the sound as it was, and the screen shows "Too many
- * samples!" for about 3 s (mw_sample_draw). Stock leaves +96 unset when it converts an older record (0x4005cbec) and
- * when it reads a preset file shorter than a record (0x400a2a28); the base puts stock's end mark there in both
- * (mw_sample_converted, mw_sample_read). A loaded record's +96 then names a file only on an added machine's record or
- * by an id that has a number or is in the +Drive's index.
+ * own short sections; every reader reads only numbers already published. A file only previewed in the PRESET browser
+ * takes no number: its sound holds PREVIEW, which stands for the file under the cursor, so browsing never fills the
+ * table. Once every number is given, a new id gets none: a load leaves the sound without a sample, a choice or a file
+ * opened leaves the sound as it was, and the screen shows "Too many samples!" for about 3 s (mw_sample_draw). Stock
+ * leaves +96 unset when it converts an older record (0x4005cbec) and when it reads a preset file shorter than a record
+ * (0x400a2a28); the base puts stock's end mark there in both (mw_sample_converted, mw_sample_read). A loaded record's
+ * +96 then names a file only on an added machine's record or by an id that has a number or is in the +Drive's index.
  *
  * Where it rests (OS 1.13, Cycles One-Shot's pool.c, on a unit there since October 2026; model27 notes/63):
  * - The pool, 0x43000000 to 0x46000000: RAM the stock OS leaves unused; the base's own memory is 0x47e00000 up, and a
@@ -40,6 +42,10 @@
  *   32 bits of our own, so k 27 holds the number. Its saved record (stock's 0x4005afa0 and 0x4005b054 write it,
  *   0x4005aecc reads it): +96 .. +99 hold the end mark 0xbacef00c, which no load reads (stock's other uses of the mark
  *   are whole files at fixed offsets).
+ * - The PRESET browser (Cycles One-Shot's hooks.S, on a unit since its 0.16): it reads a file through 0x400a3052, from
+ *   0x400a6602 to open it into a track and from 0x400a6426 to preview it under the cursor (sample.s). A result
+ *   {sound, 0} makes the OS copy those 100 bytes as it copies a preset's; after the preview it marks that copy for the
+ *   live notes of the active track at 0x40fb5a04 (0 when nothing is marked). A preset file is 48 to 160 bytes.
  * - The voice: 0x31c bytes at 0x42308828 + 0x31c t. The sound a track's note plays is at 0x800017ec[t]; 0 there means a
  *   preview note, whose copy of k 0 .. 32 is at 0x800015ae + 66 t. */
 #include <stdint.h>
@@ -57,6 +63,7 @@
 #define RATE_MAX 192000u
 #define REST_BLOCKS 2u                   /* blocks no voice played from a slot before its memory goes back */
 #define MACHINES (MW_MACHINE_FIRST + MW_MACHINE_SLOTS)
+#define PREVIEW (MW_SAMPLE_NUMBERS + 1u)         /* the number of the file under the browser's cursor */
 #define FULL_TICKS 90u                           /* about 3 s of "Too many samples!" */
 #define END_MARK 0xbacef00cu                     /* what stock writes at a record's +96 */
 #define PRESET_HEADER 48u                        /* a preset file: this header, then the record */
@@ -74,12 +81,14 @@ extern char mw_test_voices[];
 extern uint8_t *mw_test_playing_sound[6];
 extern uint8_t mw_test_note_copy[6][66];
 uint8_t *mw_test_track_sound(int32_t t);
+extern uint8_t *mw_test_marked;
 #define POOL_BEGIN mw_test_pool
 #define POOL_END (mw_test_pool + mw_test_pool_bytes)
 #define VOICES ((uintptr_t)mw_test_voices)
 #define PLAYING(t) (mw_test_playing_sound[t])
 #define NOTE_COPY(t) (mw_test_note_copy[t])
 #define TRACK_SOUND(t) mw_test_track_sound(t)
+#define MARKED (mw_test_marked)
 #else
 #define POOL_BEGIN ((char *)0x43000000u)
 #define POOL_END ((char *)0x46000000u)
@@ -87,6 +96,7 @@ uint8_t *mw_test_track_sound(int32_t t);
 #define PLAYING(t) (((uint8_t *const volatile *)0x800017ecu)[t])
 #define NOTE_COPY(t) ((const uint8_t *)0x800015aeu + 66u * (t))
 #define TRACK_SOUND(t) fw_track_sound(t)
+#define MARKED (*(uint8_t *const volatile *)0x40fb5a04u)
 #endif
 #define VOICE_BYTES 0x31cu
 #define NUMBER_AT MW_SOUND_K(MW_K_SAMPLE)        /* +74 in a sound */
@@ -122,6 +132,8 @@ static uint32_t tick_count;
 static volatile uint8_t whole = 1;               /* set by a choice or a loaded record: the next tick looks at all */
 static uint8_t takes[MACHINES];                  /* this tick: the slots whose machine plays samples */
 static uint8_t took[MACHINES];                   /* the last tick's */
+static const uint8_t *last_marked;               /* the sound the PRESET browser marked, and its id, last tick */
+static uint32_t last_marked_id;
 static volatile uint8_t full_hit;                /* a new id found every number given: show it */
 static uint32_t full_ticks;                      /* ticks "Too many samples!" stays on screen */
 #ifdef MODWERK_HOST
@@ -140,9 +152,12 @@ static unsigned be16(const uint8_t *p) { return (unsigned)p[0] << 8 | p[1]; }
 
 static uint32_t ids[MW_SAMPLE_NUMBERS + 1];      /* ids[n]: the id number n stands for; ids[0] unused */
 static volatile uint32_t numbers;                /* numbers given: 1 .. numbers */
+static volatile uint32_t preview_id;             /* the id PREVIEW stands for: the file the cursor last rested on */
 
 static uint32_t id_of(unsigned n)
 {
+    if (n == PREVIEW)
+        return preview_id;
     return n && n <= numbers ? ids[n] : 0;
 }
 
@@ -354,6 +369,57 @@ static int read_at(uint32_t ino, uint32_t pos, void *buf, uint32_t n)
     return fw_fs_read(buf, n, fh) == (int32_t)n;
 }
 
+/* --------------------------------------------------------------- the browser */
+
+/* The sound is on a machine that plays samples (its record sets MW_MACHINE_SAMPLES). */
+static int plays_samples(const uint8_t *sound)
+{
+    unsigned m = sound[FW_SOUND_MACHINE];
+    const struct mw_machine *r = m >= MW_MACHINE_FIRST && m < MACHINES ? mw_machine_at(m) : 0;
+    return r && (r->flags & MW_MACHINE_SAMPLES);
+}
+
+static uint8_t browsed[SOUND_SIZE];
+
+/* The PRESET browser reads a file (sample.s): opening it (preview 0), or resting its cursor on it (preview 1). h is its
+ * entry {inode, id, size, -}. A sample file on a track whose machine plays samples gives the track's own sound naming
+ * that file in k 27, in place of a preset: the OS then loads that sound into the track, or marks it for the pads and the
+ * TRIG keys, as it does with a preset. A preview names it by PREVIEW and takes no number; an opened file takes its
+ * number now, and once every number is given the track's sound comes back as it was. Anything else, 0: the OS reads
+ * the file as a preset, as before. */
+int mw_sample_browse(void **result, const uint32_t *h, int32_t track, int32_t preview);
+int mw_sample_browse(void **result, const uint32_t *h, int32_t track, int32_t preview)
+{
+    uint8_t head[HEADER];
+    uint32_t bytes, rate;
+    uint8_t channels;
+    const uint8_t *sound;
+    unsigned n;
+    if (track < 0 || track > 5 || !drive_ok())
+        return 0;
+    sound = TRACK_SOUND(track);
+    if (!sound || !plays_samples(sound))
+        return 0;
+    if (h[2] - 48u <= 112u || !(h[1] & 1))      /* a preset (48 .. 160 bytes), or no file id: as before */
+        return 0;
+    if (!read_at(h[0], 0, head, HEADER) || !header(head, h[2], &bytes, &rate, &channels))
+        return 0;
+    if (preview) {
+        preview_id = h[1];
+        n = PREVIEW;
+    } else
+        n = number_of(h[1]);                     /* 0: every number given, the track keeps its sound */
+    for (unsigned i = 0; i < SOUND_SIZE; i++)
+        browsed[i] = sound[i];
+    if (n)
+        browsed[NUMBER_AT] = (uint8_t)(n >> 8), browsed[NUMBER_AT + 1] = (uint8_t)n;
+    result[0] = browsed;                         /* no control block: the OS copies the 100 bytes */
+    result[1] = 0;
+    BARRIER();
+    whole = 1;                                   /* the next tick looks at all: the sample loads at once */
+    return 1;
+}
+
 /* The inode that holds the file with this id now, from the file system's index; 0 if none. */
 static uint32_t find_id(uint32_t id)
 {
@@ -414,21 +480,25 @@ static void scan_kit(const uint8_t *kit)
         note(FW_KIT_POOL(kit, i));
 }
 
-/* One part of the sounds that can play: kit n of the 96, the working kit (KITS) or the tracks' live sounds (KITS + 1). */
+/* One part of the sounds that can play: kit n of the 96, the working kit (KITS), or the tracks' live sounds with the
+ * sound the PRESET browser marks for the pads and the TRIG keys (KITS + 1; a sample under its cursor, mw_sample_browse). */
 static void scan_part(unsigned n)
 {
-    const uint8_t *kit = fw_play_kit;
+    const uint8_t *kit = fw_play_kit, *marked = MARKED;
     if (n < KITS)
         scan_kit(FW_KIT(n));
     else if (n == KITS) {
         if (kit)
             scan_kit(kit);
-    } else
+    } else {
         for (int32_t t = 0; t < 6; t++) {
             const uint8_t *s = TRACK_SOUND(t);
             if (s)
                 note(s);
         }
+        if (marked)
+            note(marked);
+    }
 }
 
 /* Every sound that can play, in one tick. */
@@ -609,6 +679,15 @@ void mw_sample_tick(void *ctrl)
         any |= takes[m];
         changed |= takes[m] != took[m];
         took[m] = takes[m];
+    }
+    {                                            /* the cursor moved on or the browser closed: the old one goes at once */
+        const uint8_t *marked = MARKED;
+        uint32_t id = marked ? id_of(be16(marked + NUMBER_AT)) : 0;
+        if (marked != last_marked || id != last_marked_id) {
+            changed = 1;
+            last_marked = marked;
+            last_marked_id = id;
+        }
     }
     if (full_hit) {
         full_hit = 0;

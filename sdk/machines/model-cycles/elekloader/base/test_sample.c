@@ -5,9 +5,9 @@
 // drive waits; a full pool waits for room; without a sample machine nothing is scanned or kept. A sound names its
 // sample by a number in k 27 that a saved record's +96 turns into the file's id and back. A choice, a loaded record or a
 // change of the machine table makes the next tick look at every sound; otherwise a tick looks at one part, and a copy
-// that passes the base is found within a pass in parts. Once every number is given, a new id leaves the sound as it
-// was (or without a sample, on a load) and the screen says so. A stock machine's record names a file only by an id that
-// has a number or is in the +Drive's index.
+// that passes the base is found within a pass in parts. A file previewed in the PRESET browser takes no number; once
+// every number is given, a new id leaves the sound as it was (or without a sample, on a load) and the screen says so. A
+// stock machine's record names a file only by an id that has a number or is in the +Drive's index.
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -29,7 +29,9 @@ void mw_sample_converted(uint8_t *rec);
 void mw_sample_read(uint8_t *rec, const uint32_t *entry);
 extern uint32_t mw_test_notes;
 #define PARTS (96 + 2)
+int mw_sample_browse(void **result, const uint32_t *h, int32_t track, int32_t preview);
 void mw_sample_draw(void *bmp, void *ctrl);
+#define PREVIEW (MW_SAMPLE_NUMBERS + 1u)
 
 // ---------------------------------------------------------------- the OS, played by the test
 
@@ -44,6 +46,7 @@ uint32_t mw_load_blocks;
 static uint8_t live[6][100];
 static int live_on;
 uint8_t *mw_test_track_sound(int32_t t) { return live_on ? live[t] : 0; }
+uint8_t *mw_test_marked;                         // the sound the PRESET browser marks (0x40fb5a04)
 
 uint8_t fw_kits[96 * 7094];
 uint8_t *volatile fw_play_kit;
@@ -394,6 +397,96 @@ int main(void)
     ticks(3);
     CHECK(mw_sample_state(0x2001) == MW_SAMPLE_NONE);
 
+    // The PRESET browser: a sample file on a track whose machine plays samples gives the track's sound naming it.
+    {
+        void *result[2] = { 0, (void *)1 };
+        uint32_t h[4] = { 60, 0xb013, 0, 0 };
+        uint8_t *b;
+        put_file(4, 60, 0xb013, 100, 0, 48000);
+        h[2] = files[4].size;
+        memset(live[1], 0x11, 100);
+        live[1][38] = 6;
+        live[1][74] = live[1][75] = 0;
+        CHECK(mw_sample_browse(result, h, 1, 0) == 1 && result[1] == 0);
+        b = result[0];
+        CHECK(b && mw_sample_of(b) == 0xb013);
+        CHECK(memcmp(b, live[1], 74) == 0 && memcmp(b + 76, live[1] + 76, 24) == 0);   // the rest is the track's sound
+        CHECK(mw_sample_of(live[1]) == 0);       // the OS copies it in, not the base
+        result[0] = 0;
+        live[1][38] = 7;                         // a machine that plays no samples: a preset, as before
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0);
+        live[1][38] = 2;                         // a stock machine
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0);
+        live[1][38] = 6;
+        put_file(4, 60, 0xb013, 40, 0, 48000);   // 160 bytes, a preset's size, even with a sample's header
+        h[2] = files[4].size;
+        CHECK(h[2] == 160 && mw_sample_browse(result, h, 1, 0) == 0);
+        put_file(4, 60, 0xb013, 100, 0, 48000);
+        h[2] = files[4].size;
+        h[1] = 0xb012;                           // no file id
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0);
+        h[1] = 0xb013;
+        CHECK(mw_sample_browse(result, h, 6, 0) == 0 && mw_sample_browse(result, h, -1, 0) == 0);
+        fw_fs_mounted = 0;
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0);
+        fw_fs_mounted = 1;
+        fw_fs_lock_word[0] = (uint32_t)(uintptr_t)fw_running_task;   // inside the file system's work already
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0);
+        fw_fs_lock_word[0] = 0;
+        files[4].data[10] = 0x03, files[4].data[11] = 0xe8;          // 1 kHz: not a sample file
+        CHECK(mw_sample_browse(result, h, 1, 0) == 0 && result[0] == 0);
+        put_file(4, 60, 0xb013, 100, 0, 48000);
+
+        // The sound the browser marks loads while it is marked; a pad's note plays it; it goes once nothing is marked.
+        ticks(1);                                // the browse asked for a whole look: done, back to parts
+        mw_test_marked = b;                      // the OS marks the copy: the next tick looks at all again
+        mw_test_notes = 0;
+        mw_sample_tick(0);
+        CHECK(mw_test_notes >= 96 * 70);
+        ticks(3);
+        CHECK(mw_sample_state(0xb013) == MW_SAMPLE_READY);
+        preview(1, number(b));
+        s = mw_sample_take(voice(1));
+        CHECK(s && s->id == 0xb013 && s->frames == 100);
+        mw_test_marked = 0;                      // the cursor moved on: gone two blocks after the last note,
+        ticks(4);                                // not a pass or two later
+        CHECK(mw_sample_state(0xb013) == MW_SAMPLE_NONE);
+
+        // A preview takes no number: its sound names the file under the cursor by PREVIEW, which follows the cursor.
+        {
+            unsigned opened = number(b);
+            uint8_t marked[100];
+            put_file(5, 61, 0xc015, 100, 0, 48000);
+            CHECK(mw_sample_browse(result, h, 1, 1) == 1);
+            memcpy(marked, result[0], 100);      // the OS copies it into its preview buffer and marks it
+            CHECK(number(marked) == PREVIEW && mw_sample_of(marked) == 0xb013);
+            mw_test_marked = marked;
+            ticks(3);
+            CHECK(mw_sample_state(0xb013) == MW_SAMPLE_READY);
+            preview(1, PREVIEW);                 // a pad's note plays it
+            s = mw_sample_take(voice(1));
+            CHECK(s && s->id == 0xb013);
+            h[0] = 61, h[1] = 0xc015, h[2] = files[5].size;
+            CHECK(mw_sample_browse(result, h, 1, 1) == 1);
+            CHECK(mw_sample_of(marked) == 0xc015);   // the marked copy follows the cursor at once
+            memcpy(marked, result[0], 100);      // the cursor moved on: the same buffer, the next file
+            CHECK(number(marked) == PREVIEW && mw_sample_of(marked) == 0xc015);
+            mw_test_notes = 0;
+            mw_sample_tick(0);                   // the browse asked for a whole look
+            CHECK(mw_test_notes >= 96 * 70);
+            ticks(4);
+            CHECK(mw_sample_state(0xc015) == MW_SAMPLE_READY && mw_sample_state(0xb013) == MW_SAMPLE_NONE);
+            CHECK(mw_sample_browse(result, h, 1, 0) == 1);   // YES: the file opened takes its number now
+            CHECK(number(result[0]) != PREVIEW && number(result[0]) != 0 && number(result[0]) != opened);
+            CHECK(mw_sample_of(result[0]) == 0xc015);
+            mw_test_marked = 0;
+            mw_test_playing_sound[1] = 0;
+            preview(1, 0);
+            ticks(4);
+            h[0] = 60, h[1] = 0xb013, h[2] = files[4].size;
+        }
+    }
+
     // Without a sample machine in the table, every slot goes back and nothing is read.
     installed = 0;
     reads = 0;
@@ -499,6 +592,22 @@ int main(void)
         mw_sample_choose(sound, 0x7ffff);
         CHECK(number(sound) == first);
         CHECK(tick_drawn() == 1 && strcmp(drawn, "Too many samples!") == 0);
+        // The browser: a new file opened leaves the track's sound as it was; a preview still plays it.
+        {
+            void *result[2] = { 0, (void *)1 };
+            uint32_t h[4] = { 60, 0xd017, 0, 0 };
+            put_file(4, 60, 0xd017, 100, 0, 48000);
+            h[2] = files[4].size;
+            installed = 1;
+            live_on = 1;
+            memset(live[2], 0x22, 100);
+            live[2][38] = 6;
+            mw_sample_choose(live[2], 0x4005);
+            CHECK(mw_sample_browse(result, h, 2, 0) == 1);
+            CHECK(memcmp(result[0], live[2], 100) == 0 && mw_sample_of(result[0]) == 0x4005);
+            CHECK(mw_sample_browse(result, h, 2, 1) == 1);
+            CHECK(number(result[0]) == PREVIEW && mw_sample_of(result[0]) == 0xd017);
+        }
     }
     return 0;
 }
