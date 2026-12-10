@@ -445,12 +445,12 @@
       "sites": 8,
       "copies": 11,
       "fills": 0,
-      "version": "0.1.0-experimental",
+      "version": "0.1.1-experimental",
       "name": "Recorder Loop",
       "module": "823e0f45",
-      "bytes": 1818,
-      "sha256": "14247c8bc46d09f3419fead5ae2a2f738aa1e63d328fd41b9df7fad814f3ff8a",
-      "path": "octatrack-modules/recorder-loop-fix/0.1.0-experimental.mwrm",
+      "bytes": 1878,
+      "sha256": "2dc9c284c18fd7f39ca20d877c9e4ab1914ef5a57bad826345c3eace5102dc2a",
+      "path": "octatrack-modules/recorder-loop-fix/0.1.1-experimental.mwrm",
       "requiredBase": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
     },
     {
