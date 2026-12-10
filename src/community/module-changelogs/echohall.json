@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-10",
+    "changes": [
+      "New: ECHO HALL for FX2: a tempo-synced delay running into a reverb. Combine both or use them independently.",
+      "TIME follows the tempo from 1/16 to dotted 1/4 and moves cleanly from a MIDI controller.",
+      "BLUR turns the hall into a dense fog; DCY sets how long it rings, WIDE, LCUT and DAMP shape it on the SETUP page.",
+      "Up to three per DSP core; mono echoes, a stereo hall."
+    ]
+  }
+]
