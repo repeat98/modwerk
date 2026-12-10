@@ -98,3 +98,23 @@ What this changes in the design:
 - The earlier idea of a 64 message ring remains, because the sequencer context must never wait.
 
 Still open (not found yet): what the audio note record holds for length, and whether byte `0x27` is velocity; whether stock's channel for an audio track differs from its track number (the stock MIDI track note path at `0x4005c6b0` reads a channel and a route kind from the track record and is the place to compare); and what the DIN port's THRU setting does to the output setting. Nothing here has run on the unit.
+
+## The audio note record and the channel (10 December 2026, second reading)
+
+Same method and limits as the section above: a reading of the owner's OS 1.17 image with GNU binutils 2.47 (ColdFire V4e) and Capstone, no stock bytes recorded, nothing run on a unit.
+
+| Site | Address | Length | SHA-256 |
+| --- | --- | --- | --- |
+| Record defaults, start path | `0x400d6d38` | 28 | `14ffa4826bf7032997741c3ab36dfd54e2b334312d48606be769b43300e62fd2` |
+| Record defaults, step path | `0x400d71e6` | 28 | `2e7f14bd1348d3b82e329f35168a4ad213ddb826c2acc2164d723cef9ff06ce1` |
+| Record field run (trig-parameter masks) | `0x4005a330` | 166 | `1a3f90945b078e1f33d31d8c4da19782d266665243a67f9bdc028f3da64f7a33` |
+| Channel map | `0x40121984` | 70 | `2ce77b8396a03f1ad2e606e6654fb1be8d08875b5e99930e0e329a80eb617cbe` |
+| Auto-channel table lookup | `0x4004c212` | 78 | `496626f11aaa0d42d92d508d0e2303d30773c90461ac9f8fde8767a3c1b49677` |
+
+**Open question 5 and the velocity byte.** In the note constructor (`0x400d6982`) the record's bytes `0x26`, `0x27` and `0x28` are filled from three bytes of the track's own data (offsets `0x485`, `0x480`, `0x481`) when the trig has no parameter lock (a negative override index in record word `0x20`), and byte `0x29` is cleared. A second routine (`0x4005a330`) walks a run of record bytes `0x24` to `0x2d` and pairs each with a distinct lock bit (`0x80`, `0x800`, `0x100`, `0x1000`, `0x200`, `0x2000`, `0x400`), the same bits the constructor tests on the step's flags. The first three of the run follow the stock trig page order. So: byte `0x26` is the pitch (confirmed by the bridge), byte `0x27` is very probably the velocity and byte `0x28` very probably the length. **Neither is confirmed.** What a length value means in time, and what a one-shot sample stores there, is not yet read; that needs the voice start routine that consumes the record. The unit test decides it: send a trig with a known length and read the MIDI monitor.
+
+Consequence for the design. With a parameter lock on note, velocity or length, the record's byte is **not** the value that plays: the constructor leaves it, and the locked value lives in the pattern's lock table, reached through the record's word `0x20` (a non-negative index). The base's existing bridge already refuses that shape and falls back to stock, so a locked note would send no MIDI. That is a limit the first release states (like micro-timing), or the base finds the lock table read and passes the locked value; the owner decides. A musician who locks velocity will hear the sample and get no note.
+
+**Open question 3, the channel.** Stock converts a track number to a MIDI channel through `0x40121984`. When the settings' auto-channel flag (`0x4004ca26`, settings word `+0xe8`) is set it returns an entry of a 17-entry per-track table in the settings (`0x4004c212`, entries at settings `+0x5c`, index 16 falling back to `+0x58`); otherwise it tail-calls another mapper (`0x4004c3da`) that follows the track's own channel. So stock **does** keep a channel per track, set in the MIDI configuration, and the note senders expect it. The module should call the same channel map for its track rather than assume channel = track number, so a musician's channel setting is followed. The default of track number stays only if the map is unavailable. The track-number default in the earlier text is superseded.
+
+**Still open.** The length's units and the one-shot case (question 5). Whether the DIN port's THRU setting stops a send (question 4, second half): the ring writer does not read it, so a THRU setting that merges input into the output would act elsewhere, and stock's own track notes would show it. Both need the unit.
