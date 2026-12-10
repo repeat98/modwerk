@@ -74,7 +74,7 @@ Emulator only so far: see [TESTING.md](TESTING.md) for what was run, what was no
 
 ## Authorship and licences
 
-Design and code by ivanfrency, with Claude Code. GPL-3.0-or-later: see [LICENSE](LICENSE). The looping shift register with a flip chance is the idea behind Music Thing Modular's Turing Machine (Tom Whitwell); no code, artwork or name from it is used. Built on [elekloader](https://github.com/irpina/elekloader)'s core and SDK and tested in [digiemu](https://github.com/irpina/digiemu), both by irpina. The pattern writers come from [pattern-write.md](../../research/pattern-write.md); the playhead is mapped in [RESEARCH.md](RESEARCH.md). Screens show Elektron's interface solely to document the modification. No Elektron firmware is included.
+Design and code by ivanfrency, with Claude Code. GPL-3.0-or-later: see [LICENSE](LICENSE). The looping shift register with a flip chance is the idea behind Music Thing Modular's Turing Machine (Tom Whitwell); no code, artwork or name from it is used. Built on [elekloader](https://github.com/irpina/elekloader)'s core and SDK and tested in [digiemu](https://github.com/irpina/digiemu), both by irpina. The pattern writers come from [pattern-write.md](../../research/pattern-write.md); the playhead is mapped in [playhead.md](../../research/playhead.md). Screens show Elektron's interface solely to document the modification. No Elektron firmware is included.
 
 ## Screens and audio
 

@@ -13,7 +13,7 @@
  *   YES new register, LEFT shift back, RIGHT shift on, NO closes.
  *
  * Timing is the instrument's own: the module reads each track's playhead
- * from the sequencer (RESEARCH.md beside this draft) and writes ordinary
+ * from the sequencer (sdk/digitakt/research/playhead.md) and writes ordinary
  * step data from the UI task, so tempo, track speed, length and swing are
  * the Digitakt's. It keeps no clock. */
 #include "engine.h"
@@ -45,7 +45,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define TEXTF      ((text_t)0x400c27a4)
 #define FONT5      ((const void *)0x40200ebc)
 
-/* OS 1.54: the sequencer (RESEARCH.md) */
+/* OS 1.54: the sequencer (sdk/digitakt/research/playhead.md) */
 #define SEQ_PATTERN   (*(volatile u32 *)0x4199ec38)       /* the playing pattern's track data */
 #define SEQ_STATE     (*(volatile u32 *)0x4199ec2c)       /* 1 while playing */
 #define SEQ_RUNNING   ((volatile u32 *)0x4199ebbc)        /* [16]: 1 while the track runs */
