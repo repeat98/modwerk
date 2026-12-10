@@ -56,104 +56,170 @@ export function parseCallgraph(text, graph = { nodes: new Map(), edges: new Map(
 }
 
 // The deepest stack from a function: its frame, then for each call a return address and the callee's deepest.
-// A routine in one of the module's assembly sources (graph.assembly) has no call graph: it is charged the deepest C
-// function its source names, since any of them may be what it calls, and nothing for its own pushes (not known:
-// the result lists it as unknown). Such a name already on the path is the source's other routines' business, not a
-// recursion (open: a result that left one out is good for this path only and is not kept).
-export function deepest(graph, title, seen = new Map(), path = []) {
-  if (seen.has(title)) return seen.get(title)
-  const assembly = graph.assembly?.get(title)
-  if (assembly) {
-    let best = { bytes: 0, chain: [] }, unknown = [title]
-    const open = new Set()
-    for (const callee of assembly) {
-      if (callee === title) continue
-      if (path.includes(callee)) { open.add(callee); continue }
-      const below = deepest(graph, callee, seen, [...path, title])
+// A call by name binds as the linker binds it (graph.aliases, see linkerAliases): GCC titles a weak C definition
+// with its file and the call with the name, and a call can land in the module's assembly; never in another file's
+// static. A routine in the module's assembly (graph.assembly, see assemblyRoutines) has no frame the compiler
+// knows: it is charged a return address per call and nothing for its own pushes (the result lists it as unknown).
+// One walk per entry finds the strongly connected components (Tarjan) and charges each once, so the time is linear.
+// A cycle made only of C functions is recursion and is refused. A cycle through assembly is not: the assembly's
+// calls are what it may call, not what it does, so the component is charged the sum of its C frames plus a return
+// address per member, then the deepest call out of it: no path that enters each member at most once needs more.
+// A routine re-entered while it is still on the stack (real recursion through assembly) is not counted.
+export function deepest(graph, title) {
+  const assembly = t => graph.assembly?.get(t)
+  const bind = t => { const alias = graph.aliases?.get(t); return alias && alias !== t ? alias : t }
+  const calls = t => [...assembly(t)?.calls ?? graph.edges.get(t) ?? []].map(bind)
+  const name = t => assembly(t) ? assembly(t).name + ' (assembly)' : graph.nodes.get(t)?.name ?? t
+  const frame = t => assembly(t) ? name(t) : name(t) + ' ' + graph.nodes.get(t).bytes + ' B'
+  const recursion = cycle => new Error('recursion in audio code: ' + cycle.map(name).join(' -> '))
+  const done = new Map(), index = new Map(), low = new Map(), open = [], path = []
+  const visit = t => {
+    const node = graph.nodes.get(t)
+    if (!assembly(t)) {
+      if (!node || node.bytes === null) {
+        // Outside this module (a base or stock routine, an indirect call): not counted here.
+        done.set(t, { bytes: 0, chain: [], unknown: [node?.name ?? t] })
+        return
+      }
+      if (node.qualifier === 'dynamic') throw new Error(node.name + ' sizes its stack at run time (a variable-length array or alloca): not allowed in audio code')
+    }
+    index.set(t, index.size); low.set(t, index.get(t)); open.push(t); path.push(t)
+    for (const callee of calls(t)) {
+      if (done.has(callee)) continue
+      if (!index.has(callee)) visit(callee)
+      else if (path.includes(callee) && !path.slice(path.indexOf(callee)).some(assembly)) throw recursion([...path, callee])
+      if (!done.has(callee)) low.set(t, Math.min(low.get(t), low.get(callee)))
+    }
+    path.pop()
+    if (low.get(t) !== index.get(t)) return
+    const members = open.splice(open.indexOf(t)), inside = new Set(members)
+    if (members.length > 1) {
+      const cycle = cycleIn(members.filter(m => !assembly(m)), m => calls(m).filter(c => inside.has(c) && !assembly(c)))
+      if (cycle) throw recursion(cycle)
+    }
+    let best = { bytes: 0, chain: [] }
+    const unknown = members.filter(assembly).map(m => assembly(m).name)
+    for (const m of members) for (const callee of calls(m)) {
+      if (inside.has(callee)) continue
+      const below = done.get(callee)
       unknown.push(...below.unknown)
-      for (const o of below.open ?? []) open.add(o)
       if (RETURN_ADDRESS + below.bytes > best.bytes) best = { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
     }
-    const result = { bytes: best.bytes, chain: [title + ' (assembly)', ...best.chain], unknown: [...new Set(unknown)], open }
-    if (!open.size) seen.set(title, result)
-    return result
+    const own = members.reduce((sum, m) => sum + (assembly(m) ? 0 : graph.nodes.get(m).bytes), 0) + RETURN_ADDRESS * (members.length - 1)
+    const result = { bytes: own + best.bytes, chain: [members.length > 1 ? '{' + members.map(frame).join(', ') + '}' : frame(t), ...best.chain], unknown: [...new Set(unknown)] }
+    for (const m of members) done.set(m, result)
   }
-  if (path.includes(title)) throw new Error('recursion in audio code: ' + [...path, title].map(t => graph.nodes.get(t)?.name ?? t).join(' -> '))
-  // A call by name binds as the linker binds it: to a weak C definition only when no object defines the name
-  // strongly (GCC titles a weak definition with its file, the call with the name); never to another file's static.
-  const alias = graph.aliases?.get(title)
-  if (alias && alias !== title) return deepest(graph, alias, seen, path)
-  const node = graph.nodes.get(title)
-  if (!node || node.bytes === null) {
-    // Outside this module (a base or stock routine, an indirect call): not counted here.
-    const result = { bytes: 0, chain: [], unknown: [node?.name ?? title] }
-    seen.set(title, result)
-    return result
+  visit(bind(title))
+  return done.get(bind(title))
+}
+
+// A cycle among these nodes, as a path that ends where it starts, or null.
+function cycleIn(nodes, next) {
+  const state = new Map(), path = []
+  const walk = n => {
+    state.set(n, 1); path.push(n)
+    for (const m of next(n)) {
+      if (state.get(m) === 1) return [...path.slice(path.indexOf(m)), m]
+      if (!state.has(m)) { const found = walk(m); if (found) return found }
+    }
+    state.set(n, 2); path.pop()
+    return null
   }
-  if (node.qualifier === 'dynamic') throw new Error(node.name + ' sizes its stack at run time (a variable-length array or alloca): not allowed in audio code')
-  let best = { bytes: 0, chain: [] }, unknown = []
-  const open = new Set()
-  for (const callee of graph.edges.get(title) ?? []) {
-    const below = deepest(graph, callee, seen, [...path, title])
-    unknown.push(...below.unknown)
-    for (const o of below.open ?? []) if (o !== title) open.add(o)
-    if (RETURN_ADDRESS + below.bytes > best.bytes) best = { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
-  }
-  const result = { bytes: node.bytes + best.bytes, chain: [node.name + ' ' + node.bytes + ' B', ...best.chain], unknown: [...new Set(unknown)], open }
-  if (!open.size) seen.set(title, result)
-  return result
+  for (const n of nodes) if (!state.has(n)) { const found = walk(n); if (found) return found }
+  return null
 }
 
 const STB_GLOBAL = 1, STB_WEAK = 2
 const byName = s => s.bind === STB_GLOBAL || s.bind === STB_WEAK
-const defines = name => s => s.name === name && s.type === STT_FUNC && s.section !== 0
+const SHF_EXECINSTR = 4
+// A section of an assembly source that holds code: one marked executable ("ax", as .text is). Data, tables and
+// relocations in them are not followed: a call through a table is indirect, and is not counted, as in C.
+const code = (o, section) => section !== 0 && section < 0xff00 && !!(o.elf.sections[section]?.flags & SHF_EXECINSTR)
+// A symbol that starts a routine in an assembly source: in code, a global or weak definition or anything typed a
+// function.
+const startsRoutine = (o, s) => !!s.name && code(o, s.section) && s.type !== STT_SECTION && (byName(s) || s.type === STT_FUNC)
+const defines = (o, name) => s => s.name === name && (o.c ? s.type === STT_FUNC && s.section !== 0 : startsRoutine(o, s))
+// How the graph names a function: a C global by its name, a C static or weak with its source (as GCC titles them),
+// every assembly routine with its source.
+const titled = (o, name, own) => o.c ? { name, title: own ? o.source + ':' + name : name } : { name, title: o.source + ':' + name, assembly: true }
 
-// A function in this module's objects, as the call graph titles it (a global's name; a static's or a weak's prefixed
-// with its source, as GCC writes them); { external } when the definition the linker picks is not C. By name (no
-// source), it binds as the linker does: a global definition, else the first weak one, else the only static one.
+// The definition a call by name links to: a global one, in any source; else the first weak one; never a static.
+function resolveGlobal(elves, name) {
+  const strong = elves.find(o => o.elf.symbols.some(s => defines(o, name)(s) && s.bind === STB_GLOBAL))
+  if (strong) return titled(strong, name, false)
+  const weak = elves.find(o => o.elf.symbols.some(s => defines(o, name)(s) && s.bind === STB_WEAK))
+  return weak ? titled(weak, name, true) : null
+}
+
+// A function in this module's objects, as the graph titles it; { external } when no object defines it. With a
+// source, that source's own (static or assembly-local) one. By name it binds as the linker does, and an entry the
+// base calls by name may also be the only static of that name (an event handler).
 function resolveFunction(elves, name, source) {
   const external = { name, title: name, external: true }
   if (source) {
-    const o = elves.find(o => o.source === source && o.elf.symbols.some(defines(name)))
-    return o?.c ? { name, title: source + ':' + name } : external
+    const o = elves.find(o => o.source === source && o.elf.symbols.some(defines(o, name)))
+    return o ? titled(o, name, true) : external
   }
-  const strong = elves.find(o => o.elf.symbols.some(s => defines(name)(s) && s.bind === STB_GLOBAL))
-  if (strong) return strong.c ? { name, title: name } : external
-  const weak = elves.find(o => o.elf.symbols.some(s => defines(name)(s) && s.bind === STB_WEAK))
-  if (weak) return weak.c ? { name, title: weak.source + ':' + name } : external
-  const local = elves.filter(o => o.c && o.elf.symbols.some(defines(name)))
+  const global = resolveGlobal(elves, name)
+  if (global) return global
+  const local = elves.filter(o => o.c && o.elf.symbols.some(defines(o, name)))
   if (local.length > 1) throw new Error('audio entry ' + name + ' is defined in more than one source; give it one definition')
-  return local.length ? { name, title: local[0].source + ':' + name } : external
+  return local.length ? titled(local[0], name, true) : external
 }
 
-// Each name a weak C definition serves, when no object defines it strongly: the call's title to the definition's.
-function weakAliases(elves) {
+// Each name whose definition the linker picks is not titled by the name itself: a weak C definition no object
+// defines strongly, or a definition in assembly. The call's title to the definition's.
+function linkerAliases(elves) {
   const aliases = new Map()
   for (const o of elves) for (const s of o.elf.symbols)
-    if (s.bind === STB_WEAK && defines(s.name)(s) && !aliases.has(s.name)) {
-      const r = resolveFunction(elves, s.name, null)
-      if (!r.external && r.title !== s.name) aliases.set(s.name, r.title)
+    if (byName(s) && defines(o, s.name)(s) && !aliases.has(s.name)) {
+      const r = resolveGlobal(elves, s.name)
+      if (r.title !== s.name) aliases.set(s.name, r.title)
     }
   return aliases
 }
 
-// Each name one of the module's assembly sources defines for the others, to what that source can reach: the C
-// functions it names (as the call graph titles them) and the names it takes from other assembly sources.
-function assemblyCalls(elves) {
-  const sources = elves.filter(o => !o.c), calls = new Map()
-  const named = o => o.elf.symbols.filter(s => byName(s) && s.section !== 0 && s.type !== STT_SECTION).map(s => s.name)
-  const owner = new Map(sources.flatMap(o => named(o).map(name => [name, o])))
-  for (const o of sources) {
-    const reach = new Set()
-    for (const { symbol } of o.elf.relocs) {
-      if (symbol.section !== 0 || !symbol.name) continue
-      const fn = resolveFunction(elves, symbol.name, null)
-      if (!fn.external) reach.add(fn.title)
-      else if (owner.has(symbol.name) && owner.get(symbol.name) !== o) reach.add(symbol.name)
+// The module's assembly, routine by routine: each routine's title to its name and the titles it may call. Within a
+// section, a relocation belongs to the routine that starts nearest before it; code before a section's first routine
+// is a routine of its own, titled by the section. A relocation's target is the definition the linker binds its name
+// to (a name nothing in the module defines is the base's), or, for one into this source's code, the routine that
+// holds the address. The assembler resolves a call or branch to a label in the same section without a relocation,
+// and a routine may fall through into the next one, so the routines of one section are joined in a ring: each may
+// reach every other, and they are charged as one component.
+function assemblyRoutines(elves) {
+  const routines = new Map()
+  for (const o of elves.filter(o => !o.c)) {
+    const starts = new Map(), add = (section, at, name, title) => {
+      if (!routines.has(title)) routines.set(title, { name, calls: new Set() })
+      if (!starts.has(section)) starts.set(section, [])
+      starts.get(section).push({ at, title })
     }
-    for (const name of named(o)) if (owner.get(name) === o) calls.set(name, reach)
+    for (const s of o.elf.symbols) if (startsRoutine(o, s)) add(s.section, s.value, s.name, o.source + ':' + s.name)
+    for (const section of o.elf.sections)
+      if (section.size && code(o, section.index) && !starts.get(section.index)?.some(r => r.at === 0)) add(section.index, 0, section.name + '+0', o.source + ':' + section.name + '+0')
+    for (const list of starts.values()) list.sort((a, b) => a.at - b.at)
+    const holder = (section, at) => (starts.get(section) ?? []).findLast(r => r.at <= at)?.title
+    for (const { section, offset, symbol, addend } of o.elf.relocs) {
+      const from = holder(section, offset)
+      if (!from) continue
+      let to
+      if (!symbol.section) {
+        if (!symbol.name) continue
+        to = resolveGlobal(elves, symbol.name)?.title
+        // a name the module defines but not as a function is data; one it does not define is the base's
+        if (!to && !elves.some(e => e.elf.symbols.some(d => d.name === symbol.name && d.section !== 0 && byName(d)))) to = symbol.name
+      }
+      else if (startsRoutine(o, symbol) && byName(symbol)) to = resolveGlobal(elves, symbol.name).title
+      else if (code(o, symbol.section)) to = holder(symbol.section, (symbol.type === STT_SECTION ? 0 : symbol.value) + addend)
+      if (to && to !== from) routines.get(from).calls.add(to)
+    }
+    for (const list of starts.values()) {
+      const ring = [...new Set(list.map(r => r.title))]
+      if (ring.length > 1) ring.forEach((title, i) => routines.get(title).calls.add(ring[(i + 1) % ring.length]))
+    }
   }
-  return calls
+  for (const r of routines.values()) r.calls = [...r.calls]
+  return routines
 }
 
 // The function a record's field points at: the relocation at that field, to a function symbol, to its section plus
@@ -163,7 +229,7 @@ function fieldFunction(elves, o, at) {
   if (!reloc) return null
   const { symbol } = reloc
   if (symbol.type === STT_SECTION) {
-    const fn = o.elf.symbols.find(s => s.type === STT_FUNC && s.section === symbol.section && s.value === reloc.addend)
+    const fn = o.elf.symbols.find(s => (o.c ? s.type === STT_FUNC : startsRoutine(o, s)) && s.section === symbol.section && s.value === reloc.addend)
     if (!fn) throw new Error('a record field points into ' + o.source + ' but at no function')
     return resolveFunction(elves, fn.name, byName(fn) ? null : o.source)
   }
@@ -200,14 +266,14 @@ export function audioEntries(config, offsets, build, objects, elves = readObject
 
 export function checkAudioStack({ config, offsets, build, objects, label }) {
   const elves = readObjects(objects)
-  const graph = { nodes: new Map(), edges: new Map(), aliases: weakAliases(elves), assembly: assemblyCalls(elves) }
+  const graph = { nodes: new Map(), edges: new Map(), aliases: linkerAliases(elves), assembly: assemblyRoutines(elves) }
   for (const o of objects.filter(o => o.c)) {
     if (!existsSync(o.callgraph)) throw new Error(label + ': the compiler wrote no call graph for ' + o.source)
     parseCallgraph(readFileSync(o.callgraph, 'utf8'), graph)
   }
   const results = []
   for (const entry of audioEntries(config, offsets, build, objects, elves)) {
-    if (!entry.external && graph.nodes.get(entry.title)?.bytes == null)
+    if (!entry.external && !entry.assembly && graph.nodes.get(entry.title)?.bytes == null)
       throw new Error(label + ': ' + entry.what + ' is in C but its frame is not in the call graph (' + entry.title + ')')
     const r = deepest(graph, entry.title)
     results.push({ ...entry, ...r })
