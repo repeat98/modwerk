@@ -1,7 +1,7 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-11-25",
+    "date": "2026-12-07",
     "changes": [
       "First release: LFO SETUP gains TMPO, which swings the tempo you see and save, and TSND, which swings the running tempo only.",
       "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it. No effect slot, page or key gesture.",
