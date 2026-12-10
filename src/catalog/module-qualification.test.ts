@@ -154,10 +154,6 @@ describe('module qualification hard gates',()=>{
       expect(await requireFolderQualification(folder,document,frozen)).toBe('qualified')
       writeFileSync(resolve(folder,'manifest.py'),'raise AssertionError("changed unreviewed source")\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')
-      // The error names both ways out, short enough for module:doctor's 220-character module rules line.
-      const stale=await requireFolderQualification(folder,document,frozen).catch((error:Error)=>error.message)
-      expect(stale).toContain('if code changed, run the test procedure again; if not, npm run module:qualify -- '+document.id+' --rehash --write (--check lists what changed)')
-      expect(stale.length).toBeLessThanOrEqual(220)
       document.tests.qualification!.sourceSha256=await moduleNativeSourceSha256(folder,document)
       writeFileSync(resolve(folder,'runtime-data.txt'),'Original synthetic runtime coefficients\n')
       await expect(requireFolderQualification(folder,document,frozen)).rejects.toThrow('source SHA-256 differs')

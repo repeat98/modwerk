@@ -1,1 +1,0 @@
-Workflow: `npm run check` and `npm run pr:ready` stop at once under an early Node 24 whose `node:sqlite` cannot serialize, and name the fix, instead of failing hundreds of community server tests with "db.serialize is not a function".

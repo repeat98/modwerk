@@ -3,9 +3,8 @@ import type { StoredFirmware } from '../../storage/device'
 import type { DigiFirmwareClient } from './firmware-client'
 import type { DigiFirmwareInspection, DigiMachine } from './firmware'
 
-// `file` is the verified original, kept in memory for local builds only. `hosted`: it is Modwerk's copy
-// (docs/HOSTED_BASES.md), never saved, so the musician's own saved file always wins on the next visit.
-export type DigiFirmwareView = { state: 'restoring' | 'empty' | 'reading' | 'ready'; firmware?: DigiFirmwareInspection; file?: File; saved?: boolean; hosted?: boolean; error?: string; storageError?: string }
+// `file` is the verified original, kept in memory for local builds only.
+export type DigiFirmwareView = { state: 'restoring' | 'empty' | 'reading' | 'ready'; firmware?: DigiFirmwareInspection; file?: File; saved?: boolean; error?: string; storageError?: string }
 type FirmwareStorage = {
   readFirmware(machine: DigiMachine): Promise<StoredFirmware | undefined>
   saveFirmware(file: File, machine: DigiMachine): Promise<void>
@@ -66,18 +65,6 @@ export function createDigiFirmwareSession(machine: DigiMachine, client: DigiFirm
         }
       } catch (error) {
         if (!closed && current === generation) update({ ...view, state: view.firmware ? 'ready' : 'empty', error: error instanceof Error ? error.message : 'Could not read this firmware.' })
-      }
-    },
-    /** Modwerk's copy, checked like the musician's own file and kept for this page only. */
-    async takeHosted(file: File) {
-      if (closed) return
-      const current = ++generation
-      update({ ...view, state: 'reading', error: undefined })
-      try {
-        const firmware = await client.inspect(machine, file)
-        if (!closed && current === generation) update({ state: 'ready', firmware, file, hosted: true, storageError: view.storageError })
-      } catch (error) {
-        if (!closed && current === generation) update({ ...view, state: view.firmware ? 'ready' : 'empty', error: error instanceof Error ? error.message : 'Modwerk’s copy failed its check. Choose your own file.' })
       }
     },
     async remove() {

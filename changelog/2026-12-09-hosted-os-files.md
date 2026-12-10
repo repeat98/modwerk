@@ -1,1 +1,0 @@
-No OS file of your own needed on any machine: signed in, the Digitakt, Digitone, Analog Rytm MKII and Model:Cycles Configuration pages use Modwerk's copy of the newest supported OS, and the Octatrack install guide always offers the newest base, built from Modwerk's copy of OS 1.40C until its prebuilt image is up. "Use my own file" stays on every machine.

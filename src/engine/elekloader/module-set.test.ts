@@ -447,11 +447,6 @@ describe('machine groups over USB', () => {
     expect(catalogue.review({ name: 'Set', moduleIds: ['synth', 'vector'] }, off, capable)).toMatchObject({ needsSync: false, problem: undefined })
     expect((await catalogue.prepare({ name: 'Set', moduleIds: [] }, off, fetched, capable)).changes).toEqual([{ module: 'Machines', data: removalPackage('octatrack-machines'), undo: undefined, replaces: true, heldAs: 'machine', removes: true }])
   })
-  it('keeps the name the unit gives a module the site doesn’t list, so a sync can say which it removes (#2850)', () => {
-    const { catalogue } = machineCatalogue([groupPackage(['vector', 'synth'], 14)])
-    expect(catalogue.inventory([{ handle: 255, layout: 14, module: runtimeId('octatrack-machines'), name: 'Machines' }, { handle: 3, layout: 1, module: '1a2b3c4d', name: 'Play Start' }], [{ handle: 255, layout: 1, module: '5e6f7a8b', name: 'Tempo LFO' }]))
-      .toEqual({ moduleIds: ['vector', 'synth', '1a2b3c4d'], removedStockFx: [], runtimeGroups: [{ id: 'octatrack-machines', layout: 14 }], offIds: ['5e6f7a8b'], localNames: { '1a2b3c4d': 'Play Start', '5e6f7a8b': 'Tempo LFO' } })
-  })
   it('updates the same member IDs from a retained layout and restores that exact package on Undo', async () => {
     const old = groupPackage(['vector', 'synth'], 14, false), next = groupPackage(['vector', 'synth'], 29)
     const { catalogue, fetched, inventory } = machineCatalogue([old, next])

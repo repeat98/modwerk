@@ -327,22 +327,6 @@
       ]
     },
     {
-      "id": "tuned-comb",
-      "name": "TUNED COMB (Bryan T, in octabam)",
-      "spdx": "MIT",
-      "noticeFile": "tuned-comb.txt",
-      "sources": [
-        {
-          "url": "https://raw.githubusercontent.com/sambanks/octabam/0b8bca2dd5fab92859ca3f537f4aa0f1090090d3/LICENSE",
-          "revision": "0b8bca2dd5fab92859ca3f537f4aa0f1090090d3",
-          "path": "LICENSE"
-        }
-      ],
-      "usedIn": [
-        "modules/tuned-comb: Tuned Comb"
-      ]
-    },
-    {
       "id": "shatter",
       "name": "SHATTER (Ilia Murzinov; port of Sam Banks’s Octabam module)",
       "spdx": "MIT",

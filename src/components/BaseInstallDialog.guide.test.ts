@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession, fakeUnit } from '../dev/octatrack-link-fake'
 import { LINK_BUSY, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import { UploadUnconfirmedError } from '../engine/elekloader/upload-session'
+import { pendingBaseInstall, waitForBaseInstall } from '../config/octatrack-progress'
 import { BaseInstallDialog } from './BaseInstallDialog'
 import { pendingReask, resetReask } from '../community/diagnostics-reask'
 import { publishedBinding as baseBinding } from '../engine/elekloader/published-octatrack.fixture'
@@ -28,11 +29,6 @@ const click = (element: Element) => act(() => { element.dispatchEvent(new MouseE
 const buttonNamed = (text: string) => [...container.querySelectorAll('button')].find(button => button.textContent?.includes(text))
 const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 0)))
 const expected = baseBinding.identity
-/** The card route as a member takes it, from the Download step to Connect: accept, download, copy, install. */
-async function toConnect() {
-  click(container.querySelector('.risk-accept input')!); click(buttonNamed('Download base .bin')!); await settle(); await settle()
-  click(buttonNamed('File copied')!); click(buttonNamed('Octatrack has started')!)
-}
 
 async function connected(kind: 'stock' | 'base' | 'none', base?: string) {
   const unit = fakeUnit(kind), link = new OctatrackLink(unit.usb, fakeSession(unit), 300)
@@ -75,7 +71,7 @@ describe('the guided first install, for a member on the original OS', () => {
     expect(buttonNamed('Download base .bin')?.disabled).toBe(true)
     expect(container.textContent).not.toMatch(/beta/i)
   })
-  it('copies the file over the cable in USB DISK MODE or with a card reader, and starts again at Download after a reload, never from what an earlier visit kept', async () => {
+  it('copies the file over the cable in USB DISK MODE or with a card reader, and resumes at that step after a reload', async () => {
     const { link } = await connected('stock')
     const guide = open({ link }); await guide.render()
     click(container.querySelector('.risk-accept input')!); click(buttonNamed('Download base .bin')!); await settle(); await settle()
@@ -92,12 +88,11 @@ describe('the guided first install, for a member on the original OS', () => {
     expect(container.textContent).toContain('PROJECT → SYSTEM → OS UPGRADE')
     expect(container.textContent).toContain('Report a problem on the Your Octatrack page')
     expect(container.textContent).not.toContain('#beta-testers')
-    // A reload: nothing of the run is kept, so the guide starts at Download again (and App does not open it by itself).
-    expect(sessionStorage.length).toBe(0)
+    // A reload in this tab: the guide comes back at the step it left, with the downloaded base still awaited.
     await act(() => root.unmount()); root = createRoot(container)
     await open({ link }).render()
-    expect(container.querySelector('#base-stage-title')?.textContent).toBe('Download the base')
-    expect(buttonNamed('Download base .bin')).toBeDefined()
+    expect(container.querySelector('#base-stage-title')?.textContent).toBe('Install it on your Octatrack')
+    expect(pendingBaseInstall()?.expectedBase).toBe(expected)
   })
   it('counts each step a run reaches once, from the Download step to Connect pressed', async () => {
     const { link } = await connected('stock')
@@ -135,7 +130,7 @@ describe('the guided first install, for a member on the original OS', () => {
     expect(container.textContent).not.toContain('USB Audio is off in this base')
     click(container.querySelector('.risk-accept input')!); click(buttonNamed('Download base .bin')!); await settle(); await settle()
     expect(withAudio.buildBase.mock.calls).toEqual([[publishedUsbAudioPackage ? undefined : 'master']])
-    await act(() => root.unmount()); root = createRoot(container)
+    await act(() => root.unmount()); root = createRoot(container); sessionStorage.clear()
     const without = open({ link, set: { name: 'Live', moduleIds: ['everb'] } }); await without.render()
     expect(container.textContent).not.toContain('USB Audio is off in this base')
     click(container.querySelector('.risk-accept input')!); click(buttonNamed('Download base .bin')!); await settle(); await settle()
@@ -143,22 +138,23 @@ describe('the guided first install, for a member on the original OS', () => {
   })
   it('ends with the diagnostics step once the unit first connects on the new base, and never waits on it', async () => {
     const { unit, link } = await connected('stock')
+    waitForBaseInstall('ab'.repeat(32), expected)
     const guide = open({ link, diagnosticsStep: createElement('p', { className: 'diagnostics-slot' }, 'Share diagnostics?') }); await guide.render()
-    await toConnect()
     expect(container.querySelector('#base-stage-title')?.textContent).toBe('Waiting for your Octatrack')
     unit.base = expected; unit.unplug(); unit.plug('base')
     await vi.waitFor(() => expect(container.querySelector('.diagnostics-slot')).not.toBeNull())
     expect(container.querySelector('h2')?.textContent).toBe('The Modwerk base is installed')
-    expect(guide.onStage.mock.calls.map(call => call[0])).toEqual(['opened', 'file-downloaded', 'first-connection'])
+    expect(guide.onStage.mock.calls.map(call => call[0])).toEqual(['opened', 'first-connection'])
     expect(guide.onReady).not.toHaveBeenCalled()
     expect(container.querySelector('.base-install-close')).not.toBeNull()
     click(buttonNamed('Continue')!)
     expect(guide.onReady).toHaveBeenCalledOnce()
+    expect(pendingBaseInstall()).toBeUndefined()
   })
   it('says at the last step when Modwerk in another tab or browser holds the unit, and finishes once it lets go', async () => {
     const { unit, link } = await connected('stock')
+    waitForBaseInstall('ab'.repeat(32), expected)
     const guide = open({ link }); await guide.render()
-    await toConnect()
     unit.base = expected; unit.taken = true; unit.unplug(); unit.plug('base')
     await vi.waitFor(() => expect(link.getState().status).toBe('busy'))
     expect(container.querySelector('.base-install-note')?.textContent).toBe(LINK_BUSY)
@@ -167,23 +163,17 @@ describe('the guided first install, for a member on the original OS', () => {
   })
   it('without a diagnostics step, finishes as soon as the unit connects on the new base', async () => {
     const { unit, link } = await connected('stock')
+    waitForBaseInstall('ab'.repeat(32), expected)
     const guide = open({ link }); await guide.render()
-    await toConnect()
     unit.base = expected; unit.unplug(); unit.plug('base')
     await vi.waitFor(() => expect(guide.onReady).toHaveBeenCalledOnce())
-    expect(guide.onStage.mock.calls.map(call => call[0])).toEqual(['opened', 'file-downloaded', 'first-connection'])
+    expect(guide.onStage.mock.calls.map(call => call[0])).toEqual(['opened', 'first-connection'])
   })
   it('says to remove other .bin files when the unit comes back on the base it ran before (issue 1624)', async () => {
     const previous = 'cc'.repeat(32)
     const { unit, link } = await connected('base', previous)
-    // A unit on an older base is offered the update over USB first; the card is what is left after that fails.
-    const image = { buffer: new Uint8Array([1, 2]).buffer, sha256: 'ab'.repeat(32), base: expected }
-    const buildBase = vi.fn().mockRejectedValueOnce(new Error('The base could not be built.')).mockResolvedValue(image)
-    const guide = open({ link, buildBase }); await guide.render()
-    click(container.querySelector('.risk-accept input')!); click(buttonNamed('Update over USB')!); await settle(); await settle()
-    click(buttonNamed('Update from the card')!)
-    click(buttonNamed('Download base .bin')!); await settle(); await settle()
-    click(buttonNamed('File copied')!); click(buttonNamed('Octatrack has started')!)
+    waitForBaseInstall('ab'.repeat(32), expected, previous)
+    const guide = open({ link }); await guide.render()
     // OS UPGRADE took an older Modwerk .bin left on the card, so the unit restarts on the base it had.
     unit.unplug(); unit.plug('base')
     await vi.waitFor(() => expect(link.getState().identity?.base).toBe(previous))
@@ -192,6 +182,7 @@ describe('the guided first install, for a member on the original OS', () => {
     expect(note).toContain('still runs the base it had before')
     expect(note).toContain('Remove every other .bin')
     expect(guide.onReady).not.toHaveBeenCalled()
+    expect(pendingBaseInstall()?.expectedBase).toBe(expected)
   })
   it('closes by itself when the unit turns out to run the current base already', async () => {
     const { unit, link } = await connected('none')

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "19f22ae304124e958f0f20f2ea2af088eeba4f1f",
+  "sourceCommit": "b5227f0752ddf3de408ea0780e757bcfeb6049bc",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "882d701296e5e45d03cebfc855d67bedb80cfd1c51257f171717ae1a20cabcaa",
-  "compilerSha256": "2583a6f211809ee99d20692a0ba1e06aaf55fb3cf3b20133ae7053576326bc2f",
+  "sourceTreeSha256": "d7cb725e551e2f0e5d4e418c86e0dcc4665556d9fd48bc28386ef1b19bc90356",
+  "compilerSha256": "0db5d3a614c5b07a05cabea5044d6275205dec92008d9fa1bdcb8ec607bdb356",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
     "tapeecho": "0.1.9-experimental",
@@ -36,7 +36,6 @@
     "verberation": "0.1.0-experimental",
     "flanger": "0.1.0-experimental",
     "phaser": "0.1.0-experimental",
-    "tuned-comb": "0.1.0-experimental",
     "analog-bassdrum": "0.1.7-experimental",
     "usb-audio-out-tracks-main-cue": "0.4.3-experimental",
     "quantizer": "0.1.5-experimental",
@@ -65,12 +64,12 @@
     "arr-rows": "0.2.0-experimental",
     "smart-reload": "0.1.0-experimental",
     "defrost": "0.1.0-experimental",
-    "bounce": "0.5.0-experimental"
+    "bounce": "0.4.0-experimental"
   },
   "files": {
     "dsp-packages.json": {
-      "bytes": 212153,
-      "sha256": "010672da2815b36d4862c140af57855f1f777b796ca7b5681cf6a81168dd59a4"
+      "bytes": 202920,
+      "sha256": "6def9a6a75f8f727a099fac3c73bb0bb3877fe1759d300ed5cd15e5a1ad4de3c"
     },
     "resident-dsp.json": {
       "bytes": 6981,
@@ -93,16 +92,16 @@
       "sha256": "6f57f47350f66121ee6e94b7fba96a9d9f141c967e8aef6e6468d3da16ce145e"
     },
     "descriptor-recipes.json": {
-      "bytes": 207826,
-      "sha256": "8bdd8d5f5cf8c16752d9d77abfe77348ef6d8851b25754944ac29a72e2f0e16e"
+      "bytes": 204533,
+      "sha256": "0da2e3ce60ce91fed4284e427d63897a04169384634bf54c55020e0478efe1b2"
     },
     "platform-writes.json": {
       "bytes": 15585,
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1603941,
-      "sha256": "2b7b10e87c62fd94711a1ed067154c216e344a61e6a6bc40065eab2b4e32a91d"
+      "bytes": 1578125,
+      "sha256": "4985f573c9dda63630ce19241241c784faa701f578c25be4f997b6819705f23c"
     },
     "utility-packages.json": {
       "bytes": 11735,

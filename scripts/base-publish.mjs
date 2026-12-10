@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Owner only (docs/HOSTED_BASES.md): build the Octatrack base images this checkout publishes from your own OS 1.40C
 // file, with the browser's own path (published-base.ts), and upload each with its manifest entry to the private
-// modwerk-base-images bucket through your wrangler login, with the stock OS files every machine builds from (--os, each
-// recognised by its SHA-256). Images go to a private temporary folder, removed afterwards; nothing enters the checkout.
-// Run it from the base release's branch before it merges: `npm run hosted-bases:check` holds the release until then.
+// modwerk-base-images bucket through your wrangler login. Images go to a private temporary folder, removed afterwards;
+// nothing enters the checkout. Run it from a checkout of the deployed revision.
 //
-//   npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--os DIGITAKT_1.54.syx ...] [--dry-run]
+//   npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--dry-run]
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,12 +17,11 @@ import { baseLayout, buildLayout } from '../src/engine/elekloader/base-variants.
 import { firmwareFilename } from '../src/config/firmware-filename.ts'
 import { USB_AUDIO_PACKAGED } from '../src/config/usb-audio.ts'
 import { sameFirmware } from './base-image-match.mjs'
-import { stockEntry } from './hosted-bases-check.mjs'
 
 const BUCKET = 'modwerk-base-images', MANIFEST = 'manifest.json'
 const root = fileURLToPath(new URL('../', import.meta.url))
-const { values: args } = parseArgs({ options: { stock: { type: 'string' }, os: { type: 'string', multiple: true, default: [] }, 'dry-run': { type: 'boolean', default: false } } })
-if (!args.stock) throw new Error('Usage: npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--os DIGITAKT_1.54.syx ...] [--dry-run]')
+const { values: args } = parseArgs({ options: { stock: { type: 'string' }, 'dry-run': { type: 'boolean', default: false } } })
+if (!args.stock) throw new Error('Usage: npm run base:publish -- --stock OCTATRACK_OS1.40C.bin [--dry-run]')
 
 const assets = join(root, 'src/engine/assets'), current = USB_AUDIO_PACKAGED ? assets : join(assets, 'linked-audio-0.7.11')
 const files = { false: { package: join(current, 'octatrack-base.elemod'), variants: join(current, 'octatrack-base-variants.json'), fills: join(current, 'octatrack-base-fills.json') },
@@ -48,10 +46,6 @@ export async function publishedImages(stock) {
 
 const stock = new Uint8Array(readFileSync(args.stock))
 const images = await publishedImages(stock)
-for (const bin of [stock, ...args.os.map(path => new Uint8Array(readFileSync(path)))]) {
-  const entry = stockEntry(bin)
-  if (!images.some(image => image.entry.identity === entry.identity)) images.push({ entry, bin })
-}
 for (const { entry } of images) console.log(`${entry.file}: identity ${entry.identity}, sha256 ${entry.sha256} (${entry.size} bytes)`)
 if (args['dry-run']) process.exit(0)
 

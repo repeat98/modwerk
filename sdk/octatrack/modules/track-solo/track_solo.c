@@ -167,9 +167,7 @@ void ts_tick(struct ts_api *api) {
     led_update();
     api->value=(uint32_t)s->enabled<<16 | physical<<8 | ts_overlay;
 }
-/* Host model of gate.s: with MASTER TRACK on, stock's solo keeps T8 (MAIN). */
-uint32_t ts_effective_word(uint32_t original, uint32_t master) {
+uint32_t ts_effective_word(uint32_t original) {
     unsigned group=ts_overlay;
-    if (group && master) group|=0x80u;
     return group ? (original&0xffff0000u)|group : original;
 }

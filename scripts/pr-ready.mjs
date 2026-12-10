@@ -21,10 +21,6 @@ import { tidy } from './lane.mjs'
 import { draft, markDraft } from './owed.mjs'
 import { findPython, pythonRefusal } from './python.mjs'
 import { changedFiles as branchFiles, descriptionProblems, instrumentFiles, readDescription } from './pr-body.mjs'
-import { nodeProblem } from './require-node.mjs'
-
-const nodeRefusal = await nodeProblem()
-if (nodeRefusal) { console.error(nodeRefusal); process.exit(1) }
 
 const GENERATORS = [['licenses:generate'], ['machines:generate'], ['modules:generate']]
 

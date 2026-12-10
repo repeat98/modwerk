@@ -1,1 +1,0 @@
-Development: `npm run octatrack:module-packages` refuses to build a listed module that has no catalogue document yet, instead of naming its package from its DSP key, which made a package that differed from CI's.

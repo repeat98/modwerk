@@ -466,9 +466,7 @@ export function createRuntimeCatalogue(document: RuntimePackageManifest) {
     }
     if (new Set(moduleIds).size !== moduleIds.length) throw new ModuleSetError('The Octatrack’s module list contains overlapping machine packages. Reconnect and read it again.')
     const offIds = off && [...new Set(off.flatMap(named))].filter(id => !moduleIds.includes(id))
-    const local = [...modules, ...(off ?? [])].filter(item => item.name && !byGroup.has(item.module) && !BY_RUNTIME_ID.has(item.module))
-    const localNames = local.length ? Object.fromEntries(local.map(item => [item.module, item.name])) : undefined
-    return { moduleIds, removedStockFx: [], ...runtimeGroups.length ? { runtimeGroups } : {}, ...offIds ? { offIds } : {}, ...usbAudioLayout ? { usbAudioLayout } : {}, ...localNames ? { localNames } : {} }
+    return { moduleIds, removedStockFx: [], ...runtimeGroups.length ? { runtimeGroups } : {}, ...offIds ? { offIds } : {}, ...usbAudioLayout ? { usbAudioLayout } : {} }
   }
   /** The base layout the set needs, when the connected base runs another (or isn't a published base at all). */
   function requireLayout(target: InventoryTarget, base?: string) {

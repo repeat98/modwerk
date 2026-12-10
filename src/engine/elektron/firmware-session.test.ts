@@ -33,26 +33,6 @@ describe('local machine firmware session', () => {
     expect(test.latest()).toMatchObject({ state: 'empty', error: expect.stringContaining('removed') })
     test.session.dispose()
   })
-  it('checks Modwerk’s copy like the musician’s file but never saves it', async () => {
-    const test = setup()
-    test.open.resolve(test.store); await test.session.ready
-    await test.session.takeHosted(file('DIGITAKT_OS1.54.syx'))
-    expect(test.client.inspect).toHaveBeenCalledWith('digitakt', expect.any(File))
-    expect(test.latest()).toMatchObject({ state: 'ready', hosted: true, firmware: facts() })
-    expect(test.store.saveFirmware).not.toHaveBeenCalled()
-    await test.session.inspect(file('own.syx'))
-    expect(test.latest()).toMatchObject({ state: 'ready', saved: true })
-    expect(test.latest().hosted).toBeUndefined()
-    test.session.dispose()
-  })
-  it('stays empty with the reason when Modwerk’s copy fails its check', async () => {
-    const test = setup()
-    test.open.resolve(test.store); await test.session.ready
-    test.client.inspect.mockRejectedValue(new Error('This is not a supported original Digitakt mk1 OS file.'))
-    await test.session.takeHosted(file())
-    expect(test.latest()).toMatchObject({ state: 'empty', error: expect.stringContaining('not a supported') })
-    test.session.dispose()
-  })
   it('ignores a late check when the user removes the file', async () => {
     const test = setup(), check = deferred<DigiFirmwareInspection>()
     test.open.resolve(test.store); await test.session.ready

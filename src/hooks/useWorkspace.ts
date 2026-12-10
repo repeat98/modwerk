@@ -210,8 +210,7 @@ export function useWorkspace() {
     replaceConfigurations(remaining); changeActive(next.id)
     persist(store => store.deleteConfiguration(deleting, created ? next : next.id))
   }
-  /** `save: false` reads Modwerk's copy of the OS file (docs/HOSTED_BASES.md): checked the same, never stored. */
-  async function readFile(file: File, { save = true }: { save?: boolean } = {}) {
+  async function readFile(file: File) {
     const request = ++generation.current
     setFileState('reading'); setFirmware(null); setFirmwareSaved(false); setFileError('')
     try {
@@ -220,11 +219,11 @@ export function useWorkspace() {
       await client.clear()
       if (request !== generation.current) return
       // Queue removal first: an invalid replacement must not restore an older file next session.
-      if (save) persist(store => store.forgetFirmware())
+      persist(store => store.forgetFirmware())
       const inspection = await client.inspect(file)
       if (request !== generation.current) return
       setFirmware(inspection); setFileState('ready')
-      if (save) persist(async store => {
+      persist(async store => {
         await store.saveFirmware(file)
         if (alive.current && request === generation.current) setFirmwareSaved(true)
       })

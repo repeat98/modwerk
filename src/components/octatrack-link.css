@@ -467,8 +467,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change.is-on { background: none; }
 .load-blocked { margin: 12px 0 16px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text); font-size: 13px; line-height: 1.5; }
 .load-dialog .module-caution { margin: 12px 0 16px; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
-.load-in-use strong, .load-local strong { display: block; }
-.load-in-use p, .load-local p { margin: 2px 0 0; }
+.load-in-use strong { display: block; }
+.load-in-use p { margin: 2px 0 0; }
 .load-dialog .file-error, .load-dialog .success-note { max-width: none; }
 .load-blocked p { margin: 0; }
 .load-studio-only > div > strong { display: block; margin-bottom: 8px; }

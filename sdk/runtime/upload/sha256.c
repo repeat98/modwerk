@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
+/* SPDX-License-Identifier: GPL-2.0-or-later
  * Original freestanding SHA-256 implementation. No heap. */
 #include "upload.h"
 static uint32_t rotate(uint32_t n, unsigned bits) { return n >> bits | n << (32u - bits); }

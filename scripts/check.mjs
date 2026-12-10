@@ -25,10 +25,7 @@ import { BASE_NEXT, localPythonProblem, moduleScopeProblems, rerunCommand } from
 import { findPython } from './python.mjs'
 import { selectionShadow } from './test-selection.mjs'
 import { readWorkUnits } from './work-units.mjs'
-import { nodeProblem } from './require-node.mjs'
 
-const nodeRefusal = await nodeProblem()
-if (nodeRefusal) { console.error(nodeRefusal); process.exit(1) }
 const root = fileURLToPath(new URL('../', import.meta.url))
 const npmCli = process.env.npm_execpath
 if (!npmCli) throw new Error('Run this script through npm run check or npm run build.')

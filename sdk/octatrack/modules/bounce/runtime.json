@@ -6,8 +6,5 @@
     {"event": "module_key", "fn": "module_key"},
     {"event": "module_enc", "fn": "module_enc"}
   ],
-  "contribute": [
-    {"to": "ot_part_menu", "data": "bounce_part_menu", "order": 70},
-    {"to": "ot_settings", "data": "bounce_settings", "order": 70}
-  ]
+  "contribute": [{"to": "ot_part_menu", "data": "bounce_part_menu", "order": 70}]
 }

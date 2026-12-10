@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Bench, device, requestServer, shareBench } from './usb-bench.mjs'
+import { Bench, device, shareBench } from './usb-bench.mjs'
 
 const deferred = () => {
   let resolve
@@ -142,26 +142,5 @@ describe('a shared bench (test plan T1: the frontend MCP beside the development 
       expect((await device(bench).controlTransferIn(setup(3), 72)).data.byteLength).toBe(72)
       expect(lines.slice(-4)).toEqual([setupLine(0xc1, 7, 8), setupLine(0xc1, 3, 72), 'in 0 72', 'out 0'])
     } finally { close() }
-  })
-})
-
-describe('device serve\'s request socket', () => {
-  const ask = (port, line, { reset } = {}) => new Promise((resolve, reject) => {
-    const c = createConnection(port, '127.0.0.1', () => { c.write(line + '\n'); if (reset) { c.resetAndDestroy(); resolve(null) } })
-    let text = ''
-    c.setEncoding('utf8').on('data', d => { text += d }).on('end', () => resolve(text)).on('error', reject)
-  })
-  it('keeps serving after a client resets before its answer', async () => {
-    const answered = []
-    const server = requestServer((request, reply) => setTimeout(() => { answered.push(request); reply('done ' + request + '\n') }, 50))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
-    const { port } = server.address()
-    try {
-      await ask(port, 'do first', { reset: true })
-      await new Promise(resolve => setTimeout(resolve, 150))
-      expect(await ask(port, 'do second')).toBe('done do second\n')
-      expect(answered).toEqual(['do first', 'do second'])
-    } finally { server.close() }
   })
 })

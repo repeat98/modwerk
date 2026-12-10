@@ -19,9 +19,6 @@ export interface Inventory {
   /** Running single modules whose package on the unit isn't the one the site publishes now (module-set.ts
    * outdatedOnUnit): a sync replaces them. Absent when there are none or the site couldn't tell. */
   outdated?: string[]
-  /** The names the unit gives the modules the site doesn't list (kept from a computer: a developer's own build or an open
-   * pull request), by their runtime id. A sync from the site removes them (issue #2850). */
-  localNames?: Record<string, string>
 }
 /** What a load makes the unit match: a module set, or the device page's edits. `usbAudio` holds the set's USB Audio
  * layout, which the base itself provides (engine/elekloader/base-variants.ts). */

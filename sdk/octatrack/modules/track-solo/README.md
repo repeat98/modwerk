@@ -1,6 +1,6 @@
 # Track Solo
 
-Version `0.2.6-experimental` · author `twwwy`.
+Version `0.2.5-experimental` · author `twwwy`.
 
 **Evidence:** 0.2.2 and 0.2.3 were tested by the author on a real Octatrack over
 USB on 6 November 2026: the setting, the hold, join and leave, audio, lamps and
@@ -52,8 +52,8 @@ The proposed shared PERSONALIZE table is not a dependency.
 
 - With Play Modes, whichever TRACK gesture starts first wins. Both hold a TRACK key: press UP or DOWN within half a second to change a Play Modes mode; hold the TRACK key longer and Track Solo starts instead, and UP and DOWN no longer reach Play Modes until you let go. Tested on a unit with both installed.
 - USB only. Track Solo runs only on the Modwerk base, loaded over USB, on an Octatrack with OS 1.40C. Its key, tick and encoder events and its SEQUENCER row all come from the base, and card firmware has no base, so card firmware cannot include it: take it out of a set before building card firmware.
-- OS 1.40C. Functional hardware reports on an MKII and, for 0.2.6, the
-  reporter's MKI (#2534). MIDI mode is excluded.
+- OS 1.40C. Functional hardware report on one unit recorded as MKII; MKI is
+  untested. MIDI mode is excluded.
 - HOLD is the initial state on boot, installation and package replacement
   (0.2.4 and earlier started at OFF, #1505). The enable setting and temporary
   group are never saved in a Part or project, so an OFF chosen in one session
@@ -102,11 +102,10 @@ The proposed shared PERSONALIZE table is not a dependency.
   Part/pattern/bank transitions. The later exact-package emulator runs passed
   Neighbor and Pickup playback and six T8 Master anchor/group cases; Pickup
   recording/source routing, active arranger rows and other routing cases remain
-  open. With MASTER TRACK on, the audition keeps T8 soloed beside the group, as
-  stock's own solo does (a MIDI solo of T2 reads `0x82`), so MAIN carries the
-  group; 0.2.5 and earlier left T8 out and MAIN went silent (#2534). T8's lamp
-  still shows only whether T8 was added to the group. There is no custom chain
-  or master processing; the stock level builder still runs.
+  open. With T8 configured as master, include it with the source tracks in the
+  group; T8 alone has no source audio. This follows native solo routing.
+  There is no custom chain or master processing; the stock level builder still
+  runs.
 - Track Solo does not select or replace a Mute Mode. With unchanged Mute Modes,
   OT should cut excluded tracks, OTFX/OTFX-T should retain FX tails, and DT-T
   should let already sounding voices finish while suppressing new trigs. A

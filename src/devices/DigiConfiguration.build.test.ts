@@ -10,7 +10,7 @@ import { DEVICES_BY_ID } from './registry'
 vi.mock('../hooks/useDigiFirmware', () => {
   const file = new File(['test'], 'stock.syx')
   return { useDigiFirmware: () => ({
-    state: 'ready', file, firmware: { name: file.name, bytes: file.size, release: '1.54', sha256: 'a'.repeat(64) }, hostedReleases: [],
+    state: 'ready', file, firmware: { name: file.name, bytes: file.size, release: '1.54', sha256: 'a'.repeat(64) },
   }) }
 })
 vi.mock('../community/member-access', async original => ({

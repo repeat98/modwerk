@@ -169,18 +169,18 @@ const octatrack: FaqSection[] = [
         title: 'What is the Modwerk base?',
         keywords: 'base firmware loader core usb link what is install once update version id',
         answer: <>
-          <p>The base is your original OS {OS} with Modwerk’s module loader and USB link added. Modwerk provides it ready to install, so you need no OS file of your own, and you install it once like any OS update. You can still build it in your browser from your own OS file, which then stays on your computer.</p>
+          <p>The base is your original OS {OS} with Modwerk’s module loader and USB link added. It is built in your browser from your own OS file, which stays on your computer, and you install it once like any OS update.</p>
           <p>The base holds no modules itself. They come with a sync, and you change them whenever you like without flashing again. <a href="#octatrack/setup">Setup</a> shows which base your Octatrack runs.</p>
           <p>Every later base update goes over USB, with the card as the fallback. The site tells you when your module set needs a newer base.</p>
         </>,
       },
       {
         id: 'base-firmware',
-        title: 'Do I need the original OS file?',
+        title: 'Where do I get the original OS file?',
         keywords: 'download base original stock official elektron os 1.40c bin syx zip extract',
         answer: <>
-          <p>You don’t need one. Signed in with a verified account, the install guide uses Modwerk’s prebuilt base, or Modwerk’s copy of OS {OS} when a new base has no prebuilt image yet.</p>
-          <p>To use your own file instead, download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink> from Elektron, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> with “Use my own OS {OS} file”. Choose the .bin, not the ZIP or the .syx. It has to be exactly this version, even if Elektron releases a newer one: Modwerk verifies the file, and a renamed, modified or different OS can’t be used.</p>
+          <p>From Elektron. Download <OfficialLink href={OFFICIAL_OS}>the original OS {OS} archive</OfficialLink>, unzip it and choose <code>{BASE_FIRMWARE.filename}</code> when the install guide asks for it. Choose the .bin, not the ZIP or the .syx. When the guide says Modwerk’s prebuilt base is ready, you need no OS file at all.</p>
+          <p>It has to be exactly this version, even if Elektron releases a newer one. Modwerk verifies the file: a renamed, modified or different OS can’t be used. Don’t take a firmware file from another person.</p>
         </>,
       },
       {
@@ -492,11 +492,11 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
         },
         {
           id: 'base-firmware',
-          title: 'Do I need the original OS file?',
+          title: 'Where do I get the original OS file?',
           keywords: 'download base original stock official elektron os syx zip extract older release',
           answer: <>
-            <p>You don’t need one. Signed in with a verified account, the Configuration page uses Modwerk’s copy of the newest supported OS, and your unit takes that OS with the build. Supported: {releases}.</p>
-            <p>To use your own file instead, download the OS archive for your exact machine from {support}, unzip it and choose the .syx with “Use my own file”. Modwerk verifies it: a renamed, modified or unsupported OS can’t be used.</p>
+            <p>From Elektron. Download the OS archive for your exact machine from {support}, unzip it and choose the .syx on the Configuration page. Supported: {releases}.</p>
+            <p>Modwerk verifies the file: a renamed, modified or unsupported OS can’t be used. If Elektron no longer offers a supported release, ask Elektron; don’t take a firmware file from another person.</p>
           </>,
         },
         {

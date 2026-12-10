@@ -1,1 +1,0 @@
-Workflow: a stale qualification hash now names both ways out, `module:qualify -- <id> --rehash --write` when only files that are not code changed, or the test procedure when code did, instead of only "remeasure and retest this source".

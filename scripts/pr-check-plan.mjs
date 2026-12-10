@@ -56,7 +56,7 @@ export function areaRule(path) {
   if (/^(?:server\/|functions\/|worker\.ts$|wrangler(?:\.worker)?\.jsonc$)/.test(path)) return 'worker'
   if (/^desktop\//.test(path)) return 'desktop'
   if (/^src\/release\//.test(path)) return 'release'
-  if (/^scripts\/(?:maintenance-bot\/|agent-|discord|diagnostics-|lane\.|directory-lock\.|pr-triage\.|retest-queue\.|hosted-bases-)/.test(path)) return 'repository tools'
+  if (/^scripts\/(?:maintenance-bot\/|agent-|discord|diagnostics-|lane\.|directory-lock\.|pr-triage\.|retest-queue\.)/.test(path)) return 'repository tools'
   if (/^scripts\/(?:module-pages|forum-pages|site-pages|page-html|seo(?:-content)?|retain-module-media)\./.test(path)) return 'site tooling'
   if (/^scripts\/(?:author-|release-|verify-merge-|sync-module-releases|auto-merge-author-)/.test(path)) return 'release'
   if (/^scripts\/(?:module|machine|build-|verify-|import-|sdk-|base-|octatrack|elemod|elekloader|dsp-|package-|mirror-|prepare-|frontend-mcp|runtime|license|perf-|firmware-|stock-|zoom-)/.test(path)

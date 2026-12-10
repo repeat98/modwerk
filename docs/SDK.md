@@ -2,7 +2,7 @@
 
 One standard for every Elektron machine: a machine profile, a module contract, one set of commands and one review process. Machines differ only in their **platform**: how mods are built and combined on that hardware.
 
-Every build starts from an unmodified stock OS file, identified by its hash: Modwerk's hosted copy ([hosted bases](HOSTED_BASES.md)) or the musician's own download from Elektron. Neither ever enters Git or CI. Module folders contain only their authors' own source, documentation and media.
+Modwerk never hosts, uploads or redistributes Elektron firmware. Every build starts from the stock OS file each owner downloads from Elektron, identified by its hash. Module folders contain only their authors' own source, documentation and media.
 
 ## Machines
 

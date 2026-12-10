@@ -1,12 +1,12 @@
 {
   "kind": "owner-approved-update",
   "id": "track-solo",
-  "version": "0.2.6-experimental",
+  "version": "0.2.5-experimental",
   "approvedBy": "repeat98",
-  "approvedOn": "2026-12-09",
-  "ownerStatement": "Approved in the review of https://github.com/repeat98/modwerk/pull/2780 (7 December 2026, confirmed 9 December 2026): the 0.2.5 waiver of the stock-benchmark and stress rows carries over to 0.2.6.",
-  "reason": "0.2.6 (#2534) keeps T8 in the solo when PROJECT > MIXER > TRACK 8 = MASTER, as stock's solo does, by reading the MASTER TRACK byte (0x80000034) in the frame gate and in the host model: a few instructions and no MIDI path, so no cfmeter benchmark or flood was run. The author's MKII ran this exact package (fe875874) on flashed beta base ddb56b72: trials, then a Keep and a power cycle (17 of 17 modules restored), MUTE MODE OT and OT+FX with TRACK 8 = MASTER at the panel. The reporter's MKI ran a 120-second trial of the same package, as reported on #2534. CPU price +0.2 frame-interrupt points at rest on development twin 117eb07f. Not run on hardware: MUTE MODE OTFX-T and DT-T. Hardware timing is not claimed verified. Limits are in TESTING.md and compatibility.limitations.",
-  "sourceSha256": "46ee327872775a7e33101fe87d0556df00e69ca01e5fd2e35aadc2a4c2c74c2b",
+  "approvedOn": "2026-11-13",
+  "ownerStatement": "Approved in the 13 November 2026 review of https://github.com/repeat98/modwerk/pull/1523: the 0.2.4 waiver of the benchmark and stress rows is renewed for 0.2.5.",
+  "reason": "0.2.5 changes one initial data byte (TRACK SOLO starts at HOLD) and no instruction. No MIDI path, so no cfmeter benchmark or flood was run. Cycles were counted in the Octatrack emulator and labelled as such: worst event 677 of the module's instructions, about 1,687 of 9,577 cycles, identical to 0.2.4. The author's MKII ran this exact package (5ac64b5e) on flashed beta base c1f21351 beside 15 kept modules: a trial, Keep and a power cycle. Hardware timing is not claimed verified. Limits are in TESTING.md and compatibility.limitations.",
+  "sourceSha256": "4d3fdbf04d04cf1db20bcd96953a6907a0c4281667f0bc61a1c75a635137607d",
   "waived": [
     "current-build-hardware"
   ]
