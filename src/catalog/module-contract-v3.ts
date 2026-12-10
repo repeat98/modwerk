@@ -38,7 +38,7 @@ export type ModwerkModule = {
   controls: { name: string; default: number | null; doc: string; labels: string[] | null }[]
   compatibility: { releases: string[]; requires: string[]; conflicts: string[]; limitations: string[] }
   platform: ElemodPlatform | ZdlPlatform
-  resources: { memoryBytes: number | null; fastBytes: number | null; load: { display: string; method: EvidenceMethod; conditions: string } }
+  resources: { memoryBytes: number | null; fastBytes: number | null; kitDataBytes?: number | null; load: { display: string; method: EvidenceMethod; conditions: string } }
   evidence: {
     tier: EvidenceTier; moduleVersion: string; sourceSha256: string | null; reports: string[]
     hardware: { model: string; release: string; testedOn: string; tester: string; durationMinutes: number | null; summary: string; limitations: string[] } | null
@@ -162,9 +162,10 @@ export function parseModwerkModule(value: unknown, machines: readonly MachinePro
     return elemod
   })()
 
-  const resourcesValue = object(item.resources, 'module.resources', ['memoryBytes', 'fastBytes', 'load'])
+  const resourcesValue = object(item.resources, 'module.resources', ['memoryBytes', 'fastBytes', 'load'], ['kitDataBytes'])
   const loadValue = object(resourcesValue.load, 'module.resources.load', ['display', 'method', 'conditions'])
-  const resources = { memoryBytes: count(resourcesValue.memoryBytes, 'module.resources.memoryBytes'), fastBytes: count(resourcesValue.fastBytes, 'module.resources.fastBytes'), load: { display: text(loadValue.display, 'module.resources.load.display', 120), method: choice(loadValue.method, 'module.resources.load.method', EVIDENCE_METHODS), conditions: text(loadValue.conditions, 'module.resources.load.conditions', 600) } }
+  const resources: ModwerkModule['resources'] = { memoryBytes: count(resourcesValue.memoryBytes, 'module.resources.memoryBytes'), fastBytes: count(resourcesValue.fastBytes, 'module.resources.fastBytes'), load: { display: text(loadValue.display, 'module.resources.load.display', 120), method: choice(loadValue.method, 'module.resources.load.method', EVIDENCE_METHODS), conditions: text(loadValue.conditions, 'module.resources.load.conditions', 600) } }
+  if (resourcesValue.kitDataBytes !== undefined) resources.kitDataBytes = count(resourcesValue.kitDataBytes, 'module.resources.kitDataBytes')
   // An effect file's memory is the file the pedal keeps in its effect area.
   if (platform.kind === 'zdl' && resources.memoryBytes !== null && resources.memoryBytes !== platform.binary.bytes) fail('module.resources.memoryBytes', 'is the effect file’s size, ' + platform.binary.bytes + ' bytes')
   for (const [field, name] of [['memoryBytes', 'Shared mod memory'], ['fastBytes', 'Fast SRAM for code']] as const) {
