@@ -98,4 +98,30 @@ describe.skipIf(!cross)('audio stack: a compiled module', () => {
     expect(build([audio, menu])().find(r => r.what.endsWith('.render')).bytes).toBeLessThan(64)
     expect(build([audio, menu.replace('static void copy_block', '__attribute__((weak)) void copy_block')])).toThrow(/my_fx.render .*copy_block 1[0-9]{3} B/)
   })
+  it('charges a routine written in assembly the C its source names', () => {
+    const nop = 'static void reset(int *w) { (void)w; }\nstatic void render(const int *x, int *l, int *r, const unsigned char *p, int *w) { (void)x; (void)l; (void)r; (void)p; (void)w; }\n' + fx
+    const work = 'void work(void) { volatile int a[600]; a[3] = 1; }\n'
+    const entry = { asm: '\t.text\n\t.globl entry\nentry:\n\tjsr work\n\trts\n' }
+    expect(build([nop + work, entry], [{ event: 'ev_render_out', fn: 'entry' }])).toThrow(/ev_render_out entry .*entry \(assembly\) -> work 2[0-9]{3} B/)
+    expect(build([nop + work, entry], [{ event: 'ev_tick', fn: 'entry' }])().length).toBe(2)
+    const record = 'void entry(const int *x, int *l, int *r, const unsigned char *p, int *w);\nstatic void reset(int *w) { (void)w; }\n' +
+      'const struct mw_fx my_fx = { MW_FX_ABI, 1, 0, 0, 256, 0, "T", {{"A", 0, 0, 0}}, reset, entry, 0 };\n'
+    expect(build([record + work, entry])).toThrow(/my_fx.render .*work 2[0-9]{3} B/)
+    const through = 'void helper(void);\nstatic void reset(int *w) { (void)w; }\nstatic void render(const int *x, int *l, int *r, const unsigned char *p, int *w) { helper(); l[0] = r[0] = x[0]; (void)p; (void)w; }\n' + fx
+    expect(build([through + work, { asm: '\t.text\n\t.globl helper\nhelper:\n\tjsr relay\n\trts\n' }, { asm: '\t.text\n\t.globl relay\nrelay:\n\tjsr work\n\trts\n' }])).toThrow(/my_fx.render .*helper \(assembly\) -> relay \(assembly\) -> work/)
+    expect(build([through + work, { asm: '\t.text\n\t.globl helper\nhelper:\n\trts\n' }])().find(r => r.what.endsWith('.render')).unknown).toEqual(['helper'])
+  })
+  it('reads no recursion into a name an assembly source holds for another of its routines', () => {
+    // render calls the source's helper; the same source's entry calls render: helper is not charged render again,
+    // and entry, reached later, still is
+    const c = 'void helper(void);\nstatic void reset(int *w) { (void)w; }\nvoid render(const int *x, int *l, int *r, const unsigned char *p, int *w) { volatile int a[40]; a[3] = x[0]; helper(); l[0] = r[0] = a[3]; (void)p; (void)w; }\n' + fx +
+      'void other(void) { volatile int a[20]; a[1] = 1; helper(); }\n'
+    const s = { asm: '\t.text\n\t.globl helper\n\t.globl entry\nhelper:\n\trts\nentry:\n\tjsr render\n\trts\n' }
+    const results = build([c, s], [{ event: 'ev_render_out', fn: 'other' }, { event: 'ev_render_out', fn: 'entry' }])()
+    const bytes = what => results.find(r => r.what.endsWith(what)).bytes
+    expect(bytes('.render')).toBeGreaterThanOrEqual(160)
+    expect(bytes('.render')).toBeLessThan(200)
+    expect(bytes(' entry')).toBe(4 + bytes('.render'))
+    expect(bytes(' other')).toBeGreaterThan(80 + 4 + 4 + bytes('.render') - 1)
+  })
 })

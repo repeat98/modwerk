@@ -56,8 +56,28 @@ export function parseCallgraph(text, graph = { nodes: new Map(), edges: new Map(
 }
 
 // The deepest stack from a function: its frame, then for each call a return address and the callee's deepest.
+// A routine in one of the module's assembly sources (graph.assembly) has no call graph: it is charged the deepest C
+// function its source names, since any of them may be what it calls, and nothing for its own pushes (not known:
+// the result lists it as unknown). Such a name already on the path is the source's other routines' business, not a
+// recursion (open: a result that left one out is good for this path only and is not kept).
 export function deepest(graph, title, seen = new Map(), path = []) {
   if (seen.has(title)) return seen.get(title)
+  const assembly = graph.assembly?.get(title)
+  if (assembly) {
+    let best = { bytes: 0, chain: [] }, unknown = [title]
+    const open = new Set()
+    for (const callee of assembly) {
+      if (callee === title) continue
+      if (path.includes(callee)) { open.add(callee); continue }
+      const below = deepest(graph, callee, seen, [...path, title])
+      unknown.push(...below.unknown)
+      for (const o of below.open ?? []) open.add(o)
+      if (RETURN_ADDRESS + below.bytes > best.bytes) best = { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
+    }
+    const result = { bytes: best.bytes, chain: [title + ' (assembly)', ...best.chain], unknown: [...new Set(unknown)], open }
+    if (!open.size) seen.set(title, result)
+    return result
+  }
   if (path.includes(title)) throw new Error('recursion in audio code: ' + [...path, title].map(t => graph.nodes.get(t)?.name ?? t).join(' -> '))
   // A call by name binds as the linker binds it: to a weak C definition only when no object defines the name
   // strongly (GCC titles a weak definition with its file, the call with the name); never to another file's static.
@@ -65,20 +85,22 @@ export function deepest(graph, title, seen = new Map(), path = []) {
   if (alias && alias !== title) return deepest(graph, alias, seen, path)
   const node = graph.nodes.get(title)
   if (!node || node.bytes === null) {
-    // Outside this module's C (assembly, a base or stock routine, an indirect call): not counted here.
+    // Outside this module (a base or stock routine, an indirect call): not counted here.
     const result = { bytes: 0, chain: [], unknown: [node?.name ?? title] }
     seen.set(title, result)
     return result
   }
   if (node.qualifier === 'dynamic') throw new Error(node.name + ' sizes its stack at run time (a variable-length array or alloca): not allowed in audio code')
   let best = { bytes: 0, chain: [] }, unknown = []
+  const open = new Set()
   for (const callee of graph.edges.get(title) ?? []) {
     const below = deepest(graph, callee, seen, [...path, title])
     unknown.push(...below.unknown)
+    for (const o of below.open ?? []) if (o !== title) open.add(o)
     if (RETURN_ADDRESS + below.bytes > best.bytes) best = { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
   }
-  const result = { bytes: node.bytes + best.bytes, chain: [node.name + ' ' + node.bytes + ' B', ...best.chain], unknown: [...new Set(unknown)] }
-  seen.set(title, result)
+  const result = { bytes: node.bytes + best.bytes, chain: [node.name + ' ' + node.bytes + ' B', ...best.chain], unknown: [...new Set(unknown)], open }
+  if (!open.size) seen.set(title, result)
   return result
 }
 
@@ -113,6 +135,25 @@ function weakAliases(elves) {
       if (!r.external && r.title !== s.name) aliases.set(s.name, r.title)
     }
   return aliases
+}
+
+// Each name one of the module's assembly sources defines for the others, to what that source can reach: the C
+// functions it names (as the call graph titles them) and the names it takes from other assembly sources.
+function assemblyCalls(elves) {
+  const sources = elves.filter(o => !o.c), calls = new Map()
+  const named = o => o.elf.symbols.filter(s => byName(s) && s.section !== 0 && s.type !== STT_SECTION).map(s => s.name)
+  const owner = new Map(sources.flatMap(o => named(o).map(name => [name, o])))
+  for (const o of sources) {
+    const reach = new Set()
+    for (const { symbol } of o.elf.relocs) {
+      if (symbol.section !== 0 || !symbol.name) continue
+      const fn = resolveFunction(elves, symbol.name, null)
+      if (!fn.external) reach.add(fn.title)
+      else if (owner.has(symbol.name) && owner.get(symbol.name) !== o) reach.add(symbol.name)
+    }
+    for (const name of named(o)) if (owner.get(name) === o) calls.set(name, reach)
+  }
+  return calls
 }
 
 // The function a record's field points at: the relocation at that field, to a function symbol, to its section plus
@@ -159,7 +200,7 @@ export function audioEntries(config, offsets, build, objects, elves = readObject
 
 export function checkAudioStack({ config, offsets, build, objects, label }) {
   const elves = readObjects(objects)
-  const graph = { nodes: new Map(), edges: new Map(), aliases: weakAliases(elves) }
+  const graph = { nodes: new Map(), edges: new Map(), aliases: weakAliases(elves), assembly: assemblyCalls(elves) }
   for (const o of objects.filter(o => o.c)) {
     if (!existsSync(o.callgraph)) throw new Error(label + ': the compiler wrote no call graph for ' + o.source)
     parseCallgraph(readFileSync(o.callgraph, 'utf8'), graph)

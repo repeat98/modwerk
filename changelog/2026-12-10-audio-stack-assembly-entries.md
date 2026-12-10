@@ -1,0 +1,1 @@
+Tools: the audio stack check now follows a module's assembly. An audio handler or helper written in assembly used to count as 0 bytes, so the C it called was never checked against the machine's limit; it is now charged the deepest C function its source names.
