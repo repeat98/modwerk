@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  combineDt2Plans, DT2_INSERT_MAGIC, DT2_INSERT_SIMD_BITS, dt2InsertDispatcher, dt2TestInsert, planDt2FrameReceive,
-  planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
+  combineDt2Plans, DT2_INSERT_INIT_DUE, DT2_INSERT_MAGIC, DT2_INSERT_MODE1_CLEAR, DT2_INSERT_MODE1_SET,
+  DT2_INSERT_STACK_BYTES, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
+  planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
 import { assembleSharc, sharcProgramCounter } from './sharc-asm'
 
@@ -63,38 +64,226 @@ const only = (code: Uint8Array, statement: string) => {
   return found[0]
 }
 
+// A small interpreter for the instruction forms sharc-asm.ts emits (the dispatcher uses no others), so the tests below
+// run the dispatcher rather than read its bytes. Universal register numbers as sharc-asm.ts; byte addresses in I
+// registers, modifiers in words; normal-word addresses in direct accesses. ASTAT keeps AZ (bit 0) and AN (bit 2).
+const U = {
+  R: (n: number) => n, I: (n: number) => 0x10 + n, M: (n: number) => 0x20 + n, L: (n: number) => 0x30 + n,
+  B: (n: number) => 0x40 + n, S: (n: number) => 0x50 + n,
+  MODE1: 0x72, ASTATX: 0x76, ASTATY: 0x77, STKYX: 0x78, STKYY: 0x79,
+}
+const SYSTEM = [0x60, 0x61, 0x72, -1, 0x74, -1, 0x76, 0x77, 0x78, 0x79] // a bit operation's field to its register
+const AZ = 1, AN = 4, PEYEN = 0x200000, CBUFEN = 0x1000000
+const RESUME = 0x1c18a9, STOP = -1
+// The site's state in the coupled emulator (10 December 2026): MODE1, the C constants, stock's circular stack.
+const STOCK_MODE1 = 0x39011cf8, STOCK_I6 = 0x2cb3c0, STOCK_I7 = 0x2cb3b8, STOCK_STACK = 0x2ca5a0, STOCK_L7 = 994
+
+type Call = { pc: number; reg: Map<number, number>; mem: Map<number, number> }
+type Effect = { kind: 'asm' | 'c'; clobber?: readonly number[]; act?: (machine: Machine) => void }
+
+class Machine {
+  reg = new Map<number, number>()
+  mem = new Map<number, number>()
+  calls: Call[] = []
+  steps = 0
+  private pcs: number[] = []
+  private code: { pc: number; bytes: Uint8Array }[] = []
+  private effects: Map<number, Effect>
+
+  constructor(allocations: readonly { address: number; bytes: Uint8Array }[], code: readonly number[], effects = new Map<number, Effect>()) {
+    this.effects = effects
+    for (const { address, bytes } of allocations) {
+      if (code.includes(address)) this.code.push({ pc: sharcProgramCounter(address), bytes })
+      else for (let k = 0; k < bytes.length; k += 4) this.mem.set(address + k, new DataView(bytes.buffer, bytes.byteOffset).getUint32(k, true))
+    }
+    for (let n = 0; n < 0x80; n++) this.reg.set(n, (0x5a000000 + n * 0x1001) >>> 0) // recognisable junk
+    for (let n = 0; n < 16; n++) this.reg.set(U.L(n), 0)
+    this.reg.set(U.MODE1, STOCK_MODE1)
+    for (const [n, value] of [[5, 0], [6, 1], [7, -1], [13, 0], [14, 1], [15, -1]]) this.reg.set(U.M(n), value >>> 0)
+    this.reg.set(U.I(6), STOCK_I6).set(U.I(7), STOCK_I7).set(U.B(6), STOCK_STACK).set(U.B(7), STOCK_STACK)
+    this.reg.set(U.L(6), STOCK_L7).set(U.L(7), STOCK_L7)
+  }
+
+  r = (u: number) => this.reg.get(u)!
+  word = (address: number) => this.mem.get(address) ?? 0
+
+  /** Run from `pc` until the dispatcher resumes stock, or an RTS with nothing to return to (a frame receiver's). */
+  run(pc: number): this {
+    for (let guard = 0; pc !== RESUME; guard++) {
+      if (guard > 100000) throw new Error('runaway')
+      const effect = this.effects.get(pc)
+      if (effect) { pc = this.enter(pc, effect); continue }
+      const block = this.code.find(c => pc >= c.pc && (pc - c.pc) * 2 < c.bytes.length)
+      if (!block) throw new Error('no code at ' + pc.toString(16))
+      const at = (pc - block.pc) * 2, parcel = (k: number) => block.bytes[at + 2 * k] | block.bytes[at + 2 * k + 1] << 8
+      this.steps++
+      if (parcel(0) >> 12 === 7) { this.move((parcel(0) << 16 | parcel(1)) >>> 0); pc += 2; continue }
+      const next = this.execute(parcel(0), (parcel(1) << 16 | parcel(2)) >>> 0, pc + 3, block)
+      if (next === STOP) return this
+      pc = next ?? pc + 3
+    }
+    return this
+  }
+
+  private enter(pc: number, effect: Effect): number {
+    this.calls.push({ pc, reg: new Map(this.reg), mem: new Map(this.mem) })
+    effect.act?.(this)
+    for (const u of effect.clobber ?? []) this.reg.set(u, 0xdead0000 + u)
+    if (effect.kind === 'asm') return this.pcs.pop()!
+    const frame = this.r(U.I(6)), back = this.word(frame - 4) + 1 // the epilogue: JUMP (M14, I12) with I12 = DM(M7, I6); RFRAME
+    this.reg.set(U.I(7), frame).set(U.I(6), this.word(frame))
+    return back
+  }
+
+  private address(i: number, m: number, post: boolean): number {
+    const index = this.r(U.I(i)), moved = (index + 4 * (this.r(U.M(m)) | 0)) >>> 0
+    if (!post) return moved
+    const length = 4 * this.r(U.L(i)), base = this.r(U.B(i))
+    let next = moved
+    if (length && this.r(U.MODE1) & CBUFEN) next = next < base ? next + length : next >= base + length ? next - length : next
+    this.reg.set(U.I(i), next >>> 0)
+    return index
+  }
+
+  private condition(code: number): boolean {
+    const astat = this.r(U.ASTATX), z = !!(astat & AZ), n = !!(astat & AN)
+    const base = [z, n && !z, n || z][code & 0xf]
+    if (code === 0x1f) return true
+    if ((code & 0xf) > 2) throw new Error('condition ' + code)
+    return code & 0x10 ? !base : base
+  }
+
+  private flags(value: number, negative = (value | 0) < 0) {
+    this.reg.set(U.ASTATX, (this.r(U.ASTATX) & ~(AZ | AN)) | (value === 0 ? AZ : 0) | (negative ? AN : 0))
+  }
+
+  private compute(c: number): void {
+    const unit = c >> 20 & 3, op = c >> 12 & 0xff, n = c >> 8 & 0xf, x = this.r(c >> 4 & 0xf), y = this.r(c & 0xf)
+    const set = (value: number) => { this.reg.set(n, value >>> 0); return value >>> 0 }
+    if (unit === 1 && op === 0x70) { set(Math.imul(x, y)); return }
+    if (unit === 2 && op === 0x00) { const by = y | 0; set(by >= 32 || by <= -32 ? 0 : by >= 0 ? x << by : x >>> -by); return }
+    if (unit !== 0) throw new Error('compute ' + c.toString(16))
+    const alu: Record<number, () => number> = {
+      0x01: () => set(x + y), 0x02: () => set(x - y), 0x21: () => set(x), 0x22: () => set(-x), 0x29: () => set(x + 1),
+      0x2a: () => set(x - 1), 0x40: () => set(x & y), 0x41: () => set(x | y), 0x42: () => set(x ^ y),
+    }
+    if (op === 0x0a) { this.flags(x === y ? 0 : 1, (x | 0) < (y | 0)); return }
+    if (!alu[op]) throw new Error('alu ' + op.toString(16))
+    this.flags(alu[op]())
+  }
+
+  private move(w: number): void {
+    const s = ((w >>> 22 & 0x1f) << 2) | ((w >>> 16 & 1) << 1) | (w >>> 15 & 1), d = w >>> 7 & 0x7f
+    if (this.condition(w >>> 17 & 0x1f)) this.reg.set(d, this.r(s))
+  }
+
+  /** Execute one 48-bit instruction; returns the next pc, or null to fall through (or, after an RTS to nothing, stop). */
+  private execute(hi: number, lo: number, after: number, block: { pc: number; bytes: Uint8Array }): number | null {
+    const cond = hi >> 1 & 0x1f
+    if (this.r(U.MODE1) & PEYEN) throw new Error('an instruction in SIMD mode')
+    if (hi >> 13 === 0b010) { // type 3a
+      if (!this.condition(cond)) return null
+      const ureg = lo >>> 23 & 0xff, write = lo >>> 31, address = this.address(hi >> 9 & 7, hi >> 6 & 7, !!(hi >> 12 & 1))
+      const value = write ? this.r(ureg) : this.word(address)
+      if (lo & 0x7fffff) this.compute(lo & 0x7fffff)
+      if (write) this.mem.set(address, value); else this.reg.set(ureg, value)
+      return null
+    }
+    if (hi >> 12 === 9) { this.mem.set(this.address(hi >> 9 & 7, hi >> 6 & 7, true), lo); return null } // type 16a
+    switch (hi >> 8) {
+      case 0x00: if (hi || lo) throw new Error('unknown'); return null
+      case 0x01: if (this.condition(cond)) this.compute(lo & 0x7fffff); return null
+      case 0x06: {
+        if (!this.condition(cond)) return null
+        if (hi & 0x80) this.pcs.push(after)
+        return lo & 0xffffff
+      }
+      case 0x0a: {
+        if (!this.condition(cond)) return null
+        return this.pcs.pop() ?? STOP
+      }
+      case 0x0f: this.reg.set(hi & 0xff, lo); return null
+      case 0x10: this.reg.set(hi & 0xff, this.word(4 * lo)); return null
+      case 0x11: this.mem.set(4 * lo, this.r(hi & 0xff)); return null
+      case 0x14: {
+        const sreg = SYSTEM[hi & 0xf], op = hi >> 5 & 7, value = this.r(sreg)
+        this.reg.set(sreg, (op === 0 ? value | lo : op === 1 ? value & ~lo : value ^ lo) >>> 0)
+        return null
+      }
+      case 0x18: { // CJUMP (DB): R2 = I6, I6 = I7, then the two delay slots, then the jump
+        this.reg.set(U.R(2), this.r(U.I(6))).set(U.I(6), this.r(U.I(7)))
+        for (const k of [0, 1]) {
+          const at = (after + 3 * k - block.pc) * 2, parcel = (j: number) => block.bytes[at + 2 * j] | block.bytes[at + 2 * j + 1] << 8
+          this.steps++
+          this.execute(parcel(0), (parcel(1) << 16 | parcel(2)) >>> 0, after + 3 * k + 3, block)
+        }
+        return lo & 0xffffff
+      }
+    }
+    throw new Error('unknown instruction ' + hi.toString(16))
+  }
+}
+
 describe('Digitakt II insert dispatcher', () => {
   const CODE = 0x200c4400, DATA = 0x200c3c00, DISPLACED = Uint8Array.of(1, 2, 3, 4, 5, 6)
-  const ASM = 0xbe1d00, C = 0xbe2000, C2 = 0xbe2100, STATE = 0x200c6000
-  const effects = [ASM, { c: C, state: STATE, stateBytes: 16 }, { c: C2 }]
-  // The pinned save list, in save order: the doc comment at INSERT_REGISTERS says why each is there.
-  const KEPT = ['MODE1', 'ASTATX', 'ASTATY', 'STKYX', 'STKYY', 'R0', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R12',
-    ...Array.from({ length: 16 }, (_, n) => `S${n}`), 'I0', 'I1', 'I2', 'I4', 'I12', 'M4', 'M5', 'M12', 'L0', 'L1', 'L2']
-  const plan = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects)
+  const ASM = 0xbe1d00, C = 0xbe2000, C2 = 0xbe2100, C_INIT = 0xbe1e00, STATE = 0x200c6000, PARAMS = 0x200c7000
+  const STACK = 0x200c8000
+  const effects: Dt2InsertEffect[] = [ASM, { c: C, init: C_INIT, state: STATE, stateBytes: 16, params: PARAMS, paramBytes: 24 }, { c: C2 }]
+  const plan = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK } })
   const code = plan.allocations[0].bytes
-  const save = DATA / 4 + 2
+  // Every register a C effect may change under Selache's convention, and an assembly effect under the dispatcher's.
+  const C_SCRATCH = [0, 1, 3, 4, 5, 6, 7, ...Array.from({ length: 16 }, (_, n) => U.S(n)), U.I(4), U.I(12), U.M(12),
+    U.ASTATX, U.ASTATY, U.STKYX, U.STKYY]
+  const ASM_SCRATCH = [0, 1, 3, 12, U.I(1), U.I(2), U.M(5), U.ASTATX, U.STKYX]
+  const machine = (insertWords: readonly [number, number], list = effects, options: Dt2InsertOptions = { stack: { address: STACK } },
+    act?: (pc: number) => Effect['act']) => {
+    const p = dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, list, options)
+    const stubs = new Map<number, Effect>()
+    for (const effect of list) {
+      if (typeof effect === 'number') stubs.set(effect, { kind: 'asm', clobber: ASM_SCRATCH, act: act?.(effect) })
+      else for (const pc of [effect.c, effect.init]) if (pc !== undefined) stubs.set(pc, { kind: 'c', clobber: C_SCRATCH, act: act?.(pc) })
+    }
+    const m = new Machine(p.allocations, [CODE], stubs)
+    m.mem.set(DATA, insertWords[0]).set(DATA + 4, insertWords[1])
+    return { m, entry: p.renderInstruction!, plan: p }
+  }
+  const block = (m: Machine) => { m.calls = []; m.steps = 0; return m.run(sharcProgramCounter(CODE)) }
+  const nibbles = (numbers: Record<number, number>) => {
+    const words: [number, number] = [0, 0]
+    for (const [track, n] of Object.entries(numbers)) words[Number(track) >> 3] = (words[Number(track) >> 3] | n << 4 * (Number(track) % 8)) >>> 0
+    return words
+  }
+  const regsOf = (m: Machine) => new Map(m.reg)
 
-  it('refuses effects outside L2 program memory, more than fifteen, or a state beyond 32 bits', () => {
+  it('refuses effects outside L2 program memory, more than fifteen, tables beyond 32 bits or a bad stack', () => {
     const refused = (list: Parameters<typeof dt2InsertDispatcher>[3]) =>
       expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, list)).toThrow('Invalid SHARC insert entry')
     refused([0xb7ffff])
     refused([0xc00000])
     refused([ASM + 0.5])
     refused([{ c: 0xc00000 }])
+    refused([{ c: C, init: 0xb7ffff }])
     refused([{ c: C, state: -4 }])
     refused([{ c: C, state: 0xfffffff0, stateBytes: 16 }])
+    refused([{ c: C, params: 0xfffffff0, paramBytes: 16 }])
     refused(Array.from({ length: 16 }, () => ASM))
     expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, Array.from({ length: 15 }, () => ASM))).not.toThrow()
     expect(() => dt2InsertDispatcher(DISPLACED.subarray(0, 4), CODE, DATA, effects)).toThrow('Invalid SHARC displaced instruction')
+    for (const stack of [{ address: STACK + 4 }, { address: STACK, bytes: 2044 }, { address: STACK, bytes: 56 }]) {
+      expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack })).toThrow('Invalid SHARC insert stack')
+    }
   })
 
-  it('places the dispatcher and its save area at the given addresses, inside free L2', () => {
-    expect(plan.allocations.map(({ address }) => address)).toEqual([CODE, DATA])
-    expect(plan.allocations[1].bytes).toHaveLength(4 * (2 + KEPT.length))
+  it('places the dispatcher, its data and the stack at the given addresses, inside free L2', () => {
+    expect(plan.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, code.length], [DATA, 4 * (20 + 48)], [STACK, DT2_INSERT_STACK_BYTES]])
+    const without = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects)
+    expect(without.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, without.allocations[0].bytes.length], [DATA, 4 * (20 + 44)]])
+    expect(dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK, bytes: 576 } }).allocations[2].bytes).toHaveLength(576)
     expect(Array.from(plan.renderInstruction!)).toEqual(Array.from(encoding(`JUMP ${sharcProgramCounter(CODE)}`)))
     expect(() => dt2InsertDispatcher(DISPLACED, CODE, CODE + 0x40, effects)).toThrow('Invalid SHARC render allocation')
     expect(() => dt2InsertDispatcher(DISPLACED, 0x20000000, DATA, effects)).toThrow('Invalid SHARC render allocation')
     expect(() => dt2InsertDispatcher(DISPLACED, CODE, 0x200fa000, effects)).toThrow('Invalid SHARC render allocation')
+    expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: 0x200f9c00 } })).toThrow('Invalid SHARC render allocation')
   })
 
   it('replays the displaced instruction, then resumes stock after it', () => {
@@ -102,38 +291,125 @@ describe('Digitakt II insert dispatcher', () => {
     expect(Array.from(code.subarray(resume - 6, resume))).toEqual(Array.from(DISPLACED))
   })
 
+  it('walks the tracks in one loop: each effect is called from one place, whatever the number of tracks', () => {
+    expect(offsets(code, `CALL ${ASM}`)).toHaveLength(1)
+    expect(offsets(code, `CCALL ${C}`)).toHaveLength(1)
+    expect(offsets(code, `CCALL ${C2}`)).toHaveLength(1)
+    expect(offsets(code, `CCALL ${C_INIT}`)).toHaveLength(1)
+    expect(code.length).toBeLessThan(2048)
+  })
+
   it('gives a frame receiver inside its code that keeps the tail\'s two insert words, or zeros without the magic', () => {
     const [receiver] = plan.frameReceivers!
     expect(receiver).toBeGreaterThanOrEqual(CODE)
     expect(receiver + 6).toBeLessThanOrEqual(CODE + code.length)
-    expect(only(code, 'R0 = I3')).toBe(receiver - CODE)
-    only(code, `R1 = ${DT2_INSERT_MAGIC}`)
-    expect(offsets(code, `DM(${DATA / 4}) = R0`)).toHaveLength(2)
-    expect(offsets(code, `DM(${DATA / 4 + 1}) = R0`)).toHaveLength(2)
+    const frame = 0x264000, tail = (w: number) => frame + 0x804 + 4 * w
+    const cases: [number, number[]][] = [[DT2_INSERT_MAGIC, [0x12345678, 0x9abcdef0]], [DT2_INSERT_MAGIC + 1, [0, 0]]]
+    for (const [magic, expected] of cases) {
+      const { m } = machine([7, 7])
+      m.reg.set(U.I(3), frame)
+      m.mem.set(tail(13), magic).set(tail(14), 0x12345678).set(tail(15), 0x9abcdef0)
+      m.run(sharcProgramCounter(receiver))
+      expect([m.word(DATA), m.word(DATA + 4)]).toEqual(expected)
+    }
   })
 
-  it('calls assembly effects and C effects on every track, a C effect with its track\'s state', () => {
-    expect(offsets(code, `CALL ${ASM}`)).toHaveLength(16)
-    expect(offsets(code, `CCALL ${C}`)).toHaveLength(16)
-    expect(offsets(code, `CCALL ${C2}`)).toHaveLength(16)
-    for (let t = 0; t < 16; t++) only(code, `R8 = ${STATE + 16 * t}`)
-    expect(offsets(code, 'R8 = 0')).toHaveLength(16)
-    expect(offsets(code, 'R4 = I0')).toHaveLength(32)
-    expect(offsets(code, 'R2 = I6')).toHaveLength(32)
-    expect(offsets(code, 'M4 = 1')).toHaveLength(16)
+  it('costs a few instructions and changes nothing when no track has an insert, now or in the last block', () => {
+    const { m } = machine([0, 0])
+    const before = regsOf(m)
+    block(m)
+    expect(m.calls).toHaveLength(0)
+    expect(m.steps).toBeLessThan(25)
+    expect(m.reg).toEqual(before)
   })
 
-  it('saves MODE1 first, clears its SIMD bits, keeps every register it lists and restores them in reverse', () => {
-    const stores = KEPT.map((name, k) => only(code, `DM(${save + k}) = ${name}`))
-    const loads = KEPT.map((name, k) => only(code, `${name} = DM(${save + k})`))
-    expect(stores[0]).toBe(0)
-    expect(only(code, `BIT CLR MODE1 ${DT2_INSERT_SIMD_BITS}`)).toBe(6)
-    expect(stores.every((at, k) => k === 0 || at > stores[k - 1])).toBe(true)
-    expect(loads.every((at, k) => k === 0 || at < loads[k - 1])).toBe(true)
-    const calls = [...offsets(code, `CALL ${ASM}`), ...offsets(code, `CCALL ${C}`), ...offsets(code, `CCALL ${C2}`)]
-    expect(Math.max(...stores)).toBeLessThan(Math.min(...calls))
-    expect(Math.min(...loads)).toBeGreaterThan(Math.max(...calls))
-    expect(loads[0]).toBeLessThan(only(code, 'JUMP 0x1c18a9'))
+  it('calls each track\'s effect with its bus, state and parameters, and keeps every register for stock', () => {
+    const { m } = machine(nibbles({ 0: 2, 1: 1, 7: 3, 8: 2, 15: 1 }))
+    const before = regsOf(m)
+    block(m)
+    const bus = (t: number) => 0x252df8 + 0x100 * t
+    const seen = m.calls.map(({ pc, reg }) => pc === ASM ? ['asm', reg.get(U.I(0)), reg.get(U.M(4))]
+      : [pc.toString(16), reg.get(U.R(4)), reg.get(U.R(8)), reg.get(U.R(12))])
+    expect(seen).toEqual([
+      ['be1e00', STATE, PARAMS, expect.anything()], ['be2000', bus(0), STATE, PARAMS], // the first block: init first
+      ['asm', bus(1), 1],
+      ['be2100', bus(7), 0, 0],
+      ['be1e00', STATE + 16 * 8, PARAMS + 24 * 8, expect.anything()], ['be2000', bus(8), STATE + 16 * 8, PARAMS + 24 * 8],
+      ['asm', bus(15), 1],
+    ])
+    expect(m.reg).toEqual(before)
+  })
+
+  it('calls an effect\'s init when a track\'s number changes to it, so A, B, A starts A afresh', () => {
+    const { m } = machine(nibbles({ 3: 2 }))
+    const called = () => m.calls.map(({ pc }) => pc)
+    const receive = (numbers: Record<number, number>) => { const [w0, w1] = nibbles(numbers); m.mem.set(DATA, w0).set(DATA + 4, w1) }
+    block(m)
+    expect(called()).toEqual([C_INIT, C])
+    block(m)
+    expect(called()).toEqual([C])
+    receive({ 3: 3 })
+    block(m)
+    expect(called()).toEqual([C2])
+    receive({ 3: 2 })
+    block(m)
+    expect(called()).toEqual([C_INIT, C])
+    expect(m.word(DATA + 4 * (4 + 3))).toBe(2) // the track's number, its init done
+    receive({ 3: 2, 4: 2, 12: 9 })
+    block(m)
+    expect(called()).toEqual([C, C_INIT, C]) // track 4's init only; 9 is no effect's number
+    receive({})
+    block(m)
+    expect(called()).toEqual([])
+    expect(m.steps).toBeGreaterThan(25) // the last block had inserts: the numbers are cleared
+    block(m)
+    expect(m.steps).toBeLessThan(25) // and now the quiet path
+    receive({ 3: 2 })
+    block(m)
+    expect(called()).toEqual([C_INIT, C])
+    expect(DT2_INSERT_INIT_DUE).toBeGreaterThan(15)
+  })
+
+  it('runs C effects on the base\'s stack: I6/I7 at its last double word, L6/L7 0, then stock\'s again', () => {
+    const top = STACK + DT2_INSERT_STACK_BYTES - 8
+    const { m } = machine(nibbles({ 0: 2, 5: 3 }))
+    const before = regsOf(m)
+    block(m)
+    for (const { reg, mem } of m.calls) {
+      // CJUMP made I6 the stack pointer at the call: the old frame pointer and the return address are pushed below it.
+      expect([reg.get(U.I(6)), reg.get(U.I(7)), reg.get(U.L(6)), reg.get(U.L(7))]).toEqual([top, top - 8, 0, 0])
+      expect(mem.get(top)).toBe(top)
+    }
+    expect(m.reg).toEqual(before)
+    const stock = machine(nibbles({ 0: 2 }), effects, {})
+    block(stock.m)
+    expect(stock.m.calls.map(({ reg }) => [reg.get(U.I(6)), reg.get(U.L(7))])).toEqual([[STOCK_I7, STOCK_L7], [STOCK_I7, STOCK_L7]])
+  })
+
+  it('sets the MODE1 bits C code relies on while effects run, keeps the register bank selects, and restores MODE1', () => {
+    // Stock's, and one with RND32 clear and TRUNCATE, ALUSAT and PEYEN set.
+    for (const mode1 of [STOCK_MODE1, (STOCK_MODE1 & ~0x10000) | 0x8000 | 0x2000 | PEYEN]) {
+      const { m } = machine(nibbles({ 0: 1, 1: 2 }))
+      m.reg.set(U.MODE1, mode1 & ~PEYEN) // the interpreter refuses SIMD; the bit itself is cleared like the others
+      block(m)
+      for (const { reg } of m.calls) {
+        const during = reg.get(U.MODE1)!
+        expect(during & DT2_INSERT_MODE1_CLEAR).toBe(0)
+        expect(during & DT2_INSERT_MODE1_SET).toBe(DT2_INSERT_MODE1_SET)
+        expect(during & 0x4f8).toBe(STOCK_MODE1 & 0x4f8) // SRD1H, SRD1L, SRD2H, SRD2L, SRRFH, SRRFL as stock's
+      }
+      expect(m.r(U.MODE1)).toBe(mode1 & ~PEYEN)
+    }
+    expect(only(code, `BIT CLR MODE1 ${DT2_INSERT_MODE1_CLEAR}`)).toBe(6)
+    expect(DT2_INSERT_MODE1_CLEAR & 0x10000).toBe(0)
+  })
+
+  it('gives a C effect M5 = 0 after an assembly effect changed it', () => {
+    const { m } = machine(nibbles({ 0: 1, 1: 3 }), effects, { stack: { address: STACK } },
+      pc => pc === ASM ? (mm => { mm.reg.set(U.M(5), 7) }) : undefined)
+    block(m)
+    expect(m.calls.map(({ pc, reg }) => [pc, reg.get(U.M(5))])).toEqual([[ASM, 0], [C2, 0]])
+    expect(m.r(U.M(5))).toBe(0)
   })
 
   it('makes the test insert at the given address: halve the bus through I0 and M4, then return', () => {
