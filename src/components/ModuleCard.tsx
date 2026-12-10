@@ -55,7 +55,7 @@ export function AddButton({ name, selected, onToggle, configure = false, conflic
   return <button ref={ref} className={'add-button ' + (selected ? 'is-added' : '')} aria-label={label} title={label} aria-pressed={selected} onClick={onToggle}><Icon name={selected ? 'check' : configure ? 'sliders' : 'plus'} size={15} /><span>{selected ? 'Added' : configure ? 'Configure' : 'Add'}</span></button>
 }
 
-// Working reports, likes and downloads on one line, strongest signal first. An unavailable count shows a dash so a
+// Working reports, bookmarks and downloads on one line, strongest signal first. An unavailable count shows a dash so a
 // loaded zero stays distinct from a service that did not answer.
 // Sorted by downloads over a period, the card counts that period, so the numbers read in the order shown.
 export function CardStats({ statistics: stats, children }: { statistics?: ModuleStatistics; children?: ReactNode }) {
@@ -64,7 +64,7 @@ export function CardStats({ statistics: stats, children }: { statistics?: Module
   if (stats && !stats.worksReports && !stats.likes && !downloads && !children) return null
   return <div className="card-stats">
     {stats?.worksReports !== 0 && <ModuleWorksCount count={stats?.worksReports} compact/>}
-    {stats?.likes !== 0 && <span className="card-stat"><Icon name="heart" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'like' : 'likes'}</span></span>}
+    {stats?.likes !== 0 && <span className="card-stat"><Icon name="bookmark" size={12} />{stats ? stats.likes.toLocaleString() : '—'}<span className="sr-only"> {stats?.likes === 1 ? 'bookmark' : 'bookmarks'}</span></span>}
     {downloads !== 0 && <span className="card-stat is-downloads" title={downloadNote(days, stats)}><Icon name="download" size={12} />{downloads === undefined ? '—' : compactCount(downloads)}<span className="sr-only"> {downloads === 1 ? 'download' : 'downloads'}{days ? ' in the last ' + days + ' days' : ''}</span></span>}
     {children}
   </div>

@@ -23,7 +23,7 @@ function excerpt(value: string | null) {
   return text.length > 160 ? text.slice(0, 157).trimEnd() + '…' : text || null
 }
 
-/** Shared by the bell and activity email. Likes on the same post or module collapse into one line; other
+/** Shared by the bell and activity email. Likes on the same post and bookmarks of the same module collapse into one line; other
  * entries keep their own line in the given (newest first) order. `link` turns an app hash or path into an href. */
 export function notificationLines(items: BellItem[], link: (hash: string) => string = hash => hash): NotificationLine[] {
   const moduleName = (id: string | null) => (id && communityModule(id)?.name) ?? id ?? 'your module'
@@ -68,6 +68,6 @@ export function notificationLines(items: BellItem[], link: (hash: string) => str
     if (first.kind === 'message') return { ...base, excerpt: excerpt(first.excerpt), text: `${people(line)} sent you ${line.length === 1 ? 'a message' : line.length + ' messages'}`, href: link(first.actor ? '#forum/messages/' + first.actor : '#forum/messages') }
     return first.kind === 'post_like'
       ? { ...base, text: `${people(line)} liked your post in ${quote(first.title)}`, href: threadHref(first) }
-      : { ...base, text: `${people(line)} liked ${moduleName(first.module_id)}`, href: moduleHref(first.module_id) }
+      : { ...base, text: `${people(line)} bookmarked ${moduleName(first.module_id)}`, href: moduleHref(first.module_id) }
   })
 }

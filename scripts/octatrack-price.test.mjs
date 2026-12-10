@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -271,4 +271,42 @@ it('takes a machine pick that left the track as it was for a refusal, counted or
   expect(pickVerdict({ was: '01000000', now: '01000000' }).admitted).toBe(false)
   expect(pickVerdict({ before: 3, after: 3 })).toEqual({ admitted: true })
   expect(pickVerdict({}).admitted).toBeNull()
+})
+
+/** A bank the grid-recording keys play on: patterns of eight hex trig masks, REC toggling grid recording (`lost` RECs never
+ *  arrive), T1-T8 selecting the track, TRIG1-16 toggling a step there while recording. */
+function fakeBank(masks, lost = 0) {
+  const unit = { masks, recording: false, pattern: 1, track: 1 }
+  unit.send = async line => {
+    for (const key of line.split(' ')) {
+      const match = /^(PATTERN\+TRIG|TRIG|T)(\d+)$/.exec(key)
+      if (key === 'REC') { if (lost) lost--; else unit.recording = !unit.recording }
+      else if (match?.[1] === 'PATTERN+TRIG') unit.pattern = Number(match[2])
+      else if (match?.[1] === 'T') unit.track = Number(match[2])
+      else if (match?.[1] === 'TRIG' && unit.recording) {
+        const row = masks[unit.pattern] ??= Array(8).fill('0000000000000000')
+        row[unit.track - 1] = (BigInt('0x' + row[unit.track - 1]) ^ (1n << BigInt(Number(match[2]) - 1))).toString(16).padStart(16, '0')
+      }
+    }
+    return ''
+  }
+  unit.masksOf = async pattern => masks[pattern] ?? Array(8).fill('0000000000000000')
+  return unit
+}
+
+it('grid-records the medium pattern on the first empty pattern, past a lost REC, and finds it again next time', async () => {
+  // Pattern 1 light (one trig), 2 the empty pick pattern, 3 busy: the first empty one left is 4 (owner, 7 December 2026).
+  const unit = fakeBank({ 1: ['0000000000000001', ...Array(7).fill('0')], 3: Array(8).fill('000000000000ffff') }, 1)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: true })
+  expect(trigCounts(unit.masks[4])).toEqual([4, 4, 4, 4, 4, 4, 0, 0])
+  expect(unit.masks[4][0]).toBe('0000000000001111') // steps 1, 5, 9 and 13
+  expect(unit.recording).toBe(false)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: false })
+})
+
+it('stops before the curve without an empty pattern, or when grid recording never takes', async () => {
+  const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, ['1', ...Array(7).fill('0')]]))
+  await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
+  await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
+  expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
 })

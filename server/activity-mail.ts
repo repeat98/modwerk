@@ -45,14 +45,15 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
     WHERE a.id IN (SELECT member_id FROM owned) AND a.emailVerified=1 AND u.suspended=0 AND u.username IS NOT NULL AND COALESCE(p.email_enabled,1)=1
     AND NOT EXISTS(SELECT 1 FROM social_pending_accounts s WHERE s.user_id=a.id)
     ) SELECT * FROM members a WHERE (a.last_digest_at IS NULL OR a.last_digest_at<=CASE COALESCE(a.frequency,'hours') WHEN 'daily' THEN ? ELSE ? END)
-    AND EXISTS(SELECT 1 FROM owned o WHERE o.member_id=a.id AND o.created_at<=? AND (o.kind<>'module_update' OR a.updates_due=1 OR a.updates=0))
+    AND EXISTS(SELECT 1 FROM owned o WHERE o.member_id=a.id AND o.created_at<=? AND o.kind<>'module_like' AND (o.kind<>'module_update' OR a.updates_due=1 OR a.updates=0))
     ORDER BY a.last_digest_at IS NOT NULL,a.last_digest_at LIMIT ?`).bind(hoursBefore(now, DIGEST_HOURS.daily), MODULE_UPDATE_CATCHUP, hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.daily), hoursBefore(now, DIGEST_HOURS.hours), settled, MEMBERS_PER_RUN).all<Candidate>()).results
   const app = new URL(env.APP_URL)
   let sent = 0, requested = false
   for (const member of candidates) {
-    const pending = (await db.prepare(`SELECT id,created_at FROM notifications WHERE user_id IN (${RECIPIENTS}) AND emailed=0 ORDER BY created_at DESC,rowid DESC LIMIT 500`).bind(member.id, member.id).all<{ id: string; created_at: string }>()).results
+    // Bell-only kinds (a single bookmark) stay unsettled, so an unseen one is still withdrawn when the bookmark goes.
+    const pending = (await db.prepare(`SELECT id,created_at FROM notifications WHERE user_id IN (${RECIPIENTS}) AND emailed=0 AND kind<>'module_like' ORDER BY created_at DESC,rowid DESC LIMIT 500`).bind(member.id, member.id).all<{ id: string; created_at: string }>()).results
     const rows = (await db.prepare(`${ITEM_SQL} WHERE n.user_id IN (${RECIPIENTS}) AND n.emailed=0 AND ${VISIBLE} ORDER BY n.created_at DESC,n.rowid DESC LIMIT 500`).bind(member.id, member.id).all<Parameters<typeof toItem>[0]>()).results
-    const wanted: NotificationItem[] = rows.map(toItem).filter(item => !!member[EMAIL_SETTING[item.kind]])
+    const wanted: NotificationItem[] = rows.map(toItem).filter(item => { const setting = EMAIL_SETTING[item.kind]; return !!setting && !!member[setting] })
     const wantedIds = new Set(wanted.map(item => item.id)), unwanted = pending.filter(row => row.created_at <= settled && !wantedIds.has(row.id)).map(row => row.id)
     // Keep the newest pending version of each module, including a fresh one so an older version cannot slip out.
     const modules = new Set<string | null>()
@@ -64,7 +65,7 @@ export async function sendActivityDigests(env: Env, db: Database, now = new Date
       }
       return item.created_at <= settled
     })
-    // Likes mail on the member's interval like any other activity (owner, 7 December 2026; from 22 October they waited for a release digest).
+    // Single bookmarks never mail (EMAIL_SETTING); their milestones mail on the member's interval like any other activity.
     let included = due.slice(0, ITEMS_PER_DIGEST)
     // Turned-off kinds and hidden content are settled without a message.
     if (!included.length) { if (unwanted.length) await markEmailed(db, unwanted); continue }

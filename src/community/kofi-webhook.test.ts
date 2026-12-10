@@ -6,7 +6,7 @@ import { testServer } from './test-server'
 import { handleCommunity } from '../../server/transport'
 import { SupportCosts } from '../components/SupportDialog'
 import { SupporterBoard } from '../components/SupportPage'
-import { sleeveAvatar } from './ForumIdentity'
+import { sleeveAvatar } from './member-sleeve'
 import { supporterName } from '../../server/kofi'
 
 const TOKEN = 'kofi-test-token-0123456789'

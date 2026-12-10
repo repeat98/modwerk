@@ -247,7 +247,7 @@
     {
       "path": "media/grain-machine-list.png",
       "captureType": "emulator",
-      "caption": "Double-tap a track key, or open SRC SETUP, to reach the machine list. Move down to GRAIN and press YES to put the machine on the track.",
+      "caption": "Double-tap a track key, move down to GRAIN and press YES, then pick a Flex sample.",
       "alt": "Octatrack SRC SETUP page: the machine list FLEX, THRU, NEIGHBOR, PICKUP and GRAIN with FLEX marked and the cursor on GRAIN.",
       "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -264,7 +264,7 @@
     {
       "path": "media/grain-src.png",
       "captureType": "emulator",
-      "caption": "SRC page. The waveform shows the sample with a dotted line at POS and the live grains as small squares (framed where they fall inside the waveform; their height is their pan). PTCH: pitch of the grains. POS: where in the sample they start. SIZE: grain length. DENS: how often a grain is born. SPRY: random scatter around POS. SCAN: speed at which the read position moves by itself.",
+      "caption": "Press SRC and play: turn POS to pick where grains are read and SPRY to scatter them around it.",
       "alt": "Octatrack SRC page of a Grain track: tempo 90.0, the LEV bar, the sample name, and a stereo waveform with a cloud of grains, with live grains (small squares, framed where they fall inside the waveform) and the six names PTCH, POS, SIZE, DENS, SPRY and SCAN and the status line GRANULAR:GRAIN.",
       "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -281,7 +281,7 @@
     {
       "path": "media/grain-src-setup.png",
       "captureType": "emulator",
-      "caption": "SRC SETUP (press SRC twice). SHAP: the grain's window. DIR: the share of grains that play backwards, from none (0) to all (127). PAN: random spread across the stereo field. MODE: RAND places grains at random times; SYNC locks them to the tempo. EDGE: what grains do at the start and end of the sample.",
+      "caption": "Press SRC twice for SRC SETUP, where PAN spreads the grains and MODE SYNC puts them in time.",
       "alt": "Octatrack SRC SETUP page of a Grain track: GRAIN marked in the machine list, SHAP NORM, DIR and PAN dials, MODE RAND and EDGE CLMP.",
       "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -298,7 +298,7 @@
     {
       "path": "media/grain-full-screen.png",
       "captureType": "emulator",
-      "caption": "Full-screen page (press SRC once more from SRC SETUP; SRC again leaves it). The controls are exactly the same as on the SRC page. The waveform is much larger, so the grains are easier to see, and each value is shown beside its name.",
+      "caption": "Press SRC once more for a large waveform with every value shown; SRC again leaves it.",
       "alt": "Full-screen page of a Grain track: the LEV bar and track T1 on the left, PTCH, POS and SIZE with their values above a large stereo waveform with a cloud of grains with live grains, and DENS, SPRY and SCAN with their values below it.",
       "credit": "A Force Truly Evil; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

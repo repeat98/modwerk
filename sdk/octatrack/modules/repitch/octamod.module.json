@@ -109,7 +109,7 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "STATIC SRC SETUP with TSTR set to RPCH using encoder E. FLEX offers the same option.",
+      "caption": "On a Flex or Static track, hold FUNC and press SRC and turn E (TSTR) to RPCH: the loop follows the tempo.",
       "alt": "STATIC SRC SETUP with TSTR set to RPCH using encoder E. FLEX offers the same option.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -126,7 +126,7 @@
     {
       "path": "media/ot-attributes.png",
       "captureType": "emulator",
-      "caption": "Audio editor ATTR with TIMESTRETCH set to REPITCH. Use this sample setting with track TSTR set to AUTO.",
+      "caption": "Or set TIMESTRETCH to REPITCH in the audio editor's ATTR page and leave the track's TSTR on AUTO.",
       "alt": "Audio editor ATTR with TIMESTRETCH set to REPITCH. Use this sample setting with track TSTR set to AUTO.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -143,7 +143,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "STATIC SRC main with an original sample loaded and track TSTR set to RPCH. PTCH reads OFF; RATE remains available.",
+      "caption": "Press SRC and lower the tempo: the loop plays slower and lower, and RATE still works.",
       "alt": "STATIC SRC main with an original sample loaded and track TSTR set to RPCH. PTCH reads OFF; RATE remains available.",
       "credit": "Octamod contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

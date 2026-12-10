@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DeviceImage } from '../devices/DeviceImage'
-import { zoomHubHref, type ZoomHubView } from '../devices/zoom-hub-route'
+import { ZOOM_EDITOR_DEVICES, zoomHubHref, type ZoomHubView } from '../devices/zoom-hub-route'
 import { deviceHref, type DeviceProfile } from '../devices/registry'
 import { ZOOM_EFFECTS, fetchZoomEffect, zoomSyncPlan, type ZoomEffect } from '../devices/zoom-effects'
 import type { Configuration } from '../config/workspace'
@@ -59,7 +59,7 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
   listed?: readonly ZoomEffect[]
 }) {
   const mobile = useMobileWorkspace()
-  const editing = view === 'editor', hasEditor = device.id === 'zoom-ms-70cdr'
+  const editing = view === 'editor', hasEditor = ZOOM_EDITOR_DEVICES.includes(device.id)
   const state = useZoomLink(link), { status, identity, notice, progress } = state
   const connected = status === 'ready' || status === 'reading' || status === 'writing', busy = status === 'reading' || status === 'writing' || status === 'connecting'
   const expected = ZOOM_DEVICE_IDS[device.id], other = connected && identity && expected !== undefined && identity.deviceId !== expected
@@ -104,13 +104,14 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
   })
   useEffect(() => () => { if (changed?.list) URL.revokeObjectURL(changed.list.url) }, [changed])
   const keepList = (list?: number[]) => list && { url: URL.createObjectURL(new Blob([Uint8Array.from(list)])), name: 'pedal-FLST_SEQ-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.ZDT' }
-  // An MS-50G running MIDISTOMP answers exactly as a stock MS-70CDR: the model byte lives in the pedal's flash, set by
-  // whichever updater ran last (#2076). So the first write on a connection asks what the pedal's front says; Cancel writes nothing.
+  // A pedal answers with the model byte in its flash, set by whichever updater ran last: an MS-50G running MIDISTOMP's
+  // default build answers exactly as a stock MS-70CDR (#2076). So the first write on a connection asks what the pedal's
+  // front says, on every pedal that takes writes; Cancel writes nothing.
   const modelChecked = useRef<number | undefined>(undefined)
   const printedModel = () => {
     if (modelChecked.current === state.connection) return true
-    if (!window.confirm('First, look at the front of your pedal: does it say ' + device.name + '? A pedal running MIDISTOMP answers as an ' + device.name
-      + ' whatever pedal it is, so Modwerk can’t tell over USB, and effects for the ' + device.name + ' must not go onto another pedal. Press OK only if it says ' + device.name + '.')) return false
+    if (!window.confirm('First, look at the front of your pedal: does it say ' + device.name + '? A pedal answers with the model of the last updater run on it '
+      + '(a MIDISTOMP build answers as the pedal it was built for), so Modwerk can’t tell over USB, and effects for the ' + device.name + ' must not go onto another pedal. Press OK only if it says ' + device.name + '.')) return false
     modelChecked.current = state.connection
     return true
   }
@@ -254,7 +255,7 @@ export function ZoomHub({ device, view, link, header, onInstall, sets, selectedI
         </div>)}
         {editing && hasEditor && panel('editor', connected && !updating && !other && link
           ? <ZoomPatchEditor key={pedalKey} link={link} busy={busy} writable={canEditPatches(identity)} confirmModel={printedModel} files={files} listed={listed} inventoryError={!files ? error : undefined} onRetryInventory={read} />
-          : <p className="hub-empty">{updating ? 'Plug the MS-70CDR in normally to read its patch.' : 'Connect your MS-70CDR to see its active patch.'}</p>)}
+          : <p className="hub-empty">{updating ? 'Plug the ' + device.name + ' in normally to read its patch.' : 'Connect your ' + device.name + ' to see its active patch.'}</p>)}
         {panel('backups', <>
           <h2 className="hub-view-title">Backups</h2>
           {error && <p role="alert" className="hub-error">{error}</p>}

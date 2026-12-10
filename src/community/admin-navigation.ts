@@ -17,6 +17,7 @@ export const toolGroups = [
     { id: 'news', label: 'News email', description: 'Compose and send member updates' },
   ] },
   { label: 'Contributions', sections: [
+    { id: 'pauses', label: 'Paused modules', description: 'Stop or resume downloads of a module' },
     { id: 'modules', label: 'Published modules', description: 'Manage approved contributions' },
     { id: 'review', label: 'Module pull requests', description: 'Review changes on GitHub' },
     { id: 'history', label: 'Review history', description: 'Read past decisions and review notes' },

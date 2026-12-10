@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 2,
+  "id": "transient",
+  "key": "TRANSIENT",
+  "name": "Transient",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "author": {
+    "github": "Ignorato",
+    "contributors": [
+      {
+        "github": "yvesrosius",
+        "name": "Yves Rosius"
+      }
+    ],
+    "credits": [
+      "Ignorato: TRANSIENT's design, law, float reference, DSP56300 code, tables, render gate and MKII testing, in octabam (pull request 560, October 2026).",
+      "Yves Rosius (yvesrosius): the constant passes in octabam that load TRANSIENT's small constants as short immediates (pull request 1186, November 2026).",
+      "Sam Banks: the octabam SDK and render harness the module is written against; octabam's MIT licence (c) 2026 Sam Banks.",
+      "Modwerk: the port (manifest in this SDK's schema, the gate in this folder), README, TESTING.md and octamod.module.json."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TRANSIENT",
+    "family": "Dynamics",
+    "summary": "A transient shaper with no threshold: ATCK punches up or softens each onset, SUST lengthens or tightens each tail.",
+    "overview": "TRANSIENT follows the shape of the sound's envelope in log2 units, so the same setting does the same thing to a quiet hit and a loud one. A fast and a slow follower find each onset; a hold follower finds each tail. ATCK and SUST then raise or lower those parts by up to 12 dB together; OUT trims the result and MIX blends it with the dry track. No lookahead and no buffers.",
+    "highlights": [
+      "Punchier or softer drums and plucks with one knob",
+      "Longer room or a drier loop with another",
+      "The same result at any level: no threshold to set",
+      "ATCK and SUST at centre, or MIX at 0, pass the track bit for bit"
+    ],
+    "usage": [
+      "On an audio track, hold FUNC and press FX1 or FX2, turn LEVEL to TRANSIENT and press YES.",
+      "Press the FX key: turn ATCK up for more punch on a drum loop, SUST down to dry it out.",
+      "TIME sets how long an onset counts (5 to 50 ms); OUT makes up the level."
+    ]
+  },
+  "controls": [
+    {
+      "name": "ATCK",
+      "default": 64,
+      "count": 128,
+      "doc": "Onset gain, -64 to +63 around centre: up to +12 dB punch at +63, up to 12 dB softer at -64; centre leaves onsets alone.",
+      "labels": null
+    },
+    {
+      "name": "SUST",
+      "default": 64,
+      "count": 128,
+      "doc": "Tail gain, -64 to +63 around centre: up to +12 dB more ring and room at +63, up to 12 dB tighter at -64; centre leaves tails alone. ATCK and SUST together stay within 12 dB.",
+      "labels": null
+    },
+    {
+      "name": "TIME",
+      "default": 40,
+      "count": 128,
+      "doc": "How long an onset counts as the transient: 5 ms at 0 to 50 ms at 127, logarithmic.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 64,
+      "count": 128,
+      "doc": "Output trim, -12 to +12 dB; centre is unity.",
+      "labels": null
+    },
+    {
+      "name": "MIX",
+      "default": 127,
+      "count": 128,
+      "doc": "Dry/wet: 0 passes the track untouched, 127 is fully shaped.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX1 / FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "A port in progress: not yet built as a Modwerk package or tried on a unit here. Reported upstream: Ignorato ran it on an MKII in octabam builds (3 October 2026).",
+      "Above full scale the output clips; leave headroom when ATCK or SUST boost a loud track."
+    ],
+    "effectId": 10
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "352 words / 132-word state",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 51a0a9cb: 352 program words on each DSP core it runs on; 132 words of state per instance; no delay buffer; 448 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "172 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit record: worst 172 executed instructions a sample (static floor 181), against COMPRESSOR 72.06 and 330.94 for the dearest stock effect. Executed instructions, not chip cycles. On the unit the DSP load of T1-T4 rose 6 points with it on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0.1,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-08",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 76.9 % with stock alone; base development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 37.7 % before, 37.7 % installed and used nowhere, 37.8 % on T1 FX2; CPU meter 53.5 % before, 53.5 % at rest, 53.7 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One active instance at the dearest setting measured; on the unit, the frame-interrupt price on the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 76.9 % with stock alone.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose 0.1 points with it on T1 FX2 and 0 installed and unused; the instance curve read first 0.2, each 0.2.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "172 executed instructions a sample worst case, 2.39 of COMPRESSOR (72.06) and 0.52 of the dearest stock effect (330.94). Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "4672 bytes at 8 instances (tests.qualification.memory).",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Test procedure on the owner's MKII (development twin 17abd3e0 of base 0.8.5, RAM-booted, OS 1.40C), 8 December 2026: steps 6 to 10 passed, step 11 by hand with LCD captures; perf:audit worst 172 instructions a sample. The owner's listening, Keep and power cycle (step 12) are still to come.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "fcbbc8625eef3b4c36112ff67403c9b7c4ea19f9d8dadacd078213e44b7995eb",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 181,
+          "maxConfiguration": 724,
+          "maxInstances": 8,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "static",
+          "conditions": {
+            "parameterExtremes": "Static floor 181 a sample from the perf:audit record; measured 172 at the dearest case. The measured worst (172) includes the per-call knob decode and a trig split at every position, and stays under the floor. static: sdk/octabam/tools/build/cycle_count.py's measure() run on this draft's source (the draft is not in octabam's registry, so its .asm was put in the tool's source map): the per-sample loop (do n7,>trnsh_end) is 181 words, straight-line, no branch, call or nested loop. One cycle a word for straight-line code; per-call setup (knob decode, the per-block work) is outside this floor and do/bsr overhead and stalls are not modelled. measured: executed instructions a sample, worst block, from dsp_host's meter through sdk/octatrack/tools/dsp_gate.py, one instance on core 0 of the synthetic image (no buffer), 4,096 blocks of 16 frames, two inputs (stereo noise at 0.7 and decaying full-scale noise bursts): the defaults, the manifest's dearest setting, and a moving pattern (continuous knobs swept by triangles a quarter turn apart and jumped at random every 37 blocks, selects stepped through every value every 23 blocks), each unsplit and with a trig split at every position 1-15: 96 renders. Every case reads 169.00 unsplit and 172.00 with a split (any position 1-15), where the per-call knob decode runs twice a block: the loop is branch-free, so no knob or signal moves the cost. The harness's null stub (init and proc only return) reads 0.1 a sample and is not subtracted. Executed instructions in dsp_host, not chip cycles; no stalls modelled. Private script and logs: perf.py measure, not in the repository.",
+            "parameterModulation": "Stress run: 3 LFOs a track, 12 locked slots, 2 s, 0 clobbers, 0 hangs. LFOs, parameter locks, scenes and CC all reach it as the slot's parameter bytes, which it decodes once a block; the measured run swept and jumped every knob, and the unit soak (step 8) sent CCs and program changes while it played.",
+            "modeSwitching": "It has no mode or select, so nothing to switch. On the unit, 12 Part switches while playing each brought up their own effect within 3 s (step 7). Bypass is stock's: NONE in the chooser, or MIX at its dry end.",
+            "maxLoad": "4 instances a core, 8 on both: 4 x 181 = 724 of the 3120 cycles a core can spend a sample. Stress: 4 a core on 8 tracks.",
+            "inputConditions": "The measured run: stereo noise at 0.7 and decaying full-scale noise bursts, each case unsplit and with a trig split. On the unit (steps 7-9) the bank's own patterns played, alone on C02 and on the medium pattern C05. Silence on its own was not run."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 352,
+            "wordBits": 24,
+            "bytes": 1056,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 132,
+            "wordBits": 24,
+            "bytes": 396,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 448,
+            "wordBits": 8,
+            "bytes": 448,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 396,
+        "sharedBytes": 1504,
+        "maxInstances": 8,
+        "totalBytes": 4672,
+        "conditions": "From the header of the USB package 51a0a9cb (ABI 6). Its per-sample scratch words are inside its state. It touches no Y memory, keeps no delay buffer, calls no subroutine and reuses no stock block, so the header is all of it.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "51a0a9cbce5debc3d305533c0990ca08fd4a422f6c9b0ac0fe5d5ce47e307bd4",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-08",
+        "tester": "repeat98",
+        "sourceRevision": "ffa27b89e569579e793b7ea38057172f8c9ce1dc",
+        "imageSha256": "51a0a9cbce5debc3d305533c0990ca08fd4a422f6c9b0ac0fe5d5ce47e307bd4",
+        "summary": "On an Octatrack MKII, 2026-12-08, npm run test:procedure ran on package 51a0a9cb built from ffa27b89: Software checks, DSP cost model, Read the unit, Scripted unit pass, Soak, Cost on the unit, Put back passed; the CPU price 0.1 % of a frame, the instance curve first 0.2, each 0.2, admitted alone on the empty and the medium pattern. Step 11 by hand (8 December 2026): picked by keys on track 2 FX1 and FX2, the SETUP page and the main page captured from the LCD (media/), 6 s of playing on each slot with no new crash or stall record.",
+        "limitations": [
+          "Not run on the unit beside other modules; the compatibility gate (module:doctor --draft) judged it beside every active module and the base.",
+          "Not run: the emulator rehearsal (the procedure ran with --no-emulator).",
+          "Step 11 covered the SETUP page and the main page on each slot by keys, captured from the LCD; not every knob was turned by hand on the unit.",
+          "Not done: MAIN and CUE recorded over USB and checked for dropouts.",
+          "Not done: how it sounds, by ear (the owner's step 12).",
+          "Not done by hand: scenes and recording with it; MIDI only as the soak's CCs and program changes.",
+          "Not done: it beside other modules installed on a unit.",
+          "Done in part: picked on both DSP cores (tracks 1 and 5) and on all eight tracks at once (step 7), on FX1 and FX2 (step 11); two instances with different settings were not compared.",
+          "Not done: a Part reload, a project save and reload, and a power cycle with it saved (the Keep and the power cycle are the owner's step 12); only Part switches while playing (step 7)."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Put TRANSIENT on a track playing a drum loop.",
+            "Turn ATCK up: the hits get punchier. Turn it below centre: they soften.",
+            "Turn SUST down: the room and ring between the hits dry out. Set ATCK and SUST back to centre to hear the loop unchanged."
+          ]
+        },
+        "screenshots": [
+          "media/transient-fx2-setup.png",
+          "media/transient-fx2-page.png",
+          "media/transient-fx1-setup.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "TRANSIENT is Ignorato's work, with constant passes by Yves Rosius, contributed to octabam and distributed under octabam's MIT licence (Copyright (c) 2026 Sam Banks), whose full text is in LICENSE and upstream/LICENSE. No Elektron firmware, extracted routine or table is included."
+  },
+  "media": [
+    {
+      "path": "media/transient-fx2-setup.png",
+      "captureType": "hardware",
+      "caption": "Select an audio track, hold FUNC and press FX2, turn LEVEL to TRANSIENT and press YES. The effect has no SETUP knobs.",
+      "alt": "Octatrack FX2 SETUP: the effect list with TRANSIENT selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 SETUP (effect chooser)",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Transient ran alone as a 150-second RAM trial of package 51a0a9cb, the one the test procedure ran, built from ffa27b89e; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/transient-fx2-page.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 for its page. ATCK (A) and SUST (B) raise or soften the onsets and the tails, TIME (C) sets how long an onset counts, OUT (D) trims the output and MIX (E) sets dry and wet.",
+      "alt": "Octatrack FX2 page of TRANSIENT on track 2, pattern C02: ATCK, SUST, TIME, OUT and MIX at their defaults.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Transient ran alone as a 150-second RAM trial of package 51a0a9cb, the one the test procedure ran, built from ffa27b89e; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    },
+    {
+      "path": "media/transient-fx1-setup.png",
+      "captureType": "hardware",
+      "caption": "It fits FX1 too: FUNC + FX1, LEVEL to TRANSIENT, YES.",
+      "alt": "Octatrack FX1 SETUP: the effect list with TRANSIENT selected at the bottom.",
+      "credit": "Modwerk documentation capture (repeat98's MKII); underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX1 SETUP (effect chooser)",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+        "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Transient ran alone as a 150-second RAM trial of package 51a0a9cb, the one the test procedure ran, built from ffa27b89e; the trial rolled back. Picked on track 2 of pattern C02 by keys (the session's pickid step, which turns LEVEL in the chooser and presses YES), then FUNC + FX2 for SETUP and FX2 for the page, then the same on FX1. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+      }
+    }
+  ],
+  "access": {
+    "location": "Audio track FX1 or FX2 SETUP: TRANSIENT in the effect chooser.",
+    "steps": [
+      "Select an audio track with its TRACK key.",
+      "Hold FUNC and press FX1 (or FX2) to open its SETUP page.",
+      "Turn LEVEL to TRANSIENT and press YES to assign it.",
+      "Press FX1 (or FX2) for the main page: ATCK, SUST, TIME, OUT and MIX."
+    ],
+    "screenshots": [
+      "media/transient-fx2-setup.png",
+      "media/transient-fx2-page.png",
+      "media/transient-fx1-setup.png"
+    ]
+  },
+  "source": {
+    "repository": "https://github.com/sambanks/octabam",
+    "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+    "path": "modules/transient"
+  }
+}

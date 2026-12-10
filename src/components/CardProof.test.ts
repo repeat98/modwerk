@@ -16,7 +16,7 @@ describe('library card footer', () => {
     const stats = (statistics?: Partial<ModuleStatistics>) => renderToStaticMarkup(createElement(CardStats, { statistics: statistics as ModuleStatistics | undefined }))
     expect(stats({ worksReports: 0, likes: 0, downloads: 0 })).toBe('')
     const some = stats({ worksReports: 0, likes: 2, downloads: 0 })
-    expect(some).toContain('likes')
+    expect(some).toContain('bookmarks')
     expect(some).not.toContain('download')
     expect(some).not.toContain('module-works-count')
     expect(stats().match(/—/g)).toHaveLength(3)

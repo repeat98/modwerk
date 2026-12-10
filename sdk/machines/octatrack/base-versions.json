@@ -180,6 +180,12 @@
    "identities": [
     "ddb56b72d1ac0b606f5969bc4984b6b22662e87d1b1d56a480ef0da1aac53b49"
    ]
+  },
+  {
+   "version": "0.8.6",
+   "identities": [
+    "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac"
+   ]
   }
  ]
 }

@@ -34,7 +34,7 @@ describe('downloaded module guides', () => {
     const guide = downloadedModuleGuide(verb)!
     expect(guide.screenshots[guide.initialScreenshot]).toMatchObject({ otUi: { shows: 'controls' } })
     expect(guide.steps.at(-1)?.text).toContain('TONE 64 is neutral')
-    expect(guide.screenshots[guide.initialScreenshot].caption).toContain('encoder F')
+    expect(guide.screenshots[guide.initialScreenshot].caption).toContain('raise MIX to hear the reverb')
   })
   it('uses a module’s own longer usage instructions where no short test exists', () => {
     const [module] = builtModules(['usb-audio-out-tracks-main-cue'])

@@ -50,6 +50,10 @@ export class UploadUnconfirmedError extends Error {
 /** The longest wait for one acknowledgement or publication; a base writing itself to NOR (OctatrackLink.updateBase,
  * scripts/device.mjs flash) needs the full 180 s. */
 export const UPLOAD_TIMEOUT_MAX_MS = 180000
+/** How long a whole set may take to publish or restore: one row per engine turn (20 rows took 3.8 s at the 200 ms
+ * retry interval), so 500 ms a row and 10 s at least, and a set of up to 128 changes is not cut off midway. The site
+ * (octatrack-link.ts) and `device.mjs set` both use it. */
+export const setBudget = (rows: number) => Math.max(10000, 500 * rows)
 /** Serial, session-bound transactions. Publication and retirement are separate
  * explicit actions; staging never starts playback or accepts a trial. */
 export class UploadSession {

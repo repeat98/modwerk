@@ -13,7 +13,7 @@ arrangement 3 and its name; `STL:GIG:2:NAME` is the setlist GIG, its song 2 and 
 
 Stock keeps 8 arrangements per project, in `arr01.work` to `arr08.work`. Songbook makes them book 1 of 16
 books of 8: book 2 is `arr09` to `arr16`, book 3 `arr17` to `arr24`, and so on up to book 16, `arr121` to `arr128`.
-In ARR > BOOKS (stock's CHANGE, renamed), with the transport stopped, LEFT and RIGHT step to the book before or after,
+In ARR > BOOKS, with the transport stopped, LEFT and RIGHT step to the book before or after,
 and BOOK 2 (and so on) shows at the screen's top right; the list shows the new book's names at once. Inside a book, every stock arrangement function works as usual: edit, ARR SAVE,
 RELOAD, COPY, CLEAR, chaining and playback.
 
@@ -30,13 +30,15 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 
 | Where | Keys | What it does |
 | --- | --- | --- |
-| ARR > BOOKS (stock's CHANGE, renamed), stopped | RIGHT | Write the current book to the card, then load the next one (up to 16) |
+| ARR > BOOKS, stopped | RIGHT | Write the current book to the card, then load the next one (up to 16) |
 | ARR > BOOKS, stopped | LEFT | The same, to the book before (down to 1) |
+| ARR > BOOKS, stopped | A trig key | The same, straight to that book (trig 1 to 16) |
 | ARR > BOOKS, playing | LEFT / RIGHT | Nothing changes; it says STOP TO CHANGE BOOK |
 | ARR > BOOKS | CUE + YES | Add the arrangement under the cursor to the end of the open setlist (B2 5 ADDED TO LIST 3) |
 | ARR > BOOKS, stopped | CUE + LEFT / RIGHT | Move the arrangement under the cursor one place up or down in its book |
 | Arranger menu | SETLSTS (stock's CHAIN, replaced) | Open the setlists page |
 | SETLSTS page | LEFT / RIGHT | The setlist before or after (1 to 16) |
+| SETLSTS page | A trig key | That setlist |
 | SETLSTS page | UP / DOWN | Move the cursor |
 | SETLSTS page, stopped | YES | Start the setlist from the song under the cursor (PLAY then plays it) |
 | SETLSTS page | CUE + LEFT / RIGHT | Move the song under the cursor up or down |
@@ -46,6 +48,7 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 | SETLSTS page | FUNC + YES | Name the setlist (stock's name editor, 15 characters) |
 | SETLSTS page | NO | Close it |
 | Main screen, a setlist playing | hold CUE, press YES | Show the setlist: the playing song ▶, the next one >; UP/DOWN move the cursor, YES makes the song under it the next one at once; releasing CUE closes it |
+| Main screen, a setlist stopped | hold CUE, press YES | The same window; YES on a song, then CUE released: the setlist restarts from that song, and PLAY plays it |
 | ARR > BOOKS, stopped | (opening it) | Ends a setlist: songs edited while it played are written to their own files, the book comes back |
 
 A book never used starts as 8 empty arrangements. Each book comes back on the arrangement you last chose in it (a
@@ -58,9 +61,9 @@ unless you edit that arrangement.
 ## Usage
 
 1. Stop the transport.
-2. Open ARR > BOOKS (stock's CHANGE). MKII: ARR, then BOOKS. MKI: FUNC + PATTERN switches arrangement mode on, FUNC +
+2. Open ARR > BOOKS. MKII: ARR, then BOOKS. MKI: FUNC + PATTERN switches arrangement mode on, FUNC +
    BANK opens the arranger menu, then BOOKS.
-3. Press RIGHT or LEFT. The label at the top right shows the book, for example BOOK 3.
+3. Press RIGHT or LEFT, or a trig key. The label at the top right shows the book, for example BOOK 3.
 4. Choose one of its 8 arrangements as usual.
 
 ### Setlists
@@ -68,7 +71,7 @@ unless you edit that arrangement.
 1. In ARR > BOOKS, put the cursor on an arrangement and press CUE + YES: it is added to the open setlist (LIST 1 at
    the bottom right). Add songs from any book this way.
 2. Open SETLSTS in the arranger menu: the setlist, its songs as `book.arrangement NAME`. Move them with CUE +
-   LEFT/RIGHT, name the setlist with FUNC + YES.
+   LEFT/RIGHT, take one out with FUNC + PLAY, name the setlist with FUNC + YES.
 3. Put the cursor on the first song, press YES, close the menu with NO, and press PLAY. Each song is followed by the
    next; the last ends as any arrangement ends.
 4. CUE + YES on the main screen shows the setlist. While it plays, YES picks the song to come next (never the one
@@ -80,9 +83,10 @@ unless you edit that arrangement.
 
 1. In ARR > BOOKS, press RIGHT: BOOK 2, with 8 empty arrangements.
 2. Choose arrangement 1, open the editor and add a few rows.
-3. Back in ARR > BOOKS, press LEFT: BOOK 1, your original arrangements.
-4. Press RIGHT again: book 2's rows are back.
-5. Press LEFT to return to book 1 before you finish.
+3. Back in ARR > BOOKS, press CUE + YES on it: it goes to setlist 1.
+4. Press LEFT: BOOK 1, your original arrangements. Add one of them with CUE + YES too.
+5. Open SETLSTS, press YES on the first song, close the menu with NO and press PLAY: book 2's song, then book 1's, without a gap.
+6. Stop and open ARR > BOOKS to end the setlist; step back to book 1 before you finish.
 
 ## Compatibility and limitations
 

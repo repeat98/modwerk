@@ -7,7 +7,8 @@
 //   Each state (before, at rest, in use) is --readings readings of --seconds: the record keeps their means, the highest longest
 //   frame and DSP peak, and each figure's spread. --key-bus says whether the scene plays into the key bus a key-bus effect reads.
 //   --curve T1,T3,T6,T7 [--pick-pattern 2] [--measure-pattern 1] [--admission-pattern N] [--limit 125] [--write-costs]: what the longest frame gains with the module on
-//   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the busy one,
+//   1, 2, 3… of those empty tracks (machines) or their slots (effects), each picked on the empty pattern and read on the medium one
+//   (under 75 % with stock alone, it takes or grid-records one: mediumPattern),
 //   and the next-instance cost from it (curveFit: `first`, then `each`); it stops at the first skipped render or past --limit % (lower it
 //   for a run nobody watches: a frame interrupt past about 130 % can stop the DSP frames until a power cycle); --write saves it as the module's evidence/frame-cost.json, --write-costs into the base's own frame-costs-base.json;
 //   either regenerates frame-costs.json (as npm run modules:generate does), which admission charges.
@@ -37,7 +38,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from '
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { CPU_PRICE_PENDING_PATH, CPU_PRICE_RECORD, FRAME_COSTS_BASE_PATH, FRAME_COSTS_PATH, FRAME_COST_RECORD, frameCostsJson, generateFrameCosts, machineDescriptors, manifestJson, measuredPrice, curveProblem } from './module-cpu-price.mjs'
+import { CPU_PRICE_PENDING_PATH, CPU_PRICE_RECORD, FRAME_COSTS_BASE_PATH, FRAME_COSTS_PATH, FRAME_COST_RECORD, frameCostsJson, generateFrameCosts, machineDescriptors, manifestJson, measuredPrice, curveProblem, MEDIUM_FLOOR } from './module-cpu-price.mjs'
 import { takeUnitTurn } from './unit-queue.mjs'
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length, tenth = value => Math.round(value * 10) / 10
@@ -162,6 +163,35 @@ export const trackMachineAt = (bank, part, track) => {
   const at = bank + 0x8ed80 + (part & 3) * 6322 // PART_OFF, PART_STRIDE
   return { type: at + 0x22 + track, signature: at + 60 + 30 * track } // SIG
 }
+// The medium pattern --curve builds when the measure pattern reads under MEDIUM_FLOOR (owner, 7 December 2026; built by hand
+// that day it read 78.1 % of a frame with stock alone): a trig on steps 1, 5, 9 and 13 of T1 to T6, grid-recorded on an empty
+// pattern of the bank and left unsaved. A trig on a track with no sample loads the frame but makes no sound.
+export const MEDIUM_TRACKS = [1, 2, 3, 4, 5, 6], MEDIUM_STEPS = [1, 5, 9, 13]
+/** A pattern's eight trig masks (hex, as `mem` answers) -> how many trigs each track has. */
+export const trigCounts = masks => masks.map(hex => [...BigInt('0x' + (hex.replace(/[^0-9a-f]/gi, '') || '0')).toString(2)].filter(bit => bit === '1').length)
+const builtMedium = counts => counts.every((count, i) => count === (MEDIUM_TRACKS.includes(i + 1) ? MEDIUM_STEPS.length : 0))
+/** The medium pattern on the current bank: one built earlier, else built now on the first empty pattern not in `skip`.
+ *  `masksOf(pattern)` reads a pattern's eight trig masks. -> { pattern, built }, or throws why there is none. A remote REC can
+ *  be lost (docs/OCTATRACK_DRIVING.md), so the first trig shows that grid recording is on before the rest go in. */
+export async function mediumPattern({ send, masksOf, skip = [] }) {
+  let empty
+  for (let pattern = 1; pattern <= 16; pattern++) {
+    if (skip.includes(pattern)) continue
+    const counts = trigCounts(await masksOf(pattern))
+    if (builtMedium(counts)) return { pattern, built: false }
+    if (!empty && counts.every(count => count === 0)) empty = pattern
+  }
+  if (!empty) throw new Error('no empty pattern in this bank to build the medium pattern on: clear one, or pass --measure-pattern with a medium one (docs/TEST_PROCEDURE.md#a-test-bank)')
+  await send(`PATTERN+TRIG${empty} w600`)
+  for (let tries = 0; trigCounts(await masksOf(empty))[0] !== 1; tries++) {
+    if (tries === 3) throw new Error(`grid recording did not take on pattern ${empty}: T1 has no single trig after three REC presses. Look at the unit (REC may still be on)`)
+    await send('REC w300 T1 w150 TRIG1 w150')
+  }
+  await send(MEDIUM_TRACKS.map(track => `T${track} w150 ` + MEDIUM_STEPS.filter(step => track > 1 || step > 1).map(step => 'TRIG' + step).join(' ')).join(' w150 ') + ' w150 REC w300')
+  const counts = trigCounts(await masksOf(empty))
+  if (!builtMedium(counts)) throw new Error(`pattern ${empty} took the wrong trigs (${counts.map((count, i) => `T${i + 1} ${count}`).join(', ')}; ${MEDIUM_STEPS.length} each on T1-T6 wanted). Look at the unit (REC may still be on), clear the pattern and run again`)
+  return { pattern: empty, built: true }
+}
 /** Whether a machine pick took, from the track's machine (its type byte and signature, as hex) before and after it: it took
  *  when they changed and the type is FLEX or STATIC. Undefined when either could not be read. */
 export const machineTook = (was, now) => was === undefined || now === undefined ? undefined : now !== was && /^0[01]/.test(now)
@@ -251,7 +281,7 @@ if (import.meta.filename === process.argv[1]) {
     curve: { type: 'string' }, 'pick-pattern': { type: 'string', default: '2' }, 'measure-pattern': { type: 'string', default: '1' }, 'admission-pattern': { type: 'string' }, limit: { type: 'string', default: String(OVERLOAD) }, 'write-costs': { type: 'boolean' }, stock: { type: 'boolean' }, socket: { type: 'string', default: process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock' }, share: { type: 'string', default: '/tmp/modwerk-share.sock' },
     readings: { type: 'string', default: String(READINGS) }, 'key-bus': { type: 'string' } } })
   // Admission is judged on the bank's medium pattern, the curve read on one with room (owner, 23 November 2026): by default the same.
-  const admissionPattern = args['admission-pattern'] ?? args['measure-pattern']
+  let admissionPattern = args['admission-pattern'] ?? args['measure-pattern']
   const root = resolve(import.meta.dirname, '..'), seconds = Number(args.seconds), measuredAt = new Date().toISOString()
   const readings = Number(args.readings), inputs = priceInputs(args['key-bus'])
   if (!Number.isInteger(readings) || readings < 1 || readings > 9) throw new Error('--readings takes 1 to 9 readings a state')
@@ -329,11 +359,12 @@ if (import.meta.filename === process.argv[1]) {
   }
   // The trig masks of a pattern of the current bank (1 to 16; machine_registry.c's PATTERN_STRIDE and PATTERN_TRACK): a module
   // that writes trigs (VECTOR) leaves them after its trial's rollback, and the next reading would measure them as stock.
-  const trigMasks = async pattern => {
+  const masksOf = async pattern => {
     const bank = parseInt((await send('mem:0x46c82456:4')).trim(), 16), masks = []
     for (let track = 0; track < 8; track++) masks.push((await send('mem:0x' + (bank + (Number(pattern) - 1) * 0x8ed8 + track * 0x91a).toString(16) + ':8')).trim())
-    return masks.join(' ')
+    return masks
   }
+  const trigMasks = async pattern => (await masksOf(pattern)).join(' ')
   // Track T1-T8's machine in the current Part (trackMachineAt): its type byte and signature as hex, undefined unread.
   const trackMachine = async track => {
     try {
@@ -441,6 +472,20 @@ if (import.meta.filename === process.argv[1]) {
   }
   const results = []
   if (args.curve) await send(`PATTERN+TRIG${args['measure-pattern']} w600`) // the baseline on the pattern the curve is read on
+  // A curve read under MEDIUM_FLOOR does not carry a release: on a lighter measure pattern, use or build the medium one.
+  const stockAlone = args.curve ? (await measure()).frameMax : undefined
+  if (stockAlone < MEDIUM_FLOOR) {
+    const bank = 'ABCDEFGHIJKLMNOP'[parseInt((await send('mem:0x800065bd:1')).trim(), 16) & 15]
+    const { pattern, built } = await mediumPattern({ send, masksOf, skip: [Number(args['pick-pattern'])] })
+    await send(`PATTERN+TRIG${pattern} w600`)
+    const now = (await measure()).frameMax, name = bank + String(pattern).padStart(2, '0')
+    const note = `${name} ${built ? 'grid-recorded as' : 'taken as'} the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), ${now} % with stock alone`
+    console.log(`medium pattern: ${bank}${String(args['measure-pattern']).padStart(2, '0')} read ${stockAlone} % with stock alone, under ${MEDIUM_FLOOR} %; ${note}`)
+    if (now < MEDIUM_FLOOR) throw new Error(`${name} reads ${now} % with stock alone, still under ${MEDIUM_FLOOR} %: give more of T1-T6 a sample, or pass --measure-pattern with a medium pattern (docs/TEST_PROCEDURE.md#a-test-bank)`)
+    if (!args['admission-pattern']) admissionPattern = String(pattern)
+    args['measure-pattern'] = String(pattern)
+    args.scene = [args.scene, note].filter(Boolean).join('; ')
+  }
   for (const row of chosen) {
     const packagePath = row.file ?? resolve(root, 'public', row.path)
     const packageSha256 = createHash('sha256').update(readFileSync(packagePath)).digest('hex')

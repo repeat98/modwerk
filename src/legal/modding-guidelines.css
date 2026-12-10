@@ -48,9 +48,16 @@
 .guidelines-index a { display: flex; align-items: center; min-height: 2.75rem; border-bottom: 1px solid var(--chrome-edge); color: var(--text-secondary); font-size: .875rem; }
 .guidelines-index a:hover, .guidelines-index a:focus-visible { color: var(--accent-hover); text-decoration: underline; text-underline-offset: .2em; }
 .guidelines-index a[aria-current="location"] { color: var(--accent-hover); font-weight: 600; }
+/* Respect the instrument: the panel's red tick on its index row too, drawn on the row's bottom edge so no text shifts. */
+.guidelines-index a[href="#modding-guidelines/respect-the-instrument"] { background: linear-gradient(var(--brand), var(--brand)) 0 100% / 1.5rem 2px no-repeat; background-origin: border-box; }
 .guidelines-index button { display: none; }
 .guidelines-rules { max-width: 64ch; min-width: 0; font-size: .9375rem; }
 .guidelines-rules section + section, .guidelines-rules footer { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+/* Respect the instrument: the principle behind the other rules, lifted one surface step with the intro's red mark. */
+.guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"] { position: relative; margin-top: 2rem; padding: 1.75rem 1.5rem 1.625rem; border-top: 0; border-radius: var(--radius-lg); background: var(--sidebar); }
+.guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"]::before { content: ''; position: absolute; top: 0; left: 1.5rem; width: 2.5rem; height: 2px; background: var(--brand); }
+.guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"] + section { margin-top: 2rem; padding-top: 0; border-top: 0; }
+.guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"] > p:first-of-type { color: var(--text); font-size: 1.0625rem; line-height: 1.5; }
 .guidelines-rules h2 { scroll-margin-top: 1.25rem; margin: 0 0 .75rem; color: var(--text); font-size: clamp(1.25rem, 2.8cqi, 1.625rem); line-height: 1.2; letter-spacing: -.02em; }
 .guidelines-rules :is(p, ul) { margin: 0; }
 .guidelines-rules p + ul { margin-top: 1rem; }
@@ -74,4 +81,6 @@
   .guidelines-index button[aria-expanded="true"]::after { transform: rotate(225deg); }
   .guidelines-index li:last-child a { border-bottom: 0; }
   .guidelines-rules h2 { scroll-margin-top: 4.5rem; }
+  .guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"] { padding-inline: 1.125rem; }
+  .guidelines-rules section[aria-labelledby="modding-guidelines/respect-the-instrument"]::before { left: 1.125rem; }
 }

@@ -1,0 +1,1 @@
+The MS-50G's pedal page installs and removes effects on Zoom's 3.10 firmware, one file at a time, each write read back, as on the MS-70CDR. Before the first one on a connection it asks you to confirm the pedal says MS-50G. An MS-50G running MIDISTOMP stays read-only, and editing its patches stays the MS-70CDR's.
