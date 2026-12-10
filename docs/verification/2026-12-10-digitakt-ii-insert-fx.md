@@ -1,6 +1,6 @@
 # Proposal: insert effects on the Digitakt II's FX page
 
-Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end. Proof 3 (the second press) has a development page whose look the owner approved the same day; what it still lacks is listed in its section.
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end. Proof 3 (the second press) has a development page whose look the owner approved the same day; what it still lacks is listed in its section. Proof 4 (saved) passed in the emulator the same day, except the power cycle, which waits for a unit project that may be overwritten.
 
 ## What the musician gets
 
@@ -135,4 +135,22 @@ How the base knows the FX page shows: the parameter pages are drawn inside the m
 | TRK + TRIG 3 with the page open | It follows to track 3 (TEST FX) |
 | SRC with the page open | SRC's page |
 
-Still open in this proof: the list's further entries are names only (FUZZBOX to VIBRATO act as Default until their code exists); after NO or FX closes the page, stock's header shows the project name for a moment, not yet explained; nothing is saved yet (proof 4).
+Still open in this proof: the list's further entries are names only (FUZZBOX to VIBRATO act as Default until their code exists); after NO or FX closes the page, stock's header shows the pattern's name and tempo (UNTITLED, 120.0) for a moment, not yet explained. Two key cases found in proof 4 are fixed there.
+
+## Proof 4, saved: passed in the emulator (10 December 2026)
+
+Development base `57073801` (image `fx13`) keeps each track's choice and its six setup values in the kit, through core's kit data (`core_kitdata`, the block every module's kit data shares, which SAVE PROJECT and the kit's own save write), under the tag `FXI1`. The block is compact, 72 bytes a kit: four effect tags of four characters, a four-bit number a track saying which of the four it uses (0 Default), and six setup values for each of up to eight tracks with an effect, in track order. So a kit holds at most four different effects on at most eight tracks; a choice past that is refused, and the setup page's header says Max 4 FX, 8 tracks for two seconds while the track keeps its effect. The main values need nothing new: they live in the stock FX slots, which the kit already saves.
+
+A kit without the block, as every project from before has, reads Default on all tracks. A tag the base does not know reads Default too, and its record stays that track's so the others keep theirs. The kit's FX record has unused indices (1 to 24, which no stock row names) that would lift both limits, but writing them needs hooks on stock's kit load and save, a change to core; that is left for a later base.
+
+| Tried (emulator, the card image as the project's storage) | Result |
+|---|---|
+| A new project, FX, FX on any track | DEFAULT; the FX page is stock's |
+| TEST FX chosen on track 2, TSA turned to 84 | Kept on the kit: pattern A02 (another kit) shows the stock page, back on A01 the insert page and TEST FX with TSA 84 |
+| SAVE PROJECT AS (001), then track 2 set to DEFAULT, then LOAD PROJECT 001 without saving | Track 2 has TEST FX again, the insert page with the rule, TSA at 84 |
+| TEST FX, FUZZBOX, LO-FI 2 and MACKITY on tracks 1 to 4, VCA160 tried on track 5 | Refused: track 5 stays on MACKITY, the header says Max 4 FX, 8 tracks, then FX Setup |
+| FX page, SETTINGS, NO, FX | The setup page (before the fix, a menu's key made the base forget the FX page) |
+| Setup page open, TRK held, TRIG 2 | It stays open on track 2 (before the fix, holding TRK closed it: stock puts its track chooser on top of the main view) |
+| SRC, then FX | The FX page, not the setup page |
+
+Not tried yet: a power cycle on a unit. Only the owner's projects are on it, and saving would overwrite one; the emulator's card load above reads the same block through the same path.

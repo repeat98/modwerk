@@ -15,15 +15,23 @@
  * in the emulator). So the page follows the keys: FX without FUNC opens the FX page, any other key that is not one of
  * the FX page's own leaves it. A second FX press counts while the keys say the FX page, the main view is on top and the
  * lookup's last question was page 12. The setup page closes when the lookup is asked for another page or another
- * view comes on top. */
+ * view comes on top.
+ *
+ * Saved per kit (proof 4): the base's kit-data block FXI1, 72 bytes of the 143 every module shares (Euclidean Scale
+ * takes 64): the tags of up to four effects the kit uses, each track's choice as a nibble (0 Default, 1-4 a tag) and
+ * the six setup values of up to eight tracks with an effect, in track order. The six main values are the track's stock
+ * FX parameters, saved by stock with the sound. A kit with no block, as every kit saved before this, reads Default on
+ * every track; a tag no installed effect has reads Default too. A choice past four effects or eight tracks in a kit is
+ * refused with a header message. */
 #include <stdint.h>
 #include "mk2/core.h"
+#include "digitakt-mk2/core.h"
 
 extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, 1 the test insert */
 extern volatile uint32_t core_fx_asked_page, core_fx_asked; /* insert-fx.c: the lookup's last page, and its count */
 
 enum {
-    FXK_FX = 5, FXK_YES = 0x0a, FXK_UP = 0x0b, FXK_NO = 0x0c, FXK_DOWN = 0x0e, FXK_TRK = 0x10, FXK_FUNC = 0x11,
+    FXK_TRIG_PAGE = 1, FXK_FX = 5, FXK_MOD = 6, FXK_YES = 0x0a, FXK_UP = 0x0b, FXK_NO = 0x0c, FXK_DOWN = 0x0e, FXK_TRK = 0x10, FXK_FUNC = 0x11,
     FXK_PLAY = 20, FXK_STOP = 21, TRIG_1 = 25, TRIG_16 = 40,
     FXK_PRESS = 1, FXK_RELEASE = 0x10,
     FXK_LEVEL = 9,
@@ -34,19 +42,22 @@ enum {
 
 /* The list. Entries past the test insert are the first ports, named here so the list can be seen; until their code
  * exists they act as Default. */
-struct effect { const char *name; uint8_t insert; struct { const char *name, *label; } setup[SETUP_VALUES]; };
+struct effect {
+    const char *name; char tag[4]; uint8_t insert; uint8_t initial[SETUP_VALUES];
+    struct { const char *name, *label; } setup[SETUP_VALUES];
+};
 static const struct effect EFFECTS[] = {
-    { "DEFAULT", 0, { { 0 } } },
-    { "TEST FX", 1, { { "Test Setup A", "TSA" }, { "Test Setup B", "TSB" }, { "Test Setup C", "TSC" },
+    { "DEFAULT", { 0 }, 0, { 0 }, { { 0 } } },
+    { "TEST FX", { 'T', 'S', 'T', '1' }, 1, { 64, 0, 127, 32, 100, 20 }, { { "Test Setup A", "TSA" }, { "Test Setup B", "TSB" }, { "Test Setup C", "TSC" },
                      { "Test Setup E", "TSE" }, { "Test Setup F", "TSF" }, { "Test Setup G", "TSG" } } },
-    { "FUZZBOX", 0, { { 0 } } },
-    { "LO-FI 2", 0, { { 0 } } },
-    { "MACKITY", 0, { { 0 } } },
-    { "VCA160", 0, { { 0 } } },
-    { "FET76", 0, { { 0 } } },
-    { "TRANSIENT", 0, { { 0 } } },
-    { "PHASER", 0, { { 0 } } },
-    { "VIBRATO", 0, { { 0 } } },
+    { "FUZZBOX", { 'F', 'U', 'Z', 'Z' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "LO-FI 2", { 'L', 'O', 'F', '2' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "MACKITY", { 'M', 'A', 'C', 'K' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "VCA160", { 'V', '1', '6', '0' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "FET76", { 'F', 'T', '7', '6' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "TRANSIENT", { 'T', 'R', 'N', 'S' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "PHASER", { 'P', 'H', 'A', 'S' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
+    { "VIBRATO", { 'V', 'I', 'B', 'R' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
 };
 #define EFFECT_COUNT (sizeof EFFECTS / sizeof EFFECTS[0])
 #define LIST_ROWS 6u
@@ -57,18 +68,95 @@ static const struct effect EFFECTS[] = {
 #define LIST_RIGHT 40                                  /* the list's last column; the knobs start right of it */
 #define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
 
-/* Each track's entry in the list and its setup values (kept with the kit once proof 4 is done). */
-uint8_t core_fx_choice[TRACKS] = { 0, 1, 1 };
-uint8_t core_fx_setup[TRACKS][SETUP_VALUES] = {
-    { 64, 64, 64, 64, 64, 64 }, { 64, 0, 127, 32, 100, 20 }, { 64, 0, 127, 32, 100, 20 }, { 64, 64, 64, 64, 64, 64 },
-    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
-    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
-    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
+static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks, refused_ticks;
+
+/* The kit on's state: each track's entry in the list and its setup values, unpacked from the kit's block. */
+uint8_t core_fx_choice[TRACKS];
+uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
+
+#define KIT_EFFECTS 4u                                 /* different effects a kit may use */
+#define KIT_TRACKS 8u                                  /* tracks of a kit that may have an effect */
+struct kit_block {
+    char tag[KIT_EFFECTS][4];                          /* zero: unused */
+    uint8_t choice[TRACKS / 2];                        /* track t in the low nibble of byte t / 2 for even t */
+    uint8_t setup[KIT_TRACKS][SETUP_VALUES];
 };
+typedef char kit_block_size[sizeof(struct kit_block) == 72 ? 1 : -1];
+static struct kit_block kit_blocks[CORE_KITS];
+static int live_kit = -2;                              /* the kit core_fx_choice holds; -2 none yet */
+static volatile uint8_t reload;                        /* the live kit's block was replaced (a load, a paste) */
+
+static int same_tag(const char *a, const char *b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]; }
+
+static void unpack(int kit)
+{
+    const struct kit_block *b = kit >= 0 && kit < CORE_KITS ? &kit_blocks[kit] : 0;
+    unsigned int record = 0;
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        unsigned int choice = 0;
+        const unsigned int n = b ? (b->choice[t / 2] >> (t % 2 ? 4 : 0)) & 15u : 0;
+        if (n >= 1 && n <= KIT_EFFECTS && record < KIT_TRACKS) {
+            for (unsigned int e = 1; e < EFFECT_COUNT && !choice; ++e)
+                if (same_tag(EFFECTS[e].tag, b->tag[n - 1])) choice = e;
+        }
+        core_fx_choice[t] = (uint8_t)choice;
+        core_fx_insert[t] = EFFECTS[choice].insert;
+        for (unsigned int i = 0; i < SETUP_VALUES; ++i)
+            core_fx_setup[t][i] = choice ? (b->setup[record][i] & 127u) : EFFECTS[0].initial[i];
+        if (n) ++record;                               /* a record stays a track's even when its tag is unknown */
+    }
+}
+
+/* The live state into the kit's block; 0 when it would pass four effects or eight tracks. */
+static int pack(int kit, const uint8_t *choice, int dry)
+{
+    struct kit_block b;
+    for (unsigned int k = 0; k < sizeof b; ++k) ((uint8_t *)&b)[k] = 0;
+    unsigned int tags = 0, records = 0;
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        const struct effect *e = &EFFECTS[choice[t]];
+        if (!choice[t]) continue;
+        unsigned int n = 0;
+        for (unsigned int k = 0; k < tags && !n; ++k) if (same_tag(b.tag[k], e->tag)) n = k + 1;
+        if (!n) {
+            if (tags == KIT_EFFECTS) return 0;
+            for (unsigned int c = 0; c < 4; ++c) b.tag[tags][c] = e->tag[c];
+            n = ++tags;
+        }
+        if (records == KIT_TRACKS) return 0;
+        b.choice[t / 2] |= (uint8_t)(n << (t % 2 ? 4 : 0));
+        for (unsigned int i = 0; i < SETUP_VALUES; ++i) b.setup[records][i] = core_fx_setup[t][i];
+        ++records;
+    }
+    if (!dry && kit >= 0 && kit < CORE_KITS) kit_blocks[kit] = b;
+    return 1;
+}
+
+/* core_kitdata's changed(kit, found), in any task: the tick unpacks the live kit again. */
+static void kit_changed(int kit, int found)
+{
+    (void)found;
+    if (kit == live_kit) reload = 1;
+}
+
+const core_kitdata_t core_fx_kitdata = {
+    .tag = { 'F', 'X', 'I', '1' }, .size = sizeof(struct kit_block), .data = kit_blocks, .changed = kit_changed,
+};
+
+/* Follow the kit on: after a pattern change or a load, the live state is that kit's. */
+static void follow_kit(void)
+{
+    const int kit = core_kit_on();
+    if (kit != live_kit || reload) {
+        reload = 0;
+        live_kit = kit;
+        unpack(kit);
+        dirty = 1;
+    }
+}
 
 static uint32_t asked_seen;
 static uint8_t on_fx;                                  /* the keys last opened the FX page */
-static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks;
 static uint32_t taken;                                 /* keys whose press this page took: their release too */
 
 /* OS 1.17's encoder listener (chord-arp's): object header, then 11 five-word states. */
@@ -80,6 +168,13 @@ static unsigned int active_track(void)
     const uint8_t *const ui = fw_pattern_ui;
     const unsigned int track = ui ? fw_track_at(ui + PATTERN_TRACK_VIEW) : 0;
     return track < TRACKS ? track : 0;
+}
+
+/* The keys that change the parameter page under the menus: TRIG, SRC, FLTR, AMP and MOD. Other keys
+ * open menus over the main view, and the FX page is still there when they close. */
+static int page_key(uint32_t key)
+{
+    return key >= FXK_TRIG_PAGE && key <= FXK_MOD && key != FXK_FX;
 }
 
 static const void *top_object(const uint8_t *brain)
@@ -123,8 +218,17 @@ static void choose(unsigned int track, int step)
 {
     int next = (int)core_fx_choice[track] + step;
     if (next < 0 || next >= (int)EFFECT_COUNT) return;
+    uint8_t choice[TRACKS];
+    for (unsigned int t = 0; t < TRACKS; ++t) choice[t] = core_fx_choice[t];
+    choice[track] = (uint8_t)next;
+    if (!pack(live_kit, choice, 1)) {                 /* the kit's block is full: the track keeps its effect */
+        refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;   /* the header says why */
+        return;
+    }
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i) core_fx_setup[track][i] = EFFECTS[next].initial[i];
     core_fx_choice[track] = (uint8_t)next;
     core_fx_insert[track] = EFFECTS[next].insert;
+    pack(live_kit, core_fx_choice, 0);
     keep_in_view((unsigned int)next);
     reset_encoders();
 }
@@ -148,7 +252,7 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
                 return 0;
             }
         } else {
-            if (!fx_page_key(key)) on_fx = 0;
+            if (page_key(key)) on_fx = 0;
             return 0;
         }
         open = 1, dirty = 1, shown_track = 0xff;
@@ -169,7 +273,8 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
         break;
     default:
         if (fx_page_key(key)) return 0;                /* the page stays */
-        open = 0, on_fx = 0, dirty = 1;                /* another page: it goes there */
+        open = 0, dirty = 1;                           /* a menu or another page */
+        if (page_key(key)) on_fx = 0;
         return 0;
     }
     taken |= bit;
@@ -191,17 +296,21 @@ int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
     int v = (int)core_fx_setup[track][i] + delta;
     v = v < 0 ? 0 : v > 127 ? 127 : v;
     core_fx_setup[track][i] = (uint8_t)v;
-    turned = (uint8_t)i, turned_ticks = TURN_TICKS, dirty = 1;
+    pack(live_kit, core_fx_choice, 0);
+    turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, dirty = 1;
     return 1;
 }
 
 /* ev_tick: redraw when something changed or the active track did. */
 void core_fx_setup_tick(uint8_t *ctrl)
 {
+    follow_kit();
     const uint32_t asked = core_fx_asked;
     if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
     asked_seen = asked;
-    if (open && (!on_fx || !main_view_on_top((const uint8_t *)fw_brain()))) open = 0, dirty = 1;
+    /* Not the main view on top: holding TRK puts stock's track chooser there, and the page stays open over it.
+     * Menus close the page through their keys. */
+    if (open && !on_fx) open = 0, dirty = 1;
     if (open) {
         const unsigned int track = active_track();
         if (track != shown_track) {
@@ -212,6 +321,7 @@ void core_fx_setup_tick(uint8_t *ctrl)
             dirty = 1;
         }
         if (turned_ticks && !--turned_ticks) dirty = 1;
+        if (refused_ticks && !--refused_ticks) dirty = 1;
     }
     if (dirty) {
         ctrl[0x20] = 1;
@@ -274,7 +384,9 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     /* stock's header stays (the pattern in its box); the bar names the page, or the value a knob turns */
     fw_fillrect(bmp, 0, 0, 127, 53, CLEAR);
     fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
-    if (turned_ticks && e->setup[turned].name)
+    if (refused_ticks)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX, 8 tracks");
+    else if (turned_ticks && e->setup[turned].name)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%u", e->setup[turned].name, core_fx_setup[track][turned]);
     else
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX Setup");

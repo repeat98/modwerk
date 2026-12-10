@@ -81,8 +81,8 @@ static const struct fx_insert TEST_INSERT = {
     },
 };
 
-/* Each track's choice: 0 Default (stock), 1 the test insert. Tracks 2 and 3 carry it in a development base. */
-uint8_t core_fx_insert[TRACKS] = { 0, 1, 1 };
+/* Each track's choice: 0 Default, 1 the test insert (insert-fx-setup.c sets it from the kit on's saved block). */
+uint8_t core_fx_insert[TRACKS];
 
 static uint32_t page[PAGE_WORDS];
 static struct { uint32_t max, name, shortname, formatter, look[LOOK_WORDS]; } stock[MAIN_VALUES];
