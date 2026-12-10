@@ -74,8 +74,10 @@ void mw_syntakt_usb_tick(void)
                                  IDENT | 0x40, 0, 0x16, 1, 42, 'M', 'W',
 #ifdef MODWERK_SYNTAKT_PANEL_ACTIVITY
                                  'P', '1',
-#elif defined(MODWERK_SYNTAKT_MAIN_HOOKS)
+#elif defined(MW_REPRODUCE_MWH3)
                                  'H', '3',
+#elif defined(MODWERK_SYNTAKT_MAIN_HOOKS)
+                                 'H', '4',
 #elif defined(MODWERK_SYNTAKT_MODULES)
                                  'T', '1',
 #else

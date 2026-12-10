@@ -1,6 +1,7 @@
 {
-  "version": "0.1.5-main-hooks-dev",
-  "label": "MWH3",
+  "version": "0.1.6-main-hooks-dev",
+  "label": "MWH4",
+  "legacy": { "version": "0.1.5-main-hooks-dev", "label": "MWH3", "imageBudget": 128 },
   "imageBudget": 128,
   "panelActivity": {
     "version": "0.1.6-panel-activity-dev",

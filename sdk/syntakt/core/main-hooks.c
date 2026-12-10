@@ -24,16 +24,16 @@ void mw_syntakt_main_tick(void *view)
 {
     if (!mw_syntakt_ui_begin()) return;
     unsigned next = 0;
-#ifdef MODWERK_SYNTAKT_PANEL_ACTIVITY
-    /* Refresh stock when the last overlay leaves the live set. */
+#ifdef MW_REPRODUCE_MWH3
+    uintptr_t handler;
+    while ((handler = next_handler(RUNTIME_TICK, &next)))
+#else
+    /* Refresh stock when the last tick subscriber leaves the live set. */
     static int tick_subscribed;
     uintptr_t handler = next_handler(RUNTIME_TICK, &next);
     if (tick_subscribed && !handler && view) ((uint8_t *)view)[0x20] = 1;
     tick_subscribed = handler != 0;
     for (; handler; handler = next_handler(RUNTIME_TICK, &next))
-#else
-    uintptr_t handler;
-    while ((handler = next_handler(RUNTIME_TICK, &next)))
 #endif
         ((modwerk_ev_tick *)handler)(&modwerk_runtime_api, view);
     mw_syntakt_ui_end();

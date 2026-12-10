@@ -21,10 +21,11 @@ import { checkSyntaktEvents } from '../sdk/machines/syntakt/events.mjs'
 const { values: args } = parseArgs({ options: {
   firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
   'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' }, 'module-probe': { type: 'boolean' },
-  'main-hooks': { type: 'boolean' }, 'panel-activity': { type: 'boolean' },
+  'main-hooks': { type: 'boolean' }, 'reproduce-mwh3': { type: 'boolean' }, 'panel-activity': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe | --main-hooks | --panel-activity]')
-const panel = args['panel-activity'], ui = args['main-hooks'] || panel
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe | --main-hooks [--reproduce-mwh3] | --panel-activity]')
+const panel = args['panel-activity'], legacy = args['reproduce-mwh3'], ui = args['main-hooks'] || panel
+if (legacy && (!args['main-hooks'] || panel)) throw new Error('--reproduce-mwh3 requires the MAIN hook probe build.')
 const moduleProbe = args['module-probe'] || ui, usb = args['usb-link'] || moduleProbe
 const events = ui ? checkSyntaktEvents() : []
 const budget = name => {
@@ -32,8 +33,8 @@ const budget = name => {
   if (!Number.isSafeInteger(entry?.value) || entry.value < 1) throw new Error('Invalid Syntakt budget: ' + name)
   return entry.value
 }
-const variant = panel ? mainHooks.panelActivity : ui ? mainHooks : moduleProbe ? usbLink.moduleProbe : usb ? usbLink : base
-const moduleImageBudget = panel ? budget('Module image and BSS') : mainHooks.imageBudget
+const variant = panel ? mainHooks.panelActivity : legacy ? mainHooks.legacy : ui ? mainHooks : moduleProbe ? usbLink.moduleProbe : usb ? usbLink : base
+const moduleImageBudget = panel ? budget('Module image and BSS') : legacy ? mainHooks.legacy.imageBudget : mainHooks.imageBudget
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
@@ -69,6 +70,7 @@ try {
   if (ui) moduleFlags.push('-I', source, '-DMODWERK_SYNTAKT_MAIN_HOOKS', '-DMODWERK_RUNTIME_EVENTS',
     '-DMW_SYNTAKT_UPLOAD_BYTES=' + budget('Upload staging') + 'u')
   if (panel) moduleFlags.push('-DMODWERK_SYNTAKT_PANEL_ACTIVITY')
+  if (legacy) moduleFlags.push('-DMW_REPRODUCE_MWH3')
   if (usb) {
     const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
     run('as', ['-mcpu=54455', ...(ui ? ['--defsym=MW_MAIN_HOOKS=1'] : []), '-o', hooks, resolve(source, 'usb-hooks.s')])
@@ -77,7 +79,7 @@ try {
   }
   if (ui) {
     const sites = resolve(work, 'main-sites.o'), dispatch = resolve(work, 'main-dispatch.o')
-    run('as', ['-mcpu=54455', ...(panel ? ['--defsym=MW_PANEL_ACTIVITY=1'] : []), '-o', sites, resolve(source, 'main-hooks.s')])
+    run('as', ['-mcpu=54455', ...(legacy ? ['--defsym=MW_REPRODUCE_MWH3=1'] : []), '-o', sites, resolve(source, 'main-hooks.s')])
     compile('main-hooks.c', dispatch, moduleFlags)
     objects.push(sites, dispatch)
   }
@@ -159,7 +161,7 @@ try {
     if (usb) {
       const harness = moduleProbe
         ? [import.meta.dirname + (panel ? '/verify-syntakt-panel-activity.py' : ui ? '/verify-syntakt-main-hooks.py' : '/verify-syntakt-usb-modules.py'),
-          packageFile, moduleBaseSha256]
+          packageFile, moduleBaseSha256, ...(ui && !panel ? [variant.label] : [])]
         : [import.meta.dirname + '/verify-syntakt-usb-identity.py']
       const regression = execFileSync(python, ['-B', ...harness],
         { input: linked.image, encoding: 'utf8' })

@@ -49,7 +49,7 @@ node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out /
 
 The output includes the MWT1 SysEx, the pinned tick package, its optional development Elemod and a JSON report. The linked-image verifier exercises USB commands and uses simulated +Drive sectors. [Qualification record and unit test](../../machines/syntakt/KEEP.md#testing-mwt1-on-a-unit)
 
-## MWH3 MAIN events
+## MAIN events
 
 The private OS 1.42 build uses the same MWRM Trial and Undo path as MWT1.
 The [pinned Synfact hooks](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/mod.json)
@@ -65,23 +65,23 @@ function types and hook numbers. Run
 
 `api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
 
-The [machine profile](../../machines/syntakt/machine.json) gives the MWH3
-module pool, image-plus-BSS limit, upload staging capacity and runtime slot
-count. MWH3 has its original 128-byte image-plus-BSS limit and admits only the
-pinned probe by package SHA-256. The private [MWP1 Panel Activity build](../modules/_development/panel-activity/README.md)
+The [machine profile](../../machines/syntakt/machine.json) gives the module pool,
+image-plus-BSS limit, upload staging capacity and runtime slot count. MWH4
+uses the original 128-byte probe limit and admits only the pinned probe by
+package SHA-256. The private [MWP1 Panel Activity build](../modules/_development/panel-activity/README.md)
 uses the measured module budget from the profile.
 
-MWH3's draw probe read the API argument. The trampoline in that build passed
-its first two draw arguments in reverse order. MWP1 passes bitmap first and
-controller second, matching the registered signature, and checks pixel output
-through the stock rectangle renderer.
+MWH4 and MWP1 pass the bitmap first to the draw callback and request a stock
+redraw when the last tick subscriber leaves after Undo or Clear. MWP1 checks
+pixel output through the stock rectangle renderer. Add `--reproduce-mwh3`
+when reproducing the MWH3 unit record.
 
 ```sh
-node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh3-final --main-hooks --verify-stream --elemod
-node scripts/syntakt-module-probe.ts try-ui .local/mwh3-final
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh4 --main-hooks --verify-stream --elemod
+node scripts/syntakt-module-probe.ts try-ui .local/mwh4
 ```
 
-Install the private MWH3 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
+Install the private MWH4 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
 
 ## Standalone boot probe
 

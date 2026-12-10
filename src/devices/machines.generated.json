@@ -546,7 +546,7 @@
           "name": "Module image and BSS",
           "unit": "bytes",
           "value": 320,
-          "note": "Private MWP1 per-module limit for Panel Activity. MWH3's probe limit is 128 bytes."
+          "note": "Private MWP1 per-module limit for Panel Activity. The MWH3 and MWH4 probe builds use 128 bytes."
         },
         {
           "name": "Upload staging",

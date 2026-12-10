@@ -61,7 +61,7 @@
     "toolchain": "ColdFire m68k-elf GCC and binutils, the guarded ELE3 linker and the MWRM runtime builder. Private development bases use the owner's official OS 1.42 SysEx.",
     "budgets": [
       { "name": "Module pool", "unit": "bytes", "value": 2048, "note": "The loader's shared pool inside the 64 KiB MAIN base reservation, including retained trial extents." },
-      { "name": "Module image and BSS", "unit": "bytes", "value": 320, "note": "Private MWP1 per-module limit for Panel Activity. MWH3's probe limit is 128 bytes." },
+      { "name": "Module image and BSS", "unit": "bytes", "value": 320, "note": "Private MWP1 per-module limit for Panel Activity. The MWH3 and MWH4 probe builds use 128 bytes." },
       { "name": "Upload staging", "unit": "bytes", "value": 1024, "note": "Maximum serialised upload staged at once. The package header and framing still need room." },
       { "name": "Runtime module slots", "unit": "slots", "value": 2, "note": "Internal slot limit. Private builds admit their bundled module by its exact package SHA-256." }
     ]
