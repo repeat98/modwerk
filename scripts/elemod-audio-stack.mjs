@@ -65,6 +65,8 @@ export function parseCallgraph(text, graph = { nodes: new Map(), edges: new Map(
 // calls are what it may call, not what it does, so the component is charged the sum of its C frames plus a return
 // address per member, then the deepest call out of it: no path that enters each member at most once needs more.
 // A routine re-entered while it is still on the stack (real recursion through assembly) is not counted.
+// The walk keeps its own stack (a module's assembly can be thousands of routines deep in one section's ring). A
+// result whose deepest path passes through one section's joined routines says so (joined), for the refusal's hint.
 export function deepest(graph, title) {
   const assembly = t => graph.assembly?.get(t)
   const bind = t => { const alias = graph.aliases?.get(t); return alias && alias !== t ? alias : t }
@@ -72,8 +74,10 @@ export function deepest(graph, title) {
   const name = t => assembly(t) ? assembly(t).name + ' (assembly)' : graph.nodes.get(t)?.name ?? t
   const frame = t => assembly(t) ? name(t) : name(t) + ' ' + graph.nodes.get(t).bytes + ' B'
   const recursion = cycle => new Error('recursion in audio code: ' + cycle.map(name).join(' -> '))
-  const done = new Map(), index = new Map(), low = new Map(), open = [], path = []
-  const visit = t => {
+  const done = new Map(), index = new Map(), low = new Map(), openAt = new Map(), open = []
+  // the path from the entry, where each of its nodes is on it, and how many of the first k are assembly
+  const path = [], pathAt = new Map(), assemblyBefore = [0], frames = []
+  const enter = t => {
     const node = graph.nodes.get(t)
     if (!assembly(t)) {
       if (!node || node.bytes === null) {
@@ -83,49 +87,65 @@ export function deepest(graph, title) {
       }
       if (node.qualifier === 'dynamic') throw new Error(node.name + ' sizes its stack at run time (a variable-length array or alloca): not allowed in audio code')
     }
-    index.set(t, index.size); low.set(t, index.get(t)); open.push(t); path.push(t)
-    for (const callee of calls(t)) {
-      if (done.has(callee)) continue
-      if (!index.has(callee)) visit(callee)
-      else if (path.includes(callee) && !path.slice(path.indexOf(callee)).some(assembly)) throw recursion([...path, callee])
-      if (!done.has(callee)) low.set(t, Math.min(low.get(t), low.get(callee)))
-    }
-    path.pop()
-    if (low.get(t) !== index.get(t)) return
-    const members = open.splice(open.indexOf(t)), inside = new Set(members)
+    index.set(t, index.size); low.set(t, index.get(t)); openAt.set(t, open.length); open.push(t)
+    pathAt.set(t, path.length); path.push(t); assemblyBefore.push(assemblyBefore.at(-1) + (assembly(t) ? 1 : 0))
+    frames.push({ t, callees: calls(t), next: 0 })
+  }
+  const close = t => {
+    const members = open.splice(openAt.get(t)), inside = new Set(members)
     if (members.length > 1) {
       const cycle = cycleIn(members.filter(m => !assembly(m)), m => calls(m).filter(c => inside.has(c) && !assembly(c)))
       if (cycle) throw recursion(cycle)
     }
     let best = { bytes: 0, chain: [] }
-    const unknown = members.filter(assembly).map(m => assembly(m).name)
+    const unknown = new Set(members.filter(assembly).map(m => assembly(m).name))
     for (const m of members) for (const callee of calls(m)) {
       if (inside.has(callee)) continue
       const below = done.get(callee)
-      unknown.push(...below.unknown)
-      if (RETURN_ADDRESS + below.bytes > best.bytes) best = { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
+      for (const u of below.unknown) unknown.add(u)
+      if (RETURN_ADDRESS + below.bytes > best.bytes) best = below.joined ? { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain, joined: true } : { bytes: RETURN_ADDRESS + below.bytes, chain: below.chain }
     }
     const own = members.reduce((sum, m) => sum + (assembly(m) ? 0 : graph.nodes.get(m).bytes), 0) + RETURN_ADDRESS * (members.length - 1)
-    const result = { bytes: own + best.bytes, chain: [members.length > 1 ? '{' + members.map(frame).join(', ') + '}' : frame(t), ...best.chain], unknown: [...new Set(unknown)] }
+    const joined = best.joined || members.some(m => assembly(m)?.joined) && members.length > 1
+    const result = { bytes: own + best.bytes, chain: [members.length > 1 ? '{' + members.map(frame).join(', ') + '}' : frame(t), ...best.chain], unknown: [...unknown], ...(joined ? { joined } : {}) }
     for (const m of members) done.set(m, result)
   }
-  visit(bind(title))
+  enter(bind(title))
+  while (frames.length) {
+    const f = frames.at(-1)
+    if (f.next < f.callees.length) {
+      const callee = f.callees[f.next++]
+      if (done.has(callee)) continue
+      if (!index.has(callee)) { enter(callee); continue }
+      if (pathAt.has(callee) && assemblyBefore.at(-1) === assemblyBefore[pathAt.get(callee)]) throw recursion([...path, callee])
+      low.set(f.t, Math.min(low.get(f.t), low.get(callee)))
+      continue
+    }
+    frames.pop(); path.pop(); pathAt.delete(f.t); assemblyBefore.pop()
+    if (low.get(f.t) === index.get(f.t)) close(f.t)
+    else low.set(frames.at(-1).t, Math.min(low.get(frames.at(-1).t), low.get(f.t)))
+  }
   return done.get(bind(title))
 }
 
 // A cycle among these nodes, as a path that ends where it starts, or null.
 function cycleIn(nodes, next) {
-  const state = new Map(), path = []
-  const walk = n => {
-    state.set(n, 1); path.push(n)
-    for (const m of next(n)) {
-      if (state.get(m) === 1) return [...path.slice(path.indexOf(m)), m]
-      if (!state.has(m)) { const found = walk(m); if (found) return found }
+  const state = new Map()
+  for (const start of nodes) {
+    if (state.has(start)) continue
+    const walk = [{ n: start, next: next(start), at: 0 }]
+    state.set(start, 1)
+    while (walk.length) {
+      const w = walk.at(-1)
+      if (w.at < w.next.length) {
+        const m = w.next[w.at++]
+        if (state.get(m) === 1) { const ns = walk.map(x => x.n); return [...ns.slice(ns.indexOf(m)), m] }
+        if (!state.has(m)) { state.set(m, 1); walk.push({ n: m, next: next(m), at: 0 }) }
+        continue
+      }
+      state.set(w.n, 2); walk.pop()
     }
-    state.set(n, 2); path.pop()
-    return null
   }
-  for (const n of nodes) if (!state.has(n)) { const found = walk(n); if (found) return found }
   return null
 }
 
@@ -143,12 +163,29 @@ const defines = (o, name) => s => s.name === name && (o.c ? s.type === STT_FUNC 
 // every assembly routine with its source.
 const titled = (o, name, own) => o.c ? { name, title: own ? o.source + ':' + name : name } : { name, title: o.source + ':' + name, assembly: true }
 
-// The definition a call by name links to: a global one, in any source; else the first weak one; never a static.
+// Each name the module's objects define by name: the first object with a global definition of it as a function,
+// the first with a weak one, and whether it is defined as data. Read once per set of objects.
+const definitionsOf = new WeakMap()
+function definitions(elves) {
+  if (definitionsOf.has(elves)) return definitionsOf.get(elves)
+  const names = new Map()
+  for (const o of elves) for (const s of o.elf.symbols) {
+    if (!byName(s) || s.section === 0) continue
+    if (!names.has(s.name)) names.set(s.name, {})
+    const d = names.get(s.name)
+    if (!defines(o, s.name)(s)) d.data = true
+    else if (s.bind === STB_GLOBAL) d.strong ??= o
+    else d.weak ??= o
+  }
+  definitionsOf.set(elves, names)
+  return names
+}
+
+// The definition a call by name links to: a global one, in any source; else the first weak one in the order the
+// objects are linked (ld keeps the first); never a static.
 function resolveGlobal(elves, name) {
-  const strong = elves.find(o => o.elf.symbols.some(s => defines(o, name)(s) && s.bind === STB_GLOBAL))
-  if (strong) return titled(strong, name, false)
-  const weak = elves.find(o => o.elf.symbols.some(s => defines(o, name)(s) && s.bind === STB_WEAK))
-  return weak ? titled(weak, name, true) : null
+  const d = definitions(elves).get(name)
+  return d?.strong ? titled(d.strong, name, false) : d?.weak ? titled(d.weak, name, true) : null
 }
 
 // A function in this module's objects, as the graph titles it; { external } when no object defines it. With a
@@ -186,8 +223,16 @@ function linkerAliases(elves) {
 // holds the address. The assembler resolves a call or branch to a label in the same section without a relocation,
 // and a routine may fall through into the next one, so the routines of one section are joined in a ring: each may
 // reach every other, and they are charged as one component.
+// A relocation in the operand of a call or jump (jsr, jmp, bsr, bra, a branch), read from the word before it.
+function inCall(o, section, offset) {
+  const data = o.elf.sections[section].data
+  if (offset < 2 || offset > data.length) return false
+  const op = data.readUInt16BE(offset - 2)
+  return [0x4eb9, 0x4ef9, 0x4eb8, 0x4ef8, 0x4eba, 0x4efa].includes(op) || (op & 0xf000) === 0x6000 && [0, 0xff].includes(op & 0xff)
+}
+
 function assemblyRoutines(elves) {
-  const routines = new Map()
+  const routines = new Map(), names = definitions(elves)
   for (const o of elves.filter(o => !o.c)) {
     const starts = new Map(), add = (section, at, name, title) => {
       if (!routines.has(title)) routines.set(title, { name, calls: new Set() })
@@ -198,7 +243,13 @@ function assemblyRoutines(elves) {
     for (const section of o.elf.sections)
       if (section.size && code(o, section.index) && !starts.get(section.index)?.some(r => r.at === 0)) add(section.index, 0, section.name + '+0', o.source + ':' + section.name + '+0')
     for (const list of starts.values()) list.sort((a, b) => a.at - b.at)
-    const holder = (section, at) => (starts.get(section) ?? []).findLast(r => r.at <= at)?.title
+    // the routine that starts nearest before an address (a binary search: a source may hold thousands)
+    const holder = (section, at) => {
+      const list = starts.get(section) ?? []
+      let lo = 0, hi = list.length
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].at <= at) lo = mid + 1; else hi = mid }
+      return list[lo - 1]?.title
+    }
     for (const { section, offset, symbol, addend } of o.elf.relocs) {
       const from = holder(section, offset)
       if (!from) continue
@@ -206,8 +257,9 @@ function assemblyRoutines(elves) {
       if (!symbol.section) {
         if (!symbol.name) continue
         to = resolveGlobal(elves, symbol.name)?.title
-        // a name the module defines but not as a function is data; one it does not define is the base's
-        if (!to && !elves.some(e => e.elf.symbols.some(d => d.name === symbol.name && d.section !== 0 && byName(d)))) to = symbol.name
+        // a name the module defines but not as a function is data; one it does not define is the base's, listed
+        // as not counted when it is called (not when it is data or an address taken)
+        if (!to && !names.has(symbol.name) && inCall(o, section, offset)) to = symbol.name
       }
       else if (startsRoutine(o, symbol) && byName(symbol)) to = resolveGlobal(elves, symbol.name).title
       else if (code(o, symbol.section)) to = holder(symbol.section, (symbol.type === STT_SECTION ? 0 : symbol.value) + addend)
@@ -215,7 +267,7 @@ function assemblyRoutines(elves) {
     }
     for (const list of starts.values()) {
       const ring = [...new Set(list.map(r => r.title))]
-      if (ring.length > 1) ring.forEach((title, i) => routines.get(title).calls.add(ring[(i + 1) % ring.length]))
+      if (ring.length > 1) ring.forEach((title, i) => { const r = routines.get(title); r.calls.add(ring[(i + 1) % ring.length]); r.joined = true })
     }
   }
   for (const r of routines.values()) r.calls = [...r.calls]
@@ -277,7 +329,7 @@ export function checkAudioStack({ config, offsets, build, objects, label }) {
       throw new Error(label + ': ' + entry.what + ' is in C but its frame is not in the call graph (' + entry.title + ')')
     const r = deepest(graph, entry.title)
     results.push({ ...entry, ...r })
-    if (r.bytes > config.limit) throw new Error(label + ': ' + entry.what + ' runs in the audio interrupt and needs ' + r.bytes + ' B of stack (' + r.chain.join(' -> ') + '), over the ' + config.limit + ' B this machine allows (' + config.path.replace(/^.*\/sdk\//, 'sdk/') + '). The interrupt runs on the stack of whichever task it arrived in: put buffers and large locals in static memory.')
+    if (r.bytes > config.limit) throw new Error(label + ': ' + entry.what + ' runs in the audio interrupt and needs ' + r.bytes + ' B of stack (' + r.chain.join(' -> ') + '), over the ' + config.limit + ' B this machine allows (' + config.path.replace(/^.*\/sdk\//, 'sdk/') + '). The interrupt runs on the stack of whichever task it arrived in: put buffers and large locals in static memory.' + (r.joined ? ' The routines of one assembly section are charged together, as each may reach the others: an audio entry in a section of its own is charged alone.' : ''))
   }
   return results
 }
