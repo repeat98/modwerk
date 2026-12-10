@@ -160,6 +160,21 @@ const void *core_mixer_descriptor(uint32_t id)
 /* Each insert track's six main values as the last frame carried them: the value << 8, with fractions under an LFO. */
 volatile uint16_t core_fx_insert_values[TRACKS][MAIN_VALUES];
 
+/* The sound chip's insert wire (dt2-sharc.ts, planDt2Inserts): the frame tail's word 13 the magic, words 14 and 15 each
+ * track's insert number, four bits a track, track 1 lowest. The tail's words travel as machine-frame.c's do. */
+#define DSP_QUEUE 0x400cd48cu                  /* the transfer's halfword queue */
+#define FIRST_TAIL_HALF 0x402u
+#define INSERT_WIRE 13u
+#define INSERT_MAGIC 0x46584931u               /* "FXI1" */
+
+static void put_tail(unsigned int word, uint32_t value)
+{
+    volatile uint16_t *const halves =
+        (volatile uint16_t *)(*(const volatile uint32_t *)DSP_QUEUE + 4 * FIRST_TAIL_HALF + 2);
+    halves[4 * word] = (uint16_t)value;        /* low half first; the command halfwords stay stock's */
+    halves[4 * word + 2] = (uint16_t)(value >> 16);
+}
+
 /* An ev_audio_frame handler: it runs in the frame interrupt after stock has filled the frame and before it goes. */
 void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int frame_bytes, const void *reply)
 {
@@ -167,14 +182,19 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
     if (data_bytes != FRAME_DATA_BYTES || frame_bytes != FRAME_BYTES) {
         return;
     }
+    uint32_t wire[2] = { 0, 0 };
     for (uint32_t track = 0; track < TRACKS; ++track) {
         if (!core_fx_insert[track]) {
             continue;
         }
+        wire[track / 8] |= (uint32_t)(core_fx_insert[track] & 15u) << (4 * (track % 8));
         uint16_t *block = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * track);
         for (uint32_t i = 0; i < MAIN_VALUES; ++i) {
             core_fx_insert_values[track][i] = block[MAIN_HALF[i]];
             block[MAIN_HALF[i]] = 0;
         }
     }
+    put_tail(INSERT_WIRE, INSERT_MAGIC);
+    put_tail(INSERT_WIRE + 1, wire[0]);
+    put_tail(INSERT_WIRE + 2, wire[1]);
 }

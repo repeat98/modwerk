@@ -1,11 +1,11 @@
 # Proposal: insert effects on the Digitakt II's FX page
 
-Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end. Proof 3 (the second press) has a development page whose look the owner approved the same day; what it still lacks is listed in its section. Proof 4 (saved) passed in the emulator the same day, except the power cycle, which waits for a unit project that may be overwritten.
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end. Proof 3 (the second press) has a development page whose look the owner approved the same day; what it still lacks is listed in its section. Proof 4 (saved) passed in the emulator the same day, except the power cycle, which waits for a unit project that may be overwritten. Proof 5 (an effect a track on the sound chip, in assembly and in C) passed in the coupled emulator the same day; it is not yet tried on a unit, and an open question about Default's sound with many voices is in its section.
 
 ## What the musician gets
 
 - **Each track chooses one insert effect**, as on the Octatrack. The list's first entry is **Default**: the stock FX page and the stock sound, unchanged. A new project and every project made before this read Default on every track.
-- **A second press of FX** opens the effect list (UP/DOWN, YES) with the chosen effect's six setup values on knobs A, B, C, E, F and G.
+- **A double tap on FX**, as on the Octatrack, opens the effect list (UP/DOWN, YES) with the chosen effect's six setup values on knobs A, B, C, E, F and G.
 - **With an effect chosen**, the FX page shows its six main values on knobs A, B, C, E, F and G, the delay send on D and the reverb send on H. Bit reduction, overdrive, sample rate reduction and the chorus send are off for that track.
 - **The six main values are the track's own FX parameters**, so trig locks, LFOs and MIDI control work on them and they are saved with the sound. The choice and the six setup values are saved with the kit and take no locks, as an Octatrack effect's setup page takes none.
 - **The unit refuses a choice that would pass the sound chip's budget**, counted from each effect's declared cost a track.
@@ -40,7 +40,7 @@ So besides the two sends that stay, the page owns four full-range parameters (BR
 
 - **Sixteen instances.** Every track may run its own copy, so an effect declares its cost and its state for one track, and the budget is counted in tracks. A delay or reverb longer than a few milliseconds a track needs the shared delay memory that is a later base proposal.
 - **A kit with an effect, opened without it.** On the stock OS, or a base without that effect, the six main values are read as bit reduction, overdrive, sample rate reduction, the routings and the chorus send. Default tracks are untouched. The changelog must say so.
-- **Ports are rewrites.** An Octatrack effect's sound code is for its DSP56k; here it is SHARC code written by hand for Modwerk's assembler.
+- **Ports are rewrites.** An Octatrack effect's sound code is for its DSP56k. Here it is C, compiled for the SHARC with Selache, from the same reference model and tests as the Octatrack's (owner, 10 December 2026: one effect codebase across devices, small adaptions where needed); assembly by hand only where C is too slow.
 
 ## The budget, from a unit
 
@@ -50,7 +50,7 @@ Base 0.2.1 reads the sound chip's own block time ([README](../../sdk/machines/di
 
 1. **The page.** A development base answers page 12 with a remapped descriptor for one track: the knobs draw, turn, lock and follow an LFO; the routing slots' range is tried both ways. Another track still shows the stock page.
 2. **The tone stage.** Where BR, OVER, SRR and the chorus send sit in the transfer, by turning each knob on a unit and comparing transfers; then a track with those four forced to 0 sounds as with the knobs at 0.
-3. **The second press.** FX pressed on the FX page opens the base's page (list and setup), and NO or another page key leaves it; stock does nothing there today, or the proof finds what it does.
+3. **The setup page.** A double tap on FX opens the base's page (list and setup), as on the Octatrack, and NO, FX or another page key leaves it.
 4. **Saved.** The choice and setup values survive Save Project, a kit change and a power cycle; a project from before reads Default.
 5. **One test effect a track** (halve the level) on one track and not its neighbour, with the load meter's cycles for one and for sixteen.
 
@@ -137,6 +137,29 @@ How the base knows the FX page shows: the parameter pages are drawn inside the m
 
 Still open in this proof: the list's further entries are names only (FUZZBOX to VIBRATO act as Default until their code exists); after NO or FX closes the page, stock's header shows the pattern's name and tempo (UNTITLED, 120.0) for a moment, not yet explained. Two key cases found in proof 4 are fixed there.
 
+**A double tap, as on the Octatrack (changed 10 December 2026, after the owner tried it on the unit).** The first version opened the page on any second FX press, however late. Now only a double tap opens it: stock's key scan marks the second press of a key inside its double-press time with flag 4, as the Digitakt, Analog Rytm and Analog Four scans do, and the page opens on that press. A slower second press stays stock's. The double tap works from any page (its first press opens the FX page); a single FX or NO closes the setup page, and the second press of a double tap that closed it does not reopen it.
+
+| Tried (emulator, image `fx18`, a tap is a 10M-instruction hold) | Result |
+|---|---|
+| SRC page, FX FX (double tap) | The setup page |
+| FX, 60M instructions, FX | The FX page stays |
+| Double tap, then a double tap again | Open, then the FX page |
+| FLTR page, double tap on FX, then FX once | The setup page, then the FX page |
+
+The emulator sends key presses through the panel's serial line into stock's own key scan, so the flag and the double-press time are stock's. On the unit: not yet tried.
+
+**The list works as the Octatrack's (changed 10 December 2026, owner: "first select an FX from the FX list and then with yes we load it").** The cursor starts on the track's effect; UP, DOWN and LEVEL move it and load nothing; YES loads the effect under it with its initial setup values, and the page stays open (the refusal for a full kit block now comes on YES). The right side and knobs A to G stay on the loaded effect while the cursor moves. On the Octatrack FUNC+FX opens FX SETUP too; on the Digitakt II FUNC+FX is stock's send effect pages (Delay (1/3), Reverb (2/3), ...), so it stays stock's, and with the page open it closes the page and goes on to stock. The look is unchanged.
+
+| Tried (emulator, image `fx21`; `fx19` for the first four rows) | Result |
+|---|---|
+| Double tap on track 1 (Default) | The cursor on DEFAULT |
+| DOWN twice | The cursor on TEST C; the right side still Default's empty slots |
+| YES | TEST C loaded |
+| UP, YES | TEST FX loaded, its six knobs on the right |
+| LEVEL 3 detents, then 1 back | The cursor on TEST DRIVE, then TEST C |
+| YES, FUNC+FX | TEST C loaded; stock's Delay (1/3) page |
+| FX, then a double tap | The FX page with the insert's knobs and the rule; the page again, the cursor on TEST C |
+
 ## Proof 4, saved: passed in the emulator (10 December 2026)
 
 Development base `57073801` (image `fx13`) keeps each track's choice and its six setup values in the kit, through core's kit data (`core_kitdata`, the block every module's kit data shares, which SAVE PROJECT and the kit's own save write), under the tag `FXI1`. The block is compact, 72 bytes a kit: four effect tags of four characters, a four-bit number a track saying which of the four it uses (0 Default), and six setup values for each of up to eight tracks with an effect, in track order. So a kit holds at most four different effects on at most eight tracks; a choice past that is refused, and the setup page's header says Max 4 FX, 8 tracks for two seconds while the track keeps its effect. The main values need nothing new: they live in the stock FX slots, which the kit already saves.
@@ -154,3 +177,38 @@ A kit without the block, as every project from before has, reads Default on all 
 | SRC, then FX | The FX page, not the setup page |
 
 Not tried yet: a power cycle on a unit. Only the owner's projects are on it, and saving would overwrite one; the emulator's card load above reads the same block through the same path.
+
+## Proof 5, one effect a track on the sound chip: passed in the emulator (10 December 2026)
+
+The ColdFire tells the sound chip each track's effect in the transfer's tail: word 13 holds the magic `FXI1`, words 14 and 15 a four-bit effect number a track (track 1 lowest; 0 Default). Words 0 to 10 stay a module's frame writer's and 16 to 66 the machine wire's; words past 66 garble the sound. `insert-fx.c` writes them on every frame.
+
+On the sound chip, `planDt2Inserts` (`src/engine/elektron/dt2-sharc.ts`) builds a dispatcher at the entry of stock's send driver (short-word PC `0x1c18a6`), once per 32-sample block before the sends read the sixteen track buses (`0x252df8 + 0x100 * track`, 32 left floats, then 32 right). For each track whose number is not 0 it calls that effect with the track's bus. An effect is either assembly (`CALL`, the bus in I0) or C compiled with Selache (`CCALL`, the bus in R4 and the track's state in R8, as selcc's convention passes them). A frame receiver copies words 14 and 15 when word 13 carries the magic, and clears them otherwise.
+
+What the dispatcher keeps for stock: MODE1 first, then it clears MODE1's PEYEN, BDCST9 and BDCST1 so every effect starts in single-lane mode; ASTATX/Y, STKYX/Y, R0 to R8, R12, S0 to S15, I0 to I2, I4, I12, M4, M5, M12 and L0 to L2 (42 words, restored in reverse, MODE1 last). The S registers are in the list because selcc's code may run in SIMD, and stock holds live values there at this site (S0 was 0.7071 in the emulator). R3 and R5 to R7 are in it because selcc treats R0 to R7 as scratch, while the SHARC's own C convention, which stock is taken to follow, keeps R3 and R5 to R7 across a call. The assembler learnt the S registers and `BIT SET|CLR|TGL` for the status registers, each encoding checked against Selache's selas.
+
+C effects are built with `SELCC_NO=simd_edges`. selcc places an instruction in the slot after a switch into SIMD mode, where the hardware still runs single-lane, since a MODE1 write takes effect an instruction late (the programming reference; Selache's simulator models it). The emulator applies the switch at once, so that instruction ran in SIMD and swapped S3 and R3: the C halve came out with every second sample zero. With `simd_edges` the slot holds a NOP and the code runs the same on both, for 3 cycles more a call. Real hardware should not need it, but it was not tried there.
+
+| Tried (coupled ColdFire and sound chip emulator, image `fx22`; each take compared with Default aligned on the note's start) | Result |
+|---|---|
+| Track 2, TEST FX (assembly halve) | -6.02 dB; every sample of the first 4,000 exactly half; residual -95 dB |
+| Track 2, TEST C (C halve) | -6.02 dB; every sample exactly half, both channels |
+| Track 2, TEST DRIVE (C cubic drive and one-pole) | +14.99 dB |
+| Track 1 with track 2 on TEST C | Unchanged (residual -98 dB) |
+
+The residual of -95 dB rather than zero comes with the note starting one or more blocks later than in the Default take (the setup's key presses cost time); a halve of floats is exact, and the ratios are.
+
+**Cost, from the coupled emulator** (instructions a 32-sample block; the unit measured 1.3 times the emulator's count when idle). Measured while the dispatcher's saved set grew, so the dispatcher figures may be about 40 instructions low:
+
+| | A track | Sixteen tracks | Of the 666,667-cycle block, sixteen tracks, times 1.3 |
+|---|---|---|---|
+| Dispatcher with no effect chosen | about 10, plus about 210 a block | | 0.04 % |
+| Assembly halve | 333 | 5,322 | 1.0 % |
+| C halve | 108 | 1,728 | 0.3 % |
+| C drive | 1,046 | 16,740 | 3.3 % |
+
+The cost a track is the same with notes playing or not. With all sixteen trig keys held and a drive on every track, the busiest scenario measured, the block took 261,746 instructions, about 51 % of the block on the unit. Memory in L2: the dispatcher 4,324 bytes (three effects, sixteen tracks unrolled), its data 176, the assembly test insert 64, the C code 680 (its link range ends below the dispatcher), and the drive's state 16 bytes a track.
+
+Still open in this proof:
+- **Not tried on a unit.** A RAM boot replaces only the ColdFire's MAIN OS; the sound chip runs the flashed section 7. So the sound chip's half needs a flash.
+- **With no effect chosen, the dispatcher changed the sound of three or more voices starting together** (one voice: identical; sixteen keys at once: differences for about the first 1.5 to 3 seconds, the largest 0.34). The cause is not found. It may be timing in the coupled emulator (the dispatcher adds about 210 instructions a block, so the two chips' messages fall differently), or something the dispatcher changes. Default must sound as stock before this ships.
+- The C code, the composer and the Selache build used here are local development tools; vendoring Selache into the repository is a separate change.

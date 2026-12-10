@@ -1,21 +1,27 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Insert effects: the setup page a second FX press opens (OS 1.17). Development bases only until the proofs in
+/* Insert effects: the setup page a double tap on FX opens (OS 1.17). Development bases only until the proofs in
  * docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
  *
- * As the Octatrack's FX SETUP page: the effect list on the left, where the highlighted entry is the track's effect
- * (UP and DOWN choose), and on the right a grid of the effect's six setup values, three over three, on knobs A, B, C
- * and E, F, G, drawn as stock draws a page's knobs (a knob turned shows its value under it and Name=value in the
- * header for a second). An effect with fewer setup values shows stock's empty-slot mark; Default has none. FX again or NO goes back
- * to the FX page; another page key goes to its page. The page is drawn over the composed frame (ev_draw) while it is
+ * As the Octatrack's FX SETUP page, and with its mechanics: the effect list on the left, where the cursor starts on
+ * the track's effect; UP, DOWN and LEVEL move the cursor and load nothing, YES loads the effect under it (with its
+ * initial setup values) and the page stays. On the right a grid of the loaded effect's six setup values, three over
+ * three, on knobs A, B, C and E, F, G, drawn as stock draws a page's knobs (a knob turned shows its value under it
+ * and Name=value in the header for a second). An effect with fewer setup values shows stock's empty-slot mark;
+ * Default has none. A double tap on FX opens it (on the Octatrack FUNC+FX does too, but on the Digitakt II FUNC+FX
+ * is stock's send effect pages, Delay (1/3), Reverb (2/3) and so on, and stays stock's); FX or NO goes back to the FX page;
+ * FUNC+FX goes to stock's send effect pages; another page key goes to its page. The page is drawn over the composed frame (ev_draw) while it is
  * open; the FX page stays the view underneath, so the LEVEL knob, the trig keys and TRK work as there.
  *
  * Whether the FX page is showing: the parameter pages are drawn inside the main view, which is the top of the view
  * stack on every one of them, so the stack cannot tell. The FX page asks the page descriptor lookup (insert-fx.c) for
  * page 12 while it shows, at irregular times (gaps of more than half a second), MOD for page 4, and SRC nothing (read
  * in the emulator). So the page follows the keys: FX without FUNC opens the FX page, any other key that is not one of
- * the FX page's own leaves it. A second FX press counts while the keys say the FX page, the main view is on top and the
- * lookup's last question was page 12. The setup page closes when the lookup is asked for another page or another
- * view comes on top.
+ * the FX page's own leaves it. As on the Octatrack, a double tap opens the page, from the FX page or from any other
+ * page: stock's key scan marks the second press of a key inside its double-press time (flag 4, as on the other
+ * Elektron machines), and that press counts while the keys say the FX page (its first press said so) and the main view
+ * is on top. A slower second press stays stock's. FX closes the page again; the second press of a double tap that
+ * closed it does not reopen it. The setup page closes when the lookup is asked for another page or another view comes
+ * on top.
  *
  * Saved per kit (proof 4): the base's kit-data block FXI1, 72 bytes of the 143 every module shares (Euclidean Scale
  * takes 64): the tags of up to four effects the kit uses, each track's choice as a nibble (0 Default, 1-4 a tag) and
@@ -27,13 +33,13 @@
 #include "mk2/core.h"
 #include "digitakt-mk2/core.h"
 
-extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, 1 the test insert */
+extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, else the sound chip's insert */
 extern volatile uint32_t core_fx_asked_page, core_fx_asked; /* insert-fx.c: the lookup's last page, and its count */
 
 enum {
     FXK_TRIG_PAGE = 1, FXK_FX = 5, FXK_MOD = 6, FXK_YES = 0x0a, FXK_UP = 0x0b, FXK_NO = 0x0c, FXK_DOWN = 0x0e, FXK_TRK = 0x10, FXK_FUNC = 0x11,
     FXK_PLAY = 20, FXK_STOP = 21, TRIG_1 = 25, TRIG_16 = 40,
-    FXK_PRESS = 1, FXK_RELEASE = 0x10,
+    FXK_PRESS = 1, FXK_WITH_FUNC = 2, FXK_DOUBLE = 4, FXK_RELEASE = 0x10,
     FXK_LEVEL = 9,
     BRAIN_CONTROLLER = 0x40, PATTERN_TRACK_VIEW = 0x30,
     FX_PAGE = 12, TRACKS = 16, SETUP_VALUES = 6,
@@ -50,6 +56,9 @@ static const struct effect EFFECTS[] = {
     { "DEFAULT", { 0 }, 0, { 0 }, { { 0 } } },
     { "TEST FX", { 'T', 'S', 'T', '1' }, 1, { 64, 0, 127, 32, 100, 20 }, { { "Test Setup A", "TSA" }, { "Test Setup B", "TSB" }, { "Test Setup C", "TSC" },
                      { "Test Setup E", "TSE" }, { "Test Setup F", "TSF" }, { "Test Setup G", "TSG" } } },
+    /* The sound chip's test inserts in C (dt2-sharc.ts, planDt2Inserts): 2 halves the level, 3 a drive. */
+    { "TEST C", { 'T', 'S', 'C', '1' }, 2, { 0 }, { { 0 } } },
+    { "TEST DRIVE", { 'T', 'D', 'R', '1' }, 3, { 0 }, { { 0 } } },
     { "FUZZBOX", { 'F', 'U', 'Z', 'Z' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
     { "LO-FI 2", { 'L', 'O', 'F', '2' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
     { "MACKITY", { 'M', 'A', 'C', 'K' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
@@ -69,7 +78,7 @@ static const struct effect EFFECTS[] = {
 #define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
 
 static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks, refused_ticks;
-
+static uint8_t cursor;                                 /* the list's cursor; the track's effect changes only on YES */
 /* The kit on's state: each track's entry in the list and its setup values, unpacked from the kit's block. */
 uint8_t core_fx_choice[TRACKS];
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
@@ -157,6 +166,7 @@ static void follow_kit(void)
 
 static uint32_t asked_seen;
 static uint8_t on_fx;                                  /* the keys last opened the FX page */
+static uint8_t closed_by_fx;                           /* FX closed the page: a double tap's second press stays closed */
 static uint32_t taken;                                 /* keys whose press this page took: their release too */
 
 /* OS 1.17's encoder listener (chord-arp's): object header, then 11 five-word states. */
@@ -202,7 +212,7 @@ static void reset_encoders(void)
         fw_enc_init(&encoders);
         encoders_ready = 1;
     }
-    for (unsigned int k = 0; k < 8; ++k) {
+    for (unsigned int k = 0; k < 11; ++k) {
         for (unsigned int f = 0; f < 4; ++f) encoders.states[k][f] = 0;
         encoders.states[k][4] = 48;
     }
@@ -214,10 +224,21 @@ static void keep_in_view(unsigned int choice)
     if (choice >= top_row + LIST_ROWS) top_row = (uint8_t)(choice - LIST_ROWS + 1u);
 }
 
-static void choose(unsigned int track, int step)
+/* UP, DOWN or LEVEL: the cursor moves; nothing is loaded. */
+static void move_cursor(int step)
 {
-    int next = (int)core_fx_choice[track] + step;
-    if (next < 0 || next >= (int)EFFECT_COUNT) return;
+    int next = (int)cursor + step;
+    next = next < 0 ? 0 : next >= (int)EFFECT_COUNT ? (int)EFFECT_COUNT - 1 : next;
+    if (next == (int)cursor) return;
+    cursor = (uint8_t)next;
+    keep_in_view(cursor);
+    dirty = 1;
+}
+
+/* YES: the effect under the cursor becomes the track's, with its initial setup values. */
+static void choose(unsigned int track, unsigned int next)
+{
+    if (next >= EFFECT_COUNT || next == core_fx_choice[track]) return;
     uint8_t choice[TRACKS];
     for (unsigned int t = 0; t < TRACKS; ++t) choice[t] = core_fx_choice[t];
     choice[track] = (uint8_t)next;
@@ -229,7 +250,13 @@ static void choose(unsigned int track, int step)
     core_fx_choice[track] = (uint8_t)next;
     core_fx_insert[track] = EFFECTS[next].insert;
     pack(live_kit, core_fx_choice, 0);
-    keep_in_view((unsigned int)next);
+    turned_ticks = 0;
+    reset_encoders();
+}
+
+static void open_page(void)
+{
+    open = 1, dirty = 1, shown_track = 0xff;            /* the tick puts the cursor on the track's effect */
     reset_encoders();
 }
 
@@ -245,18 +272,21 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
         }
         return 0;
     }
+    const int func = (flags & FXK_WITH_FUNC) || (fw_key_down(FXK_FUNC) & 1);
     if (!open) {
-        if (key == FXK_FX && !(fw_key_down(FXK_FUNC) & 1)) {
-            if (!on_fx || !main_view_on_top(brain) || core_fx_asked_page != FX_PAGE) {
-                on_fx = 1;                             /* stock opens the FX page */
-                return 0;
-            }
-        } else {
+        if (key != FXK_FX) {
             if (page_key(key)) on_fx = 0;
+            closed_by_fx = 0;
             return 0;
         }
-        open = 1, dirty = 1, shown_track = 0xff;
-        reset_encoders();
+        const int second = closed_by_fx;
+        closed_by_fx = 0;
+        if (func) return 0;                            /* FUNC+FX: stock's send effect pages (Delay, Reverb, ...) */
+        if (!(flags & FXK_DOUBLE) || second || !on_fx || !main_view_on_top(brain)) {
+            on_fx = 1;                                 /* stock opens the FX page */
+            return 0;
+        }
+        open_page();
         taken |= bit;
         return 1;
     }
@@ -264,12 +294,15 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
     switch (key) {
     case FXK_FX: case FXK_NO:
         open = 0, dirty = 1;
+        if (key == FXK_FX && func) return 0;           /* stock's send effect pages open */
+        closed_by_fx = key == FXK_FX;
         break;
     case FXK_UP: case FXK_DOWN:
-        choose(track, key == FXK_UP ? -1 : 1);
-        dirty = 1;
+        move_cursor(key == FXK_UP ? -1 : 1);
         break;
     case FXK_YES:
+        choose(track, cursor);
+        dirty = 1;
         break;
     default:
         if (fx_page_key(key)) return 0;                /* the page stays */
@@ -281,13 +314,20 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
     return 1;
 }
 
-/* ev_enc: knobs A, B, C, E, F and G set the setup values; D and H do nothing here; LEVEL stays the track's. */
+/* ev_enc: knobs A, B, C, E, F and G set the loaded effect's setup values; D and H do nothing here; LEVEL scrolls the
+ * list, as on the Octatrack. */
 int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
 {
     static const int8_t SETUP_OF[9] = { -1, 0, 1, 2, -1, 3, 4, 5, -1 };
     (void)brain;
     const int32_t encoder = event[3];
-    if (!open || encoder < 1 || encoder > 8) return 0;
+    if (!open) return 0;
+    if (encoder == FXK_LEVEL) {                        /* one row a detent: the raw count */
+        const int32_t detents = event[4];
+        move_cursor(detents < -(int32_t)EFFECT_COUNT ? -(int)EFFECT_COUNT : detents > (int32_t)EFFECT_COUNT ? (int)EFFECT_COUNT : (int)detents);
+        return 1;
+    }
+    if (encoder < 1 || encoder > 8) return 0;
     const unsigned int track = active_track();
     const struct effect *e = &EFFECTS[core_fx_choice[track]];
     const int i = SETUP_OF[encoder];
@@ -315,7 +355,8 @@ void core_fx_setup_tick(uint8_t *ctrl)
         const unsigned int track = active_track();
         if (track != shown_track) {
             shown_track = (uint8_t)track;
-            keep_in_view(core_fx_choice[track]);
+            cursor = core_fx_choice[track];
+            keep_in_view(cursor);
             reset_encoders();
             turned_ticks = 0;
             dirty = 1;
@@ -397,7 +438,7 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         const unsigned int i = top_row + r;
         const int y = 45 - 9 * (int)r;
         fw_textf(bmp, fw_font_narrow, 1, y + 1, TEXT_LEFT, "%s", EFFECTS[i].name);
-        if (i == choice) fw_fillrect(bmp, 0, y - 1, LIST_RIGHT, y + 6, INVERT);
+        if (i == cursor) fw_fillrect(bmp, 0, y - 1, LIST_RIGHT, y + 6, INVERT);
     }
     if (top_row) {                                     /* more above */
         dot(bmp, LIST_RIGHT + 3, 52);

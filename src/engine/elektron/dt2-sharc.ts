@@ -549,3 +549,171 @@ export async function planDt2Render(
     ...(bridge ? { frameReceivers: [bridge.receiverAddress] } : {}),
   }
 }
+
+// Insert effects (docs/verification/2026-12-10-digitakt-ii-insert-fx.md), development bases only: each track's insert
+// number (0 none, 1-15 an effect) reaches the sound chip in the frame tail's words DT2_INSERT_WIRE.. (insert-fx.c
+// writes them: the magic, then tracks 1-8 and 9-16, four bits a track, track 1 lowest). They sit between a module's
+// frame writer (words 0-10) and the machine wire (16-66).
+export const DT2_INSERT_WIRE = 13, DT2_INSERT_MAGIC = 0x46584931 // "FXI1"
+export const DT2_INSERT_EFFECTS = 15
+const TRACK_BUSES = 0x252df8, TRACK_BUS_BYTES = 0x100, BUS_TRACKS = 16
+// What the dispatcher keeps, saved in this order and restored in reverse. MODE1 comes first: the dispatcher then clears
+// its SIMD bits (DT2_INSERT_SIMD_BITS), so that every later save and restore moves one register, not a pair, and every
+// effect starts in the mode C code expects (selcc's SIMD loops set PEYEN and clear it before they return). The rest
+// is what the dispatcher or an effect may change and what stock may still need, the send driver whose entry this is or
+// the compiled code that called it (registers a callee keeps under the convention stock was compiled with):
+// - R0-R8, R12: the send driver's arguments (R4, R8, R12); the dispatcher's R0-R2 and R4/R8 for a C effect; an
+//   assembly effect's R0, R1, R3, R12. Selache's convention, the one our C effects are compiled with, treats R0-R7 as
+//   scratch (R2 the frame link) and keeps R8-R15, but the SHARC convention stock follows keeps R3 and R5-R7 across a
+//   call, so the dispatcher keeps them for stock. No effect changes R9-R11 or R13-R15.
+// - S0-S15: the second processing element's registers. selcc's SIMD loops write them and its functions save none of
+//   them, and a caller in stock may keep values there.
+// - I0-I2, M4, M5, L0-L2: the dispatcher's and an assembly effect's address registers (the dispatcher sets L0-L2 to 0
+//   for its own walk). I4, I12, M12: scratch address registers in both conventions (I12 carries a C return). A C effect
+//   keeps every other I, M and B register (selcc saves those it sets) and relies on M5-M7 and M13-M15 holding 0, 1
+//   and -1, I6/I7 the frame and the stack, which CCALL and the effect's RFRAME return.
+// - ASTATX, ASTATY, STKYX, STKYY: both elements' flags, which any computation changes.
+// Not kept: the loop and status stacks (every DO pops what it pushes), PX and the multiplier results (selcc writes MRF
+// only for integer products wider than 32 bits; no float effect does).
+const INSERT_REGISTERS = ['MODE1', 'ASTATX', 'ASTATY', 'STKYX', 'STKYY',
+  ...Array.from({ length: 9 }, (_, n) => `R${n}`), 'R12', ...Array.from({ length: 16 }, (_, n) => `S${n}`),
+  'I0', 'I1', 'I2', 'I4', 'I12', 'M4', 'M5', 'M12', 'L0', 'L1', 'L2']
+/** MODE1's PEYEN (SIMD), BDCST9 and BDCST1: clear while the dispatcher and its effects run. */
+export const DT2_INSERT_SIMD_BITS = 0xe00000
+
+/** An insert effect: assembly at a short-word program counter (number), or a C function (`c`, its program counter)
+ * called as C code calls, with the track's bus and its state (`state + stateBytes * track`, or 0) as arguments. */
+export type Dt2InsertEffect = number | { c: number; state?: number; stateBytes?: number }
+
+/** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) that keeps the tail's two
+ * insert words at `dataAddress` (both 0 while the magic is absent), and a dispatcher at the render site that walks the
+ * sixteen track buses before the sends read them. The site is the entry of stock's send driver, which compiled code
+ * calls, so the C calling convention holds there: the stack, and the modifier and length registers it fixes.
+ *
+ * For a track whose number is k it calls `effects[k - 1]` with the track's bus (32 left floats, then 32 right). An
+ * assembly effect gets I0 at the bus and M4 = 1, may change R0, R1, R3, R12, I1, I2, M5, ASTATX and STKYX, keeps I0
+ * and returns with RTS. A C effect is called as C calls (R4 the bus, R8 its state) and returns as C returns. Both run
+ * with MODE1's SIMD bits clear. The dispatcher keeps what it and the effects may change (INSERT_REGISTERS above),
+ * replays the displaced instruction and resumes. */
+export async function planDt2Inserts(
+  stock: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly Dt2InsertEffect[],
+): Promise<Dt2RenderPlan> {
+  if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
+  checkInsertEffects(effects)
+  return dt2InsertDispatcher(await dt2DisplacedInstruction(stock, 'render'), codeAddress, dataAddress, effects)
+}
+
+function checkInsertEffects(effects: readonly Dt2InsertEffect[]): void {
+  const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
+  const word = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff
+  if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => typeof effect === 'number' ? !inL2(effect)
+    : !inL2(effect.c) || (effect.state !== undefined &&
+      (!word(effect.state) || !word(effect.stateBytes ?? 0) || !word(effect.state + (effect.stateBytes ?? 0) * (BUS_TRACKS - 1)))))) {
+    throw new Error('Invalid SHARC insert entry')
+  }
+}
+
+/** planDt2Inserts without the stock image: the dispatcher around `displaced`, the render site's six stock bytes. */
+export function dt2InsertDispatcher(
+  displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly Dt2InsertEffect[],
+): Dt2RenderPlan {
+  checkInsertEffects(effects)
+  if (displaced.length !== 6) throw new Error('Invalid SHARC displaced instruction')
+  const call = (effect: Dt2InsertEffect, t: number) => typeof effect === 'number' ? `  M4 = 1
+  CALL ${effect}` : `  R4 = I0
+  R8 = ${effect.state === undefined ? 0 : effect.state + (effect.stateBytes ?? 0) * t}
+  R2 = I6
+  CCALL ${effect.c}`
+  const words = dataAddress / 4, save = words + 2
+  const [mode, ...rest] = INSERT_REGISTERS
+  // Nothing stays in a register across a call: the track's number comes from its word each time.
+  const track = (t: number) => `
+  R2 = DM(${words + (t >> 3)})
+  R1 = ${-4 * (t % 8)}
+  R2 = LSHIFT R2 BY R1
+  R1 = 15
+  R1 = R2 AND R1
+  IF EQ JUMP skip${t}
+${effects.map((_, e) => `  R0 = ${e + 1}
+  COMP(R1, R0)
+  IF EQ JUMP run${t}_${e}`).join('\n')}
+  JUMP skip${t}
+${effects.map((effect, e) => `run${t}_${e}: NOP
+${call(effect, t)}
+  JUMP skip${t}`).join('\n')}
+skip${t}:
+  R0 = I0
+  R1 = ${TRACK_BUS_BYTES}
+  R0 = R0 + R1
+  I0 = R0`
+  const { blocks: program, symbols } = assembleSharc(`
+.code ${codeAddress}
+dispatch:
+  DM(${save}) = ${mode}
+  BIT CLR MODE1 ${DT2_INSERT_SIMD_BITS}
+  NOP                      // MODE1's write takes effect one instruction later
+${rest.map((name, index) => `  DM(${save + 1 + index}) = ${name}`).join('\n')}
+  L0 = 0
+  L1 = 0
+  L2 = 0
+  I0 = ${TRACK_BUSES}
+${Array.from({ length: BUS_TRACKS }, (_, t) => track(t)).join('\n')}
+${rest.map((name, index) => ({ name, index })).reverse().map(({ name, index }) => `  ${name} = DM(${save + 1 + index})`).join('\n')}
+  ${mode} = DM(${save})
+  NOP
+displaced: NOP
+  JUMP ${RENDER_RESUME}
+receive:
+  R0 = I3
+  R1 = ${TAIL}
+  R0 = R0 + R1
+  I0 = R0
+  M0 = ${DT2_INSERT_WIRE}
+  R0 = DM(M0, I0)
+  R1 = ${DT2_INSERT_MAGIC}
+  COMP(R0, R1)
+  IF NE JUMP off
+  M0 = ${DT2_INSERT_WIRE + 1}
+  R0 = DM(M0, I0)
+  DM(${words}) = R0
+  M0 = ${DT2_INSERT_WIRE + 2}
+  R0 = DM(M0, I0)
+  DM(${words + 1}) = R0
+  RTS
+off:
+  R0 = 0
+  DM(${words}) = R0
+  DM(${words + 1}) = R0
+  RTS
+`)
+  if (program.length !== 1) throw new Error('Unexpected SHARC insert dispatcher layout')
+  const code = program[0].bytes
+  code.set(displaced, (symbols.get('displaced')! - programCounter(codeAddress)) * 2)
+  const allocations = [
+    { address: codeAddress, bytes: code },
+    { address: dataAddress, bytes: new Uint8Array(4 * (2 + INSERT_REGISTERS.length)) },
+  ]
+  checkAllocations(allocations)
+  const receiver = 0x20000000 + (symbols.get('receive')! - 0xb80000) * 2
+  return { renderInstruction: instruction(0x063e, symbols.get('dispatch')!), allocations, frameReceivers: [receiver] }
+}
+
+/** The development bases' test insert: halves the track's level. Returns its code and its entry. */
+export function dt2TestInsert(codeAddress: number): { allocation: Allocation; entry: number } {
+  const { blocks, symbols } = assembleSharc(`
+.code ${codeAddress}
+halve:
+  R0 = I0
+  I2 = R0
+  M5 = 0
+  F12 = 0.5
+  R1 = ${2 * 32}
+again: R3 = DM(M5, I2)
+  F3 = F3 * F12
+  DM(I2, M4) = R3
+  R1 = R1 - 1
+  IF NE JUMP again
+  RTS
+`)
+  return { allocation: { address: codeAddress, bytes: blocks[0].bytes }, entry: symbols.get('halve')! }
+}
