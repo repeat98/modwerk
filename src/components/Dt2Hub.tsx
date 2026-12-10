@@ -114,10 +114,14 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
         <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
           <h3 id="dt2-setup-base-title">Modwerk base</h3>
           <p>{connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
-            : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. The base is built in your browser from your own OS file and sent over USB as an OS update: confirm it on the Digitakt II.'
-            : 'Connect your Digitakt II to see which base it runs.'}</p>
-          <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
-          <p className="link-hint">Elektron’s own OS update puts the original OS back. Your projects and samples stay.</p>
+            : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. Install the base once over USB to sync module sets. Later base updates come the same way.'
+            : 'Connect your Digitakt II to see which base it runs. Installing the base for the first time? The guide takes you through it.'}</p>
+          {/* Until the page knows what the unit runs, Connect leads; the guide is there for a first install. */}
+          {connected || status === 'stock'
+            ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
+            : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
+              <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button></div>}
+          <p className="link-hint">Going back to the original OS: install Elektron’s OS update. Your projects and samples stay.</p>
         </section>
         <details className="hub-section hub-help" open={state.noDevice || undefined}>
           <summary>Can’t connect?</summary>
@@ -154,9 +158,9 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
 }
 
 /** The Digitakt II in the sidebar, as the Octatrack's card: the unit, the set you edit, then the next step. */
-export function Dt2SidebarItem({ link, set, current, onInstall }: { link: Dt2Link; set?: Configuration; current: boolean; onInstall: () => void }) {
+export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: { link: Dt2Link; set?: Configuration; current: boolean; onInstall: () => void; forceInstall?: boolean }) {
   const { status, identity } = useOctatrackLink(link)
   const kept = status === 'ready' && identity?.canSubmit ? link.kept() : undefined, inventory = kept && dt2Inventory(kept)
   return <><InstrumentItem device={DEVICES_BY_ID['digitakt-ii']} set={set} href={'#' + DT2_UNIT_ROUTE} link={link} inventory={inventory} current={current} />
-    <OctatrackSidebarStatus link={link} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} /></>
+    <OctatrackSidebarStatus link={link} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={forceInstall} /></>
 }

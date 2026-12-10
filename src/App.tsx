@@ -62,7 +62,7 @@ import type { BaseGuideFailure, BaseGuideStage } from './components/BaseInstallD
 import { inventoryUsbAudio, matchesUsbAudio, missingFromProject, sameModules, UNIT_STATE, unitState, type LastSeen } from './config/inventory'
 import { ShareModuleButton } from './community/ShareModuleButton'
 import { useFirstBaseInstall } from './hooks/useBaseInstallPrompt'
-import { OctatrackLinkContext, useInventory, useMissing } from './hooks/useOctatrackLink'
+import { OctatrackLinkContext, useInventory, useMissing, useUnitConnected } from './hooks/useOctatrackLink'
 import { recordLoad } from './hooks/useOctatrackLoad'
 import { baseGuideToReopen, forgetBaseGuideReopen } from './config/octatrack-progress'
 import { coreBuildPreviewOpen, digiDownloadsEnabled, digiDownloadsOpen, isCoreBuildPreview } from './engine/elekloader/protocol'
@@ -161,6 +161,8 @@ const supportThanksPreview = import.meta.env.DEV && typeof window !== 'undefined
 // Dev previews of the USB card and the base install prompt against a pretend unit.
 const usbPreview = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('preview') : null
 const usbLinkPreview = usbPreview === 'usb-link' || usbPreview === 'screen' || usbPreview === 'base-install'
+// Development only: the Digitakt II's sidebar offers its first base install whatever the unit runs, to try that flow.
+const dt2FirstInstallPreview = usbPreview === 'dt2-first-install'
 // Phones and tablets get no USB workflow (iOS has no WebUSB, and the card install needs a computer anyway).
 const desktop = desktopShell() // the desktop app (desktop/): its menu opens from the toolbar
 const touchOnly = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -250,6 +252,8 @@ export default function App() {
   const usbKit = !mobileWorkspace && (usbLinkPreview || usbAllowed) ? unitKit : null
   const usbLink = usbKit?.link
   const inventory = useInventory(usbLink, usbKit?.readInventory), missingOnUnit = useMissing(usbLink)
+  // A connected Octatrack or Digitakt II keeps the sidebar's card (sidebar-machine.ts); a link alone does not.
+  const octatrackConnected = useUnitConnected(usbLink), dt2Connected = useUnitConnected(dt2Link)
   useEffect(() => usbLink ? recordLoad(usbLink) : undefined, [usbLink])
   const unitNeeds = useMemo(() => missingFromProject(missingOnUnit, MODULES.map(module => module.id)), [missingOnUnit])
   const [openModule, setOpenModule] = useState<string>()
@@ -702,9 +706,9 @@ export default function App() {
               {octatrackUi && <div className="sidebar-section-label">Your workspace</div>}
               {octatrackUi ? <Suspense fallback={null}>{(() => {
                 const last = DEVICES_BY_ID[lastMachine() ?? '']
-                const { device, pedal } = sidebarMachine({ allMachines, current: currentDevice, currentTakesSets: machineCanConfigure, currentHasSet: !!machineActive, last, lastTakesSets: !!last && takesSets(last), octatrackConnected: !!usbLink, pedalPage: zoomHub?.device, pedalConnected: zoomConnected, octatrackPage: hubRoute || configuration })
+                const { device, pedal } = sidebarMachine({ allMachines, current: currentDevice, currentTakesSets: machineCanConfigure, currentHasSet: !!machineActive, last, lastTakesSets: !!last && takesSets(last), octatrackConnected, dt2Connected, pedalPage: zoomHub?.device, pedalConnected: zoomConnected, octatrackPage: hubRoute || configuration })
                 if (pedal) return <><InstrumentItem device={device} href={zoomHubHref(device.id)} zoom={zoomLink} current={!!zoomHub} />{zoomLink && <ZoomSidebarStatus link={zoomLink} onInstall={() => setZoomInstall(true)} />}</>
-                if (device.id === 'digitakt-ii' && dt2Link) return <Dt2SidebarItem link={dt2Link} set={activeFor('digitakt-ii')} current={!!dt2View} onInstall={() => setDt2Install(dt2Link.getState().status === 'ready' ? 'update' : 'install')} />
+                if (device.id === 'digitakt-ii' && dt2Link) return <Dt2SidebarItem link={dt2Link} set={activeFor('digitakt-ii')} current={!!dt2View} forceInstall={dt2FirstInstallPreview} onInstall={() => setDt2Install(!dt2FirstInstallPreview && dt2Link.getState().status === 'ready' ? 'update' : 'install')} />
                 const unit = device.id === 'octatrack' && !!usbLink
                 return <><InstrumentItem device={device} set={unit ? active : activeFor(device.id)} href={device.family === 'zoom' ? zoomHubHref(device.id) : deviceHref(device.id, 'configuration')} link={unit ? usbLink : null} inventory={inventory} current={unit ? hubRoute : device.family === 'zoom' ? !!zoomHub : configuration || machineView === 'configuration'} />{unit && usbLink && <OctatrackSidebarStatus link={usbLink} inventory={inventory} onInstall={() => openBaseInstall()} />}</> })()}</Suspense> : <>
                 <div className="sidebar-section-label configuration-label"><span>Configurations</span><button className="icon-button" aria-label={'New ' + (machineCanConfigure ? currentDevice.name : 'Octatrack') + ' configuration'} disabled={!ready} onClick={() => newConfiguration(machineCanConfigure ? currentDevice.id : 'octatrack')}><Icon name="plus" size={18} /></button></div>
