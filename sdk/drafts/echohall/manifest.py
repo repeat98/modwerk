@@ -35,7 +35,7 @@ MODULE = Module(
               doc="the echoes repeat on this note at the project's tempo, both sides together; halved past 1.29 s; longer than 600 ms the tape slows and darkens"),
         Param(b"FDBK", 50, 128, True, doc="repeats: up to 0.92 of each repeat goes round again at 110; above it on to 0.995, ringing on for minutes", **K),
         Param(b"DLY", 0, 128, True, doc="send into the delay: what is in it rings out when DLY comes down; 0 sends nothing", **K),
-        Param(b"BLUR", 0, 128, True, doc="speeds the drift up into the audible: the hall turns dense and metallic, like a swarm; 0 keeps the slow drift", **K),
+        Param(b"BLUR", 0, 128, True, doc="speeds the drift up into the audible: the hall turns dense, like fog or a swarm; 0 keeps the slow drift", **K),
         Param(b"DCY", 50, 128, True, doc="hall decay: a very short room at 0, tens of seconds at 127", **K),
         Param(b"REV", 0, 128, True, doc="send into the hall, echoes included: what is in it rings out when REV comes down; the dry signal always stays at full level", **K),
         BLANK,
