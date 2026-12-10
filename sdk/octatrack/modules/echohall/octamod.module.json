@@ -293,7 +293,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "test:procedure on the author's MKI, 10 December 2026: steps 6-10 passed (the scripted pass on both cores with three instances a core, a 2-minute MIDI soak, the price and the curve, put back); the author played it and reported \"funktioniert alles\". dsp_host: verify.py's gates pass; worst 202.6 instructions a sample.",
+    "summary": "test:procedure on the author's MKI, 10 December 2026: steps 6-10 passed (the scripted pass on both cores with three instances a core, a 2-minute MIDI soak, the price and the curve, put back); the author played it and reported \"funktioniert alles\"; kept on the flashed base, saved in a Part, power-cycled and reloaded: \"alles noch da nach dem neustart, klingt gut\". dsp_host: verify.py's gates pass; worst 202.6 instructions a sample.",
     "hardwareStatus": "reported",
     "evidenceRevision": "570d520e37f28549d83f8d4dae0f5396f39093af",
     "gates": [
@@ -374,11 +374,10 @@
         "tester": "gnocchibalboa",
         "sourceRevision": "570d520e37f28549d83f8d4dae0f5396f39093af",
         "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
-        "summary": "On the author's Octatrack MKI (OS 1.40C), 10 December 2026, development twin 638fe388 of base ddb56b72: npm run test:procedure on package 48875484, built from 570d520e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, three a core at once, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages. Then the author played a RAM trial of the same package (TIME from a Faderfox PC4, scenes, two instances, a Part reload) and reported \"funktioniert alles\".",
+        "summary": "On the author's Octatrack MKI (OS 1.40C), 10 December 2026, development twin 638fe388 of base ddb56b72: npm run test:procedure on package 48875484, built from 570d520e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, three a core at once, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages. Then the author played a RAM trial of the same package (TIME from a Faderfox PC4, scenes, two instances, a Part reload) and reported \"funktioniert alles\". Then on the flashed base ddb56b72 the package was kept; the author saved ECHO HALL in a Part and the project, power-cycled, reloaded and listened, and reported \"alles noch da nach dem neustart, klingt gut\"; after the power cycle the agent read ECHO HALL (577d0d15) installed and in use on T3 FX2.",
         "limitations": [
           "Not run: the emulator rehearsal (no emulator session on this computer).",
           "Not recorded over USB: MAIN and CUE checked for dropouts.",
-          "Not tested on this build: a project saved with ECHO HALL and reloaded after a power cycle (an earlier build survived a power cycle in the inventory, 8 November 2026).",
           "MKII not tested."
         ],
         "report": "TESTING.md"

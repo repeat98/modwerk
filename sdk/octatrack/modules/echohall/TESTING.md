@@ -80,7 +80,7 @@ The author's Probe-Octa (MKI, OS 1.40C), Modwerk base 0.8.3, then the site-built
 | 9 | Cost on the unit | passed: at rest frame -0.1, CPU -0.1 (no cost); in use on T1 FX2 frame +0, CPU +0.3, DSP T1-4 +8.6 points; curve on T1, T3, T6, T7 first 3.5, each 3.5; admitted alone on the empty (longest frame 48.5 %) and the medium pattern (78.4 %), 0 dropped, 0 stalls |
 | 10 | Put back | passed: inventory as at step 6, Part 1 on A04, working = saved |
 | 11 | Agent by hand | in a RAM trial of the same package: T1, FUNC+FX2, LEVEL to ECHO HALL, YES; the FX2 page and EFFECT 2 SETUP match the README; captured as `media/echohall-main.png` and `media/echohall-setup.png`; rolled back, Part reloaded, inventory empty as at the start. MAIN and CUE were not recorded over USB |
-| 12 | The author's own stage | on the same twin, a RAM trial of the same package started by the author (`device try --seconds 1800`). The agent asked the author to check the sound and timing, TIME swept from a Faderfox PC4, scenes, two instances on T1-4 and T5-8 and a Part reload. Reported by the author: "funktioniert alles" (all works). Nothing was kept |
+| 12 | The author's own stage | on the same twin, a RAM trial of the same package started by the author (`device try --seconds 1800`). The agent asked the author to check the sound and timing, TIME swept from a Faderfox PC4, scenes, two instances on T1-4 and T5-8 and a Part reload. Reported by the author: "funktioniert alles" (all works). Nothing was kept. Then on the flashed base ddb56b72: the author freed T3 and T4 FX2 of an earlier ECHO HALL build and kept package `48875484` (`device try --seconds 10 --accept`, verdict clean, generation 1), put ECHO HALL on T3 FX2, set some knobs, saved the Part and the project, power-cycled, checked that ECHO HALL and its knob values were still there, reloaded the Part and the project and listened. Reported by the author: "alles noch da nach dem neustart, klingt gut" (all still there after the restart, sounds good). After the power cycle the agent read the unit: normal start from the kept set, ECHO HALL (`577d0d15`) installed and in use on T3 FX2 |
 
 Edge cases:
 
@@ -91,6 +91,6 @@ Edge cases:
 | Part switches and pattern changes | the ring must start clean on a new Part | device:test's 12 switches; the soak's 269 pattern changes | passed |
 | TIME from a MIDI controller | TIME is a 0..127 knob in six zones | verify.py's echo gate at each zone's middle; the author's stage | passed; reported fine |
 | Every knob moving every block | the knobs are worked out in quarters | verify.py's stress and dry gates (dsp_host only) | passed, 0 clobbers |
-| Saved in a Part, power cycle | persistence of the effect id | not run on this build: nothing was kept on the twin | not tested |
+| Saved in a Part, power cycle | persistence of the effect id | the author's stage on the flashed base: kept, saved in a Part and the project, power-cycled, reloaded; the inventory read after it | reported fine; installed and in use on T3 FX2 |
 
-Not tested: an MKII; a project saved with ECHO HALL and reloaded after a power cycle on this build; MAIN and CUE recorded over USB.
+Not tested: an MKII; MAIN and CUE recorded over USB.
