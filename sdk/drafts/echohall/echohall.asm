@@ -108,10 +108,10 @@ eh_kqs:
 ; The speed is held at half scale: 1/2 is a sample every tick
         move    x:(r6),x0
         tfr     x0,b
-        and     #>$ff0000,b                     ; the note index, bits 16-23
-        cmp     #>$030000,b
+        and     #>$ff0000,b                     ; TIME 0..127, bits 16-23: six zones
+        cmp     #>$400000,b
         bge     eh_qa
-        cmp     #>$010000,b
+        cmp     #>$160000,b
         bge     eh_qb
         move    #>$000000,a                     ; 1/16: 2N, high word
         move    #>$f23fa0,a0                    ; ... and low word
@@ -120,7 +120,7 @@ eh_kqs:
         move    #>$6d36f6,y1                    ; the speed per tempo24, x 1024
         bra     eh_qz
 eh_qb:
-        cmp     #>$020000,b
+        cmp     #>$2b0000,b
         bge     eh_qc
         move    #>$000001,a                     ; 1/8T: 2N, high word
         move    #>$42ff80,a0                    ; ... and low word
@@ -136,7 +136,7 @@ eh_qc:
         move    #>$369b7b,y1                    ; the speed per tempo24, x 1024
         bra     eh_qz
 eh_qa:
-        cmp     #>$040000,b
+        cmp     #>$560000,b
         bge     eh_qd
         move    #>$000002,a                     ; 1/8.: 2N, high word
         move    #>$d6bee0,a0                    ; ... and low word
@@ -145,7 +145,7 @@ eh_qa:
         move    #>$2467a7,y1                    ; the speed per tempo24, x 1024
         bra     eh_qz
 eh_qd:
-        cmp     #>$050000,b
+        cmp     #>$6b0000,b
         bge     eh_qe
         move    #>$000003,a                     ; 1/4: 2N, high word
         move    #>$c8fe80,a0                    ; ... and low word

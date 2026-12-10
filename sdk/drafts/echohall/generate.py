@@ -30,6 +30,12 @@ ECHO_MARGIN = 14
 # TIME's note values: the repeat in beats, and the label the panel prints.
 TIME_LABELS = ('1/16', '1/8T', '1/8', '1/8.', '1/4', '1/4.')   # the six the user picked (2026-12-04)
 TIME_BEATS = (1 / 4, 1 / 3, 1 / 2, 3 / 4, 1, 3 / 2)
+# TIME holds 0..127 in six equal zones, so a MIDI CC sweeps every note (a 6-value select took CC 5..127 as its last).
+def time_zone(m):
+    """The first value of zone m: the smallest v with v * 6 // 128 == m."""
+    return -(-m * 128 // len(TIME_BEATS))
+
+
 FS_TICK = 22050.0
 FS_BLOCK = 44100.0 / 16
 # The drift, held where the user set it: DRFT 25 (depth 0.25 + 0.75 u^2, the 0.25 full from DRFT 10) and RATE 40
@@ -383,7 +389,7 @@ def build():
     r_low = int(0.03 * DELAY_MAX)               # 18 ms, the shortest spacing
     knob('TIME')
     e('tfr     x0,b')
-    e('and     #>$ff0000,b', 'the note index, bits 16-23')
+    e('and     #>$ff0000,b', 'TIME 0..127, bits 16-23: six zones')
     labels = iter('abcdefghijklmnop')
     names = {}
 
@@ -403,7 +409,7 @@ def build():
             return
         mid = (lo + hi + 1) // 2
         lab = 'eh_q' + next(labels)
-        e(f'cmp     #>${mid << 16:06x},b')
+        e(f'cmp     #>${time_zone(mid) << 16:06x},b')
         e(f'bge     {lab}')
         tree(lo, mid - 1)
         e(f'{lab}:')

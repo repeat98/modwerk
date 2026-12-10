@@ -33,9 +33,9 @@
   "controls": [
     {
       "name": "TIME",
-      "default": 5,
-      "count": 6,
-      "doc": "A note value at the project's tempo, one of 1/16, 1/8T, 1/8, 1/8., 1/4 and 1/4.: how often the echoes repeat, so 1/16 gives an echo on every sixteenth step. The echoes are mono. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
+      "default": 117,
+      "count": 128,
+      "doc": "A note value at the project's tempo, one of 1/16, 1/8T, 1/8, 1/8., 1/4 and 1/4., each over a sixth of the knob, so a MIDI controller reaches every note: how often the echoes repeat, so 1/16 gives an echo on every sixteenth step. The echoes are mono. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
       "labels": [
         "1/16",
         "1/8T",

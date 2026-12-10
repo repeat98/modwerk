@@ -15,6 +15,9 @@ from remix.schema import (BusRole, Category, Claims, DspSection, Formatter, Gate
 # the donor's slot carries (docs/module-guides/effects.md, Traps).
 K = dict(formatter_word=0, widget_word=0, word_12a=0x400328e4)
 # SETUP's first three slots are empty: the hall always has its full size (its line reads need no interpolation).
+# TIME's six notes, each over a sixth of 0..127: a MIDI CC sweeps them all (a 6-value select took CC 5..127 as its
+# last note, 2026-12-09), and the panel shows the note's name on every value.
+NOTES = ("1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4.")
 BLANK = Param(b"", 0, 128, active=False, formatter=Formatter.PLAIN)
 
 MODULE = Module(
@@ -27,8 +30,8 @@ MODULE = Module(
     menu=MenuEntry(fx2_id=0x07, donor_desc=0x400d58b8,   # DARK REV's descriptor, every field written
                    abbr=b"ECHL", fullname=b"ECHO HALL", build_tag=False),
     params=(
-        Param(b"TIME", 5, 6, True, formatter=Formatter.WIDE_STEPPED,
-              labels=("1/16", "1/8T", "1/8", "1/8.", "1/4", "1/4."),
+        Param(b"TIME", 117, 128, True, formatter=Formatter.WIDE_STEPPED,
+              labels=tuple(NOTES[v * len(NOTES) // 128] for v in range(128)),
               doc="the echoes repeat on this note at the project's tempo, both sides together; halved past 1.29 s; longer than 600 ms the tape slows and darkens"),
         Param(b"FDBK", 50, 128, True, doc="repeats: up to 0.92 of each repeat goes round again at 110; above it on to 0.995, ringing on for minutes", **K),
         Param(b"DLY", 0, 128, True, doc="send into the delay: what is in it rings out when DLY comes down; 0 sends nothing", **K),
@@ -51,6 +54,6 @@ MODULE = Module(
     harness=Harness(layout_char=None, is_server=False),
     gates=(Gate("modules/echohall/verify.py", remix_arg=False),),
     # Only TIME gates work: past 600 ms the tape slows (its divide) and the filter is in, the dearest path.
-    dear={"TIME": 5, "FDBK": 127, "DCY": 127, "REV": 127,
+    dear={"TIME": 127, "FDBK": 127, "DCY": 127, "REV": 127,
           "DLY": 127, "DAMP": 0, "WIDE": 127, "LCUT": 0},
 )

@@ -117,9 +117,17 @@ class Gates:
             self.failed.append(name)
 
 
+def time_value(note):
+    """TIME's note index 0..5 as the knob value in the middle of its zone (TIME holds 0..127 in six zones)."""
+    lo, hi = (-(-m * 128 // len(BEATS)) for m in (note, note + 1))
+    return (lo + hi - 1) // 2
+
+
 def knobs(**kw):
     vals = [p.default or 0 for p in MOD.params] + [0] * (12 - len(MOD.params))
     for k, v in kw.items():
+        if k == 'TIME':
+            v = time_value(v)
         vals[NAMES.index(k)] = v
     return vals
 
@@ -515,8 +523,8 @@ def gate_zipper(g, host, work):
                                       if i >= WARM * FR else (0.0, 0.0)) for i in range(blocks * FR)])
     flagged, rows = [], []
     for k, name in enumerate(NAMES):
-        if not name or MOD.params[k].count != 128:
-            continue                            # a select (TIME's notes) has no sweep to zip
+        if not name or name == 'TIME' or MOD.params[k].count != 128:
+            continue                            # TIME's notes are zones, no sweep to zip
 
         def render(at, sched=None):
             kw = dict(REV=100, DLY=100)
