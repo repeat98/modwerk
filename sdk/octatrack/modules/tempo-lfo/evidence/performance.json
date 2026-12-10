@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "tempo-lfo",
   "version": "0.1.0-experimental",
-  "sourceSha256": "cfbfe589fdf1d821832d530e9dfe187679fdcbf8ab366a98c981f0c45da40ed6",
+  "sourceSha256": "bbd001548c33189d0db70aee3bc57c3721d1ef0cfd873f86992478d2ce164c04",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",

@@ -7,7 +7,7 @@ PROJECT_BPM24 (0x8000181c) around the setting; tm_on_set_store (TMPO) swings
 the setting 0x80000020 and its saved copy. Does not own track speed
 (TSPD) and does not claim SPOS / Play Modes remapper sites.
 
-Coordinated map: 30 PROB … 38 TSTR, 39 TSND, 40 TMPO. Catalog PINNED (MOP-257).
+Coordinated map: 30 PROB … 38 TSTR, 39 TSND, 40 TMPO.
 """
 
 import os
@@ -25,10 +25,9 @@ MODULE = Module(
     author="jonathanwardle1992-beep",
     author_url="https://github.com/jonathanwardle1992-beep",
     proof=Proof.PORT,
-    proof_note="MOP-257 catalog pin: Keep mop253/254, measured 624 mop255, "
-               "tests.qualification placed under Jon owner-review G. "
-               "Contribute TSND=39 → PROJECT_BPM24, TMPO=40 → the tempo setting. "
-               "Lea-free / store-free (base-owned).",
+    proof_note="Contributes TSND=39 → PROJECT_BPM24 and TMPO=40 → the tempo setting "
+               "to the base's LFO destination table; patches no stock site. "
+               "Unit runs, Keep and power cycle on base 0.8.6: TESTING.md.",
     linked=(
         Linked("tempo", f"{_HERE}/unit.s", cpu="5475", dram=True),
     ),

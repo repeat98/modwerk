@@ -16686,10 +16686,11 @@
         "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "The PMTR dial reaches TMPO and TSND only on a base with the LFO destination reach fix (pull request #2751). Before it, the dial ends one entry after stock's last, which reads ‹A› and does nothing.",
+          "The PMTR dial reaches TMPO and TSND only on base 0.8.6 or later, which carries the LFO destination reach fix (pull request #2751). Before it, the dial ends one entry after stock's last, which reads ‹A› and does nothing.",
           "TMPO leaves the tempo setting where the LFO stops, and the project saves it. Set the tempo again with the TEMPO key if you want the old one back.",
           "TMPO does nothing while the TEMPO page is on PTN (pattern tempo).",
-          "An LFO left on TMPO or TSND stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination first.",
+          "Without Tempo LFO, an LFO left on TMPO drives DEL SEND until PMTR is turned back to another destination. Turn PMTR back to a stock destination before removing the module; an LFO left on TSND has not been checked that way.",
+          "Turning PMTR away from TSND, or removing the module while TSND holds the tempo off, puts the running tempo back to the tempo you set.",
           "When LFOs on several tracks write the tempo, the track that wrote last sets it.",
           "Audio-track LFOs only: MIDI-track LFOs do not offer TMPO or TSND.",
           "Does not change track speed, swing or step order."
@@ -16748,7 +16749,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "mop252 audible Undo PASS; mop253 Keep Accept PASS; mop254 reboot PASS; mop255 measured 624 + load/stress; mop256 A–G honesty; mop257 tests.qualification placed (Jon owner-review G) + fork catalog pin. Upstream listing: cpuPrice 0 measured Undo-only device:price 2026-11-26 on mwrm 654530b1… (MOP-273). No Accept invent.",
+        "summary": "Unit (MKII, OS 1.40C): test:procedure steps 6-10 on package ae4f5465 on a development twin with #2751 (7 December 2026); listening trial; Keep, power cycle and project save and reload on the flashed base 0.8.6 (9 December 2026); TSND turned away and module removed mid-swing (10 December 2026). Cycles re-measured in ot_emu on the current source. Details in TESTING.md.",
         "hardwareStatus": "reported",
         "evidenceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
         "gates": [
@@ -16774,7 +16775,7 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "4b16ca86b7bdd95c01e9d4cb782839108da6e4f4acc81f87d6143536658da21d",
+          "sourceSha256": "7525720de0f878732ef75d7c416f368e33efc88f04d4f6d8bd1ec36f851c2e0a",
           "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
           "cycles": [
             {
@@ -16786,11 +16787,11 @@
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "High byte 0 / 64 / 127 on tm_bpm_w[0]; out-of-range after_store pointer (tm_bpm_w-2) early exit. MOP-255 ot_emu PC-watch: high0/64/127 authored 39 → 624 cycles (matches static); OOR authored 9 → 144. PROJECT_BPM24 clamps cited from map only.",
+                "parameterExtremes": "High byte 0 / 64 / 127 on the LFO word; out-of-range after_store pointer early exit. The single-destination build (November 2026, ot_emu PC watch): 39 instructions, 624 cycles; out of range 9, 144. Re-measured on the current source in evidence/performance.json (TMPO 768, TSND 512).",
                 "parameterModulation": "LFO DEP / WAVE / MULT / TRIG into TEMPO; p-locks and scenes that move DEP; MIDI CC unused this place — justified unused.",
-                "modeSwitching": "Undo leave [] (mop252); Keep Accept + reboot (mop253/254). Part / PMTR away / DEP=0 cited as prior smoke, not separate qual stress.",
-                "maxLoad": "Emulator flood ~3000 three-byte/s + clock 240 BPM; mop255 stress 62 s REACHED (170887 frames; hangs 0; dropped 0; no Part callAsMain). cfmeter load stock/module longest 287.8/287.8 µs under matched flood (TEMPO store-driven; no measurable frame-ISR delta).",
-                "inputConditions": "ot_emu card-backed project; DRAM trampoline into tm_on_store; mop252 audible WAV A/B onset Δ +764. Emulator instruction counts ≠ chip wall-clock. Budget 4790 = 10% of 362.8 µs frame @ 132 MHz (peer cite; owner-reviewed at place)."
+                "modeSwitching": "Undo with TMPO in use (unit, 7 December 2026); Keep and power cycle on base 0.8.6 (9 December 2026); PMTR away from TSND and removal mid-swing (10 December 2026); depth 0 and PTN.",
+                "maxLoad": "Emulator flood ~3000 three-byte messages a second with clock at 240 BPM; 62 s stress run reached (no hang, 0 dropped). Longest frame interrupt 287.8 us with and without the module under the same flood.",
+                "inputConditions": "ot_emu card-backed project; DRAM trampoline into the after_store routines. Emulator instruction counts are not chip wall-clock. Budget 4790 = 10% of a 362.8 us frame at 132 MHz."
               },
               "report": "TESTING.md"
             }
@@ -16810,7 +16811,7 @@
             "sharedBytes": 24,
             "maxInstances": 1,
             "totalBytes": 24,
-            "conditions": "Authored .bss 16+8=24 bytes from unit.s — source-visible (MOP-257 place). Keep USB package 643b46c3… / 724 B cited as package identity only — flash/code size remains unmeasured on tip (no flash region tip-wired). No DSP.",
+            "conditions": "Single-destination build at qualification: authored .bss 24 bytes. The current unit.s authors 32 bytes of LFO words (.data) and 8 bytes of .bss; package flash size unmeasured. No DSP.",
             "report": "TESTING.md"
           },
           "hardware": {
@@ -16821,12 +16822,12 @@
             "tester": "jonathanwardle1992-beep",
             "sourceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
             "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
-            "summary": "On an Octatrack MKII, OS 1.40C, development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8), 7 December 2026: npm run test:procedure ran on package ae4f5465 built from 8b8daa36. Software checks, beside every other module, DSP cost model, reading the unit, the scripted unit pass, the soak, the cost on the unit and putting the Part back passed. By hand on the unit (agent): with an LFO on TMPO the tempo setting and the running tempo swing together, 30.00-89.46 BPM around 59.96; depth 0 puts it back at 59.96; Undo with TMPO in use leaves it there and the unit runs on. The developer listened to TMPO and TSND in a 10-minute trial: all as expected; the trial logged no crash, stall, freeze or skipped track. Cost at rest: +0 points of the frame interrupt in three readings with the Part's LFOs on stock destinations.",
+            "summary": "On an Octatrack MKII, OS 1.40C, development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8), 7 December 2026: npm run test:procedure ran on package ae4f5465 built from 8b8daa36. Software checks, beside every other module, DSP cost model, reading the unit, the scripted unit pass, the soak, the cost on the unit and putting the Part back passed. By hand on the unit (agent): with an LFO on TMPO the tempo setting and the running tempo swing together, 30.00-89.46 BPM around 59.96; depth 0 puts it back at 59.96; Undo with TMPO in use leaves it there and the unit runs on. The developer listened to TMPO and TSND in a 10-minute trial: all as expected; the trial logged no crash, stall, freeze or skipped track. Cost at rest: +0 points of the frame interrupt in three readings with the Part's LFOs on stock destinations. On the flashed base 0.8.6 (e05aee5b), 9 December 2026: Keep of ae4f5465 beside 23 other modules, power cycle with Tempo LFO and TMPO back, and a project saved while TMPO swung and reloaded at the tempo set before the swing (140 BPM). 10 December 2026, same base, trial: turning PMTR away from TSND, or removing the module while TSND held the tempo off, put the running tempo back to the set tempo (by ear).",
             "limitations": [
               "Not run: the emulator rehearsal (left out with --no-emulator).",
               "TSND was not reached by the agent's script (the SETUP knob step from TMPO did not register); the developer confirmed TSND by ear on this run and by hand on twin bbd2db24 earlier the same day, with the same unit.s.",
-              "Not run: the Keep and a power cycle with a saved project. A power cycle leaves the RAM twin, and the flashed base on this unit (ddb56b72) has no #2751, so Tempo LFO cannot load there; persistence waits for a base with #2751.",
-              "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The procedure's first price reading (+1.3) was taken in that state.",
+              "Keep, power cycle and project save and reload ran on the flashed base 0.8.6 (e05aee5b) on 9 December 2026, reported by the developer. One save and reload cannot tell whether the save caught the swing passing 140 BPM or kept the tempo set before it.",
+              "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The README and release notes say so. The procedure's first price reading (+1.3) was taken in that state.",
               "Not recorded: MAIN and CUE over USB for dropouts, and screenshots of every control against the README. The module has no screen of its own beyond the two SETUP labels.",
               "MIDI, scenes and recording with it, and other modules installed beside it, were not tried by hand; step 2 (modules:compat) passed against every active module."
             ],
@@ -16854,7 +16855,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
-            "setup": "Hardware USB tip package 643b46c3…; SETUP PMTR TEMPO (index 39); monochrome LCD capture mop205 03-setup-pmtr-tempo.png. Not OCR Proven."
+            "setup": "Earlier single-destination build (package 643b46c3..., entry TEMPO at index 39) on a development twin, 25 November 2026: LFO SETUP with PMTR on TEMPO, monochrome LCD capture."
           }
         },
         {
@@ -16871,7 +16872,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
-            "setup": "Hardware USB tip twin mid-trial mop252 05-pmtr-B-tempo.png; audibleProven onset Δ +764; Undo []."
+            "setup": "Earlier single-destination build on a development twin, 25 November 2026, mid-trial: PMTR on TEMPO; rolled back with Undo."
           }
         },
         {
@@ -16888,7 +16889,7 @@
             "firmware": "1.40C",
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
-            "setup": "Hardware USB tip twin mop252 06-lfo-page-max.png; Keep-safe Undo only."
+            "setup": "Earlier single-destination build on a development twin, 25 November 2026: the LFO page at high depth while it writes TEMPO; rolled back with Undo."
           }
         }
       ]

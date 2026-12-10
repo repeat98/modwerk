@@ -13,7 +13,7 @@ Version: `0.1.0-experimental` · author: [@jonathanwardle1992-beep](https://gith
 The Octatrack's tempo is set with the TEMPO key and is not an LFO destination. Tempo LFO adds two entries to the PMTR list of LFO SETUP on audio tracks, after stock's own destinations:
 
 - **TMPO** moves the tempo setting itself. The TEMPO page shows it moving, and it stays where the LFO leaves it, so the project saves that tempo. It swings around the tempo it found when it started, or the one you last set by hand.
-- **TSND** moves only the tempo the sequencer runs at. The setting on the TEMPO page stays put, and the tempo goes back to it when the LFO stops.
+- **TSND** moves only the tempo the sequencer runs at. The setting on the TEMPO page stays put, and the tempo goes back to it when PMTR is turned away or the module is removed.
 
 At full depth either one swings half the tempo either way (60 to 180 BPM around 120), always within 30 to 300 BPM. Depth, wave, speed, multiplier and trig mode are the stock LFO's, so parameter locks and scenes that move them work as usual.
 
@@ -44,7 +44,8 @@ Use TMPO for tempo drifts, speed-ups and slow-downs that follow a pattern or a s
 - **The dial reaches TMPO and TSND on base 0.8.6 or later**, which carries the LFO reach fix ([#2751](https://github.com/repeat98/modwerk/pull/2751)). On an older base the dial ends one entry after stock's last, which reads `‹A›` and does nothing.
 - TMPO leaves the tempo where the LFO stops, and the project saves it. Set it again with the TEMPO key to get the old tempo back.
 - TMPO does nothing while the TEMPO page is on PTN (pattern tempo).
-- An LFO left on TMPO or TSND stays pointed past stock's list when the module is removed. Turn PMTR back to a stock destination before removing it.
+- **Without Tempo LFO, an LFO left on TMPO drives DEL SEND** until PMTR is turned back to another destination: a Part saved with an LFO on TMPO and opened without the module did this on an MKII. Turn PMTR back to a stock destination before removing the module. An LFO left on TSND has not been checked that way; turn it back too.
+- Turning PMTR away from TSND, or removing the module while TSND holds the tempo off, puts the running tempo back to the tempo you set (heard on an MKII, 10 December 2026).
 - When LFOs on several tracks write the tempo, the track that wrote last sets it.
 - Audio-track LFOs only. MIDI-track LFOs do not offer TMPO or TSND.
 - Track speed, swing and the step order are not touched: other modules do those.
@@ -52,7 +53,7 @@ Use TMPO for tempo drifts, speed-ups and slow-downs that follow a pattern or a s
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). Its cost on the unit (`resources.cpuPrice`) was measured on 26 November 2026 for the single-destination build and is measured again for this one.
+See [TESTING.md](TESTING.md). Its cost on the unit (`resources.cpuPrice`) is +0 points of the frame interrupt at rest, measured on 7 December 2026 on a base with #2751.
 
 ## Authorship and licences
 

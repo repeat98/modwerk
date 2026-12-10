@@ -1,14 +1,8 @@
 # Tempo LFO — site plan (OS 1.40C)
 
-Measured facts below come from published octabam REPITCH sources and the
-sibling LFO-PMTR drafts. Spans that need a local OS extraction are marked
-**fill**. Run:
-
-```sh
-python3 sdk/drafts/tempo-lfo/fill_guards.py --os ~/path/to/section_3_MAIN_OS.bin
-```
-
-for reference hashes only — this tip does **not** Detour lea/store.
+Facts below come from published octabam REPITCH sources, the base's LFO destination table (#2751) and runs on an
+MKII (see [TESTING.md](TESTING.md)). The module patches no stock site itself: the base owns the pick, the store,
+the count and the formatter.
 
 ## Behaviour
 
@@ -41,17 +35,10 @@ queue with no room check, which is not safe from the audio path. Publish is
 | **39** | **TSND** | **Tempo LFO (this)** |
 | **40** | **TMPO** | **Tempo LFO (this)** |
 
-Index **39** is the next clear unused slot after the nine parked peers
-(loader room 16). Confirm against the Project store allocation lock
-(`lfo-pmtr-index-allocation.md`) if another claim lands first.
+**Out of scope**
 
-**Out of scope for this tip**
-
-- Track scale/speed (`tr+0x51`) — owned by **TSPD**
-- `ev_audio_step` / Play Modes / SPOS remapper sites — not claimed
-- Catalog pin / Accept — still **SHUT** (MOP-250); USB smoke PASS (mop205);
-  audible Undo + Keep-auth protocols tip-ready (mop250); AFK must not
-  `device_keep` without Jon Accept auth
+- Track scale/speed (`tr+0x51`), owned by **TSPD**
+- `ev_audio_step` / Play Modes / SPOS remapper sites, not claimed
 
 ## LFO destination (audio)
 
@@ -75,7 +62,7 @@ From REPITCH `repitch.s` (published module source):
 ## Publish without fighting peers
 
 Contribute ABI 2 wires `tm_on_store` as `after_store` so publish runs only
-when the base store hits TEMPO words — do not claim `0x4000d07a`. Do not
+when the base store hits TSND or TMPO words — do not claim `0x4000d07a`. Do not
 subscribe to `ev_audio_step` (SPOS / Play Modes ownership). Do not write
 `tr+0x51` (TSPD).
 
@@ -85,19 +72,4 @@ subscribe to `ev_audio_step` (SPOS / Play Modes ownership). Do not write
 | --- | --- |
 | Base edit | Stock TEMPO key (no new gesture) |
 | uiClaims | `[]` |
-| Modulation | LFO SETUP → PMTR = TEMPO |
-
-## Catalog / publish ceiling
-
-| Stamp | State |
-| --- | --- |
-| MOP-204 tip scaffold | Parked draft; catalog **SHUT** |
-| MOP-205 USB smoke | SETUP TEMPO + words/BPM24 PASS; not Proven |
-| MOP-213 tip publish gates | `cycles.static` **624**; qual recipe hooked; measured / WAV / `tests.qualification` place / catalog still open |
-| MOP-226 catalog-gate honesty | Smoke + static + qual hooks restated; pin still **SHUT**; no Accept / Proven invent |
-
-Catalog pin **SHUT**. No Accept. No force-list. No invented Proven.
-Current stamp:
-[`evidence/catalog-gate-mop226-2026-11-25.md`](evidence/catalog-gate-mop226-2026-11-25.md)
-/ hub [MOP-226](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#tempo-lfo-catalog-gate-honesty-mop-226)
-(publish gates [MOP-213](../../../docs/OCTATRACK_LFO_PMTR_EXTENSION.md#tempo-lfo-tip-publish-gates-mop-213)).
+| Modulation | LFO SETUP → PMTR = TSND or TMPO |
