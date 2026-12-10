@@ -1,0 +1,16 @@
+[workspace]
+members = [
+    "selar",
+    "selas",
+    "selcc",
+    "seld",
+    "seldump",
+    "selelf",
+    "selinstr",
+    "selload",
+    "selhex",
+    "selpatch",
+    "selsim",
+    "selsyms",
+]
+resolver = "2"
