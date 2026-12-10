@@ -73,3 +73,28 @@ The developer's kick is a modular voice triggered over DIN through a MIDI-to-CV 
 ## Update, 10 December 2026
 
 Folds in the owner's replies on #2841 (9 and 10 December): velocity and length extend `ev_seq_note`'s context; the two bytes use `core_project_archive`; the settings row uses `ev_settings`; `core_midi_out` is a raise at index 11; the ring sits beside `send()` and is shared with USB later. Open questions 3 to 5 are facts to find from OS 1.17 on the developer's own computer and to record here as addresses, lengths and SHA-256 only: stock's channel for an audio track, clock and DIN THRU, the length a sample's event holds, and the DIN transmit site. Not done yet.
+
+## Stock sites found on OS 1.17 (11 December 2026)
+
+Read locally from the owner's exact `Digitakt_II_OS1.17.syx` (SHA-256 `26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5`), MAIN at `0x40000400`, 3,275,616 bytes, SHA-256 `a1e7b657b705eba1a19d81c33c1e11ba9c409816447ad74005d7bbf36da6d964`. Capstone 5.0.6 (M68K mode) plus Modwerk's ColdFire classifier; two ColdFire-only words inside the ring writer did not decode and were read as zero-extends from context. This is a reading of the binary, not a run on a unit, and no stock bytes are recorded here, only addresses, lengths and hashes. The ranges are whole routines; a matching hash fixes identity, not timing.
+
+| Site | Address | Length | SHA-256 |
+| --- | --- | --- | --- |
+| DIN ring writer | `0x40002612` | 308 | `1370d209c439747e91df1d16d19fd9edada7a623db87fc4f21855a8d823de627` |
+| MIDI port route | `0x40121adc` | 118 | `afed7fc69b29efc6b67394b9fa641449e898dc1584b0ad66e0e56de9d76a35ff` |
+| Note-on sender | `0x40121b68` | 108 | `c63fd9c2c6208d2c9d0401e090a0a8358c18c74e241493b1dd3d20af41bbf970` |
+| Note-off sender | `0x40121bd4` | 88 | `8068f2fa1ac34dcbd0e4e3d7bdc1e1d5c8f533a9410c7595281f597b7ce20985` |
+
+What they do:
+
+- **Note-on and note-off senders** take (channel 0 to 15, note 0 to 127, velocity). Note-on refuses a velocity of 0 or above 127, so a velocity of 0 is never sent as a note-on. Both send three bytes through the route with the port argument 1 (stock's own choice of port). Both return at once, sending nothing, when the MIDI output flag at `0x44f370a0` is zero. Control change (`0x40121c2c`) and NRPN (`0x40121c74`) are siblings. The module can call the note senders directly once a ring drain calls them; it never builds a status byte of its own.
+- **The route** takes (length, buffer, port). Port 1 is resolved from the project's output setting by `0x40121aa0`. Port 3 writes the DIN ring, port 4 writes the DIN ring and then USB, port 2 is USB only (mutex, then the serializer `0x40004734`, as the [November record](2026-11-26-digitakt-ii-bounded-transmit.md) found). So a note sent on the stock route follows the musician's own output setting.
+- **The DIN ring writer** copies the message into a 4,096 byte ring (state near `0x40964d30` to `0x40964d50`), starts the transmit DMA, and does all of this with interrupts masked. A full ring is **not** refused: the routine goes back to its start and tries again with no deadline. A ring drain must therefore check the free space itself before it calls, and send only when the whole message fits. Free space is 4,096 minus the bytes the DMA has not yet taken; the registers it reads are in the routine.
+- **Who else uses the ring writer.** Fifteen direct call sites, among them the route and several in the `0x4011f9..` to `0x4011fe..` range, which look like the realtime and SysEx paths. One call writes a whole message with interrupts masked, so a three byte note cannot be split by a stock realtime byte. This answers open question 4 in part: clock goes through the same ring, so stock's own MIDI and ours stay in order by being written one whole message at a time.
+
+What this changes in the design:
+
+- `core_midi_out` does not need its own transmitter. Its drain calls the stock note senders from a tick, when the ring has room, and counts a drop when it has not. That keeps the output setting, the enable flag and the validation stock's.
+- The earlier idea of a 64 message ring remains, because the sequencer context must never wait.
+
+Still open (not found yet): what the audio note record holds for length, and whether byte `0x27` is velocity; whether stock's channel for an audio track differs from its track number (the stock MIDI track note path at `0x4005c6b0` reads a channel and a route kind from the track record and is the place to compare); and what the DIN port's THRU setting does to the output setting. Nothing here has run on the unit.
