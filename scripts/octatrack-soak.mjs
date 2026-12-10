@@ -240,7 +240,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     seconds: { type: 'string', default: '180' }, rate: { type: 'string', default: '20' }, seed: { type: 'string' },
     profile: { type: 'string', default: 'mix' }, programs: { type: 'string', default: '0-3' },
     'pc-channel': { type: 'string', default: '1' }, 'auto-channel': { type: 'string', default: '1' },
-    midi: { type: 'string', default: '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
+    midi: { type: 'string', default: process.env.MODWERK_SOAK_MIDI ?? '127.0.0.1:50124' }, log: { type: 'string' }, replay: { type: 'string' }, until: { type: 'string' },
     shrink: { type: 'boolean' }, reset: { type: 'string' }, hold: { type: 'string', default: '26' }, settle: { type: 'string', default: '2' },
   } })
   const socket = process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock'
