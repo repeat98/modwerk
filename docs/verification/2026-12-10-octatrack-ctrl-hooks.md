@@ -21,18 +21,26 @@ and the shared MIDI value emitter. Incoming CC receive and the NRPN subscriber a
 - `node scripts/base-size.mjs --check`: passed; 196 container bytes free.
 - `node scripts/base-bound.mjs`: all 5 base-bound packages name identity `2444ff30`.
 
-Not tested on a unit: the developer MCP could not initialize because another session owned its workspace; no device
-commands were issued. The exact build remains unqualified.
+## Unit attempt
+
+On 10 December, the developer's Octatrack MKII, OS 1.40C, started a development twin of these sources from RAM:
+base identity `8958c65d6492f34c`, without the release base's controller trust rows. The preflight passed with
+transport stopped and the current Part clean. On A01, Part 1, the starting-Part read then failed: the guarded
+SAVE action did not recognize the stock Part Edit popup and backed out without choosing a row. The procedure and
+hook edge cases were not run. This twin is not the release package `2444ff30`; its boot does not qualify it.
+
+The unit was RAM-booted back to its starting base `ddb56b72d1ac0b60`. Its status was normal and its module inventory
+was empty, as before. No flash or Keep was performed. The cause of the Part-menu mismatch remains to be determined.
 
 ## Edge cases
 
 | Case | Why this change makes it a risk | How run | Result |
 | --- | --- | --- | --- |
-| CTRL1/CTRL2 encoder callbacks fall through to stock with no subscriber | Each page has a new take hook at its callback entry | On the unit, turn each setup knob with no module installed and compare the stock CC value | not run: unit unavailable |
-| CTRL1/CTRL2 value text and press callbacks fall through to stock | Separate draw and press sites must preserve their own stock behavior | On the unit, inspect both pages' labels and press each knob with no module installed | not run: unit unavailable |
-| Shared value emitter remains correct for knob, LFO, p-lock and scene changes | One hook covers all four send paths | On the unit, exercise each source on an ordinary CC slot and inspect MIDI output | not run: unit unavailable |
-| Install, replace, remove and Undo; refused set, full pool and expired trial | The generated base package and event table changed | Run the base procedure's loader cases on the unit | not run: unit unavailable |
-| DSP FULL, both cores, receiver window, pipeline stalls and 85% admission boundary | New event dispatch must remain safe under load | Run the base procedure's DSP/load cases on the unit | not run: unit unavailable |
-| USB unplug mid-transfer, rollback and reconnect | The generated base package changed | Run the base procedure's USB cases on the unit | not run: unit unavailable |
-| Boot, restore and RAM boot back to the flashed base | The generated base identity changed | Run the base procedure's boot/restore cases on the unit | not run: unit unavailable |
-| Largest module set and Undo | Base-bound packages were relinked to the new identity | Install and Undo the procedure's largest set on the unit | not run: unit unavailable |
+| CTRL1/CTRL2 encoder callbacks fall through to stock with no subscriber | Each page has a new take hook at its callback entry | On the unit, turn each setup knob with no module installed and compare the stock CC value | not run: starting-Part read failed |
+| CTRL1/CTRL2 value text and press callbacks fall through to stock | Separate draw and press sites must preserve their own stock behavior | On the unit, inspect both pages' labels and press each knob with no module installed | not run: starting-Part read failed |
+| Shared value emitter remains correct for knob, LFO, p-lock and scene changes | One hook covers all four send paths | On the unit, exercise each source on an ordinary CC slot and inspect MIDI output | not run: starting-Part read failed |
+| Install, replace, remove and Undo; refused set, full pool and expired trial | The generated base package and event table changed | Run the base procedure's loader cases on the unit | not run: starting-Part read failed |
+| DSP FULL, both cores, receiver window, pipeline stalls and 85% admission boundary | New event dispatch must remain safe under load | Run the base procedure's DSP/load cases on the unit | not run: starting-Part read failed |
+| USB unplug mid-transfer, rollback and reconnect | The generated base package changed | Run the base procedure's USB cases on the unit | not run: starting-Part read failed |
+| Boot, restore and RAM boot back to the flashed base | The generated base identity changed | Run the base procedure's boot/restore cases on the unit | development twin boot and return to starting base passed; remaining cases not run |
+| Largest module set and Undo | Base-bound packages were relinked to the new identity | Install and Undo the procedure's largest set on the unit | not run: starting-Part read failed |
