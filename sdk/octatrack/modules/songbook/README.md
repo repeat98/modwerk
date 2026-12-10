@@ -47,9 +47,11 @@ the song's place (`|≡ 2/6`) under it, and the next song's name after the playi
 | SETLSTS page | FUNC + STOP | Paste after the cursor |
 | SETLSTS page | FUNC + YES | Name the setlist (stock's name editor, 15 characters) |
 | SETLSTS page | NO | Close it |
-| Main screen, a setlist playing | hold CUE, press YES | Show the setlist: the playing song ▶, the next one >; UP/DOWN move the cursor, YES makes the song under it the next one at once; releasing CUE closes it |
-| Main screen, a setlist stopped | hold CUE, press YES | The same window; YES on a song, then CUE released: the setlist restarts from that song, and PLAY plays it |
+| Main screen, arranger mode, a setlist playing | hold CUE, press YES | Show the setlist: the playing song ▶, the next one >; UP/DOWN move the cursor, YES makes the song under it the next one at once; releasing CUE closes it |
+| Main screen, arranger mode, a setlist stopped | hold CUE, press YES | The same window; YES on a song, then CUE released: the setlist restarts from that song, and PLAY plays it |
 | ARR > BOOKS, stopped | (opening it) | Ends a setlist: songs edited while it played are written to their own files, the book comes back |
+| A setlist playing | FUNC + PATTERN | Refused with STOP TO LEAVE SETLIST: stop first |
+| A setlist stopped | FUNC + PATTERN (arranger mode off, then on) | Pattern mode keeps the setlist waiting: CUE + YES is stock's there and no song is chosen. Arranger mode on again comes back into it on the same song; stock's arranger starts it from the top |
 
 A book never used starts as 8 empty arrangements. Each book comes back on the arrangement you last chose in it (a
 book not visited yet on arrangement 1), with the list's cursor on it; after a power cycle or a project load every book
@@ -77,7 +79,9 @@ unless you edit that arrangement.
 4. CUE + YES on the main screen shows the setlist. While it plays, YES picks the song to come next (never the one
    playing); stopped, YES picks the song under the cursor (the one it is on included), and the setlist starts again
    from it once CUE is released.
-5. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back.
+5. Opening ARR > BOOKS (stopped) ends the setlist and brings the book back. Pattern mode (FUNC + PATTERN) only pauses
+   it (stop first): back in arranger mode, you are on the same song. Until 0.2.1, CUE + YES in pattern mode
+   chose a song with the arranger off, and with per-pattern tempo on stock wrote its first-row tempo into the pattern.
 
 ### Quick tutorial
 
