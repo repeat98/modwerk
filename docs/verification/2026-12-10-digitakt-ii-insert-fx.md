@@ -1,6 +1,6 @@
 # Proposal: insert effects on the Digitakt II's FX page
 
-Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships.
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proof 1 (the page) passed on 10 December 2026 in a development base; its results are at the end.
 
 ## What the musician gets
 
@@ -53,3 +53,26 @@ Base 0.2.1 reads the sound chip's own block time ([README](../../sdk/machines/di
 3. **The second press.** FX pressed on the FX page opens the base's page (list and setup), and NO or another page key leaves it; stock does nothing there today, or the proof finds what it does.
 4. **Saved.** The choice and setup values survive Save Project, a kit change and a power cycle; a project from before reads Default.
 5. **One test effect a track** (halve the level) on one track and not its neighbour, with the load meter's cycles for one and for sixteen.
+
+## Proof 1, the page: passed (10 December 2026)
+
+Development base `10e8f646` (`elekloader/base/insert-fx.c`, in development bases only): tracks 2 and 3 carry a test insert whose six values are named TDRV, TTON, TMIX, TRAT, TDEP and TWID. Run on the owner's unit as a RAM boot (builds `e7dd5af8` and `c94ec5a6`, earlier builds of the same page code) and in a ColdFire-only emulator run of those and of `10e8f646`.
+
+| Tried | Result |
+|---|---|
+| FX on track 1, 2, 1, 3, 4 (unit and emulator) | Tracks 2 and 3: TDRV, TTON, TMIX, DEL on A-D and TRAT, TDEP, TWID, REV on E-H. Tracks 1 and 4: the stock page (BR, OVER, SRR, SR.RT, DEL, REV, CHR, OD.RT). The page follows the track while it stays open. |
+| Knobs turned on track 2 (unit) | Test Tone=6, Test Rate=11, Test Width=18, Test Mix=11, Test Drive=11, Delay Send=11 in the header and under the knobs. The two former routing values, 0 to 1 in stock, pass 1. |
+| Knob pictures | Stock's pictures first (dots, the diamond, PRE FLTR). With the widget look below, every insert value is a plain knob with its number; track 1 keeps stock's pictures. |
+| A trig lock (emulator: grid recording, TRIG 1 held, knob E turned) | Test Rate shows 80 as a locked value while the trig is held and 30, the track's value, when it is let go. |
+| The LFO's destination list on track 2 (emulator) | The FX group reads Test Depth, Delay Send, Reverb Send, Test Drive, Test Mix, Test Rate, Test Tone, Test Width. |
+| MOD page, SETTINGS, the Mixer pages | As before. |
+
+What the page code does, all on the ColdFire and only when the active track's choice changes:
+
+- **The descriptor.** The page descriptor lookup (`0x400c898a`, the base's since the Mixer pages) answers page 12 with a copy of stock's record in which the eight codes are 255, 258, 256, 68, 257, 67, 259 and 69. Stock's record is at `0x4293ba94 + 44 * 12`.
+- **Names and ranges.** The six parameter rows get the insert's names, a maximum of 127 and the plain number formatter (`0x400e1588`), and stock's values back for a Default track. The rows are one table for all tracks, so they follow the active track, as an added machine's knob names do.
+- **The widget look.** Each parameter code has a 0x44-byte widget record at `0x4293c040 + 0x44 * code`, built at start-up. Words 0, 2 and 4 are its kind (a knob or a two-way switch) and the function pairs at `+0x1c` and `+0x3c` draw its picture and value. The six take Overdrive's. A page reads them when it opens and when the active track changes.
+
+Still open from this proof, to settle with proof 2's transfer reads: what a track's former routing values above 1 do while another track is active (the rows then carry stock's maximum of 1), and that an LFO on an insert value reaches the transfer with the range of 127.
+
+Tools: the unit was driven from Windows over the link (keys, turns, screen, RAM boot). Encoder turns of fewer than about 40 ticks in one message move nothing, on the unit and in the emulator.

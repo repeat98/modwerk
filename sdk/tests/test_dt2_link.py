@@ -129,7 +129,8 @@ class Dt2Upload(unittest.TestCase):
     def test_the_pool_and_staging_lie_in_ddr_stock_leaves_alone_and_apart(self):
         import json
         cflags = recipe_cflags("add", "dev")
-        v = {flag[2:].split("=")[0]: int(flag.split("=")[1].rstrip("u"), 0) for flag in cflags if "=" in flag}
+        v = {flag[2:].split("=")[0]: int(flag.split("=")[1].rstrip("u"), 0) for flag in cflags
+             if "=" in flag and flag.split("=")[1][:1].isdigit()}  # the numbers; a flag may also rename a symbol
         pool, staging = (v["RUNTIME_POOL_AT"], v["RUNTIME_POOL_BYTES"]), (v["STAGING_AT"], v["STAGING_BYTES"])
         mods = (0x47f00000, 0x47f40000)                    # the mod area (src/engine/elektron/elemod.ts)
         for at, size in (pool, staging):
