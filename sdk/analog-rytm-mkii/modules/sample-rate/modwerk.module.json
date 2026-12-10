@@ -235,7 +235,7 @@
     {
       "path": "media/knob-fine-tun.png",
       "kind": "screenshot",
-      "caption": "TUN turned one cent up reads +0.01 in the value row, with TUNE in the header.",
+      "caption": "Turn TUN slowly for one cent a step; press and turn it to move whole semitones.",
       "alt": "SMPL WAVEFORM view: header TUNE; one row reading +0.01, +63, 0, ON, 100 above a tall ramp waveform.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -251,7 +251,7 @@
     {
       "path": "media/knob-rate.png",
       "kind": "screenshot",
-      "caption": "SMPL opens the waveform view: one row of values over a taller waveform.",
+      "caption": "Press SMPL on a sample track: the waveform opens, with the values you tune most in one row above it.",
       "alt": "SMPL WAVEFORM view: one row reading (0), +63, 0, ON, 100 above a tall ramp waveform; no STA, END or SMP text.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -267,7 +267,7 @@
     {
       "path": "media/value-rate.png",
       "kind": "screenshot",
-      "caption": "While RATE turns, the header reads RATE and the row its value.",
+      "caption": "Play a long sample and turn RATE down: it slows like a stopping turntable, and below 0 it plays backward.",
       "alt": "SMPL WAVEFORM view with RATE in the header and +45 in RATE's place in the value row.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -283,7 +283,7 @@
     {
       "path": "media/lfo-rate.png",
       "kind": "screenshot",
-      "caption": "The LFO destination list names it SAMP:Rate.",
+      "caption": "To sweep the speed with the LFO, pick SAMP:Rate as its destination.",
       "alt": "LFO destination list with SAMP:Tune, SAMP:Rate, SAMP:Sample Slot and SAMP:Bit Reduction.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -299,7 +299,7 @@
     {
       "path": "media/lop-off.png",
       "kind": "screenshot",
-      "caption": "LOP OFF: the row reads OFF; the sample plays once, as stock.",
+      "caption": "Turn LOP with knob G: at OFF the sample plays once, as stock.",
       "alt": "SMPL WAVEFORM view with the value row reading (0), 0, 0, OFF, 100 over a ramp, LOOP in the header.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -315,7 +315,7 @@
     {
       "path": "media/lop-on.png",
       "kind": "screenshot",
-      "caption": "LOP ON: the loop plays forward, as stock.",
+      "caption": "At ON the loop between STA and END repeats forward, as stock.",
       "alt": "SMPL WAVEFORM view with the value row reading ON in LOOP's place, LOOP in the header.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -331,7 +331,7 @@
     {
       "path": "media/lop-pipo.png",
       "kind": "screenshot",
-      "caption": "Turn LOP past ON to PIPO: the loop between STA and END plays back and forth.",
+      "caption": "Turn past ON to PIPO for a ping-pong loop; set STA and END around a sustained part for a smooth drone.",
       "alt": "SMPL WAVEFORM view with the value row reading PIPO in LOOP's place, LOOP in the header.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -347,7 +347,7 @@
     {
       "path": "media/plock-pipo.png",
       "kind": "screenshot",
-      "caption": "In GRID RECORDING, hold a trig and turn LOP to PIPO to lock it on that step.",
+      "caption": "In GRID RECORDING, hold a trig and turn LOP to PIPO to ping-pong on that step only.",
       "alt": "SMPL WAVEFORM view in GRID RECORDING with PIPO boxed as a lock in the value row.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -363,7 +363,7 @@
     {
       "path": "media/scene-pipo.png",
       "kind": "screenshot",
-      "caption": "In SCENE mode, hold a pad and turn LOP to PIPO to put it in that scene.",
+      "caption": "In SCENE mode, hold a scene pad and turn LOP to PIPO: that scene switches the loop to ping-pong.",
       "alt": "SMPL WAVEFORM view with PIPO boxed in the value row and the footer reading SCENE: 1 and LOCKS.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -379,7 +379,7 @@
     {
       "path": "media/snap-markers.png",
       "kind": "screenshot",
-      "caption": "FUNC + STA and END step to zero crossings; on SMPL WAVEFORM a boxed S marks STA's line and a boxed E END's.",
+      "caption": "Hold FUNC and turn STA or END to step it to the next zero crossing, for loop points without clicks.",
       "alt": "SMPL WAVEFORM view of a slow sine with the STA line on a zero crossing labelled S at its bottom and the END line on a later crossing labelled E at its top.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -395,7 +395,7 @@
     {
       "path": "media/snap-lock.png",
       "kind": "screenshot",
-      "caption": "Hold a trig and FUNC + turn STA: the trig's lock steps to a zero crossing and its value shows while the trig is held.",
+      "caption": "In GRID RECORDING, hold a trig and FUNC while turning STA to snap that step's start to a zero crossing.",
       "alt": "SMPL WAVEFORM view with a trig held: STA highlighted at 9.08 below the waveform and its line, labelled S, on the first zero crossing.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -411,7 +411,7 @@
     {
       "path": "media/markers-shared.png",
       "kind": "screenshot",
-      "caption": "STA and END can share a crossing: stock draws one line, and both labels show.",
+      "caption": "S and E label the start and end lines, so you can tell them apart even on one crossing.",
       "alt": "SMPL WAVEFORM view with one dotted line carrying an S box at its bottom and an E box at its top.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -427,7 +427,7 @@
     {
       "path": "media/markers-reversed.png",
       "kind": "screenshot",
-      "caption": "END can sit before STA (the sample plays backward between them, as stock).",
+      "caption": "Set END before STA and the sample plays backward between them, as stock.",
       "alt": "SMPL WAVEFORM view with the E-labelled line to the left of the S-labelled line.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -443,7 +443,7 @@
     {
       "path": "media/markers-playing.png",
       "kind": "screenshot",
-      "caption": "While the sound plays, the playhead runs under the labels.",
+      "caption": "Play the pad while you snap STA and END, and listen to the loop's turn get smoother.",
       "alt": "SMPL WAVEFORM view with the S and E labelled lines and a solid playhead line between them.",
       "credit": "Nathaniel Pavel documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -40,19 +40,23 @@ async function fixture(siteToken = SITE_TOKEN) {
 }
 
 describe('device maintainers', () => {
-  it('names one person per device and groups a person’s devices on one card', () => {
+  it('names each device’s maintainers and groups a person’s devices on one card', () => {
     const people = deviceMaintainers()
-    expect(people.map(person => person.login)).toEqual(['repeat98', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
+    expect(people.map(person => person.login)).toEqual(['Lasl00', 'repeat98', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     expect(maintainedDevices('NPP1993').map(device => device.id)).toEqual(['analog-rytm-mkii', 'analog-rytm-mki'])
     expect(deviceNames(maintainedDevices('npp1993'))).toEqual(['Analog Rytm'])
+    expect(maintainedDevices('lasl00').map(device => device.id)).toEqual(['octatrack'])
     expect(maintainedDevices('someone-else')).toEqual([])
   })
 
-  it('accepts only a single GitHub login as a device maintainer', () => {
+  it('accepts a list of distinct GitHub logins as device maintainers', () => {
     const machine = (MACHINES as unknown[])[0] as Record<string, unknown>
-    expect(parseMachineProfile({ ...machine, deviceMaintainer: 'Example-1' }).deviceMaintainer).toBe('Example-1')
-    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: ['one', 'two'] })).toThrow('machine.deviceMaintainer')
-    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: 'https://github.com/x' })).toThrow('expected one GitHub login')
+    expect(parseMachineProfile({ ...machine, deviceMaintainers: ['Example-1', 'two'] }).deviceMaintainers).toEqual(['Example-1', 'two'])
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: 'Example-1' })).toThrow('machine.deviceMaintainers')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: [] })).toThrow('machine.deviceMaintainers')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: ['one', 'ONE'] })).toThrow('lists a login twice')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainers: ['https://github.com/x'] })).toThrow('expected a GitHub login')
+    expect(() => parseMachineProfile({ ...machine, deviceMaintainer: 'Example-1' })).toThrow('deviceMaintainer')
   })
 })
 
@@ -97,7 +101,7 @@ describe('device maintainer Ko-fi support', () => {
     expect((await pay('wrong-token-0000')).status).toBe(401)
     expect(await rytm()).toMatchObject({ koFiUrl: 'https://ko-fi.com/rytm', goal: 50, currency: 'USD', total: 7.5 })
     expect(await coverage()).toBe(4) // the site's own Ko-fi counts only its own tips
-    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
+    expect((await maintainers()).maintainers.map(item => item.login)).toEqual(['Lasl00', 'btzz5w8w5d-star', 'prodbysmolec', 'GSM1980', 'npp1993', 'durchgemacht', 'themanro'])
     const stored = JSON.stringify(db.prepare('SELECT * FROM kofi_payments').all())
     for (const personal of ['Real Person', 'person@mail.test', MAINTAINER_TOKEN]) expect(stored).not.toContain(personal)
   })
@@ -117,6 +121,8 @@ describe('the support page', () => {
     const html = renderToStaticMarkup(createElement(SupportPage))
     expect(html).toContain('<h1>')
     expect(html).toContain('Device maintainers')
+    // The site's Ko-fi card leads, before the ways to help, so a phone shows it in the first screen.
+    expect(html.indexOf('support-site-title')).toBeLessThan(html.indexOf('support-ways-title'))
     for (const text of ['Octatrack', 'Analog Rytm', 'Model:Cycles', 'Digitone II', 'Jannik Aßfalg', 'https://github.com/npp1993', 'https://github.com/durchgemacht', 'https://github.com/prodbysmolec']) expect(html).toContain(text)
     // A tile's photo and title open its maintainer's Ko-fi, never the library; until that link loads, the title is plain.
     expect(html).toMatch(new RegExp('<h3><a href="' + SUPPORT_URL.replace(/[.?/]/g, '\\$&') + '"[^>]*>Octatrack</a></h3>'))
@@ -134,6 +140,15 @@ describe('the support page', () => {
 
   it('draws a maintainer’s bar against their own goal', () => {
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('$8 of $50 goal in November 2026')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('November 2026 · $43 still needed')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 62 } }))).toContain('November 2026 · $12 over the goal')
+    // A past month is over, so its colour is final: red short of the goal, green covered, a rainbow and a diamond from 150%.
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 7.5 } }))).toContain('data-state="behind"')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 62 } }))).toContain('data-state="covered"')
+    const rainbow = renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'USD', month: '2026-11', total: 80 } }))
+    expect(rainbow).toContain('data-state="rainbow"')
+    expect(rainbow).toContain('support-goal-diamond')
+    expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).not.toContain('data-state')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: null, currency: 'EUR', month: '2026-11', total: 12 } }))).toContain('<strong>€12</strong> <span>in tips</span>')
     expect(renderToStaticMarkup(createElement(MaintainerGoal, { support: { goal: 50, currency: 'EUR', month: '2026-11', total: null } }))).toBe('')
   })

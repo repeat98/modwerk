@@ -5,12 +5,12 @@
 // module's host tests on each pull request, so a change to the shared SDK that breaks one fails itself; module:doctor runs the
 // module's own, a draft's too (docs/ADD_A_MODULE.md, Host tests).
 import { spawnSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { moduleFolders } from './machine-folders.mjs'
 import { skipsOf, toolchainSkip } from './sdk-skips.mjs'
 
-const python = process.platform === 'win32' ? 'python' : 'python3'
 
 /** The host tests under `folder` (relative to `root`), as paths relative to `root`, sorted. */
 export function moduleTestFiles(root, folder) {
@@ -37,7 +37,7 @@ export function listedModuleTests(root) {
 }
 
 /** How to run one host test, for sdk:check's job list and for runModuleTests. */
-export const moduleTestCommand = file => ({ command: python, args: ['-X', 'utf8', '-B', file, '-v'], env: { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' } })
+export const moduleTestCommand = file => ({ command: pythonCommand(), args: ['-X', 'utf8', '-B', file, '-v'], env: { PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' } })
 
 /** Run `files` one after another: { file, ok, detail, skips }, `detail` the last lines of a failure's output, `skips` the skip reasons. */
 export function runModuleTests(root, files, timeout = 120_000) {

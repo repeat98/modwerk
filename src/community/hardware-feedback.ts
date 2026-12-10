@@ -2,7 +2,8 @@ import { communityBase } from '../hosting'
 import type { BuiltModule } from './build-follow-up'
 import { communityModule } from './modules'
 
-export type DownloadedBuild = { machine: string; os: string; modules: readonly BuiltModule[] }
+/** install: how an Octatrack build reached the unit, a kept USB sync or a module file for the card (unset for a firmware file). */
+export type DownloadedBuild = { machine: string; os: string; modules: readonly BuiltModule[]; install?: 'usb' | 'card' }
 export type HardwareFeedback = DownloadedBuild & { downloadedAt: number; remindAt: number; completed: string[]; dismissed: boolean; checkInAt?: number; checkInShownAt?: number }
 export const CHECK_IN_DELAY = 2 * 1000
 export const FEEDBACK_DELAY = 60 * 60 * 1000
@@ -24,7 +25,7 @@ function valid(value: unknown): value is HardwareFeedback {
     && Number.isSafeInteger(item.downloadedAt) && item.downloadedAt > 0 && Number.isSafeInteger(item.remindAt)
     && (item.checkInAt === undefined || Number.isSafeInteger(item.checkInAt) && item.checkInAt >= item.downloadedAt)
     && (item.checkInShownAt === undefined || Number.isSafeInteger(item.checkInShownAt) && item.checkInShownAt >= item.downloadedAt)
-    && typeof item.dismissed === 'boolean' && Array.isArray(item.modules) && item.modules.length > 0 && item.modules.length <= 64
+    && (item.install === undefined || item.install === 'usb' || item.install === 'card') && typeof item.dismissed === 'boolean' && Array.isArray(item.modules) && item.modules.length > 0 && item.modules.length <= 64
     && item.modules.every(module => module && text(module.id, 100) && !!communityModule(module.id) && text(module.name, 120) && text(module.version, 64))
     && new Set(item.modules.map(module => module.id)).size === item.modules.length
     && Array.isArray(item.completed) && item.completed.every(id => typeof id === 'string' && item.modules.some(module => module.id === id))
@@ -71,12 +72,16 @@ export function rememberHardwareFeedback(memberId: string, build: DownloadedBuil
   const completed = [...new Set([...existing?.completed ?? [], ...confirmedFeedback(memberId, build)])]
   const checkInAt = build.modules.some(module => !completed.includes(module.id)) ? now + CHECK_IN_DELAY : undefined
   if (existing) {
-    save(memberId, records.map(record => record === existing ? { ...record, completed, downloadedAt: now, checkInAt, checkInShownAt: undefined } : record))
+    save(memberId, records.map(record => record === existing ? { ...record, completed, downloadedAt: now, checkInAt, checkInShownAt: undefined, install: build.install } : record))
     return
   }
-  const record: HardwareFeedback = { machine: build.machine, os: build.os, modules: build.modules.map(({ id, name, version }) => ({ id, name, version })), downloadedAt: now, remindAt: now + FEEDBACK_DELAY, checkInAt, completed, dismissed: false }
+  const record: HardwareFeedback = { machine: build.machine, os: build.os, ...(build.install ? { install: build.install } : {}), modules: build.modules.map(({ id, name, version }) => ({ id, name, version })), downloadedAt: now, remindAt: now + FEEDBACK_DELAY, checkInAt, completed, dismissed: false }
   if (valid(record)) save(memberId, [record, ...records.filter(item => item.machine !== build.machine)].slice(0, 3))
 }
+/** A kept USB sync is already on the unit; a firmware or card file still has to be put there. */
+export const needsInstall = (build: DownloadedBuild) => build.machine !== 'Octatrack' || build.install === 'card'
+/** Downloaded this recently, a firmware or card file can't be on the instrument yet: its overview opens on the install steps. */
+export const justDownloaded = (record: HardwareFeedback, now = Date.now()) => needsInstall(record) && now - record.downloadedAt < 30 * 60 * 1000
 export function pendingFeedback(record: HardwareFeedback) { return record.modules.filter(module => !record.completed.includes(module.id)) }
 export function dueHardwareFeedback(memberId: string, now = Date.now()) {
   return readHardwareFeedback(memberId, now).find(item => !item.dismissed && item.remindAt <= now && pendingFeedback(item).length)

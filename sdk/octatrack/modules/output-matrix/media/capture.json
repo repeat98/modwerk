@@ -1,6 +1,6 @@
 {
   "firmware": "1.40C",
-  "imageSha256": "a9d5e3b8fcd11c8bbec777866699c1a389b6034025feadcdb35d619a31962996",
+  "imageSha256": "19265d95d37d1ad57f20512c06118d3d53770ca59d8c44da97374cd954a21dba",
   "emulatorSha256": "23ba6f6cdc6ec4b89b8cf206915e66d3160aec8499b1abfc9b475ac849152b28",
   "setup": "Headless ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 6.",
   "palette": {
@@ -55,6 +55,95 @@
     },
     {
       "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "YES"
+      ]
+    },
+    {
+      "wait": 500
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "wait": 300
+    },
+    {
+      "capture": "ot-metronome-na.png"
+    },
+    {
+      "press": [
+        "NO"
+      ]
+    },
+    {
+      "press": [
+        "UP"
+      ]
+    },
+    {
+      "press": [
+        "UP"
+      ]
+    },
+    {
+      "press": [
+        "UP"
+      ]
+    },
+    {
+      "press": [
+        "UP"
+      ]
+    },
+    {
+      "press": [
+        "UP"
+      ]
+    },
+    {
+      "press": [
         "YES"
       ]
     },
@@ -83,6 +172,70 @@
     },
     {
       "capture": "ot-out-cfg-menu.png"
+    },
+    {
+      "press": [
+        "NO"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "YES"
+      ]
+    },
+    {
+      "wait": 500
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "press": [
+        "DOWN"
+      ]
+    },
+    {
+      "wait": 300
+    },
+    {
+      "capture": "ot-metronome-phones.png"
     },
     {
       "press": [
@@ -151,7 +304,9 @@
     }
   ],
   "screenshots": {
+    "ot-metronome-na.png": "50a6980fcf2d77a51e142f94983502fed71ecab74e62e8906052a32a6f3e6636",
     "ot-out-cfg-menu.png": "1f5de555629df5ba5b05e56dbde932e227caebf1b5e9bc191de9dfbada7e7dcb",
+    "ot-metronome-phones.png": "8064dac31a0f418a0aff6fd73bd665799863cf17cc4ed23056422013e903bdc2",
     "ot-cue-held.png": "13bce36345d58af546b71684d114897016f8ad7035f8c3bd9697102005925ead",
     "ot-cue-level-phn.png": "6f17cb6cc932d9d3777b168a059b7b45c6fae5b2f55e21b9cbf2e6c56da3c667",
     "ot-mixer-phn.png": "6a15c35437e94e70cd8dc6e965cd395c960cde0098535b72a286e1df4aa95d57"

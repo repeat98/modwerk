@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -14 560 200" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
 <style>.k{fill:#1e1c1a}.s{fill:#e3a428;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
-<rect class="p" x="-130" y="-14" width="560" height="200"/>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
 <defs>
     <pattern id="sleeve-ht-34" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
     <filter id="sleeve-cut-34" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="34"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -17,5 +17,5 @@
     <path class="s" d="M216,52.9L218,53.7L220,54.8L222,56.3L224,58.1L226,60.3L228,62.6L230,65L232,67.5L234,69.9L236,72.2L238,74.2L240,75L242,75L244,75L246,75L248,75L250,75L252,75L254,75L256,73.9L258,72.1L260,70.2L260,97.8L258,95.9L256,94.1L254,93L252,93L250,93L248,93L246,93L244,93L242,93L240,93L238,93.8L236,95.8L234,98.1L232,100.5L230,103L228,105.4L226,107.7L224,109.9L222,111.7L220,113.2L218,114.3L216,115.1Z"/>
     <circle class="k" cx="238" cy="146" r="7"/>
   </g>
-  <rect x="-200" y="-14" width="700" height="200" filter="url(#sleeve-grain-34)"/>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-34)"/>
 </svg>

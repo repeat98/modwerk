@@ -1,0 +1,6 @@
+{
+ "schema": 1,
+ "contribute": [
+  {"to": "ot_dsp_effects", "data": "sj_dsp_effect", "order": 50}
+ ]
+}

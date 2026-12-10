@@ -141,7 +141,7 @@
     {
       "path": "media/machine-list.png",
       "kind": "screenshot",
-      "caption": "SY RAVE in the SY section of the MT track's machine list (FUNC + SRC).",
+      "caption": "Press FUNC + SRC, pick SY RAVE in the SY section and press YES, then play the pad for a chord.",
       "alt": "The machine list over the SYNTH page: SY RAVE under the cursor, then XT CLASSIC, UT NOISE and UT IMPULSE.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -157,7 +157,7 @@
     {
       "path": "media/synth-page.png",
       "kind": "screenshot",
-      "caption": "SY RAVE's SYNTH page.",
+      "caption": "Turn PCH to 100 for the rave zap and DET to 40 for a wide, beating chord; the FLTR page makes the sweep.",
       "alt": "SYNTH page: T-1, PCH, CHD, STR above WAV, VOI, DET, LEV.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -173,7 +173,7 @@
     {
       "path": "media/chord-name.png",
       "kind": "screenshot",
-      "caption": "CHD shows the chord's name while it turns: MIN9.",
+      "caption": "Turn CHD to change the chord, here MIN9; hold a trig and turn it to lock a progression step by step.",
       "alt": "SYNTH page with CHORD in the title and MIN9 under knob C.",
       "credit": "chevyone documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

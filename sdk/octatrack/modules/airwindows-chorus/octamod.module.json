@@ -163,7 +163,7 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2 to open SETUP, then use UP/DOWN to highlight Air Chorus. Press YES to assign it and FX2 to return to controls. The right-hand setup values still belong to the previous effect before confirmation.",
+      "caption": "Hold FUNC and press FX2, highlight Air Chorus with UP/DOWN and press YES.",
       "alt": "FX2 SETUP with Air Chorus highlighted below NONE.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -180,7 +180,7 @@
     {
       "path": "media/ot-controls.png",
       "captureType": "emulator",
-      "caption": "After confirming Air Chorus, press FX2. Encoder A edits SPD and B edits RNG; both are set to 64 here, while MIX remains dry at 0. These are the original Speed and Range controls.",
+      "caption": "Press FX2: SPD sets how fast the chorus sweeps and RNG how deep it goes.",
       "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 0.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -197,7 +197,7 @@
     {
       "path": "media/ot-example.png",
       "captureType": "emulator",
-      "caption": "Turn encoder F to raise MIX to 64 while SPD and RNG stay at 64. With a sustained sound this setting gives the source-defined slow, short-delay chorus; this stopped emulator capture verifies labels and values, not the audible result.",
+      "caption": "Turn MIX to 64 for a slow, gentle chorus on a sustained sound.",
       "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 64.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -214,7 +214,7 @@
     {
       "path": "media/ot-dry.png",
       "captureType": "emulator",
-      "caption": "Return encoder F to MIX 0 to hear the dry signal after its brief smoothing tail. To remove Air Chorus, open FX2 SETUP and choose NONE. Stop transport before saving a disposable test configuration.",
+      "caption": "Turn MIX back to 0 for the dry track, or choose NONE in FX2 SETUP to remove it.",
       "alt": "Air Chorus FX2 controls: SPD 64, RNG 64 and MIX 0 after returning to dry.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

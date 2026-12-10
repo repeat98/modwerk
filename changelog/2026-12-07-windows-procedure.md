@@ -1,0 +1,1 @@
+Workflow: on Windows, `module:doctor` and `npm run check` no longer report a false cross-compatibility clash from a code-page error (their Python runs in UTF-8 mode), and the unit scripts say to set `MODWERK_DEV_SOCKET` to a TCP port instead of stopping on a missing Unix socket.

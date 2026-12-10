@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderAccountEmail } from '../../server/account-email-template'
+import { FONT_FACE, LOGO_SRC } from '../../server/email-layout'
+
+/** The shell's own logo picture and web font, so a check for other pictures and remote loads can look past them. */
+const withoutShell = (html: string) => html.replace(FONT_FACE, '').replace(new RegExp(`<img src="${LOGO_SRC.replace(/\./g, '\\.')}"[^>]*>`), '')
 
 describe('account email layout', () => {
   it.each([['verify', '24 hours', 'Verify your email address'], ['reset', '30 minutes', 'Reset your password']] as const)('keeps the %s action and expiry consistent in HTML and plain text', (purpose, expiry, action) => {
@@ -12,7 +16,7 @@ describe('account email layout', () => {
     expect(mail.html).toContain(action)
     expect(mail.html).toContain('expires in ' + expiry)
     expect(mail.html).toContain('role="presentation"')
-    expect(mail.html).not.toMatch(/<script|<img|<iframe|<form|@import|url\(/i)
+    expect(withoutShell(mail.html)).not.toMatch(/<script|<img|<iframe|<form|@import|url\(/i)
   })
   it('escapes link attributes and rejects executable URLs', () => {
     const mail = renderAccountEmail('verify', 'https://modwerk.app/?one=1&two=2#account/verify/token')

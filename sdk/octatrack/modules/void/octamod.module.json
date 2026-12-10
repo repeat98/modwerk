@@ -295,7 +295,7 @@
     {
       "path": "media/ot-page1.png",
       "captureType": "hardware",
-      "caption": "VOID main page after YES: BAL, RATE, COLR, HPF, DRV, FDBK.",
+      "caption": "Press FX2 and raise BAL to blend noise into the track and RATE to speed up its LFO.",
       "alt": "Track page with FX2 VOID and six main knobs.",
       "credit": "Ilia Murzinov",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -312,7 +312,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "hardware",
-      "caption": "VOID SETUP: MODE, ATK, WID, SRC.",
+      "caption": "Hold FUNC and press FX2, then set SRC to TRCK so the track's own level opens the noise.",
       "alt": "FX2 SETUP page with MODE ATK WID SRC.",
       "credit": "Ilia Murzinov",
       "license": "LicenseRef-OT-UI-Documentation",

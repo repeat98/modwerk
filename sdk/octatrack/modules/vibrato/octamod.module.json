@@ -267,7 +267,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to VIBRATO and press YES. The SETUP page then shows SHP, the pitch shape, on encoder A.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to VIBRATO and press YES.",
       "alt": "FX2 SETUP with VIBRATO highlighted under NONE in the effect list; the SHP knob on the right.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -284,7 +284,7 @@
     {
       "path": "media/ot-main.png",
       "captureType": "emulator",
-      "caption": "Press FX2 for the main page: SPD, DEP and SLEW above WID and MIX. The defaults give a gentle sine vibrato of about 14 cents at 3.4 Hz.",
+      "caption": "Press FX2 and play a held note: SPD sets how fast the pitch wobbles, DEP how far.",
       "alt": "FX2 main page of VIBRATO with SPD, DEP and SLEW above WID and MIX.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -318,7 +318,7 @@
     {
       "path": "media/ot-shape-sqr.png",
       "captureType": "emulator",
-      "caption": "Back on the SETUP page, turn encoder A to set SHP to SQR: the vibrato becomes a trill between two notes. Pick NONE in the list to take VIBRATO off the track.",
+      "caption": "Back in SETUP, set SHP to SQR to turn the vibrato into a trill between two notes.",
       "alt": "FX2 SETUP with VIBRATO selected and SHP set to SQR.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

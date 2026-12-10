@@ -23,6 +23,7 @@ The MAIN image loads at `0x40000400`. Every routine takes its arguments on the s
 - NOTE, VEL, LEN, micro timing and condition are plain per-step arrays, not p-locks, so a generator does not use up the pattern's p-lock capacity (H).
 - No mutex protects pattern data. The stock UI writes it from the UI task, and so can a mod from `ev_tick` or `ev_key` (M). Do not call the setters from `ev_render_in` or `ev_render_out`: notifying allocates memory and takes queue mutexes (H for what they call).
 - A stock undo snapshot can be taken before writing (H for the code).
+- Which step each track plays now, to write a step after it has played, is in [playhead.md](playhead.md).
 - digislicer already calls `NOTESET` and `LOCKSET` from the UI task on 1.53 and 1.54 ([os154.h](../modules/digislicer/src/os154.h)), which is precedent for this approach.
 
 ## Reaching a track

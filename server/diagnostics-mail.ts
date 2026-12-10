@@ -3,7 +3,7 @@ import { digest, HttpError, jsonBody, response } from './security'
 import { throttle, ADMIN_ACTOR } from './auth'
 import { reserveMailBudget } from './mail-budget'
 import { emailReady, recordMail } from './email'
-import { escape } from './account-email-template'
+import { escape, FOOTER_LINK, paragraph, shell, signature } from './email-layout'
 import { adminText } from './announcements'
 import { unsubscribeRoute, unsubscribeToken } from './unsubscribe'
 import { SUPPORT_EMAIL } from '../src/support'
@@ -38,23 +38,14 @@ export function renderDiagnosticsMail(mail: { subject: string; body: string }, u
   // A generated name (member_ and hex) is no way to greet someone: a plain hello instead.
   const greeting = /^member_[0-9a-f]+$/i.test(username) ? 'Hey,' : `Hey ${username},`
   const text = [greeting, ...paragraphs, 'Thank you,\nJannik', `${why} Stop these emails: ${stop}`].join('\n\n')
-  const p = (value: string) => `<p style="margin:0 0 16px;color:#c4c4ce;font-size:15px;line-height:25px;">${escape(value).replace(/\n/g, '<br>')}</p>`
-  const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(mail.subject)}</title></head>
-<body style="margin:0;padding:0;background-color:#171719;color:#ededf2;font-family:Arial,Helvetica,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#171719"><tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-<tr><td style="padding:0 8px 24px;font-size:26px;font-weight:bold;letter-spacing:-1px;color:#ffffff;">Modwerk<span style="color:#c7a16c;"> ▪</span></td></tr>
-<tr><td bgcolor="#c7a16c" height="3" style="height:3px;line-height:3px;font-size:0;">&nbsp;</td></tr>
-<tr><td bgcolor="#232327" style="padding:32px 28px;border:1px solid #36363e;border-top:0;border-radius:0 0 12px 12px;">
-${p(greeting)}
+  const p = (value: string) => paragraph(escape(value).replace(/\n/g, '<br>'), '16px')
+  const html = shell({
+    title: escape(mail.subject),
+    body: `${p(greeting)}
 ${paragraphs.map(p).join('\n')}
-<p style="margin:10px 0 0;color:#f4f4f8;font-size:15px;line-height:25px;">Thank you,<br><strong>Jannik</strong></p>
-</td></tr>
-<tr><td style="padding:24px 8px 8px;color:#90909e;font-size:12px;line-height:21px;">
-<p style="margin:0;">${escape(why)} <a href="${escape(stop)}" style="color:#b9bdd7;text-decoration:underline;">Stop these emails</a></p>
-</td></tr></table>
-</td></tr></table></body></html>`
+${signature('Thank you,')}`,
+    footer: [`${escape(why)} <a href="${escape(stop)}" style="${FOOTER_LINK}">Stop these emails</a>`],
+  })
   return { subject: mail.subject, text, html }
 }
 

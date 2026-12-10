@@ -10,8 +10,8 @@
     "binutils": "2.47"
   },
   "reference": {
-    "file": "vendor/elekloader/catalog/core-mc-0.3.elemod",
-    "sha256": "e214e171a8bfd13f67ceaac66ff3ce3b899372722fdc582274c43a6db74065c0",
+    "file": "sdk/machines/model-cycles/elekloader/core-mc-0.3-contract.json",
+    "sha256": "cbdb2d77dd97b2fd9c758e5dc5a8b1784f716f541bad265f3f2022172a5e8be7",
     "keeps": [
       "id",
       "sites",

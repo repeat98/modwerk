@@ -66,6 +66,21 @@ def main():
                 'dsp': str(Path('src/engine/assets/dsp-packages.json')),
                 'cwd': str(root.resolve()), 'utf8': '1'})
 
+    def test_refuses_a_package_whose_module_has_no_catalogue_document(self):
+        # build.py names a package from src/catalog/module-documents.json and falls back to the DSP key without it, so a build
+        # made while modules:generate had stopped differs from CI's (Tuned Comb, 9 December 2026).
+        spec = importlib.util.spec_from_file_location('module_packages_cli', ROOT / 'scripts/octatrack-module-packages.py')
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        documented = cli.catalogue_documents(ROOT)
+        rows = json.loads((ROOT / 'src/engine/assets/octatrack-module-packages.json').read_text())['packages']
+        for row in rows:
+            cli.require_document(row, documented)  # every committed package row has its document
+        with self.assertRaises(SystemExit) as refused:
+            cli.require_document({'id': 'not-a-listed-module'}, documented)
+        self.assertIn('not-a-listed-module has no catalogue document', str(refused.exception.code))
+        self.assertIn('npm run modules:generate', str(refused.exception.code))
+
     def test_usb_package_behind_its_catalogue_version(self):
         spec = importlib.util.spec_from_file_location('module_packages_cli', ROOT / 'scripts/octatrack-module-packages.py')
         cli = importlib.util.module_from_spec(spec)
@@ -164,10 +179,12 @@ def main():
         flagged = cli.resting_references(resting, ['0x400d6434', '0x400d6458'])
         self.assertEqual(flagged, made(detour + (True,), table + (True,), start + (True,)))  # as build.py would flag them
         self.assertEqual(cli.resting_references(resting, ['0x400d6458']), made(detour + (True,), table, start + (True,)))
-        for package, addresses in ((made(detour, table, start), ['0x400d6434']),  # the package rests nothing yet
-                                   (resting, ['0x400d6430']),                      # no such site
+        # dropRests may clear every runtime.json detour rest; STATIC/FLEX entries may still rest through restingReferences alone
+        self.assertEqual(cli.resting_references(made(detour, table, start), ['0x400d6434']),
+                         made(detour, table + (True,), start))
+        for package, addresses in ((resting, ['0x400d6430']),                      # no such site
                                    (resting, ['0x4000d514']),                      # a detour, not a data word
-                                   (resting, ['0x400d6434', '0x400d6434'])):
+                                   (resting, ['0x400d6434', '0x400d6434'])):      # each address once
             with self.assertRaises(ValueError):
                 cli.resting_references(package, addresses)
 
