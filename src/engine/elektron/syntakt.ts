@@ -110,6 +110,7 @@ const mainHooksLabels: ReadonlyMap<unknown, string> = new Map([
   ['0.1.3-main-hooks-dev', 'MWH1'],
   ['0.1.4-main-hooks-dev', 'MWH2'],
   [mainHooks.version, mainHooks.label],
+  [mainHooks.panelActivity.version, mainHooks.panelActivity.label],
 ])
 const mainHooksLabel = (compiled: Record<string, unknown>) => mainHooksLabels.get(compiled.version)
 const hasUsbLink = (compiled: Record<string, unknown>) =>

@@ -22,10 +22,12 @@ async function main() {
     JSON.parse(await readFile(join(folder, 'syntakt-base.json'), 'utf8'))
   const expectedBase = report.moduleBaseSha256
   const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
-  const isUiProbe = ['MWH1', 'MWH2', 'MWH3'].includes(expectedBuild)
+  const isPanelActivity = expectedBuild === 'MWP1'
+  const isUiProbe = ['MWH1', 'MWH2', 'MWH3'].includes(expectedBuild) || isPanelActivity
+  const requiredHooks = isPanelActivity ? uiFlags.slice(0, 3) : uiFlags
   if ((!isUiProbe && expectedBuild !== 'MWT1') || (action === 'try-ui' && !isUiProbe))
     throw new Error('Use a MAIN hooks build directory for try-ui.')
-  const smoke = await readFile(join(folder, 'syntakt-module-probe.mwrm'))
+  const smoke = await readFile(join(folder, isPanelActivity ? 'panel-activity.mwrm' : 'syntakt-module-probe.mwrm'))
   if (!expectedBase || !/^[0-9a-f]{64}$/.test(expectedBase) || hash(smoke) !== report.probePackageSha256)
     throw new Error('The probe package and build report must come from the same private build.')
   const access = await nodeMidiAccess()
@@ -44,7 +46,7 @@ async function main() {
         const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
         const value = data.getUint32(8)
         const hooks = isUiProbe
-          ? Object.fromEntries(uiFlags.map((name, bit) => [name, Boolean(value & (1 << (16 + bit)))]))
+          ? Object.fromEntries(requiredHooks.map((name, bit) => [name, Boolean(value & (1 << (16 + bit)))]))
           : undefined
         return { build: expectedBuild, restore: data.getUint32(0), keptGeneration: data.getUint32(4),
           ticks: isUiProbe ? value & 0xffff : value, keepPending: data.getUint32(12) !== 0, hooks }
@@ -90,7 +92,9 @@ async function main() {
             first = await diagnose()
             last = first
             if (action === 'try-ui') {
-              console.log('For the next 20 seconds, press a key, turn an encoder, open SETTINGS and select MODWERK.')
+              console.log(isPanelActivity
+                ? 'For the next 20 seconds, press a key and turn an encoder. Look for the square and bar at the bottom right.'
+                : 'For the next 20 seconds, press a key, turn an encoder, open SETTINGS and select MODWERK.')
               for (let second = 0; second < 20; second += 1) {
                 await wait(1000)
                 last = await diagnose()
@@ -110,7 +114,7 @@ async function main() {
           console.log('Trial ran for ' + ticks + ' UI ticks and was undone.')
           if (action === 'try-ui') {
             console.log(JSON.stringify(last.hooks, null, 2))
-            missingHooks = uiFlags.filter(name => !last.hooks?.[name])
+            missingHooks = requiredHooks.filter(name => !last.hooks?.[name])
           }
         } else await session.accept()
       }

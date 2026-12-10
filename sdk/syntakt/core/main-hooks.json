@@ -1,6 +1,16 @@
 {
   "version": "0.1.5-main-hooks-dev",
   "label": "MWH3",
+  "imageBudget": 128,
+  "panelActivity": {
+    "version": "0.1.6-panel-activity-dev",
+    "label": "MWP1",
+    "rectangle": {
+      "addr": "0x400f7fb6",
+      "len": 12,
+      "stockSha256": "144b0a92e545043705daa46067f52e47e22c1c0bf79fe542cd191eaf721e0564"
+    }
+  },
   "sites": [
     { "addr": "0x4000a286", "len": 6, "stockSha256": "ad9a82e3559cb628cd5a31dd27e0c4679ffcbd4fe0010a92686fa7abb7aea92f", "target": "mw_syntakt_draw_hook", "op": "jsr" },
     { "addr": "0x4000b420", "len": 6, "stockSha256": "45bd3ff1d08b81ada459e14389fd5760a1213e1cd272f40e9ea441b16cf1c8dc", "target": "mw_syntakt_key_hook", "op": "jsr" },

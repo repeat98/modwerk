@@ -67,8 +67,14 @@ function types and hook numbers. Run
 
 The [machine profile](../../machines/syntakt/machine.json) gives the MWH3
 module pool, image-plus-BSS limit, upload staging capacity and runtime slot
-count. The development builder reads these limits when it compiles MWH3.
-The image still admits only the pinned probe by package SHA-256.
+count. MWH3 has its original 128-byte image-plus-BSS limit and admits only the
+pinned probe by package SHA-256. The private [MWP1 Panel Activity build](../modules/_development/panel-activity/README.md)
+uses the measured module budget from the profile.
+
+MWH3's draw probe read the API argument. The trampoline in that build passed
+its first two draw arguments in reverse order. MWP1 passes bitmap first and
+controller second, matching the registered signature, and checks pixel output
+through the stock rectangle renderer.
 
 ```sh
 node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh3-final --main-hooks --verify-stream --elemod

@@ -21,17 +21,19 @@ import { checkSyntaktEvents } from '../sdk/machines/syntakt/events.mjs'
 const { values: args } = parseArgs({ options: {
   firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
   'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' }, 'module-probe': { type: 'boolean' },
-  'main-hooks': { type: 'boolean' },
+  'main-hooks': { type: 'boolean' }, 'panel-activity': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe | --main-hooks]')
-const ui = args['main-hooks'], moduleProbe = args['module-probe'] || ui, usb = args['usb-link'] || moduleProbe
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --module-probe | --main-hooks | --panel-activity]')
+const panel = args['panel-activity'], ui = args['main-hooks'] || panel
+const moduleProbe = args['module-probe'] || ui, usb = args['usb-link'] || moduleProbe
 const events = ui ? checkSyntaktEvents() : []
 const budget = name => {
   const entry = machine.sdk.budgets.find(item => item.name === name)
   if (!Number.isSafeInteger(entry?.value) || entry.value < 1) throw new Error('Invalid Syntakt budget: ' + name)
   return entry.value
 }
-const variant = ui ? mainHooks : moduleProbe ? usbLink.moduleProbe : usb ? usbLink : base
+const variant = panel ? mainHooks.panelActivity : ui ? mainHooks : moduleProbe ? usbLink.moduleProbe : usb ? usbLink : base
+const moduleImageBudget = panel ? budget('Module image and BSS') : mainHooks.imageBudget
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
@@ -62,10 +64,11 @@ try {
     '-DMODWERK_SYNTAKT_MODULES', '-DMODWERK_RUNTIME_SETS', '-DMODWERK_RUNTIME_SET_COSTS', '-DMODWERK_CACHED_MODULES', '-DMODWERK_RUNTIME_IMAGE_EXTERNAL',
     '-DRUNTIME_MODULES=' + (ui ? budget('Runtime module slots') : 2) + 'u',
     '-DRUNTIME_POOL_BYTES=' + (ui ? budget('Module pool') : 2048) + 'u',
-    '-DRUNTIME_IMAGE_BYTES=' + (ui ? budget('Module image and BSS') : 64) + 'u',
-    '-DRUNTIME_MODULE_BYTES=' + (ui ? budget('Module image and BSS') : 128) + 'u']
+    '-DRUNTIME_IMAGE_BYTES=' + (ui ? moduleImageBudget : 64) + 'u',
+    '-DRUNTIME_MODULE_BYTES=' + moduleImageBudget + 'u']
   if (ui) moduleFlags.push('-I', source, '-DMODWERK_SYNTAKT_MAIN_HOOKS', '-DMODWERK_RUNTIME_EVENTS',
     '-DMW_SYNTAKT_UPLOAD_BYTES=' + budget('Upload staging') + 'u')
+  if (panel) moduleFlags.push('-DMODWERK_SYNTAKT_PANEL_ACTIVITY')
   if (usb) {
     const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
     run('as', ['-mcpu=54455', ...(ui ? ['--defsym=MW_MAIN_HOOKS=1'] : []), '-o', hooks, resolve(source, 'usb-hooks.s')])
@@ -74,12 +77,28 @@ try {
   }
   if (ui) {
     const sites = resolve(work, 'main-sites.o'), dispatch = resolve(work, 'main-dispatch.o')
-    run('as', ['-mcpu=54455', '-o', sites, resolve(source, 'main-hooks.s')])
+    run('as', ['-mcpu=54455', ...(panel ? ['--defsym=MW_PANEL_ACTIVITY=1'] : []), '-o', sites, resolve(source, 'main-hooks.s')])
     compile('main-hooks.c', dispatch, moduleFlags)
     objects.push(sites, dispatch)
   }
-  let probePackage
-  if (moduleProbe) {
+  const packageFile = resolve(work, 'module-probe.mwrm')
+  let probePackage, moduleSize
+  if (panel) {
+    if (sha(raw) !== identity.syxSha256) throw new Error('Panel Activity requires official OS 1.42.')
+    const main = sectionImage(readEle3Syx(raw).stored.get(3))
+    const { addr, len, stockSha256 } = variant.rectangle
+    const at = Number(addr) - Number(stockMap.mainLoad)
+    if (sha(main.subarray(at, at + len)) !== stockSha256) throw new Error('Unrecognised Syntakt bitmap renderer.')
+    const builder = resolve(source, '../modules/_development/panel-activity/build.py')
+    moduleSize = JSON.parse(execFileSync(python, ['-X', 'utf8', '-B', builder, cross, packageFile], { encoding: 'utf8' }))
+    probePackage = await readFile(packageFile)
+    const paddedBytes = Math.ceil(probePackage.length / 4) * 4
+    const stagedBytes = 80 + 4 + paddedBytes // MWMS header and one package length
+    const savedBytes = 84 + 8 + paddedBytes // MWST header and one id/length row
+    if (moduleSize.resident > moduleImageBudget || stagedBytes > budget('Upload staging') || savedBytes > 1024)
+      throw new Error('Panel Activity exceeds the private Syntakt loader budget.')
+    console.log('Panel Activity: ' + moduleSize.resident + ' resident bytes, ' + probePackage.length + ' package bytes.')
+  } else if (moduleProbe) {
     const obj = resolve(work, 'probe-module.o'), bin = resolve(work, 'probe-module.bin')
     run('as', ['-mcpu=54455', '-o', obj, resolve(source, ui ? 'main-hook-probe.s' : 'module-probe.s')])
     run('objcopy', ['-j', '.text', '-O', 'binary', obj, bin])
@@ -102,7 +121,9 @@ try {
       }
     } else header.fill(0xff, 36)
     probePackage = Buffer.concat([header, code])
-    await writeFile(resolve(work, 'module-probe.mwrm'), probePackage)
+    await writeFile(packageFile, probePackage)
+  }
+  if (moduleProbe) {
     const literal = [...Buffer.from(sha(probePackage), 'hex')].join(',')
     await writeFile(resolve(work, 'module-probe-build.h'), '#define MW_PROBE_DIGEST {' + literal + '}\n')
     for (const file of ['module-board.c', 'module-midi.c', 'module-store.c', 'plusdrive.c', 'plusdrive-native.c',
@@ -137,8 +158,8 @@ try {
     }
     if (usb) {
       const harness = moduleProbe
-        ? [import.meta.dirname + (ui ? '/verify-syntakt-main-hooks.py' : '/verify-syntakt-usb-modules.py'),
-          resolve(work, 'module-probe.mwrm'), moduleBaseSha256]
+        ? [import.meta.dirname + (panel ? '/verify-syntakt-panel-activity.py' : ui ? '/verify-syntakt-main-hooks.py' : '/verify-syntakt-usb-modules.py'),
+          packageFile, moduleBaseSha256]
         : [import.meta.dirname + '/verify-syntakt-usb-identity.py']
       const regression = execFileSync(python, ['-B', ...harness],
         { input: linked.image, encoding: 'utf8' })
@@ -163,11 +184,12 @@ try {
     compiler: run('gcc', ['--version']).split(/\r?\n/)[0],
     reserve: SYNTAKT_BASE_DDR, layout: linked.layout, writes, facts, stockMargin, hardware: 'not tested', ...checks,
     ...(probePackage ? { moduleBaseSha256, probePackageSha256: sha(probePackage), moduleProbeBuild: variant.label } : {}),
+    ...(moduleSize ? { moduleSize } : {}),
   }
   await mkdir(args.out, { recursive: true })
   await writeFile(resolve(args.out, 'syntakt-' + release + '-base.syx'), syx)
   await writeFile(resolve(args.out, 'syntakt-base.json'), JSON.stringify(report, null, 2) + '\n')
-  if (probePackage) await writeFile(resolve(args.out, 'syntakt-module-probe.mwrm'), probePackage)
+  if (probePackage) await writeFile(resolve(args.out, panel ? 'panel-activity.mwrm' : 'syntakt-module-probe.mwrm'), probePackage)
   if (args.elemod) {
     const bytes = JSON.stringify(syntaktBasePackage(core)) + '\n'
     await writeFile(resolve(args.out, 'modwerk-base-syntakt-dev-' + sha(bytes).slice(0, 8) + '.elemod'), bytes)

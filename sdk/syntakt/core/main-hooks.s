@@ -9,8 +9,13 @@ mw_syntakt_draw_hook:
         addq.l #8,%sp
         lea -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
-        move.l 20(%sp),-(%sp)          | controller, then bitmap
+        .ifdef MW_PANEL_ACTIVITY
+        move.l 24(%sp),-(%sp)          | controller, then bitmap
+        move.l 24(%sp),-(%sp)
+        .else
+        move.l 20(%sp),-(%sp)          | keep the MWH3 probe image reproducible
         move.l 28(%sp),-(%sp)
+        .endif
         jsr mw_syntakt_main_draw
         lea 8(%sp),%sp
         movem.l (%sp),%d0-%d1/%a0-%a1

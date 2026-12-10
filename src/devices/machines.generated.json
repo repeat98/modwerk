@@ -545,8 +545,8 @@
         {
           "name": "Module image and BSS",
           "unit": "bytes",
-          "value": 128,
-          "note": "MWH3 per-module limit. The image alone is also capped at this value."
+          "value": 320,
+          "note": "Private MWP1 per-module limit for Panel Activity. MWH3's probe limit is 128 bytes."
         },
         {
           "name": "Upload staging",
@@ -558,7 +558,7 @@
           "name": "Runtime module slots",
           "unit": "slots",
           "value": 2,
-          "note": "Internal slot limit. MWH3 admits the bundled probe by its exact package SHA-256."
+          "note": "Internal slot limit. Private builds admit their bundled module by its exact package SHA-256."
         }
       ]
     }
