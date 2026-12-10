@@ -49,6 +49,7 @@
     "base": "started",
     "link": "started",
     "status": "started",
+    "diagnostics": "started",
     "tools": "started"
   },
   "research": [

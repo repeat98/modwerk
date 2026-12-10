@@ -17,9 +17,11 @@ import { elfToElemod } from './elemod-elf.mjs'
 
 const { values: args } = parseArgs({ options: {
   firmware: { type: 'string' }, out: { type: 'string' }, elemod: { type: 'boolean' },
-  'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' },
+  'verify-stream': { type: 'boolean' }, 'usb-link': { type: 'boolean' }, 'usb-diagnostics': { type: 'boolean' },
 } })
-if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link]')
+if (!args.firmware || !args.out) throw new Error('Usage: verify-syntakt-base.mjs --firmware Syntakt_OS1.42.syx --out LOCAL_DIR [--elemod] [--verify-stream] [--usb-link | --usb-diagnostics]')
+const diagnostics = args['usb-diagnostics'] ? usbLink.diagnostics : undefined
+const usb = diagnostics || args['usb-link']
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const source = import.meta.dirname + '/../sdk/syntakt/core'
@@ -38,25 +40,31 @@ try {
     /DISCARD/ : { *(.comment) *(.note*) *(.gnu.attributes) }
   }\n`)
   run('as', ['-mcpu=54455', '-o', boot, resolve(source, 'base.s')])
-  const compile = (file, output) => run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
+  const compile = (file, output, defines = []) => run('gcc', ['-mcpu=54455', '-Os', '-ffreestanding', '-fno-builtin', '-fno-pic', '-fno-pie',
     '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-Wall', '-Wextra', '-Werror',
-    '-c', resolve(source, file), '-o', output])
+    ...defines, '-c', resolve(source, file), '-o', output])
   compile('stock-samples.c', samples)
   const objects = [boot, samples]
   const bindings = { ...base.bindings, mw_stock_resume: probe.releases[base.release].boot.resume,
-    ...(args['usb-link'] ? usbLink.bindings : {}) }
-  if (args['usb-link']) {
+    ...(usb ? usbLink.bindings : {}), ...diagnostics?.bindings }
+  if (usb) {
     const hooks = resolve(work, 'usb-hooks.o'), identity = resolve(work, 'usb-identity.o')
+    const defines = diagnostics ? ['-DMW_SYNTAKT_DIAG_BUILD=0x' + Buffer.from(diagnostics.label).toString('hex') + 'u'] : []
     run('as', ['-mcpu=54455', '-o', hooks, resolve(source, 'usb-hooks.s')])
-    compile('usb-identity.c', identity)
+    compile('usb-identity.c', identity, defines)
     objects.push(hooks, identity)
+    if (diagnostics) {
+      const log = resolve(work, 'usb-diagnostics.o')
+      compile('usb-diagnostics.c', log, defines)
+      objects.push(log)
+    }
   }
   const definitions = Object.entries(bindings).map(([symbol, address]) => '--defsym=' + symbol + '=' + address)
   run('ld', ['-r', '-T', script, ...definitions, '-o', elf, ...objects])
 
   const compiled = await readFile(elf)
   // elemod uses its existing "core" slot for the sole object carrying .boot.
-  const document = { id: 'core', version: args['usb-link'] ? usbLink.version : base.version, name: 'Modwerk Syntakt base', category: 'system',
+  const document = { id: 'core', version: diagnostics?.version ?? (usb ? usbLink.version : base.version), name: 'Modwerk Syntakt base', category: 'system',
     presentation: { summary: 'Resident RAM and stock sample streaming on Syntakt OS 1.42.' },
     author: { github: 'GSM1980' }, license: { spdx: 'GPL-3.0-or-later' }, compatibility: { requires: [], conflicts: [] } }
   const build = { weak: [], subscribe: [], contribute: [], collections: {}, copied: [], regions: [], claims: [], requires: [] }
@@ -65,8 +73,8 @@ try {
   const core = elfToElemod(compiled, document, build, target)
   const checks = {}
   const verifyLinked = async linked => {
-    if (args['usb-link']) {
-      const regression = execFileSync(python, ['-B', import.meta.dirname + '/verify-syntakt-usb-identity.py'],
+    if (usb) {
+      const regression = execFileSync(python, ['-B', import.meta.dirname + '/verify-syntakt-usb-identity.py', diagnostics?.label ?? usbLink.label],
         { input: linked.image, encoding: 'utf8' })
       checks.usbEmulator = JSON.parse(regression)
       console.log('Experimental Syntakt USB link passed ' + checks.usbEmulator.length + ' cases.')

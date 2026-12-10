@@ -37,3 +37,26 @@ The beta Status page is `#syntakt/unit`. Connect there to read the same identity
 The prototype accepts one USB identity request at a time in the [Rytm's Modwerk SysEx framing](../analog-rytm-mkii/LINK.md). The UI tick defers while the lock is busy, the ring or endpoint holds data, a stock SysEx is open, or the next descriptor is unavailable. It masks interrupts across the final checks and one submission to an empty endpoint, which takes the direct path in the fixture. The router passes other commands and DIN traffic through to stock, and the tick still returns the stock redraw result.
 
 The build checks that each busy state returns from the UI call, then submits the original reply once when the fixture clears that state. It also checks the disabled USB case, the empty ring at its wrap point and stock router passthrough. Unit qualification still needs sustained MIDI and playback, concurrent Transfer traffic, USB mode changes, and host pause, resume and disconnect. Measure time spent with interrupts masked on the unit before using this path beyond the development build. [MWU1 verification record](../../../docs/verification/2026-12-04-syntakt-usb-identity.md)
+
+## Development diagnostics
+
+The private OS 1.42 MWD1 build keeps the Syntakt identity and uses the Model:Cycles command numbers and 7-bit encoding for diagnostics:
+
+| Request | Command | Reply |
+| --- | --- | --- |
+| `ident` | `0x01` | Syntakt identity, stock version and MWD1 build marker |
+| `diag` | `0x22` | Address and length of the resident diagnostic log |
+| `load` | `0x23` | Bad request until the CPU2 audio load has a meter. The host reports unsupported |
+| `log` | `0x24` | Requested offset, count and up to 128 packed bytes inside the log |
+
+LOG exposes the binary MWDG v2 layout from the [Octatrack's diagnostic header](../octatrack/elekloader/diag.h). The same [site parser](../../../src/engine/elekloader/device-log.ts) reads Model:Cycles and the Octatrack. MWD1 records START and BASE in RAM and builds the log on the first diagnostic read each boot. It has no persistent log, measured load entries, crash or stall snapshots. The text `OCTAMOD.LOG` in [the logging SDK](../../runtime/logging/FORMAT.md) serves the Octatrack's card checkpoint flow.
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /private/Syntakt_OS1.42.syx --out /private/mwd1 --usb-diagnostics --verify-stream --elemod
+node scripts/syntakt-diagnostics.ts ident
+node scripts/syntakt-diagnostics.ts diag
+node scripts/syntakt-diagnostics.ts log
+node scripts/syntakt-diagnostics.ts load
+```
+
+Install the exact local MWD1 SysEx with stock Transfer and close Transfer before opening the MIDI port. Read the log with the transport stopped, then read it again during playback. Expect two records, START and BASE, and normal playback and panel response while the log is read. Disconnect USB, reconnect and repeat the read. Finally reinstall the official OS over USB and verify that it starts and plays normally. Use the [stock MIDI DIN recovery path](README.md#flash-and-recover) if the unit needs its startup menu. Only a physical unit qualifies this build.
