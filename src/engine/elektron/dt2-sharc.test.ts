@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   combineDt2Plans, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
-  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT,
+  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT,
   DT2_INSERT_STACK_BYTES, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
@@ -119,6 +119,14 @@ class Machine {
       const at = (pc - block.pc) * 2, parcel = (k: number) => block.bytes[at + 2 * k] | block.bytes[at + 2 * k + 1] << 8
       this.steps++
       if (parcel(0) >> 12 === 7) { this.move((parcel(0) << 16 | parcel(1)) >>> 0); pc += 2; continue }
+      if (parcel(0) === 0x083f && parcel(1) === 0x343f) { // JUMP (M14, I12) (DB); its delay slots: NOP, RFRAME
+        if (parcel(2) || parcel(3) || parcel(4) || parcel(5) !== 0x1901) throw new Error('unknown return')
+        const frame = this.r(U.I(6))
+        this.reg.set(U.I(7), frame).set(U.I(6), this.word(frame))
+        this.steps += 2
+        pc = (this.r(U.I(12)) + (this.r(U.M(14)) | 0)) >>> 0
+        continue
+      }
       const next = this.execute(parcel(0), (parcel(1) << 16 | parcel(2)) >>> 0, pc + 3, block)
       if (next === STOP) return this
       pc = next ?? pc + 3
@@ -226,7 +234,7 @@ class Machine {
 }
 
 describe('Digitakt II insert dispatcher', () => {
-  const CODE = 0x200c4400, DATA = 0x200c3c00, DISPLACED = Uint8Array.of(1, 2, 3, 4, 5, 6)
+  const CODE = 0x200c4400, DATA = 0x200c3400, DISPLACED = Uint8Array.of(1, 2, 3, 4, 5, 6)
   const ASM = 0xbe1d00, C = 0xbe2000, C2 = 0xbe2100, C_INIT = 0xbe1e00, STATE = 0x200c6000, PARAMS = 0x200c7000
   const STACK = 0x200c8000
   const effects: Dt2InsertEffect[] = [ASM, { c: C, init: C_INIT, state: STATE, stateBytes: 16, params: PARAMS, paramBytes: 24 }, { c: C2 }]
@@ -277,9 +285,9 @@ describe('Digitakt II insert dispatcher', () => {
   })
 
   it('places the dispatcher, its data and the stack at the given addresses, inside free L2', () => {
-    expect(plan.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, code.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 256 + 48)], [STACK, DT2_INSERT_STACK_BYTES]])
+    expect(plan.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, code.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 512 + 48)], [STACK, DT2_INSERT_STACK_BYTES]])
     const without = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects)
-    expect(without.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, without.allocations[0].bytes.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 256 + 44)]])
+    expect(without.allocations.map(({ address, bytes }) => [address, bytes.length])).toEqual([[CODE, without.allocations[0].bytes.length], [DATA, 4 * (DT2_INSERT_PARAMS_AT + 512 + 44)]])
     expect(dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK, bytes: 576 } }).allocations[2].bytes).toHaveLength(576)
     expect(Array.from(plan.renderInstruction!)).toEqual(Array.from(encoding(`JUMP ${sharcProgramCounter(CODE)}`)))
     expect(() => dt2InsertDispatcher(DISPLACED, CODE, CODE + 0x40, effects)).toThrow('Invalid SHARC render allocation')
@@ -411,13 +419,13 @@ describe('Digitakt II insert dispatcher', () => {
       expect(m.word(DATA)).toBe(2)
     })
 
-    it('ignores a pair past a track\'s row or for another channel, and takes six at most', () => {
+    it('takes a pair for any channel 0-31 into its row, ignores one past a row or the channels, and takes six at most', () => {
       const { m, receive } = setup()
-      const pairs: [number, number, number][] = [[16, 0, 1], [1, 16, 2], [31, 3, 3], [2, 6, 4], [3, 7, 5], [4, 8, 6]]
+      const pairs: [number, number, number][] = [[16, 0, 1], [1, 16, 2], [31, 3, 3], [32, 4, 7], [3, 7, 5], [4, 8, 6]]
       receive(mailbox({ pairs, n: 7 }))
-      expect([m.word(ROW(2, 6)), m.word(ROW(3, 7)), m.word(ROW(4, 8))]).toEqual([4, 5, 6])
-      const table = Array.from({ length: 256 }, (_, k) => m.word(DATA + 4 * (DT2_INSERT_PARAMS_AT + k)))
-      expect(table.filter(Boolean)).toEqual([4, 5, 6])
+      expect([m.word(ROW(16, 0)), m.word(ROW(31, 3)), m.word(ROW(3, 7)), m.word(ROW(4, 8))]).toEqual([1, 3, 5, 6])
+      const table = Array.from({ length: 512 }, (_, k) => m.word(DATA + 4 * (DT2_INSERT_PARAMS_AT + k)))
+      expect(table.filter(Boolean)).toEqual([5, 6, 1, 3])
     })
 
     it('leaves frames other than render frames alone', () => {
@@ -548,5 +556,79 @@ describe('Digitakt II insert dispatcher', () => {
     const rts = only(insert, 'RTS')
     expect(insert.subarray(rts + 6).every(byte => byte === 0)).toBe(true)
     expect(() => dt2TestInsert(0x1000)).toThrow(/L2 loader byte address/)
+  })
+
+  describe('its send slots', () => {
+    const STOCK_FX = [0xb82680, 0xb82150, 0xb80fe0], IN = 0x200ca000, OUT = 0x200cb000, IO = 0x200cc000
+    const send = (k: number, number: number, act?: (pc: number) => Effect['act']) => {
+      const p = dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { stack: { address: STACK }, sends: true }, ['g0', 'g1', 'g2'])
+      const stubs = new Map<number, Effect>(STOCK_FX.map(pc => [pc, { kind: 'c', clobber: C_SCRATCH }]))
+      for (const effect of effects) {
+        if (typeof effect !== 'number') for (const pc of [effect.c, effect.init]) if (pc !== undefined) stubs.set(pc, { kind: 'c', clobber: C_SCRATCH, act: act?.(pc) })
+      }
+      const m = new Machine(p.allocations, [CODE], stubs)
+      // stock's send driver: the record, its pointer pairs and buffers, then the call (CJUMP) with RESUME after it
+      m.mem.set(IO + 4, IN).set(IO + 12, OUT).set(IN, IN + 0x100).set(IN + 4, IN + 0x200).set(OUT, OUT + 0x100).set(OUT + 4, OUT + 0x200)
+      for (let i = 0; i < 32; i++) m.mem.set(IN + 0x100 + 4 * i, 100 + i).set(IN + 0x200 + 4 * i, 200 + i)
+      m.mem.set(ROW(DT2_SEND_CHANNEL + k, DT2_SEND_NUMBER_SLOT), number << 8)
+      m.reg.set(U.R(12), IO)
+      const frame = STOCK_I7
+      m.mem.set(frame, STOCK_I6).set(frame - 4, RESUME - 1)
+      m.reg.set(U.I(6), frame).set(U.I(7), frame - 8)
+      const target = (site: { instruction: Uint8Array }) => { const b = site.instruction; return (b[2] << 16 | b[3] << 24 | b[4] | b[5] << 8) >>> 0 }
+      return { m, p, entry: target(p.sites![k]), frame }
+    }
+    const out = (m: Machine) => Array.from({ length: 64 }, (_, i) => m.word(OUT + (i < 32 ? 0x100 : 0x200) + 4 * (i % 32)))
+
+    it('sends each of stock\'s three send calls to its own entry', () => {
+      const { p } = send(0, 0)
+      expect(p.sites!.map(site => [site.address, site.guard])).toEqual(
+        [[0x28000000 + 2 * 0x1c1d3d, 'g0'], [0x28000000 + 2 * 0x1c1db4, 'g1'], [0x28000000 + 2 * 0x1c1e6d, 'g2']])
+      expect(p.sites!.map(site => [site.instruction[0], site.instruction[1]])).toEqual([[0x04, 0x18], [0x04, 0x18], [0x04, 0x18]])
+      expect(dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { sends: true }).sites).toBeUndefined()
+    })
+
+    it('goes on to stock\'s effect with number 0, every register as stock left it', () => {
+      for (const k of [0, 1, 2]) {
+        const { m, entry } = send(k, 0)
+        const before = regsOf(m)
+        m.run(entry)
+        expect(m.calls.map(c => c.pc)).toEqual([STOCK_FX[k]])
+        const changed = [...before].filter(([u, v]) => m.calls[0].reg.get(u) !== v).map(([u]) => u)
+        expect(changed).toEqual([])            // R0 and the flags too: nothing of stock's changes on its way through
+        expect(m.steps).toBeLessThan(16)
+      }
+    })
+
+    it('runs the chosen effect on a copy of the input, writes the output and returns to stock with its registers', () => {
+      const add = (mm: Machine) => { const bus = mm.r(U.R(4)); for (let i = 0; i < 64; i++) mm.mem.set(bus + 4 * i, mm.word(bus + 4 * i) + 1000) }
+      const { m, entry, frame } = send(2, 2, pc => pc === C ? add : undefined)
+      const before = regsOf(m)
+      m.run(entry)
+      expect(m.calls.map(c => c.pc)).toEqual([C_INIT, C])
+      const run = m.calls[1].reg
+      expect([run.get(U.R(8)), run.get(U.R(12))]).toEqual([STATE + 16 * (DT2_SEND_CHANNEL + 2), PARAMS + 24 * (DT2_SEND_CHANNEL + 2)])
+      expect(m.calls[0].reg.get(U.R(4))).toBe(STATE + 16 * (DT2_SEND_CHANNEL + 2))
+      expect(out(m)).toEqual([...Array.from({ length: 32 }, (_, i) => 1100 + i), ...Array.from({ length: 32 }, (_, i) => 1200 + i)])
+      const changed = [...before].filter(([u, v]) => m.r(u) !== v).map(([u]) => u)
+      expect(changed.sort()).toEqual([U.I(6), U.I(7), U.I(12)].sort())
+      expect([m.r(U.I(6)), m.r(U.I(7))]).toEqual([STOCK_I6, frame])
+      // the next block: no init
+      m.calls = []
+      m.reg.set(U.I(6), frame).set(U.I(7), frame - 8)
+      m.run(entry)
+      expect(m.calls.map(c => c.pc)).toEqual([C])
+    })
+
+    it('starts the effect fresh again after stock\'s turn', () => {
+      const { m, entry, frame } = send(1, 2)
+      m.run(entry)
+      m.mem.set(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT), 0)
+      m.calls = []; m.reg.set(U.I(6), frame).set(U.I(7), frame - 8); m.run(entry)
+      expect(m.calls.map(c => c.pc)).toEqual([STOCK_FX[1]])
+      m.mem.set(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT), 2 << 8)
+      m.calls = []; m.reg.set(U.I(6), frame).set(U.I(7), frame - 8); m.run(entry)
+      expect(m.calls.map(c => c.pc)).toEqual([C_INIT, C])
+    })
   })
 })

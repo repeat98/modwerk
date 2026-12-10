@@ -558,7 +558,8 @@ export async function planDt2Render(
 //   track t + 1's six main values in the frame itself);
 // - words 2 and 3: each track's insert number (0 Default, 1-15 an effect), four bits a track, track 1 lowest;
 // - words 4-15: six pairs {channel << 8 | index, value}: channel 0-15 a track, index 0-15 its parameter slot, value as
-//   stock's (the knob's value << 8). Channels 16-31 are kept for shared effects and machine players.
+//   stock's (the knob's value << 8). Channels 16-18 are the sends (DT2_SEND_CHANNEL), 19-31 kept for shared effects
+//   and machine players; every channel has a row in the parameter table.
 // The sound chip echoes what it holds in reply words DT2_INSERT_ECHO.. of both records: DT2_INSERT_ECHO_MAGIC, the held
 // numbers of tracks 1-8 and 9-16, then (frames with a bad or stale mailbox) << 8 | the last seq it took.
 export const DT2_INSERT_MAILBOX = 0x4658 // "FX"
@@ -572,6 +573,17 @@ const MAIN_HALVES: readonly (readonly [number, boolean])[] = [[21, false], [22, 
 const FRAME_TRACKS_WORD = 55, FRAME_TRACK_WORDS = 24
 /** Words a track's row has in the parameter table: 0-5 the main values, 6-11 the setup values, 12-15 kept. */
 export const DT2_INSERT_PARAM_WORDS = 16
+/** Rows in the parameter table: one for each pair channel, 0-31. */
+const PARAM_ROWS = 32
+/** The sends' channels: DT2_SEND_CHANNEL + 0 the chorus, + 1 the delay, + 2 the reverb. A send's row holds its effect's
+ * twelve values as a track's does, its effect number in slot DT2_SEND_NUMBER_SLOT (n << 8; 0 stock's own effect) and
+ * the number it last ran in slot 14 (the sound chip's). */
+export const DT2_SEND_CHANNEL = 16, DT2_SENDS = 3, DT2_SEND_NUMBER_SLOT = 15
+// Stock's send driver calls each send effect from one place, as C calls (R4, R8 the effect's object, R12 its in/out
+// record: the input pointer pair at +4, the output pair at +12, each pointer a 32-float buffer): [call PC, effect PC],
+// chorus, delay, reverb (docs/verification/2026-12-10-digitakt-ii-insert-fx.md, confirmed on a unit).
+const SEND_CALLS = [[0x1c1d3d, 0xb82680], [0x1c1db4, 0xb82150], [0x1c1e6d, 0xb80fe0]] as const
+const CJUMP = 0x1804
 const ROW_BYTES = 4 * DT2_INSERT_PARAM_WORDS
 // The dispatcher's data, in words from its start: the held insert words (the receiver's); the two the dispatcher last
 // unpacked; the receiver's last seq, its counts of good and bad mailboxes and its register save; each track's number
@@ -582,7 +594,7 @@ const RECEIVER_KEPT = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7']
 const NUMBERS = RECEIVER_SAVE + RECEIVER_KEPT.length
 /** The parameter table's place in the dispatcher's data, in words: a row of DT2_INSERT_PARAM_WORDS words a track. */
 export const DT2_INSERT_PARAMS_AT = NUMBERS + BUS_TRACKS
-const SAVE_AT = DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * BUS_TRACKS
+const SAVE_AT = DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * PARAM_ROWS
 /** Added to a track's number in the dispatcher's data while its effect's init is due (the number changed). */
 export const DT2_INSERT_INIT_DUE = 0x100
 // What the dispatcher keeps, saved in this order and restored in reverse. MODE1 comes first: the dispatcher then sets
@@ -649,7 +661,13 @@ export type Dt2InsertEffect = number | {
 /** Placement for planDt2Inserts. `stack`: the C effects' stack, a new allocation of `bytes` (default
  * DT2_INSERT_STACK_BYTES; a multiple of 8, at least 64) at `address` (8-byte aligned, free L2). Without it C effects
  * run on stock's stack. */
-export type Dt2InsertOptions = { stack?: { address: number; bytes?: number } }
+export type Dt2InsertOptions = {
+  stack?: { address: number; bytes?: number }
+  /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
+   * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
+   * need entries for channels 16-18 too: `state + stateBytes * (16 + send)`. */
+  sends?: boolean
+}
 
 /** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) and a dispatcher at the
  * render site that walks the sixteen track buses before the sends read them.
@@ -680,13 +698,18 @@ export async function planDt2Inserts(
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
   checkInsertEffects(effects)
-  return dt2InsertDispatcher(await dt2DisplacedInstruction(stock, 'render'), codeAddress, dataAddress, effects, options)
+  const guards = options.sends ? await Promise.all(SEND_CALLS.map(async ([call, effect]) => {
+    const found = readStored(stock, 0x28000000 + 2 * call, 6)
+    if (!equal(found, instruction(CJUMP, effect))) throw new Error('SHARC send call guard mismatch')
+    return sha256Hex(found)
+  })) : []
+  return dt2InsertDispatcher(await dt2DisplacedInstruction(stock, 'render'), codeAddress, dataAddress, effects, options, guards)
 }
 
 const word = (value: number) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff
 // A per-track table: its base and stride give a word-sized address for every track.
-const tableOk = (base: number | undefined, stride = 0) =>
-  base === undefined || (word(base) && word(stride) && word(base + stride * (BUS_TRACKS - 1)))
+const tableOk = (base: number | undefined, stride = 0, entries = BUS_TRACKS) =>
+  base === undefined || (word(base) && word(stride) && word(base + stride * (entries - 1)))
 
 function checkInsertEffects(effects: readonly Dt2InsertEffect[]): void {
   const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
@@ -700,8 +723,13 @@ function checkInsertEffects(effects: readonly Dt2InsertEffect[]): void {
 /** planDt2Inserts without the stock image: the dispatcher around `displaced`, the render site's six stock bytes. */
 export function dt2InsertDispatcher(
   displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly Dt2InsertEffect[], options: Dt2InsertOptions = {},
+  sendGuards: readonly string[] = [],
 ): Dt2RenderPlan {
   checkInsertEffects(effects)
+  if (options.sends && effects.some(effect => typeof effect !== 'number' &&
+      (!tableOk(effect.state, effect.stateBytes, DT2_SEND_CHANNEL + DT2_SENDS) || !tableOk(effect.params, effect.paramBytes, DT2_SEND_CHANNEL + DT2_SENDS)))) {
+    throw new Error('Invalid SHARC insert entry')
+  }
   if (displaced.length !== 6) throw new Error('Invalid SHARC displaced instruction')
   const stack = options.stack && { address: options.stack.address, bytes: options.stack.bytes ?? DT2_INSERT_STACK_BYTES }
   if (stack && (!Number.isInteger(stack.address) || stack.address % 8 || !Number.isInteger(stack.bytes) ||
@@ -710,6 +738,9 @@ export function dt2InsertDispatcher(
   }
   const words = dataAddress / 4, save = words + SAVE_AT, table = dataAddress + 4 * DT2_INSERT_PARAMS_AT
   const kept = [...INSERT_REGISTERS, ...(stack ? STACK_REGISTERS : [])]
+  // After the register save: the send in progress's output pair, then its bus (32 left floats, 32 right; 8-byte aligned).
+  const sendOut = SAVE_AT + kept.length, sendBus = (sendOut + 2) & ~1, sendScratch = sendBus + 64
+  const dataWords = options.sends ? sendScratch + 2 : sendOut
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`
@@ -740,6 +771,111 @@ ${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : 
   CCALL ${effect.init}
   JUMP run${e}`}`
   const inits = effects.flatMap((effect, e) => typeof effect !== 'number' && effect.init !== undefined ? [e] : [])
+  // Copy 32 words from I1 to I2 (R0, R5 scratch).
+  const copy = (label: string) => `  R5 = 32
+${label}:
+  R0 = DM(I1, M4)
+  DM(I2, M4) = R0
+  R5 = R5 - 1
+  IF NE JUMP ${label}`
+  const busAt = dataAddress + 4 * sendBus
+  // A send entry is called as stock's send driver called its effect. Number 0 jumps on to stock's effect with every
+  // register as stock left it (R0 and the flags put back too). Otherwise it keeps what the dispatcher keeps, copies the input into its bus,
+  // runs the effect there with R9 = the send (its tables' entry 16 + send), copies the bus to the output and returns.
+  const sends = () => `${SEND_CALLS.map(([, effect], k) => `send${k}:
+  DM(${words + sendScratch}) = R0
+  DM(${words + sendScratch + 1}) = ASTATX
+  R0 = DM(${words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + DT2_SEND_NUMBER_SLOT})
+  R0 = PASS R0
+  IF NE JUMP full${k}
+  DM(${words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + DT2_SEND_NUMBER_SLOT - 1}) = R0
+  ASTATX = DM(${words + sendScratch + 1})
+  R0 = DM(${words + sendScratch})
+  JUMP ${effect}
+full${k}:
+  ASTATX = DM(${words + sendScratch + 1})
+  R0 = DM(${words + sendScratch})
+${store(0)}
+  BIT CLR MODE1 ${DT2_INSERT_MODE1_CLEAR}
+  NOP
+  BIT SET MODE1 ${DT2_INSERT_MODE1_SET}
+  NOP
+${range(1, kept.length).map(store).join('\n')}
+  R9 = ${k}
+  JUMP sendrun`).join('\n')}
+sendrun:
+  L0 = 0
+  L1 = 0
+  L2 = 0
+  M4 = 1${stack ? `
+  L6 = 0
+  L7 = 0
+  I7 = ${stack.address + stack.bytes - 8}
+  I6 = ${stack.address + stack.bytes - 8}` : ''}
+  R0 = DM(${save + kept.indexOf('R12')})   // stock's in/out record
+  R1 = 4
+  R0 = R0 + R1
+  I4 = R0
+  R0 = DM(I4, M4)
+  I0 = R0                  // the input pair (+4)
+  R0 = DM(I4, M4)
+  R0 = DM(I4, M4)          // the output pair (+12)
+  DM(${words + sendOut}) = R0
+  I2 = ${busAt}
+  R0 = DM(I0, M4)
+  I1 = R0
+${copy('inleft')}
+  R0 = DM(I0, M4)
+  I1 = R0
+${copy('inright')}
+${entry('R0', table + 4 * DT2_SEND_NUMBER_SLOT, ROW_BYTES)}
+  I3 = R0
+  R0 = DM(M5, I3)          // the number << 8
+  R1 = -8
+  R0 = LSHIFT R0 BY R1
+  R1 = 15
+  R0 = R0 AND R1
+  R1 = DM(M7, I3)          // the number it last ran (slot 14)
+  DM(M7, I3) = R0
+  COMP(R0, R1)
+  IF EQ JUMP sendchoose
+  R1 = ${DT2_INSERT_INIT_DUE}
+  R0 = R0 OR R1            // its init is due
+sendchoose:
+${effects.map((effect, e) => typeof effect === 'number' ? '' : `  R1 = ${e + 1}
+  COMP(R0, R1)
+  IF EQ JUMP srun${e}
+  R1 = ${e + 1 + DT2_INSERT_INIT_DUE}
+  COMP(R0, R1)
+  IF EQ JUMP ${effect.init === undefined ? 'srun' : 'sinit'}${e}`).join('\n')}
+  JUMP sent                // a number no effect has: the input goes on
+${effects.map((effect, e) => typeof effect === 'number' ? '' : `srun${e}:
+  R4 = ${busAt}
+${entry('R8', effect.state, effect.stateBytes)}
+${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP sent${effect.init === undefined ? '' : `
+sinit${e}:
+${entry('R4', effect.state, effect.stateBytes)}
+${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+  R2 = I6
+  CCALL ${effect.init}
+  JUMP srun${e}`}`).join('\n')}
+sent:
+  R0 = DM(${words + sendOut})
+  I0 = R0                  // the output pair
+  I1 = ${busAt}
+  R0 = DM(I0, M4)
+  I2 = R0
+${copy('outleft')}
+  R0 = DM(I0, M4)
+  I2 = R0
+${copy('outright')}
+${range(1, kept.length).reverse().map(load).join('\n')}
+${load(0)}
+  NOP
+  CRET`
   const { blocks: program, symbols } = assembleSharc(`
 .code ${codeAddress}
 dispatch:
@@ -832,6 +968,7 @@ ${load(0)}
 displaced: NOP
   JUMP ${RENDER_RESUME}
 ${effects.map(run).join('\n')}
+${options.sends ? sends() : ''}
 receive:                   // the receiver (planDt2FrameReceive's contract: I3 the frame; R0, R1, I0-I2, M0 free)
 ${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).join('\n')}
   M0 = 0
@@ -911,9 +1048,9 @@ good:
 pair:
   R0 = DM(I2, M0)          // channel << 8 | index
   R1 = DM(I2, M0)          // its value
-  R2 = 0xfffff0f0
+  R2 = 0xffffe0f0
   R2 = R0 AND R2
-  IF NE JUMP paired        // not a track's, or past its row
+  IF NE JUMP paired        // past the channels, or past a row
   R2 = -4
   R2 = LSHIFT R0 BY R2     // channel << 4
   R5 = 15
@@ -1022,12 +1159,15 @@ ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).j
   code.set(displaced, (symbols.get('displaced')! - programCounter(codeAddress)) * 2)
   const allocations = [
     { address: codeAddress, bytes: code },
-    { address: dataAddress, bytes: new Uint8Array(4 * (SAVE_AT + kept.length)) },
+    { address: dataAddress, bytes: new Uint8Array(4 * dataWords) },
     ...(stack ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
   ]
   checkAllocations(allocations)
   const receiver = 0x20000000 + (symbols.get('receive')! - 0xb80000) * 2
-  return { renderInstruction: instruction(0x063e, symbols.get('dispatch')!), allocations, frameReceivers: [receiver] }
+  const sites = options.sends && sendGuards.length === DT2_SENDS ? SEND_CALLS.map(([call], k) => ({
+    address: 0x28000000 + 2 * call, guard: sendGuards[k], instruction: instruction(CJUMP, symbols.get('send' + k)!),
+  })) : undefined
+  return { renderInstruction: instruction(0x063e, symbols.get('dispatch')!), allocations, frameReceivers: [receiver], ...(sites ? { sites } : {}) }
 }
 
 /** The development bases' test insert: halves the track's level. Returns its code and its entry. */

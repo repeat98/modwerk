@@ -12,10 +12,15 @@ static uint8_t *dsp_queue = (uint8_t *)queue;
 
 #include "../machines/digitakt-ii/elekloader/base/insert-fx.c"
 
+// The effect list (core_fx, filled by the linker on a unit): the frame handler reads only choices, not records.
+const struct dt2_fx *const core_fx[DT2_FX_COUNT];
+
 const void *volatile fw_pattern_ui;
 unsigned int fw_track_at(const void *view) { (void)view; return 0; }
 const void *core_mixer_pages_descriptor(uint32_t page) { (void)page; return 0; }
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
+uint16_t core_fx_braked;                        // insert-fx-setup.c's guard
+uint8_t core_fx_send[3], core_fx_send_values[3][12]; // insert-fx-setup.c's sends
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)
@@ -123,6 +128,20 @@ int main(void)
     frame();
     CHECK(main_cleared(3));
 
+    // A braked track: Default on the wire, its knobs still cleared, though the echo holds its choice; then back.
+    echo(1u << 12, 0, seq_sent());
+    set_main(3, 0x6000);
+    frame();
+    CHECK(!main_cleared(3) && word(2) == 1u << 12);
+    core_fx_braked = 1u << 3;
+    set_main(3, 0x6000);
+    frame();
+    CHECK(word(2) == 0 && main_cleared(3) && cleared_mask() == 1u << 3);
+    core_fx_braked = 0;
+    set_main(3, 0x6000);
+    frame();
+    CHECK(word(2) == 1u << 12 && main_cleared(3));   // back on: cleared until an echo of the new choice
+
     // Two tracks cleared here: their odd-frame turns alternate.
     no_echo();
     core_fx_insert[12] = 2;
@@ -148,11 +167,32 @@ int main(void)
         CHECK(check_ok());
         for (unsigned int p = 0; p < pairs(); ++p) {
             const uint32_t key = word(4 + 2 * p), track = key >> 8, slot = key & 0xff;
+            if (track >= 16) continue;                  // a send's pair
             CHECK(track < 8);
             if (slot >= SETUP_SLOT && track < 8) { CHECK(word(5 + 2 * p) == (uint32_t)core_fx_setup[track][slot - SETUP_SLOT] << 8); got[track][slot - SETUP_SLOT] = 1; }
         }
     }
     for (unsigned int k = 0; k < 8; ++k) for (unsigned int i = 0; i < SETUP_VALUES; ++i) CHECK(got[k][i]);
+
+    // The sends: the reverb (stock's second page) on effect 2 goes as channel 18, its number in slot 15 and its twelve
+    // values in 0-11, changed ones first; every send's number goes within a cycle even unchanged.
+    core_fx_send[1] = 2;
+    for (unsigned int i = 0; i < 12; ++i) core_fx_send_values[1][i] = (uint8_t)(40 + i);
+    uint32_t seen = 0, numbers = 0;
+    for (int k = 0; k < 60; ++k) {
+        frame();
+        CHECK(check_ok() && pairs() <= 6);
+        for (unsigned int p = 0; p < pairs(); ++p) {
+            const uint32_t key = word(4 + 2 * p), channel = key >> 8, slot = key & 0xff, value = word(5 + 2 * p);
+            if (channel < 16) continue;
+            CHECK(channel <= 18 && (slot < 12 || slot == 15));
+            if (channel == 18 && slot < 12) { CHECK(value == (40u + slot) << 8); seen |= 1u << slot; }
+            if (channel == 18 && slot == 15) { CHECK(value == 2u << 8); seen |= 1u << 15; }
+            if (slot == 15) numbers |= 1u << (channel - 16);
+        }
+        if (k == 30) CHECK(seen == (0xfffu | 1u << 15));  // changed ones first: within 20 ms even beside main values
+    }
+    CHECK(numbers == 7u);
 
     if (!failed) printf("ok\n");
     return failed;

@@ -5,8 +5,8 @@ Status: direction set by the owner on 10 December 2026. It replaces the musician
 ## What the musician gets
 
 - **Each track chooses one insert effect**, as on the Octatrack. The list's first entry is **Default**: the stock FX page and the stock sound, unchanged. A new project and every project made before this read Default on every track.
-- **A double tap on FX**, as on the Octatrack, opens the effect list (UP/DOWN, YES) with the chosen effect's six setup values on knobs A, B, C, E, F and G.
-- **With an effect chosen**, the FX page shows its six main values on knobs A, B, C, E, F and G, the delay send on D and the reverb send on H. Bit reduction, overdrive, sample rate reduction and the chorus send are off for that track.
+- **A double tap on FX**, as on the Octatrack, opens the effect list (UP/DOWN, YES) with the chosen effect's six setup values on knobs B, C, D, F, G and H (the list takes A's column).
+- **With an effect chosen**, the FX page shows the delay send on A, the reverb send on E and its six main values on knobs B, C, D, F, G and H, in its Octatrack knob places, each drawn as the stock parameter of its kind draws (Resonance's plain knob, or Env. Depth's centred one for a value centred on 64); a knob it does not use shows stock's empty slot. Bit reduction, overdrive, sample rate reduction and the chorus send are off for that track.
 - **The six main values are the track's own FX parameters**, so trig locks, LFOs and MIDI control work on them and they are saved with the sound. The choice and the six setup values are saved with the kit and take no locks, as an Octatrack effect's setup page takes none.
 - **The unit refuses a choice that would pass the sound chip's budget**, counted from each effect's declared cost a track.
 - Sidechain Comp keeps its own Mixer pages: it has sources and destinations, not one track.
@@ -30,7 +30,7 @@ So besides the two sends that stay, the page owns four full-range parameters (BR
 
 ## How it fits the base
 
-- **The page.** The page descriptor lookup (`0x400c898a`) is already the base's, for the Mixer pages. For page 12 on a track with an effect chosen it answers a descriptor of the base's: the effect's codes on A, B, C, E, F and G, code 68 on D and code 69 on H. The effect's knob names and value names go over the stand-in rows' names as an added machine's do (`machine-knobs.c`), and the stock names come back when the page shows a Default track.
+- **The page.** The page descriptor lookup (`0x400c898a`) is already the base's, for the Mixer pages. For page 12 on a track with an effect chosen it answers a descriptor of the base's: code 68 on A, code 69 on E and the effect's codes on B, C, D, F, G and H (0, an empty slot, where it has no value). The effect's knob names and value names go over the stand-in rows' names as an added machine's do (`machine-knobs.c`), and the stock names come back when the page shows a Default track.
 - **The six main values.** Four knobs take BR, OVER, SRR and CHR's slots at full range. The other two take the routing slots, which are switches in the stock table: the first proof below decides whether they can hold a full range (the row's greatest value answered for a track with an effect) or stay two-position selects, which many effects want anyway (a mode, a type).
 - **The stock tone stage off.** For a track with an effect the sound chip must get BR 0, OVER 0, SRR 0 and chorus send 0, whatever the slots hold. The base writes those into the transfer it already owns the entry of, before it goes out.
 - **The sound chip.** The dispatcher of the effect slot proposal, with one context a track in place of a track mask: the track's effect, its six main and six setup values, its state. Two tracks with the same effect are two instances.
@@ -240,3 +240,67 @@ Checked: the sound chip's receiver runs in the dispatcher's test interpreter (`d
 
 Not checked: the coupled emulator (not yet set up on the machine this was written on), so no PCM take; reply record 1's echo (round 3 read it as 0; the ColdFire now trusts an echo for 16 frames, so one good record is enough); the ColdFire's writes of tail words 0 to 12 on a unit; any unit run.
 
+
+## Stress run, 10 December 2026 (owner's MKII, development image fx15, RAM boot)
+
+Pattern A02 grid-recorded, a trig on every step of all 16 tracks, unsaved. LOFI2 in DOWN with Feedback raised, added a
+track at a time; `dt2_link.py load` (the sound chip's own block time, 666,667 cycles a block):
+
+| LOFI2 tracks | avg | dearest block | heard (owner) |
+|---|---|---|---|
+| 0 | 59.6 % | 66.2 % | |
+| 4 | 70.6 % | 75.5 % | |
+| 8 | 81.1 % | 85.7 % | |
+| 10 | 86.2 % | 90.6 % | |
+| 12 | 91.7 % | 96.4 % | |
+| 13 | 94.2 % | 99.2 % (peak 102.2 %) | crackle starts about here |
+| 16 | 101.6 % | 106.7 % | |
+
+One LOFI2 in DOWN costs about 2.6 points (about 17,000 cycles), half the simulator's estimate. Past 100 % the sound chip
+crackles but keeps running: the ColdFire kept every frame (1,500 a second) and the link answered throughout. A guard
+must refuse a pick that would take the dearest block past about 95 %; tracks 9-16 ran unsaved (stress build only).
+
+## The send site (read from the OS 1.17 sound chip code and confirmed on the owner's unit, 10 December 2026)
+
+Stock's send driver (entry 0x1c18a6, where the insert dispatcher hooks in) mixes the sixteen track buses into the send buses, then calls the three send effects, each from exactly one place, each as a C call with `r8` its object and `r12` at an in/out record (input pointer pair at 0x252d40, output pair at 0x252d48):
+
+| Call at PC | Effect function | Object | Send |
+|---|---|---|---|
+| 0x1c1d3d | 0xb82680 | 0x252504 | chorus |
+| 0x1c1db4 | 0xb82150 | 0x2524e8 | delay |
+| 0x1c1e6d | 0xb80fe0 | 0x2524cc | reverb |
+
+Confirmed on the unit with a test image (fx25) whose three slots called stock's function and then silenced that send's output for 2, 4 and 8 s of a 32 s cycle, recorded over USB audio with one send up at a time: the delay dropped about 4 dB for 4 s, the reverb about 1 dB for 8 s, the chorus about 6 dB for 2 s. Going through the slots changed nothing audible otherwise, and the unit ran without a stall. The chorus runs first and its return feeds the delay and reverb inputs; the delay's return feeds the reverb's. A send slot replaces the target of one call with a base trampoline: STOCK jumps on to stock's function unchanged; a module effect copies the input pair into a bus, runs the same per-track process the inserts use, and writes the output pair.
+
+## Send effects, first run (owner's MKII, development image fx31/fx32, 10 December 2026)
+
+Each send's call now goes through the base's send slot (channels 16-18, chosen on Send Setup: FUNC + double tap on FX).
+Recorded over USB audio, pattern A04 (four tracks, sparse hits, delay send full, reverb and chorus off, not saved):
+- STOCK on every send: the take matched stock's own (fx29 without the slots) sample for sample in level and spectrum.
+- FLANGER on the delay send: the take changed (+0.9 dB RMS, 1-2 dB more in every band from 50 Hz to 15 kHz, no clicks:
+  the largest sample step fell from 0.102 to 0.070); back on STOCK it matched the first take exactly.
+- Sound chip load with the Flanger on the delay send: 44.7 % average, 48.4 % dearest block (stock alone 44.5 %).
+Testing trap: right after a boot the first remote pattern setup sometimes doesn't take, and the take is digital
+silence. The sound chip's load tells it: 41.7 % is the idle load; record only once it reads higher.
+Not tested yet: the other effects on a send, the reverb and chorus sends, a send effect's Mix (it should be fully wet).
+
+## Send Setup: what the owner wants next, and what the unit showed (10 December 2026, evening)
+
+Owner, after trying it: the first FUNC+FX tap of the double tap steps stock's send page before Send Setup opens, and an
+effect chosen for a send should replace that send's stock page (with FLANGER on the delay send, FUNC+FX shows the
+Flanger's knobs where TIME, X, WID ... were). Both are open; read on the unit with the development base:
+- Stock asks the page descriptor lookup for page 13 on all three send pages (Delay, Reverb, Chorus); the FX page is 12.
+  Replacing a send's page therefore needs the showing sub-page, which the lookup does not say.
+- UP and DOWN step the send pages (DOWN: Delay, Reverb, Chorus, then stays; UP back), from the link too. FUNC+FX from the
+  link steps them only on entry: a tap posted later by the base (held back for the double tap's window, then
+  replayed) opened Delay (1/3) from SRC but did not step from Delay to Reverb. Leaving and coming back with FUNC+FX
+  shows Delay (1/3) again.
+- So a plan that needs no stock patch: hold FUNC+FX back for the window; a second tap opens Send Setup on the send the
+  base tracks itself (0 on entry, counting its own steps); a single tap is replayed as FUNC+FX on entry and as DOWN
+  (or UP, UP to wrap from Chorus) on the send pages. The tracked sub-page then picks the replacement descriptor for
+  page 13. Untested; a person's own UP/DOWN on the send pages must be counted too.
+- Send effects are fully wet: the base pins an effect's MIX at 127 on a send and shows its knob as an empty slot.
+  Air Chorus (131 KB of state) is a send-only effect (DT2_FX_SEND_ONLY): one block of its own after the dispatcher's
+  stack, allowed on one send at a time and refused on tracks ("Send effect only", "On another send"). Built into
+  fx33 (flashed); its price is a provisional 16,000 cycles until measured on the unit. Not yet heard.
+- RAM boots fall back to the flashed OS when sent within about two minutes of a restart; later ones work.

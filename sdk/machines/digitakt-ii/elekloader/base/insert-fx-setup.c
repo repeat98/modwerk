@@ -33,7 +33,9 @@
 #include <stdint.h>
 #include "mk2/core.h"
 #include "digitakt-mk2/core.h"
+#include "mk2/fx.h"
 
+void core_fx_load_main(unsigned int track, unsigned int number); /* insert-fx.c */
 extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, else the sound chip's insert */
 extern volatile uint32_t core_fx_asked_page, core_fx_asked; /* insert-fx.c: the lookup's last page, and its count */
 
@@ -47,34 +49,63 @@ enum {
     TEXT_LEFT = 0, TEXT_CENTER = 2, SET = 1, CLEAR = 0, INVERT = -1,
 };
 
-/* The list. Entries past the test insert are the first ports, named here so the list can be seen; until their code
- * exists they act as Default. */
-struct effect {
-    const char *name; char tag[4]; uint8_t insert; uint8_t initial[SETUP_VALUES];
-    struct { const char *name, *label; } setup[SETUP_VALUES];
-};
-static const struct effect EFFECTS[] = {
-    { "DEFAULT", { 0 }, 0, { 0 }, { { 0 } } },
-    { "TEST FX", { 'T', 'S', 'T', '1' }, 1, { 64, 0, 127, 32, 100, 20 }, { { "Test Setup A", "TSA" }, { "Test Setup B", "TSB" }, { "Test Setup C", "TSC" },
-                     { "Test Setup E", "TSE" }, { "Test Setup F", "TSF" }, { "Test Setup G", "TSG" } } },
-    /* The sound chip's test inserts in C (dt2-sharc.ts, planDt2Inserts): 2 halves the level, 3 a drive. */
-    { "TEST C", { 'T', 'S', 'C', '1' }, 2, { 0 }, { { 0 } } },
-    { "TEST DRIVE", { 'T', 'D', 'R', '1' }, 3, { 0 }, { { 0 } } },
-    { "FUZZBOX", { 'F', 'U', 'Z', 'Z' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "LO-FI 2", { 'L', 'O', 'F', '2' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "MACKITY", { 'M', 'A', 'C', 'K' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "VCA160", { 'V', '1', '6', '0' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "FET76", { 'F', 'T', '7', '6' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "TRANSIENT", { 'T', 'R', 'N', 'S' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "PHASER", { 'P', 'H', 'A', 'S' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-    { "VIBRATO", { 'V', 'I', 'B', 'R' }, 0, { 64, 64, 64, 64, 64, 64 }, { { 0 } } },
-};
-#define EFFECT_COUNT (sizeof EFFECTS / sizeof EFFECTS[0])
+/* The list: Default, then the effects of core_fx (digitakt-ii/tables/6) in its order, up to its first null entry. A
+ * track's choice is its place here, which is also its insert number on the sound chip. */
+extern const struct dt2_fx *const core_fx[DT2_FX_COUNT];
+static unsigned int effect_count(void)
+{
+    unsigned int n = 0;
+    while (n < DT2_FX_COUNT && core_fx[n]) ++n;
+    return n + 1u;
+}
+/* The record of list entry i; 0 for Default and for a record without the magic (it acts as Default). */
+static const struct dt2_fx *effect(unsigned int i)
+{
+    const struct dt2_fx *fx = i && i < effect_count() ? core_fx[i - 1u] : 0;
+    return fx && fx->magic == DT2_FX_MAGIC ? fx : 0;
+}
+static const char *effect_name(unsigned int i)
+{
+    const struct dt2_fx *fx = effect(i);
+    return !i ? "DEFAULT" : fx && fx->name ? fx->name : "?";
+}
+static const struct dt2_fx_value *setup_value(unsigned int choice, unsigned int i)
+{
+    const struct dt2_fx *fx = effect(choice);
+    return fx && fx->setup[i].name ? &fx->setup[i] : 0;
+}
+static unsigned int words_in(const struct dt2_fx_value *v)
+{
+    unsigned int n = 0;
+    while (v->kind == DT2_FX_STEPPED && v->words && n < 128u && v->words[n]) ++n;
+    return n;
+}
+static const struct dt2_fx_value *main_value(unsigned int choice, unsigned int i)
+{
+    const struct dt2_fx *fx = effect(choice);
+    return fx && fx->main[i].name ? &fx->main[i] : 0;
+}
+/* On a send an effect's MIX is fully wet, and not a knob: the send's level is the dry/wet balance. */
+static int is_mix(const struct dt2_fx_value *v)
+{
+    return v && v->label && v->label[0] == 'M' && v->label[1] == 'I' && v->label[2] == 'X' && !v->label[3];
+}
+static const struct dt2_fx_value *send_value(unsigned int choice, unsigned int i)
+{
+    const struct dt2_fx_value *v = main_value(choice, i);
+    return is_mix(v) ? 0 : v;
+}
+/* A value's default as the pages hold it: 0-127, a choice at its zone's middle. */
+static uint8_t initial_of(const struct dt2_fx_value *v)
+{
+    const unsigned int steps = v ? words_in(v) : 0u, initial = v ? v->initial & 127u : 0u;
+    return (uint8_t)(steps ? (initial * steps / 128u * 128u + 64u) / steps : initial);
+}
 #define LIST_ROWS 6u
 /* Stock's header font (the bar's "FX", "Test Rate=10"): the fifteenth of OS 1.17's font objects, which matches
  * stock's header pixel for pixel; its text sits at x 19 with the glyphs' last row at y 56. Knob labels are fw_font. */
 #define FONT_HEADER ((const void *)0x44d2e6fcu)
-#define DIVIDER_X 98                                   /* between knobs C and D (G and H): the insert's and the sends */
+#define DIVIDER_X 46                                   /* between knobs A and B (E and F): the sends and the insert's */
 #define LIST_RIGHT 42                                 /* the list's last column; the knobs start right of it */
 #define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
 
@@ -96,6 +127,26 @@ static struct kit_block kit_blocks[CORE_KITS];
 static int live_kit = -2;                              /* the kit core_fx_choice holds; -2 none yet */
 static volatile uint8_t reload;                        /* the live kit's block was replaced (a load, a paste) */
 
+/* The guard, as the Octatrack's admission (docs/MODULE_PERFORMANCE.md) on the sound chip's own block time (load.c):
+ * a pick is judged by the dearest block of the last four seconds plus picks not yet measured, never under stock's busy
+ * floor plus the inserts' prices, with what it adds on top and what it replaces taken off, and refused past LINE. A
+ * pick adding ALWAYS or less, Default and every stock parameter are never refused. Past CEILING two windows running
+ * (a second of crackle), the brake bypasses the insert track with the dearest price (ties: the last) dry until STOP,
+ * a kit change or a new pick there. Figures from the owner's MKII, 10 December 2026: 16 busy stock tracks took 66.2 %,
+ * crackle began at a dearest block of 99-102 % and the sound chip ran on past it (the frames never stalled). */
+extern uint32_t mw_dsp_wmax, mw_load_windows;          /* load.c: the last window's dearest block, windows so far */
+int modwerk_machine_stopped(void);                     /* runtime.c */
+uint16_t core_fx_braked;                               /* insert-fx.c sends Default for these, still clearing their knobs */
+#define BLOCK 666667u                                  /* sound chip cycles a block */
+#define LINE (BLOCK / 100u * 95u)
+#define FLOOR (BLOCK / 100u * 68u)
+#define ALWAYS (BLOCK / 50u)
+#define CEILING (BLOCK / 100u * 99u)
+static uint32_t recent[8], seen_windows, pending, pending_at, braked_at, refused_need;
+static uint8_t hot, brake_ticks, braked_track, refusal; /* refusal: 0 the kit's block, 1 the sound chip, 2 a send
+                                                       * effect on a track, 3 one already on another send */
+static uint8_t was_stopped = 1;
+
 static int same_tag(const char *a, const char *b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]; }
 
 static void unpack(int kit)
@@ -106,13 +157,13 @@ static void unpack(int kit)
         unsigned int choice = 0;
         const unsigned int n = b ? (b->choice[t / 2] >> (t % 2 ? 4 : 0)) & 15u : 0;
         if (n >= 1 && n <= KIT_EFFECTS && record < KIT_TRACKS) {
-            for (unsigned int e = 1; e < EFFECT_COUNT && !choice; ++e)
-                if (same_tag(EFFECTS[e].tag, b->tag[n - 1])) choice = e;
+            for (unsigned int e = 1; e < effect_count() && !choice; ++e)
+                if (effect(e) && same_tag(effect(e)->tag, b->tag[n - 1])) choice = e;
         }
         core_fx_choice[t] = (uint8_t)choice;
-        core_fx_insert[t] = EFFECTS[choice].insert;
+        core_fx_insert[t] = (uint8_t)choice;
         for (unsigned int i = 0; i < SETUP_VALUES; ++i)
-            core_fx_setup[t][i] = choice ? (b->setup[record][i] & 127u) : EFFECTS[0].initial[i];
+            core_fx_setup[t][i] = choice ? (b->setup[record][i] & 127u) : 0u;
         if (n) ++record;                               /* a record stays a track's even when its tag is unknown */
     }
 }
@@ -124,8 +175,8 @@ static int pack(int kit, const uint8_t *choice, int dry)
     for (unsigned int k = 0; k < sizeof b; ++k) ((uint8_t *)&b)[k] = 0;
     unsigned int tags = 0, records = 0;
     for (unsigned int t = 0; t < TRACKS; ++t) {
-        const struct effect *e = &EFFECTS[choice[t]];
-        if (!choice[t]) continue;
+        const struct dt2_fx *e = effect(choice[t]);
+        if (!e) continue;
         unsigned int n = 0;
         for (unsigned int k = 0; k < tags && !n; ++k) if (same_tag(b.tag[k], e->tag)) n = k + 1;
         if (!n) {
@@ -160,6 +211,7 @@ static void follow_kit(void)
     if (kit != live_kit || reload) {
         reload = 0;
         live_kit = kit;
+        core_fx_braked = 0;
         unpack(kit);
         dirty = 1;
     }
@@ -169,6 +221,25 @@ static uint32_t asked_seen;
 static uint8_t on_fx;                                  /* the keys last opened the FX page */
 static uint8_t closed_by_fx;                           /* FX closed the page: a double tap's second press stays closed */
 static uint32_t taken;                                 /* keys whose press this page took: their release too */
+/* The page's own double tap: a second FX press within DOUBLE_TICKS of the first, beside stock's flag, which only the
+ * panel's presses carry (the link's posted keys have none). */
+#define DOUBLE_TICKS 9u                                /* 0.3 s at the UI's 30 ticks a second */
+static uint32_t ticks, fx_pressed_at = 0x80000000u;
+/* SEND SETUP: FUNC held and FX tapped twice opens a send's setup, as FX Setup is a track's: the list (STOCK, then the
+ * effects) and the effect's six main values on B, C, D, F, G and H. FUNC+FX steps to the next send, as on stock's send
+ * pages. insert-fx.c sends each send's choice and values to the sound chip, which runs the effect in stock's place. */
+uint8_t core_fx_send[3];                               /* each send's list place (0 stock), in stock's page order */
+uint8_t core_fx_send_values[3][12];                    /* its values, 0-127 (a choice at its zone's middle): main, setup */
+static uint8_t send_page;                              /* 0 delay, 1 reverb, 2 chorus; the last one opened */
+static const char *const SEND_NAMES[3] = { "Delay", "Reverb", "Chorus" };
+/* (the gesture's prototype notes follow)
+ * shortcut: every send reads STOCK until the sound chip can run a send slot. */
+static uint8_t sends;
+static const void *sends_top;                          /* the screen on top once it settled: another one closes it */
+static uint32_t sends_at;                              /* when it opened: stock may still be putting its send page up */
+#define SETTLE_TICKS 4u
+static uint32_t func_fx_at = 0x80000000u;
+
 
 /* OS 1.17's encoder listener (chord-arp's): object header, then 11 five-word states. */
 static struct { uint32_t header[8]; uint32_t states[11][5]; } encoders;
@@ -229,35 +300,139 @@ static void keep_in_view(unsigned int choice)
 static void move_cursor(int step)
 {
     int next = (int)cursor + step;
-    next = next < 0 ? 0 : next >= (int)EFFECT_COUNT ? (int)EFFECT_COUNT - 1 : next;
+    next = next < 0 ? 0 : next >= (int)effect_count() ? (int)effect_count() - 1 : next;
     if (next == (int)cursor) return;
     cursor = (uint8_t)next;
     keep_in_view(cursor);
     dirty = 1;
 }
 
+/* The price with these choices, braked tracks left out: per effect, first plus each for every further track; a send's
+ * effect, first. */
+static uint32_t price(const uint8_t *choice, uint32_t braked)
+{
+    uint8_t on[16] = { 0 };
+    uint32_t sum = 0;
+    for (unsigned int k = 0; k < 3u; ++k) {
+        const struct dt2_fx *e = effect(core_fx_send[k]);
+        if (e) sum += e->first;
+    }
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        const struct dt2_fx *e = braked >> t & 1u ? 0 : effect(choice[t]);
+        if (e) sum += on[choice[t] & 15u]++ ? e->each : e->first;
+    }
+    return sum;
+}
+
+/* 0 when choice fits; else the cycles it needs past the line. */
+static uint32_t over_line(const uint8_t *choice, uint32_t braked)
+{
+    const uint32_t now = price(core_fx_choice, core_fx_braked), next = price(choice, braked);
+    if (next <= now + ALWAYS) return 0;
+    uint32_t judged = 0;
+    for (unsigned int i = 0; i < 8; ++i) judged = recent[i] > judged ? recent[i] : judged;
+    judged += pending;
+    if (judged < FLOOR + now) judged = FLOOR + now;
+    judged += next - now;
+    return judged > LINE ? judged - LINE : 0;
+}
+
+/* Each load window (0.5 s): keep its dearest block, let measured picks go, and brake. */
+static void watch(void)
+{
+    const uint32_t w = mw_load_windows, dearest = mw_dsp_wmax;
+    if (w == seen_windows) return;
+    seen_windows = w;
+    recent[w & 7u] = dearest;
+    if (pending && w - pending_at >= 8u) pending = 0;
+    const uint8_t stopped = (uint8_t)modwerk_machine_stopped();
+    if (stopped && !was_stopped && core_fx_braked) core_fx_braked = 0, dirty = 1;   /* at STOP, not while stopped */
+    was_stopped = stopped;
+    hot = dearest > CEILING && dearest < 4u * BLOCK ? (uint8_t)(hot + 1u) : 0u;
+    if (hot < 2u || w - braked_at < 2u) return;
+    int pick = -1;
+    uint32_t dear = 0;
+    for (unsigned int t = 0; t < TRACKS; ++t) {
+        const struct dt2_fx *e = core_fx_braked >> t & 1u ? 0 : effect(core_fx_choice[t]);
+        if (e && e->each >= dear) dear = e->each, pick = (int)t;
+    }
+    if (pick < 0) return;                              /* stock's own load: nothing of ours to take off */
+    core_fx_braked |= (uint16_t)(1u << pick);
+    braked_track = (uint8_t)pick, brake_ticks = 2 * TURN_TICKS, braked_at = w, hot = 0, dirty = 1;
+}
+
 /* YES: the effect under the cursor becomes the track's, with its initial setup values. */
 static void choose(unsigned int track, unsigned int next)
 {
-    if (next >= EFFECT_COUNT || next == core_fx_choice[track]) return;
+    if (next >= effect_count() || next == core_fx_choice[track] || (next && !effect(next))) return;
+    if (effect(next)->flags & DT2_FX_SEND_ONLY) {     /* a send effect: Send Setup offers it */
+        refusal = 2, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;
+        return;
+    }
     uint8_t choice[TRACKS];
     for (unsigned int t = 0; t < TRACKS; ++t) choice[t] = core_fx_choice[t];
     choice[track] = (uint8_t)next;
     if (!pack(live_kit, choice, 1)) {                 /* the kit's block is full: the track keeps its effect */
-        refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;   /* the header says why */
+        refusal = 0, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;   /* the header says why */
         return;
     }
-    for (unsigned int i = 0; i < SETUP_VALUES; ++i) core_fx_setup[track][i] = EFFECTS[next].initial[i];
+    const uint32_t braked = core_fx_braked & ~(1u << track), need = over_line(choice, braked);
+    if (need) {                                        /* the sound chip has no room: the track keeps its effect */
+        refusal = 1, refused_need = need, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;
+        return;
+    }
+    const uint32_t was = price(core_fx_choice, core_fx_braked), will = price(choice, braked);
+    if (will > was) pending += will - was, pending_at = seen_windows;
+    core_fx_braked = (uint16_t)braked;
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
+        const struct dt2_fx_value *v = setup_value(next, i);
+        core_fx_setup[track][i] = v ? (uint8_t)(v->initial & 127u) : 0u;
+    }
     core_fx_choice[track] = (uint8_t)next;
-    core_fx_insert[track] = EFFECTS[next].insert;
+    core_fx_insert[track] = (uint8_t)next;
+    core_fx_load_main(track, next);
     pack(live_kit, core_fx_choice, 0);
+    turned_ticks = 0;
+    reset_encoders();
+}
+
+/* YES on Send Setup: the send runs the effect with its defaults, or stock's own again. */
+static void choose_send(unsigned int page, unsigned int next)
+{
+    if (next >= effect_count() || next == core_fx_send[page] || (next && !effect(next))) return;
+    if (next && effect(next)->flags & DT2_FX_SEND_ONLY)
+        for (unsigned int k = 0; k < 3u; ++k)
+            if (k != page && core_fx_send[k] == next) {   /* one block of state: one send at a time */
+                refusal = 3, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;
+                return;
+            }
+    const struct dt2_fx *was = effect(core_fx_send[page]), *will = effect(next);
+    const uint32_t before = price(core_fx_choice, core_fx_braked);
+    const uint32_t after = before - (was ? was->first : 0u) + (will ? will->first : 0u);
+    if (after > before + ALWAYS) {                     /* as over_line judges a track's pick */
+        uint32_t judged = 0;
+        for (unsigned int i = 0; i < 8; ++i) judged = recent[i] > judged ? recent[i] : judged;
+        judged += pending;
+        if (judged < FLOOR + before) judged = FLOOR + before;
+        judged += after - before;
+        if (judged > LINE) {
+            refusal = 1, refused_need = judged - LINE, refused_ticks = 2 * TURN_TICKS, turned_ticks = 0;
+            return;
+        }
+        pending += after - before, pending_at = seen_windows;
+    }
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
+        core_fx_send_values[page][i] = is_mix(main_value(next, i)) ? 127u : initial_of(main_value(next, i));
+        core_fx_send_values[page][SETUP_VALUES + i] = initial_of(setup_value(next, i));
+    }
+    core_fx_send[page] = (uint8_t)next;
     turned_ticks = 0;
     reset_encoders();
 }
 
 static void open_page(void)
 {
-    open = 1, dirty = 1, shown_track = 0xff;            /* the tick puts the cursor on the track's effect */
+    open = 1, sends = 0, dirty = 1, shown_track = 0xff; /* the tick puts the cursor on the track's effect */
     reset_encoders();
 }
 
@@ -281,13 +456,49 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
             return 0;
         }
         const int second = closed_by_fx;
+        const int quick = ticks - fx_pressed_at <= DOUBLE_TICKS;
+        fx_pressed_at = ticks;
         closed_by_fx = 0;
-        if (func) return 0;                            /* FUNC+FX: stock's send effect pages (Delay, Reverb, ...) */
-        if (!(flags & FXK_DOUBLE) || second || !on_fx || !main_view_on_top(brain)) {
+        if (func) {                                    /* FUNC+FX: stock's send effect pages (Delay, Reverb, ...) */
+            const int twice = ticks - func_fx_at <= DOUBLE_TICKS;
+            func_fx_at = twice ? 0x80000000u : ticks;  /* a third tap starts over */
+            if (!twice) return 0;
+            taken |= bit;
+            open_page();
+            sends = 1, sends_top = 0, sends_at = ticks;
+            cursor = core_fx_send[send_page], top_row = 0;
+            keep_in_view(cursor);
+            return 1;
+        }
+        if (!((flags & FXK_DOUBLE) || quick) || second || !on_fx || !main_view_on_top(brain)) {
             on_fx = 1;                                 /* stock opens the FX page */
             return 0;
         }
         open_page();
+        taken |= bit;
+        return 1;
+    }
+    if (sends) {                                       /* SEND SETUP: as FX Setup; FUNC+FX the next send */
+        if (sends_top && top_object(brain) != sends_top) {   /* a prompt or menu on top: its keys are stock's */
+            open = 0, sends = 0, dirty = 1;
+            return 0;
+        }
+        if (key == FXK_UP || key == FXK_DOWN) {
+            move_cursor(key == FXK_UP ? -1 : 1);
+        } else if (key == FXK_YES) {
+            choose_send(send_page, cursor);
+            dirty = 1;
+        } else if (key == FXK_FX && func) {
+            send_page = (uint8_t)((send_page + 1u) % 3u);
+            cursor = core_fx_send[send_page], top_row = 0, turned_ticks = 0, dirty = 1;
+            keep_in_view(cursor);
+            reset_encoders();
+        } else if (key == FXK_FX || key == FXK_NO) {
+            open = 0, sends = 0, dirty = 1;
+        } else {
+            open = 0, sends = 0, dirty = 1;
+            return 0;
+        }
         taken |= bit;
         return 1;
     }
@@ -315,29 +526,41 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
     return 1;
 }
 
-/* ev_enc: knobs A, B, C, E, F and G set the loaded effect's setup values; D and H do nothing here; LEVEL scrolls the
- * list, as on the Octatrack. */
+/* ev_enc: knobs B, C, D, F, G and H set the loaded effect's setup values, where they are drawn (the list takes A's
+ * column); A and E do nothing here; LEVEL scrolls the list, as on the Octatrack. */
 int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
 {
-    static const int8_t SETUP_OF[9] = { -1, 0, 1, 2, -1, 3, 4, 5, -1 };
+    static const int8_t SETUP_OF[9] = { -1, -1, 0, 1, 2, -1, 3, 4, 5 };
     (void)brain;
     const int32_t encoder = event[3];
     if (!open) return 0;
     if (encoder == FXK_LEVEL) {                        /* one row a detent: the raw count */
         const int32_t detents = event[4];
-        move_cursor(detents < -(int32_t)EFFECT_COUNT ? -(int)EFFECT_COUNT : detents > (int32_t)EFFECT_COUNT ? (int)EFFECT_COUNT : (int)detents);
+        const int32_t most = (int32_t)effect_count();
+        move_cursor(detents < -most ? -(int)most : detents > most ? (int)most : (int)detents);
         return 1;
     }
     if (encoder < 1 || encoder > 8) return 0;
     const unsigned int track = active_track();
-    const struct effect *e = &EFFECTS[core_fx_choice[track]];
     const int i = SETUP_OF[encoder];
-    if (i < 0 || !e->setup[i].label) return 1;
+    uint8_t *values = sends ? core_fx_send_values[send_page] : core_fx_setup[track];
+    const struct dt2_fx_value *value = i < 0 ? 0 : sends ? send_value(core_fx_send[send_page], (unsigned int)i)
+                                                  : setup_value(core_fx_choice[track], (unsigned int)i);
+    if (!value) return 1;
     const int delta = fw_enc_list(&encoders, event, fw_enc_param) / 256;
-    int v = (int)core_fx_setup[track][i] + delta;
+    const int steps = (int)words_in(value);
+    int v;
+    if (steps) {                                       /* a choice: one detent a step, each at its zone's middle */
+        const int32_t detents = event[4];              /* the raw count, as LEVEL reads it: a slow detent scales to 0 */
+        int zone = (int)values[i] * steps / 128 + (detents > 0) - (detents < 0);
+        zone = zone < 0 ? 0 : zone >= steps ? steps - 1 : zone;
+        v = (zone * 128 + 64) / steps;
+    } else {
+        v = (int)values[i] + delta;
+    }
     v = v < 0 ? 0 : v > 127 ? 127 : v;
-    core_fx_setup[track][i] = (uint8_t)v;
-    pack(live_kit, core_fx_choice, 0);
+    values[i] = (uint8_t)v;
+    if (!sends) pack(live_kit, core_fx_choice, 0);
     turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, dirty = 1;
     return 1;
 }
@@ -345,14 +568,20 @@ int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
 /* ev_tick: redraw when something changed or the active track did. */
 void core_fx_setup_tick(uint8_t *ctrl)
 {
+    ++ticks;
     follow_kit();
+    watch();
+    if (brake_ticks && !--brake_ticks) dirty = 1;
     const uint32_t asked = core_fx_asked;
     if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
     asked_seen = asked;
     /* Not the main view on top: holding TRK puts stock's track chooser there, and the page stays open over it.
      * Menus close the page through their keys. */
-    if (open && !on_fx) open = 0, dirty = 1;
-    if (open) {
+    if (open && !sends && !on_fx) open = 0, dirty = 1;
+    if (open && sends && (fw_key_down(FXK_FUNC) & 1)) sends_top = 0, sends_at = ticks; /* stock swaps screens under FUNC */
+    if (open && sends && !sends_top && ticks - sends_at >= SETTLE_TICKS) sends_top = top_object((const uint8_t *)fw_brain());
+    if (open && sends && sends_top && top_object((const uint8_t *)fw_brain()) != sends_top) open = 0, sends = 0, dirty = 1;
+    if (open && !sends) {
         const unsigned int track = active_track();
         if (track != shown_track) {
             shown_track = (uint8_t)track;
@@ -362,6 +591,8 @@ void core_fx_setup_tick(uint8_t *ctrl)
             turned_ticks = 0;
             dirty = 1;
         }
+    }
+    if (open) {
         if (turned_ticks && !--turned_ticks) dirty = 1;
         if (refused_ticks && !--refused_ticks) dirty = 1;
     }
@@ -407,6 +638,26 @@ static void empty_slot(void *bmp, int cx, int cy)
     }
 }
 
+/* A value as its kind shows it: a number, -64..+63 around the centre, or the choice's word. */
+static void shown_value(char *text, const struct dt2_fx_value *v, unsigned int value)
+{
+    const unsigned int steps = words_in(v);
+    if (steps) {
+        const char *w = v->words[value * steps / 128u];
+        unsigned int k = 0;
+        while (k < 5u && w[k]) text[k] = w[k], ++k;
+        text[k] = 0;
+        return;
+    }
+    int n = v->kind == DT2_FX_BIPOLAR ? (int)value - 64 : (int)value;
+    unsigned int k = 0;
+    if (n < 0) text[k++] = '-', n = -n;
+    if (n >= 100) text[k++] = (char)('0' + n / 100);
+    if (n >= 10) text[k++] = (char)('0' + n / 10 % 10);
+    text[k++] = (char)('0' + n % 10);
+    text[k] = 0;
+}
+
 /* ev_draw: (bitmap, controller), y counted from the bottom. Stock's geometry, measured on its FX page: knob columns
  * centred at x 33, 59, 85 and 111 (here B, C and D's places, the list taking the left column and A's), rings centred
  * at y 42 and 15, labels in fw_font with their last row at y 27 and 0. */
@@ -415,31 +666,53 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     (void)ctrl;
     const unsigned int track = active_track();
     if (!open) {
-        /* the FX page of an insert track: a dotted rule between the insert's knobs and the two sends */
+        /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
         if (on_fx && core_fx_insert[track] && main_view_on_top((const uint8_t *)fw_brain()))
-            for (int y = 1; y <= 51; y += 2) dot(bmp, DIVIDER_X, y);
+            for (int y = 5; y <= 45; y += 4) dot(bmp, DIVIDER_X, y); /* light, clear of the header and labels */
+        if (brake_ticks && main_view_on_top((const uint8_t *)fw_brain())) {   /* the brake names what went, on any page */
+            fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
+            fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "BUSY: %s T%u OFF", effect_name(core_fx_choice[braked_track]),
+                     braked_track + 1u);
+            fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
+        }
         return;
     }
-    const unsigned int choice = core_fx_choice[track];
-    const struct effect *e = &EFFECTS[choice];
+    const unsigned int choice = sends ? core_fx_send[send_page] : core_fx_choice[track], count = effect_count();
+    const uint8_t *values = sends ? core_fx_send_values[send_page] : core_fx_setup[track];
+    const struct dt2_fx_value *(*const value_of)(unsigned int, unsigned int) = sends ? send_value : setup_value;
 
     /* stock's header stays (the pattern in its box); the bar names the page, or the value a knob turns */
     fw_fillrect(bmp, 0, 0, 127, 53, CLEAR);
     fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
-    if (refused_ticks)
+    if (brake_ticks)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "BUSY: %s T%u OFF", effect_name(core_fx_choice[braked_track]),
+                 braked_track + 1u);
+    else if (refused_ticks && refusal == 1)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "DSP FULL +%u%%", (refused_need * 100u + BLOCK - 1u) / BLOCK);
+    else if (refused_ticks && refusal == 2)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Send effect only");
+    else if (refused_ticks && refusal == 3)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "On another send");
+    else if (refused_ticks)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX, 8 tracks");
-    else if (turned_ticks && e->setup[turned].name)
-        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%u", e->setup[turned].name, core_fx_setup[track][turned]);
+    else if (turned_ticks && value_of(choice, turned)) {
+        const struct dt2_fx_value *v = value_of(choice, turned);
+        char text[8];
+        shown_value(text, v, values[turned]);
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%s", v->name, text);
+    }
+    else if (sends)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s Setup (%u/3)", SEND_NAMES[send_page], send_page + 1u);
     else
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX Setup");
     fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
 
     /* the list: six rows of 8 */
-    for (unsigned int r = 0; r < LIST_ROWS && top_row + r < EFFECT_COUNT; ++r) {
+    for (unsigned int r = 0; r < LIST_ROWS && top_row + r < count; ++r) {
         const unsigned int i = top_row + r;
         const int y = 46 - 9 * (int)r;                 /* rows from 46 down to 1: an outline fits from 53 to 0 */
         /* the name's five rows are y + 1 to y + 5, its columns from 2 */
-        fw_textf(bmp, fw_font_narrow, 2, y + 1, TEXT_LEFT, "%s", EFFECTS[i].name);
+        fw_textf(bmp, fw_font_narrow, 2, y + 1, TEXT_LEFT, "%s", !i && sends ? "STOCK" : effect_name(i));
         if (i == choice) {                             /* the loaded effect: a solid bar, as the Octatrack's */
             fw_fillrect(bmp, 0, y, LIST_RIGHT, y + 6, INVERT);
         } else if (i == cursor) {                      /* the cursor elsewhere: an outline a pixel clear of the name */
@@ -453,7 +726,7 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         dot(bmp, LIST_RIGHT + 3, 52);
         fw_fillrect(bmp, LIST_RIGHT + 2, 51, LIST_RIGHT + 4, 51, SET);
     }
-    if (top_row + LIST_ROWS < EFFECT_COUNT) {          /* more below */
+    if (top_row + LIST_ROWS < count) {                 /* more below */
         fw_fillrect(bmp, LIST_RIGHT + 2, 1, LIST_RIGHT + 4, 1, SET);
         dot(bmp, LIST_RIGHT + 3, 0);
     }
@@ -461,14 +734,20 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
         const int cx = 59 + 26 * (int)(i % 3u);
         const int cy = i < 3u ? 42 : 15;
-        if (!e->setup[i].label) {
+        const struct dt2_fx_value *v = value_of(choice, i);
+        if (!v) {
             empty_slot(bmp, cx, cy);
             continue;
         }
-        knob(bmp, cx, cy, core_fx_setup[track][i]);
-        if (turned_ticks && turned == i)
-            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%u", core_fx_setup[track][i]);
-        else
-            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", e->setup[i].label);
+        char text[8];
+        if (words_in(v)) {
+            /* a choice: its word where the knob would be, as stock draws its routings and modes, the label below */
+            fw_textf(bmp, fw_font, cx, cy - 3, TEXT_CENTER, "%s", v->words[values[i] * words_in(v) / 128u]);
+            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", v->label);
+            continue;
+        }
+        knob(bmp, cx, cy, values[i]);
+        if (turned_ticks && turned == i) shown_value(text, v, values[i]);
+        fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", turned_ticks && turned == i ? text : v->label);
     }
 }

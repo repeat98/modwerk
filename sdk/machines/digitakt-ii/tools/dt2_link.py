@@ -653,6 +653,11 @@ def main():
         avg, wmax, peak, windows, frames = (get32(p, 5 * i) for i in range(5))
         print('audio %.1f %% of the CPU (last half second), dearest frame %.1f %%, since boot %.1f %%; %d windows, %d frames'
               % (avg / 10, wmax / 10, peak / 10, windows, frames))
+        if len(p) >= 5 * 10:            # base 0.2.1 on: the sound chip's own block time, in cycles of 666,667 a block
+            davg, dmax, dpeak, measured = (get32(p, 5 * i) for i in range(5, 9))
+            share = lambda c: 100.0 * c / 666667
+            print('sound chip %.1f %% a block (last half second, %d blocks measured), dearest block %.1f %%, since boot %.1f %%'
+                  % (share(davg), measured, share(dmax), share(dpeak)))
         return
     if a.cmd == 'diag':
         p = ok('diag', port=a.port)
