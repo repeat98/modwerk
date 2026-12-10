@@ -62,4 +62,4 @@ Not tested beyond the above.
 
 ## Performance
 
-Not measured. The page is built once, on the first PLAYBACK press on the master; nothing runs per frame.
+Not measured. The page is built once, on the first AMP press on the master; nothing runs per frame on the ColdFire. The DSP engine runs on core 0 for every track but returns at once for all but the master; for the master it works out its eight coefficients and mixes 16 samples a block (ENGINE.md). Its cost on a unit (`npm run device:price`, the DSP load) is not measured yet.
