@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ import { DT2_SYNC } from './sync-machine'
 let root: Root, container: HTMLDivElement
 const row = (id: string) => DT2_PACKAGES.find(item => item.id === id)!
 const kept = (id: string, on = true) => ({ id: row(id).module, on, live: on, sha: row(id).sha256.slice(0, 32) })
-const ready = (base = 'digitakt-ii@0.2.0'): LinkState => ({ status: 'ready', identity: { canSubmit: true, base, model: 'Digitakt II' } })
+const ready = (base = 'digitakt-ii@' + DT2_BASE_VERSION): LinkState => ({ status: 'ready', identity: { canSubmit: true, base, model: 'Digitakt II' } })
 const link = (state: LinkState) => ({ getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(async () => {}), keep: vi.fn(async () => {}) }) as unknown as UnitLink
 const text = () => container.textContent ?? ''
 beforeEach(() => {

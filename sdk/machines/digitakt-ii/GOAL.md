@@ -12,7 +12,7 @@ This is the Octatrack's stack on the Digitakt II ([machine recipe](../../../docs
 
 | Piece | State | Where to look |
 | --- | --- | --- |
-| Base | Started. The site builds the pinned Modwerk base 0.2.0 `09b2d185` (USB link, loader, set on the +Drive), and the beta page installs it over USB and syncs sets on a unit (9 December 2026); the cumulative draft's combined base `af8bc31a` passed on a second unit. Downloads stay off | [base source](elekloader/README.md), #2566 |
+| Base | Started. The site builds the pinned Modwerk base 0.2.1 `af1dd2ab` (USB link, loader, set on the +Drive), and the beta page installs it over USB and syncs sets on a unit (9 December 2026); the cumulative draft's combined base `af8bc31a` passed on a second unit. Downloads stay off | [base source](elekloader/README.md), #2566 |
 | Hooks | Core 1.1's UI hooks, frame values, key LEDs, and project and kit data, plus the base's sequencer phrase hook and project archive ([interface](../../digitakt-ii/core-profile/interface.json)). The base's own sites are out of every runtime package's reach | [core hooks](README.md#core-hooks), [sequencer hooks](elekloader/modwerk/README.md) |
 | USB link | Done over the stock USB MIDI: identity with the set identity, load, log and the loader in every base; keys (FUNC combos included), screen and RAM boot in development bases | [LINK.md](LINK.md) |
 | Loading without a reflash | Done in every base: trial in RAM, Undo, Keep, a power cycle back to stock, on a unit with a development and a release base | [LINK.md](LINK.md#loading-modules) |

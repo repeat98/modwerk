@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +18,7 @@ const fake = (state: LinkState, set = [kept('track-names'), kept('chord-arp', tr
   kept: () => set, loadHistory: () => [{ at: Date.now(), load: { windowPercent: 41.5, windowPeakPercent: 50, peakPercent: 52.2, windows: 12 } }],
   reading: () => ({ set, modules: { free: 651584, largest: 651584, refusal: 'none', active: 2, modules: [] }, load: { windowPercent: 41.5, windowPeakPercent: 50, peakPercent: 52.2, windows: 12 } }) as unknown as Dt2Reading,
 }) as unknown as Dt2Link
-const ready = (base = 'digitakt-ii@0.2.0', canSubmit = true): LinkState => ({ status: 'ready', identity: { canSubmit, base, model: 'Digitakt II' } })
+const ready = (base = 'digitakt-ii@' + DT2_BASE_VERSION, canSubmit = true): LinkState => ({ status: 'ready', identity: { canSubmit, base, model: 'Digitakt II' } })
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.unstubAllGlobals() })
 const live = { ...newConfiguration('Live'), moduleIds: ['track-names', 'chord-arp'], device: 'digitakt-ii' }
@@ -33,7 +34,7 @@ describe('your Digitakt II', () => {
   it('shows the base, the load and what it keeps, with an update', async () => {
     await render(fake(ready()))
     expect(text()).toContain('Connected · 2 modules on it · same as Live')
-    expect(text()).toContain('Modwerk base 0.2.0')
+    expect(text()).toContain('Modwerk base ' + DT2_BASE_VERSION)
     expect(text()).toContain('41.5%')
     expect(text()).toContain('Track Names')
     expect(text()).toContain('update available')
