@@ -1342,7 +1342,16 @@
       "state": 68,
       "buffer": 15870,
       "version": "0.1.0",
-      "path": "octatrack-modules/echohall/0.1.0.mwrm"
+      "path": "octatrack-modules/echohall/0.1.0.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "ECHO HALL",
+      "module": "577d0d15",
+      "bytes": 6176,
+      "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
     },
     {
       "id": "trig-mute",
