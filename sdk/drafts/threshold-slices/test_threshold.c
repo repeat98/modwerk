@@ -148,9 +148,84 @@ static void windows_match_frames(void)
     feed_windows(&wide,frames,N,11u);
     CHECK(one.status==TS_TOO_MANY && wide.status==TS_TOO_MANY);
 }
+/* Hits a scan keeps, a refusal counted as more than any keeps. */
+static uint32_t found(const struct ts_scan *s)
+{return s->status==TS_TOO_MANY?TS_MAX+1u:s->count;}
+/* Two seconds of a busy loop at 44.1 kHz: hits 150 ms apart with 60 ms tails
+ * over a bed that never falls under 12 % of the peak, some of them 27 %
+ * ghost notes. The envelope never reaches 5 % of the peak, where the old
+ * scan re-armed at THR 10. */
+static void busy_loop(int32_t *frames, uint32_t n)
+{
+    uint32_t i, h;
+    for(i=0;i<n;++i)frames[i]=3600+(int32_t)((i*2654435761u>>24)%400u);
+    for(h=0;h*6615u+2646u<n;++h) {
+        int32_t loud=h%3u==2u?8000:(h%2u?20000:30000);
+        for(i=0;i<2646u;++i) {
+            int32_t level=(int32_t)((int64_t)loud*(2646-(int32_t)i)/2646);
+            if(level>frames[h*6615u+i])frames[h*6615u+i]=level;
+        }
+    }
+}
+/* The tester's THR 10 shape: a busy loop finds every hit at THR 10, and at
+ * least as many as at THR 40, which skips only the ghost notes. */
+static void busy_loop_low_threshold(void)
+{
+    enum { N=88200 };
+    static int32_t frames[N];
+    struct ts_scan low, high;
+    busy_loop(frames,N);
+    ts_scan_begin(&low,0,N,44100,10,10);
+    feed_windows(&low,frames,N,44u);
+    ts_scan_begin(&high,0,N,44100,40,10);
+    feed_windows(&high,frames,N,44u);
+    CHECK(low.status==TS_OK && high.status==TS_OK);
+    CHECK(low.count==13u && high.count==9u);
+    CHECK(low.starts[1]+132u>=6615u && low.starts[1]<=6615u);
+}
+/* Every threshold from 1 to 100 on the same loop: turning it down never finds
+ * fewer slices, read frame by frame and in windows. */
+static void sweep(const int32_t *frames, uint32_t n, uint32_t rate, uint32_t gap, uint32_t span)
+{
+    struct ts_scan s;
+    uint32_t percent, last=0;
+    for(percent=100;percent>=1u;--percent) {
+        ts_scan_begin(&s,0,n,rate,percent,gap);
+        if(span>1u)feed_windows(&s,frames,n,span);else feed_all(&s,frames,n);
+        CHECK(s.phase==2u && found(&s)>=last);
+        last=found(&s);
+    }
+}
+static void lower_threshold_never_fewer(void)
+{
+    enum { N=88200 };
+    static int32_t frames[N];
+    uint32_t i, seed=1u, loop;
+    busy_loop(frames,N);
+    sweep(frames,N,44100,10,1);sweep(frames,N,44100,10,44);sweep(frames,N,44100,0,44);
+    /* Random loops: hits of random loudness, spacing and tail over a
+     * random bed. */
+    for(loop=0;loop<8u;++loop) {
+        uint32_t bed, at=0;
+        seed=seed*1664525u+1013904223u;bed=seed>>20;
+        for(i=0;i<N;++i)frames[i]=(int32_t)(bed+((i*2654435761u>>24)%64u));
+        while(at<N) {
+            uint32_t loud, tail;
+            seed=seed*1664525u+1013904223u;loud=1000u+(seed>>17);
+            seed=seed*1664525u+1013904223u;tail=200u+(seed>>21);
+            for(i=0;i<tail && at+i<N;++i) {
+                int32_t level=(int32_t)(loud-(uint32_t)((uint64_t)loud*i/tail));
+                if(level>frames[at+i])frames[at+i]=level;
+            }
+            seed=seed*1664525u+1013904223u;at+=300u+(seed>>20);
+        }
+        sweep(frames,N,44100,loop%3u*20u,loop%2u?44u:1u);
+    }
+}
 int main(void)
 {
     spikes();silence();too_many();within_limit();held();short_trim();tone_burst();windows_match_frames();
+    busy_loop_low_threshold();lower_threshold_never_fewer();
     if(fail)return 1;
     puts("PASS: threshold scan");
     return 0;

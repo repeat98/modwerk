@@ -6,15 +6,17 @@
 enum { TS_OK, TS_EMPTY, TS_TOO_MANY, TS_SHORT, TS_FAILED };
 /* Two passes over absolute peaks from trim start, each peak the loudest of
  * span frames (the base reads windows; span 1 is one frame each).
- * Pass one keeps the peak. Pass two follows that peak with a short release
- * and places a start a fixed pad before each rise of the envelope through
- * peak * percent / 100. It re-arms when the envelope drops, not when one
- * sample does, and holds off for the longer of 64 frames and the gap.
- * The first start is the trim start. A 65th hit refuses. */
+ * Pass one keeps the peak. Pass two follows that peak with a short release.
+ * A hit is a rise of the envelope after it has fallen to half of the last
+ * hit's top; it lands on its steepest step, a fixed pad early, and counts
+ * when its top is half again the dip before it and passes
+ * peak * percent / 100. Only that last test reads the threshold, so a
+ * lower threshold never finds fewer hits. Starts hold off
+ * for the longer of 64 frames and the gap. The first start is the trim
+ * start. A 65th hit refuses. */
 struct ts_scan {
     uint32_t trim_start, trim_end, rate, percent, gap_ms, pad, minimum, level, peak;
-    uint32_t phase, cursor, count, status, armed, have_prev, envelope;
-    int32_t previous;
+    uint32_t phase, cursor, count, status, armed, envelope, top, floor, onset, jump;
     uint32_t starts[TS_MAX];
 };
 void ts_scan_begin(struct ts_scan *, uint32_t trim_start, uint32_t trim_end,

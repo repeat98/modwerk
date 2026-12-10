@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-10",
+    "changes": [
+      "Fixed: turning THR down could find fewer slices. A scan re-armed only when the level fell to half the threshold, so at THR 10 a busy loop never re-armed (seen on a MKII: THR 10 with GAP 10 found fewer slices than THR 40, PR #1285).",
+      "A hit is now a rise after the level falls to half of the last hit, and it counts when it peaks above the threshold. A lower threshold never finds fewer slices; host tests check every threshold on several loops.",
+      "Not yet tried on a unit: this scan waits for the base peak reader (#2699). The 64-slice refusal on a busy loop is still untested on hardware."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-07",
     "changes": [

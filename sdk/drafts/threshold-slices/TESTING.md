@@ -1,5 +1,9 @@
 # Threshold Slices testing
 
+0.1.1-experimental: the host scan passes, including a sweep showing a lower threshold never finds fewer slices and the busy-loop THR 10 shape (THR 10 finds all 12 hits, THR 40 the 8 loud ones; 0.1.0 found none at THR 10). Not yet on a unit: the hand trials below are 0.1.0, whose scan re-armed only at half the threshold.
+
+- `python -m unittest sdk.tests.test_threshold_slices` — PASS, 2026-12-10, MSYS2 mingw64 gcc as `cc` (`-std=c99 -Wall -Wextra -Werror`).
+
 0.1.0-experimental. The host scan passed. Hand trials on a MKII scanned loops and wrote slices; see "Hardware and audio quality". Nothing was kept.
 
 ## Commands and exact revision
