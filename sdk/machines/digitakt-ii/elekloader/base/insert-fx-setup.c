@@ -2,8 +2,9 @@
 /* Insert effects: the setup page a double tap on FX opens (OS 1.17). Development bases only until the proofs in
  * docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
  *
- * As the Octatrack's FX SETUP page, and with its mechanics: the effect list on the left, where the cursor starts on
- * the track's effect; UP, DOWN and LEVEL move the cursor and load nothing, YES loads the effect under it (with its
+ * As the Octatrack's FX SETUP page, and with its mechanics: the effect list on the left, where the loaded effect is a
+ * solid bar and the cursor, when elsewhere, a one-pixel outline; the cursor starts on the track's effect; UP, DOWN
+ * and LEVEL move the cursor and load nothing, YES loads the effect under it (with its
  * initial setup values) and the page stays. On the right a grid of the loaded effect's six setup values, three over
  * three, on knobs A, B, C and E, F, G, drawn as stock draws a page's knobs (a knob turned shows its value under it
  * and Name=value in the header for a second). An effect with fewer setup values shows stock's empty-slot mark;
@@ -74,7 +75,7 @@ static const struct effect EFFECTS[] = {
  * stock's header pixel for pixel; its text sits at x 19 with the glyphs' last row at y 56. Knob labels are fw_font. */
 #define FONT_HEADER ((const void *)0x44d2e6fcu)
 #define DIVIDER_X 98                                   /* between knobs C and D (G and H): the insert's and the sends */
-#define LIST_RIGHT 40                                  /* the list's last column; the knobs start right of it */
+#define LIST_RIGHT 42                                 /* the list's last column; the knobs start right of it */
 #define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
 
 static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks, refused_ticks;
@@ -436,9 +437,17 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     /* the list: six rows of 8 */
     for (unsigned int r = 0; r < LIST_ROWS && top_row + r < EFFECT_COUNT; ++r) {
         const unsigned int i = top_row + r;
-        const int y = 45 - 9 * (int)r;
-        fw_textf(bmp, fw_font_narrow, 1, y + 1, TEXT_LEFT, "%s", EFFECTS[i].name);
-        if (i == cursor) fw_fillrect(bmp, 0, y - 1, LIST_RIGHT, y + 6, INVERT);
+        const int y = 46 - 9 * (int)r;                 /* rows from 46 down to 1: an outline fits from 53 to 0 */
+        /* the name's five rows are y + 1 to y + 5, its columns from 2 */
+        fw_textf(bmp, fw_font_narrow, 2, y + 1, TEXT_LEFT, "%s", EFFECTS[i].name);
+        if (i == choice) {                             /* the loaded effect: a solid bar, as the Octatrack's */
+            fw_fillrect(bmp, 0, y, LIST_RIGHT, y + 6, INVERT);
+        } else if (i == cursor) {                      /* the cursor elsewhere: an outline a pixel clear of the name */
+            fw_fillrect(bmp, 0, y + 7, LIST_RIGHT, y + 7, SET);
+            fw_fillrect(bmp, 0, y - 1, LIST_RIGHT, y - 1, SET);
+            fw_fillrect(bmp, 0, y - 1, 0, y + 7, SET);
+            fw_fillrect(bmp, LIST_RIGHT, y - 1, LIST_RIGHT, y + 7, SET);
+        }
     }
     if (top_row) {                                     /* more above */
         dot(bmp, LIST_RIGHT + 3, 52);

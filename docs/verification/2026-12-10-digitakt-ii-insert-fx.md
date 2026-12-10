@@ -148,7 +148,7 @@ Still open in this proof: the list's further entries are names only (FUZZBOX to 
 
 The emulator sends key presses through the panel's serial line into stock's own key scan, so the flag and the double-press time are stock's. On the unit: not yet tried.
 
-**The list works as the Octatrack's (changed 10 December 2026, owner: "first select an FX from the FX list and then with yes we load it").** The cursor starts on the track's effect; UP, DOWN and LEVEL move it and load nothing; YES loads the effect under it with its initial setup values, and the page stays open (the refusal for a full kit block now comes on YES). The right side and knobs A to G stay on the loaded effect while the cursor moves. On the Octatrack FUNC+FX opens FX SETUP too; on the Digitakt II FUNC+FX is stock's send effect pages (Delay (1/3), Reverb (2/3), ...), so it stays stock's, and with the page open it closes the page and goes on to stock. The look is unchanged.
+**The list works as the Octatrack's (changed 10 December 2026, owner: "first select an FX from the FX list and then with yes we load it").** The cursor starts on the track's effect; UP, DOWN and LEVEL move it and load nothing; YES loads the effect under it with its initial setup values, and the page stays open (the refusal for a full kit block now comes on YES). The right side and knobs A to G stay on the loaded effect while the cursor moves. On the Octatrack FUNC+FX opens FX SETUP too; on the Digitakt II FUNC+FX is stock's send effect pages (Delay (1/3), Reverb (2/3), ...), so it stays stock's, and with the page open it closes the page and goes on to stock. Only the marks changed (below).
 
 | Tried (emulator, image `fx21`; `fx19` for the first four rows) | Result |
 |---|---|
@@ -159,6 +159,10 @@ The emulator sends key presses through the panel's serial line into stock's own 
 | LEVEL 3 detents, then 1 back | The cursor on TEST DRIVE, then TEST C |
 | YES, FUNC+FX | TEST C loaded; stock's Delay (1/3) page |
 | FX, then a double tap | The FX page with the insert's knobs and the rule; the page again, the cursor on TEST C |
+
+**The marks (changed 10 December 2026, owner: the mark had a gap at the bottom but not at the top).** The loaded effect's row is a solid bar and the cursor a 1-pixel outline, the Octatrack's marks (its FX SETUP in the OS 1.40C emulator: the loaded row inverted, the cursor boxed). Both now leave one blank pixel on every side of the name: the bar covers the row's text plus a line above and below, the outline sits one line further out, the name starts two pixels in, and the rows moved up a pixel so the lowest row's outline fits. The Octatrack has no FX page 2, so there is nothing of it to copy.
+
+On the unit (image `fx24`, booted from RAM; the double tap posted over the link as FX with stock's flag 4, not pressed by hand): DEFAULT as the bar, DOWN twice put the outline on TEST C, and a pixel read of the screen shows one blank row above and below both names and one blank column left of them.
 
 ## Proof 4, saved: passed in the emulator (10 December 2026)
 
