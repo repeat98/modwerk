@@ -1,0 +1,41 @@
+{
+  "firmware": "1.40C",
+  "moduleVersion": "0.1.0",
+  "hardware": true,
+  "model": "MKI",
+  "capturedOn": "2026-12-10",
+  "capturedBy": "gnocchibalboa",
+  "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
+  "baseIdentity": "638fe3888a8cd8563b52366ba95d84a98266a90f9f9fe7aede1e14bad670abc7",
+  "packageSha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4",
+  "sourceRevision": "570d520e37f2",
+  "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 638fe388 of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 10 December 2026, during a RAM trial of package 48875484, built from revision 570d520e3 with module:dev (--slots fx2 --cycles 203 --state 68 --buffer 15870). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited.",
+  "palette": {
+    "on": [
+      24,
+      24,
+      24
+    ],
+    "off": [
+      255,
+      255,
+      255
+    ]
+  },
+  "images": [
+    {
+      "path": "echohall-setup.png",
+      "sha256": "2e1041c8181ddf3fd9dcdec0cde2d0b4cb902ada5410552bbf3a72c0d517f235",
+      "scale": 2,
+      "page": "EFFECT 2 SETUP",
+      "state": "Track 1, FX2 on ECHO HALL at the defaults: EFFECT 2 SETUP."
+    },
+    {
+      "path": "echohall-main.png",
+      "sha256": "2a11f7c3fe5414b7da272e208f27ff748da73e77b45b806ae9dec10fe6aa0515",
+      "scale": 2,
+      "page": "FX2",
+      "state": "Track 1, FX2 on ECHO HALL at the defaults: the main page."
+    }
+  ]
+}

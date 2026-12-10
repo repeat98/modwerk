@@ -144,7 +144,7 @@ npm run machine:base -- analog-rytm-mkii --stock /private/Analog-Rytm_MKII_OS1.7
 It builds in a temporary folder outside Git, so neither this checkout nor the upstream one changes. It then checks two
 things:
 
-- **Against the release it started from:** every source, site, export, import and table it has (`reference.keeps`), with Modwerk's additions on top.
+- **Against the release it started from:** every site, export, import and table it has (`reference.keeps`, recorded with its section sizes in [core-ar2-0.7-contract.json](core-ar2-0.7-contract.json), which the MKI's base reads too), with Modwerk's additions on top.
 - **Against [base-binding.json](../base-binding.json):** the SHA-256 of the package.
 
 It builds every variant and records each identity in the binding's `variants`, the default's as `identity`. `--out

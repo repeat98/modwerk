@@ -33,12 +33,15 @@ it('emits each page with its own artwork', () => {
   plugin.configResolved({ base: './' })
   const assets = []
   plugin.generateBundle.call({ emitFile(asset) { assets.push(asset) } }, {}, { 'index.html': { type: 'asset', source: html } })
-  expect(assets.map(asset => asset.fileName).slice(0, 5)).toEqual(['submit/index.html', 'projects/index.html', 'support/index.html', 'faq/index.html', 'library/index.html'])
+  expect(assets.map(asset => asset.fileName).slice(0, 6)).toEqual(['submit/index.html', 'projects/index.html', 'support/index.html', 'news/index.html', 'faq/index.html', 'library/index.html'])
   expect(assets[0].source).toContain('https://modwerk.app/submit-social-preview-v3.jpg')
   expect(assets[1].source).toContain('https://modwerk.app/projects-social-preview-v3.jpg')
   expect(assets[2].source).toContain('https://modwerk.app/support-social-preview-v2.jpg')
   expect(assets[2].source).toContain('<link rel="canonical" href="https://modwerk.app/support/" />')
   expect(assets[2].source).toContain('https://github.com/npp1993')
+  expect(assets[3].source).toContain('<link rel="canonical" href="https://modwerk.app/news/" />')
+  expect(assets[3].source).toContain('<h2>Base firmware releases</h2>')
+  expect(assets[3].source).toContain('Octatrack 0.8.5 The same CPU answer right after a pattern change')
 })
 
 it('prerenders every external link on a canonical directory page', () => {

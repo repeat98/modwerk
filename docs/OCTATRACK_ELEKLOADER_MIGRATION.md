@@ -17,8 +17,7 @@ a runtime dependency for browser users, and stock firmware stays local.
 
 [`machine-build.ts`](../src/engine/elekloader/machine-build.ts) is the shared
 Modwerk entry point. Digitakt and Digitone use it today, with their existing
-catalogue and download behaviour. The private Octatrack verifier uses the same
-kit service and format-2 linker. The public Octatrack base is built in the
+catalogue and download behaviour. The public Octatrack base is built in the
 browser with the same kit (`elekloader/octatrack-base.ts`) and loads modules as
 packages; the OS composer was removed on 12 November 2026. Octabam still
 compiles the packages and remains a source library, emulator and reference.
@@ -119,34 +118,6 @@ emulator output; both the original failure and adapted success are retained.
 This is source-specific emulator evidence with synthetic taps, no card/project
 or DSP execution. Real USB timing, audio, storage, cache behaviour and hardware
 remain unqualified, and this image has no module-update transport.
-
-### Reproduce locally
-
-Use Node 24, GNU `m68k-elf` tools and a clean Elekloader checkout at the kit's
-exact commit, outside Git (`npm run upstream:tools` no longer keeps one).
-Supply your own original firmware. Convert selected source with
-upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octabam
---stock /private/stock-1.40C.syx --module NAME --out /private/source-ports`.
-The converter also emits core 0.3. Read its check results: a file emitted before
-a failed check is not a successfully qualified port.
-
-```sh
-npm run octatrack:elekloader:verify -- \
-  /private/stock-1.40C.bin /private/NEW-proof-directory \
-  /path/to/pinned-elekloader \
-  /private/source-ports/core/core-0.3.elemod \
-  /private/source-ports/octabam-previewvol-SOURCE.elemod \
-  /private/source-ports/octabam-repitch-SOURCE.elemod --pairs
-```
-
-The output directory must be new and outside every Git checkout. `proofs.json`
-records package pins, complete output hashes, saved-file verification,
-refusals and explicit limitations. Keep it and the images private; the report
-does not confer release approval. The helper refuses format-1 wrappers,
-changed package pins, a mismatched protocol or stock identity, colliding file
-names and automatically selected files outside the supplied pins.
-`--combined` additionally compares the complete explicitly supplied selection;
-`--pairs` compares each pair. Neither admits unpinned dependencies.
 
 ### Runtime recipe identity and lifetime
 

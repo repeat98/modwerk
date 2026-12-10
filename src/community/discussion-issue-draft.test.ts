@@ -71,8 +71,9 @@ describe('discussion drafts in issue reports', () => {
 
   it.each(['miniverb', 'digitakt-digiperform'])('asks %s reporters only for a title, what happened and the device', id => {
     const html = renderReport(id)
-    expect(html.match(/<(?:input|textarea)[^>]*>/g)?.filter(tag => tag.includes(' required')).map(tag => tag.match(/name="(\w+)"/)?.[1])).toEqual(['title', 'actual'])
-    expect(html).toMatch(/<details class="issue-report-more"><summary>Steps to reproduce <span>Optional/)
+    // The Octatrack model is a radio group (its name carries the form's id); the Digi device is a select.
+    expect(html.match(/<(?:input|textarea)[^>]*>/g)?.filter(tag => tag.includes(' required')).map(tag => tag.match(/name="(\w+)"/)?.[1]?.replace(/^_\w+_(?=model$)/, ''))).toEqual(id === 'miniverb' ? ['title', 'actual', 'model'] : ['title', 'actual'])
+    expect(html).toMatch(id === 'miniverb' ? /<button type="button" class="report-form-text-button">.*?Steps to reproduce<\/button>/ : /<details class="issue-report-more"><summary>Steps to reproduce <span>Optional/)
     expect(html).not.toContain('I can’t attach')
   })
 

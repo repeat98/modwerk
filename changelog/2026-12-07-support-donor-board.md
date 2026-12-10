@@ -1,0 +1,1 @@
+Site: the support page has a supporters wall: everyone who tips the site or a device maintainer publicly on Ko-fi, by name, newest first and never ranked, for this month and all time, with an open spot that leads to Ko-fi. No amount is kept for it, and tips marked private stay off; the privacy page says what is kept.

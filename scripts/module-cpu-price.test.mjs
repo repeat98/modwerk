@@ -187,6 +187,15 @@ describe('a module costs nothing while nobody uses it (owner, 20 November 2026)'
     expect(atRestStatus({ root, document: hook('old', '0.1.0', share(1.4)), glue: {} })).toMatchObject({ state: 'warn', detail: expect.stringContaining('not refused') })
   })
 
+  it('passes a figure over the limit only for the exact version whose owner approval waives release-cost', () => {
+    const approval = version => ({ 'sdk/approvals/busy-build-approval.json': { kind: 'owner-approved-update', id: 'busy', version, approvedBy: 'repeat98', waived: ['current-build-hardware', 'release-cost'] } })
+    const waived = atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.3.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} })
+    expect(waived).toMatchObject({ state: 'ok', detail: expect.stringContaining('waived') })
+    expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...approval('0.2.0') }), document: hook('busy', '0.3.0', share(1.4)), glue: {} }).state).toBe('fail')
+    const authorSigned = { 'sdk/approvals/busy-build-approval.json': { ...approval('0.3.0')['sdk/approvals/busy-build-approval.json'], approvedBy: 'someauthor' } }
+    expect(atRestStatus({ root: fixture({ ...changelog('busy', '0.3.0', AT_REST_FROM), ...authorSigned }), document: { ...hook('busy', '0.3.0', share(1.4)), author: { github: 'someauthor' } }, glue: {} }).state).toBe('fail')
+  })
+
   it('reads an effect at rest from its device:price readings, not its price on a slot', () => {
     const root = fixture({ ...reading('echo', 0.1, 7.7), ...reading('loud', 0.5, 7.7), ...changelog('echo', '1.0.0', AT_REST_FROM), ...changelog('loud', '1.0.0', AT_REST_FROM) })
     const priced = () => ({ ...share(7.7), source: 'evidence/cpu-price.json' })

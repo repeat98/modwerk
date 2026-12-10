@@ -150,7 +150,7 @@
     {
       "path": "media/env-reset-filter.png",
       "kind": "screenshot",
-      "caption": "FUNC + MUTE > SOUND SETTINGS on track BD: ENV RESET is the third row, at FILTER.",
+      "caption": "On the BD track press FUNC + MUTE, open SOUND SETTINGS and go to ENV RESET, the third row.",
       "alt": "SOUND SETTINGS menu with MACHINE BD PLASTIC, CHROMATIC SYN+SMP and ENV RESET FILTER highlighted.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -166,7 +166,7 @@
     {
       "path": "media/env-reset-amp.png",
       "kind": "screenshot",
-      "caption": "Press LEFT once: ENV RESET reads AMP. Stock goes from FILTER straight to OFF.",
+      "caption": "Press LEFT once for AMP: the amp envelope restarts on every trig, so a slow ATK fades in every hit.",
       "alt": "SOUND SETTINGS menu with ENV RESET set to AMP.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -182,7 +182,7 @@
     {
       "path": "media/env-reset-amp-filt.png",
       "kind": "screenshot",
-      "caption": "Step on with RIGHT: OFF, AMP, FILTER, then AMP+FILT. Stock stops at FILTER.",
+      "caption": "Step on with RIGHT to AMP+FILT to restart the filter envelope on every trig as well.",
       "alt": "SOUND SETTINGS menu with ENV RESET set to AMP+FILT.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

@@ -6,7 +6,7 @@
 //   npm run session -- prefer ask|always|never
 //   npm run session -- preview [--skip 3,7] [--new]   # what would be sent, written to ~/.cache/modwerk/session-preview.json
 //                                             # --new: leave out what your earlier shares hold, as share does (needs the board sign-in)
-//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex|cursor]
+//   npm run session -- share --note "…" [--skip 3,7] [--file <transcript>] [--agent claude-code|codex|cursor|antigravity]
 //                                             # leaves out what your earlier shares of this session already hold
 //   npm run session -- list | get <id> | delete <id>
 //   npm run session -- review [--file <transcript or pulled session>]   # where it spent its time; printed here, nothing is sent
@@ -23,7 +23,7 @@ import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { boardRequest, readToken, BoardError, BoardUnavailable } from './agent-board.mjs'
 import { formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
-import { claudeProjectFolder, firmwareFindings, prepareSession, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
+import { claudeProjectFolder, firmwareFindings, prepareSession, readAntigravityTranscript, readClaudeTranscript, readCodexRollout, readCursorTranscript, SESSION_CONSENT_VERSION, SESSION_GZIP_LIMIT, SESSION_NOTE_LIMIT } from '../src/community/agent-sessions.ts'
 
 const PREFERENCES = ['ask', 'always', 'never']
 export const preferenceFile = () => process.env.MODWERK_SESSION_FILE ?? join(homedir(), '.config', 'modwerk', 'session-sharing.json')
@@ -96,6 +96,19 @@ async function cursorCandidates() {
   }
   return files
 }
+async function antigravityCandidates() {
+  const root = join(process.env.ANTIGRAVITY_HOME ?? join(homedir(), '.gemini', 'antigravity-cli'), 'brain'), files = [], wanted = places()
+  let dirs
+  try { dirs = await readdir(root) } catch { return files }
+  for (const id of dirs) {
+    const file = join(root, id, '.system_generated', 'logs', 'transcript.jsonl')
+    try {
+      const text = await readFile(file, 'utf8')
+      if (wanted.some(place => text.includes(place))) files.push(file)
+    } catch { /* no transcript */ }
+  }
+  return files
+}
 /** Claude Code names the running session to the commands it starts; its transcript may sit under any project folder. */
 async function claudeSessionFile(id = process.env.CLAUDE_CODE_SESSION_ID) {
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) return null
@@ -111,20 +124,23 @@ export function agentFromTranscriptPath(file) {
   if (!file) return null
   if (/[\\/]\.codex[\\/]|rollout-/.test(file)) return 'codex'
   if (/[\\/]agent-transcripts[\\/].*\.jsonl$/i.test(file)) return 'cursor'
+  if (/[\\/]\.gemini[\\/]antigravity-cli[\\/]|[\\/]\.system_generated[\\/]logs[\\/]transcript\.jsonl$/i.test(file)) return 'antigravity'
   return null
 }
 
 export async function findTranscript({ file, agent } = {}) {
   if (file) return { file, agent: agent ?? agentFromTranscriptPath(file) ?? 'claude-code' }
-  const current = agent === 'codex' || agent === 'cursor' ? null : await claudeSessionFile()
+  const wanted = name => !agent || agent === name
+  const current = wanted('claude-code') ? await claudeSessionFile() : null
   if (current) return { file: current, agent: 'claude-code' }
-  const claude = agent === 'codex' || agent === 'cursor' ? null : await newest(await claudeCandidates())
-  const codex = agent === 'claude-code' || agent === 'cursor' ? null : await newest(await codexCandidates())
-  const cursor = agent === 'claude-code' || agent === 'codex' ? null : await newest(await cursorCandidates())
-  const pick = [claude && { ...claude, agent: 'claude-code' }, codex && { ...codex, agent: 'codex' }, cursor && { ...cursor, agent: 'cursor' }]
+  const claude = wanted('claude-code') ? await newest(await claudeCandidates()) : null
+  const codex = wanted('codex') ? await newest(await codexCandidates()) : null
+  const cursor = wanted('cursor') ? await newest(await cursorCandidates()) : null
+  const antigravity = wanted('antigravity') ? await newest(await antigravityCandidates()) : null
+  const pick = [claude && { ...claude, agent: 'claude-code' }, codex && { ...codex, agent: 'codex' }, cursor && { ...cursor, agent: 'cursor' }, antigravity && { ...antigravity, agent: 'antigravity' }]
     .filter(Boolean)
     .sort((left, right) => right.mtimeMs - left.mtimeMs)[0]
-  if (!pick) throw new Error('No Claude Code, Codex or Cursor transcript found for this checkout. Name it with --file <path>.')
+  if (!pick) throw new Error('No Claude Code, Codex, Cursor or Antigravity transcript found for this checkout. Name it with --file <path>.')
   return { file: pick.file, agent: pick.agent }
 }
 
@@ -149,7 +165,8 @@ export async function buildSession({ file, agent, note = '', skip = [], shared }
   const lines = (await readFile(file, 'utf8')).split('\n').filter(Boolean)
   const read = agent === 'codex' ? readCodexRollout(lines)
     : agent === 'cursor' ? readCursorTranscript(lines)
-      : readClaudeTranscript(lines)
+      : agent === 'antigravity' ? readAntigravityTranscript(lines)
+        : readClaudeTranscript(lines)
   // What an earlier share of this session sent stays out, the way --skip leaves entries out.
   if (shared) {
     const { keys, ids } = await shared(read.startedAt ?? '')
@@ -193,7 +210,7 @@ async function token() {
   return value
 }
 
-/** POST a scrubbed session; fall back to claude-code when the live Worker has not shipped cursor yet. */
+/** POST a scrubbed session; fall back to claude-code when the live Worker has not shipped cursor or antigravity yet. */
 export async function uploadSession(session, devToken) {
   const pack = body => {
     const data = gzipSync(JSON.stringify(body))
@@ -202,9 +219,10 @@ export async function uploadSession(session, devToken) {
   }
   const post = async body => boardRequest('/agent-sessions', { method: 'POST', token: devToken, body: { consent: SESSION_CONSENT_VERSION, data: pack(body) } })
   try { return await post(session) } catch (error) {
-    if (session.agent !== 'cursor' || !(error instanceof BoardError) || (error.status !== 400 && error.status !== 422) || !/Name the agent/i.test(error.message)) throw error
-    const tagged = { ...session, agent: 'claude-code', note: `[Cursor transcript] ${session.note}`.slice(0, SESSION_NOTE_LIMIT) }
-    console.log('The site does not accept cursor sessions yet; uploading as claude-code (entries unchanged, note tagged).')
+    if ((session.agent !== 'cursor' && session.agent !== 'antigravity') || !(error instanceof BoardError) || (error.status !== 400 && error.status !== 422) || !/Name the agent/i.test(error.message)) throw error
+    const tag = session.agent === 'antigravity' ? '[Antigravity transcript]' : '[Cursor transcript]'
+    const tagged = { ...session, agent: 'claude-code', note: `${tag} ${session.note}`.slice(0, SESSION_NOTE_LIMIT) }
+    console.log(`The site does not accept ${session.agent} sessions yet; uploading as claude-code (entries unchanged, note tagged).`)
     return await post(tagged)
   }
 }

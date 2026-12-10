@@ -10,16 +10,14 @@ import { useOctatrackLink } from '../hooks/useOctatrackLink'
 // Only what the base and the sync dialog do today (BaseInstallDialog's ALSO_NEW, LoadDialog).
 const NEW: BasePromise[] = [
   ['wave', 'Modules over USB', ', no card and no restart', true],
-  ['search', 'See what changes', ' before anything is sent'],
   ['download', 'Base updates over USB', ' after the first install'],
-  ['check', 'Kept after a restart', ''],
 ]
 // Two ways to load a module set once the base is on: a USB sync (LoadDialog) or the set as one file on the card
 // (UnitPanel.tsx CardSetButton). Both stay in the steps; a browser without WebUSB is told so by `missing`.
 const JOURNEY = [
-  ['Install the base once', 'From the card, with your original OS file.'],
-  ['Pick modules', 'From the library, into your module set.'],
-  ['Sync over USB or the card', `Send them over USB from Chrome or Edge, or copy ${CARD_SET_FILE} to the card and restart.`],
+  ['Install the base once', 'From the card.'],
+  ['Pick modules', 'From the library.'],
+  ['Sync over USB or the card', `Over USB, or copy ${CARD_SET_FILE} to the card.`],
 ] as const
 
 /**
@@ -39,11 +37,10 @@ export function OctatrackWelcome({ link, usbBrowser, savedSets = false, onSetUp,
     </div>
   </>}>
     <BaseIntro hero={<LinkHero label="USB" />} title="Modules now load over USB, for everyone" promises={NEW} beta={false}
-      intro="Send modules to your Octatrack straight from this page. It takes one install of the Modwerk base."
-      needs="You need a CompactFlash card for the first install. Signed in with a verified account, Modwerk’s prebuilt base needs no OS file of yours."
-      route={usb ? undefined : <>This browser can’t use USB, so modules go onto the card as a file. For USB sync, use {USB_BROWSERS}.</>} />
+      intro="Send modules to your Octatrack straight from this page."
+      route={usb ? undefined : <>This browser can’t use USB, so modules go on the card. For USB, use {USB_BROWSERS}.</>} />
     <section className="base-install-stage" aria-labelledby="welcome-steps-title">
-      <h3 id="welcome-steps-title">How it works</h3>
+      <h3 id="welcome-steps-title" className="sr-only">How it works</h3>
       <StagePlan stages={JOURNEY} progressLabel="How it works" />
       {savedSets && <p className="link-hint">Your saved configurations are here as module sets.</p>}
       <details className="base-install-recovery"><summary>Before you install</summary><p>{BASE_RECOVERY_NOTICE}</p></details>

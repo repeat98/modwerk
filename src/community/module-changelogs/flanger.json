@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First release: a through-zero flanger for FX1 or FX2 of any track.",
+      "MAN at 0 sweeps through the track itself; POL NEG cancels it at the zero point.",
+      "SPD from 0.03 to 10 Hz, or SYNC from 8 bars to a 1/16 note at the project's tempo.",
+      "Signed FB for a ringing or a hollow comb, and MIX for how much sweep.",
+      "Known issue: the effect runs 2.9 ms behind the dry track, even at MIX 0."
+    ]
+  }
+]
