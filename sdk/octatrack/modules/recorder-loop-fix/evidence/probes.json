@@ -40,17 +40,17 @@
       "maxAdditionalStackBytes": 12
     },
     "seek-counter": {
-      "cases": 2,
-      "maxInstructions": 5,
-      "maxModelCycles": 13,
-      "maxCoreCycleUpperBound": 80,
-      "maxAdditionalStackBytes": 0
+      "cases": 16,
+      "maxInstructions": 18,
+      "maxModelCycles": 37,
+      "maxCoreCycleUpperBound": 288,
+      "maxAdditionalStackBytes": 4
     },
     "seekbind": {
-      "cases": 2,
-      "maxInstructions": 5,
-      "maxModelCycles": 10,
-      "maxCoreCycleUpperBound": 80,
+      "cases": 4,
+      "maxInstructions": 7,
+      "maxModelCycles": 12,
+      "maxCoreCycleUpperBound": 112,
       "maxAdditionalStackBytes": 0
     },
     "spacing": {

@@ -27,8 +27,18 @@ uint32_t run(ot::Machine&m,const string&name,const vector<uint32_t>&ends){auto n
 void recorder(ot::Machine&m,string root){
  vector<string>names={"seekbind.s","seekbind_ctr.s","spacing_cave.s","hold_copy.s","hold_xfade_a.s","hold_xfade_b.s","hold_guard.s","hold_xguard.s"};
  map<string,uint32_t>at;uint32_t p=0x400d6b80;for(auto&n:names){p=(p+127)&~127u;at[n]=p;auto v=bytes(root+"/"+n+".raw");put(m,p,v);p+=v.size();}
- for(int same=0;same<2;same++){start(m,at["seekbind.s"]);m.write8(SP+59,same);auto pc=run(m,"seekbind",{0x4000f8ec,0x4000f8ea});check(pc==(same?0x4000f8ec:0x4000f8ea),"seek path");check(get(m,M68K_REG_SP)==SP+4,"seek stack");
- start(m,at["seekbind_ctr.s"]);m.write8(SP+59,same);reg(m,M68K_REG_A2,VOICE);reg(m,M68K_REG_A0,0x12345678);m.write32(VOICE+144,77);run(m,"seek-counter",{RET});check(m.read32(VOICE+144)==uint32_t(77+!same),"counter");check(m.read32(VOICE+152)==0x12345678,"counter store");}
+ // Seek bind A: a same-sample re-bind continues only when the recorder re-armed since the voice's last bind (d0 = arm now, d1 = arm seen);
+ // without a new arm it falls through to stock's compare at 0x4000f8d2 with d0/d1 untouched; a different sample takes stock's path.
+ for(int same=0;same<2;same++)for(int moved=0;moved<2;moved++){start(m,at["seekbind.s"]);m.write8(SP+59,same);reg(m,M68K_REG_D1,0x00a1b2c3);reg(m,M68K_REG_D0,moved?0x00a1b2c3+82688:0x00a1b2c3);
+  auto pc=run(m,"seekbind",{0x4000f8ec,0x4000f8ea,0x4000f8d2});uint32_t want=!same?0x4000f8ea:moved?0x4000f8ec:0x4000f8d2;check(pc==want,"seek path");check(get(m,M68K_REG_SP)==SP+4,"seek stack");
+  if(want==0x4000f8ec)check(get(m,M68K_REG_D0)==1,"seek result");if(want==0x4000f8d2){check(get(m,M68K_REG_D0)==0x00a1b2c3,"seek stock d0");check(get(m,M68K_REG_D1)==0x00a1b2c3,"seek stock d1");}
+  for(int j=M68K_REG_D2;j<=M68K_REG_A6;j++)check(get(m,j)==0x12340000u+j,"seek register preservation");}
+ // Seek bind B: the counter stays only for a same-sample FLEX recorder re-bind whose recorder re-armed; every other bind bumps it as stock does.
+ for(int same=0;same<2;same++)for(int rec=0;rec<2;rec++)for(int flex=0;flex<2;flex++)for(int moved=0;moved<2;moved++){
+  start(m,at["seekbind_ctr.s"]);m.write8(SP+59,same);reg(m,M68K_REG_A2,VOICE);reg(m,M68K_REG_A0,0x12345678);m.write32(VOICE+144,77);
+  m.write8(VOICE+20,flex?1:2);m.write8(VOICE+21,rec?0x83:0x05);m.write32(SP+72,rec?131:5);m.write32(0x46c7fa84+3*4,0x00500000);m.write32(VOICE+88,moved?0x00500000-82687:0x00500000);
+  run(m,"seek-counter",{RET});bool keep=same&&rec&&flex&&moved;check(m.read32(VOICE+144)==uint32_t(keep?77:78),"counter");check(m.read32(VOICE+152)==0x12345678,"counter store");
+  check(get(m,M68K_REG_SP)==SP+4,"counter stack");check(get(m,M68K_REG_A1)==0x12340000u+M68K_REG_A1,"counter a1 preservation");check(m.read32(VOICE+88)==uint32_t(moved?0x00500000-82687:0x00500000),"counter leaves +0x58");}
  // Every integer BPM 30..300, all fixed RLEN values, eight tracks and 32 arm phases.
  for(uint32_t bpm=30;bpm<=300;bpm++)for(uint32_t len=1;len<=64;len++)for(uint32_t k=0;k<32;k++){
  uint32_t d=bpm*24;uint64_t numerator=uint64_t(len)*15876000,q=numerator/d,r=numerator%d;uint32_t arm=k*numerator/d;

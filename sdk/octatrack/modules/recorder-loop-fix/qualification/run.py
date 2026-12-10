@@ -28,6 +28,10 @@ def command(arguments, cwd):
     return result.stdout
 
 
+# Caves whose released code is a Modwerk correction of the author's: spacing (0.1.0), the seek binds (0.1.1, #2897).
+MODWERK_CORRECTED = {'spacing_cave.s', 'seekbind.s', 'seekbind_ctr.s'}
+
+
 def recorder_oracles(folder):
     """Read literal author bytes without importing/evaluating a native manifest."""
     constants = {}
@@ -107,7 +111,7 @@ def main():
             command(['m68k-elf-objcopy', '--only-section=.text', '-O', 'binary', elf, raw], work)
             data = raw.read_bytes()
             return data, dict(source=name, origin=origin, bytes=len(data), sha256=sha(data),
-                             matchesAuthor=(name != 'spacing_cave.s'), variant='sidechain' if sidechain else 'plain')
+                             matchesAuthor=(name not in MODWERK_CORRECTED), variant='sidechain' if sidechain else 'plain')
 
         if module == 'mute-modes':
             cases = [

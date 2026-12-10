@@ -8,12 +8,17 @@ samples apart, while stock records one constant length. Four faults sat on
 that, one cave group each (README.md, "The caves"):
 
 - seek bind (seekbind.s, hook 0x4000f8cc): a same-slot/type/generation
-  FLEX re-bind takes the bind's same-sample path, so the DSP seeks the
+  FLEX re-bind of a recorder buffer whose recorder re-armed since the
+  voice's last bind takes the bind's same-sample path, so the DSP seeks the
   running voice instead of re-priming it as a new note (a chirp, then hash
-  at 140 % of the signal over 300 samples).
-- seek-bind counter (seekbind_ctr.s, hook 0x4000f834): on that re-bind the
-  voice's per-bind counter (+0x90) is left alone, so the frame builder does
-  not re-send the voice as new (a +/-1.5-sample seam).
+  at 140 % of the signal over 300 samples). A re-trig of a buffer that was
+  recorded once (no new arm) keeps stock's compare, so a voice that has
+  stopped starts again (Modwerk 0.1.1, #2897: the unconditional path
+  swallowed such trigs under external MIDI clock).
+- seek-bind counter (seekbind_ctr.s, hook 0x4000f834): on that same re-bind
+  the voice's per-bind counter (+0x90) is left alone, so the frame builder
+  does not re-send the voice as new (a +/-1.5-sample seam); every other bind
+  bumps it as stock does.
 - spacing (spacing_cave.s, hook 0x40006e0c): a fixed-RLEN recording is
   exactly as long as the gap to the next arm, L' = q + floor((k+1)r/D) -
   floor(k r/D) with q, r = divmod(RLEN x 15,876,000, tempo24) and
@@ -61,20 +66,20 @@ MODULE = Module(
         CavePatch(
             label="seek-bind cave",
             cave_addr=None,
-            pinned=bytes.fromhex("4a2f003b670a7001588f4ef94000f8ec588f4ef94000f8ea"),
+            pinned=bytes.fromhex("4a2f003b6716b280670a7001588f4ef94000f8ec588f4ef94000f8d2588f4ef94000f8ea"),
             source="modules/recorder-loop-fix/seekbind.s",
             hook_addr=SEEKBIND_HOOK,
             hook_stock=stock_guard(SEEKBIND_HOOK, 6, "a3f764639ca07534cc4150642deaf4f10c519053b868df0cd3e051af427b7f60"),
-            report_note=" (same-sample re-bind -> seek path)",
+            report_note=" (same-sample re-bind of a re-armed recorder -> seek path)",
         ),
         CavePatch(
             label="seek-bind counter cave",
             cave_addr=None,
-            pinned=bytes.fromhex("4a2f003b660452aa0090254800984e75"),
+            pinned=bytes.fromhex("254800984a2f003b672e4a2a00156c28102a00140c000001661e202f00480680ffffff802f0943f946c7fa8420310c00225fb0aa0058660452aa00904e75"),
             source="modules/recorder-loop-fix/seekbind_ctr.s",
             hook_addr=0x4000f834,
             hook_stock=stock_guard(0x4000f834, 8, "394be08d1b375089ffcb34270ce0bb194ed6769a3fcbe7d56c656c6db976d6ac"),
-            report_note=" (same-sample re-bind keeps +0x90)",
+            report_note=" (that re-bind keeps +0x90)",
         ),
         CavePatch(
             label="spacing cave",
