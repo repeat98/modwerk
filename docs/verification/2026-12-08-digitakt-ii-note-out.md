@@ -74,7 +74,7 @@ The developer's kick is a modular voice triggered over DIN through a MIDI-to-CV 
 
 Folds in the owner's replies on #2841 (9 and 10 December): velocity and length extend `ev_seq_note`'s context; the two bytes use `core_project_archive`; the settings row uses `ev_settings`; `core_midi_out` is a raise at index 11; the ring sits beside `send()` and is shared with USB later. Open questions 3 to 5 are facts to find from OS 1.17 on the developer's own computer and to record here as addresses, lengths and SHA-256 only: stock's channel for an audio track, clock and DIN THRU, the length a sample's event holds, and the DIN transmit site. Not done yet.
 
-## Stock sites found on OS 1.17 (11 December 2026)
+## Stock sites found on OS 1.17 (10 December 2026)
 
 Read locally from the owner's exact `Digitakt_II_OS1.17.syx` (SHA-256 `26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5`), MAIN at `0x40000400`, 3,275,616 bytes, SHA-256 `a1e7b657b705eba1a19d81c33c1e11ba9c409816447ad74005d7bbf36da6d964`. Capstone 5.0.6 (M68K mode) plus Modwerk's ColdFire classifier; two ColdFire-only words inside the ring writer did not decode and were read as zero-extends from context. This is a reading of the binary, not a run on a unit, and no stock bytes are recorded here, only addresses, lengths and hashes. The ranges are whole routines; a matching hash fixes identity, not timing.
 
