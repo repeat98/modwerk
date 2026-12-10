@@ -14,6 +14,12 @@ const struct fx_legacy modwerk_fx_legacy[] = {{0x873d83ccu, 27, "E-Verb"}};
 int modwerk_fxpage_build(unsigned id, uint8_t *recipe, uint32_t bytes, unsigned slots) { (void)id; (void)recipe; (void)bytes; (void)slots; return 1; }
 static int restoring; /* loader.c's: 1 while a restore switches */
 int modwerk_runtime_restoring(void) { return restoring; }
+#ifdef MODWERK_RUNTIME_SETS
+static uint32_t reserved_module;
+static unsigned reserved_handle;
+int modwerk_runtime_handle_reserved(uint32_t module, unsigned handle)
+{ return reserved_module && module != reserved_module && handle == reserved_handle; }
+#endif
 void modwerk_fxpage_drop(unsigned id) { (void)id; }
 /* Legacy tests have no production owner/journal authority. */
 int modwerk_runtime_owner_snapshot(const uint8_t *p,struct runtime_owner *o) { (void)p;(void)o;return 0; }
@@ -410,6 +416,25 @@ int main(void)
     modwerk_fxmap_name(26, name);
     CHECK(modwerk_fxmap_handle(0x46) == 27 && modwerk_fxmap_handle(0x47) == 26 && !modwerk_fxmap_module(21) &&
           modwerk_fxmap_handle(0x99) < 0 && !strcmp(name, "Mod G") && modwerk_test_map.e[26].layout == 2);
+#ifdef MODWERK_RUNTIME_SETS
+    {
+        struct runtime_dsp mapped = fx;
+        reserved_module = 0x48; reserved_handle = 26;
+        mapped.module = 0x47; mapped.id = 26;
+        CHECK(modwerk_machine_dsp_admit(&none, &mapped) == RUNTIME_OK && mapped.id == 27);
+        mapped.id = 26; mapped.pinned = 1;
+        CHECK(modwerk_machine_dsp_admit(&none, &mapped) == RUNTIME_FULL);
+        mapped.pinned = 0;
+        modwerk_test_live_fx[0] = 27;
+        CHECK(modwerk_machine_dsp_admit(&none, &mapped) == RUNTIME_FULL);
+        modwerk_test_live_fx[0] = 0;
+        reserved_module = 0;
+        CHECK(modwerk_machine_dsp_admit(&none, &mapped) == RUNTIME_OK && mapped.id == 26);
+        modwerk_test_banks[1][4][0] = 26;
+        CHECK(choose(0x48, 26, 0) == 27);
+        modwerk_test_banks[1][4][0] = 0;
+    }
+#endif
     uint32_t generation = modwerk_fxmap_generation();
     modwerk_fxmap_begin(1); modwerk_fxmap_line("#MODWERK_FX=26:00000050:1:Other", 0); modwerk_fxmap_loaded(-1);
     CHECK(modwerk_fxmap_handle(0x47) == 26 && modwerk_fxmap_generation() == generation);
