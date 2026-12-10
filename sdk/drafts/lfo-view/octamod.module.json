@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "id": "lfo-view",
+  "key": "LFO VIEW",
+  "name": "LFO View",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "obbiie",
+    "name": "Mikemo",
+    "credits": [
+      "Mikemo (@obbiie): the module, its design and code, first released as the elekloader mod obbiie-lfoview (OBBIIE-OS LV8)."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "LFO VIEW",
+    "family": "Modulation",
+    "summary": "See what the LFOs do to each knob, right on the parameter pages, and set their speed and depth from the knob they move.",
+    "overview": "On the stock Octatrack you can't see which knobs an LFO moves, or by how much, without opening LFO SETUP. LFO View draws an LFO dial on every knob an LFO modulates, on the SRC, LFO, AMP, FX1 and FX2 pages: the LFO numbers under the knob's name, an outer ring for the range the LFOs reach, the knob value and a pixel for what you hear now. Hold UP or DOWN and turn that knob to change the speed or depth of its LFOs, without leaving the page.",
+    "highlights": [
+      "LFO dial on every modulated knob: range, knob value and the live value you hear",
+      "Hold UP + knob for LFO speed, DOWN + knob for depth; trigs 11-13 pick LFOs 1-3",
+      "In LFO SETUP, YES jumps to the parameter that LFO modulates",
+      "OFF / ON in PROJ > MODWERK > SETTINGS; starts OFF, so stock pages stay as they were"
+    ],
+    "usage": [
+      "Turn it on: PROJ > MODWERK > SETTINGS > LFO VIEW > ON. It starts OFF when installed, and the unit remembers the choice.",
+      "Give an audio track an LFO: FUNC + LFO for LFO SETUP, choose a PMTR, then raise its DEP on the LFO page.",
+      "Open the page of that parameter (SRC, AMP, FX1 or FX2): its knob shows the LFO dial and the LFO's number.",
+      "Hold DOWN and turn that knob to change the LFO's depth; hold UP and turn it for its speed. Tap UP or DOWN to keep it on until the next tap."
+    ]
+  },
+  "controls": [
+    {
+      "name": "LFO VIEW",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "OFF",
+        "ON"
+      ],
+      "doc": "PROJ > MODWERK > SETTINGS. OFF (as installed) leaves every page, key and knob to stock. ON: LFO dials on the Track Parameter pages, UP/DOWN + knob for LFO speed and depth, YES in LFO SETUP jumps to the parameter. The unit keeps the choice through a power cycle."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:UP+A",
+      "key:UP+B",
+      "key:UP+C",
+      "key:UP+D",
+      "key:UP+E",
+      "key:UP+F",
+      "key:DOWN+A",
+      "key:DOWN+B",
+      "key:DOWN+C",
+      "key:DOWN+D",
+      "key:DOWN+E",
+      "key:DOWN+F",
+      "key:UP+TRIG",
+      "key:DOWN+TRIG",
+      "key:YES@LFO SETUP",
+      "screen:TRACK PARAMETERS"
+    ],
+    "limitations": [
+      "OS 1.40C. Audio tracks in TRACKS trig mode; MIDI tracks are left alone.",
+      "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+      "Stock's default puts all three LFOs on PITCH at depth 0, so with it ON the PITCH knob shows a dotted dial until you move those LFOs elsewhere.",
+      "Which LFOs UP/DOWN change (trigs 11-13) is kept in memory only: after a power cycle or a reinstall all three are on again.",
+      "Destinations other modules add to PMTR (past FX2's last knob) show no dial.",
+      "No NONE value for PMTR yet: an LFO you don't use stays on its destination at depth 0."
+    ]
+  },
+  "resources": {
+    "recorded": "Not measured",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not built with the pinned toolchain yet.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not measured. It runs in the UI task only (each composed frame on the Track Parameter pages, a key press, a knob turn and each UI tick), never in the frame interrupt, MIDI or on the DSP; with the setting OFF each entry returns at once.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate (verify.py, 49 checks). Not yet run on a unit or in the emulator.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "gates": [
+      "modules/lfo-view/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original authored source by Mikemo (@obbiie). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+  },
+  "media": [],
+  "access": {
+    "location": "PROJ > MODWERK > SETTINGS to turn it on; then the Track Parameter pages (SRC, LFO, AMP, FX1, FX2) of an audio track, and LFO SETUP (FUNC + LFO).",
+    "steps": [
+      "PROJ > MODWERK > SETTINGS > LFO VIEW: choose ON with YES.",
+      "Pick an audio track and open the page of a parameter an LFO modulates: its knob shows the LFO dial.",
+      "Hold DOWN (depth) or UP (speed) and turn that knob; while held, trigs 11-13 switch LFOs 1-3 on (red) or off (green).",
+      "In LFO SETUP, choose LFO 1, 2 or 3 and press YES to jump to the parameter it modulates."
+    ],
+    "screenshots": []
+  }
+}
