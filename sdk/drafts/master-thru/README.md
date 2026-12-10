@@ -44,3 +44,5 @@ The sound: a DSP engine on core 0 (engine.asm), a member of the base's `dsp_trac
 ## Compatibility
 
 Declares `screen:MASTER AMP`. No module in the library patches 0x40031e7e. The engine shares the `dsp_track_source` chain with Analog BD and acts only on the master.
+
+**Beside THRU machines and DIR.** The inputs are read, never taken: a THRU machine on T1–T7, DIR's mixer levels and Master Thru can all pick the same input. Each adds its own copy, so an input picked on a THRU track and on the master's INAB reaches the master twice (about +6 dB at equal levels, or the processed and dry sound mixed). Give each input one path, or mix them on purpose. Not yet heard on a unit.
