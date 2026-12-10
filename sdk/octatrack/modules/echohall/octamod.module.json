@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 2,
+  "id": "echohall",
+  "key": "ECHOHALL",
+  "name": "ECHO HALL",
+  "version": "0.1.0",
+  "category": "effects",
+  "author": {
+    "github": "GnocchiBalboa",
+    "credits": [
+      "GnocchiBalboa",
+      "octabam builder: Sam Banks; additional source attribution in SDK THIRD_PARTY.md"
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "DRIFTING SPACE",
+    "family": "Reverb",
+    "summary": "A tempo-synced delay running into a reverb. Combine both or use them independently. Optimized for live performance.",
+    "overview": "The echoes repeat on a note value at the project's tempo and feed a figure-of-eight hall whose lines move slowly all the time, so the tail never repeats itself. BLUR speeds that movement up until the hall turns into a dense fog. DLY and REV are sends: the dry sound is never processed, and a tail rings out when its send comes down.",
+    "highlights": [
+      "Echoes on 1/16, 1/8T, 1/8, 1/8., 1/4 or 1/4. at the project's tempo",
+      "A real send each into the delay (DLY) and the hall (REV): turn one down and its tail rings out",
+      "A hall from a short room to tens of seconds, with a slow drift so the tail never repeats",
+      "BLUR turns the drift into a dense fog",
+      "DLY and REV at 0 are the exact dry signal"
+    ],
+    "usage": [
+      "Choose ECHO HALL in FX2 SETUP: hold FUNC, press FX2, turn LEVEL to ECHO HALL and press YES.",
+      "On the main page, TIME and FDBK set the echoes and DLY how much enters the delay; BLUR speeds the hall's drift up into a dense fog, DCY sets how long the hall rings and REV how much enters it. Both are sends: the dry sound always stays at full level, and a tail rings out when its send comes down.",
+      "On the SETUP page, WIDE sets the stereo width, LCUT removes lows from what enters both and DAMP darkens hall and echoes; the first three slots are empty."
+    ]
+  },
+  "controls": [
+    {
+      "name": "TIME",
+      "default": 117,
+      "count": 128,
+      "doc": "A note value at the project's tempo, one of 1/16, 1/8T, 1/8, 1/8., 1/4 and 1/4., each over a sixth of the knob, so a MIDI controller reaches every note: how often the echoes repeat, so 1/16 gives an echo on every sixteenth step. The echoes are mono. A note longer than 1.29 s is halved until it fits, so it stays in time. Up to 600 ms the repeats stay bright; longer ones darken like a tape slowing down. A tempo change or a new note glides the pitch of the repeats.",
+      "labels": [
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/16",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8T",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/8.",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4.",
+        "1/4."
+      ]
+    },
+    {
+      "name": "FDBK",
+      "default": 50,
+      "count": 128,
+      "doc": "How much of each repeat goes round again: up to 110 the repeats die away; above it they ring on longer and longer, for minutes at 127.",
+      "labels": null
+    },
+    {
+      "name": "DLY",
+      "default": 0,
+      "count": 128,
+      "doc": "A send into the delay: how much of the input enters it. Turn it down and the repeats already in it ring out. 0 sends nothing.",
+      "labels": null
+    },
+    {
+      "name": "BLUR",
+      "default": 0,
+      "count": 128,
+      "doc": "Speeds the hall's drift up into the audible: the hall turns dense, like fog or a swarm. 0 keeps the slow drift.",
+      "labels": null
+    },
+    {
+      "name": "DCY",
+      "default": 50,
+      "count": 128,
+      "doc": "Hall decay, from a very short room at 0 to tens of seconds at 127.",
+      "labels": null
+    },
+    {
+      "name": "REV",
+      "default": 0,
+      "count": 128,
+      "doc": "A send into the hall: how much of the input and the echoes enters it. Turn it down and the hall rings out. The dry signal always stays at full level.",
+      "labels": null
+    },
+    {
+      "name": "WIDE",
+      "default": 63,
+      "count": 128,
+      "doc": "Stereo width of the hall, from mono at 0 to full at 127. The echoes are mono and stay in the middle (to cut costs).",
+      "labels": null
+    },
+    {
+      "name": "LCUT",
+      "default": 80,
+      "count": 128,
+      "doc": "Removes lows from what enters the delay and the hall, from about 30 Hz to 7 kHz. The dry signal keeps them.",
+      "labels": null
+    },
+    {
+      "name": "DAMP",
+      "default": 15,
+      "count": 128,
+      "doc": "How quickly the hall and the repeats lose their highs.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "FX2",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "FX2 only: it needs the delay buffer the OS gives FX2 instances.",
+      "The echoes are mono; the hall is stereo.",
+      "The echoes repeat at most every 1.29 s (the tape slows past 600 ms): a longer note is halved, so at slow tempos the long notes play twice as fast.",
+      "TIME follows the project tempo but not track speed or swing; the hall's slow drift runs free.",
+      "Up to three ECHO HALLs run on each DSP core (T1-4 and T5-8); a fourth is refused with NO ROOM until one is changed.",
+      "Tested on an MKI; not tested on an MKII."
+    ],
+    "effectId": 7
+  },
+  "resources": {
+    "recorded": "2026-12-10",
+    "storage": {
+      "label": "DSP program / state",
+      "display": "1077 words / 68-word state / 15870-word ring",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package 48875484: 1,077 program words on each DSP core it runs on; 68 words of state per instance; a ring of 15,870 Y words per instance in the 16K block the base allocates; 1,788 bytes of ColdFire code and data, no bss.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "DSP instruction peak",
+      "display": "203 instructions/sample per instance",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "E-Verb's perf.py method in dsp_host (evidence/performance.json): worst 202.6 executed instructions a sample with a trig split, 198.6 unsplit at the dearest setting; static price of the loop's dearer arm 342; SPRING REV 314.19 and DJ EQ, the dearest stock effect, 330.94. Executed instructions, not chip cycles. On the author's MKI the DSP load of T1-T4 rose 8.6 points with one instance on T1 FX2.",
+      "source": "evidence/performance.json"
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-10",
+      "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 638fe388 of base ddb56b72 (RAM-booted); 3 readings of 8 s a state. Frame interrupt 34.3 % before, 34.2 % installed and used nowhere, 34.3 % on T1 FX2; CPU meter 46.8 % before, 46.7 % at rest, 47.1 % in use.",
+      "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance on T1 FX2 of the author's test project (transport stopped) on the author's MKI, development twin 638fe388 of base ddb56b72; the DSP figure is dsp_host's worst case with trig splits.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "ECHO HALL runs on the DSP; on the unit the frame interrupt rose 0 points with it on T1 FX2 and -0.1 installed and unused. The instance curve read 3.5 a track, within the readings' spread on the medium pattern.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "moderate",
+        "basis": "measured-comparison",
+        "rationale": "202.6 executed instructions a sample worst case, 0.64 of SPRING REV (314.19) and 0.61 of DJ EQ (330.94); three a core ran together on the unit. Chip timing is unmeasured.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "moderate",
+        "basis": "source-estimate",
+        "rationale": "About 48 KB per instance, almost all the 15,870-word delay and hall ring in the 16K Y block the base gives each FX2 effect; three a core at most. 1,077 program words a core and 1,788 bytes on the ColdFire.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "test:procedure on the author's MKI, 10 December 2026: steps 6-10 passed (the scripted pass on both cores with three instances a core, a 2-minute MIDI soak, the price and the curve, put back); the author played it and reported \"funktioniert alles\". dsp_host: verify.py's gates pass; worst 202.6 instructions a sample.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "570d520e37f28549d83f8d4dae0f5396f39093af",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0",
+      "sourceSha256": "bbc704f2e56656207e0c19908281e96e1d6cabd6fd10d6a35d51907964a28241",
+      "cycles": [
+        {
+          "processor": "dsp",
+          "worstCase": 203,
+          "maxConfiguration": 609,
+          "maxInstances": 6,
+          "budget": 3120,
+          "unit": "cycles/sample",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "E-Verb's perf.py method in dsp_host: the defaults, the dearest setting (TIME 1/4. with the tape slowing, FDBK, DCY, REV and DLY 127, DAMP 0, WIDE 127, LCUT 0) and every knob moving, each unsplit and with a trig split at every position: worst 202.56 executed instructions a sample, rounded up to 203; 198.56 unsplit at the dearest. The per-call work (one quarter of the knobs worked out a call, the bounded clear after init) is inside it. Static price of the loop's dearer arm alone: 342, an over-count since the hall ticks every second frame.",
+            "parameterModulation": "Every knob arrives as a parameter word each call, whether turned, locked, from an LFO, a scene or a CC; the knobs are worked out in four quarters on successive calls. verify.py's stress gate gave all twelve words a new value every block on eight instances: 0 clobbers, 0 hangs.",
+            "modeSwitching": "ECHO HALL has no modes or bypass of its own; DLY and REV at 0 leave the input untouched. Part switches ran on the unit in device:test (12 of 12 ran their own effects within 3 s) and in the soak's 269 pattern changes.",
+            "maxLoad": "Three instances a core, six on both (the base refuses a fourth): 3 x 203 = 609 of the 3,120 cycles a core can spend a sample. On the unit all eight FX2 slots were asked for at once, playing: three a core ran (DSP peaks 59.0 and 67.2 % of a frame), the fourth was refused.",
+            "inputConditions": "verify.py: silence (exact silence out, also from a garbage block), stereo noise, impulses, held tones and bursts with their tails; FDBK 127 into DCY 127 with both sends open (never grows); the stress gate: decaying bursts, a full-scale square, a 20 Hz-20 kHz sweep, full-scale noise, impulses, DC steps, silence and a chord."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "DSP program, the package's effect on each core it runs on",
+            "space": "dsp-p",
+            "words": 1077,
+            "wordBits": 24,
+            "bytes": 3231,
+            "scope": "shared"
+          },
+          {
+            "name": "DSP state per instance, the package's state words",
+            "space": "dsp-x",
+            "words": 68,
+            "wordBits": 24,
+            "bytes": 204,
+            "scope": "instance"
+          },
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 1788,
+            "wordBits": 8,
+            "bytes": 1788,
+            "scope": "shared"
+          },
+          {
+            "name": "Delay and hall ring per instance, the first 15,870 words of the 16K Y block the base's allocator gives each FX2 instance",
+            "space": "dsp-y",
+            "words": 15870,
+            "wordBits": 24,
+            "bytes": 47610,
+            "scope": "instance"
+          }
+        ],
+        "perInstanceBytes": 47814,
+        "sharedBytes": 5019,
+        "maxInstances": 6,
+        "totalBytes": 291903,
+        "conditions": "From the header of the USB package 48875484 (ABI 6) and the source: 1,077 program words a core, 68 state words an instance, and the ring in Y memory, 15,870 words of the 16K block the base gives each instance (the hall's lines, then the delay's two 12-bit samples a word); it stops short of Sidechain Compressor's key window on T3 and T7. No stock block is reused and there is no other scratch; the DSP stack is the dispatcher's (one bsr level). Three instances a core, six in all: the base refuses a fourth on a core (NO ROOM).",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKI",
+        "testedOn": "2026-12-10",
+        "tester": "gnocchibalboa",
+        "sourceRevision": "570d520e37f28549d83f8d4dae0f5396f39093af",
+        "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
+        "summary": "On the author's Octatrack MKI (OS 1.40C), 10 December 2026, development twin 638fe388 of base ddb56b72: npm run test:procedure on package 48875484, built from 570d520e (the checkout carried one uncommitted change, the soak's MIDI port in two test scripts, none in the module): the scripted pass (FX2 on T1 and T5, three a core at once, 12 Part switches), a 2-minute MIDI soak, the price (0 % of a frame at rest and in use; admitted alone on the empty and the medium pattern) and the put-back passed. LCD captures of both pages. Then the author played a RAM trial of the same package (TIME from a Faderfox PC4, scenes, two instances, a Part reload) and reported \"funktioniert alles\".",
+        "limitations": [
+          "Not run: the emulator rehearsal (no emulator session on this computer).",
+          "Not recorded over USB: MAIN and CUE checked for dropouts.",
+          "Not tested on this build: a project saved with ECHO HALL and reloaded after a power cycle (an earlier build survived a power cycle in the inventory, 8 November 2026).",
+          "MKII not tested."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Select ECHO HALL on FX2 of a track that plays a short sound, a snare or a chord stab: hold FUNC, press FX2, turn LEVEL to ECHO HALL and press YES.",
+            "Press FX2 and turn DLY up to about 80: the echoes repeat on dotted quarters. Turn TIME to try other notes and FDBK for more repeats. Then turn REV up: the echoes run into the hall. Set its length with DCY.",
+            "Turn BLUR up slowly: the hall starts to shimmer and turns into a dense fog.",
+            "Turn DLY and REV back to 0: the echoes and the hall ring out, and the track plays dry again."
+          ]
+        },
+        "screenshots": [
+          "media/echohall-setup.png",
+          "media/echohall-main.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original implementation by GnocchiBalboa from published techniques: the figure-of-eight allpass tank (Dattorro, JAES 1997), Schroeder allpasses. No Elektron firmware, routines or tables are included."
+  },
+  "media": [
+    {
+      "path": "media/echohall-setup.png",
+      "captureType": "hardware",
+      "caption": "Select a track, hold FUNC and press FX2, turn LEVEL to ECHO HALL at the end of the list and press YES. The same page holds WIDE, LCUT and DAMP.",
+      "alt": "Octatrack EFFECT 2 SETUP page: the effect list COMPRESSOR, LO-FI, DELAY, PLATE REV, SPRING REV, DARK REV and ECHO HALL, with ECHO HALL marked, beside the knobs WIDE, LCUT and DAMP.",
+      "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "EFFECT 2 SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 638fe388 of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 10 December 2026, during a RAM trial of package 48875484, built from revision 570d520e3 with module:dev (--slots fx2 --cycles 203 --state 68 --buffer 15870). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX2 on ECHO HALL at the defaults: EFFECT 2 SETUP."
+      }
+    },
+    {
+      "path": "media/echohall-main.png",
+      "captureType": "hardware",
+      "caption": "Press FX2 and turn DLY up to hear the echoes, then REV to send them into the hall.",
+      "alt": "Octatrack FX2 page of track 1: knobs TIME, FDBK, DLY, BLUR, DCY and REV, tempo 120.0, part 1 ONE, pattern A04, the status line FX2 ECHO HALL.",
+      "credit": "GnocchiBalboa; underlying Octatrack UI by Elektron",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0",
+        "imageSha256": "eec1167f437560f99fb8a8f74f8720cdd3074518f89af0a708637307048494f9",
+        "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, development twin 638fe388 of the Modwerk release base ddb56b72, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 10 December 2026, during a RAM trial of package 48875484, built from revision 570d520e3 with module:dev (--slots fx2 --cycles 203 --state 68 --buffer 15870). 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. Track 1, FX2 on ECHO HALL at the defaults: the main page."
+      }
+    }
+  ],
+  "access": {
+    "location": "FX2 effect list",
+    "steps": [
+      "Select an audio track, hold FUNC and press FX2.",
+      "Turn LEVEL to ECHO HALL at the end of the list and press YES.",
+      "Press FX2 for the main page; hold FUNC and press FX2 for the SETUP page."
+    ],
+    "screenshots": [
+      "media/echohall-setup.png",
+      "media/echohall-main.png"
+    ]
+  }
+}

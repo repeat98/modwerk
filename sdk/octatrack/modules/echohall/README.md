@@ -1,6 +1,6 @@
 # Echo Hall
 
-Version 0.1.0-experimental · by @GnocchiBalboa · experimental: tested on the author's unit (see TESTING.md).
+Version 0.1.0 · by @GnocchiBalboa · experimental: tested on the author's unit (see TESTING.md).
 
 ## Overview
 
@@ -69,7 +69,15 @@ Original code by @GnocchiBalboa under the MIT licence in [LICENSE](LICENSE), bui
 
 ## Screens and audio
 
-Screenshots follow.
+Captured from the LCD of an MKI over USB on 10 December 2026; provenance and hashes are in [media/capture.json](media/capture.json).
+
+![EFFECT 2 SETUP: ECHO HALL marked at the end of the effect list, beside WIDE, LCUT and DAMP](media/echohall-setup.png)
+
+FUNC + FX2: choose ECHO HALL with LEVEL and press YES. The same page holds WIDE, LCUT and DAMP.
+
+![The FX2 page: TIME, FDBK, DLY, BLUR, DCY and REV](media/echohall-main.png)
+
+FX2: the echoes (TIME, FDBK, DLY) and the hall (BLUR, DCY, REV).
 
 ## Develop
 

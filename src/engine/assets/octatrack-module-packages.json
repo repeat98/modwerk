@@ -1335,6 +1335,16 @@
       "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d"
     },
     {
+      "id": "echohall",
+      "slots": "fx2",
+      "cycles": 203,
+      "cyclesKind": "executed",
+      "state": 68,
+      "buffer": 15870,
+      "version": "0.1.0",
+      "path": "octatrack-modules/echohall/0.1.0.mwrm"
+    },
+    {
       "id": "trig-mute",
       "octabam": true,
       "usbOnly": true,

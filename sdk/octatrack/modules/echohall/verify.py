@@ -24,6 +24,7 @@ Gates:
   fx         BLUR at 127 never grows or reaches the limit
   idle       after a noise burst at the defaults the output settles
   isolation  eight instances, four per core, under -guard -dirty: no stray write, no clobber, each alone identical
+  stress     eight instances, every knob new every block, loud stems and a split, under -guard and -dirty: no stray write or clobber
   garbage    from a garbage instance block, silence in is silence out
   zipper     every continuous knob jumped and turned under a steady tone: no block-rate step above -70 dBFS
              and 6 dB over the knob held still
@@ -483,6 +484,31 @@ def gate_isolation(g, host, work):
     g.check('isolation: each instance alone renders bit-identically', same == 8, f'{same} of 8 identical')
 
 
+def gate_stress(g, host, work):
+    """Eight instances, four a core, every parameter word new every block (an LFO or a lock on each), 2 s of loud
+    and hard stems and a 2 s tail, a trig split of 3 frames, under -guard and -dirty: no hang, no stray write, no clobber."""
+    blocks = 2 * int(2 * 44100 / FR)
+    live = blocks // 2 * FR
+    rnd = random.Random(9)
+    stems = [
+        [((rnd.random() * 2 - 1) * 0.9 * math.exp(-(i % 11025) / 1500),) * 2 for i in range(live)],
+        [(0.99 if (i // 110) % 2 else -0.99,) * 2 for i in range(live)],
+        [(0.9 * math.sin(2 * math.pi * 20 * 1000 ** (i / live) * i / 44100),) * 2 for i in range(live)],
+        [(rnd.random() * 2 - 1, rnd.random() * 2 - 1) for i in range(live)],
+        [(0.99 if i % 4410 == 0 else 0.0,) * 2 for i in range(live)],
+        [(0.99 if (i // 8820) % 2 else -0.99,) * 2 for i in range(live)],
+        [(0.0, 0.0)] * live,
+        [(0.3 * sum(math.sin(2 * math.pi * f * i / 44100) for f in (220, 277.2, 329.6)),) * 2 for i in range(live)],
+    ]
+    inputs = [write_raw(work / f'st_{k}.raw', st + [(0.0, 0.0)] * (blocks * FR - live)) for k, st in enumerate(stems)]
+    insts = [dict(core=k // 4, pos=k % 4, paramfile=moving_file(work / f'st_{k}.csv', blocks, 11 + k, step=1)) for k in range(8)]
+    text, _ = host.run(insts, blocks, inputs, ('-guard', '0x4000', '-guard-shared', '-dirty', '0x5a', '-split', '3'))
+    rows = re.findall(r'instance (\d+): \d+ non-zero output samples, (\d+) stray write regions, (\d+) CLOBBERING', text)
+    strays, clob = sum(int(s) for _, s, _ in rows), sum(int(c) for _, _, c in rows)
+    g.check('stress: eight instances, every knob new every block, loud stems, guard and dirty', len(rows) == 8 and strays == 0 and clob == 0,
+            f'{len(rows)} instances guarded, {strays} stray regions, {clob} clobbers, {blocks} blocks, no hang')
+
+
 def gate_garbage(g, host, work):
     import verify_dirtystate as vd
     blocks = 600
@@ -634,7 +660,7 @@ def main():
         if len(sys.argv) > 2 and sys.argv[1] == 'wav':
             render_wavs(host, work, pathlib.Path(sys.argv[2]))
             return 0
-        for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_sends, gate_ringout, gate_drift, gate_fx, gate_idle, gate_isolation, gate_garbage,
+        for gate in (gate_dry, gate_echo, gate_hall, gate_feedback, gate_sends, gate_ringout, gate_drift, gate_fx, gate_idle, gate_isolation, gate_stress, gate_garbage,
                      gate_zipper, gate_splits, gate_window):
             gate(g, host, work)
     print(f"== echohall: {'all gates pass' if not g.failed else str(len(g.failed)) + ' failed: ' + ', '.join(g.failed)}")
