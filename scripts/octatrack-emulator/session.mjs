@@ -28,7 +28,7 @@ export const LOCKSTEP_DEFAULT = process.platform === 'darwin'
 
 /** `lockstep` runs the DSP cores in step with the ColdFire instead of on their own threads (`--dsp-rt`): on macOS the real-time
  * mode cannot start (shm_open: ot_emu's segment names pass the 31-character limit) or, with them shortened, left the frame
- * interrupt at 0 frames, while lockstep ran it (10 December 2026, docs/OCTATRACK_HARDWARE_TRAPS.md). */
+ * interrupt at 0 frames, while lockstep ran it (10 December 2026, scripts/octatrack-emulator/README.md). */
 export function emulatorArgs({ image, bench, dsp = false, mki = false, card, set, project, lockstep = LOCKSTEP_DEFAULT }) {
   return ['--interactive', '--image', image, '--usb-host', bench, '--max', '400000000000', ...(mki ? [] : ['--mkii']),
     ...(dsp ? ['--dsp', ...(lockstep ? [] : ['--dsp-rt']), '--frame'] : []),
