@@ -101,6 +101,7 @@ Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.m
 | Keep, project save and reload, power cycle | the tempo TMPO leaves is saved with the project | the developer, flashed base 0.8.6 (`e05aee5b`), 9 December 2026: Keep of ae4f5465, power cycle, tempo set to 140, LFO on TMPO with depth, project saved while it swung, depth 0, project reloaded | reported: Tempo LFO and TMPO back after the power cycle; the reloaded project came back at 140, the tempo set before the swing. Whether the save caught the swing near 140 or the saved tempo is the set one was not separated |
 | TSND turned away while the swing is off the set tempo | TSND writes the running tempo on each store, and nothing of the module's puts it back when the stores stop | the developer, flashed base 0.8.6 (`e05aee5b`), trial of ae4f5465, 10 December 2026: tempo 120, pattern playing, LFO 1 of T1 on TSND at full depth with a slow wave; PMTR turned to a stock destination while the beat was clearly slow. Judged by ear: the flashed base answers no memory reads | reported: the beat went back to the set tempo by itself. As designed, TSND never moved the TEMPO page's PROJ or PTN value |
 | Tempo LFO removed while TSND holds the tempo off | the same, with the module's code gone | same trial: SPD 0 with the beat held slow, then the trial rolled back over USB (`device recover`, 02:01 UTC) | reported: the beat went back to the set tempo by itself |
+| A saved Part names TSND, the module not installed | the same contributed-destination risk as TMPO, for index 39 | the developer, flashed base 0.8.6 (`e05aee5b`), 10 December 2026: trial of ae4f5465, LFO 1 of T1 on TSND with depth, Part saved, depth 0, the trial rolled back over USB (`device recover`, 04:16 UTC), then RELOAD PART | reported: PMTR shows DEL SEND and the LFO audibly drives the delay send, as with TMPO |
 
 #### Left for the submitter at their unit
 
@@ -157,5 +158,4 @@ was never released. Neither package nor base ships; they are kept here only as h
 
 - MIDI clock out while the tempo is driven: whether a device following the Octatrack keeps up with the swing.
 - LFOs on several tracks writing the tempo at once (from the code, the last store wins).
-- A saved Part with an LFO on TSND opened without the module: only TMPO was seen (it read DEL SEND).
 - Scenes and recording with an LFO on TMPO or TSND.

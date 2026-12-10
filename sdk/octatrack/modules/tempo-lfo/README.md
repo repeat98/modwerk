@@ -44,7 +44,7 @@ Use TMPO for tempo drifts, speed-ups and slow-downs that follow a pattern or a s
 - **The dial reaches TMPO and TSND on base 0.8.6 or later**, which carries the LFO reach fix ([#2751](https://github.com/repeat98/modwerk/pull/2751)). On an older base the dial ends one entry after stock's last, which reads `‹A›` and does nothing.
 - TMPO leaves the tempo where the LFO stops, and the project saves it. Set it again with the TEMPO key to get the old tempo back.
 - TMPO does nothing while the TEMPO page is on PTN (pattern tempo).
-- **Without Tempo LFO, an LFO left on TMPO drives DEL SEND** until PMTR is turned back to another destination: a Part saved with an LFO on TMPO and opened without the module did this on an MKII. Turn PMTR back to a stock destination before removing the module. An LFO left on TSND has not been checked that way; turn it back too.
+- **Without Tempo LFO, an LFO left on TMPO or TSND drives DEL SEND** until PMTR is turned back to another destination: a Part saved with either and opened without the module did this on an MKII. Turn PMTR back to a stock destination before removing the module.
 - Turning PMTR away from TSND, or removing the module while TSND holds the tempo off, puts the running tempo back to the tempo you set (heard on an MKII, 10 December 2026).
 - When LFOs on several tracks write the tempo, the track that wrote last sets it.
 - Audio-track LFOs only. MIDI-track LFOs do not offer TMPO or TSND.

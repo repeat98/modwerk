@@ -7,7 +7,7 @@
       "Full depth swings half the tempo either way, within 30–300 BPM; the TEMPO key still sets it. No effect slot, page or key gesture.",
       "Known issue: TMPO does nothing while the TEMPO page is on PTN.",
       "Needs base 0.8.6 or later: older bases' dial stops short of TMPO and TSND.",
-      "Known issue: without Tempo LFO, an LFO left on TMPO drives DEL SEND until PMTR is turned back, so turn PMTR to a stock destination before removing the module."
+      "Known issue: without Tempo LFO, an LFO left on TMPO or TSND drives DEL SEND until PMTR is turned back, so turn PMTR to a stock destination before removing the module."
     ]
   }
 ]
