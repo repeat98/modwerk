@@ -464,7 +464,11 @@ with the test machine), on an empty pattern with a track on the test machine pla
   sequencer playing, pads of that track recorded play A.
 - The cursor moved to sample B and the browser left with NO: the track plays X, and the recorded trigs play X, never A
   or B.
-- Not run on a unit: a copy or paste of the track while the browser is open.
+- With the browser open on a test-machine track and its cursor on another sample, the track's sound copied (TRACK +
+  REC), the browser left with NO and the copy pasted onto a KICK track: the pasted track plays the copied track's own
+  sample, never the previewed one.
+- The copy pasted into a second test-machine track while its browser rested on another sample: pad and trigs play what
+  was pasted, and after NO the track never plays the previewed sample.
 
 ## Back to the official OS over USB (base ea108c48, 10 December 2026)
 
