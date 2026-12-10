@@ -56,6 +56,18 @@ Not tested: the sound (no DSP part yet).
 
 Known: LFO DEST names the module's PAN as stock's BAL. Whether to rename it there is left open until the slot question on the PR is settled.
 
+**10 December 2026, MKI, OS 1.40C, base `ddb56b72`, prototype trial `daef5e79` (the AMP page only, no DSP engine), RAM trial over USB, rolled back.** Reported by the developer (@takuhito-bit) from the unit, every point as expected:
+
+- With MASTER TRACK on, T8 → AMP reads INAB VOL PAN over INCD VOL PAN, nothing cut off or overlapping.
+- INAB offers –, A B, A, B, A+B; INCD likewise.
+- B, C, E and F run -64..+63 with 0 at the centre.
+- A trig held while turning a knob takes a lock.
+- T8 → PLAYBACK is stock's empty page.
+- T1–T7's pages are stock's.
+- With MASTER TRACK off, T8's AMP page is stock's again.
+
+The trial ran about 4 minutes with no refusal in its log, then was rolled back (`device recover`). Not tested: the sound (no engine yet).
+
 ## Stock flows
 
 Not tested beyond the above.
