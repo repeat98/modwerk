@@ -1,0 +1,1 @@
+Development: `npm run module:doctor` no longer crashes on a listed module whose USB package row has no SHA-256 yet (listed with `module:list`, packages not yet built). The retest queue leaves such a module out until its package exists.

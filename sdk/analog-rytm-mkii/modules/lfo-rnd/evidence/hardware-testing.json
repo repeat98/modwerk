@@ -1,12 +1,16 @@
 {
   "schemaVersion": 1,
-  "reportedOn": "2026-11-08",
-  "source": "Iced-Cream's own tests on their unit: LT12 on Modwerk's base (core-ar2 0.7) with this package, 2026-11-08, run T207; the core-ar2 0.4 unit test (P4A4, Q4A4 and U4A4, 2026-10-21, runs T22, T23 and T25; rytm2_mods core-pages, released as v1.3) for 1.2; 1.1's run (C3A4, 2026-10-20) and 1.0's (R2T3, 2026-10-14) are kept below for the module's unchanged parts",
+  "reportedOn": "2026-12-02",
+  "source": "Iced-Cream's own tests on their unit: LU13 on Modwerk's base (core-ar2 0.7) with lfo-rnd 1.2.1, 2026-12-02, run T582; Iced-Cream's own tests on their unit: LT12 on Modwerk's base (core-ar2 0.7) with this package, 2026-11-08, run T207; the core-ar2 0.4 unit test (P4A4, Q4A4 and U4A4, 2026-10-21, runs T22, T23 and T25; rytm2_mods core-pages, released as v1.3) for 1.2; 1.1's run (C3A4, 2026-10-20) and 1.0's (R2T3, 2026-10-14) are kept below for the module's unchanged parts",
   "reporter": "Iced-Cream",
-  "statement": "Hardware, OS 1.74, 2026-11-08, LT12 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.0; run T207): on CP, LFO opened the LFO page and a second press opened LFO RND; DS1's list confirmed FILT:Frequency and DS1 read FRQ; DP1's popup showed 64 and then 0; two 10 s CP takes at DP1 64 and DP1 0 had no dropouts, and over 80 hits each the per-hit spectral centroid spread was 5.66 semitones (std) at DP1 64 against 0.45 at DP1 0; after a hand power cycle without a save DS1 still read FRQ and DP1 64. Idle load before the first key: CPU 74.9 % and 74.6 %, DSP 70.2 %. Hardware, OS 1.74, 2026-10-21, P4A4 (core-ar2 0.4 and all eleven rytm2_mods ports, lfo-rnd 1.2 through core_pages and core_params): LFO pressed twice opened LFO RND with DS1, DS2, DP1 and DP2; DS1 opened the destination list and YES confirmed FRQ; with DP1 32 the cutoff varied from note to note and with DP1 0 it did not; the four settings were kept through a kit save, power cycle and reload, and through a power cycle without a kit save; a kit saved with lfo-rnd 1.0 showed and played its settings and kept an edit through a power cycle. Q4A4 (the LFO key's list through core_view_pages) passed the page keys beside the other mods. U4A4 (the bytes of rytm2_mods v1.3, this folder's source) stepped LFO, LFO RND, LFO with the header following. Hardware, OS 1.74, 2026-10-20, C3A4 (core-ar2 0.3, lfo-rnd 1.1): the same six steps passed, and the settings were kept through the +Drive sound library and a kit sent and received by SysEx and by Overbridge. Hardware, 2026-11-05, V14H (core-ar2 0.10, all eleven ports with this release object): load baseline CPU 80.0 % idle, 96 % with notes on eight voice tracks, for the whole set.",
+  "statement": "Hardware, OS 1.74, 2026-12-02, LU13 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.1; run T582): DS1 moved exactly as stock LFO DST and DP1 exactly as stock LFO MUL for the same detents and flicks on BD; DS1 to AMP:Reverb Send and YES read REV, reopen landed on it and NO kept it; DP1 reached 64; both kept after leaving the page; by hand, stopped and with BD and SD playing, the knobs and the LFO key \"felt smooth enough\" and \"felt smooth\". Hardware, OS 1.74, 2026-11-08, LT12 (Modwerk's base ba530f45 on core-ar2 0.7, analoghealth 1.3 for remote keys, this package 1.2.0; run T207): on CP, LFO opened the LFO page and a second press opened LFO RND; DS1's list confirmed FILT:Frequency and DS1 read FRQ; DP1's popup showed 64 and then 0; two 10 s CP takes at DP1 64 and DP1 0 had no dropouts, and over 80 hits each the per-hit spectral centroid spread was 5.66 semitones (std) at DP1 64 against 0.45 at DP1 0; after a hand power cycle without a save DS1 still read FRQ and DP1 64. Idle load before the first key: CPU 74.9 % and 74.6 %, DSP 70.2 %. Hardware, OS 1.74, 2026-10-21, P4A4 (core-ar2 0.4 and all eleven rytm2_mods ports, lfo-rnd 1.2 through core_pages and core_params): LFO pressed twice opened LFO RND with DS1, DS2, DP1 and DP2; DS1 opened the destination list and YES confirmed FRQ; with DP1 32 the cutoff varied from note to note and with DP1 0 it did not; the four settings were kept through a kit save, power cycle and reload, and through a power cycle without a kit save; a kit saved with lfo-rnd 1.0 showed and played its settings and kept an edit through a power cycle. Q4A4 (the LFO key's list through core_view_pages) passed the page keys beside the other mods. U4A4 (the bytes of rytm2_mods v1.3, this folder's source) stepped LFO, LFO RND, LFO with the header following. Hardware, OS 1.74, 2026-10-20, C3A4 (core-ar2 0.3, lfo-rnd 1.1): the same six steps passed, and the settings were kept through the +Drive sound library and a kit sent and received by SysEx and by Overbridge. Hardware, 2026-11-05, V14H (core-ar2 0.10, all eleven ports with this release object): load baseline CPU 80.0 % idle, 96 % with notes on eight voice tracks, for the whole set.",
   "status": "hardware-tested-author-reported",
-  "scope": "lfo-rnd 1.2.0 from this package on Modwerk's base, core-ar2 0.7 (LT12). lfo-rnd 1.2 beside the other rytm2_mods ports on core-ar2 0.4 (P4A4, Q4A4, U4A4) and 0.10 (V14H). lfo-rnd 1.1 beside the other ports on core-ar2 0.3 (C3A4).",
+  "scope": "lfo-rnd 1.2.1 from this package on Modwerk's base, core-ar2 0.7 (LU13, knob feel). lfo-rnd 1.2.0 from this package on Modwerk's base, core-ar2 0.7 (LT12). lfo-rnd 1.2 beside the other rytm2_mods ports on core-ar2 0.4 (P4A4, Q4A4, U4A4) and 0.10 (V14H). lfo-rnd 1.1 beside the other ports on core-ar2 0.3 (C3A4).",
   "modules": [
+    {
+      "id": "lfo-rnd",
+      "version": "1.2.1"
+    },
     {
       "id": "lfo-rnd",
       "version": "1.2.0"
@@ -37,6 +41,22 @@
     }
   ],
   "builds": [
+    {
+      "label": "LU13",
+      "testedOn": "2026-12-02",
+      "os": "1.74",
+      "syxSha256": "220643771d44b23c05578aa284ee19e1b94dd25b4f9461c9136e73a843466dbe",
+      "packageSha256": {
+        "lfo-rnd-1.2.1-os1.74.elemod": "c2f324e46e99ef630caf2ecf3d654d46772c152b7a4ebdf39b893f8b81f0cf50"
+      },
+      "content": "scripts/link-image.mjs from stock 1.74: Modwerk's base plain variant (ba530f45, core-ar2 0.7), analoghealth 1.3 (c32aa50c) for remote keys and screen dumps, and this package. Flashed over stock under elklock after the same plans passed in the emulator, plans run with remote keys and screen checks plus two hand steps, stock 1.74 flashed back and slots 121-128 erased. Run T582, about 15 minutes.",
+      "results": [
+        "LU13 flashed over stock and stock 1.74 flashed back, each in 77 s, without a hang.",
+        "On BD, 16 detents of 4 counts about 0.44 s apart and two 32-count flicks, a screen after each: stock LFO DST and DS1 moved on the same inputs (.-M-------M------), stock LFO MUL and DP1 likewise (.MMMM-M-MM-M-M-M-); in the flick DP1 stops at its sixteenth stop where MUL's 24 go on.",
+        "DS1 turned to its list's last entry (AMP:Reverb Send) and YES: DS1 reads REV; a turn after a rest reopens the list on that entry and NO keeps REV; DP1 turned fully right shows 64; both read back after LFO, TRIG and LFO.",
+        "By hand (DS1, DS2, DP1, DP2 slowly and fast, LFO <-> LFO RND, against stock LFO DST and LFO MUL): \"felt smooth enough\" with the sequencer stopped, \"felt smooth\" with BD and SD playing."
+      ]
+    },
     {
       "label": "LT12",
       "testedOn": "2026-11-08",
@@ -109,6 +129,9 @@
     }
   ],
   "limitations": [
+    "The knob feel was judged by eye from screenshots after each input (the same move pattern as stock), and smoothness by the tester's hand only; no frame rate or latency was measured on the unit.",
+    "The audio path was not measured again: it is unchanged from 1.2.0, whose takes passed on LT12 (T207).",
+    "DS2 and DP2 were turned only by hand in the smoothness check; they use the same records and code as DS1 and DP1.",
     "LT12 ran this package with analoghealth only, not beside other library modules.",
     "Kit save and reload, and 1.0 kits, were checked on core-ar2 0.3 and 0.4 (C3A4, P4A4), not on Modwerk's base.",
     "The random offsets were measured as spectral spread on CP's FRQ only; other destinations and DS2/DP2 were not exercised on LT12.",

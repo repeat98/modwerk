@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "module": "analog-rytm-mkii/improved-amp",
+  "version": "0.1.3-experimental",
+  "date": "2026-12-04",
+  "changes": [
+    "ENV RESET AMP's pre-fade ramps at twice the rate (rate words 0xb005a7ec/0x3005a7ec, exponent 5, were exponent 6), so a voice at the top of its hold or attack reaches silence before the next sequenced trig. Nothing else changes; the code is the same size."
+  ],
+  "packages": [
+    {
+      "os": "1.74",
+      "path": "sdk/imports/packages/improved-amp/improved-amp-0.1.3-experimental-os1.74.elemod",
+      "sha256": "f6d550bda336f36884f48267d6b30c12ce9538ef55481e71f597bfaae47aee36"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/analog-rytm-mkii/modules/improved-amp/TESTING.md",
+  "requires": []
+}

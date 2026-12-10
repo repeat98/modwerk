@@ -1,62 +1,40 @@
-<!-- Original Modwerk artwork for /support/. The renderer inserts the existing brand mark. -->
+<!-- Modwerk link preview, support. Full sleeve: paper, ink and one spot ink (vermilion). The renderer inserts the brand mark. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#212124"/>
-  <path d="M636 0v630M0 530h1200" stroke="#39393f"/>
-  <g transform="translate(64 48)"><!-- MODWERK_MARK --></g>
-  <text x="148" y="96" fill="#ececf1" font-family="Host Grotesk, sans-serif" font-size="40" font-weight="700" letter-spacing="-1.2">Modwerk</text>
-  <text x="66" y="191" fill="#d0a46a" font-family="JetBrains Mono, monospace" font-size="22" letter-spacing="2">FREE TO USE</text>
-  <g fill="#ececf1" font-family="Host Grotesk, sans-serif" font-size="100" font-weight="700" letter-spacing="-3">
-    <text x="60" y="307">Support</text><text x="60" y="410">Modwerk.</text>
+  <style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#e9e3d6}.c{fill:none;stroke:#1e1c1a;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}</style>
+  <defs>
+    <pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="5" cy="5" r="3"/></pattern>
+    <filter id="cut" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1280" height="710" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="cut-s" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.24 0 0 0 -0.065"/></filter>
+  </defs>
+  <rect class="p" width="1200" height="630"/>
+
+  <!-- A tip jar of coins: a big vermilion coin sinks behind its rim, the next one falls in from the top edge. Lifted coins cast farther shadows. -->
+  <g filter="url(#cut)">
+    <g transform="translate(-16 16)" fill="url(#ht)"><path d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/><rect x="768" y="146" width="354" height="44" rx="16"/></g>
+    <circle cx="1116" cy="28" r="62" fill="url(#ht)"/>
+    <circle class="p" cx="1140" cy="4" r="62"/><circle class="k" cx="1140" cy="4" r="47"/><circle class="p" cx="1140" cy="4" r="31"/><circle cx="1140" cy="4" r="31" fill="url(#ht)"/>
+    <circle cx="894" cy="94" r="92" fill="url(#ht)"/>
+    <circle class="p" cx="918" cy="70" r="92"/><circle class="s" cx="918" cy="70" r="92"/>
+    <circle class="k" cx="918" cy="70" r="69"/>
+    <circle class="p" cx="918" cy="70" r="48"/><circle class="s" cx="918" cy="70" r="48"/>
+    <path class="k" d="M786 182H1104V206C1104 232 1166 232 1166 262V430A44 44 0 0 1 1122 474H768A44 44 0 0 1 724 430V262C724 232 786 232 786 206Z"/>
+    <rect class="k" x="768" y="146" width="354" height="44" rx="16"/>
+    <circle class="p" cx="858" cy="322" r="56"/><circle class="k" cx="858" cy="322" r="41"/><circle class="p" cx="858" cy="322" r="26"/><circle cx="858" cy="322" r="26" fill="url(#ht)"/><circle class="p" cx="980" cy="314" r="56"/><circle class="k" cx="980" cy="314" r="41"/><circle class="p" cx="980" cy="314" r="26"/><circle cx="980" cy="314" r="26" fill="url(#ht)"/><circle class="p" cx="798" cy="404" r="54"/><circle class="k" cx="798" cy="404" r="40"/><circle class="p" cx="798" cy="404" r="25"/><circle cx="798" cy="404" r="25" fill="url(#ht)"/><circle class="p" cx="918" cy="398" r="54"/><circle class="k" cx="918" cy="398" r="40"/><circle class="p" cx="918" cy="398" r="25"/><circle cx="918" cy="398" r="25" fill="url(#ht)"/><circle class="p" cx="1038" cy="406" r="54"/><circle class="k" cx="1038" cy="406" r="40"/><circle class="p" cx="1038" cy="406" r="25"/><circle cx="1038" cy="406" r="25" fill="url(#ht)"/>
+    <rect class="p" x="1126" y="272" width="20" height="84" rx="10"/>
   </g>
-  <text x="66" y="470" fill="#aaaab3" font-family="Host Grotesk, sans-serif" font-size="26">Tip the site or a device’s maintainer.</text>
-  <text x="66" y="588" fill="#ececf1" font-family="JetBrains Mono, monospace" font-size="25">modwerk.app/support</text>
-  <path d="M1123 565h29v29m-30 0 30-29" stroke="#d0a46a" stroke-width="3" fill="none"/>
-  <g font-family="Host Grotesk, sans-serif" font-size="28" font-weight="600" letter-spacing="-.3">
-    <!-- Tips: a cup with a heart, steam rising -->
-    <g transform="translate(684 63)">
-      <rect width="206" height="197" rx="10" fill="#2b2533"/>
-      <g fill="none" stroke="#b7a1d6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M78 24c-6 6 6 10 0 16M98 20c-6 6 6 10 0 16M118 24c-6 6 6 10 0 16" opacity=".55"/>
-        <path d="M56 50h82v38a30 30 0 0 1-30 30h-22a30 30 0 0 1-30-30z"/>
-        <path d="M138 60h10a17 17 0 0 1 0 34h-12"/>
-        <path d="M44 132h118"/>
-      </g>
-      <path d="M97 103 80 86a9.5 9.5 0 0 1 13.4-13.4l3.6 3.6 3.6-3.6A9.5 9.5 0 0 1 114 86z" fill="#b7a1d6"/>
-      <text x="20" y="172" fill="#b7a1d6">Tips</text>
-    </g>
-    <!-- Hosting: two server units over a meter, part filled -->
-    <g transform="translate(912 63)">
-      <rect width="224" height="197" rx="10" fill="#26322c"/>
-      <g fill="none" stroke="#95bca9" stroke-width="2.5"><rect x="56" y="22" width="112" height="30" rx="5"/><rect x="56" y="60" width="112" height="30" rx="5"/></g>
-      <g fill="#95bca9"><circle cx="72" cy="37" r="4"/><circle cx="86" cy="37" r="4" opacity=".45"/><circle cx="72" cy="75" r="4" opacity=".45"/><circle cx="86" cy="75" r="4"/></g>
-      <path d="M118 37h36M118 75h36" stroke="#95bca9" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
-      <rect x="56" y="110" width="112" height="10" rx="5" fill="#95bca9" opacity=".25"/>
-      <rect x="56" y="110" width="64" height="10" rx="5" fill="#95bca9"/>
-      <text x="20" y="172" fill="#95bca9">Hosting</text>
-    </g>
-    <!-- Maintainers: a person looking after an instrument -->
-    <g transform="translate(684 280)">
-      <rect width="206" height="197" rx="10" fill="#25303b"/>
-      <g fill="none" stroke="#8fb4d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="103" cy="34" r="14"/>
-        <path d="M75 72a28 24 0 0 1 56 0"/>
-        <rect x="34" y="72" width="138" height="56" rx="6"/>
-      </g>
-      <g fill="none" stroke="#8fb4d4" stroke-width="2"><circle cx="146" cy="90" r="7"/><circle cx="146" cy="90" r="7" transform="translate(-22 0)" opacity=".5"/></g>
-      <g fill="#8fb4d4"><rect x="48" y="108" width="14" height="10" rx="2"/><rect x="68" y="108" width="14" height="10" rx="2" opacity=".45"/><rect x="88" y="108" width="14" height="10" rx="2"/><rect x="108" y="108" width="14" height="10" rx="2" opacity=".45"/><rect x="128" y="108" width="14" height="10" rx="2" opacity=".45"/><rect x="148" y="108" width="12" height="10" rx="2"/></g>
-      <rect x="48" y="84" width="50" height="14" rx="3" fill="none" stroke="#8fb4d4" stroke-width="2" opacity=".7"/>
-      <text x="20" y="172" fill="#8fb4d4">Maintainers</text>
-    </g>
-    <!-- Help out: talk, report a bug, contribute code -->
-    <g transform="translate(912 280)">
-      <rect width="224" height="197" rx="10" fill="#342c22"/>
-      <g fill="none" stroke="#d3ac80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M32 46h42a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H50l-10 9v-9h-8a6 6 0 0 1-6-6V52a6 6 0 0 1 6-6z"/>
-        <ellipse cx="112" cy="78" rx="13" ry="17"/><circle cx="112" cy="54" r="7"/>
-        <path d="M112 62v32M99 70h-8M99 82h-8M125 70h8M125 82h8M101 92l-6 6M123 92l6 6M108 48l-4-6M116 48l4-6"/>
-        <path d="M162 56l-14 18 14 18M184 56l14 18-14 18M178 50l-10 48" opacity=".9"/>
-      </g>
-      <text x="20" y="172" fill="#d3ac80">Help out</text>
-    </g>
+
+  <!-- Words. Mark tile 78 at (56 52); kicker 226; headline 96/90 at 328 and 418; supporting line 472; bottom row 568. -->
+  <g filter="url(#cut-s)"><rect class="k" x="56" y="52" width="78" height="78" rx="16"/></g>
+  <g transform="translate(62 58)"><!-- MODWERK_MARK --></g>
+  <g fill="#1e1c1a" font-family="Host Grotesk, sans-serif" font-weight="700">
+    <text x="154" y="107" font-size="46" letter-spacing="-1">Modwerk</text>
+    <text x="56" y="226" fill="#a83f2b" font-size="28" font-weight="600">Keep it running</text>
+    <g font-size="96" letter-spacing="-3"><text x="52" y="328">Support</text><text x="52" y="418">Modwerk.</text></g>
+    <text x="56" y="472" fill="#2d2d2d" font-size="30" font-weight="500">Free for everyone, paid for by those who can.</text>
+    <text x="56" y="568" font-size="26" font-weight="600">Tips · Hosting · Maintainers · Help out</text>
+    <text x="1144" y="568" font-size="28" text-anchor="end">modwerk.app/support</text>
   </g>
+
+  <rect width="1200" height="630" filter="url(#grain)"/>
 </svg>

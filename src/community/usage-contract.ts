@@ -57,6 +57,11 @@ export type SignInPromptOutcome = typeof SIGN_IN_PROMPT_OUTCOMES[number]
  * the close gesture counts as `closed`), and every other Ko-fi click by where it happened. */
 export const SUPPORT_PROMPT_COUNTS = ['installs-shown', 'installs-kofi', 'installs-later', 'installs-closed', 'installs-never', 'days-shown', 'days-kofi', 'days-later', 'days-closed', 'days-never', 'base-shown', 'base-kofi', 'base-later', 'base-closed', 'base-never', 'line-kofi', 'dialog-kofi', 'bell-kofi', 'announcement-kofi', 'welcome-kofi'] as const
 export type SupportPromptCount = typeof SUPPORT_PROMPT_COUNTS[number]
-export const SITE_COUNTS = { visit_source: VISIT_SOURCES, sign_in_prompt: SIGN_IN_PROMPT_OUTCOMES, support_prompt: SUPPORT_PROMPT_COUNTS } as const satisfies Record<string, readonly string[]>
+/** Bookmarks for visitors: the sign-in prompt behind a card's ribbon (`prompt-…`) and the Bookmarked page's invitation
+ * (`page-…`), then what followed once the held bookmark was saved: a new account (`signup-completed`, made within a day)
+ * or an existing one (`sign-in-completed`). */
+export const BOOKMARK_PROMPT_COUNTS = ['prompt-shown', 'prompt-sign-in', 'prompt-create-account', 'prompt-closed', 'page-shown', 'page-sign-in', 'page-create-account', 'signup-completed', 'sign-in-completed'] as const
+export type BookmarkPromptCount = typeof BOOKMARK_PROMPT_COUNTS[number]
+export const SITE_COUNTS = { visit_source: VISIT_SOURCES, sign_in_prompt: SIGN_IN_PROMPT_OUTCOMES, support_prompt: SUPPORT_PROMPT_COUNTS, bookmark_prompt: BOOKMARK_PROMPT_COUNTS } as const satisfies Record<string, readonly string[]>
 export type SiteCount = keyof typeof SITE_COUNTS
 export type SiteCountTotal = { event: SiteCount; detail: string; count: number }

@@ -287,7 +287,7 @@
     {
       "path": "media/ot-jump-landed.png",
       "captureType": "emulator",
-      "caption": "Press [PLAY], hold [PTN] and press [TRIG 2]. A quarter of a second later A02 already plays: it took over on the next step instead of waiting for A01's end.",
+      "caption": "Press PLAY, hold PTN and press a trig key: the new pattern takes over on the next step.",
       "alt": "Octatrack main screen during playback showing pattern A02 as the playing pattern.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -304,7 +304,7 @@
     {
       "path": "media/ot-direct-jump-off.png",
       "captureType": "emulator",
-      "caption": "Hold [PTN] and press [YES] again. DIRECT JUMP OFF appears, and cued patterns wait for the end of the playing one, as on the stock OS.",
+      "caption": "Hold PTN and press YES again to turn it off, so patterns wait for the end again.",
       "alt": "Octatrack main screen with a notification box reading DIRECT JUMP OFF.",
       "credit": "Modwerk contributors; Elektron Octatrack UI",
       "license": "LicenseRef-OT-UI-Documentation",

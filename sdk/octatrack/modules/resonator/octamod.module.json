@@ -457,7 +457,7 @@
     {
       "path": "media/resonator-chooser.png",
       "captureType": "hardware",
-      "caption": "Select an audio track, hold FUNC and press FX1. Turn LEVEL down the list to Resonator and press YES to put it on FX1 (FX2 works the same).",
+      "caption": "Hold FUNC and press FX1, turn LEVEL to Resonator and press YES; FX2 works the same.",
       "alt": "Octatrack FX1 SETUP: the effect list from FLANGER to LO-FI with the cursor on Resonator, beside the current effect's setup knobs.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -474,7 +474,7 @@
     {
       "path": "media/resonator-main.png",
       "captureType": "hardware",
-      "caption": "Press FX1 for the main page: PTCH sets the root, CHRD the chord, DCAY how long it rings, TONE what sets it off, GAIN the ring's level and MIX the dry against the ring.",
+      "caption": "Press FX1 and play a drum loop: DCAY sets how long each hit rings, MIX how much of it you hear.",
       "alt": "Octatrack FX1 page of track 2 running Resonator: knobs PTCH, CHRD, DCAY, TONE, GAIN and MIX, tempo 126.0, pattern C04 and the status line FX1>Resonator.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -491,7 +491,7 @@
     {
       "path": "media/resonator-setup.png",
       "captureType": "hardware",
-      "caption": "Hold FUNC and press FX1 for the setup page: the NOTE switch turns to COLUN for Colundi frequencies, TYPE picks the body, VOIC the number of voices and SCALE a key.",
+      "caption": "Hold FUNC and press FX1, then turn TYPE to BELL or BAR for metallic rings.",
       "alt": "Octatrack FX1 SETUP page with Resonator chosen: the NOTE switch, the TYPE and VOIC knobs and the SCALE knob beside the effect list.",
       "credit": "repeat98; underlying Octatrack UI by Elektron",
       "license": "LicenseRef-OT-UI-Documentation",

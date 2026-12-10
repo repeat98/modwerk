@@ -33,7 +33,7 @@ Use Node 24, the reviewed GNU `m68k-elf` toolchain and your original OT OS 1.40C
 The scripts run Modwerk's own firmware builder (`sdk/firmware_builder`) and codec, which they load only through
 `firmware_codec.use_elekloader()` ([`sdk/firmware_codec`](../../../firmware_codec/__init__.py));
 `sdk/tests/test_firmware_codec.py` checks every script.
-Both output directories below must be new and outside every Git checkout:
+The output directory below must be new and outside every Git checkout:
 
 ```sh
 python3 -B sdk/machines/octatrack/elekloader/test_recipe.py
@@ -41,10 +41,6 @@ python3 -B sdk/machines/octatrack/elekloader/build_core.py \
   --stock /private/OCTATRACK_OS1.40C.bin \
   --upstream /private/pinned-elekloader \
   --output /private/NEW-core-output
-npm run octatrack:elekloader:verify -- \
-  /private/OCTATRACK_OS1.40C.bin /private/NEW-ts-proof \
-  /private/pinned-elekloader \
-  /private/NEW-core-output/package/core-1.0.0-modwerk-dev.1.elemod
 ```
 
 ### The base in the browser

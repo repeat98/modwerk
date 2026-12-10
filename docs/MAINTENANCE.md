@@ -24,6 +24,7 @@ List them with `gh pr list --state open --json number,title,author,isDraft,label
   - **Module splits:** one job per module, no dependency on another module, shared code in the base or SDK first, no gesture only one module can hold.
   - **Cross-compatibility:** its `uiClaims` and conflicts against every other module.
   - **A new machine:** the [machine recipe](MACHINE_RECIPE.md).
+  - **The module page:** each screenshot caption is one short instruction naming one or two controls, never a list of them or a capture note ([standard](MODULE_UI_CAPTURES.md#write-a-short-screenshot-walkthrough)).
 
   - **The test record:** a change to what runs on an instrument carries its submitter's record from [the test procedure](TEST_PROCEDURE.md#who-runs-it), on the named build, with the change's edge cases. Check it against the diff; without it, the verdict is "waiting on its author", never a test for the owner.
 

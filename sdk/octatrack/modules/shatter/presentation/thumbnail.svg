@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" fill="none" role="img" aria-labelledby="title description">
+<title id="title">Shatter folds and crushes a signal</title>
+<desc id="description">A smooth input wave becomes a folded curve, then a stepped waveform with a feedback loop. Conceptual illustration, not measured audio or an Octatrack screenshot.</desc>
+<style>
+.signal-grid{stroke:#fff;opacity:.035;stroke-width:.7}
+.signal-main{stroke:#b5a0ff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.signal-secondary{stroke:#b5a0ff;opacity:.45;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.signal-ghost{stroke:#b5a0ff;opacity:.2;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.signal-dot{fill:#b5a0ff}
+text{fill:#b5a0ff;opacity:.72;font:9px monospace;letter-spacing:.7px}
+</style>
+<rect width="320" height="192" fill="#232328"/>
+<g class="signal-grid"><path d="M0 52H320M0 97H320M0 142H320M64 0V192M128 0V192M192 0V192M256 0V192"/></g>
+<path class="signal-secondary" d="M20 96C30 62 40 62 50 96S70 130 80 96 100 62 110 96"/>
+<path class="signal-main" d="M112 96H132M132 96L140 70 150 112 160 80 170 104 180 96H198"/>
+<path class="signal-main" d="M200 119V74H213V119H226V84H239V119H252V67H265V119H278V91H292V119H300"/>
+<path class="signal-ghost" d="M286 129C257 157 219 153 204 128"/>
+<path class="signal-secondary" d="M204 128l1 7m-1-7 7-1"/>
+<circle class="signal-dot" cx="20" cy="96" r="2.5"/>
+<text x="45" y="160" text-anchor="middle">INPUT</text>
+<text x="157" y="160" text-anchor="middle">FOLD</text>
+<text x="251" y="160" text-anchor="middle">CRUSH + FEEDBACK</text>
+</svg>

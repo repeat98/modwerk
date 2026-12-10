@@ -290,6 +290,30 @@ describe('sending a module', () => {
     expect(failures).toEqual([{ error: 'transport', kind: 'NetworkError', upload },
       ...['TimeoutError', 'OtherError', 'NetworkError', 'VendorTransportError'].map(kind => ({ error: 'transport', kind, usb: [0, 8, 0, 0, 0, 0, 0x20], upload }))])
   })
+  it('records a publication that ran out of time apart from a reply that did not fit, with the loader’s last refusal', async () => {
+    const failures: unknown[] = []
+    for (const refusal of [6, 0]) {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      let calls = 0
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        if (++calls < 2) return session
+        return Object.create(session, {
+          connectionTrusted: { get: () => false },
+          activate: { value: async () => {
+            unit.refusal = refusal // what the base's record says once the publication stopped short
+            throw new UploadUnconfirmedError('Module-set publication did not finish before its deadline.', session.status,
+              new DOMException('publication deadline', 'TimeoutError'))
+          } },
+        })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      link.subscribeDiagnostics(event => { if (event.event === 'sync_failed') failures.push({ error: event.error, step: event.step, kind: event.kind, refusal: event.refusal }) })
+      link.start(); await settle(); await settle()
+      await link.update('PREVIEW VOL', one)
+    }
+    expect(failures).toEqual([6, 0].map(refusal => ({ error: 'transport', step: 'activate', kind: 'TimeoutError', refusal })))
+  })
   it.each([[56, 0, 1, 56], [0, 0, 1, 0], [65535, 0, 1, undefined], [56, 1, 1, undefined], [56, 0, 0, undefined]] as const)(
     'matches an EP0 sample (%s bytes, %s resets, %s primes) to the failed attempt', async (residual, resets, primes, expected) => {
       const unit = fakeUnit(), [device] = await unit.usb.getDevices(), base = fakeSession(unit)

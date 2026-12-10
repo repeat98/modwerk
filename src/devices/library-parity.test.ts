@@ -96,7 +96,7 @@ describe('All machines library parity', () => {
     expect(html).toContain('aria-label="Build firmware for Octatrack"')
     expect(html).toContain('aria-label="5 members report this module working, across versions"')
     expect(html).not.toContain('4.5 (2)')
-    expect(html).toContain(count('7', 'likes'))
+    expect(html).toContain(count('7', 'bookmarks'))
     expect(html).toContain(count('12', 'downloads'))
     expect(html).toContain('Remove Mini Verb from configuration')
     if (MODULE_COMPARE_ENABLED) expect(html).toContain('type="checkbox" checked=""')
@@ -106,15 +106,16 @@ describe('All machines library parity', () => {
 
   it('keeps unavailable counts distinct from zero and offers a build link for each machine', () => {
     const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics: null}))
-    expect(html).toContain(count('—', 'likes'))
+    expect(html).toContain(count('—', 'bookmarks'))
     expect(html).toContain(count('—', 'downloads'))
     expect(html).not.toContain(count('0', 'downloads'))
     expect(html).toContain('Popularity counts are currently unavailable.')
-    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
+    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(6)
     expect(html).toContain('href="#digitakt/configuration"')
     expect(html).toContain('href="#digitakt-ii/configuration"')
     expect(html).toContain('href="#digitone/configuration"')
     expect(html).toContain('href="#analog-rytm-mkii/configuration"')
+    expect(html).toContain('href="#model-cycles/configuration"')
   })
 
   it('applies type and alphabetical sorting to the Digi groups', () => {
@@ -178,28 +179,29 @@ describe('Digi library parity', () => {
     const digitakt = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, sort, statistics}))
     for (const html of [all, digitakt]) {
       expect(html.indexOf('View STRING')).toBeLessThan(html.indexOf('View Digi Perform'))
-      for (const value of ['aria-label="9 members report this module working, across versions"', count('19', 'likes'), count('42', 'downloads'), 'aria-label="4 members report this module working, across versions"', count('8', 'likes'), count('11', 'downloads')]) expect(html).toContain(value)
+      for (const value of ['aria-label="9 members report this module working, across versions"', count('19', 'bookmarks'), count('42', 'downloads'), 'aria-label="4 members report this module working, across versions"', count('8', 'bookmarks'), count('11', 'downloads')]) expect(html).toContain(value)
       expect(html).not.toContain('4.8 (5)')
       expect(html).not.toContain('counts are not available yet')
     }
     const digitone = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: {...DEVICES_BY_ID.digitone, id: 'digitone'}, statistics}))
     for (const html of [all.slice(all.indexOf('id="machine-digitone"')), digitone]) {
-      for (const value of ['aria-label="2 members report this module working, across versions"', count('3', 'likes'), count('7', 'downloads')]) expect(html).toContain(value)
-      expect(html).not.toContain(count('8', 'likes'))
+      for (const value of ['aria-label="2 members report this module working, across versions"', count('3', 'bookmarks'), count('7', 'downloads')]) expect(html).toContain(value)
+      expect(html).not.toContain(count('8', 'bookmarks'))
       expect(html).not.toContain(count('11', 'downloads'))
     }
   }))
 
-  it('displays a loaded zero total differently from an unavailable service', () => {
+  it('hides a loaded zero total and shows a dash for an unavailable service', () => {
     const statistics = DIGI_MODS.map(mod => ({module_id: mod.device + '-' + mod.id, average: 0, count: 0, likes: 0, downloads: 0, downloadsStarted: null}))
     for (const device of ['digitakt', 'digitone'] as const) {
       const machine = {...DEVICES_BY_ID[device], id: device}
       const loaded = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics}))
       const unavailable = renderToStaticMarkup(createElement(DigiLibrary, {...digiProps, device: machine, statistics: null}))
-      expect(loaded).toContain(count('0', 'likes'))
-      expect(loaded).toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('0', 'bookmarks'))
+      expect(loaded).not.toContain(count('0', 'downloads'))
+      expect(loaded).not.toContain(count('—', 'bookmarks'))
       expect(loaded).not.toContain(count('—', 'downloads'))
-      expect(unavailable).toContain(count('—', 'likes'))
+      expect(unavailable).toContain(count('—', 'bookmarks'))
       expect(unavailable).toContain(count('—', 'downloads'))
       expect(unavailable).not.toContain(count('0', 'downloads'))
     }

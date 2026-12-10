@@ -117,7 +117,7 @@
     {
       "path": "media/ot-temp-saved.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press YES: TEMP SAVED. The active pattern and its whole Part are kept in a temporary copy; the message clears when you let go of FUNC.",
+      "caption": "Hold FUNC and press YES to keep a temporary copy of the pattern and its Part.",
       "alt": "Pattern screen of pattern A01, SRC page of a FLEX track, with the TEMP SAVED message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -134,7 +134,7 @@
     {
       "path": "media/ot-reloaded.png",
       "captureType": "emulator",
-      "caption": "Change anything: trigs, knobs, machines, scenes. Then hold FUNC and press NO: RELOADED. The pattern and its Part are back as they were at FUNC + YES; the crossfader, selected scenes and mutes stay where they are.",
+      "caption": "Change anything, then hold FUNC and press NO to bring the pattern and Part back.",
       "alt": "Pattern screen of pattern A01, SRC page of a FLEX track, with the RELOADED message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -151,7 +151,7 @@
     {
       "path": "media/ot-no-temp-save.png",
       "captureType": "emulator",
-      "caption": "The copy belongs to one pattern. On another pattern (here A02), FUNC + NO shows NO TEMP SAVE and changes nothing; go back to the saved pattern to reload it.",
+      "caption": "The copy belongs to one pattern, so on another FUNC + NO shows NO TEMP SAVE.",
       "alt": "Pattern screen of pattern A02 with the NO TEMP SAVE message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -168,7 +168,7 @@
     {
       "path": "media/ot-temp-saved-amp-setup.png",
       "captureType": "emulator",
-      "caption": "It works in page and menu windows too, here AMP SETUP: FUNC + YES saves, FUNC + NO reloads, and the window stays open showing the restored values. Sample lists, SRC SETUP, AED, dialogs and editors keep their stock FUNC + YES.",
+      "caption": "It works in setup windows too, such as AMP SETUP, which stays open showing the restored values.",
       "alt": "AMP SETUP window with the TEMP SAVED message box over it.",
       "credit": "Modwerk contributors (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

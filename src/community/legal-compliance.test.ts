@@ -85,6 +85,11 @@ describe('compliance access boundaries',()=>{
   db.prepare('DELETE FROM account_policy_acceptances WHERE user_id=?').run(owner.id)
   expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Push data still present'},'',admin)).status).toBe(409)
   db.prepare('DELETE FROM signup_events WHERE user_id=?').run(owner.id)
+  // A developer identity still linked to the member would hand its notifications to a tombstone (#2546).
+  db.prepare("INSERT INTO users(id,display_name,github_id) VALUES('erasure-github','GitHub','4242')").run()
+  db.prepare("INSERT INTO developer_member_links(developer_id,member_id) VALUES('erasure-github',?)").run(owner.id)
+  expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Developer link still present'},'',admin)).status).toBe(409)
+  db.prepare('DELETE FROM developer_member_links WHERE member_id=?').run(owner.id)
   expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Verified private removal'},'',admin)).status).toBe(200)
  })
  it('rejects absent/stale count consent before storing anything and allows its trusted-origin preflight',async()=>{

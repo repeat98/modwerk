@@ -224,7 +224,7 @@
     {
       "path": "media/sample-waveform.png",
       "kind": "screenshot",
-      "caption": "Press SRC to switch to the native waveform view. Hold FUNC and turn E/STRT, F/LEN or G/LOOP to seek a nearby crossing; release FUNC for ordinary movement.",
+      "caption": "Press SRC for the waveform view, then hold FUNC and turn STRT, LEN or LOOP to jump to a nearby zero crossing.",
       "alt": "Native SRC waveform view with the original DOC_LOOP sample.",
       "credit": "sumedho documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -240,7 +240,7 @@
     {
       "path": "media/crossfade-applied.png",
       "kind": "screenshot",
-      "caption": "In the recording trim editor, FUNC + F sets the crossfade and FUNC + UP applies it; FUNC + DOWN undoes it. This retained emulator regression frame uses a synthetic PCM fixture.",
+      "caption": "In the recording trim editor, FUNC + F sets a loop crossfade and FUNC + UP applies it; FUNC + DOWN undoes it.",
       "alt": "Native recording trim editor showing XFADE APPLIED and the undo shortcut.",
       "credit": "sumedho documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -272,7 +272,7 @@
     {
       "path": "media/1.54/sample-waveform.png",
       "kind": "screenshot",
-      "caption": "Press SRC to switch to the native waveform view. Hold FUNC and turn E/STRT, F/LEN or G/LOOP to seek a nearby crossing; release FUNC for ordinary movement. (OS 1.54)",
+      "caption": "Press SRC for the waveform view, then hold FUNC and turn STRT, LEN or LOOP to jump to a nearby zero crossing. (OS 1.54)",
       "alt": "Native SRC waveform view with the original DOC_LOOP sample.",
       "credit": "sumedho documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -288,7 +288,7 @@
     {
       "path": "media/1.54/crossfade-applied.png",
       "kind": "screenshot",
-      "caption": "In the recording trim editor, FUNC + F sets the crossfade and FUNC + UP applies it; FUNC + DOWN undoes it. This retained emulator regression frame uses a synthetic PCM fixture. (OS 1.54)",
+      "caption": "In the recording trim editor, FUNC + F sets a loop crossfade and FUNC + UP applies it; FUNC + DOWN undoes it. (OS 1.54)",
       "alt": "Native recording trim editor showing XFADE APPLIED and the undo shortcut.",
       "credit": "sumedho documentation capture; Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",

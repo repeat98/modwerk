@@ -58,6 +58,13 @@ describe('diagnostics pull', () => {
     expect(text).toContain('  analog-rytm-mkii: #4 +1m30s freeze 5.0 s, cpu 58.5%, stopped, keys 31')
     expect(text).not.toContain('unit: ')
   })
+  it('lists a Model:Cycles log apart, without a playing state its records do not keep', () => {
+    const record = (seq, kind, a) => ({ seq, boot: 1, second: 90, kind, a, cpu: 740, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: [...Array(15).fill(255), 0x12], screen: 0, tempo24: 0, playing: false })
+    const cycles = { event: 'device_log', phase: 'ready', machine: 'model-cycles', set: { crc: 0xf2fe7324, bytes: 5764 } }
+    const text = summary({ events: [entry(1, 'cycler', { ...cycles, id: 'm', log: { loads: [], incidents: [record(1, 'start', 0), record(3, 'freeze', 7500)] } })], counts: [] })
+    expect(text).toContain("  Model:Cycles's log (set f2fe7324, 5764 bytes): no load records")
+    expect(text).toContain('  model-cycles: #3 +1m30s freeze 5.0 s, cpu 74.0%, keys 12')
+  })
   it('shows how a disconnected trial ended in Problems', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
     expect(summary({ events: [event], counts: [] }).split('Problems (')[1]).toContain('error=disconnected step=trial reconnect=closed')
@@ -236,6 +243,17 @@ describe('diagnostics pull', () => {
     expect(lines.filter(l => l.includes('freeze')).map(l => [l.match(/#(\d+)/)[1], l.endsWith(note)])).toEqual(
       [['3', true], ['4', false], ['5', false], ['6', false], ['7', false]])
   })
+  it('calls a freeze whose processor sat in stock’s flash routines an OS upgrade, and only names the USB DISK reply wait', () => {
+    const at = (seq, boot, kind, a = 0, more = {}) => ({ seq, boot, second: 0, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0),
+      fx: Array(16).fill(0), keys: Array(16).fill(255), screen: 0, tempo24: 0, playing: false, ...more })
+    // An MKI's walk (no PROJ key) on the same base: the keys alone say nothing.
+    const pc = (seq, a, screen) => at(seq, 1, 'freeze_pc', a, { screen, cpu: 0x2000, dsp5to8: 0x2000 })
+    const lines = unitLines([at(1, 1, 'base', 0xddb56b72), at(2, 2, 'base', 0xddb56b72), at(3, 1, 'freeze'), pc(4, 0x40020672, 0x40020852),
+      at(5, 1, 'freeze'), pc(6, 0x4001d078, 0x4001d078), at(7, 1, 'freeze'), pc(8, 0x40020672, 0x40032468)])
+    expect(lines.filter(l => / freeze /.test(l)).map(l => [l.match(/#(\d+)/)[1], l.endsWith('(an OS upgrade or reflash: the processor sat in stock’s flash routines; not a hang)')]))
+      .toEqual([['3', true], ['5', false], ['7', false]])
+    expect(lines.find(l => l.includes('#6 '))).toContain('0x4001d078 level 0 in TCB 0x0 (stock’s USB DISK reply wait)')
+  })
   it.each([
     [0x3ffffffe, false], [0x40000000, true], [0x40fffffc, true], [0x41000000, false],
   ])('only prints instruction bytes the crash handler captured at PC %i', (pc, captured) => {
@@ -255,6 +273,12 @@ describe('diagnostics pull', () => {
     const names = base => base === 'b5fae2ae' ? address => address === 0x40a00004 ? 'tick+0x4' : '' : undefined
     expect(unitLines([at(1, 'base', 0xb5fae2ae), at(2, 'crash', 0x40a00004)], names).at(-1)).toBe('  unit: #2 start 1 +0m0s crash pc 0x40a00004 (tick+0x4)')
     expect(unitLines([at(1, 'base', 0x049efc39), at(2, 'crash', 0x40a00004)], names).at(-1)).toBe('  unit: #2 start 1 +0m0s crash pc 0x40a00004')
+    // A freeze from base 0.8.6 on: the frozen code's stack, its return address named; an older base's record has none.
+    const stack = [0, 0, 0, 2, 0x40, 0x05, 0x51, 0x4e, ...Array(24).fill(0)]
+    const frozen = { ...at(3, 'freeze_pc', 0x4003246a), fx: stack.slice(0, 16), keys: stack.slice(16) }
+    const knob = base => base === 'b5fae2ae' ? address => address === 0x4005514e ? 'knob routine+0x146' : '' : undefined
+    expect(unitLines([at(1, 'base', 0xb5fae2ae), frozen], knob).at(-1)).toContain('; its stack held 0x2 0x4005514e (knob routine+0x146) 0x0')
+    expect(unitLines([at(1, 'base', 0xb5fae2ae), at(3, 'freeze_pc', 0x4003246a)], knob).at(-1)).not.toContain('stack')
   })
   it('keeps an earlier log apart from the one a new base restarts at start 1', () => {
     const at = (seq, boot, kind, a = 0, more = {}) => ({ seq, boot, second: 60 * seq, kind, a, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: Array(24).fill(0),

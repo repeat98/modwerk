@@ -1,0 +1,1 @@
+SDK: the Octatrack package build no longer stops on a module keyed SPECTRUM without the old Spectrum's VOWL mode: the builder's instruction audit kept that removed module's one audited site. Every package on main builds byte for byte as before.

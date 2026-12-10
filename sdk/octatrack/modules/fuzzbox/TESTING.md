@@ -1,0 +1,224 @@
+# Fuzzbox testing
+
+Record what you ran, on which build and which unit, and what you saw. "Not tested" is a valid answer; never write a result you did not observe, and keep emulator runs apart from hardware ones.
+
+## 0.2.0-experimental (5 December 2026)
+
+What changed: VOL follows the track's level (a peak follower scales it, so 64 stays about the dry level from quiet to loud tracks); a fourth voicing, OCTV (a full-wave rectifier into one stage, an octave up); SPUT on setup knob C, slot 8 (a dead zone before the gain, relative to the track's level, so decays break up); SUST's band-limit narrows from 9 kHz to 3.5 kHz as DIST rises (it was a fixed 7 kHz); VOL now runs before the DC blocker. The author chose all four improvements and heard them on 0ba6f459 (below). SPUT sits in slot 8, not 7: 0.1.0 left slot 7 to its donor, stock DARK REV, whose default there is 64 (read from the live descriptor on the twin, 5 December), so every Part saved with 0.1.0 holds 64 in slot 7 and would have opened with sputter on. The donor's slot 8 default is 0.
+
+### In dsp_host
+
+macOS, Octabam's `dsp_asm` and `dsp_host`, `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
+
+- `python3 -B verify.py`: every gate passes. Bit for bit against `reference.py` in all four modes at the defaults and the dearest setting, every knob (SPUT included) swept in each mode, MODE changed through all four while playing, with and without a trig split every block, the level follower on a loud stretch then a quiet one in each mode, SPUT 127 on a decaying tone in OCTV, a Part saved with 0.1.0 (slot 7 holding the donor's 64) giving the same output as SPUT 0, a trig split every block in SUST and OCTV, a knob word with an LFO's fraction bits, MODE words with SPUT's byte and the low byte set, garbage state before init, two seeds, two instances. Exact silence in and after a burst in every mode at the defaults, the dearest setting (SPUT 127) and every knob at 0.
+- `python3 -B test_reference.py`: 19 of 19 (the earlier tests in all four modes, plus: a Part saved with 0.1.0 (slot 7 at the donor's 64) sounds the same as SPUT 0; VOL 64 within 3 dB of the dry track at -14 and -6 dBFS in every mode; the follower takes over half a second to fall by half; SUST's band-limit narrows with DIST; SPUT 0 leaves a decay whole and SPUT 127 silences most of its last quarter; OCTV puts more than twice SUST's or VINT's energy at the octave; OCTV's high-pass starts clean at every swap).
+- Level against the dry track at the defaults, the model on a 110 Hz tone (0.1.0 in brackets): -14 dBFS SUST +0.0 (-14.6), VINT -0.1 (-8.4), CLIP -0.1 (-8.7), OCTV -0.2; -6 dBFS SUST +0.0 (-22.5), VINT +0.1 (-16.2), CLIP +0.2 (-16.3), OCTV +0.4. A quiet track (-26 dBFS) keeps 0.1.0's level (the makeup's floor).
+- `python3 -B perf.py`, then `npm run perf:audit -- check evidence/performance.json --stamp`: static 343 words; measured unsplit SUST 337.9, OCTV 304.5, VINT and CLIP 270.3-270.4; worst 349.8 (SUST, a split of 1 frame); stress clean (eight instances, per-core peaks 1,389.4 and 1,372.6, 0 clobbers, 0 stray writes). 1.11x SPRING REV (314.19), 1.06x DJ EQ (330.94); 0.1.0 was 310.1.
+- `npm run fx:audit` (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: DIST, TONE, VOL, MIX and SPUT at 127):
+
+| Mode | Idle | DC alone / under a tone | Aliasing, 1.1 / 2.7 / 5.3 / 9.1 kHz at -12 dBFS |
+|---|---|---|---|
+| SUST | digital silence | none / -76.3 dBFS | -20.1 / -12.4 / -9.1 / -4.8 dBc |
+| VINT | digital silence | none / -66.8 dBFS | -21.6 / -16.5 / -12.6 / -7.0 dBc |
+| CLIP | digital silence | none / -65.7 dBFS | -21.2 / -16.4 / -11.4 dBc / (the tone is above CLIP's band at TONE 127 and DIST 127) |
+| OCTV | digital silence | none / -64.1 dBFS | not meaningful: OCTV's output has almost no energy at the input's frequency, which the audit measures against |
+
+- Idle and DC pass in every mode. Aliasing exceeds the audit's -60 dBc default, as 0.1.0's did; SUST's at 1.1 kHz is about 6 dB lower than 0.1.0's (-14.4 dBc), from the narrower band-limit at full DIST.
+- At VOL 127 on these tones the wet signal reaches full scale and is limited there in every mode (thousands of samples a tone): VOL 127 is about 24 dB above the dry level, and the follower now brings loud input up to that. Below about VOL 80 on a loud track it stays under full scale.
+
+### On the unit
+
+The author's 2-minute RAM trial of 0ba6f459 (5 December, the twin, T1 FX1, the defaults to start): "Sounds great".
+
+Priced with `npm run device:price -- --write --curve T1,T3,T6,T7` on the same build: 0 % of a frame at rest and in use; curve rest 0, first 0.2, each 0; empty and medium patterns admitted.
+
+### Test procedure: fuzzbox 0.2.0-experimental, 2026-12-05
+
+Build: revision `ac988dd9dae7`, package `fuzzbox.mwrm` SHA-256 `0ba6f4594466f020796d442a363c12d11b274c97c0baf37e3984ad32cbe87ef7`. `npm run test:procedure -- fuzzbox --package <run>/../fuzzbox.mwrm --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --out <run>`, 583 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --procedure fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | passed | `npm run modules:compat -- fuzzbox` | logs/02-compat.log |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A01: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out <run>/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry <run>/device-test.md <run>/../fuzzbox.mwrm` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A01: back on A01 from A02, Part 1 on A01 reloaded; working = saved | `node scripts/device.mjs try <run>/../fuzzbox.mwrm --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log <run>/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out <run>/price.json --scene 'the bank, pattern and Part the unit was on, transport stopped (test:procedure)' --curve T1,T3,T6,T7 <run>/../fuzzbox.mwrm` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A01: nothing to put back; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start <run>/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | passed: on 0ba6f459, Fuzzbox on T1 FX1, T2 FX2 and T5 FX1 at once (both slots, both cores) while the pattern played: the defaults; MODE stepped SUST, VINT, CLIP, OCTV quickly; SPUT 0 to 127 on OCTV and back; every main knob at 127 on SUST. Health after each: 0 stalls, 0 errors, no crash, CPU 720-733. After STOP: stall none recorded; the late-entry guard waited 7 entries (longest 3.5 us). The setup page shows OCTV on knob A and SPUT on knob C (127 at full). The sound not judged here (the author's stage). STOP, Part reloaded (working = saved), the trial rolled back | `device try`, `pick:`, `png:`, `health`, `stats`, `stall`, `late`, `reload` | hand-octv.png, hand-sput.png, hand-main127.png |
+| 12 | Submitter's own stage | unit | passed, as reported by jrs1717 (5 December 2026): on the flashed base ddb56b72, `device try 0ba6f459 --seconds 60 --accept` (no crash, stall, freeze or skipped track; 22 kept modules, Fuzzbox replaced in place); the scratch project saved with 0.1.0 (T2 FX1, VINT, DIST 100) opened under 0.2.0 with MODE VINT and SPUT 0; Fuzzbox picked with MODE and SPUT changed, the Part saved, a power cycle: "Vint, sput 0, everything survived" | `device try --accept` |  |
+
+#### Edge cases for this change
+
+Derive them from what the change touches and run each one (docs/TEST_PROCEDURE.md#edge-cases). A start, from the manifest and the changed files:
+
+- an effect slot: FX1 and FX2, both DSP cores, eight instances at once; one edited while another plays (docs/MODULE_QUALIFICATION.md#essential-persistence-and-instance-checks--8-october-2026)
+- memory: the module pool nearly full; a delay buffer next to it; the largest set it can join (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- persistence: saved in a Part, then a Part reload, a project reload and a power cycle; removed while a saved Part still names it (docs/OCTATRACK_MODULE_EDGE_CASES.md#copying-and-saving)
+- the loader: install, replace, remove and Undo; a set the base refuses rolls back whole; the pool full; a trial that expires with a page open (docs/OCTATRACK_HARDWARE_TRAPS.md#dsp-loader-dynamic-dsp-code)
+- DSP code: DSP FULL; both cores; the receiver window; pipeline stalls the instruction count hides (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+- the USB link: USB unplugged mid-transfer; the host silent until the base rolls back; a reconnect (docs/OCTATRACK_HARDWARE_TRAPS.md#usb-and-ep0)
+- load and admission: the pick at the 85 % line with the delays quiet and open; the guard counters while playing (docs/OCTATRACK_HARDWARE_TRAPS.md#coldfire-and-dsp-load)
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX1 and FX2, both cores | the follower and SPUT add per-call work | step 7; step 11 (T1 FX1, T2 FX2, T5 FX1 at once) | passed: seven placed at once, CPU 730, core 1 peak 885, core 0 peak 847 per mille, the eighth refused for budget; no crash, stall or dropped frame |
+| The frame-cost curve, playing | per-call work runs on the frame | step 9 and `device:price --write --curve T1,T3,T6,T7` | passed: rest 0, first 0.2, each 0; the medium pattern admitted (longest frame 92.6 %) |
+| MODE into and out of OCTV while playing | OCTV's high-pass must start clean | step 11; verify.py with and without trig splits | passed: no stall or crash; clicks are the author's to hear |
+| SPUT 0 to 127 and back | the dead zone at the extremes | step 11 on OCTV | passed: no stall or crash |
+| A Part saved with 0.1.0 | 0.1.0 left slot 7 to its donor DARK REV, whose default there is 64 | the live descriptor read on the twin (slot 7 = 64, slots 8-11 = 0); SPUT moved to slot 8; verify.py renders slot 7 at 64 bit for bit and the same as SPUT 0 | passed in dsp_host, and on the unit: the author's scratch project saved with 0.1.0 opened under 0.2.0 with MODE VINT and SPUT 0 |
+| The follower, loud then quiet | the makeup must fall back without jumps | verify.py, each mode | passed in dsp_host; heard at the author's stage |
+
+#### Left for the submitter at their unit
+
+- how it sounds and plays, and timing by ear
+- MIDI, scenes and recording with it
+- it beside the other modules installed on their unit
+- two instances with different settings, on both FX slots and both DSP cores where it can (docs/MODULE_QUALIFICATION.md)
+- Part reload, project save and reload, and a power cycle with it saved: what survives (the Keep and the power cycle are theirs)
+
+#### For the pull request
+
+Tested on a unit: package 0ba6f4594466, MKII, OS 1.40C, development twin 117eb07f of base ddb56b72, test:procedure steps 6 to 11; the developer's stage passed (Keep, a Part saved with 0.1.0 opened with SPUT 0, Part save, power cycle).
+Edge cases: the table above, one row a case (or "Edge cases: none, because …").
+
+## 0.1.0-experimental
+
+### In dsp_host (no firmware, no unit)
+
+30 November 2026, macOS, Octabam f7d7290's `dsp_asm` and `dsp_host` (`npm run upstream:tools`, `make setup-mac`), `sdk/octatrack/tools/dsp_gate.py` 4c33a6ac.
+
+- `python3 -B verify.py`: 33 of 33 gates passed. Every instruction decodes as written (signed `mpy`/`mac x0,y1` only, no `rep`, no `mpysu`), no label is a prefix of another, state stays inside X:(r7+$00..$4f). Bit for bit against `reference.py` in all three modes at the defaults and the dearest setting, every knob swept over its range in each mode, MODE changed while playing (the fade and the swap, and a change back before the fade ends), a 5-frame trig split every block, a knob word and a MODE word carrying an LFO's fraction bits, garbage state before init, state from two seeds, two instances with their own knobs and modes. Exact silence out for silence in, in every mode at the defaults, the dearest setting and every knob at 0; a burst's tail ends in exact silence in every mode.
+- `python3 -B test_reference.py`: 12 of 12 passed (constants against their formulas, the model's silence, tails, harmonic distortion rising with DIST, VOL's fourth-power taper, MIX 0 within 1 LSB of dry, TONE brightening).
+- Cycle meter at the dearest setting, executed instructions a sample: SUST 300.8, VINT 233.1, CLIP 233.1 (re-run after every change; 33 of 33 each time).
+
+### On the unit
+
+30 November 2026, the author's Octatrack (OS 1.40C, Modwerk base ddb56b72, 24 kept modules), each build tried as a RAM trial with `npm run module:dev -- fuzzbox --socket /tmp/modwerk-share.sock --cycles 301 --cycles-kind executed --state 80 --buffer 0` through `npm run device -- serve --share`, rolled back after each (inventory read before and after: the same 24 modules).
+
+- The draft builder's placeholder of 600 modeled cycles was refused at verify (loader refusal 6, `RUNTIME_CYCLES`, as TEST_PROCEDURE.md step 3 says); with the measured 301 executed cycles and 80 state words it installed (handle 26) and ran.
+- Listening, reported by the author (not observed by the agent): aliasing at high DIST acceptable by ear; no clicks on knob moves, MODE changes or Part and pattern changes; after tuning, VOL 64 level with the dry track, VINT and CLIP distinct, every mode good. The tuning, in order: VOL squared to fourth-power taper (VOL 32 had matched dry), VINT low cut 40 to 130 to 80 Hz (boomy, then thin), linear DIST gain curve for more crunch, VINT more bias and CLIP a harder knee and 350 Hz low cut (the two sounded alike), VINT's 5 kHz band-limit back and bias 0.4 (muddy at 3.2 kHz and 0.45). The last build heard is commit 5e973eaf.
+- The agent saw FX1: Fuzzbox on the unit's screen (USB screenshot) with DIST, TONE, VOL and MIX.
+- The test procedure ran afterwards on a development twin: below.
+
+### Test procedure on the unit
+
+30 November 2026, the author's Octatrack (OS 1.40C), RAM-booted on development twin `117eb07f` of base `ddb56b72`, built from this checkout (`build_core.py --dev` with the beta flags) and the author's own OS 1.40C file. Two beta flags were left out because the development build did not fit a flash slot with them (853,044 and 852,360 bytes against 851,712): `--usb-input` and `--stream-channel`; Fuzzbox uses neither, and the guide's own twin set leaves both out. Test bank: scratch project "Mang112 95", bank A, Part 1, patterns A01-A04 as TEST_PROCEDURE.md asks, PROG CH RECV and TRANSP RECV on, AUTO channel 11; the soak's USB MIDI through `scripts/octatrack-midi-bridge.py`.
+
+#### Test procedure: fuzzbox 0.1.0, 2026-11-30
+
+Build: revision `705d7620edd3`, package `fuzzbox.mwrm` SHA-256 `091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae`. `npm run test:procedure -- fuzzbox --package PKG --share /tmp/modwerk-share.sock --no-emulator --soak-pc-channel 11 --soak-auto-channel 11 --scene 'Mang112 95 bank A, Part 1, stopped (test bank)' --price-base 'twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)' --out procedure`, 528 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result | Command | Evidence |
+|---|---|---|---|---|---|
+| 1 | Software checks | host | passed | `npm run module:doctor -- --draft fuzzbox` | logs/01-software.log |
+| 2 | Beside every other module | contract | not run: a draft is judged beside every other module by module:doctor --draft (its compatibility line, step 1) |  |  |
+| 3 | Name the build | host | passed |  | logs/03-build.log |
+| 4 | DSP cost model | contract | passed | `node scripts/cycle-scan.mjs check` | logs/04-cost-model.log |
+| 5 | Emulator rehearsal | emulator | not run: no emulator session: left out with --no-emulator |  |  |
+| 6 | Read the unit | unit | passed: Part 1 on A04: working = saved, saved once so that RELOAD works at the end | `node scripts/device.mjs status --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs read --socket /tmp/modwerk-share.sock --out RECORD/part-start.json`<br>`node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock` | logs/06-unit-read.log |
+| 7 | Scripted unit pass | unit | passed | `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry RECORD/device-test.md PKG` | logs/07-unit-pass.log |
+| 8 | Soak | unit | passed: Part 1 on A04: transport stopped, back on A04 from A02, Part 1 on A04 reloaded; working = saved | `node scripts/device.mjs try PKG --seconds 420 --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-soak.mjs --seconds 120 --programs 0-3 --pc-channel 11 --auto-channel 11 --log RECORD/soak.json`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start RECORD/part-start.json` | logs/08-soak.log |
+| 9 | Cost on the unit | unit | passed | `npm run device:price -- --share /tmp/modwerk-share.sock --out RECORD/price.json --scene 'Mang112 95 bank A, Part 1, stopped (test bank)' --write --base 'twin 117eb07f of ddb56b72 (no usb-input, no stream-channel)' --curve T1,T3,T6,T7 PKG` | logs/09-cost-unit.log |
+| 10 | Put back | unit | passed: Part 1 on A04: back on A04 from A01; working = saved | `node scripts/device.mjs do inventory --socket /tmp/modwerk-share.sock`<br>`node scripts/octatrack-part-state.mjs restore --socket /tmp/modwerk-share.sock --start RECORD/part-start.json` | logs/10-restore.log |
+| 11 | Agent by hand | unit | done: see "By hand" below |  |  |
+| 12 | Submitter's own stage | unit | to do |  |  |
+
+#### The release evidence: the shipped package, 1 December 2026
+
+The record above tested the development build 091ab5ac under the version string 0.1.0. The qualification record comes from a run on the package that ships at 0.1.0-experimental: `npm run test:procedure -- fuzzbox --package fuzzbox.mwrm` with the package `octatrack:module-packages` built for the listed module (SHA-256 091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae, the same bytes as that development build), revision 5d837b32 with a clean tree, the same twin, test bank and soak settings. Steps 1, 3, 4 and 6-10 passed; 2 and 5 not run as above.
+
+- device:test: self-test passed; FUZZBOX on FX2 alone of T1 and T5, admitted in 118 and 117 ms; seven at once while playing, the eighth refused; 12 of 12 Part switches; inventory the same at the end.
+- device:price: at rest +0 points of the frame interrupt, CPU +0; in use +0, DSP of T1-T4 +9.7; curve on T1, T3, T6, T7 -2.6, -1.2, -2.9, -1.1 (all within the scene's noise): first 0, each 0, rest 3.8; the empty pattern admitted (longest frame 38 %) and the medium one (96.4 %), no dropped renders, no stalls.
+- `npm run module:qualify -- fuzzbox --procedure DIR --base TEXT --tester jrs1717 --model MKII --write` wrote tests.qualification from this run; every drafted sentence was edited by hand.
+- Earlier runs, not the evidence: on 1 December the same procedure passed twice on a build whose header named it "FUZZBOX" (75af7ff6, the code identical, six name bytes different), once on an uncommitted tree and once at b17383267 (curve first 2.5, each 1.6).
+
+#### Scripted unit pass (step 7)
+
+Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry RECORD/device-test.md PKG`
+
+- Package `fuzzbox.mwrm`, Fuzzbox, SHA-256 `091ab5ac90a10cf5a19b560a208fc7368e4482e666be706de34f855d7e7609ae`
+- Installed as a trial in RAM and rolled back at the end: nothing was kept
+- Self-test with the package installed: selftest passed; modules 1/1 intact, 1 with DSP effects; together 1/1 ran (last batch - - - - 0x1a - - -), peaks CPU 52% T1-4 37.5% T5-8 50%; longest frame 402 us; card set 4, 0/1
+- FUZZBOX on FX2 alone: T1 peak 486 per mille of a frame, admitted in 116 ms, T5 peak 541 per mille of a frame, admitted in 117 ms
+- All at once, playing (FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, FUZZBOX, refused): CPU 516, T1-4 peak 807, T5-8 peak 735 per mille
+- Part switches: 12 of 12 ran their own effects within 3 s
+- Crash test: not run
+- Inventory at the end: the same as before the run
+- Result: passed
+
+Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+
+#### Cost on the unit (step 9)
+
+`device:price` on the twin, scene "Mang112 95 bank A, Part 1": at rest -0.1 points of the frame interrupt and +0.1 of the CPU meter; in use on T1 +0 frame, +0.3 CPU, DSP +9.5 % of its core (peak +10.9). Instance curve on T1, T3, T6, T7: first 0.1, each 0.1. Admission: the empty pattern admitted (longest frame 37.1 %), the medium pattern admitted (longest frame 88.4 %), no dropped renders, no stalls. `evidence/cpu-price.json` and `evidence/frame-cost.json` hold the readings. The soak's verdict noted the CPU at 90 % or more for 1.5 s with no fault logged.
+
+#### By hand (step 11)
+
+Three 120-s trials of the same package, driven by the agent through the twin's development requests (`scripts/device-send.py`), screenshots with `png:`:
+
+- T1 FX1: FUZZBOX is in the FX1 SETUP list after the stock effects; its SETUP page shows MODE on knob A as a three-position switch named by its word. One encoder detent does not move it; about four step it, SUST to VINT to CLIP, the word and the switch following (stock behaviour for setup values, OCTATRACK_DRIVING.md). The main page shows DIST, TONE, VOL and MIX (seen during the listening trials).
+- Two instances, T1 FX1 and T5 FX2 (both DSP cores), playing pattern A04, T1's MODE turned through all three and back while T5's instance played: `health` after it 0 stalls, 0 errors, no crash record.
+- A trial that ended while T1's Part named Fuzzbox: T1's FX1 ran nothing afterwards (the effect map read 00), no fault; the Part reload at the end put back FILTER and DELAY on every track.
+- `pick:` reported "not admitted within 5 s" twice on a stopped, trigless T1 while the Part already named the effect: the live slot changes at the track's next trig (OCTATRACK_DRIVING.md), so the pick timed out waiting; the SETUP page showed Fuzzbox and its MODE worked.
+- MAIN and CUE over USB: not run. The recorder needs USB audio out, which comes from the USB Audio module, and the twin ran no modules.
+- Put back: Part 1 on A04 reloaded, working = saved; inventory empty, as before; health 0 stalls, 0 errors.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| FX1 and FX2, both DSP cores | a new effect slot user | device:test on FX2 of T1 and T5; by hand FX1 of T1 beside FX2 of T5 | pass |
+| Eight instances at once | DSP and CPU admission | device:test, all at once while playing | pass: seven admitted, the eighth refused cleanly (CPU FULL), no fault |
+| MODE changed on one instance while another plays | the fade and the constant swap run on the DSP while playing | by hand, T1 FX1 MODE through all three and back with T5 FX2 playing; `health` | pass |
+| MODE select reached by the panel | a three-value select on page-2 slot 6 | by hand, SETUP page knob A, screenshots | pass (about four detents a step) |
+| A trial that ends while a Part names the effect | the missing-module fallback | by hand, the trial ran out with T1 FX1 on Fuzzbox | pass: T1 ran nothing, no fault |
+| Part switches with it on several tracks | stale state between Parts | device:test, 12 Part switches | pass |
+| A soak of program changes, transport, knobs and scenes | load and state under fast changes | the procedure's soak, 120 s | pass (CPU 90 % or more for 1.5 s noted, no fault) |
+| LFO on DIST and on MODE | an LFO leaves fraction bits in the knob word | not run on the unit: no LFO setup in the scripted steps; `verify.py` renders a knob word and a MODE word with an LFO's fraction bits bit for bit | not run on the unit |
+| Saved in a Part, then a project save and a power cycle | persistence | the author's stage 2, below: kept set of 25, Part and project saved, power cycle | pass (reported by the author; the restore observed by the agent) |
+
+For the pull request: Tested on a unit: package 091ab5ac90a1, Octatrack OS 1.40C on development twin 117eb07f of base ddb56b72, test:procedure steps 6, 7, 8, 9, 10 passed and step 11 by hand; the developer's stage: listening, Keep and power cycle done (below).
+
+### The author's stage (stage 2)
+
+30 November 2026, the author's Octatrack on its flashed base ddb56b72 (OS 1.40C), package SHA-256 091ab5ac90a1 (source 705d7620, the build the procedure ran):
+
+- Observed by the agent: a whole-set trial that added Fuzzbox to the 24 kept modules ran with no crash, stall, freeze or skipped track and rolled back; then the same set kept (`npm run device -- set PKG --accept`, the author's request): card set 7, 25 modules saved and live.
+- Reported by the author: Fuzzbox picked on T2 FX1 of the scratch project's A01 with DIST 100, TONE 30, VOL 64, MIX 100 and MODE VINT, the Part and the project saved, the unit power-cycled; afterwards FX1 was still Fuzzbox with those values and MODE, and it sounded the same.
+- Observed by the agent after that power cycle: base ddb56b72, 25 modules restored from the card (card set 1, 25 saved, 25 live), Fuzzbox among them (handle 26).
+- Not done: the release run `npm run device:qualify -- --keeps-ok` (it Keeps each install and removal) and Fuzzbox removed while a saved Part still names it.
+
+### Stock flows
+
+Not tested. List the stock flows you compared with and without the module (docs/module-guides/README.md, Leave stock flows alone).
+
+### Sound quality
+
+`npm run fx:audit` on renders from `dsp_host` of the final build (`python3 -B verify.py --fx-audit PLAN RENDERS --mode N`, the dearest setting: DIST, TONE, VOL and MIX at 127), 1 December 2026, in all three modes.
+
+| Mode | Idle | DC alone / under a tone | Aliasing, 1.1 / 2.7 / 5.3 / 9.1 kHz at -12 dBFS | at -1 dBFS | Samples on the store limit |
+|---|---|---|---|---|---|
+| SUST | digital silence | none / -89.3 dBFS | -14.4 / -12.4 / -9.2 / -6.8 dBc | -14.4 / -12.4 / -9.2 / -6.8 dBc | 1,242-4,014 a tone up to 5.3 kHz |
+| VINT | digital silence | none / -64.2 dBFS | -24.6 / -16.6 / -12.1 / -7.8 dBc | -19.8 / -14.8 / -11.0 / -7.0 dBc | none |
+| CLIP | digital silence | none / -67.1 dBFS | -21.4 / -15.1 / -11.5 / -7.9 dBc | -18.3 / -13.6 / -10.3 / -7.0 dBc | none |
+
+- DC and idle pass in every mode.
+- Aliasing exceeds the audit's -60 dBc default in every mode: a fuzz driven this hard turns a tone into a near-square wave whose harmonics fold back at 44.1 kHz. A float prototype found 2x oversampling worth only 7-9 dB for about +80-100 instructions a sample, and cheaper changes 0-6 dB; the author heard it on the unit and judged it acceptable, so none was added. The figures are recorded here and in the README.
+- SUST at VOL 127 (12 dB above the dry level) reaches full scale, and its tone blend overshoots on a tone's edges, so the final store limits those samples: the store saturates, it does not wrap. It is the effect's top output level; at VOL 64 nothing reaches the limit.
+
+### Performance
+
+`npm run perf:audit -- check evidence/performance.json --stamp` (the numbers from `python3 -B perf.py`, 1 December 2026):
+
+```
+✓ record          dsp record for fuzzbox@0.1.0-experimental
+✓ cycles          4 x 301 = 1204 of 3120 per sample per core (39%), measured 310.1 per instance
+✓ stock benchmark 310.1 vs LO-FI 290.06 (1.07x); the dearest stock effect is 330.94
+✓ stress          4 per core, eight tracks, 3 LFOs and 12 locked slots, 2 s, no clobber, no hang
+```
+
+Measured unsplit: SUST 300.80, VINT and CLIP 233.10; worst 310.10 with a trig split of 1 frame. Stress: eight instances, four a core, every parameter word changing every block, splits of 1-15 frames, `-guard` and `-dirty`: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,233.6 and 1,216.3. The stock figures are LOFI2's record on the same stock image (evidence/performance.json says how).

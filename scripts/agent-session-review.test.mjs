@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { formatProcesses, formatReview, heavyProcesses, readCalls, reviewSession } from './agent-session-review.mjs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { formatProcesses, formatReview, heavyProcesses, readCalls, readShared, reviewSession } from './agent-session-review.mjs'
+import { main } from './agent-session.mjs'
 
 const at = seconds => new Date(Date.UTC(2026, 10, 20, 9, 0, seconds)).toISOString()
 const claude = rows => rows.map(row => JSON.stringify(row))
@@ -87,6 +91,19 @@ describe('session review', () => {
     expect(reviewSession(read).repeated).toEqual([{ label: 'Bash: Run pr:ready · npm run pr:ready', times: 3 }])
   })
 
+  it('CAPs/reads Antigravity CLI transcripts with Completed At wall times and failures', () => {
+    const ag = row => JSON.stringify(row)
+    const read = readCalls([
+      ag({ step_index: 0, type: 'USER_INPUT', created_at: '2026-12-06T01:19:49Z', content: '<USER_REQUEST>\nFix bug\n</USER_REQUEST>\n<ADDITIONAL_METADATA>ignored</ADDITIONAL_METADATA>' }),
+      ag({ step_index: 1, type: 'USER_INPUT', created_at: '2026-12-06T01:19:50Z', content: '<CONTEXT_SUMMARY>\nresumed\n</CONTEXT_SUMMARY>' }),
+      ag({ step_index: 2, type: 'PLANNER_RESPONSE', created_at: '2026-12-06T01:19:55Z', tool_calls: [{ name: 'run_command', args: { CommandLine: '"npm run check"', toolSummary: '"Check"' } }] }),
+      ag({ step_index: 3, type: 'GENERIC', created_at: '2026-12-06T01:19:55Z', content: 'Created At: 2026-12-06T01:19:55Z\nCompleted At: 2026-12-06T01:20:07Z\nCommand exited with code 1.' }),
+    ], 'antigravity')
+    expect(read.prompts).toBe(1)
+    expect(read.calls).toHaveLength(1)
+    expect(read.calls[0]).toMatchObject({ tool: 'Bash', label: 'Bash: Check · npm run check', seconds: 12, failed: true })
+  })
+
   it('caps Cursor tool timing when the developer is away for hours', () => {
     const cursor = row => JSON.stringify(row)
     const read = readCalls([
@@ -127,6 +144,45 @@ describe('session review', () => {
     ].join('\n'))
     expect(rows.map(row => [row.pid, row.seconds])).toEqual([[812, 4752.4], [77, 3]])
     expect(formatProcesses(rows).join('\n')).toContain('79.2 min   98.1 % now, up 01:55:49  pid 812')
+  })
+
+  // A session pulled from the site: made-up entries in its format, no tool output.
+  const pulled = [
+    { who: 'developer', text: 'Add a delay module', at: at(0) },
+    { who: 'tool', text: 'Bash: Run the check · npm run check', at: at(10), failed: true },
+    { who: 'tool', text: 'Read: docs/SDK.md', at: at(10) },
+    { who: 'agent', text: 'The check failed on the manifest.', at: at(70) },
+    { who: 'developer', text: '[Request interrupted by user]', at: at(100) },
+    { who: 'developer', text: "No, that's not what I asked <pasted_content id=\"1\">a tester's log</pasted_content>", at: at(120) },
+    { who: 'tool', text: 'TodoWrite', at: at(130) },
+    { who: 'agent', text: 'Fixed.', at: at(190) },
+    { who: 'tool', text: 'Bash: npm run pr:ready', at: at(240) },
+  ]
+
+  it('estimates the calls of a pulled shared session from its entry times', () => {
+    const read = readShared(pulled)
+    expect(read).toMatchObject({ prompts: 2, interrupts: 1, minutes: 4, estimated: true })
+    expect(read.calls.map(call => [call.tool, call.seconds, call.failed])).toEqual([['Bash', 60, true], ['Read', 60, false], ['TodoWrite', 60, false], ['Bash', null, false]])
+    expect(read.said[1].text).toBe("No, that's not what I asked [pasted]")
+    const review = reviewSession(read)
+    expect(review).toMatchObject({ calls: 4, seconds: 180 })
+    expect(review.friction).toHaveLength(1)
+    const text = formatReview(review).join('\n')
+    expect(text).toContain('Call times are estimated from entry times')
+    expect(text).not.toContain("a tester's log")
+  })
+
+  it('reviews a pulled file named with --file, without this computer\'s processes', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'pulled-')), file = join(folder, 'pulled.json')
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await writeFile(file, JSON.stringify({ id: 'made-up', agent: 'claude-code', session: { format: 1, entries: pulled } }, null, 2))
+      expect(await main(['review', '--file', file])).toBe(0)
+      const text = log.mock.calls.map(args => args.join(' ')).join('\n')
+      expect(text).toContain('Tools: 4 calls, 3.0 min of wall time, 1 failed.')
+      expect(text).toContain('Call times are estimated from entry times')
+      expect(text).not.toContain('Processor time now')
+    } finally { log.mockRestore(); await rm(folder, { recursive: true, force: true }) }
   })
 
   it('says so when a session ran no tools', () => {

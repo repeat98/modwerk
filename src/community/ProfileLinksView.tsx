@@ -24,7 +24,7 @@ export function ProfileLinksView({ profile }: { profile: ProfileLinks }) {
     {soundcloud && <p className="forum-profile-preview-note">Music preview loads SoundCloud’s player when opened. It may use cookies.</p>}
     {previewOpen && <section id={previewId} className="forum-profile-music-preview" aria-label={'SoundCloud music preview for ' + soundcloud.account}>
       <div className="forum-profile-preview-heading"><strong>Listen to {soundcloud.account}</strong><button type="button" className="icon-button" aria-label="Close music preview" onClick={() => { setPreviewUrl(''); previewButton.current?.focus() }}><Icon name="close" size={16} /></button></div>
-      <iframe src={'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: soundcloud.href, auto_play: 'false', show_artwork: 'true', show_user: 'true', color: '#a5adff' })} title={'SoundCloud tracks by ' + soundcloud.account} referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
+      <iframe src={'https://w.soundcloud.com/player/?' + new URLSearchParams({ url: soundcloud.href, auto_play: 'false', show_artwork: 'true', show_user: 'true', color: '#1e1c1a' })} title={'SoundCloud tracks by ' + soundcloud.account} referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
       <a className="forum-profile-preview-fallback" href={soundcloud.href} target="_blank" rel="noopener noreferrer">Open on SoundCloud<Icon name="external" size={13} /></a>
     </section>}
   </div>

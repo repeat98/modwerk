@@ -17,7 +17,8 @@ function readCoverage(value: unknown): KofiCoverage | null {
   const data = value as Partial<KofiCoverage> | null
   return data && typeof data.month === 'string' && /^\d{4}-\d{2}$/.test(data.month) && (data.euros === null || typeof data.euros === 'number' && Number.isFinite(data.euros) && data.euros >= 0) ? { month: data.month, euros: data.euros } : null
 }
-/** Asked once per page, when the support page or a thank-you with the costs first opens. Sends nothing but the request. */
+/** Asked once per page load, for the sidebar's goal chip, and shared with the support page and the thank-you. Sends nothing
+ * but the request; the reply may be cached for five minutes. */
 export function useKofiCoverage() {
   const [coverage, setCoverage] = useState<KofiCoverage | null>(null)
   useEffect(() => {
@@ -41,6 +42,60 @@ export function costsCovered(costs: Costs, coverage: KofiCoverage | null) {
   const covered = live ? live.euros! + extra : costs.month && costs.covered !== undefined ? extra : null
   return covered !== null && month ? { covered, month } : null
 }
+
+/** How far through a UTC month `now` is, 0 to 1: a past month is over, a later one has not begun. */
+export function monthElapsed(month: string, now = new Date()) {
+  const [year, index] = month.split('-').map(Number)
+  const start = Date.UTC(year, index - 1, 1), end = Date.UTC(year, index, 1)
+  return Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)))
+}
+
+/** Points the total may trail the month's own progress and still count as on pace, so a month's first days never look behind. */
+const PACE_GRACE = 10
+/** The chip's colour: behind the month (red), on pace (ochre), covered (green) and from 150% a rainbow with a diamond. */
+export type GoalState = 'behind' | 'on-pace' | 'covered' | 'rainbow'
+export function goalState(percent: number, elapsed: number): GoalState {
+  if (percent >= 150) return 'rainbow'
+  if (percent >= 100) return 'covered'
+  return percent < elapsed * 100 - PACE_GRACE ? 'behind' : 'on-pace'
+}
+
+/** This month's tips against the running costs: the share in whole percent (rounded down, so 100 means covered and it
+ * keeps counting past 100), what is still needed or over in euros, and the chip's colour for how far the month has gone. */
+export function costsProgress(costs: Costs, coverage: KofiCoverage | null, now = new Date()) {
+  const current = costs.monthly > 0 ? costsCovered(costs, coverage) : null
+  if (!current) return null
+  const { covered, month } = current, goal = costs.monthly, percent = Math.floor(covered / goal * 100), elapsed = monthElapsed(month, now)
+  return { covered, month, goal, percent, elapsed, state: goalState(percent, elapsed), needed: Math.max(0, Math.ceil(goal - covered)), over: Math.max(0, Math.floor(covered - goal)) }
+}
+
+/** The month's progress as a short line: what is still needed and whether that keeps pace with the month, or how much tips went over. */
+export function progressDetail(progress: NonNullable<ReturnType<typeof costsProgress>>) {
+  const { covered, goal, month, needed, over, elapsed, state } = progress
+  const pace = `, ${state === 'behind' ? 'behind' : 'on pace'} with the month ${Math.round(elapsed * 100)}% gone`
+  return `${euro(covered)} of ${euro(goal)} running costs in ${monthName(month)}: ` + (needed > 0 ? `${euro(needed)} still needed${pace}` : over > 0 ? `${euro(over)} over, thank you!` : 'covered, thank you!')
+}
+
+/** The diamond a goal at 150% or more wears, beside its rainbow. */
+export function GoalDiamond({ size }: { size: number }) {
+  return <svg className="support-goal-diamond" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9Z" /><path d="M2 9h20M9 3 7.5 9 12 21l4.5-12L15 3" /></svg>
+}
+
+/** The sidebar's chip next to Support Modwerk: a mini bar and the month's share of the running costs, 0% to 100% and past it,
+ * coloured by `goalState`. */
+export function SupportGoalChip({ costs = SUPPORT_COSTS, coverage, now }: { costs?: Costs; coverage: KofiCoverage | null; now?: Date }) {
+  const progress = costsProgress(costs, coverage, now)
+  if (!progress) return null
+  const detail = progressDetail(progress)
+  return <span className="support-goal-chip" data-state={progress.state} title={detail}>
+    {progress.state === 'rainbow' ? <GoalDiamond size={11} />
+      : <span className="support-goal-track" aria-hidden="true"><span style={{ width: Math.min(100, progress.percent) + '%' }} /></span>}
+    <span aria-hidden="true">{progress.percent}%</span>
+    <span className="sr-only">{detail}</span>
+  </span>
+}
+/** The chip with this month's live total. */
+export function LiveSupportGoalChip() { return <SupportGoalChip coverage={useKofiCoverage()} /> }
 
 export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
   if (!(costs.monthly > 0)) return null

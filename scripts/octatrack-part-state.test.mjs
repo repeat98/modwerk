@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BANK_POINTER, NOW, PART, PART_BYTES, bankBase, bankPrograms, banksOf, copyAt, readStart, restore, where } from './octatrack-part-state.mjs'
+import { BANK_POINTER, MUTES, NOW, PART, PART_BYTES, TRACK, bankBase, bankPrograms, banksOf, copyAt, readStart, restore, where } from './octatrack-part-state.mjs'
 
 /** A unit as the device session shows it: position bytes, each Part's working and saved copy (one fill byte each), the
  * transport, and the Part menu's SAVE and RELOAD; RELOAD is refused on a Part not saved since the boot (SAVE PART FIRST!). */
-function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceBoot = [], dirty = [], layout = bankBase } = {}) {
-  const unit = { bank, pattern, part, stopped, sent: [], saves: new Set(savedSinceBoot), copies: new Map() }
+function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceBoot = [], dirty = [], layout = bankBase, saveAll = false, track = 0, mute = 0, solo = 0 } = {}) {
+  const unit = { bank, pattern, part, stopped, track, mute, solo, sent: [], saves: new Set(savedSinceBoot), copies: new Map() }
   const copy = (b, p) => { const key = b + ':' + p; if (!unit.copies.has(key)) unit.copies.set(key, { working: 0x11 + p, saved: 0x11 + p }); return unit.copies.get(key) }
   for (const [b, p] of dirty) copy(b, p).working = 0x99
   unit.edit = (b, p, byte = 0x77) => { copy(b, p).working = byte }
@@ -14,6 +14,8 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
   const memory = (at, length) => {
     if (at === NOW) return hex([unit.bank, unit.pattern])
     if (at === PART) return hex([unit.part])
+    if (at === TRACK) return hex([unit.track])
+    if (at === MUTES) return ((unit.mute << 8 | unit.solo) >>> 0).toString(16).padStart(8, '0')
     if (at === BANK_POINTER) return layout(unit.bank).toString(16).padStart(8, '0')
     for (let b = 0; b < 16; b++) for (let p = 0; p < 4; p++) for (const saved of [false, true])
       if (copyAt(b, p, saved) === at) return hex([saved ? copy(b, p).saved : copy(b, p).working], length)
@@ -28,11 +30,13 @@ function fakeUnit({ bank = 2, pattern = 0, part = 0, stopped = true, savedSinceB
       if (step === 'state') out.push(unit.stopped ? 'stopped ' : 'playing ')
       else if ((m = /^mem:0x([0-9a-f]+):(\d+)$/.exec(step))) out.push(memory(parseInt(m[1], 16), Number(m[2])))
       else if (step === 'STOP') unit.stopped = true
+      else if ((m = /^FUNC\+T([1-8])$/.exec(step))) unit.mute ^= 1 << (Number(m[1]) - 1)
+      else if ((m = /^T([1-8])$/.exec(step))) unit.track = Number(m[1]) - 1
       else if (step === 'BANK') chooseBank = 'bank'
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'bank') { unit.bank = Number(m[1]) - 1; chooseBank = 'pattern' }
       else if ((m = /^TRIG(\d+)$/.exec(step)) && chooseBank === 'pattern') { unit.pattern = Number(m[1]) - 1; chooseBank = false }
       else if ((m = /^part(\d)$/.exec(step))) unit.part = Number(m[1]) - 1
-      else if (step === 'savepart') { copy(unit.bank, unit.part).saved = copy(unit.bank, unit.part).working; unit.saves.add(unit.bank + ':' + unit.part) }
+      else if (step === 'savepart') for (const p of saveAll ? [0, 1, 2, 3] : [unit.part]) { copy(unit.bank, p).saved = copy(unit.bank, p).working; unit.saves.add(unit.bank + ':' + p) }
       else if (step === 'reload') { if (unit.saves.has(unit.bank + ':' + unit.part)) copy(unit.bank, unit.part).working = copy(unit.bank, unit.part).saved }
     }
     return out.join('\n') + '\n'
@@ -60,6 +64,12 @@ describe('reading the start', () => {
     const playing = fakeUnit({ stopped: false })
     expect((await readStart(playing.send)).summary).toMatch(/not saved once, as the transport was playing/)
     expect(playing.sent.some(line => line.includes('savepart'))).toBe(false)
+  })
+
+  it('stops when the save changed another Part\'s saved copy (SAVE ALL instead of SAVE)', async () => {
+    const unit = fakeUnit({ dirty: [[2, 3]], saveAll: true })
+    await expect(readStart(unit.send)).rejects.toThrow(/changed the saved copy of Part 4 too \(SAVE ALL/)
+    expect((await readStart(fakeUnit({ dirty: [[2, 3]] }).send)).saved).toBe(true)
   })
 
   it('reads the banks the soak\'s programs reach as well, and refuses a bank layout it does not know', async () => {
@@ -109,7 +119,7 @@ describe('putting it back', () => {
     const result = await restore(unit.send, start)
     expect(result.ok).toBe(false)
     expect(result.problems).toEqual([expect.stringMatching(/^RELOAD did not bring Part 1 on C01 back \(SAVE PART FIRST!: step 6 could not save it.*put it back by hand \(docs\/OCTATRACK_DRIVING.md#the-rules\)/)])
-    expect(unit.sent.slice(-2)[0]).toBe('NO w200') // the message closed
+    expect(unit.sent[unit.sent.indexOf('NO w200 reload') + 2]).toBe('NO w200') // the message closed
   })
 
   it('leaves a Part that differed at the start as found, never discarding edits the run did not make', async () => {
@@ -141,5 +151,33 @@ describe('putting it back', () => {
     const result = await restore(send, start)
     expect(result.problems).toEqual([expect.stringMatching(/^not back on C01 \(it is on F01\): select it by hand \(BANK, TRIG 3, TRIG 1\)/)])
     expect(unit.sent.some(line => line.includes('reload'))).toBe(false)
+  })
+})
+
+describe('the tracks', () => {
+  it('puts back the mutes and the focused track the soak changed, which a later project save would keep (6 December 2026)', async () => {
+    const unit = fakeUnit({ bank: 3, pattern: 1, track: 0, mute: 0b00000100 })
+    const start = await readStart(unit.send)
+    expect(start.tracks).toEqual({ track: 0, solo: 0, mute: 0b100, cue: 0 })
+    expect(start.summary).toMatch(/T3 muted at the start/)
+    Object.assign(unit, { mute: 0b01110110, track: 5 }) // T2, T3, T5, T6, T7 muted, T6 focused
+    const back = await restore(unit.send, start)
+    expect(back.ok).toBe(true)
+    expect(unit).toMatchObject({ mute: 0b100, track: 0 })
+    expect(unit.sent).toContain('FUNC+T2 w150 FUNC+T5 w150 FUNC+T6 w150 FUNC+T7 w150')
+    expect(back.actions).toEqual(expect.arrayContaining(['mutes back to T3', 'T1 focused again']))
+  })
+
+  it('names a solo it cannot put back, and leaves tracks alone for a start file without them', async () => {
+    const unit = fakeUnit()
+    const start = await readStart(unit.send)
+    unit.solo = 0b1
+    const back = await restore(unit.send, start)
+    expect(back.ok).toBe(false)
+    expect(back.summary).toMatch(/the solo tracks differ from the start \(none, now T1\)/)
+    const old = { ...start }; delete old.tracks
+    unit.mute = 0xff
+    expect((await restore(unit.send, old)).ok).toBe(true)
+    expect(unit.mute).toBe(0xff)
   })
 })

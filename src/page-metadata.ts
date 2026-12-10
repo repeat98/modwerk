@@ -11,7 +11,7 @@ export function setPageMetadata({ title, description, url, image, imageAlt }: Pa
   // A directly loaded page keeps its generated card; client navigation falls back to the site card.
   if (image || previousUrl !== url) {
     const base = new URL(document.baseURI)
-    for (const key of ['og:image', 'twitter:image']) values[key] = new URL(image ?? 'modwerk-social-preview-v2.jpg', base).href
+    for (const key of ['og:image', 'twitter:image']) values[key] = new URL(image ?? 'modwerk-social-preview-v3.jpg', base).href
     for (const key of ['og:image:alt', 'twitter:image:alt']) values[key] = imageAlt ?? 'Modwerk. Mods for Elektron instruments.'
     values['og:image:type'] = 'image/jpeg'; values['og:image:width'] = '1200'; values['og:image:height'] = '630'
   }

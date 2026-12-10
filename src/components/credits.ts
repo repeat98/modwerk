@@ -43,6 +43,14 @@ export const USB_AUDIO_MIDI_CREDITS: readonly Credit[] = [
 // sdk/imports/ and each module's author/source record.
 // Describe the retained contribution, rather than implying every linked project
 // is bundled with the website. Source revisions remain in those provenance files.
+/** Highlighted above the sections: the work everything else stands on. */
+export const OCTABAM_CREDIT: Credit = {
+  name: 'octabam',
+  author: 'Sam Banks (@sambanks) and contributors',
+  description: 'Sam Banks made the modular approach to Octatrack mods that Modwerk was built on: a stock OS that takes independent modules, with the SDK, firmware composition, module infrastructure and native harness to make them. Sam also authored CC Map and Recorder Loop Fix. Sadly, the two projects never collaborated; octabam is its own project, and its authors are not responsible for Modwerk.',
+  links: [repo('sambanks/octabam')],
+}
+
 export const DSP56300_CREDIT: Credit = {
   name: 'The Usual Suspects · DSP56300',
   author: 'The Usual Suspects (TUS) and the DSP56300 contributors',
@@ -60,11 +68,6 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         name: 'octamax', author: 'Maxolydian (@mxldyn)',
         description: 'Early Octatrack firmware research and analysis tooling, portions of which are retained in octabam’s tools.',
         links: [repo('mxldyn/octamax')],
-      },
-      {
-        name: 'octabam', author: 'Sam Banks (@sambanks) and contributors',
-        description: 'The Octatrack SDK, firmware composition, module infrastructure and native harness on which Modwerk’s Octatrack work is built. Sam also authored CC Map and Recorder Loop Fix.',
-        links: [repo('sambanks/octabam')],
       },
       {
         name: 'elektron-firmware-tool', author: 'Marcel Bierling (@mischa85)',
