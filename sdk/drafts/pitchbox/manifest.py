@@ -3,11 +3,13 @@
 The track goes, at half scale, into a stereo ring in the FX2 slot's buffer. Two voices read it, each with two
 crossfading heads whose delay sweeps at (1 - ratio) a sample (a delay-line pitch shifter): PTCH sets voice 1 from
 -12 to +12 semitones and INTV voice 2, which VOC2 brings in for harmonies. FINE tunes both, DTUN detunes them apart,
-GLID glides pitch changes, FDBK feeds the shifted sound back for rising or falling spirals, TONE darkens it, WIDE
-spreads the voices left and right, DLY2 delays voice 2 and MIX blends it with the dry track. MODE picks the window:
-SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums) or GRIT (12 ms, hard-switched, lo-fi); the DSP plays
-SMTH for a MODE word of 3 (the drafts' ARP). A waveform-matched splice keeps
-long notes steady. On an FX1-sized slot it passes the track dry.
+GLID glides pitch changes on its lower half and drops the voices from above onto their pitch at each trig on its upper
+half, FDBK feeds the shifted sound back for rising or falling spirals (127 freezes them into a drone), TONE darkens it,
+WIDE spreads the voices left and right, DLY2 delays voice 2 and MIX crossfades it with the dry track. MODE picks the
+windows: SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums) or GRIT (12 ms, hard-switched, lo-fi), each
+voice's window following its pitch within the mode (longer for small shifts and big drops, shorter for big upward
+shifts); the DSP plays SMTH for a MODE word of 3 (the drafts' ARP). A waveform-matched splice keeps long notes steady.
+On an FX1-sized slot it passes the track dry.
 
 verify.py holds engine.asm (written by gen_engine.py) to reference.py's model bit for bit in dsp_host. Heard by the
 author in RAM trials; not yet through the test procedure.
@@ -53,17 +55,17 @@ MODULE = Module(
         Param(b"VOC2", D["VOC2"], 128, active=True, formatter=P,
               doc="voice 2's level: 0 a plain shifter, 127 as loud as voice 1"),
         Param(b"FDBK", D["FDBK"], 128, active=True, formatter=P,
-              doc="feeds the shifted sound back in: rising (pitch up) or falling (down) spirals; 0 off"),
+              doc="feeds the shifted sound back in: rising (pitch up) or falling (down) spirals; 0 off; 127 freezes the spiral"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
-              doc="dry/shifted blend; 127 the shifted voices alone"),
+              doc="a crossfade: 0 the dry track exactly, 64 both about 2.5 dB down, 127 the shifted voices alone"),
         Param(b"MODE", D["MODE"], 3, active=True, formatter=S, labels=_ref.MODE_NAMES,
-              doc="SMTH 46 ms (pads, vocals, bass), TIGHT 23 ms (drums), GRIT 12 ms hard-switched"),
+              doc="SMTH 46 ms (pads, vocals, bass), TIGHT 23 ms (drums), GRIT 12 ms hard-switched; each voice's window follows its pitch"),
         Param(b"TONE", D["TONE"], 128, active=True, formatter=P,
               doc="darkens the shifted sound: a low-pass from 1 kHz at 0 to 18 kHz at 127"),
         Param(b"WIDE", D["WIDE"], 128, active=True, formatter=P,
               doc="spreads voice 1 left and voice 2 right; 0 both centred"),
         Param(b"GLID", D["GLID"], 128, active=True, formatter=P,
-              doc="glides pitch changes: 0 at once, the top quarter of the knob up to about a second and a half"),
+              doc="0-63 glides pitch changes (0 at once, 63 about 1.5 s); 64-127 each trig drops the voices from above onto their pitch, longer and deeper toward 127"),
         Param(b"DTUN", D["DTUN"], 128, active=True, formatter=P,
               doc="detunes the voices apart, up to 30 cents each way, drifting slowly, for a doubler that breathes"),
         Param(b"DLY2", D["DLY2"], 128, active=True, formatter=P,
