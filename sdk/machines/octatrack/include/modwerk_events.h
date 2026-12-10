@@ -472,4 +472,25 @@ typedef void modwerk_ev_midi_chromatic_off_gate(uint32_t *wide_mask);
 /* ev_playback_page_resolve (0x40031ece, take: subscribe a struct modwerk_take): PLAYBACK page resolver FLEX seam. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_PLAYBACK_PAGE_RESOLVE 90
 
+/* ev_ctrl1_setup_knob (0x4003a7f4, take: subscribe a struct modwerk_take): an encoder turns on CTRL1 MIDI track SETUP before stock updates its CC number. The UI task: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; 4(sp) is the encoder and 8(sp) its delta. It may handle an NRPN slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL1_SETUP_KNOB 91
+
+/* ev_ctrl2_setup_knob (0x4003a700, take: subscribe a struct modwerk_take): an encoder turns on CTRL2 MIDI track SETUP before stock updates its CC number. The UI task: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; 4(sp) is the encoder and 8(sp) its delta. It may handle an NRPN slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL2_SETUP_KNOB 92
+
+/* ev_ctrl1_setup_text (0x4003fb32, take: subscribe a struct modwerk_take): CTRL1 MIDI track SETUP is about to look up a slot's value-name text. The UI task drawing CTRL1 SETUP: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; d6 is the CC value-name index. It may draw NRPN for its configured slot, or replay the site's first 6 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL1_SETUP_TEXT 93
+
+/* ev_ctrl2_setup_text (0x4003f60c, take: subscribe a struct modwerk_take): CTRL2 MIDI track SETUP is about to look up a slot's value-name text. The UI task drawing CTRL2 SETUP: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; d6 is the CC value-name index. It may draw NRPN for its configured slot, or replay the site's first 6 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL2_SETUP_TEXT 94
+
+/* ev_ctrl1_setup_press (0x4003fc44, take: subscribe a struct modwerk_take): a knob is pressed on CTRL1 MIDI track SETUP. The UI task: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; 4(sp) and 8(sp) are the callback's two arguments. It may open the NRPN page for its configured slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL1_SETUP_PRESS 95
+
+/* ev_ctrl2_setup_press (0x4003f71c, take: subscribe a struct modwerk_take): a knob is pressed on CTRL2 MIDI track SETUP. The UI task: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site; 4(sp) and 8(sp) are the callback's two arguments. It may open the NRPN page for its configured slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL2_SETUP_PRESS 96
+
+/* ev_ctrl_value_send (0x4009eec8, take: subscribe a struct modwerk_take): stock is about to emit a MIDI track page-1 value. The UI, sequencer or MIDI task: short, no firmware call that can block. The taker's entry gets every register and the stack as at the site. It may translate a configured NRPN slot to CC 99/98 and CC 6/38 through the stock send primitive, or replay the site's first 8 stock bytes and return to the emitter. It must not jump into the site's bytes. */
+#define MODWERK_EV_CTRL_VALUE_SEND 97
+
 #endif

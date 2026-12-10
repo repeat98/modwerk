@@ -8,6 +8,13 @@
   "ot_reserved_64": "placeholder table keeping index 64 for ev_audio_step (#2271), which comes in a later base with a Play Modes release that subscribes it (owner, 28 November 2026); #2271 replaces it in place",
   "ev_hook_reserved_66": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_67": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
-  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands"
+  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
+  "ev_ctrl1_setup_knob": "MIDI NRPN's first subscriber will take configured CTRL1 SETUP turns; base hook is ready",
+  "ev_ctrl2_setup_knob": "MIDI NRPN's first subscriber will take configured CTRL2 SETUP turns; base hook is ready",
+  "ev_ctrl1_setup_text": "MIDI NRPN's first subscriber will draw its CTRL1 SETUP value text; base hook is ready",
+  "ev_ctrl2_setup_text": "MIDI NRPN's first subscriber will draw its CTRL2 SETUP value text; base hook is ready",
+  "ev_ctrl1_setup_press": "MIDI NRPN's first subscriber will open its CTRL1 SETUP page; base hook is ready",
+  "ev_ctrl2_setup_press": "MIDI NRPN's first subscriber will open its CTRL2 SETUP page; base hook is ready",
+  "ev_ctrl_value_send": "MIDI NRPN's first subscriber will emit NRPN for configured track values; base hook is ready"
  }
 }

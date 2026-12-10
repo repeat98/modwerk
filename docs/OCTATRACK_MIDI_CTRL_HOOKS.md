@@ -1,10 +1,11 @@
-# MIDI track CTRL SETUP hooks and NRPN (design, for owner review)
+# MIDI track CTRL SETUP hooks and NRPN (design)
 
-Status, 5 December 2026: the owner agreed to the proposed hooks and confirmed that the unit traces below answer the
-checks required for this design. The proposed hooks and module are not built. The addresses were first identified by
-static readings of the 1.40C image, including [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md); the unit traces
-confirm the specific encoder and press callbacks described below, not every address or route. Entries, lengths and
-guards in `events.json` need a real OS file (CI has no firmware).
+Status, 10 December 2026: the owner approved four logical CTRL SETUP/send hook families. This base registers seven
+site-specific take hooks so each callback keeps its own displaced instructions and register context. The spans and
+guards were checked against the local OS 1.40C input; the generated base includes these events, but this exact build
+has not yet been tested on a unit.
+The addresses were first identified by static readings of the image, including [MIDI_TRACKS.md](../sdk/octabam/docs/MIDI_TRACKS.md);
+the unit traces confirm the specific encoder and press callbacks, not every address or route.
 
 ## Why
 
@@ -17,20 +18,26 @@ the CC handler, and the Midi Mode 2 draft (`sdk/drafts/midi-cc-slots`) reuses CT
 modules that rename CTRL knobs reach the same page. So the sites belong in the base, and the NRPN module is the first
 subscriber. It builds and works as the only module chosen.
 
-## What is proposed
+## Base hooks
 
 | Hook | Kind | Stock site | When | Why the base, not the module |
 | --- | --- | --- | --- | --- |
-| `ev_midi_cc` | call | 0x4000e79c (proposed in #2436) | an incoming CC reaches stock's CC handler | NRPN is the second subscriber after the post-FX2 filter: it **reuses** #2436's hook and adds none |
-| `ev_ctrl_setup_knob` | take | candidates 0x4003a7f4 (CTRL1) and 0x4003a700 (CTRL2), reached by encoder turns on the unit; hook placement and writer route still need confirmation | an encoder turns on CTRL1 or CTRL2 SETUP, before the writer's `cc <= 127` check | stock clamps at 127, so the number cannot go on without taking the turn |
-| `ev_ctrl_setup_text` | take | the value-name lookups 0x4003fb32 (CTRL1 draw 0x4003f9ac) and 0x4003f60c (CTRL2 draw 0x4003f490) | SETUP is about to print a slot's value text (the CC name table 0x400be882, `%.8s`) | the row must read `NRPN` and, on its page, the MSB, LSB and size |
-| `ev_ctrl_setup_press` | take | candidates 0x4003fc44 (CTRL1) and 0x4003f71c (CTRL2), reached by presses on the unit; hook placement still needs confirmation | a knob is pressed on CTRL1 or CTRL2 SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
+| `ev_ctrl1_setup_knob` | take | 0x4003a7f4 (callback entry) | an encoder turn reaches the CTRL1 MIDI track SETUP callback, before the stock CC-number clamp | stock clamps the CC number; a module needs the turn to select NRPN |
+| `ev_ctrl2_setup_knob` | take | 0x4003a700 (callback entry) | an encoder turn reaches the CTRL2 MIDI track SETUP callback, before the stock CC-number clamp | the CTRL2 callback has its own instructions and hook entry |
+| `ev_ctrl1_setup_text` | take | 0x4003fb32 (CTRL1 draw 0x4003f9ac) | CTRL1 SETUP looks up a slot's value-name text in the CC name table 0x400be882 | the row must read `NRPN` and show its page's MSB, LSB and size |
+| `ev_ctrl2_setup_text` | take | 0x4003f60c (CTRL2 draw 0x4003f490) | CTRL2 SETUP looks up a slot's value-name text in the CC name table 0x400be882 | the CTRL2 draw has its own instructions and hook entry |
+| `ev_ctrl1_setup_press` | take | 0x4003fc44 | a knob is pressed on CTRL1 MIDI track SETUP | opens the NRPN page; stock's press on SETUP does nothing the module needs to keep |
+| `ev_ctrl2_setup_press` | take | 0x4003f71c | a knob is pressed on CTRL2 MIDI track SETUP | the CTRL2 callback has its own instructions and hook entry |
 | `ev_ctrl_value_send` | take | 0x4009eec8 (sends one page-1 value: `t`, `flat` 18 PB, 19 AT, 20-29 CC, `value`, `force`) | stock is about to send a MIDI track's knob value | one site covers a knob turn, an LFO, a p-lock and a scene, so an NRPN knob sends the same way in each |
 
-The three SETUP hooks follow the precedent of `ev_arp_setup_knob` and `ev_arp_setup_text`: a take hook that gives one
-subscriber the turn or the draw, with `claims` limited to the slot it owns, and that replays stock for everything else.
-Their prototypes mirror those two, with the slot (0-9) and the track as arguments. The order bands: 10-29 for a module
-that owns a slot's number, 40-69 for one that only observes.
+Incoming CC receive is deferred; it needs the proposed `ev_midi_cc` hook from #2436 and its own claim and subscriber.
+The existing take ABI binds one stock site to each index. Separate events let the CTRL1 and CTRL2 handlers replay the
+right instructions and preserve each callback's register context without changing that ABI.
+
+The SETUP events follow the precedent of `ev_arp_setup_knob` and `ev_arp_setup_text`: the first subscriber handles its
+page and returns everything else to stock. The encoder callbacks receive the encoder and delta at 4(sp) and 8(sp);
+the text callbacks expose the value-name index in d6. The order bands: 10-29 for a module that owns a slot's number,
+40-69 for one that only observes.
 
 ## Sites found in the 1.40C image (2 December 2026)
 
@@ -67,11 +74,15 @@ The static reading used `m68k-elf-objdump -m m68k:cfv4e` on the main OS section,
 - **Sending.** At `ev_ctrl_value_send` the module takes a value on an NRPN knob and sends CC 99 and CC 98 (only when
   the number differs from the last one sent on that channel), then CC 6 and, in 14 bit, CC 38, through stock's send
   primitive 0x40010bc8. Everything else returns to stock.
-- **14 bit.** The knob's value is one byte (0-127), so 14 bit gives the full parameter range, not finer steps: the
-  module sends `value * 16383 / 127`. Finer steps would need the encoder's own resolution, which this does not propose.
-- **Receiving.** At `ev_midi_cc` the module handles CC 99, 98, 6 and 38 for configured NRPN knobs, accounting for
-  the project's auto channel and both CC DIRECT CONNECT modes, rather than matching only the track's output channel.
-  Preserve stock handling for unrelated messages and mappings. A complete NRPN sets the knob's value through the
+- **Value size and range.** Each NRPN knob stores its 7- or 14-bit wire format and its own maximum. A 7-bit value
+  covers 0-127; a 14-bit value covers 0-16383. The Octatrack's 0-127 knob is rounded across 0..maximum, so a
+  parameter with more than 128 values cannot expose every value. In 7-bit format send CC 6 alone; in 14-bit format
+  send the scaled value's high seven bits as CC 6 and low seven bits as CC 38. The wire format remains a per-knob
+  choice because receivers differ in whether they apply CC 6 alone or wait for CC 38.
+- **Receiving (future).** If a future `ev_midi_cc` hook is added, the module can handle CC 99, 98, 6 and 38 for
+  configured NRPN knobs, accounting for the project's auto channel and both CC DIRECT CONNECT modes, rather than
+  matching only the track's output channel. Preserve stock handling for unrelated messages and mappings. A complete
+  NRPN sets the knob's value through the
   page-1 writer 0x40054cd8 (`8 + t`, `20 + slot`), which calls 0x4009eec8; the module marks that write so
   `ev_ctrl_value_send` does not send it straight back out. The exact routing and consumption rules still need design
   and testing for both modes.
@@ -80,10 +91,14 @@ The static reading used `m68k-elf-objdump -m m68k:cfv4e` on the main OS section,
 
 ## Owner's decisions and required checks
 
-The owner agreed to the four SETUP and send hooks, conditional on confirming the sites on the unit before claiming
-any hook index. Add them after the FM hooks (#2352) and scale hooks (#2415), with guards and NRPN as first subscriber.
-Draw the NRPN page through `ev_ctrl_setup_text`, store settings per Part in `project.work`, and use the scaled 7-bit
-knob for the full 14-bit range.
+The owner approved building the four logical SETUP and send hook families now; do not wait for #2415 or #2702. Since
+the current take ABI is one site per index, this implementation uses seven site-specific events and claims
+`octatrack/93-99`. The registry currently ends at 90, so the entries start at 91; do not add placeholders for the
+unmerged 91 and 92 claims. If either change lands first, merge it and renumber these entries before this pull request
+merges. Draw the NRPN page through the CTRL1/CTRL2 text events, store settings per Part in `project.work`, and keep
+the wire size and maximum per knob. The 7-bit encoder spans that maximum; 14-bit format does not add encoder
+resolution. Incoming CC receive can be deferred; if included with its first subscriber, claim its index and tell the
+proposer of #2436.
 
 **Incoming CC, MKII, 3 December 2026.** On temporary development base
 `ebc820ab7123f0ef4f9f59c36f9703009e2454ae676f866dab5a1c890462bfde`, with no modules loaded, MIDI track 1's
@@ -122,10 +137,10 @@ what caused the interruption.
 
 ## What comes next
 
-After the FM and scale hooks: check the MIDI-learn siblings, the exact take point before the clamp and the route from
-the encoder callbacks to the writers while adding the guarded entries to `events.json`. Regenerate with
-`python3 -B sdk/machines/octatrack/events.py --write` and give each hook its subscriber in the MIDI NRPN module
-(so `test_hook_coverage.py` passes). MIDI LEARN on an NRPN knob writes a plain CC number through the stock writers;
-decide whether the module drops or keeps that knob's NRPN entry, and test the chosen behavior. Test the first
-subscriber on a unit, including send, receive and removing the module while an NRPN knob is set. CC Map moves to
-`ev_midi_cc` as #2436 describes.
+The seven guarded entries are in `events.json`; regenerate with `python3 -B sdk/machines/octatrack/events.py --write`.
+Check the MIDI-learn siblings and the route from the encoder callbacks to the writers. Build and run the base test
+procedure on a unit with this exact build. After those hooks land in the cumulative
+base draft, wire the MIDI NRPN module to the page-specific events and the shared value-send event. MIDI LEARN on an
+NRPN knob writes a plain CC number through the stock writers; decide whether the module drops or keeps that knob's
+NRPN entry, and test the chosen behavior. Add incoming CC receive later unless its hook is claimed and added with its
+first subscriber; CC Map moves to `ev_midi_cc` as #2436 describes.
