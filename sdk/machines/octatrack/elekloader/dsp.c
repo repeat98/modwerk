@@ -280,7 +280,7 @@ static int choose(uint32_t module, unsigned preferred, int pinned)
     fx_set used = modwerk_fxmap_used();
     int mapped = modwerk_fxmap_handle(module);
     if (pinned) return (mapped < 0 || mapped == (int)preferred) && free_for(preferred, module, used) ? (int)preferred : -1;
-    if (mapped >= 0 && !owner[mapped]) return mapped;
+    if (mapped >= 0 && free_for((unsigned)mapped, module, used)) return mapped;
     if (free_for(preferred, module, used)) return (int)preferred;
     for (unsigned k = 0; k < MODWERK_FX_IDS; ++k) if (free_for(k, module, used)) return (int)k;
     return -1;

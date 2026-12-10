@@ -843,6 +843,104 @@
     "jmp 0x40031ed6"
    ],
    "done": null
+  },
+  {
+   "site": "0x4003a7f4",
+   "length": 8,
+   "guard": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0",
+   "routine": "CTRL1 MIDI track SETUP encoder callback entry",
+   "head": [],
+   "tail": [
+    {
+     "stock": 8
+    },
+    "jmp 0x4003a7fc"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4003a700",
+   "length": 8,
+   "guard": "9b78b6778f56449ca9429e734d2140df96316ae0e9eea0b9d6eea089f82ddbd0",
+   "routine": "CTRL2 MIDI track SETUP encoder callback entry",
+   "head": [],
+   "tail": [
+    {
+     "stock": 8
+    },
+    "jmp 0x4003a708"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4003fb32",
+   "length": 6,
+   "guard": "af5517e5f6343c72aae05182d405b4f2539ca4602a23441100a79542a711daeb",
+   "routine": "CTRL1 MIDI track SETUP value-name lookup",
+   "head": [],
+   "tail": [
+    {
+     "stock": 6
+    },
+    "jmp 0x4003fb38"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4003f60c",
+   "length": 6,
+   "guard": "af5517e5f6343c72aae05182d405b4f2539ca4602a23441100a79542a711daeb",
+   "routine": "CTRL2 MIDI track SETUP value-name lookup",
+   "head": [],
+   "tail": [
+    {
+     "stock": 6
+    },
+    "jmp 0x4003f612"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4003fc44",
+   "length": 8,
+   "guard": "88c3015bea265af524001c19cb4e3b9743131f26f46f5d0e58dfb2f8622283c1",
+   "routine": "CTRL1 MIDI track SETUP knob-press callback entry",
+   "head": [],
+   "tail": [
+    {
+     "stock": 8
+    },
+    "jmp 0x4003fc4c"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4003f71c",
+   "length": 8,
+   "guard": "88c3015bea265af524001c19cb4e3b9743131f26f46f5d0e58dfb2f8622283c1",
+   "routine": "CTRL2 MIDI track SETUP knob-press callback entry",
+   "head": [],
+   "tail": [
+    {
+     "stock": 8
+    },
+    "jmp 0x4003f724"
+   ],
+   "done": null
+  },
+  {
+   "site": "0x4009eec8",
+   "length": 8,
+   "guard": "0c6d3f0bfd198ddc78800e6503eccdc6cbc5c442209d882244584eda864e93ca",
+   "routine": "MIDI track page-1 value emitter entry",
+   "head": [],
+   "tail": [
+    {
+     "stock": 8
+    },
+    "jmp 0x4009eed0"
+   ],
+   "done": null
   }
  ],
  "events": [
@@ -3607,6 +3705,118 @@
     }
    ],
    "orderEvidence": "FM Synth (40) before CX OSC (45), matching ev_midi_note_on and ot_machines row order."
+  },
+  {
+   "event": "ev_ctrl1_setup_knob",
+   "index": 91,
+   "kind": "take",
+   "site": "0x4003a7f4",
+   "length": 8,
+   "entry": "jmp",
+   "arg": null,
+   "room": 8,
+   "when": "an encoder turns on CTRL1 MIDI track SETUP before stock updates its CC number",
+   "context": "the UI task: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; 4(sp) is the encoder and 8(sp) its delta. It may handle an NRPN slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL1 has its own entry and displaced span."
+  },
+  {
+   "event": "ev_ctrl2_setup_knob",
+   "index": 92,
+   "kind": "take",
+   "site": "0x4003a700",
+   "length": 8,
+   "entry": "jmp",
+   "arg": null,
+   "room": 8,
+   "when": "an encoder turns on CTRL2 MIDI track SETUP before stock updates its CC number",
+   "context": "the UI task: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; 4(sp) is the encoder and 8(sp) its delta. It may handle an NRPN slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL2 has its own entry and displaced span."
+  },
+  {
+   "event": "ev_ctrl1_setup_text",
+   "index": 93,
+   "kind": "take",
+   "site": "0x4003fb32",
+   "length": 6,
+   "entry": "jmp",
+   "arg": "d6",
+   "room": 8,
+   "when": "CTRL1 MIDI track SETUP is about to look up a slot's value-name text",
+   "context": "the UI task drawing CTRL1 SETUP: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; d6 is the CC value-name index. It may draw NRPN for its configured slot, or replay the site's first 6 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL1's draw has a distinct callback and continuation."
+  },
+  {
+   "event": "ev_ctrl2_setup_text",
+   "index": 94,
+   "kind": "take",
+   "site": "0x4003f60c",
+   "length": 6,
+   "entry": "jmp",
+   "arg": "d6",
+   "room": 8,
+   "when": "CTRL2 MIDI track SETUP is about to look up a slot's value-name text",
+   "context": "the UI task drawing CTRL2 SETUP: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; d6 is the CC value-name index. It may draw NRPN for its configured slot, or replay the site's first 6 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL2's draw has a distinct callback and continuation."
+  },
+  {
+   "event": "ev_ctrl1_setup_press",
+   "index": 95,
+   "kind": "take",
+   "site": "0x4003fc44",
+   "length": 8,
+   "entry": "jmp",
+   "arg": null,
+   "room": 8,
+   "when": "a knob is pressed on CTRL1 MIDI track SETUP",
+   "context": "the UI task: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; 4(sp) and 8(sp) are the callback's two arguments. It may open the NRPN page for its configured slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL1's press callback has a distinct entry and continuation."
+  },
+  {
+   "event": "ev_ctrl2_setup_press",
+   "index": 96,
+   "kind": "take",
+   "site": "0x4003f71c",
+   "length": 8,
+   "entry": "jmp",
+   "arg": null,
+   "room": 8,
+   "when": "a knob is pressed on CTRL2 MIDI track SETUP",
+   "context": "the UI task: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site; 4(sp) and 8(sp) are the callback's two arguments. It may open the NRPN page for its configured slot, or replay the site's first 8 stock bytes and return to stock. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. MIDI NRPN is the first planned user; CTRL2's press callback has a distinct entry and continuation."
+  },
+  {
+   "event": "ev_ctrl_value_send",
+   "index": 97,
+   "kind": "take",
+   "site": "0x4009eec8",
+   "length": 8,
+   "entry": "jmp",
+   "arg": null,
+   "room": 8,
+   "when": "stock is about to emit a MIDI track page-1 value",
+   "context": "the UI, sequencer or MIDI task: short, no firmware call that can block",
+   "contract": "The taker's entry gets every register and the stack as at the site. It may translate a configured NRPN slot to CC 99/98 and CC 6/38 through the stock send primitive, or replay the site's first 8 stock bytes and return to the emitter. It must not jump into the site's bytes.",
+   "order": "10-29: a module claiming a MIDI track's slot; 50-69: a standalone module. The first record that claims the call takes the site.",
+   "subscribers": [],
+   "orderEvidence": "No subscriber yet. The single emitter serves knob turns, LFOs, p-locks and scenes; MIDI NRPN is the first planned user."
   }
  ]
 }

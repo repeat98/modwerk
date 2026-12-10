@@ -753,6 +753,72 @@ modwerk_stock_40036946_12:
         .space  12 | the site's own stock bytes
         jmp 0x40036952
 
+| ---- 0x4003a700: ev_ctrl2_setup_knob
+        .globl  modwerk_site_4003a700
+modwerk_site_4003a700:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl2_setup_knob (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+352,%a2
+.L4003a700_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003a700_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003a700_entry
+        movea.l %d0,%a0
+        jsr     (%a0)
+        tst.l   %d0
+        beq     .L4003a700_take
+.L4003a700_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003a700_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003a700_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003a700_8
+modwerk_stock_4003a700_8:
+        .space  8 | the site's own stock bytes
+        jmp 0x4003a708
+
+| ---- 0x4003a7f4: ev_ctrl1_setup_knob
+        .globl  modwerk_site_4003a7f4
+modwerk_site_4003a7f4:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl1_setup_knob (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+348,%a2
+.L4003a7f4_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003a7f4_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003a7f4_entry
+        movea.l %d0,%a0
+        jsr     (%a0)
+        tst.l   %d0
+        beq     .L4003a7f4_take
+.L4003a7f4_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003a7f4_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003a7f4_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003a7f4_8
+modwerk_stock_4003a7f4_8:
+        .space  8 | the site's own stock bytes
+        jmp 0x4003a7fc
+
 | ---- 0x4003ae40: ev_fm_amp_edit
         .globl  modwerk_site_4003ae40
 modwerk_site_4003ae40:
@@ -818,6 +884,142 @@ modwerk_site_4003af0a:
 modwerk_stock_4003af0a_10:
         .space  10 | the site's own stock bytes
         jmp 0x4003af14
+
+| ---- 0x4003f60c: ev_ctrl2_setup_text
+        .globl  modwerk_site_4003f60c
+modwerk_site_4003f60c:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl2_setup_text (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+360,%a2
+.L4003f60c_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003f60c_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003f60c_entry
+        move.l  %d6,-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        addq.l  #4,%sp
+        tst.l   %d0
+        beq     .L4003f60c_take
+.L4003f60c_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003f60c_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003f60c_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003f60c_6
+modwerk_stock_4003f60c_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x4003f612
+
+| ---- 0x4003f71c: ev_ctrl2_setup_press
+        .globl  modwerk_site_4003f71c
+modwerk_site_4003f71c:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl2_setup_press (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+368,%a2
+.L4003f71c_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003f71c_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003f71c_entry
+        movea.l %d0,%a0
+        jsr     (%a0)
+        tst.l   %d0
+        beq     .L4003f71c_take
+.L4003f71c_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003f71c_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003f71c_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003f71c_8
+modwerk_stock_4003f71c_8:
+        .space  8 | the site's own stock bytes
+        jmp 0x4003f724
+
+| ---- 0x4003fb32: ev_ctrl1_setup_text
+        .globl  modwerk_site_4003fb32
+modwerk_site_4003fb32:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl1_setup_text (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+356,%a2
+.L4003fb32_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003fb32_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003fb32_entry
+        move.l  %d6,-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        addq.l  #4,%sp
+        tst.l   %d0
+        beq     .L4003fb32_take
+.L4003fb32_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003fb32_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003fb32_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003fb32_6
+modwerk_stock_4003fb32_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x4003fb38
+
+| ---- 0x4003fc44: ev_ctrl1_setup_press
+        .globl  modwerk_site_4003fc44
+modwerk_site_4003fc44:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl1_setup_press (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+364,%a2
+.L4003fc44_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003fc44_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003fc44_entry
+        movea.l %d0,%a0
+        jsr     (%a0)
+        tst.l   %d0
+        beq     .L4003fc44_take
+.L4003fc44_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003fc44_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4003fc44_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003fc44_8
+modwerk_stock_4003fc44_8:
+        .space  8 | the site's own stock bytes
+        jmp 0x4003fc4c
 
 | ---- 0x40044968: ev_keyboard_draw
         .globl  modwerk_site_40044968
@@ -1816,6 +2018,39 @@ modwerk_stock_400917c8_8:
         move.l %a0,4(%a6)
         movea.l (%sp)+,%a0
         jmp 0x400917d0
+
+| ---- 0x4009eec8: ev_ctrl_value_send
+        .globl  modwerk_site_4009eec8
+modwerk_site_4009eec8:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_ctrl_value_send (take, jmp entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+372,%a2
+.L4009eec8_take:
+        move.l  (%a2)+,%d0
+        beq     .L4009eec8_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4009eec8_entry
+        movea.l %d0,%a0
+        jsr     (%a0)
+        tst.l   %d0
+        beq     .L4009eec8_take
+.L4009eec8_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4009eec8_tail
+        move.l  %d0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     24(%sp),%sp
+        rts
+.L4009eec8_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4009eec8_8
+modwerk_stock_4009eec8_8:
+        .space  8 | the site's own stock bytes
+        jmp 0x4009eed0
 
 | ---- 0x4009fb58: ev_midi_note_key
         .globl  modwerk_site_4009fb58

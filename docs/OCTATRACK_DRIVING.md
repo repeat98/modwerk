@@ -6,7 +6,8 @@ procedure](TEST_PROCEDURE.md) runs there, the curve included. Build it with `bui
 then `npm run device -- boot` that folder. A stream module's twin needs `--stream-channel`, and with `--dev` no
 `--sample-editor`, or it overflows its flash slot by 1,332 bytes (7 December 2026); a twin without the channel silently
 refuses every stream module pick. Without the controller rows the twin trusts no base-bound module (Analog BD,
-Sidechain, Output Matrix). To test one on a twin, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
+Sidechain, Output Matrix), and the closed controller board also refuses key-bus readers such as Ring SC. To test those
+on a twin, build it as `octatrack-base.mjs` does, plus `--dev`: the empty-row pass,
 `base_bound.py rows` against its `symbols.json`, then the build with `--controller-policies` and `--controller-layout`.
 Analog BD's reviewed recipe refuses the twin's layout, so capture a twin-only one (`build.py --octabam-machine
 analog-bassdrum --base-symbols … --capture-stock-recipe`), swap it into `machine-recipes.json` for those two steps and put

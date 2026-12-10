@@ -281,7 +281,9 @@ class RuntimeSlotTests(unittest.TestCase):
             self.host_test('test_flash.c', 'loader.c', 'runtime.c', defines=('-DMODWERK_FLASH_FIXTURE="%s"' % fixture,))
 
     def test_dsp_effect_glue_on_the_host(self):
-        self.host_test('test_dsp.c')
+        for defines in ((), ('-DMODWERK_RUNTIME_SETS',)):
+            with self.subTest(defines=defines):
+                self.host_test('test_dsp.c', defines=defines)
 
     def test_in_use_request_on_the_host(self):
         """IN USE's wire and question box (in_use.h, ep0.c's bRequest 44)."""
