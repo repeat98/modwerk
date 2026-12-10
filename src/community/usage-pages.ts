@@ -10,7 +10,7 @@ const sections = {
   'octatrack-samples': 'Octatrack · samples', 'octatrack-setup': 'Octatrack · setup', 'octatrack-screen': 'Octatrack · screen', 'octatrack-diagnostics': 'Octatrack · diagnostics',
   forum: 'Forum', 'forum-thread': 'Forum · discussions', 'forum-profile': 'Forum · profiles',
   'forum-messages': 'Private messages', 'forum-compose': 'New discussion', 'forum-shoutbox': 'Shoutbox archive',
-  account: 'Account', developer: 'Creator settings', 'module-sets': 'Module sets', 'module-set': 'Module set details',
+  account: 'Account', developer: 'Creator settings', 'module-sets': 'Module sets', 'module-set': 'Module set details', picks: 'Picks',
   'community-module': 'Community module details', submit: 'Submit a module', faq: 'FAQ', credits: 'Credits', projects: 'Other projects',
   privacy: 'Privacy notice', impressum: 'Impressum', 'community-rules': 'Community rules', 'modding-guidelines': 'Modding guidelines',
   'report-content': 'Report content', 'page-not-found': 'Legacy unclassified / missing pages',
@@ -39,6 +39,7 @@ export function usagePage(route: string, missing = false): string | null {
   if (path === 'octatrack') return 'octatrack-status'
   if (['backups', 'samples', 'setup', 'screen', 'diagnostics'].some(view => path === 'octatrack/' + view)) return 'octatrack-' + path.split('/')[1]
   if (section === 'faq') return 'faq'
+  if (path === 'support/maintainers') return usagePage('support')
   if (path.startsWith('beta/join/')) return 'account'
   if (path === 'all' || path.startsWith('all/') && LIBRARY_CATEGORIES.some(category => path === 'all/' + category)) return 'library:all'
   if (path === 'library' || path === 'octatrack/categories' || LIBRARY_CATEGORIES.some(category => path === 'octatrack/' + category) || LIBRARY_CATEGORIES.some(category => path === category)) return 'library:octatrack'

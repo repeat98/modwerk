@@ -14,9 +14,13 @@
  * itself. Done: the Part gets FLEX on the track's own buffer with stock's FLEX,
  * AMP and no-LFO settings, FX1/FX2 none and its recorder setup back; the
  * pattern record gets one trig on step 1 and no locks; merged tracks are muted.
- * Then stock's SAVE THIS RECORDING writes the take as BOUNCES/B<track>-YYMMDD-HHMM.wav
- * in the project folder
- * and assigns the buffer to it, as SAVE ALL RECORDINGS does.
+ * Then stock's SAVE THIS RECORDING writes the take as BOUNCES/B-T<track>-<bank><pattern>-<n>.wav
+ * in the project folder, and stock's assign loads it into a Flex or a Static slot
+ * (BOUNCE TO, PROJ > MODWERK > SETTINGS, or LEFT/RIGHT in the window): the track's own
+ * bounce slot again when nothing else uses it, else the first free one. The track then
+ * plays that slot, so its recorder buffer is free for the next take; with no slot
+ * free, the buffer is assigned to the file, as SAVE ALL RECORDINGS does.
+ * CLEAN BOUNCES deletes the project's BOUNCES files that no slot holds.
  * A Modwerk machine track (Grain, a synth) is bounced as it sounds; then the
  * player picks FLEX in the chooser, so the machine leaves through the base,
  * and Bounce finishes. RESET TRACK makes a track a stock STATIC track with a
@@ -80,7 +84,15 @@
 #define REC_INCD 1
 #define REC_RLEN 2
 #define REC_SRC3 4
+#define REC_LOOP 5
+#define REC_FIN 6
+#define REC_FOUT 7
 #define REC_QREC 9
+/* The take's loop point (#2714; the author's unit, 6 December 2026). FIN stays 0, so step 1 keeps its attack; FOUT
+ * (raw 1 = 0.063 step, octabam PARAM_PAGES) fades the take's end out; the clip's AMP ATK (raw 1) ramps its first sample in,
+ * so a take that starts mid-sound does not click when it starts again, and a rebounce does not record that click.
+ * Every take uses SETTINGS > BOUNCE's FADE OUT and CLIP ATTACK, whatever the track's REC SETUP and AMP say. */
+static uint8_t fade_out = 1, clip_attack = 1;
 #define SRC3_CUE 10u
 #define QREC_PLEN 0u
 #define STATIC 0u
@@ -110,12 +122,54 @@
 #define SAVE_MODE   0x460bcfc8u   /* long: 0 save only; 2 save, then assign the buffer to the file */
 #define SAVE_ASSIGN 0x40024148u   /* (): assign SAVE_OBJ to SAVE_NAME's file, then SAVE_DONE_B (mode 2 runs it after the .ot) */
 #define SAVE_DONE_A 0x46c8d194u   /* done callbacks: A after the WAV (mode 0) */
+/* Stock's engine task (priority 1) runs every card job: project and bank saves, WAV saves, slot loads. The UI task,
+ * where Bounce runs, outranks it, so a write of Bounce's into the bank or Part RAM, or a call into the file system,
+ * could land in the middle of a job and change what it writes: on the author's unit a project save wrote a bank file
+ * with one cluster 64 bytes out of place after CLEAN and a rebounce (6 December 2026). So Bounce does neither while a
+ * job runs or waits: the engine is idle when it waits on its empty queue (octabam docs/firmware/KERNEL.md: queue
+ * +0x0c the waiting task, +0x18/+0x1c head and tail; measured in ot_emu during PROJECT > SAVE). */
+#define ENGINE_QUEUE 0x460d17ceu
+#define ENGINE_TCB  0x460ddde4u
+static int engine_idle(void)
+{
+    return U32(ENGINE_QUEUE + 0x0cu) == ENGINE_TCB && U32(ENGINE_QUEUE + 0x18u) == U32(ENGINE_QUEUE + 0x1cu);
+}
 #define SAVE_DONE_B 0x46c8d198u   /* B after the assignment (modes 1, 2), (result): < 0 failed */
 #define SAVE_WRITE  0x40024168u   /* (name): the naming keyboard's confirm past its name and overwrite
                                      * checks (SAVE_GO 0x40024288 calls it with SAVE_NAME): builds
                                      * "%s/%s.wav" from the folder SAVE_TO picks and the name, then
                                      * queues the write. The name may hold a '/', which SAVE_GO refuses. */
 #define POOL_READY  0x46105408u   /* nonzero once the sample pool is up (the WAV writer's guard) */
+/* ---- the take into a slot: stock's assign, which its SAVE AND ASSIGN menu's FLEX and
+ * STATIC rows run (0x400240e8, 0x40024098; read from the image, 4 December 2026) ---- */
+#define ASSIGN      0x40023f1cu   /* (kind, id, name, keep): writes the slot's path from the name
+                                     * ("%s.wav", or "../AUDIO/%s.wav" when SAVE SAMPLES TO is the
+                                     * pool), then queues stock's load; its end calls SAVE_DONE_B
+                                     * (result). Kind 0 STATIC (id 0-127), 1 FLEX (0-135). It shows
+                                     * stock's own "ASSIGNED TO ..." message. */
+#define CLEAR_SLOT  0x40025288u   /* (kind, id): stock's CLEAR SLOT: unloads it, empties its record */
+#define SLOT_FLEX   0x100b14f0u   /* + 1096 id: a Flex slot's record (128-135 the recorder buffers), its path at +0 */
+#define SLOT_STATIC 0x100d5b30u   /* + 1096 id: a Static slot's record */
+#define SLOT_RECORD 1096u
+#define PATH_MAX_AT 200u          /* where Bounce stops reading a slot's path */
+#define FLEX_FREE   0x46c922c4u   /* + 44 id, +8: 1 while the Flex slot is free (stock's own test) */
+#define STATIC_FREE 0x46c90a78u   /* + 44 id, +8: 1 while the Static slot is free */
+#define SLOTS       128u
+#define NO_SLOT     0xffu
+#define SAVED_PART_AT 0x9504au    /* bank + this: the saved Parts */
+#define LOCK_SAMPLE 31u           /* a step's SAMPLE lock: record + TRK_LOCKS + 32 step + 31 (Pattern Sample Locks) */
+/* ---- the card's folders (octabam docs/firmware/STORAGE.md section 1; stock's walker 0x40090a14) ---- */
+#define FS_RESOLVE  0x4001aa70u   /* (path, entry): the entry of a path, < 0 none */
+#define FS_OPENDIR  0x46c82442u   /* long: (cluster, iterator[3]), a folder's entries */
+#define FS_NEXT     0x46c8244eu   /* long: (iterator, entry): 0 an entry, else the end */
+#define FS_DELETE   0x46c8241au   /* long: (entry): delete a file (a folder is refused) */
+#define FS_OPEN     0x46c8242au   /* long: (path, "r"): a file, > 0 */
+#define FS_SIZE     0x46c8241eu   /* long: (file): its length in bytes */
+#define FS_READ     0x46c82426u   /* long: (file, to, sectors): the next 512-byte sectors, < 0 failed (stock's copy 0x40016388) */
+#define FS_CLOSE    0x46c82422u   /* long: (file) */
+#define ENTRY_BYTES 0x140u        /* an entry: its name at +0, the attribute at +0x10d (0x10 a folder), its cluster at +0x11e */
+#define E_ATTR      0x10du
+#define E_CLUSTER   0x11eu
 #define SLOT_STATE  0x46c922c4u   /* + 44 id: the slot's state, +16 its length in frames */
 #define CLOCK_NAME  0x400819fcu   /* (): "YYMMDD-HHMM", stock's recording name */
 #define SPRINTF     0x40013a08u
@@ -142,10 +196,12 @@
 #define K_REC  0x29
 #define K_YES  0x31
 #define K_NO   0x32
+#define K_LEFT 0x34
+#define K_RIGHT 0x21
 #define TAKE_WORD 0xc010u         /* start, SRC3 (free-loop's take word) */
 #define STOP_WORD 0x80u
 
-enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING, PICK_INFO };
+enum { CLOSED, SELECT, ARMED, RECORDING, MESSAGE, WAIT_PLAY, PICK_FLEX, CONFIRM_RESET, SAVING, PICK_INFO, CLEAN_ASK, CLEANING, SECURE_ASK, SECURING };
 #define PICKING (phase == PICK_FLEX || phase == PICK_INFO)   /* waits for FLEX: the popup, then the strip */
 
 /* A track's own bytes in its Part, in this order: what Bounce and RESET TRACK
@@ -193,8 +249,27 @@ static uint8_t part_buf[PART_BYTES];
 static char note[32];                    /* a message built at run time */
 static volatile int saved_result, saved_in, wav_result, wav_in;
 static uint32_t wav_in_project, assigning;
+static uint32_t rec_full;           /* the buffer's length while the take records: the whole buffer */
+static uint32_t end_ticks;          /* ticks since the recorder stopped without the take's length */
 static uint32_t saved_ticks, prev_done_a, prev_done_b, prev_mode;
 static char wav_name[24], wav_base[24], wav_dir[136], wav_path[160];
+/* The slot the take goes into, and what UNDO needs to put back there. */
+static unsigned default_kind = FLEX, arm_kind = FLEX;   /* BOUNCE TO; the window's choice */
+static unsigned load_kind, load_slot = NO_SLOT, load_reused;
+static unsigned last_kind, last_slot = NO_SLOT, last_reused, last_prev_project;
+static char last_prev[64];                 /* the reused slot's file before, as ASSIGN takes a name */
+static const char *fallback;               /* why the take stayed in the buffer */
+static volatile int undo_in, undo_loading;
+static unsigned undo_ticks;
+static uint32_t undo_prev_b;
+/* CLEAN BOUNCES */
+#define CLEAN_ROOM 64u
+static char clean_names[CLEAN_ROOM][32];
+static unsigned clean_count, clean_done, clean_failed, clean_more;
+static uint8_t entry[ENTRY_BYTES], folder[ENTRY_BYTES];
+static uint32_t iterator[3];
+static uint8_t sector[512] __attribute__((aligned(16)));
+static char path_line[PATH_MAX_AT + 8u];
 
 static void call6(uint32_t fn, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 { ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))(uintptr_t)fn)(a, b, c, d, e, f); }
@@ -341,13 +416,98 @@ static unsigned modwerk_machine(uint32_t part, unsigned t)
            && U8(part + P_MACHINE + t) == FLEX;   /* syntiz signs models 1-15 */
 }
 
+static void call4(uint32_t fn, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{ ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))(uintptr_t)fn)(a, b, c, d); }
+static int ask2(uint32_t fn, uint32_t a, uint32_t b) { return ((int (*)(uint32_t, uint32_t))(uintptr_t)fn)(a, b); }
+
+/* ---- slots and file names ---- */
+static char upper(char c) { return c >= 'a' && c <= 'z' ? (char)(c - 32) : c; }
+/* The same name up to its extension, letters in either case. */
+static int same_name(const char *a, const char *b)
+{
+    for (;; ++a, ++b) {
+        char x = upper(*a), y = upper(*b);
+        if (x == '.') x = 0;
+        if (y == '.') y = 0;
+        if (x != y) return 0;
+        if (!x) return 1;
+    }
+}
+/* A name Bounce writes: B-T<track>-... (0.5.0) or B<track>-... (before), a .wav or its .ot. */
+static int bounce_file(const char *n)
+{
+    unsigned k = n[1] == '-' && upper(n[2]) == 'T' ? 3u : 1u, dots = 0;
+    if (upper(n[0]) != 'B' || n[k] < '1' || n[k] > '8' || n[k + 1u] != '-') return 0;
+    const char *ext = 0;
+    for (const char *c = n; *c; ++c) if (*c == '.') { ext = c + 1; ++dots; }
+    if (dots != 1u) return 0;
+    if (upper(ext[0]) == 'W' && upper(ext[1]) == 'A' && upper(ext[2]) == 'V' && !ext[3]) return 1;
+    return upper(ext[0]) == 'O' && upper(ext[1]) == 'T' && !ext[2];
+}
+static const char *slot_path(unsigned kind, unsigned id)
+{ return (const char *)(uintptr_t)((kind == FLEX ? SLOT_FLEX : SLOT_STATIC) + SLOT_RECORD * id); }
+/* A slot's path when it is one of Bounce's files in a BOUNCES folder: its file name, else 0. */
+static const char *bounce_in(const char *p)
+{
+    static const char dir[8] = {'B', 'O', 'U', 'N', 'C', 'E', 'S', '/'};
+    unsigned n = 0, last = 0;
+    for (; n < PATH_MAX_AT && p[n]; ++n) if (p[n] == '/') last = n + 1u;
+    if (!n || n >= PATH_MAX_AT || last < 8u || !bounce_file(p + last)) return 0;
+    for (unsigned i = 0; i < 8u; ++i) if (upper(p[last - 8u + i]) != dir[i]) return 0;
+    return last == 8u || p[last - 9u] == '/' ? p + last : 0;
+}
+/* Does anything but `skip`'s track use slot n of this kind: a slot byte in any Part,
+ * working or saved, of any bank, or a SAMPLE lock in any pattern? */
+static int slot_used(unsigned kind, unsigned n, const struct ctx *skip)
+{
+    for (unsigned b = 0; b < 16u; ++b) {
+        uint32_t bank = BANK0 + b * BANK_STRIDE;
+        for (unsigned part = 0; part < 4u; ++part)
+            for (unsigned saved = 0; saved < 2u; ++saved) {
+                uint32_t at = bank + (saved ? SAVED_PART_AT : PART_AT) + part * PART_BYTES + P_SLOTS + kind;
+                for (unsigned t = 0; t < 8u; ++t)
+                    if (U8(at + 5u * t) == n && !(skip && bank == skip->bank && part == skip->part && t == skip->track)) return 1;
+            }
+        for (unsigned p = 0; p < 16u; ++p)
+            for (unsigned t = 0; t < 8u; ++t) {
+                uint32_t r = bank + p * PAT_BYTES + t * TRK_BYTES + TRK_LOCKS + LOCK_SAMPLE;
+                for (unsigned step = 0; step < 64u; ++step) if (U8(r + 32u * step) == n) return 1;
+            }
+    }
+    return 0;
+}
+/* The slot for the take: the track's own slot of that kind (its Part's slot byte, whichever
+ * machine it plays) when it holds a bounce that nothing else uses, else the first free slot,
+ * as stock's SAVE AND ASSIGN picks it. A track so keeps one FLEX and one STATIC slot. */
+static unsigned pick_slot(unsigned kind, unsigned *reused)
+{
+    unsigned t = arm.track, n = part_copy[P_SLOTS + 5u * t + kind];
+    *reused = 0;
+    if (n < SLOTS && bounce_in(slot_path(kind, n)) && !slot_used(kind, n, &arm)) {
+        *reused = 1;
+        return n;
+    }
+    for (n = 0; n < SLOTS; ++n)
+        if (U32((kind == FLEX ? FLEX_FREE : STATIC_FREE) + 44u * n + 8u) == 1u) return n;
+    return NO_SLOT;
+}
+
 static void number(char *at, unsigned v);
 static void append(char *at, const char *s);
 static unsigned sticky;                  /* the message stays until a key */
 static void show(const char *text) { message2 = 0; sticky = 0; message = text; phase = MESSAGE; shown_ticks = 0; redraw(); }
 /* The take is in the recorder buffer and the track plays it, but no WAV was written (a full
  * card, most likely): it stays until a key, so the player saves it in the Audio Editor. */
-static void not_saved(void) { show("NOT SAVED: TAKE IN BUFFER"); message2 = "SAVE IT IN AUDIO EDITOR"; sticky = 1; }
+/* why: 1 no take in the buffer, 2 no folder, 3 99 names taken, 4 stock's WAV write, 5 stock's save,
+ * 6 no answer in 30 s; code: stock's result, negated. Shown so a report can say which. */
+static char note2[32];
+static void not_saved(unsigned why, int code)
+{
+    show("NOT SAVED: TAKE IN BUFFER");
+    note2[0] = 0; append(note2, "SAVE IT IN AED  E"); number(note2 + 17, why);
+    if (code < 0) { append(note2, "/"); unsigned n = 0; while (note2[n]) ++n; number(note2 + n, (unsigned)-code); }
+    message2 = note2; sticky = 1;
+}
 static void close_view(void) { phase = CLOSED; message = 0; redraw(); }
 
 /* ---- arm, cancel, finish, undo ---- */
@@ -358,6 +518,7 @@ static void open_select(void)
     if (PICKING) phase = CLOSED;   /* the take stays in the recorder buffer, nothing else changed */
     if (!current(&c)) { show("AUDIO TRACKS ONLY"); return; }
     copy_ctx(&arm, &c); arm.merged = (uint8_t)(1u << c.track);
+    arm_kind = default_kind;
     phase = SELECT; message = 0; redraw();
 }
 
@@ -375,6 +536,7 @@ static void start(void)
             show(note); return;
         }
     if (recording(t)) { show("RECORDER BUSY"); return; }
+    if (undo_loading) { show("UNDO STILL LOADING"); return; }
     uint32_t part = part_at(&arm);
     arm.mutes = U32(MUTES);            /* the cue bits, put back after the take; UNDO's copy waits for the take */
     copy(rec_copy, (const volatile uint8_t *)(uintptr_t)(part + P_REC + 12u * t), 12u);
@@ -383,6 +545,8 @@ static void start(void)
     uint8_t *r = part_buf + P_REC + 12u * t;
     r[REC_INAB] = 0; r[REC_INCD] = 0; r[REC_RLEN] = (uint8_t)(steps - 1u);
     r[REC_SRC3] = (uint8_t)(merge ? SRC3_CUE : t + 1u); r[REC_QREC] = QREC_PLEN;
+    r[REC_LOOP] = 0;                 /* one pass, whatever the setup says; rec_copy puts LOOP back */
+    r[REC_FIN] = 0; r[REC_FOUT] = fade_out;
     call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, arm.part);
     if (merge) set_mutes((arm.mutes & ~0x00ff0000u) | (uint32_t)arm.merged << 16);
     U32(LIMIT + 4u * t) = 0;
@@ -426,6 +590,7 @@ static void snapshot(void)
     copy(part_copy, (const volatile uint8_t *)(uintptr_t)part_at(&arm), PART_BYTES);
     copy(record_copy, (const volatile uint8_t *)(uintptr_t)record_at(&arm), TRK_BYTES);
     copy_ctx(&last, &arm); last.mutes = U32(MUTES);
+    last_slot = NO_SLOT;              /* set once the take is in a slot */
     undo_ready = 0;                   /* ready again once the clip is applied */
 }
 
@@ -445,6 +610,7 @@ static void apply_clip(void)
     uint8_t *pages = part_buf + P_PAGES + 24u * t;
     for (unsigned k = 0; k < 3u; ++k) pages[DEP_AT + k] = 0;  /* no LFO moves the clip */
     for (unsigned k = 0; k < 6u; ++k) pages[AMP_AT + k] = AMP_CLIP[k];
+    pages[AMP_AT] = clip_attack;                             /* ATK */
     paste(&arm, t, old);
 
     for (unsigned i = 0; i < TRK_BYTES; ++i) record_new[i] = record_copy[i];
@@ -459,11 +625,13 @@ static void apply_clip(void)
     undo_ready = 1;
 }
 
-/* The WAV. Stock names it B<track>-YYMMDD-HHMM (-2 .. -99 while that file
- * exists in <project>/BOUNCES: nothing is overwritten) and writes it and its .ot
- * there, whatever SAVE SAMPLES TO says. wav_saved() comes after the WAV; the tick
- * then assigns the buffer to it, and stock calls saved(). A project SAVE then keeps
- * the path, and a reload fills the buffer again. */
+/* The WAV. Bounce names it B-T<track>-<bank><pattern>-<n>, the first n from 1 to 99
+ * whose file is not in <project>/BOUNCES (nothing is overwritten), and stock writes
+ * it and its .ot there, whatever SAVE SAMPLES TO says. wav_saved() comes after the
+ * WAV; the tick then has stock's assign load it into the slot (load_slot), and stock
+ * calls saved(); the track then plays that slot. With no slot, or when the load
+ * fails (Flex memory full), the buffer is assigned to the file instead, as SAVE ALL
+ * RECORDINGS does, and the track plays the buffer. A project SAVE keeps the path. */
 typedef int (*printf_fn)(char *, const char *, ...);
 static void saved(int result) { saved_result = result; saved_in = 1; }
 static void wav_saved(int result) { wav_result = result; wav_in = 1; }
@@ -474,7 +642,7 @@ static void save_done_restore(void)
 }
 /* SAVE SAMPLES TO picks the folder both when stock builds the WAV's path and
  * when it writes the slot's path ("%s.wav" in the project, "../AUDIO/%s.wav" in
- * the pool), so it is set for those two calls only, and put back at once. */
+ * the pool), so it is set for those calls only, and put back at once. */
 static void with_folder(uint32_t fn, uint32_t arg)
 {
     uint32_t save_to = U32(SAVE_TO);
@@ -482,12 +650,21 @@ static void with_folder(uint32_t fn, uint32_t arg)
     call1(fn, arg);
     U32(SAVE_TO) = save_to;
 }
+static void assign(unsigned kind, unsigned id, const char *name, unsigned in_project)
+{
+    uint32_t save_to = U32(SAVE_TO);
+    U32(SAVE_TO) = in_project;
+    call4(ASSIGN, kind, id, (uint32_t)(uintptr_t)name, 0);
+    U32(SAVE_TO) = save_to;
+}
 static void save_take(void)
 {
-    unsigned t = arm.track;
-    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { not_saved(); return; }
+    unsigned t = arm.track, bank = (arm.bank - BANK0) / BANK_STRIDE, pattern = arm.pattern + 1u;
+    if (!U32(POOL_READY) || (int32_t)U32(SLOT_STATE + 44u * (128u + t) + 16u) <= 0) { not_saved(1, 0); return; }
     printf_fn pf = (printf_fn)(uintptr_t)SPRINTF;
-    pf(wav_base, "B%d-%s", (int)(t + 1u), ((const char *(*)(void))(uintptr_t)CLOCK_NAME)());
+    wav_base[0] = 0; append(wav_base, "B-T");
+    wav_base[3] = (char)('1' + t); wav_base[4] = '-'; wav_base[5] = (char)('A' + bank);
+    wav_base[6] = (char)('0' + pattern / 10u); wav_base[7] = (char)('0' + pattern % 10u); wav_base[8] = 0;
     int (*exists)(const char *) = (int (*)(const char *))(uintptr_t)U32(FILE_EXISTS);
     int (*mkdir)(const char *) = (int (*)(const char *))(uintptr_t)U32(FS_MKDIR);
     /* Always <project>/BOUNCES, whatever SAVE SAMPLES TO says; a project without a
@@ -496,33 +673,88 @@ static void save_take(void)
     wav_in_project = in_project;
     if (in_project) pf(wav_dir, "%s/BOUNCES", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0));
     else pf(wav_dir, "%s/AUDIO/BOUNCES", (const char *)(uintptr_t)SET_DIR);
-    if (!exists || !mkdir || (!exists(wav_dir) && mkdir(wav_dir) < 0)) { not_saved(); return; }
+    if (!exists || !mkdir || (!exists(wav_dir) && mkdir(wav_dir) < 0)) { not_saved(2, 0); return; }
     for (int k = 1; k <= 99; ++k) {
-        if (k == 1) pf(wav_name, "%s", wav_base); else pf(wav_name, "%s-%d", wav_base, k);
+        pf(wav_name, "%s-%d", wav_base, k);
         pf(wav_path, "%s/%s.wav", wav_dir, wav_name);
         if (!exists(wav_path)) break;
-        if (k == 99) { not_saved(); return; }
+        if (k == 99) { not_saved(3, 0); return; }
     }
     pf((char *)(uintptr_t)SAVE_NAME, "BOUNCES/%s", wav_name);
     U32(SAVE_KIND) = 1; U32(SAVE_OBJ) = 128u + t;
     prev_mode = U32(SAVE_MODE); prev_done_a = U32(SAVE_DONE_A); prev_done_b = U32(SAVE_DONE_B);
     U32(SAVE_MODE) = 0; U32(SAVE_DONE_A) = (uint32_t)(uintptr_t)wav_saved; U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)saved;
-    saved_in = 0; wav_in = 0; assigning = 0; saved_ticks = 0; phase = SAVING; redraw();
+    saved_in = 0; wav_in = 0; assigning = 0; saved_ticks = 0; fallback = 0; load_slot = NO_SLOT; phase = SAVING; redraw();
     with_folder(SAVE_WRITE, SAVE_NAME);
+}
+/* The buffer keeps the take (no slot, or its load failed): it is assigned to the file. */
+static void keep_in_buffer(const char *why)
+{
+    fallback = why; assigning = 2; saved_in = 0; saved_ticks = 0;
+    with_folder(SAVE_ASSIGN, 0);
+}
+/* The WAV is on the card: load it into a slot of arm_kind. */
+static void load_take(void)
+{
+    unsigned reused, n = pick_slot(arm_kind, &reused);
+    if (n == NO_SLOT) { keep_in_buffer(arm_kind == FLEX ? "NO FREE FLEX SLOT" : "NO FREE STATIC SLOT"); return; }
+    if (reused) {                         /* UNDO loads the file it held before again */
+        const char *p = slot_path(arm_kind, n);
+        unsigned pool = p[0] == '.' && p[1] == '.' && p[2] == '/', i = 0;
+        if (pool) p += 9;                 /* "../AUDIO/" */
+        for (; i < sizeof last_prev - 1u && p[i] && !(p[i] == '.' && upper(p[i + 1u]) == 'W'); ++i) last_prev[i] = p[i];
+        last_prev[i] = 0; last_prev_project = !pool;
+    }
+    load_kind = arm_kind; load_slot = n; load_reused = reused;
+    assigning = 1; saved_in = 0; saved_ticks = 0;
+    assign(load_kind, n, (const char *)(uintptr_t)SAVE_NAME, wav_in_project);
+}
+/* The take is in slot load_slot: the track plays it, while it still plays its buffer
+ * in the take's bank and Part (else the player changed it, and it stays as they set it). */
+static void play_slot(void)
+{
+    unsigned t = arm.track, n = load_slot, kind = load_kind;
+    uint32_t part = part_at(&arm);
+    last_kind = kind; last_slot = n; last_reused = load_reused;
+    if (U32(BANK_PTR) != arm.bank || (U8(CUR_PART) & 3u) != arm.part
+        || U8(part + P_MACHINE + t) != FLEX || U8(part + P_SLOTS + 5u * t + FLEX) != 0x80u + t) return;
+    copy(part_buf, (const volatile uint8_t *)(uintptr_t)part, PART_BYTES);
+    part_buf[P_SLOTS + 5u * t + kind] = (uint8_t)n;
+    if (kind == STATIC) {                 /* the clip's FLEX pages, on STATIC's (the same layout) */
+        part_buf[P_MACHINE + t] = STATIC;
+        uint8_t was = part_copy[P_SLOTS + 5u * t + FLEX];   /* the track keeps its FLEX slot for the next FLEX bounce */
+        if (was < SLOTS) part_buf[P_SLOTS + 5u * t + FLEX] = was;
+        for (unsigned k = 0; k < 6u; ++k) {
+            part_buf[P_SRC + 30u * t + k] = part_buf[P_SRC + 30u * t + 6u + k];
+            part_buf[P_SETUP + 30u * t + k] = part_buf[P_SETUP + 30u * t + 6u + k];
+        }
+    }
+    paste(&arm, t, FLEX);
 }
 /* Once a tick while SAVING: stock's answer, or none (a failed write shows
  * stock's own error and never calls back). */
 static void saving_tick(void)
 {
-    if (saved_in) {
+    if (saved_in && assigning == 1) {
+        if (saved_result < 0) {           /* the slot did not load: free it, and keep the buffer */
+            call2(CLEAR_SLOT, load_kind, load_slot);
+            if (load_reused) { last_kind = load_kind; last_slot = load_slot; last_reused = 1; }
+            load_slot = NO_SLOT;
+            keep_in_buffer(load_kind == FLEX ? "FLEX MEMORY FULL?" : "STATIC LOAD FAILED");
+            return;
+        }
         save_done_restore();
-        if (saved_result < 0) not_saved();
+        play_slot();
+        show("BOUNCED, SAVED AS"); message2 = wav_name;
+    } else if (saved_in) {
+        save_done_restore();
+        if (saved_result < 0) not_saved(5, saved_result);
+        else if (fallback) { show(fallback); message2 = "TAKE PLAYS FROM BUFFER"; sticky = 1; }
         else { show("BOUNCED, SAVED AS"); message2 = wav_name; }
-    } else if (wav_in && !assigning) {      /* the WAV is written: assign the buffer to it */
-        assigning = 1;
-        if (wav_result < 0) { save_done_restore(); not_saved(); }
-        else with_folder(SAVE_ASSIGN, 0);
-    } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(); }   /* 30 s: a full card, stock's own error shown */
+    } else if (wav_in && !assigning) {      /* the WAV is written: load it into a slot */
+        if (wav_result < 0) { save_done_restore(); not_saved(4, wav_result); }
+        else load_take();
+    } else if (++saved_ticks > 1800u) { save_done_restore(); not_saved(6, 0); }   /* 30 s: a full card, stock's own error shown */
 }
 
 static void finish(void)
@@ -530,7 +762,14 @@ static void finish(void)
     struct ctx now;
     unsigned t = arm.track;
     if (!current(&now) || !same_place(&now, &arm)) { cancel("PATTERN CHANGED"); return; }
-    if (!U32(LIMIT + 4u * t)) { cancel("TAKE INCOMPLETE"); return; }
+    if (!U32(LIMIT + 4u * t)) {               /* stock may write the length a moment after the recorder stops */
+        if (++end_ticks < 30u) return;
+        cancel("TAKE INCOMPLETE"); return;
+    }
+    /* A re-arm can leave LIMIT set before the take ends, and the buffer keeps the
+     * whole buffer's length until stock writes the take's: saved then, the WAV
+     * writer fails (E4/51). A take as long as the whole buffer goes on after 2 s. */
+    if (U32(SLOT_STATE + 44u * (128u + t) + 16u) == rec_full && ++end_ticks < 120u) return;
     restore_rec();
     restore_cues();
     snapshot();
@@ -579,7 +818,7 @@ static void reset_track(void)
     for (unsigned i = 0; i < 64u * 32u; ++i) record_new[TRK_LOCKS + i] = 0xffu;
     record_new[TRK_BYTES - 1u] = record_copy[TRK_BYTES - 1u];             /* not this track's (the next record) */
     write_record(&c, record_new);
-    copy_ctx(&last, &c); undo_ready = 1;
+    copy_ctx(&last, &c); last_slot = NO_SLOT; undo_ready = 1;
     show("TRACK RESET");
 }
 
@@ -593,10 +832,211 @@ static void open_reset(void)
     phase = CONFIRM_RESET; message = 0; redraw();
 }
 
+/* ---- CLEAN BOUNCES: the project's BOUNCES files that no slot holds, deleted after YES ---- */
+static const char *name_of(const char *p) { const char *b = p; for (; *p; ++p) if (*p == '/') b = p + 1; return b; }
+/* Does a slot (or a recorder buffer) hold this file, or does UNDO need it? */
+static int kept(const char *name)
+{
+    for (unsigned id = 0; id < 136u; ++id) { const char *b = bounce_in(slot_path(FLEX, id)); if (b && same_name(b, name)) return 1; }
+    for (unsigned id = 0; id < SLOTS; ++id) { const char *b = bounce_in(slot_path(STATIC, id)); if (b && same_name(b, name)) return 1; }
+    return undo_ready && last_slot != NO_SLOT && last_reused && same_name(name_of(last_prev), name);
+}
+/* A line of the saved project: PATH= one of the files to delete keeps it. */
+static void saved_line(const char *l)
+{
+    if (l[0] != 'P' || l[1] != 'A' || l[2] != 'T' || l[3] != 'H' || l[4] != '=') return;
+    const char *b = bounce_in(l + 5);
+    for (unsigned i = 0; b && i < clean_count; )
+        if (same_name(clean_names[i], b)) {
+            --clean_count;
+            for (unsigned k = 0; k < 32u; ++k) clean_names[i][k] = clean_names[clean_count][k];
+        } else ++i;
+}
+/* The files the saved project (project.strd, stock's copy of project.work at SAVE) names stay. */
+static int keep_saved(void)
+{
+    ((printf_fn)(uintptr_t)SPRINTF)(wav_path, "%s/project.strd", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0));
+    int (*exists)(const char *) = (int (*)(const char *))(uintptr_t)U32(FILE_EXISTS);
+    if (!exists || !exists(wav_path)) return 1;      /* never saved: only the slots count */
+    int file = ((int (*)(const char *, const char *))(uintptr_t)U32(FS_OPEN))(wav_path, "r");
+    if (file <= 0) return 0;
+    int size = ((int (*)(int))(uintptr_t)U32(FS_SIZE))(file), ok = size >= 0;
+    unsigned len = 0;
+    for (int at = 0; ok && at < size; at += 512) {
+        if (((int (*)(int, void *, int))(uintptr_t)U32(FS_READ))(file, sector, 1) < 0) { ok = 0; break; }
+        unsigned n = size - at < 512 ? (unsigned)(size - at) : 512u;
+        for (unsigned i = 0; i < n; ++i) {
+            char c = (char)sector[i];
+            if (c == '\n' || c == '\r') { path_line[len] = 0; saved_line(path_line); len = 0; }
+            else if (len < sizeof path_line - 1u) path_line[len++] = c;
+        }
+    }
+    path_line[len] = 0; saved_line(path_line);
+    ((void (*)(int))(uintptr_t)U32(FS_CLOSE))(file);
+    return ok;
+}
+static void open_clean(void)
+{
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING || phase == CLEANING || undo_loading) return;
+    if (PICKING) phase = CLOSED;
+    /* A project with a folder of its own: a never-saved one bounces into the set's
+     * AUDIO/BOUNCES, which other projects share, and CLEAN never goes there. */
+    if (!((int (*)(void))(uintptr_t)PROJ_DIR_OK)()) { show("SAVE THE PROJECT FIRST"); return; }
+    ((printf_fn)(uintptr_t)SPRINTF)(wav_dir, "%s/BOUNCES", ((const char *(*)(int, int))(uintptr_t)PROJ_DIR)(0, 0));
+    clean_count = 0; clean_more = 0;
+    if (ask2(FS_RESOLVE, (uint32_t)(uintptr_t)wav_dir, (uint32_t)(uintptr_t)folder) < 0 || !(folder[E_ATTR] & 0x10u)) {
+        show("NO BOUNCES FOLDER"); return;
+    }
+    uint32_t cluster = (uint32_t)folder[E_CLUSTER] << 24 | (uint32_t)folder[E_CLUSTER + 1u] << 16
+                     | (uint32_t)folder[E_CLUSTER + 2u] << 8 | folder[E_CLUSTER + 3u];
+    call2(U32(FS_OPENDIR), cluster, (uint32_t)(uintptr_t)iterator);
+    while (ask2(U32(FS_NEXT), (uint32_t)(uintptr_t)iterator, (uint32_t)(uintptr_t)entry) == 0) {
+        const char *n = (const char *)entry;
+        unsigned len = 0;
+        while (len < 32u && n[len]) ++len;
+        if ((entry[E_ATTR] & 0x10u) || len >= 32u || !bounce_file(n) || kept(n)) continue;
+        if (clean_count == CLEAN_ROOM) { clean_more = 1; break; }
+        for (unsigned i = 0; i <= len; ++i) clean_names[clean_count][i] = n[i];
+        ++clean_count;
+    }
+    if (clean_count && !keep_saved()) { show("SAVED PROJECT UNREADABLE"); message2 = "NOTHING DELETED"; return; }
+    if (!clean_count) { show("NOTHING TO CLEAN"); message2 = "EVERY BOUNCE IS IN USE"; return; }
+    phase = CLEAN_ASK; message = 0; redraw();
+}
+/* One file a tick, so the screen moves on while the card works. */
+static void clean_tick(void)
+{
+    unsigned i = clean_done + clean_failed;
+    if (i >= clean_count) {
+        note[0] = 0; append(note, "DELETED "); number(note + 8, clean_done); append(note, clean_done == 1u ? " FILE" : " FILES");
+        show(note);
+        message2 = clean_failed ? "SOME COULD NOT BE DELETED" : clean_more ? "MORE LEFT: CLEAN AGAIN" : 0;
+        sticky = clean_failed || clean_more;
+        return;
+    }
+    ((printf_fn)(uintptr_t)SPRINTF)(wav_path, "%s/%s", wav_dir, clean_names[i]);
+    if (ask2(FS_RESOLVE, (uint32_t)(uintptr_t)wav_path, (uint32_t)(uintptr_t)entry) >= 0 && !(entry[E_ATTR] & 0x10u)
+        && ((int (*)(void *))(uintptr_t)U32(FS_DELETE))(entry) >= 0) ++clean_done;
+    else ++clean_failed;
+    redraw();
+}
+
+/* ---- SECURE BOUNCES: a track that 0.4.0 left on a recorder buffer (FLEX slot 0x80+r,
+ * the buffer assigned to a Bounce WAV) shares that buffer with every bank and Part that
+ * points there, and the next recording into it changes them all. This loads each such
+ * WAV into a Flex slot (one already holding it, else the first free) and points the
+ * current bank's Parts, working and saved, at the slot. One bank at a time: only the
+ * current bank's Parts go through stock's paste and its battery-backed copy. ---- */
+#define CS1_SAVED_PARTS 0x100ab196u   /* the current bank's saved Parts, battery-backed (PARTS.md) */
+static uint8_t secure_mask, secure_slot, secure_fresh;
+static unsigned secure_takes, secure_tracks, secure_done, secure_ticks;
+static volatile int secure_in, secure_result;
+static uint32_t secure_prev_b;
+static char secure_name[72];
+static void secure_loaded(int result) { secure_result = result; secure_in = 1; }
+static unsigned secure_users(unsigned r, int write, unsigned slot)
+{
+    uint32_t bank = U32(BANK_PTR);
+    unsigned n = 0, cur = U8(CUR_PART) & 3u;
+    for (unsigned p = 0; p < 4u; ++p) {
+        uint32_t work = bank + PART_AT + p * PART_BYTES, kept_at = bank + SAVED_PART_AT + p * PART_BYTES;
+        unsigned changed = 0;
+        for (unsigned t = 0; t < 8u; ++t) {
+            unsigned at = P_SLOTS + 5u * t + FLEX;
+            if (U8(kept_at + at) == 0x80u + r) {
+                ++n;
+                if (write) { uint8_t v = (uint8_t)slot; write_span(kept_at + at, CS1_SAVED_PARTS + p * PART_BYTES + at, &v, 1); }
+            }
+            if (U8(work + at) != 0x80u + r) continue;
+            ++n;
+            if (!write) continue;
+            if (!changed) copy(part_buf, (const volatile uint8_t *)(uintptr_t)work, PART_BYTES);
+            part_buf[at] = (uint8_t)slot; changed |= 1u << t;
+        }
+        if (!changed) continue;
+        call2(PART_PASTE, (uint32_t)(uintptr_t)part_buf, p);
+        if (p == cur && !U8(LOADING))
+            for (unsigned t = 0; t < 8u; ++t) if (changed >> t & 1u) call3(RELOAD_PARAMS, U8(BANK_INDEX), p, t);
+    }
+    return n;
+}
+static int same_path(const char *a, const char *b)
+{
+    for (unsigned i = 0; i < PATH_MAX_AT; ++i) {
+        if (upper(a[i]) != upper(b[i])) return 0;
+        if (!a[i]) return 1;
+    }
+    return 0;
+}
+static void open_secure(void)
+{
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING || phase == CLEANING
+        || phase == SECURING || undo_loading) return;
+    if (PICKING) phase = CLOSED;
+    struct ctx now;
+    if (!current(&now)) { show("OPEN AN AUDIO TRACK"); return; }
+    secure_mask = 0; secure_takes = secure_tracks = 0;
+    for (unsigned r = 0; r < 8u; ++r) {
+        if (!bounce_in(slot_path(FLEX, 128u + r))) continue;
+        unsigned users = secure_users(r, 0, 0);
+        if (!users) continue;
+        secure_mask |= (uint8_t)(1u << r); ++secure_takes; secure_tracks += users;
+    }
+    if (!secure_takes) { show("NOTHING TO SECURE"); message2 = "NO BOUNCE IN A BUFFER"; return; }
+    phase = SECURE_ASK; message = 0; redraw();
+}
+static void secure_finish(const char *why)
+{
+    if (why) { show(why); message2 = secure_done ? "SOME TAKES SECURED" : "NOTHING CHANGED"; sticky = 1; return; }
+    note[0] = 0; append(note, "SECURED "); number(note + 8, secure_done); append(note, secure_done == 1u ? " TAKE" : " TAKES");
+    show(note); message2 = "SAVE THE PROJECT"; sticky = 1;
+}
+/* Once a tick while SECURING: one take at a time, each waiting for stock's load. */
+static void secure_tick(void)
+{
+    if (secure_slot != NO_SLOT) {                     /* a load is under way */
+        if (!secure_in && ++secure_ticks <= 1800u) return;
+        if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)secure_loaded) U32(SAVE_DONE_B) = secure_prev_b;
+        unsigned r = 0;
+        while (!(secure_mask >> r & 1u)) ++r;
+        if (!secure_in || secure_result < 0) {
+            if (secure_fresh) call2(CLEAR_SLOT, FLEX, secure_slot);
+            secure_slot = NO_SLOT;
+            secure_finish("FLEX MEMORY FULL?");
+            return;
+        }
+        secure_users(r, 1, secure_slot);
+        secure_mask &= (uint8_t)~(1u << r); ++secure_done; secure_slot = NO_SLOT; redraw();
+        return;
+    }
+    if (!secure_mask) { secure_finish(0); return; }
+    unsigned r = 0;
+    while (!(secure_mask >> r & 1u)) ++r;
+    const char *path = slot_path(FLEX, 128u + r);
+    for (unsigned n = 0; n < SLOTS; ++n)              /* a slot that holds the file already */
+        if (U32(FLEX_FREE + 44u * n + 8u) != 1u && same_path(slot_path(FLEX, n), path)) {
+            secure_users(r, 1, n);
+            secure_mask &= (uint8_t)~(1u << r); ++secure_done; redraw();
+            return;
+        }
+    unsigned n = 0;
+    while (n < SLOTS && U32(FLEX_FREE + 44u * n + 8u) != 1u) ++n;
+    if (n == SLOTS) { secure_finish("NO FREE FLEX SLOT"); return; }
+    unsigned pool = path[0] == '.' && path[1] == '.' && path[2] == '/', i = 0;
+    if (pool) path += 9;                              /* "../AUDIO/" */
+    for (; i < sizeof secure_name - 1u && path[i] && !(path[i] == '.' && upper(path[i + 1u]) == 'W'); ++i) secure_name[i] = path[i];
+    secure_name[i] = 0;
+    secure_slot = (uint8_t)n; secure_fresh = 1; secure_in = 0; secure_ticks = 0;
+    secure_prev_b = U32(SAVE_DONE_B);
+    U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)secure_loaded;
+    assign(FLEX, n, secure_name, !pool);
+}
+
+static void undo_loaded(int result) { (void)result; undo_in = 1; }
 static void undo(void)
 {
     struct ctx now;
-    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING) return;
+    if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY || phase == SAVING || undo_loading) return;
     if (PICKING) { show("TAKE LEFT IN BUFFER"); return; }
     if (!undo_ready) { show("NOTHING TO UNDO"); return; }
     if (!current(&now) || !same_place(&now, &last)) { show("UNDO: OPEN ITS PATTERN"); return; }
@@ -611,14 +1051,48 @@ static void undo(void)
     uint32_t mutes = (U32(MUTES) & ~bits) | (last.mutes & bits);
     if (U32(MUTES) != mutes) set_mutes(mutes);
     undo_ready = 0;
+    if (last_slot != NO_SLOT) {
+        if (last_reused && last_prev[0]) {   /* the slot held the track's earlier bounce: load it again */
+            undo_prev_b = U32(SAVE_DONE_B); undo_in = 0; undo_loading = 1; undo_ticks = 0;
+            U32(SAVE_DONE_B) = (uint32_t)(uintptr_t)undo_loaded;
+            assign(last_kind, last_slot, last_prev, last_prev_project);
+        } else call2(CLEAR_SLOT, last_kind, last_slot);   /* empty before the bounce: empty again. Not only when nothing
+                                                        * points at it: Parts point at their default slots anyway, and a
+                                                        * machine track (FM Synth) on FLEX's slot would play the take beside
+                                                        * its own sound (seen on a MKII, 7 December 2026) */
+        last_slot = NO_SLOT;
+    }
     show("UNDONE");
 }
 
 /* ---- the trig key lamps: while BOUNCE is open or armed, keys 1-8 show the merge (tappable
- * yellow, the active track red, merged tracks green, T8 dark while MASTER TRACK is on). Stock's steady bytes are kept as stock last drew
- * them and put back when the window closes; stock's own drawing comes back on its next pass.
- * Nothing runs while the lamps are stock's. ---- */
-static uint8_t lamps_on, lamp_stock[2], lamp_mine[2];
+ * yellow, the active track red, merged tracks green, T8 dark while MASTER TRACK is on) and
+ * keys 9-16 are dark, so CHROMATIC's keyboard does not mix with them.
+ * The panel shows STEADY ^ TIMED. Stock repaints STEADY on every step (CHROMATIC sets it all
+ * lit), so Bounce leaves STEADY to stock and writes TIMED = wanted ^ STEADY with the keys'
+ * countdowns at 0, which the 120 Hz countdown never clears: the keys stay right between
+ * Bounce's ticks while STEADY holds still. Stock's TIMED bytes and countdowns come back on
+ * close. Nothing runs while the lamps are stock's. ---- */
+#define LED_COUNT 0x460ba9ccu      /* set_led's per-id countdowns, a long each */
+/* Each LED id also has a brightness level (0-15), which the panel applies over the bitmap:
+ * CHROMATIC draws its keyboard by setting trig LED levels to 0, so a lamp Bounce lights there
+ * stays dark (seen on a MKII, 7 December 2026). While the lamps are Bounce's, ids 0-15 get
+ * level 15; any other level stock sets meanwhile is kept and comes back on close. */
+#define LED_LEVEL     0x400b9714u  /* the panel's level for each LED id, a byte each */
+#define LED_SET_LEVEL 0x400135b0u  /* (id, level): sets and sends one LED's level */
+static uint8_t lamps_on, lamp_timed[4], lamp_level[16];
+
+static void lamp_levels(unsigned want)
+{
+    for (unsigned id = 0; id < 16u; ++id) {
+        uint8_t now = U8(LED_LEVEL + id);
+        if (want) {
+            if (now == 15u) continue;
+            lamp_level[id] = now;                       /* stock's level, for the close */
+            call2(LED_SET_LEVEL, id, 15);
+        } else if (now != lamp_level[id]) call2(LED_SET_LEVEL, id, lamp_level[id]);
+    }
+}
 
 static void lamps(void)
 {
@@ -626,38 +1100,53 @@ static void lamps(void)
     if (!want && !lamps_on) return;
     unsigned changed = 0;
     call1(LOCK_TAKE, LED_LOCK);
-    for (unsigned r = 0; r < 2u; ++r) {
-        uint8_t now = U8(LED_STEADY + r), v = 0;
-        if (!lamps_on || now != lamp_mine[r]) lamp_stock[r] = now;   /* stock drew since */
+    if (want && !lamps_on) {
+        for (unsigned id = 0; id < 16u; ++id) lamp_level[id] = 15;
+        for (unsigned r = 0; r < 4u; ++r) lamp_timed[r] = U8(LED_TIMED + r);
+        for (unsigned id = 0; id < 32u; ++id) U32(LED_COUNT + 4u * id) = 0;   /* no flash ends on these keys */
+    }
+    for (unsigned r = 0; r < 4u; ++r) {
+        uint8_t v = lamp_timed[r];
         if (want) {
-            for (unsigned k = 0; k < 4u; ++k) {
+            v = 0;                       /* keys 9-16 dark, as while a scene key is held */
+            if (r < 2u) for (unsigned k = 0; k < 4u; ++k) {
                 unsigned t = r * 4u + k;
                 if (t == arm.track) v |= (uint8_t)(1u << (2u * k));                              /* the destination: red */
                 else if (arm.merged & (1u << t)) v |= (uint8_t)(2u << (2u * k));                 /* merged: green */
                 else if (t != 7u || !U8(MASTER_TRACK)) v |= (uint8_t)(3u << (2u * k));          /* tappable: yellow */
             }
-            v ^= U8(LED_TIMED + r);     /* a stock flash on these keys must not invert them */
-        } else v = lamp_stock[r];
-        if (v != now) { U8(LED_STEADY + r) = v; changed = 1; }
-        lamp_mine[r] = v;
+            v ^= U8(LED_STEADY + r);
+        }
+        if (v != U8(LED_TIMED + r)) { U8(LED_TIMED + r) = v; changed = 1; }
     }
+    if (want) for (unsigned id = 0; id < 32u; ++id) U32(LED_COUNT + 4u * id) = 0;
     if (changed) call0(LED_FLUSH);
     call1(LOCK_GIVE, LED_LOCK);
+    lamp_levels(want);                   /* outside the LED lock: the level call sends on its own */
     lamps_on = (uint8_t)want;
 }
 
 /* ---- hooks ---- */
 void module_tick(struct modwerk_runtime_api *api)
 {
+    unsigned idle = engine_idle();       /* nothing below writes the project or the card while stock's engine works */
     if (phase == WAIT_PLAY) {
         if (U32(TRANSPORT)) { call3(REC_POST, arm.track, TAKE_WORD, 1); phase = ARMED; redraw(); }
+    } else if (!idle) {
     } else if (phase == ARMED) {
-        if (recording(arm.track)) { phase = RECORDING; redraw(); }
+        if (recording(arm.track)) { phase = RECORDING; end_ticks = 0; rec_full = 0; redraw(); }
     } else if (phase == RECORDING) {
+        rec_full = U32(SLOT_STATE + 44u * (128u + arm.track) + 16u);
         if (!U32(TRANSPORT)) cancel("STOPPED - NO BOUNCE");
         else if (!recording(arm.track)) finish();
     } else if (PICKING) pick_tick();
     else if (phase == SAVING) saving_tick();
+    else if (phase == CLEANING) clean_tick();
+    else if (phase == SECURING) secure_tick();
+    if (idle && undo_loading && (undo_in || ++undo_ticks > 1800u)) {   /* stock's load for UNDO is over (or 30 s): its callback back */
+        if (U32(SAVE_DONE_B) == (uint32_t)(uintptr_t)undo_loaded) U32(SAVE_DONE_B) = undo_prev_b;
+        undo_loading = 0;
+    }
     else if (phase == MESSAGE && !sticky && ++shown_ticks > 90u) close_view();
     lamps();
     /* The readout: phase, merged tracks, transport, the track's recorder, UNDO ready. */
@@ -676,12 +1165,26 @@ int module_key(int code, int pressed)
     }
     if (*consumed & bit) return 1;
     if (phase == SAVING) return 0;               /* stock's save owns the screen */
+    if (!engine_idle()) {                        /* stock is saving or loading: no change to the project now */
+        if ((phase == SELECT || phase == CONFIRM_RESET) && code == K_YES) { show("CARD BUSY: TRY AGAIN"); *consumed |= bit; return 1; }
+        if ((phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) && code == K_NO) { *consumed |= bit; return 1; }   /* NO again once it is done */
+    }
     if (phase == PICK_INFO) {                    /* any key closes the popup; the strip stays until FLEX */
         phase = PICK_FLEX; redraw();
         if (code != K_YES && code != K_NO) return 0;   /* FUNC, SRC ... go on to stock */
     } else if (phase == CLOSED || phase == PICK_FLEX) {    /* PICK FLEX leaves every key to the chooser */
         if (code != K_REC || !held(K_DOWN)) return 0;
         open_select();
+    } else if (phase == CLEAN_ASK) {
+        if (code == K_YES) { clean_done = clean_failed = 0; phase = CLEANING; redraw(); }
+        else if (code == K_NO) close_view();
+        else { close_view(); return 0; }
+    } else if (phase == SECURE_ASK) {
+        if (code == K_YES) { secure_done = 0; secure_slot = NO_SLOT; phase = SECURING; redraw(); }
+        else if (code == K_NO) close_view();
+        else { close_view(); return 0; }
+    } else if (phase == CLEANING || phase == SECURING) {
+        return 0;
     } else if (phase == CONFIRM_RESET) {
         if (code == K_YES) reset_track();
         else if (code == K_NO) close_view();
@@ -692,6 +1195,7 @@ int module_key(int code, int pressed)
             redraw();
         } else if (code == K_YES) start();
         else if (code == K_NO) close_view();
+        else if (code == K_LEFT || code == K_RIGHT) { arm_kind = arm_kind == FLEX ? STATIC : FLEX; redraw(); }
         else { close_view(); return 0; }
     } else if (phase == ARMED || phase == RECORDING || phase == WAIT_PLAY) {
         if (code != K_NO) return 0;
@@ -707,7 +1211,7 @@ int module_key(int code, int pressed)
 int module_enc(int encoder, int delta)
 {
     (void)encoder; (void)delta;
-    return phase == SELECT || phase == CONFIRM_RESET;   /* no stock edit under the open window */
+    return phase == SELECT || phase == CONFIRM_RESET || phase == CLEAN_ASK || phase == SECURE_ASK;   /* no stock edit under the open window */
 }
 
 /* ---- drawing: frame[x * 8 + 7 - y / 8], bit y % 8 (hello.c) ---- */
@@ -751,7 +1255,7 @@ void module_draw(unsigned char *frame)
 {
     if (phase == CLOSED || phase == SAVING || !frame) return;
     if (phase == PICK_FLEX) {                      /* a strip, so the chooser stays readable */
-        char line[24];
+        char line[32];
         line[0] = 0; append(line, "BOUNCED: T"); line[10] = (char)('1' + arm.track); line[11] = 0;
         append(line, " PICK FLEX");
         fill(frame, 0, 56, 128, 8, 0);
@@ -776,11 +1280,36 @@ void module_draw(unsigned char *frame)
     title[0] = 0; append(title, "BOUNCE T");
     title[8] = (char)('1' + arm.track); title[9] = 0;
     if (phase == CONFIRM_RESET) { title[0] = 0; append(title, "RESET T"); title[7] = (char)('1' + arm.track); title[8] = 0; }
-    text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : title);
+    text(frame, 10, 13, phase == MESSAGE ? "BOUNCE" : phase == CLEAN_ASK || phase == CLEANING ? "CLEAN BOUNCES"
+         : phase == SECURE_ASK || phase == SECURING ? "SECURE BOUNCES" : title);
     invert(frame, 7, 12, 114, 7);
     if (phase == MESSAGE) {
         text(frame, 10, 27, message ? message : "");
         if (message2) text(frame, 10, 35, message2);
+        return;
+    }
+    if (phase == CLEAN_ASK || phase == CLEANING) {
+        char line[32];
+        line[0] = 0;
+        if (phase == CLEANING) { append(line, "DELETING "); number(line + 9, clean_done + clean_failed + 1u); append(line, " OF "); }
+        else append(line, "DELETE ");
+        { unsigned at = 0; while (line[at]) ++at; number(line + at, clean_count); }
+        append(line, clean_more ? "+ FILES" : clean_count == 1u ? " FILE" : " FILES");
+        text(frame, 10, 24, line);
+        text(frame, 10, 31, "THE PROJECT DOES NOT USE");
+        if (phase == CLEAN_ASK) text(frame, 10, 45, "YES: DELETE NO: KEEP");
+        return;
+    }
+    if (phase == SECURE_ASK || phase == SECURING) {
+        char line[32];
+        line[0] = 0;
+        if (phase == SECURING) { append(line, "LOADING "); number(line + 8, secure_done + 1u); append(line, " OF "); }
+        { unsigned at = 0; while (line[at]) ++at; number(line + at, secure_takes); }
+        if (phase == SECURE_ASK) append(line, secure_takes == 1u ? " TAKE IN A BUFFER" : " TAKES IN BUFFERS");
+        text(frame, 10, 24, line);
+        line[0] = 0; number(line, secure_tracks); append(line, " USES IN THIS BANK");
+        text(frame, 10, 31, line);
+        if (phase == SECURE_ASK) text(frame, 10, 45, "YES: TO FLEX NO: KEEP");
         return;
     }
     if (phase == CONFIRM_RESET) {
@@ -797,13 +1326,13 @@ void module_draw(unsigned char *frame)
         if (arm.merged & (1u << t)) invert(frame, x - 1u, 21, 12, 7);
     }
     if (phase == SELECT) {
-        char line[24];
+        char line[32];
         line[0] = 0; append(line, "PASS ");
         unsigned longest, steps = pass_steps(&arm, &longest);
         if (steps) { number(line + 5, steps); append(line, longest ? " (LONGEST)" : " STEPS"); }
         else append(line, "OVER 64 STEPS");
         text(frame, 10, 31, line);
-        text(frame, 10, 38, "TRIG 1-8: MERGE");
+        text(frame, 10, 38, arm_kind == FLEX ? "TRIG:MERGE <>:FLEX" : "TRIG:MERGE <>:STATIC");
         text(frame, 10, 45, "YES: REC  NO: CLOSE");
     } else {
         text(frame, 10, 31, phase == WAIT_PLAY ? "PRESS PLAY" : phase == ARMED ? "WAIT" : "RECORDING ONE PASS");
@@ -812,6 +1341,57 @@ void module_draw(unsigned char *frame)
 }
 
 /* ---- FUNC+PART: the base's Part Edit window (ot_part_menu) ---- */
-static const char *const bounce_actions[3] = {"BOUNCE TRACK", "RESET TRACK", "UNDO"};
-static void bounce_choose(unsigned action) { if (action == 2u) undo(); else if (action) open_reset(); else open_select(); }
-struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 3u, bounce_actions, bounce_choose, 0};
+static const char *const bounce_actions[5] = {"BOUNCE TRACK", "RESET TRACK", "UNDO", "CLEAN BOUNCES", "SECURE BOUNCES"};
+static void bounce_choose(unsigned action)
+{
+    if (phase == SECURING || phase == CLEANING) return;   /* one card job at a time: it finishes first */
+    if ((action == 2u || action == 3u) && !engine_idle()) { show("CARD BUSY: TRY AGAIN"); return; }
+    if (action == 4u) open_secure(); else if (action == 3u) open_clean(); else if (action == 2u) undo(); else if (action) open_reset(); else open_select();
+}
+struct modwerk_part_menu bounce_part_menu = {MODWERK_PART_MENU_ABI, "BOUNCE", 5u, bounce_actions, bounce_choose, 0};
+
+/* ---- PROJ > MODWERK > SETTINGS > BOUNCE (ot_settings, a grouped record): where a take goes by
+ * default and its fades. The saved word: bits 0-1 BOUNCE TO, 2-3 CLIP ATTACK, 4-5 FADE OUT, each a
+ * choice index; 0 is every row's first choice, so a new unit (word 0) has FLEX, ATK 1 and
+ * the shortest fade-out. ---- */
+enum { SET_TO, SET_ATK, SET_FOUT, SET_ROWS };
+static const char *const row_names[SET_ROWS] = {"BOUNCE TO", "CLIP ATTACK", "FADE OUT"};
+static const char *const to_names[2] = {"FLEX", "STATIC"};
+static const char *const atk_names[2] = {"ON", "OFF"};
+static const char *const fout_names[3] = {"0.063", "0.125", "OFF"};
+static const char *const *const row_choices[SET_ROWS] = {to_names, atk_names, fout_names};
+static const unsigned row_counts[SET_ROWS] = {2u, 2u, 3u};
+static const uint8_t ATK_RAW[2] = {1, 0}, FOUT_RAW[3] = {1, 2, 0};   /* AMP ATK 1 or 0; recorder FOUT: 0.063, 0.125, 0 steps */
+
+static unsigned row_choice(uint32_t saved, unsigned row)
+{
+    unsigned c = (unsigned)(saved >> (2u * row)) & 3u;
+    return c < row_counts[row] ? c : 0u;
+}
+static void bounce_settings_page(uint32_t saved, unsigned field, struct modwerk_choice_page *page)
+{
+    page->count = page->active = 0;
+    if (field == MODWERK_SETTING_FIELDS) {
+        for (unsigned r = 0; r < SET_ROWS; ++r) { page->names[r] = row_names[r]; page->values[r] = row_choices[r][row_choice(saved, r)]; }
+        page->count = SET_ROWS;
+    } else if (field < SET_ROWS) {
+        page->label = row_names[field];
+        for (unsigned c = 0; c < row_counts[field]; ++c) page->names[c] = row_choices[field][c];
+        page->count = row_counts[field];
+        page->active = row_choice(saved, field);
+    }
+}
+static uint32_t bounce_settings_choose(uint32_t saved, unsigned field, unsigned choice)
+{
+    if (field >= SET_ROWS || choice >= row_counts[field]) return saved;
+    return (saved & ~(3u << (2u * field))) | (uint32_t)choice << (2u * field);
+}
+static void bounce_settings_apply(unsigned saved)
+{
+    default_kind = row_choice(saved, SET_TO) == 1u ? STATIC : FLEX;
+    clip_attack = ATK_RAW[row_choice(saved, SET_ATK)];
+    fade_out = FOUT_RAW[row_choice(saved, SET_FOUT)];
+}
+static const struct modwerk_setting_pages bounce_settings_pages = {bounce_settings_page, bounce_settings_choose};
+struct modwerk_setting bounce_settings = {MODWERK_SETTING_GROUP_ABI, "BOUNCE", 0u,
+    (const char *const *)(const void *)&bounce_settings_pages, bounce_settings_apply, 0};

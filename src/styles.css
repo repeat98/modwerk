@@ -104,6 +104,8 @@ h1, h2, p { margin: 0; }
 /* The display font is for big type only: page titles and the brand. Smaller headings stay in the system font. */
 h1, .brand-name, .catalog-machine-trigger strong { font-family: var(--display); }
 h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; font-weight: 800; }
+/* The Octatrack page's title stands where the library shows the machine name, so it has the same weight (a strong in a button: 700). */
+.octatrack-categories .page-heading h1 { font-weight: 700; }
 h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .seo-content { max-width: 960px; margin: 0 auto; padding: 32px 20px; line-height: 1.6; }
 .app-js .seo-content { display: none; }
@@ -130,8 +132,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
-/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
-.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
+/* An apricot (--brand) dot on News and Picks while the page has something this browser has not seen
+   (src/news/news-unread.ts, src/community/picks-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 /* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs, coloured by
  * pace (goalState in SupportDialog.tsx): red behind the month, ochre on pace, green covered, from 150% a moving rainbow and a diamond. */
@@ -1671,6 +1674,7 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
   .mobile-menu-group .menu-feature-new { margin-left: auto; padding: 2px 6px; border-radius: 4px; background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
+  .mobile-menu-group .menu-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */
@@ -2541,6 +2545,9 @@ h1 { font-size: var(--text-xl); }
   .discovery-tools .catalog-commands { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; max-width: 100%; }
   .discovery-tools .catalog-machine-trigger { display: inline-flex; align-items: center; gap: .375rem; width: max-content; min-height: 2rem; margin: 0 0 0 -.375rem; padding: .125rem .375rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: start; white-space: nowrap; }
   .catalog-machine-trigger strong { font-size: var(--text-xl); line-height: 1.1; letter-spacing: -.035em; }
+  /* The categories page title sits exactly where the library's machine name does (its button's padding and letter-spacing), so opening a category does not nudge it. The subtitle's margin takes back the padding. */
+  .library-page.octatrack-categories .page-heading h1 { padding-block: .125rem; letter-spacing: -.035em; }
+  .library-page.octatrack-categories .page-heading p { margin-top: 0; }
   .catalog-machine-trigger svg { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
   .discovery-tools .catalog-machine-trigger:hover, .discovery-tools .catalog-machine-trigger[aria-expanded="true"] { background: var(--surface); }
   .catalog-machine-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
