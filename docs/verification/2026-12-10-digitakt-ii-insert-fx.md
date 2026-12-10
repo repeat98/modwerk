@@ -1,6 +1,6 @@
 # Proposal: insert effects on the Digitakt II's FX page
 
-Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end.
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No release base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships. Proofs 1 (the page) and 2 (the tone stage) passed on 10 December 2026 in a development base; their results are at the end. Proof 3 (the second press) has a development page whose look the owner approved the same day; what it still lacks is listed in its section.
 
 ## What the musician gets
 
@@ -117,3 +117,22 @@ One thing not explained: the three takes made before the first RAM boot in USB A
 The handler's cost is to measure with the load meter once an insert's sound code exists; it is one test a track, and twelve halfword moves an insert track, in the frame interrupt.
 
 Tools: the frames were captured in a ColdFire-only emulator run; the unit's USB CONFIG was set to USB AUDIO/MIDI for the takes and back to USB MIDI after.
+
+## Proof 3, the second press: the page (10 December 2026)
+
+Development base `8e1f60a2` adds `elekloader/base/insert-fx-setup.c`. FX pressed on the FX page opens the setup page over it, as the Octatrack's FX SETUP page: the effect list on the left, where the highlighted entry is the track's effect (UP and DOWN choose it), and the effect's six setup values as knobs on the right, three over three, on knobs A, B, C and E, F, G. FX again or NO goes back to the FX page; any other page key goes to its page; TRK and the trig keys keep it open, and it follows the active track. A track's FX page with an insert gets a dotted rule between the insert's knobs and the two sends.
+
+Everything is drawn as stock draws it, measured on stock's FX page frame: knob rings 17 pixels across centred at x 59, 85 and 111 (stock's columns B, C and D; the list takes the left column and A's) and y 21 and 48 from the top, a pointer from 0 at seven o'clock to 127 at five, labels in `fw_font` under them, stock's dotted square for a slot with no value, and the header bar in stock's header font (the fifteenth font object, `0x44d2e6fc`, which matches stock's "FX" pixel for pixel). A turned knob shows its value in place of its label and Name=value in the header for a second, as stock's do.
+
+How the base knows the FX page shows: the parameter pages are drawn inside the main view, which is the top of the view stack on all of them, and the base's draw hook is not called for them. The FX page asks the page descriptor lookup for page 12 while it shows, at irregular times, MOD asks for page 4, SRC asks nothing. So the page follows the keys and the lookup: FX without FUNC, or an ask for page 12, means the FX page; another page key or an ask for another page means not.
+
+| Tried (emulator, then the owner's unit as a RAM boot) | Result |
+|---|---|
+| FX on track 2, FX again | The setup page: TEST FX highlighted, six knobs TSA-TSG |
+| Knob A turned | 64 to 74, the label shows 74 and the header Test Setup A=74, back to TSA after a second |
+| DOWN six times, UP seven times | The list scrolls with arrows; each entry without setup values shows six empty slots; DEFAULT at the top |
+| DEFAULT chosen, FX | The stock FX page (BR, OVER, SRR, SR.RT, DEL, REV, CHR, OD.RT) without the rule |
+| TRK + TRIG 3 with the page open | It follows to track 3 (TEST FX) |
+| SRC with the page open | SRC's page |
+
+Still open in this proof: the list's further entries are names only (FUZZBOX to VIBRATO act as Default until their code exists); after NO or FX closes the page, stock's header shows the project name for a moment, not yet explained; nothing is saved yet (proof 4).

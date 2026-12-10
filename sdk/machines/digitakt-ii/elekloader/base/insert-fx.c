@@ -148,8 +148,11 @@ static const void *insert_descriptor(uint32_t id)
     return page;
 }
 
+/* The lookup's last question and how many there were: insert-fx-setup.c tells from them whether the FX page shows. */
+volatile uint32_t core_fx_asked_page, core_fx_asked;
 const void *core_mixer_descriptor(uint32_t id)
 {
+    core_fx_asked_page = id, core_fx_asked++;
     const void *insert = insert_descriptor(id);
     return insert ? insert : core_mixer_pages_descriptor(id);
 }

@@ -1,0 +1,312 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Insert effects: the setup page a second FX press opens (OS 1.17). Development bases only until the proofs in
+ * docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
+ *
+ * As the Octatrack's FX SETUP page: the effect list on the left, where the highlighted entry is the track's effect
+ * (UP and DOWN choose), and on the right a grid of the effect's six setup values, three over three, on knobs A, B, C
+ * and E, F, G, drawn as stock draws a page's knobs (a knob turned shows its value under it and Name=value in the
+ * header for a second). An effect with fewer setup values shows stock's empty-slot mark; Default has none. FX again or NO goes back
+ * to the FX page; another page key goes to its page. The page is drawn over the composed frame (ev_draw) while it is
+ * open; the FX page stays the view underneath, so the LEVEL knob, the trig keys and TRK work as there.
+ *
+ * Whether the FX page is showing: the parameter pages are drawn inside the main view, which is the top of the view
+ * stack on every one of them, so the stack cannot tell. The FX page asks the page descriptor lookup (insert-fx.c) for
+ * page 12 while it shows, at irregular times (gaps of more than half a second), MOD for page 4, and SRC nothing (read
+ * in the emulator). So the page follows the keys: FX without FUNC opens the FX page, any other key that is not one of
+ * the FX page's own leaves it. A second FX press counts while the keys say the FX page, the main view is on top and the
+ * lookup's last question was page 12. The setup page closes when the lookup is asked for another page or another
+ * view comes on top. */
+#include <stdint.h>
+#include "mk2/core.h"
+
+extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, 1 the test insert */
+extern volatile uint32_t core_fx_asked_page, core_fx_asked; /* insert-fx.c: the lookup's last page, and its count */
+
+enum {
+    FXK_FX = 5, FXK_YES = 0x0a, FXK_UP = 0x0b, FXK_NO = 0x0c, FXK_DOWN = 0x0e, FXK_TRK = 0x10, FXK_FUNC = 0x11,
+    FXK_PLAY = 20, FXK_STOP = 21, TRIG_1 = 25, TRIG_16 = 40,
+    FXK_PRESS = 1, FXK_RELEASE = 0x10,
+    FXK_LEVEL = 9,
+    BRAIN_CONTROLLER = 0x40, PATTERN_TRACK_VIEW = 0x30,
+    FX_PAGE = 12, TRACKS = 16, SETUP_VALUES = 6,
+    TEXT_LEFT = 0, TEXT_CENTER = 2, SET = 1, CLEAR = 0, INVERT = -1,
+};
+
+/* The list. Entries past the test insert are the first ports, named here so the list can be seen; until their code
+ * exists they act as Default. */
+struct effect { const char *name; uint8_t insert; struct { const char *name, *label; } setup[SETUP_VALUES]; };
+static const struct effect EFFECTS[] = {
+    { "DEFAULT", 0, { { 0 } } },
+    { "TEST FX", 1, { { "Test Setup A", "TSA" }, { "Test Setup B", "TSB" }, { "Test Setup C", "TSC" },
+                     { "Test Setup E", "TSE" }, { "Test Setup F", "TSF" }, { "Test Setup G", "TSG" } } },
+    { "FUZZBOX", 0, { { 0 } } },
+    { "LO-FI 2", 0, { { 0 } } },
+    { "MACKITY", 0, { { 0 } } },
+    { "VCA160", 0, { { 0 } } },
+    { "FET76", 0, { { 0 } } },
+    { "TRANSIENT", 0, { { 0 } } },
+    { "PHASER", 0, { { 0 } } },
+    { "VIBRATO", 0, { { 0 } } },
+};
+#define EFFECT_COUNT (sizeof EFFECTS / sizeof EFFECTS[0])
+#define LIST_ROWS 6u
+/* Stock's header font (the bar's "FX", "Test Rate=10"): the fifteenth of OS 1.17's font objects, which matches
+ * stock's header pixel for pixel; its text sits at x 19 with the glyphs' last row at y 56. Knob labels are fw_font. */
+#define FONT_HEADER ((const void *)0x44d2e6fcu)
+#define DIVIDER_X 98                                   /* between knobs C and D (G and H): the insert's and the sends */
+#define LIST_RIGHT 40                                  /* the list's last column; the knobs start right of it */
+#define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
+
+/* Each track's entry in the list and its setup values (kept with the kit once proof 4 is done). */
+uint8_t core_fx_choice[TRACKS] = { 0, 1, 1 };
+uint8_t core_fx_setup[TRACKS][SETUP_VALUES] = {
+    { 64, 64, 64, 64, 64, 64 }, { 64, 0, 127, 32, 100, 20 }, { 64, 0, 127, 32, 100, 20 }, { 64, 64, 64, 64, 64, 64 },
+    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
+    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
+    { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 }, { 64, 64, 64, 64, 64, 64 },
+};
+
+static uint32_t asked_seen;
+static uint8_t on_fx;                                  /* the keys last opened the FX page */
+static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks;
+static uint32_t taken;                                 /* keys whose press this page took: their release too */
+
+/* OS 1.17's encoder listener (chord-arp's): object header, then 11 five-word states. */
+static struct { uint32_t header[8]; uint32_t states[11][5]; } encoders;
+static uint8_t encoders_ready;
+
+static unsigned int active_track(void)
+{
+    const uint8_t *const ui = fw_pattern_ui;
+    const unsigned int track = ui ? fw_track_at(ui + PATTERN_TRACK_VIEW) : 0;
+    return track < TRACKS ? track : 0;
+}
+
+static const void *top_object(const uint8_t *brain)
+{
+    const uint8_t *ctrl = brain + BRAIN_CONTROLLER;
+    const uint8_t *node = *(const uint8_t *const *)(ctrl + 0x18);
+    return node && node != ctrl + 0x14 ? *(const void *const *)(node + 8) : 0;
+}
+
+static int main_view_on_top(const uint8_t *brain)
+{
+    const void *top = top_object(brain);
+    return top && *(const void *const *)top == (const void *)fw_vt_main;
+}
+
+/* Keys the FX page keeps: it stays while they are pressed, with the setup page open or not. */
+static int fx_page_key(uint32_t key)
+{
+    return key == FXK_TRK || key == FXK_FUNC || key == FXK_PLAY || key == FXK_STOP || (key >= TRIG_1 && key <= TRIG_16);
+}
+
+static void reset_encoders(void)
+{
+    if (!encoders_ready) {
+        fw_enc_init(&encoders);
+        encoders_ready = 1;
+    }
+    for (unsigned int k = 0; k < 8; ++k) {
+        for (unsigned int f = 0; f < 4; ++f) encoders.states[k][f] = 0;
+        encoders.states[k][4] = 48;
+    }
+}
+
+static void keep_in_view(unsigned int choice)
+{
+    if (choice < top_row) top_row = (uint8_t)choice;
+    if (choice >= top_row + LIST_ROWS) top_row = (uint8_t)(choice - LIST_ROWS + 1u);
+}
+
+static void choose(unsigned int track, int step)
+{
+    int next = (int)core_fx_choice[track] + step;
+    if (next < 0 || next >= (int)EFFECT_COUNT) return;
+    core_fx_choice[track] = (uint8_t)next;
+    core_fx_insert[track] = EFFECTS[next].insert;
+    keep_in_view((unsigned int)next);
+    reset_encoders();
+}
+
+/* ev_key: (brain, event); the key at event[3], its flags at event[4]. */
+int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
+{
+    const uint32_t key = event[3], flags = event[4];
+    const uint32_t bit = key < 32 ? UINT32_C(1) << key : 0;
+    if (!(flags & FXK_PRESS)) {
+        if (bit && (taken & bit)) {
+            taken &= ~bit;
+            return 1;
+        }
+        return 0;
+    }
+    if (!open) {
+        if (key == FXK_FX && !(fw_key_down(FXK_FUNC) & 1)) {
+            if (!on_fx || !main_view_on_top(brain) || core_fx_asked_page != FX_PAGE) {
+                on_fx = 1;                             /* stock opens the FX page */
+                return 0;
+            }
+        } else {
+            if (!fx_page_key(key)) on_fx = 0;
+            return 0;
+        }
+        open = 1, dirty = 1, shown_track = 0xff;
+        reset_encoders();
+        taken |= bit;
+        return 1;
+    }
+    const unsigned int track = active_track();
+    switch (key) {
+    case FXK_FX: case FXK_NO:
+        open = 0, dirty = 1;
+        break;
+    case FXK_UP: case FXK_DOWN:
+        choose(track, key == FXK_UP ? -1 : 1);
+        dirty = 1;
+        break;
+    case FXK_YES:
+        break;
+    default:
+        if (fx_page_key(key)) return 0;                /* the page stays */
+        open = 0, on_fx = 0, dirty = 1;                /* another page: it goes there */
+        return 0;
+    }
+    taken |= bit;
+    return 1;
+}
+
+/* ev_enc: knobs A, B, C, E, F and G set the setup values; D and H do nothing here; LEVEL stays the track's. */
+int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
+{
+    static const int8_t SETUP_OF[9] = { -1, 0, 1, 2, -1, 3, 4, 5, -1 };
+    (void)brain;
+    const int32_t encoder = event[3];
+    if (!open || encoder < 1 || encoder > 8) return 0;
+    const unsigned int track = active_track();
+    const struct effect *e = &EFFECTS[core_fx_choice[track]];
+    const int i = SETUP_OF[encoder];
+    if (i < 0 || !e->setup[i].label) return 1;
+    const int delta = fw_enc_list(&encoders, event, fw_enc_param) / 256;
+    int v = (int)core_fx_setup[track][i] + delta;
+    v = v < 0 ? 0 : v > 127 ? 127 : v;
+    core_fx_setup[track][i] = (uint8_t)v;
+    turned = (uint8_t)i, turned_ticks = TURN_TICKS, dirty = 1;
+    return 1;
+}
+
+/* ev_tick: redraw when something changed or the active track did. */
+void core_fx_setup_tick(uint8_t *ctrl)
+{
+    const uint32_t asked = core_fx_asked;
+    if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
+    asked_seen = asked;
+    if (open && (!on_fx || !main_view_on_top((const uint8_t *)fw_brain()))) open = 0, dirty = 1;
+    if (open) {
+        const unsigned int track = active_track();
+        if (track != shown_track) {
+            shown_track = (uint8_t)track;
+            keep_in_view(core_fx_choice[track]);
+            reset_encoders();
+            turned_ticks = 0;
+            dirty = 1;
+        }
+        if (turned_ticks && !--turned_ticks) dirty = 1;
+    }
+    if (dirty) {
+        ctrl[0x20] = 1;
+        dirty = 0;
+    }
+}
+
+static void dot(void *bmp, int x, int y) { fw_fillrect(bmp, x, y, x, y, SET); }
+
+/* Stock's knob, as its FX page draws one: a ring 17 pixels across and a pointer from the middle, 0 at seven o'clock
+ * and 127 at five. */
+static void knob(void *bmp, int cx, int cy, unsigned int value)
+{
+    /* the ring's half width on each row from the middle out, read from stock's frame: rows 0-2 at 8, 3-4 at 7, 5 at 6,
+     * 6 at 5, 7 at 3 and 4, 8 a run from -2 to 2 */
+    static const int8_t HALF[8] = { 8, 8, 8, 7, 7, 6, 5, 4 };
+    /* sin of 0, 5, ... 90 degrees, times 256 */
+    static const uint16_t SIN[19] = { 0, 22, 44, 66, 88, 108, 128, 147, 164, 181, 196, 210, 222, 232, 241, 247, 252, 255, 256 };
+    for (int dy = 0; dy < 8; ++dy) {
+        dot(bmp, cx - HALF[dy], cy + dy), dot(bmp, cx + HALF[dy], cy + dy);
+        dot(bmp, cx - HALF[dy], cy - dy), dot(bmp, cx + HALF[dy], cy - dy);
+    }
+    dot(bmp, cx - 3, cy + 7), dot(bmp, cx + 3, cy + 7), dot(bmp, cx - 3, cy - 7), dot(bmp, cx + 3, cy - 7);
+    fw_fillrect(bmp, cx - 2, cy + 8, cx + 2, cy + 8, SET);
+    fw_fillrect(bmp, cx - 2, cy - 8, cx + 2, cy - 8, SET);
+    int angle = -135 + (int)((value * 270u + 63u) / 127u);   /* degrees from straight up, clockwise */
+    const int a = angle < 0 ? -angle : angle;
+    const int sx = a <= 90 ? SIN[a / 5] : SIN[(180 - a) / 5];
+    const int cy_ = a <= 90 ? SIN[(90 - a) / 5] : -(int)SIN[(a - 90) / 5];
+    const int dx = angle < 0 ? -sx : sx;
+    for (int s = 0; s <= 7; ++s)
+        dot(bmp, cx + (dx * s + (dx < 0 ? -128 : 128)) / 256, cy + (cy_ * s + (cy_ < 0 ? -128 : 128)) / 256);
+}
+
+/* Stock's mark for a slot with no parameter: a dotted square. */
+static void empty_slot(void *bmp, int cx, int cy)
+{
+    for (int k = -8; k <= 8; k += 2) {
+        dot(bmp, cx + k, cy + 8), dot(bmp, cx + k, cy - 8);
+        dot(bmp, cx + 8, cy + k), dot(bmp, cx - 8, cy + k);
+    }
+}
+
+/* ev_draw: (bitmap, controller), y counted from the bottom. Stock's geometry, measured on its FX page: knob columns
+ * centred at x 33, 59, 85 and 111 (here B, C and D's places, the list taking the left column and A's), rings centred
+ * at y 42 and 15, labels in fw_font with their last row at y 27 and 0. */
+void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
+{
+    (void)ctrl;
+    const unsigned int track = active_track();
+    if (!open) {
+        /* the FX page of an insert track: a dotted rule between the insert's knobs and the two sends */
+        if (on_fx && core_fx_insert[track] && main_view_on_top((const uint8_t *)fw_brain()))
+            for (int y = 1; y <= 51; y += 2) dot(bmp, DIVIDER_X, y);
+        return;
+    }
+    const unsigned int choice = core_fx_choice[track];
+    const struct effect *e = &EFFECTS[choice];
+
+    /* stock's header stays (the pattern in its box); the bar names the page, or the value a knob turns */
+    fw_fillrect(bmp, 0, 0, 127, 53, CLEAR);
+    fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
+    if (turned_ticks && e->setup[turned].name)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%u", e->setup[turned].name, core_fx_setup[track][turned]);
+    else
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX Setup");
+    fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
+
+    /* the list: six rows of 8 */
+    for (unsigned int r = 0; r < LIST_ROWS && top_row + r < EFFECT_COUNT; ++r) {
+        const unsigned int i = top_row + r;
+        const int y = 45 - 9 * (int)r;
+        fw_textf(bmp, fw_font_narrow, 1, y + 1, TEXT_LEFT, "%s", EFFECTS[i].name);
+        if (i == choice) fw_fillrect(bmp, 0, y - 1, LIST_RIGHT, y + 6, INVERT);
+    }
+    if (top_row) {                                     /* more above */
+        dot(bmp, LIST_RIGHT + 3, 52);
+        fw_fillrect(bmp, LIST_RIGHT + 2, 51, LIST_RIGHT + 4, 51, SET);
+    }
+    if (top_row + LIST_ROWS < EFFECT_COUNT) {          /* more below */
+        fw_fillrect(bmp, LIST_RIGHT + 2, 1, LIST_RIGHT + 4, 1, SET);
+        dot(bmp, LIST_RIGHT + 3, 0);
+    }
+
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
+        const int cx = 59 + 26 * (int)(i % 3u);
+        const int cy = i < 3u ? 42 : 15;
+        if (!e->setup[i].label) {
+            empty_slot(bmp, cx, cy);
+            continue;
+        }
+        knob(bmp, cx, cy, core_fx_setup[track][i]);
+        if (turned_ticks && turned == i)
+            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%u", core_fx_setup[track][i]);
+        else
+            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", e->setup[i].label);
+    }
+}
