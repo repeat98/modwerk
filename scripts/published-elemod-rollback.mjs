@@ -41,6 +41,12 @@ export function publishedElemodRollback(root, baseCommit) {
     const device = LINK_DEVICES.find(item => item.machine === document.machine)?.key
     const pins = catalog => catalog.mods.filter(pin => pin.id === document.id && pin.device === device)
       .sort((a, b) => a.file.localeCompare(b.file))
+      .map(pin => {
+        // Kit bytes are derived from the pinned file and may be absent in an older served catalog.
+        const identity = { ...pin }
+        delete identity.kitDataBytes
+        return identity
+      })
     // A published module page and its downloadable package can have different versions.
     // Recover the package records served by the same deployment that supplied the source.
     publishedCatalog ??= assembleCatalog(file => git('show', published + ':' + file),

@@ -16948,6 +16948,280 @@
     },
     {
       "schemaVersion": 2,
+      "id": "tempo-lfo",
+      "key": "TEMPO",
+      "name": "Tempo LFO",
+      "version": "0.1.0-experimental",
+      "category": "machines",
+      "access": {
+        "location": "LFO SETUP (FUNC+LFO) on an audio track: PMTR = TMPO or TSND",
+        "steps": [
+          "Play a pattern with a steady beat at a tempo you know, for example 120 BPM.",
+          "On an audio track press FUNC+LFO and turn knob A (PMTR) to its end: TSND, then TMPO.",
+          "Press LFO and raise DEP a little: the tempo starts to swing."
+        ],
+        "screenshots": [
+          "media/ot-setup-pmtr-tempo.png",
+          "media/ot-pmtr-tempo.png",
+          "media/ot-lfo-page-tempo.png"
+        ]
+      },
+      "author": {
+        "github": "jonathanwardle1992-beep",
+        "credits": [
+          "jonathanwardle1992-beep: design, ColdFire code, documentation and thumbnail."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "TEMPO",
+        "family": "Sequencer",
+        "summary": "Adds TMPO and TSND as LFO destinations, so an LFO can swing the project's tempo.",
+        "overview": "Tempo LFO adds two destinations to the PMTR list of LFO SETUP on audio tracks. TMPO swings the tempo setting itself, the one the TEMPO page shows and the project saves, and leaves it where the LFO stops. TSND swings the running tempo around the setting you see, which stays put. Full depth swings half the tempo either way, within 30 to 300 BPM, with the stock LFO's wave, speed, depth, locks and scenes. The TEMPO key still sets the tempo by hand.",
+        "highlights": [
+          "TMPO: an LFO swings the shown and saved tempo setting",
+          "TSND: an LFO swings the running tempo, the setting stays",
+          "Full depth swings half the tempo either way, within 30 to 300 BPM",
+          "No effect slot, page or key gesture"
+        ],
+        "usage": [
+          "Set a tempo you know so the changes are easy to hear.",
+          "In LFO SETUP set PMTR to TMPO (or TSND), then raise DEP on the LFO page."
+        ]
+      },
+      "controls": [
+        {
+          "name": "TSND",
+          "default": 42,
+          "count": 128,
+          "doc": "The running tempo as an LFO destination (index 39). It swings around the tempo setting, which stays as you set it. Full depth swings half the tempo either way, within 30 to 300 BPM.",
+          "labels": null
+        },
+        {
+          "name": "TMPO",
+          "default": 42,
+          "count": 128,
+          "doc": "The tempo setting as an LFO destination (index 40): the TEMPO page shows it moving and the project saves where it stops. It swings around the tempo it found, or the one you last set by hand. Full depth swings half the tempo either way, within 30 to 300 BPM. Does nothing while the TEMPO page is on PTN.",
+          "labels": null
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "The PMTR dial reaches TMPO and TSND only on base 0.8.6 or later, which carries the LFO destination reach fix (pull request #2751). Before it, the dial ends one entry after stock's last, which reads ‹A› and does nothing.",
+          "TMPO leaves the tempo setting where the LFO stops, and the project saves it. Set the tempo again with the TEMPO key if you want the old one back.",
+          "TMPO does nothing while the TEMPO page is on PTN (pattern tempo).",
+          "Without Tempo LFO, an LFO left on TMPO or TSND drives DEL SEND until PMTR is turned back to another destination. Turn PMTR back to a stock destination before removing the module.",
+          "Turning PMTR away from TSND, or removing the module while TSND holds the tempo off, puts the running tempo back to the tempo you set.",
+          "When LFOs on several tracks write the tempo, the track that wrote last sets it.",
+          "Audio-track LFOs only: MIDI-track LFOs do not offer TMPO or TSND.",
+          "Does not change track speed, swing or step order."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-07",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "340 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "Authored .data tm_bpm_w[8] + tm_set_w[8] halfwords = 32, .bss tm_center + tm_last = 8. Package/flash totals unmeasured. No DSP memory.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "768 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "Re-measured 2026-12-07 on the current source: TMPO 48 instructions x16 = 768 (static 49 = 784), TSND 32 = 512, out-of-range 9 = 144. Budget 4790 = 10% of a frame. Emulator ≠ chip.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "Eight audio tracks; up to three LFOs per track on TEMPO (global publish).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "after_store only, per LFO store to TSND or TMPO: at most 768 cycles measured (16% of the 4790 budget). No per-sample DSP work.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "ColdFire-only contribute package: no DSP words, no FX slot, no DSP pool use.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "Authored 40 bytes (two LFO words per track, centre and last tempo) plus two contribute records and labels; package totals unmeasured.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-07",
+          "conditions": "Octatrack MKII, OS 1.40C, Part 1 on A01 with stock LFOs on DEL SEND, transport playing; base development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8); 3 readings of 8 s a state. Frame interrupt 36.5 % before, 36.5 % installed and used nowhere; CPU meter 53.2 % before, 52.9 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "Unit (MKII, OS 1.40C): test:procedure steps 6-10 on package ae4f5465 on a development twin with #2751 (7 December 2026); listening trial; Keep, power cycle and project save and reload on the flashed base 0.8.6 (9 December 2026); TSND turned away and module removed mid-swing (10 December 2026). Cycles re-measured in ot_emu on the current source. Details in TESTING.md.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
+        "gates": [
+          "modules/tempo-lfo/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Set a tempo you know (for example 120 BPM) and play a pattern with a steady beat.",
+                "On an audio track press FUNC+LFO for LFO SETUP. Turn knob A (PMTR) to TMPO and choose a slow wave.",
+                "Press LFO and raise DEP a little: the tempo on the TEMPO page starts to swing. Raise SPD for faster swings.",
+                "To stop, set DEP to 0 or turn PMTR away. The tempo stays where the LFO left it; set it again with the TEMPO key.",
+                "For a swing that leaves the setting alone, pick TSND instead of TMPO."
+              ]
+            },
+            "screenshots": [
+              "media/ot-setup-pmtr-tempo.png",
+              "media/ot-pmtr-tempo.png",
+              "media/ot-lfo-page-tempo.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "7525720de0f878732ef75d7c416f368e33efc88f04d4f6d8bd1ec36f851c2e0a",
+          "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 624,
+              "maxConfiguration": 624,
+              "maxInstances": 1,
+              "budget": 4790,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "High byte 0 / 64 / 127 on the LFO word; out-of-range after_store pointer early exit. The single-destination build (November 2026, ot_emu PC watch): 39 instructions, 624 cycles; out of range 9, 144. Re-measured on the current source in evidence/performance.json (TMPO 768, TSND 512).",
+                "parameterModulation": "LFO DEP / WAVE / MULT / TRIG into TEMPO; p-locks and scenes that move DEP; MIDI CC unused this place — justified unused.",
+                "modeSwitching": "Undo with TMPO in use (unit, 7 December 2026); Keep and power cycle on base 0.8.6 (9 December 2026); PMTR away from TSND and removal mid-swing (10 December 2026); depth 0 and PTN.",
+                "maxLoad": "Emulator flood ~3000 three-byte messages a second with clock at 240 BPM; 62 s stress run reached (no hang, 0 dropped). Longest frame interrupt 287.8 us with and without the module under the same flood.",
+                "inputConditions": "ot_emu card-backed project; DRAM trampoline into the after_store routines. Emulator instruction counts are not chip wall-clock. Budget 4790 = 10% of a 362.8 us frame at 132 MHz."
+              },
+              "report": "TESTING.md"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "cpu-ram tm_bpm_w[8] + tm_dirty[8] (.bss authored 24 B)",
+                "space": "cpu-ram",
+                "words": 12,
+                "wordBits": 16,
+                "bytes": 24,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 24,
+            "maxInstances": 1,
+            "totalBytes": 24,
+            "conditions": "Single-destination build at qualification: authored .bss 24 bytes. The current unit.s authors 32 bytes of LFO words (.data) and 8 bytes of .bss; package flash size unmeasured. No DSP.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-07",
+            "tester": "jonathanwardle1992-beep",
+            "sourceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
+            "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+            "summary": "On an Octatrack MKII, OS 1.40C, development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8), 7 December 2026: npm run test:procedure ran on package ae4f5465 built from 8b8daa36. Software checks, beside every other module, DSP cost model, reading the unit, the scripted unit pass, the soak, the cost on the unit and putting the Part back passed. By hand on the unit (agent): with an LFO on TMPO the tempo setting and the running tempo swing together, 30.00-89.46 BPM around 59.96; depth 0 puts it back at 59.96; Undo with TMPO in use leaves it there and the unit runs on. The developer listened to TMPO and TSND in a 10-minute trial: all as expected; the trial logged no crash, stall, freeze or skipped track. Cost at rest: +0 points of the frame interrupt in three readings with the Part's LFOs on stock destinations. On the flashed base 0.8.6 (e05aee5b), 9 December 2026: Keep of ae4f5465 beside 23 other modules, power cycle with Tempo LFO and TMPO back, and a project saved while TMPO swung and reloaded at the tempo set before the swing (140 BPM). 10 December 2026, same base, trial: turning PMTR away from TSND, or removing the module while TSND held the tempo off, put the running tempo back to the set tempo (by ear). A Part saved with an LFO on TSND and reloaded without the module shows DEL SEND and drives the delay send, as TMPO does.",
+            "limitations": [
+              "Not run: the emulator rehearsal (left out with --no-emulator).",
+              "TSND was not reached by the agent's script (the SETUP knob step from TMPO did not register); the developer confirmed TSND by ear on this run and by hand on twin bbd2db24 earlier the same day, with the same unit.s.",
+              "Keep, power cycle and project save and reload ran on the flashed base 0.8.6 (e05aee5b) on 9 December 2026, reported by the developer. One save and reload cannot tell whether the save caught the swing passing 140 BPM or kept the tempo set before it.",
+              "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The README and release notes say so. The procedure's first price reading (+1.3) was taken in that state.",
+              "Not recorded: MAIN and CUE over USB for dropouts, and screenshots of every control against the README. The module has no screen of its own beyond the two SETUP labels.",
+              "MIDI, scenes and recording with it, and other modules installed beside it, were not tried by hand; step 2 (modules:compat) passed against every active module."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original work by jonathanwardle1992-beep, MIT (LICENSE). Site plan uses published addresses and SHA-256 guards only. No Elektron firmware, extracted routines or tables."
+      },
+      "media": [
+        {
+          "path": "media/ot-setup-pmtr-tempo.png",
+          "captureType": "hardware",
+          "caption": "LFO SETUP with PMTR on TEMPO (shown as TEMP), on an MKII with an earlier build.",
+          "alt": "Octatrack LFO SETUP page with PMTR set to TEMPO.",
+          "credit": "Modwerk contributors; Elektron Octatrack UI",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "LFO SETUP",
+            "shows": "location-and-controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+            "setup": "Earlier single-destination build (package 643b46c3..., entry TEMPO at index 39) on a development twin, 25 November 2026: LFO SETUP with PMTR on TEMPO, monochrome LCD capture."
+          }
+        },
+        {
+          "path": "media/ot-pmtr-tempo.png",
+          "captureType": "hardware",
+          "caption": "PMTR on TEMPO, on an MKII with an earlier build.",
+          "alt": "Octatrack LFO page with PMTR TEMPO selected.",
+          "credit": "Modwerk contributors; Elektron Octatrack UI",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "LFO",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+            "setup": "Earlier single-destination build on a development twin, 25 November 2026, mid-trial: PMTR on TEMPO; rolled back with Undo."
+          }
+        },
+        {
+          "path": "media/ot-lfo-page-tempo.png",
+          "captureType": "hardware",
+          "caption": "The LFO page while an LFO writes TEMPO at high depth, on an MKII with an earlier build.",
+          "alt": "Octatrack LFO page showing TEMPO destination settings.",
+          "credit": "Modwerk contributors; Elektron Octatrack UI",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "LFO",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+            "setup": "Earlier single-destination build on a development twin, 25 November 2026: the LFO page at high depth while it writes TEMPO; rolled back with Undo."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
       "id": "beat-slicer",
       "key": "BEAT SLICER",
       "name": "Beat Slicer",
@@ -22229,7 +22503,7 @@
       "id": "songbook",
       "key": "SONGBOOK",
       "name": "Songbook",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "category": "system",
       "access": {
         "location": "ARR > BOOKS and SETLSTS",
@@ -22259,7 +22533,7 @@
         "label": "128 arrangements per project",
         "family": "Arranger",
         "summary": "128 arrangements per project as 16 books of 8, each a stock arrangement file, and 16 setlists of up to 16 songs from any book, played one after another without a gap.",
-        "overview": "Songbook works in two modes. In book mode the arranger plays the open book's arrangements as stock does; in setlist mode it plays a setlist's songs, taken from any book, one after another. A setlist starts from the SETLSTS page and ends when you open ARR > BOOKS with the transport stopped; while it is on, the main screen's Part box shows the setlist's name instead of the Part. The arranger menu's title shows which: ARR B2:3:NAME is book 2, arrangement 3 and its name; STL:GIG:2:NAME is the setlist GIG, its song 2 and that song's name. Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files written and read by the Octatrack's own code. In ARR > BOOKS, with the transport stopped, LEFT and RIGHT step through the books, and the trig keys pick a book directly; inside a book every stock arrangement function works as usual. A setlist plays songs from any book in your order, each following the last without a gap. CUE + YES in ARR > BOOKS adds the arrangement under the cursor to the open setlist, and the SETLSTS page in the arranger menu (in place of stock's CHAIN) holds 16 setlists to start, reorder, copy and name. While a setlist plays, the main screen shows its name, the song's place and the next song; hold CUE and press YES there to pick the next song, or, stopped, the song to start from. A project comes back on its book after LOAD or RELOAD, and into its setlist after a power cycle.",
+        "overview": "Songbook works in two modes. In book mode the arranger plays the open book's arrangements as stock does; in setlist mode it plays a setlist's songs, taken from any book, one after another. A setlist starts from the SETLSTS page and ends when you open ARR > BOOKS with the transport stopped (pattern mode only pauses it); while it is on, the main screen's Part box shows the setlist's name instead of the Part. The arranger menu's title shows which: ARR B2:3:NAME is book 2, arrangement 3 and its name; STL:GIG:2:NAME is the setlist GIG, its song 2 and that song's name. Songbook turns the Octatrack's 8 arrangements into 16 books of 8. Book 1 is stock's own arr01 to arr08 and stays as it is; book 2 is arr09 to arr16, and so on up to arr128, all ordinary stock arrangement files written and read by the Octatrack's own code. In ARR > BOOKS, with the transport stopped, LEFT and RIGHT step through the books, and the trig keys pick a book directly; inside a book every stock arrangement function works as usual. A setlist plays songs from any book in your order, each following the last without a gap. CUE + YES in ARR > BOOKS adds the arrangement under the cursor to the open setlist, and the SETLSTS page in the arranger menu (in place of stock's CHAIN) holds 16 setlists to start, reorder, copy and name. While a setlist plays, the main screen shows its name, the song's place and the next song; hold CUE and press YES there to pick the next song, or, stopped, the song to start from. A project comes back on its book after LOAD or RELOAD, and into its setlist after a power cycle.",
         "highlights": [
           "128 arrangements: 16 books of 8, book 1 untouched.",
           "Every arrangement is a stock file, arr01 to arr128.",
@@ -22274,8 +22548,8 @@
           "Pick, edit, save or chain the book's 8 arrangements as usual.",
           "To build a setlist, press CUE + YES on an arrangement in ARR > BOOKS; it goes to the end of the open setlist.",
           "Open SETLSTS from the arranger menu. CUE + LEFT or RIGHT moves the song under the cursor up or down; FUNC + PLAY takes it out. Choose a song, press YES, close the menu with NO and press PLAY: the setlist plays song after song.",
-          "Hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
-          "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open.",
+          "In arranger mode, hold CUE and press YES on the main screen to see the setlist. Playing, YES makes the song under the cursor the next one; stopped, the setlist starts from it once CUE is released.",
+          "To leave the setlist, stop and open ARR > BOOKS: book mode again, on the book you had open. Stopped, pattern mode only pauses it: arranger mode on again comes back to the same song. While it plays, FUNC + PATTERN is refused.",
           "Save the project as usual: every book and setlist is saved with it. Before removing the module, step back to book 1."
         ]
       },
@@ -22302,7 +22576,8 @@
           "key:TRIG@ARR CHANGE",
           "key:TRIG@SETLSTS",
           "screen:MAIN ARR NAME BAR",
-          "screen:MAIN ARR POSITION"
+          "screen:MAIN ARR POSITION",
+          "key:FUNC+PATTERN@MAIN"
         ],
         "limitations": [
           "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
@@ -22314,10 +22589,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-06",
+        "recorded": "2026-12-09",
         "storage": {
           "label": "ColdFire code",
-          "display": "133216 bytes",
+          "display": "134632 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -22326,7 +22601,7 @@
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "13963370 cycles/event",
+          "display": "13997734 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
@@ -22355,12 +22630,12 @@
           }
         },
         "cpuPrice": {
-          "value": 0,
+          "value": 0.1,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-06",
-          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 17abd3e0 of main (RAM boot over the flashed release base 0.8.5 ddb56b72); 3 readings of 8 s a state. Frame interrupt 38.8 % before, 38.8 % installed and used nowhere; CPU meter 55.9 % before, 56.2 % at rest.",
+          "date": "2026-12-09",
+          "conditions": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); base development twin 355cfdfa of base 0.8.6, MKI, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 62.4 % before, 62.5 % installed and used nowhere; CPU meter 69.8 % before, 70.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
@@ -22368,7 +22643,7 @@
         "report": "TESTING.md",
         "summary": "Host gate (verify.py, 97 checks, a missing, unreadable or partly written book 1 backup, a file that fails to open once and a reload after it among them; several replaying the unit's event orders and stock's two load jobs); stock's file format for arr09 and up, the list redraw and per-book choice under ot_emu. On the developer's MKI (OS 1.40C): switching books 1-16, per-book choice, the playing refusal, ARR SAVE/RELOAD, FUNC + PLAY clears and their undo, a power cycle and arranger mode after LOAD (build c5027552c, base 0.7.5); LOAD and RELOAD returning to book 2 in arranger mode with book 1 intact, the main screen and PLAY on the returned book (build f068cd608, base 0.7.13, beside USB AUDIO), as the developer reported them; distinct books 1 and 2 kept through a power cycle and through a trial of another build with Undo, each followed by SYNC TO CARD (build b976e98ff, package 37f7e94f, base 0.7.13), as the developer reported them; a LOAD of another project and back, each on its own book and arrangement with the list cursor on it, PLAY and LEFT/RIGHT after it (build 85d544a68, package 81eb7172, base 0.7.13), as the developer reported them.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "789191b64093db2f8ee6455c16c19e508ea767b8",
+        "evidenceRevision": "f217e75e3990e337cc8e1ed2e2f8455158473c95",
         "gates": [
           "Worst-case cycles under parameter modulation and maximum load",
           "Exact memory region and maximum-instance totals",
@@ -22388,48 +22663,52 @@
               ]
             },
             "screenshots": [
-              "media/ot-books-list.png"
+              "media/ot-books-list.png",
+              "media/ot-books-added.png",
+              "media/ot-setlists-page.png",
+              "media/ot-setlist-main.png",
+              "media/ot-setlist-window.png"
             ],
             "screenshotStyle": "black-and-white"
           },
-          "moduleVersion": "0.2.1-experimental",
-          "sourceSha256": "3a5c837c283a96672fb968de97ba366a025e9d0f4ce5fa6bd384c734955870ff",
-          "imageSha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c",
+          "moduleVersion": "0.2.2-experimental",
+          "sourceSha256": "226088b01eba080fc6d8bcbeef7d03313666c42cde1bda4a66b70b8a513c8107",
+          "imageSha256": "0f04d409f42ce91b91886530fc672e18451c3a3c390f4d7de0e1c71bafe918de",
           "cycles": [
             {
               "processor": "coldfire",
-              "worstCase": 13950460,
-              "maxConfiguration": 13950460,
+              "worstCase": 13997734,
+              "maxConfiguration": 13997734,
               "maxInstances": 1,
               "budget": 26600000,
               "unit": "cycles/event",
               "method": "emulator",
               "conditions": {
-                "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,950,460 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,817,335.",
+                "parameterExtremes": "The dearest event is a book switch away from book 1: stock's writer saves arr01-08, the module writes book 1's backup (arr01.bak-arr08.bak) and reads the next book's 8 files, then fingerprints the 8 slots (90,440 bytes). 13,997,734 instructions from the writer's entry (0x400915ac) to its return (0x40091a76) on book 1 to 2; book 2 to 1 (backup read back) 7,967,323.",
                 "parameterModulation": "Not applicable: no parameters or audio; one switch per LEFT/RIGHT or trig press in ARR > BOOKS, stopped, or one return after a project load.",
                 "modeSwitching": "Both directions measured; a switch between two other books writes and reads 8 files each and no backup, so it lies between the two.",
                 "maxLoad": "Executed ColdFire instructions under ot_emu, interrupts and every other task in that window included; one instance (the module is project-wide). Budget: 100 ms of ColdFire time at 266 MHz, a responsiveness target for a key press, as Apply Scene's; the switch runs inside stock's SYNC TO CARD job on the card task, refused while playing.",
                 "inputConditions": "Empty arrangements; the arrangement blocks are fixed-size, so their content does not change the writes, reads or the fingerprint. Executed instructions, not cycles: cache and wait states are not modelled, and card time on the unit is not measured."
               },
-              "report": "TESTING.md"
+              "report": "evidence/performance.json"
             }
           ],
           "memory": {
             "regions": [
               {
-                "name": "ColdFire code and data (one linked unit)",
-                "space": "sdram",
-                "words": 28252,
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 33212,
                 "wordBits": 8,
-                "bytes": 28252,
+                "bytes": 33212,
                 "scope": "shared"
               },
               {
-                "name": "ColdFire state (bss)",
-                "space": "sdram",
-                "words": 101156,
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 101420,
                 "wordBits": 8,
-                "bytes": 101156,
+                "bytes": 101420,
                 "scope": "shared"
               },
               {
@@ -22442,26 +22721,27 @@
               }
             ],
             "perInstanceBytes": 0,
-            "sharedBytes": 129428,
+            "sharedBytes": 134652,
             "maxInstances": 1,
-            "totalBytes": 129428,
-            "conditions": "The unit as the USB package e06c9f98 carries it: 28,252 bytes of code and data and 101,156 of bss (the builder's report; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
+            "totalBytes": 134652,
+            "conditions": "The unit as the USB package 0f04d409 carries it: 33,212 bytes of code and data and 101,420 of bss (the package header; 90,432 of it the setlist's 16 song blocks), plus the 20-byte battery RAM record at 0x100f8f10. On the card: arr09.work-arr128.work and their .strd copies (stock arrangement files), arr01.bak-arr08.bak, arrbook.work/.strd, the setlist file, and arrNN.sl with arrlend.work (the book's arrangements 7 and 8 while a setlist borrows them) in the project folder. No DSP memory.",
             "report": "TESTING.md"
           },
           "hardware": {
             "kind": "functional",
             "status": "reported",
             "model": "MKI",
-            "testedOn": "2026-12-07",
+            "testedOn": "2026-12-09",
             "tester": "Andrey-Sidorkin",
-            "sourceRevision": "789191b64093db2f8ee6455c16c19e508ea767b8",
-            "imageSha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c",
-            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 47745c2a built from e97ab842 (the module's source as in 789191b64): npm run test:procedure steps 1-4 and 6-10 passed on the development twin 17abd3e0 of main, booted in RAM over the flashed release base 0.8.5 (scripted pass, 90 s soak, cost at rest, put back; the emulator rehearsal ran in ot_emu by hand). By hand on the flashed base 0.8.5 in the developer's set of 14 modules (Arr Rows 0.2.0 and Smart Reload 0.1.0 among them): a rename on book 2, unsaved, then a power cycle keeps book 2 with the new name and book 1 unchanged; LOAD and RELOAD in a setlist start it from song 1; a power cycle on song 3 comes back on song 3; CUE + YES while playing picks the next song as before; stock's name bar keeps no dot after the name (these on package 0aba35d8, the same code but CUE + YES stopped). CUE + YES stopped, a song chosen, CUE released: the setlist starts from that song, and the next song comes in the setlist (on fa7c656b; on 0aba35d8 it came in book mode). Stopped, YES on the next-song row of a long song shows that song from its first row with the play position unchanged (on b1f58a84; on fa7c656b and 3ff79858 it showed the song's end). Saved on D02 at 70 BPM in pattern mode on book 2, then RELOAD: D02, every track playing, 70 BPM (on 47745c2a; on 0.1.0 and b1f58a84 the return chose book 2's arrangement with the arranger off, and its first row left every track but T5 muted at 60 BPM until a power cycle). Version 0.2.1-experimental builds to the same package bytes, 47745c2a; the run above was recorded under 0.2.0-experimental.",
+            "sourceRevision": "f217e75e3990e337cc8e1ed2e2f8455158473c95",
+            "imageSha256": "0f04d409f42ce91b91886530fc672e18451c3a3c390f4d7de0e1c71bafe918de",
+            "summary": "On the developer's Octatrack MKI (OS 1.40C), package 0f04d409 built from f217e75e: npm run test:procedure steps 1-4 and 6-10 passed on the development twin 355cfdfa of base 0.8.6, booted in RAM over the flashed release base 0.8.6, on a scratch project (scripted pass, soak, cost at rest, put back). By hand on the flashed base 0.8.6 in the developer's set of 12 modules, on the same code but for the start-up name check (e1e0536e): with per-pattern tempo on, a setlist left for pattern mode and CUE + YES there no longer write a song's tempo into the pattern in front (D02 stays 70 after D01 and back); CUE + YES in pattern mode is stock's; FUNC + PATTERN while a setlist plays shows STOP TO LEAVE SETLIST; stopped, pattern mode and back returns to the setlist on the same song. Earlier versions' hand results (books, setlists, power cycles, LOAD and RELOAD) are in TESTING.md.",
             "limitations": [
               "Step 11 not done: no png: screenshot of each screen compared with the README, no MAIN and CUE recording over USB (the module plays no sound of its own).",
               "A setlist hand-over where the next song starts on the same pattern the last one ended on was not played on the unit (the developer's sets have none); the host gate covers the reset there.",
               "USB DISK MODE left from the unit while the Mac still holds the card froze the unit once in stock's mass-storage code (freeze PC 0x4001d078), the open failure in sdk/octabam/docs/FAILURE_MODES.md; leaving by Eject on the Mac did not.",
-              "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried."
+              "A power cycle in the middle of a book switch or a SAVE TO NEW copy was not tried.",
+              "Twice on 9 December 2026 an update installed on the developer's MKI left book 1 showing book 2's arrangements until RELOAD (card files intact); not reproduced on the development twin with one module or with the developer's set. 0.2.2 compares the slots' names with book 1's files after every start and keeps another book's slots as that book; on package 0f04d409 the developer's MKI kept book 1 through a Keep and a power cycle, kept book 2 open through a power cycle, and kept book 1 with an unsaved rename through a power cycle."
             ],
             "report": "TESTING.md"
           }
@@ -22485,7 +22765,7 @@
             "page": "ARR > BOOKS",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
+            "moduleVersion": "0.2.2-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -22502,7 +22782,7 @@
             "page": "ARR > BOOKS",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
+            "moduleVersion": "0.2.2-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -22519,7 +22799,7 @@
             "page": "SETLSTS",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
+            "moduleVersion": "0.2.2-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -22536,7 +22816,7 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
+            "moduleVersion": "0.2.2-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; stopped transport; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }
@@ -22553,7 +22833,7 @@
             "page": "MAIN",
             "shows": "controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.1-experimental",
+            "moduleVersion": "0.2.2-experimental",
             "imageSha256": "24fcf9165af1a87bd725553d6327ae938333190bdfa00ce6e705ad408108863e",
             "setup": "Headless ot_emu; MKI panel; transport running; Modwerk beta base 0.7.13 with the package over the emulated USB; 128x64 LCD as the panel link carries it, integer scale 6."
           }

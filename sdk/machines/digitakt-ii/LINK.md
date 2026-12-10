@@ -163,6 +163,10 @@ selection or all-site preimage checks. The default reads working-tree recipes;
 core recipe copy. Fetch the cumulative branch first when checking current work.
 Duplicate copy destinations are refused: the builder stages copies in order,
 so an ambiguous recipe must not be audited by choosing its first core match.
+A patch candidate may name its `owner`: then that one site (its target, address
+and length all equal to the guard's) may take the guarded range, and every other
+overlap still fails. The table-load candidate names `mw_link_router`, the link's
+receive site, which the cumulative base patches there.
 
 Exit 0 means **offline binding checks passed**. Exit 1 means a mismatch or
 unsupported recipe needs investigation. JSON output contains addresses, hashes,

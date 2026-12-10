@@ -253,6 +253,11 @@
       "addedAt": "2026-10-28T12:00:00Z"
     },
     {
+      "id": "tempo-lfo",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-26T00:00:00Z"
+    },
+    {
       "id": "beat-slicer",
       "version": "0.1.68-experimental",
       "addedAt": "2026-10-27T20:00:00Z"
@@ -339,7 +344,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
