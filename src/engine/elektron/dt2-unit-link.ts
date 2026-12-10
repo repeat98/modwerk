@@ -48,11 +48,20 @@ export class Dt2Link {
   /** The load windows read, oldest first, while the link polls (Status's chart): null where a reading was missed. */
   private history: { at: number; load: McLoad | null }[] = []
 
-  /** `request` asks the browser for MIDI with SysEx; null where it has none. */
+  /** `request` asks the browser for MIDI with SysEx; null where it has none. `granted` says whether this site already
+   * has that permission, so the link connects by itself without a prompt, as the Octatrack's does. */
   private readonly request: (() => Promise<MidiAccessLike>) | null
-  constructor(request: (() => Promise<MidiAccessLike>) | null = browserMidi()) {
+  private readonly granted: () => Promise<boolean>
+  constructor(request: (() => Promise<MidiAccessLike>) | null = browserMidi(), granted: () => Promise<boolean> = midiGranted) {
     this.request = request
+    this.granted = granted
     this.state = { status: request ? 'idle' : 'unsupported' }
+  }
+  /** Connects without asking when MIDI is already allowed: on a page's first use, when an install hands the line back,
+   * and once the browser allows it. Nothing happens otherwise; Connect asks. */
+  private autoConnect() {
+    if (!this.request || this.access || this.state.status === 'connecting') return
+    void this.granted().then(ok => { if (ok && !this.access && this.users > 0 && this.state.status !== 'connecting') void this.connect() })
   }
 
   readonly subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
@@ -66,7 +75,7 @@ export class Dt2Link {
   /** Reads the unit every two seconds while any view uses the link and MIDI is allowed. */
   start() {
     this.users++
-    if (this.users === 1 && this.access) this.poll()
+    if (this.users === 1) { if (this.access) this.poll(); else this.autoConnect() }
     return () => { if (--this.users === 0) clearTimeout(this.timer) }
   }
   async connect() {
@@ -74,6 +83,9 @@ export class Dt2Link {
     this.set({ status: 'connecting' })
     try { this.access = await this.request() }
     catch (error) { this.set({ status: 'idle', notice: { tone: 'error', text: 'MIDI wasn’t allowed: ' + (error as Error).message } }); return }
+    // The unit's ports come back after a restart (an OS update, a power cycle): read at once rather than at the next poll.
+    const access = this.access as MidiAccessLike & { addEventListener?: (type: 'statechange', listener: () => void) => void }
+    access.addEventListener?.('statechange', () => { if (this.users > 0 && !this.held) { clearTimeout(this.timer); void this.read() } })
     clearTimeout(this.timer)
     await this.read()
   }
@@ -83,7 +95,8 @@ export class Dt2Link {
     this.held++
     await this.queue
     let released = false
-    return () => { if (!released) { released = true; this.held-- } }
+    // The install's send dialog asked for MIDI: once it hands the line back, the link takes it without another prompt.
+    return () => { if (!released) { released = true; this.held--; if (!this.held) this.autoConnect() } }
   }
   /** The Octatrack's no-WebUSB report; MIDI has nothing to report. */
   noWebUsb() {}
@@ -173,4 +186,12 @@ export class Dt2Link {
 function explain(error: unknown) {
   if (error instanceof Dt2Refused) return STATUS_TEXT[error.status] ?? 'The Digitakt II refused this step: ' + error.message
   return (error as Error)?.message || 'Something went wrong talking to the Digitakt II.'
+}
+
+/** Whether this site may already use MIDI with SysEx, asked without a prompt; false where the browser can't say. */
+async function midiGranted() {
+  try {
+    const status = await navigator.permissions?.query({ name: 'midi', sysex: true } as unknown as PermissionDescriptor)
+    return status?.state === 'granted'
+  } catch { return false }
 }
