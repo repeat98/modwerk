@@ -71,6 +71,14 @@ The corrected adapter intercepts only the observed MIDI record-reader lookup and
 
 For persistence, assert the current kit words: the playback cache can be empty after a stopped project load. Bind a session to `FirmwarePaths.env()`, assert its actual card path matches that namespace, then explicitly flush its overlay before copying it; closing a session discards unflushed writes. Earlier cold attempts with an unbound/in-memory session card did not persist their project and are excluded. The public panel probe now enforces the binding, and its fresh-output MV04 regression passes. These observations justify a private first-hardware candidate only, never a public release or a claim of physical flash, sound or reboot qualification.
 
+### Combined MIDI Retrig investigation and stock LFO trigger setting
+
+Private **VR01** combines core 4.4, MIDI Retrig 2.0.1 and the unchanged Velocity LFO runtime above; image SHA-256 **b6a472a4d8670359ba9a4a935a1a0398d0a342b0660bd64780dc740103133e67**. Read-only execution/state hooks and emulated UART capture check actual events, not just linked-site ownership. Native controls with identical 18-byte LFO settings in MV04 and VR01 produce varying triangle/FRE/absolute velocities. The combined case has **21 note-ons/21 offs**, including **9 confirmed repeat events**; all note outputs match the arithmetic model and wire order. Earlier attempted retrig fixtures never set the enable bit and are excluded: small encoder events plus readback are required, not assumed large-delta settings.
+
+The developer then reproduced depth-only behavior in an instrumented interactive VR01 session. With unchanged settings, **2,280 notes** have amount **8895** and velocity **99**, despite changing phase words. Replaying that exact saved state reproduces the failure. The TRIG page shows **LFO.T OFF**; read-only tracing locates a stock output-hold state that notes with that switch off do not clear. Changing only **TRIG → H → LFO.T to ON**, through native controls, restores **16 varying notes (1–127)**. The entire LFO-page parameter block remains byte-identical. No module or firmware code changes are used, and the original failing snapshot/card are preserved separately. The README now includes this stock-control setup. This identifies the captured failure; it is not blanket companion, transport or hardware qualification.
+
+All snapshots, stock analysis, raw receipts and complete images remain private. The interactive test's normal host MIDI routing is retained; no firmware is sent to a physical device.
+
 ### Edge cases
 
 | Case | Observed result / remaining limit |
@@ -81,8 +89,8 @@ For persistence, assert the current kit words: the playback cache can be empty a
 | Positive LFO offset and note-offs | MV02 emulator: eight wire notes at 103, matching stock amount 441; 18/18 offs in the basic run. |
 | Negative depth / varying wave | Readback-driven waveform-6/mode-0 run varies both relative and absolute wire velocities; all 78 notes in that run balance. Other waves/modes and full-range depth/polarity coverage pending. |
 | Invalid/zero inputs and note ABI | Host/synthetic tests pass, not physical MIDI-input qualification. |
-| Companion modules | 16 static link combinations pass; runtime combinations not run. |
-| Locks, chords, retrigs, transport extremes | Not run on the full candidate. |
+| Companion modules | 16 static link cases pass; one VR01 triangle/FRE/absolute case includes 9 genuine repeats with matching output. Full runtime matrix pending. |
+| Locks, chords, retrigs, transport extremes | Limited VR01 repeat/stock-LFO.T investigation above; full locks/chord/rate/transport matrix remains unqualified. |
 | Project/pattern lifecycle and removal | MV04 emulator: project save, forced reload, fresh-boot reload and stock removal pass. Copy/clear and physical reboot remain untested. |
 | Hardware timing, flood, latency and sound | Not run; developer's Digitakt has not received a build. |
 
@@ -94,7 +102,7 @@ The developer reports owning a Digitakt mk1 on OS 1.54. **No module build has ru
 
 - **Complete panel qualification remains pending.** MV02 chooser, push-to-close, compact redraw and MIDI A/B/audio track changes pass in the emulator. FUNC acceleration, lock editing, all tracks and physical panel behavior remain unverified. Slots 41/42 are not a released persistence contract.
 - Complete stock LFO output/depth interpretation, every waveform/polarity, fade, phase and trigger mode. The tested varying-wave cases above do not cover the complete matrix.
-- Actual sequenced trigs and velocity locks, chords and MIDI Retrig; live MIDI input pass-through.
+- Complete sequenced velocity-lock, chord and MIDI Retrig coverage beyond the limited combined case above; live MIDI input pass-through.
 - Simultaneous tracks with different modes, including shared output channels, and MIDI Expression V.SNS/route combinations.
 - Pinned-toolchain release build/export and public browser-download path. The local 16-set link matrix passes, but no pinned public package exists.
 - Tempo and track-speed changes, swing and micro-timing, start/stop/continue and pattern changes at loop boundaries.

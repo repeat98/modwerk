@@ -14,7 +14,7 @@
     "summary": "Prototype of relative and absolute MIDI note velocity from the stock track LFO.",
     "overview": "An OS 1.54 first-hardware candidate with VEL REL and VEL ABS. Relative mode scales each trig's resolved velocity; absolute mode replaces it. MV04 passes booted-emulator UI, varying-wave MIDI, project reload, fresh-boot persistence and stock-removal rehearsal. The complete LFO matrix, runtime companions, timing and physical hardware remain unqualified.",
     "highlights": ["Uses the stock LFO, with no second clock.", "Leaves note-offs unchanged and clamps sounding velocities to 1–127."],
-    "usage": ["Private first-hardware test only: use the exact MV04 image and its backup/DIN-recovery checklist. No public release or physical qualification is claimed.", "Select MIDI track A–H, press LFO, push encoder D to open DEST, turn D to VEL REL or VEL ABS and push D to close.", "Set DEP and use the stock waveform, speed and trigger controls. Physical panel behavior is not yet verified."]
+    "usage": ["Private first-hardware test only: use the exact MV04 image and its backup/DIN-recovery checklist. No public release or physical qualification is claimed.", "Select MIDI track A–H. On TRIG, set H — LFO.T to ON so notes re-arm the stock LFO after Stop/Play. Press LFO, push D for DEST, select VEL REL or VEL ABS and push D to close.", "Set DEP and use the stock waveform, speed and trigger controls. Physical panel behavior is not yet verified."]
   },
   "access": { "location": "MIDI track > LFO > DEST (unqualified prototype)", "steps": ["Select MIDI track A–H.", "Press LFO.", "Push encoder D to open DEST, turn D to VEL REL or VEL ABS, then push D to close. Verified in the emulator only."], "screenshots": [] },
   "controls": [

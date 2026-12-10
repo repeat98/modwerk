@@ -23,9 +23,11 @@ The selector appends the two choices after CC8 Value, using destination slots 41
 
 ### Panel tutorial (emulator verified, not hardware qualified)
 
-1. Hold TRK and press trig 9–16 to select MIDI track A–H, then press LFO.
+1. Hold TRK and press trig 9–16 to select MIDI track A–H. On the TRIG page, set **H — LFO.T to ON** so notes can re-arm the stock MIDI LFO after Stop/Play. Then press LFO.
 2. Push encoder D to open DEST. Turn D to VEL REL or VEL ABS, after CC8 Value, and push D again to close. The compact box shows VEL above REL or ABS.
 3. At neutral depth, relative mode preserves trig velocity and absolute mode outputs 64. Set the stock waveform, speed and depth to shape the result. Velocity locks, every trigger mode and physical persistence still need qualification.
+
+**Depth changes the level but nothing moves over time?** Check **TRIG → H → LFO.T**, not just MODE on the LFO page. In the captured OS 1.54 session, LFO.T OFF left the stock output held after Stop even with MODE = FRE and an advancing phase. Enabling LFO.T through the normal controls restored varying note velocities without changing the LFO-page settings or firmware. This was reproduced in the combined emulator build; physical behavior remains unqualified.
 
 The private MV04 image is for the developer's first controlled flash-and-listen test only, following its supplied backup and DIN-recovery checklist. It is not a public installation recommendation; older MV01–MV03 images are rejected.
 
