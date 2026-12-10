@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octatrack/modules/track-trig-mode",
+  "modules": [
+    "track-trig-mode"
+  ],
+  "author": {
+    "github": "Hteah",
+    "repository": "https://github.com/Hteah/ot-mods",
+    "contributors": [
+      "8thmyth"
+    ]
+  },
+  "files": [
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/track-trig-mode/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/track-trig-mode/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/README.md",
+      "sourceBytes": 2526,
+      "sourceGitBlob": "fd537e4f27a8a32831a8f75f6ed4b7a84d3eebdd",
+      "sourceSha256": "511de4ac163a0a2e48af2d2b26cd9df9f7728630e15607a70fbe6e62ddba481c",
+      "vendoredSha256": "511de4ac163a0a2e48af2d2b26cd9df9f7728630e15607a70fbe6e62ddba481c",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/track-trig-mode/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/manifest.py",
+      "sourceBytes": 4562,
+      "sourceGitBlob": "ed7e88a8bdec7b419d11c03a6af9836b120d6dcb",
+      "sourceSha256": "3d70d99b2e44f8e1ce7e117ad39354e039541581d7d3ef8be12793ce74c71d47",
+      "vendoredSha256": "3d70d99b2e44f8e1ce7e117ad39354e039541581d7d3ef8be12793ce74c71d47",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/track-trig-mode/trigmode.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/trigmode.s",
+      "sourceBytes": 9727,
+      "sourceGitBlob": "b82a5927e5887688057ad9d76c4647148a29ce13",
+      "sourceSha256": "d2879e4ea48f476f038cfde7dbf10f82e1ac7e4cb5f799d1ca260e32b1a04cf6",
+      "vendoredSha256": "d2879e4ea48f476f038cfde7dbf10f82e1ac7e4cb5f799d1ca260e32b1a04cf6",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/tools/verify/verify_track_trig_mode.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_track_trig_mode.py",
+      "sourceBytes": 9057,
+      "sourceGitBlob": "2942ad6d642d59f8211f6598c9020c286a38a022",
+      "sourceSha256": "f8f2f0d9d3477e1b65439de05aace83fca3de8f8b72f5639533ec4e0107086ff",
+      "vendoredSha256": "f8f2f0d9d3477e1b65439de05aace83fca3de8f8b72f5639533ec4e0107086ff",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "trigmode.s",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/trigmode.s",
+      "sourceBytes": 9727,
+      "sourceGitBlob": "b82a5927e5887688057ad9d76c4647148a29ce13",
+      "sourceSha256": "d2879e4ea48f476f038cfde7dbf10f82e1ac7e4cb5f799d1ca260e32b1a04cf6",
+      "vendoredSha256": "56248fe8343e83d6e31c633a51d0e699f8a138e6210ea7e8bde14e83a93c8718",
+      "transforms": [
+        "Modwerk port: same code; the project-file and load entries became ev_project_* takes and ev_bank_load/ev_bank_loaded handlers, the SCALE QUANTIZER shim removed."
+      ]
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/manifest.py",
+      "sourceBytes": 4562,
+      "sourceGitBlob": "ed7e88a8bdec7b419d11c03a6af9836b120d6dcb",
+      "sourceSha256": "3d70d99b2e44f8e1ce7e117ad39354e039541581d7d3ef8be12793ce74c71d47",
+      "vendoredSha256": "ee31d1010955185e900afbfdaa5a39eaa4db4ad0f86c0fbbdfb628929a458cf5",
+      "transforms": [
+        "The project-file and load detours (0x40084d66, 0x40088da0, 0x400866c4, 0x400867a2) are dropped: runtime.json takes ev_project_write, ev_project_load, ev_project_line, ev_bank_load and ev_bank_loaded instead.",
+        "The three kept detours guard stock by stock_guard(address, length, SHA-256); the SCALE QUANTIZER select/override shim and the SRAM claim (now sdk/machines/octatrack/battery-ram.json) are dropped; proof UNTESTED; the gate is modules/track-trig-mode/verify.py.",
+        "The docstring says where the module comes from and what changed."
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/track-trig-mode/LICENSE",
+      "sourceBytes": 1324,
+      "sourceGitBlob": "052b36840417e6c734a5c466a994a230a5e4ee8f",
+      "sourceSha256": "465a6ad2c4fcf287219866d7514609b5e35799ecdb8bc36369a0292e7cd90981",
+      "vendoredSha256": "a9cf163a3475e2a30b9ff24cf8cb3e8dd3bf8d42156f7bfa78e36d6aeb1059c8",
+      "transforms": [
+        "Hteah's MIT licence and copyright unchanged; the paragraph on octabam's overlay/ files is replaced by one on the port and upstream/, and the Elektron firmware and trademark notice is added."
+      ]
+    }
+  ]
+}

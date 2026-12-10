@@ -1,0 +1,1 @@
+31 Octatrack modules now carry the Live badge because Modwerk's maintainer picked them for the stage, on top of those that earn it by the rule (this version priced and tested on a unit, and in regular use). A picked module still loses Live while a confirmed bug is open.

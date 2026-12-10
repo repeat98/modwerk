@@ -1,6 +1,50 @@
 # Chord Arp testing
 
-## Release build
+## 0.1.1-experimental: beside Mute Latch
+
+0.1.1 changes one name: Chord Arp's draw function is `chord_arp_draw` instead of `mod_draw`, which Mute Latch exports too, so a set with both stopped at the link ([#2487](https://github.com/repeat98/modwerk/issues/2487)). Nothing else in the source changed.
+
+- **Build.** The pinned toolchain image (`modwerk-source-tools` `dd9a6fc89fce…`) built package `chord-arp-0.1.1-experimental-os1.17.elemod`, SHA-256 `5fc070fd0653f754462814aa89bd53b8637b1a4b44587d73f64e3946df789298`.
+- **Link** (local, OS 1.17, base `d7ec4d3c`). Chord Arp 0.1.0 with Mute Latch 0.1.0 still stops with "both export mod_draw". Chord Arp 0.1.1 links:
+  - alone: image `558031b4d71272834303b16ed92ea0af8a9361e9ee19de77ad7127aa4d4e78a5`;
+  - with Mute Latch 0.1.0, Euclidean Scale 0.2.0 and Track Names 0.1.3: image `cd786737e38e2891ac2b6aae135db5832c18baac53e88e362adf563dc3eb67aa`.
+- **On a unit** (Digitakt II, OS 1.17, image `cd786737…`). On 2026-12-01, Claptom-music reported every case passing:
+  - boot;
+  - Chord Arp's four pages;
+  - a major arpeggio from a C5 trig;
+  - Mute Latch arming two tracks with PERFORM in PREP MUTES (MUTES ARMED and the loop icon) and switching them at step 1, while Chord Arp's arpeggio kept playing;
+  - Chord Arp's pages after leaving Mute Mode;
+  - TYPE, ARP and the arpeggio after Save Project, a power cycle and loading the project.
+- **Screenshots.** Retaken in Digikit on image `558031b4…`, as recorded in `media/capture.json`.
+- **Not run on 0.1.1:** the other checks below, which the rename does not touch.
+
+### Test procedure: chord-arp 0.1.1-experimental, 2026-12-01
+
+The build is revision `d33bd7e92f38`; the only uncommitted change was moving the package file to its path. Package `four.syx`, SHA-256 `cd786737e38e2891ac2b6aae135db5832c18baac53e88e362adf563dc3eb67aa`: the unit-tested image, with Chord Arp package `5fc070fd`. Command: `npm run test:procedure -- chord-arp --no-unit --package four.syx --out DIR`, 13 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- chord-arp`) |
+| 2 | Beside every other module | contract | not run: modules:compat compares the Octatrack's modules only. Linked by hand instead: Chord Arp with Mute Latch, Euclidean Scale and Track Names links. |
+| 3 | Name the build | host | passed |
+| 4 | DSP cost model | contract | not run: the scan models the Octatrack's DSP only, and Chord Arp has no DSP code |
+| 5 | Emulator rehearsal | emulator | not run: Digitakt II has no scripted rehearsal. The four pages drew in Digikit on image `558031b4` (the screenshots). |
+| 6-10 | Unit steps over USB | unit | not run: Digitakt II has no USB link the procedure drives yet |
+| 11 | Agent by hand | unit | not run: no link. The steps went to the submitter. |
+| 12 | Submitter's own stage | unit | passed, reported by Claptom-music on image `cd786737` (above) |
+
+Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Chord Arp 0.1.0 with Mute Latch | the reported failure | `link-image.mjs`, base `d7ec4d3c` | still refused: "both export mod_draw" |
+| Chord Arp 0.1.1 with Mute Latch, Euclidean Scale, Track Names | both draw functions now run on `ev_draw` in one set | link, then unit `cd786737` | links; on the unit Mute Latch's MUTES ARMED and loop icon showed, with the arpeggio playing |
+| Chord Arp's own pages | its draw function was renamed and resubscribed | Digikit `558031b4`; unit `cd786737` | all four pages draw |
+| Settings after Save Project and a power cycle beside Euclidean Scale | the set shares kit data and the project archive | unit `cd786737` | TYPE, ARP and playback came back; other settings and locks not checked on 0.1.1 |
+
+Tested on a unit: package `5fc070fd` (image `cd786737`), Digitakt II, OS 1.17, Chord Arp beside Mute Latch, Euclidean Scale and Track Names, by Claptom-music.
+
+## Release build (0.1.0-experimental)
 
 QH17 is the release build of Chord Arp 0.1.0-experimental for Digitakt II OS 1.17. The isolated toolchain (`scripts/build-elemod-isolated.sh`, `modwerk-source-tools` image `dd9a6fc89fce…`) built it from commit `451b89bf`. The exported package `sdk/imports/packages/chord-arp/chord-arp-0.1.0-experimental-os1.17.elemod` has SHA-256 `376ef286e47c7c2ad4402321b235913d6ad8a08898a7b8ec2d2519857b4d9e81`. Linked with the core 1.1 base package (SHA-256 `e88273edd8caf822fd33b0d16d8fd14530781d296496b6c9b650aaa0eee8b005`) and stock OS 1.17, it gives image SHA-256 `62169804e750f06fc81900a152a69f5b0a0c679ed4ff1a65a77bef293d3f44f2`. The browser builder reproduced that image byte for byte. The host pitch and lock tests pass.
 

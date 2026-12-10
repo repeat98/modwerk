@@ -2,6 +2,7 @@ import { MODULE_DOCUMENTS_BY_ID } from '../catalog/documents'
 import { assetUrl } from '../hosting'
 import { downloadedModuleGuide } from '../community/downloaded-module-guide'
 import { MediaCredits } from './MediaCredits'
+import { DeviceText } from './DeviceText'
 
 export function ModuleAccess({ id, showScreenshots = true }: { id: string; showScreenshots?: boolean }) {
   const document = MODULE_DOCUMENTS_BY_ID[id], access = document.access
@@ -22,7 +23,7 @@ export function ModuleAccess({ id, showScreenshots = true }: { id: string; showS
       const url = assetUrl('module-media/' + id + '/' + document.version + '/' + item.path)
       return <figure key={item.path}>
         <a href={url} target="_blank" rel="noreferrer"><img className={item.otUi ? 'ot-ui-capture' : undefined} src={url} alt={item.alt} loading="lazy" /></a>
-        <figcaption>{item.caption}</figcaption>
+        <figcaption><DeviceText text={item.caption} /></figcaption>
       </figure>
     })}</div><MediaCredits media={screenshots}/></>}
   </section>

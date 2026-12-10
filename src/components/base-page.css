@@ -63,14 +63,14 @@
 .base-steps li { display: flex; align-items: flex-start; gap: .75rem; }
 .base-step-icon { margin-top: .15rem; color: var(--muted); }
 .base-also { margin: 1rem 0; }
-.base-also dt { font: .8125rem/1.5 var(--mono); }
+.base-also dt { font-size: .8125rem; font-weight: 600; line-height: 1.5; }
 .base-changelog { margin-block: 2.25rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
 .base-changelog h3 { margin: 0 0 1.25rem; font-size: var(--text-md); }
 .base-changelog h3:focus-visible { outline: 2px solid var(--accent); outline-offset: .2rem; }
 .base-release-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
 .base-release-heading h4 { margin: 0; font-size: var(--text-md); line-height: 1.25; }
 .base-release-heading time { color: var(--muted); font-size: var(--text-sm); line-height: 1.5; white-space: nowrap; }
-.base-release-version { display: inline-block; margin-right: .625rem; padding-right: .625rem; border-right: 1px solid var(--control-border); color: var(--text); font-family: var(--mono); font-weight: 600; }
+.base-release-version { display: inline-block; margin-right: .625rem; padding-right: .625rem; border-right: 1px solid var(--control-border); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .base-release-changes { margin: .875rem 0 0; }
 .base-release-changes > div { display: grid; grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr); gap: .25rem 1rem; padding: .625rem 0; border-top: 1px solid var(--line); }
 .base-release-changes dt { font-size: .875rem; font-weight: 600; }

@@ -48,6 +48,8 @@ describe('the Octatrack hub', () => {
     rememberInventory('aa', { moduleIds: ['everb'], removedStockFx: [] }, '2026-10-12T10:00:00.000Z')
     rememberInventory('bb', { moduleIds: ['poly8', 'tapeecho'], removedStockFx: [] }, '2026-10-12T11:00:00.000Z')
     expect(lastInventory()).toEqual({ base: 'bb', moduleIds: ['poly8', 'tapeecho'], removedStockFx: [], at: '2026-10-12T11:00:00.000Z' })
+    rememberInventory('cc', { moduleIds: ['synth'], removedStockFx: [], runtimeGroups: [{ id: 'octatrack-machines', layout: 14 }] }, '2026-10-12T12:00:00.000Z')
+    expect(lastInventory()?.runtimeGroups).toEqual([{ id: 'octatrack-machines', layout: 14 }])
     expect(lastInventory('aa')?.moduleIds).toEqual(['everb'])
     store.set('modwerk.octatrack.last-seen', '{"cc":{"moduleIds":"broken","at":"2027"}}')
     expect(lastInventory()).toBeUndefined() // a damaged record shows as never seen

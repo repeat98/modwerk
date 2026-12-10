@@ -157,7 +157,7 @@
     {
       "path": "media/kit-menu.png",
       "kind": "screenshot",
-      "caption": "FUNC + PLAY MODE opens the KIT menu with RELOAD first.",
+      "caption": "Press FUNC + PLAY MODE for the KIT menu: RELOAD now switches between your edits and the saved kit.",
       "alt": "KIT menu with RELOAD (KIT) highlighted above LOAD KIT, SAVE KIT, CLEAR KIT and TRACK ROUTING.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -173,7 +173,7 @@
     {
       "path": "media/dec-edited.png",
       "kind": "screenshot",
-      "caption": "An edit on the loaded kit: BD DEC turned down to 82.",
+      "caption": "Edit a sound on the loaded kit, for example turn BD DEC down.",
       "alt": "BD synthesis page with DECAY TIME in the header and DEC showing 82.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -189,7 +189,7 @@
     {
       "path": "media/kit-reloaded.png",
       "kind": "screenshot",
-      "caption": "First RELOAD: the edits go to the stash and the saved kit loads, under stock's KIT RELOADED!.",
+      "caption": "Press RELOAD: your edits go to a stash and the saved kit plays, so you hear the original.",
       "alt": "KIT RELOADED! popup over the BD synthesis page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -205,7 +205,7 @@
     {
       "path": "media/edits-restored.png",
       "kind": "screenshot",
-      "caption": "Second RELOAD: the stash is applied, EDITS RESTORED!. Stock shows KIT RELOADED! again.",
+      "caption": "Press RELOAD again to bring your edits back from the stash.",
       "alt": "EDITS RESTORED! popup over the BD synthesis page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -221,7 +221,7 @@
     {
       "path": "media/dec-restored.png",
       "kind": "screenshot",
-      "caption": "After the second RELOAD the DEC dial is back at the edited value; after the first it was at the saved one.",
+      "caption": "DEC is back at your edited value; press once more to hear the saved kit again.",
       "alt": "BD synthesis page with the DEC dial at the edited, lower setting.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -237,7 +237,7 @@
     {
       "path": "media/noplaymode-reloaded.png",
       "kind": "screenshot",
-      "caption": "NO + PLAY MODE, stock's kit reload key, after the DEC edit: KIT 1 RELOADED! and the saved kit. A second press shows EDITS RESTORED!.",
+      "caption": "NO + PLAY MODE works as RELOAD does: the first press plays the saved kit, the second restores your edits.",
       "alt": "KIT 1 RELOADED! popup over the BD synthesis page.",
       "credit": "Iced-Cream documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

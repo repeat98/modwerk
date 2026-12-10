@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "imageSha256": "4885d4eb2514106517469a88253be929ba7a63f539d40bafdf66b0e64812832e",
+ "sources": {
+  "sdk/octabam/modules/mute-modes/manifest.py": "e8a8b4ebf83c9b1360edc18c9279f8d87c78534d4fff0c5b13e29b04534d982d",
+  "sdk/octabam/modules/mute-modes/patch_mutemode.s": "85b0be45d2ec5540a89d97d8e87884590cc1feb1b6719087acff686e83aba100",
+  "sdk/octabam/modules/mute-modes/patch_softmute.s": "98a37c2a817e3ec9bff11eaa54ccebd70decbe1e8409ebdc8a75607ab3edc53a",
+  "sdk/octabam/modules/mute-modes/runtime.json": "04e0cacd1dfc75c952a32c87e52101871efbda034ffeb25f6dd81b001c054aa6"
+ },
+ "symbols": {
+  "__runtime_table_0": 1540,
+  "__runtime_table_1": 1608,
+  "__runtime_table_2": 1676
+ }
+}

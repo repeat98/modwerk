@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 export type ResourceIndicator = {
   id: 'cpu' | 'dsp' | 'memory'; label: string; value: string; status: string
-  score: number | null; maximum?: number; fill: number; valueText?: string; ariaLabel?: string
+  score: number | null; maximum?: number; fill: number; fillTo?: number; valueText?: string; ariaLabel?: string
 }
 
 export function ModuleResourceSummary({ heading = 'Estimated load', indicators, evidence }: { heading?: string; indicators: ResourceIndicator[]; evidence: ReactNode }) {
@@ -23,6 +23,7 @@ export function ModuleResourceSummary({ heading = 'Estimated load', indicators, 
               aria-valuetext={hasScale ? indicator.valueText ?? indicator.value + ' · ' + indicator.status.toLowerCase() + ' relative load' : undefined}>
               <svg viewBox="0 0 96 54" fill="none" aria-hidden="true">
                 <path className="resource-gauge-track" d="M 8 48 A 40 40 0 0 1 88 48" pathLength="100" />
+                {hasScale && indicator.fillTo !== undefined && <path className="resource-gauge-range" d="M 8 48 A 40 40 0 0 1 88 48" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - indicator.fillTo} />}
                 {hasScale && indicator.fill > 0 && <path className="resource-gauge-fill" d="M 8 48 A 40 40 0 0 1 88 48" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - indicator.fill} />}
               </svg>
               {unscaledValue

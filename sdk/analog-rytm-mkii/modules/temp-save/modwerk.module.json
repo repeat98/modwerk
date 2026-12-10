@@ -123,7 +123,7 @@
   {
    "path": "media/temp-saved.png",
    "kind": "screenshot",
-   "caption": "Main screen after FUNC + YES: the TEMP SAVED message.",
+   "caption": "Before a risky edit, hold FUNC and press YES to save the pattern and its kit.",
    "alt": "Main screen of kit K001 RYTMLINJE with a TEMP SAVED message box over the parameter page.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -139,7 +139,7 @@
   {
    "path": "media/reloaded.png",
    "kind": "screenshot",
-   "caption": "Main screen after FUNC + NO: the RELOADED message.",
+   "caption": "Hold FUNC and press NO to bring back the trigs, kit and locks as they were at the save.",
    "alt": "Main screen of kit K001 RYTMLINJE with a RELOADED message box over the parameter page.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",

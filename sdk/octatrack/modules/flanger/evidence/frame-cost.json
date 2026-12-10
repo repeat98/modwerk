@@ -1,0 +1,55 @@
+{
+  "module": "flanger",
+  "version": "0.1.0-experimental",
+  "base": "development twin 17abd3e0 of base 0.8.5, MKII, OS 1.40C",
+  "scene": "the bank, pattern and Part the unit was on, transport stopped (test:procedure); C05 taken as the medium pattern (T1-T6 a trig on steps 1, 5, 9 and 13, unsaved), 82.3 % with stock alone",
+  "seconds": 8,
+  "measuredAt": "2026-12-08T08:25:58.221Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 0,
+  "each": 0,
+  "points": [
+    81.3,
+    78.1,
+    78,
+    77.6,
+    80.3
+  ],
+  "adds": [
+    -3.2,
+    -3.3,
+    -3.7,
+    -1
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 38.7,
+      "frame": 29.5,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 5,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 81,
+      "frame": 37.8,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

@@ -18,12 +18,12 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseCatalog, sourceUrl } from '../src/engine/elektron/builder-catalog.ts'
-import { UPSTREAM_CATALOG, assembleCatalog, isCatalogRecord, type CatalogFile, type Lock } from './elekloader-vendor.ts'
+import { UPSTREAM_CATALOG, assembleCatalog, catalogWithKitData, isCatalogRecord, type CatalogFile, type Lock } from './elekloader-vendor.ts'
 
 export { mergeCatalogOverlay } from './elekloader-vendor.ts'
 
 /** The devices Modwerk builds for, and their machine folders under sdk/. */
-export const DEVICES: Record<string, string> = { 'digitakt-mk1': 'digitakt', 'digitakt-mk2': 'digitakt-ii', 'digitone-mk1': 'digitone', 'analog-rytm-mk2': 'analog-rytm-mkii', 'model-cycles': 'model-cycles' }
+export const DEVICES: Record<string, string> = { 'digitakt-mk1': 'digitakt', 'digitakt-mk2': 'digitakt-ii', 'digitone-mk1': 'digitone', 'analog-rytm-mk2': 'analog-rytm-mkii', 'analog-four-mk2': 'analog-four-mkii', 'model-cycles': 'model-cycles' }
 
 type Pin = CatalogFile['mods'][number]
 
@@ -222,7 +222,7 @@ async function main(root: string, argv: string[]) {
       if (!overlayPath) throw error
       throw new Error((error as Error).message + '\nA package pinned at a commit on your fork answers 404 until its pull request to repeat98/modwerk is open: push, open the PR, then run --overlay again.', { cause: error })
     }
-    writeFileSync(join(catalogNext, 'catalog.json'), site.text)
+    writeFileSync(join(catalogNext, 'catalog.json'), catalogWithKitData(newCatalog, catalogNext).text)
     const named = new Set([...newCatalog.cores, ...newCatalog.mods].map(p => p.file))
     for (const name of readdirSync(catalogNext)) if (name !== 'catalog.json' && !named.has(name)) rmSync(join(catalogNext, name))
     verifyCatalogFolder(catalogNext)

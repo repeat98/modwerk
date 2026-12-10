@@ -59,6 +59,16 @@ describe('maintenance bot model status', () => {
     expect(silent.ok).toBe(false)
     expect(silent.line).toMatch(/No proposals returned\.$/)
     expect(modelStatus('Fraki asked about Keep').line).not.toContain('Fraki')
+    // A run that read nothing failed before the model: the CLI's error is printed with its fix. One that read
+    // anything keeps its text out of the public log.
+    const refused = { subtype: 'success', is_error: true, num_turns: 1, duration_ms: 3000, result: 'Invalid API key · Please run /login', usage: { input_tokens: 0, output_tokens: 0 } }
+    expect(modelStatus(JSON.stringify(refused))).toMatchObject({ ok: false, cause: expect.stringMatching(/^the Claude token was refused/) })
+    expect(modelStatus(JSON.stringify(refused)).line).toContain('the CLI said: Invalid API key · Please run /login. Cause: the Claude token was refused')
+    for (const [said, cause] of [['Claude AI usage limit reached|1764954000', /usage limit/], ['OAuth token has expired. Please obtain a new token.', /token was refused/], ['There\'s an issue with the selected model (claude-x).', /model was refused/], ['Please update Claude Code to continue.', /CLI is too old/], ['', /stopped before the model/]])
+      expect(modelStatus(JSON.stringify({ ...refused, result: said })).cause).toMatch(cause)
+    const late = modelStatus(JSON.stringify({ ...run, is_error: true, result: 'Fraki asked about Keep' }))
+    expect(late.line).not.toContain('Fraki')
+    expect(late.cause).toBeUndefined()
     // Each lane's answer joins one file; only the three lists are taken, and every action carries its lane.
     const { addLane } = await import('./model-status.mjs')
     const merged = addLane({ actions: [{ kind: 'label', lane: 'light' }], todos: [], drop: [], items: { p1: 'x' }, usage: { light: { tokens: 9, out: 1 } } }, { ...proposals, items: { p1: 'forged' }, usage: { hard: 'forged' }, drop: ['t1'] }, 'hard', { tokens: 533200, out: 9100 })

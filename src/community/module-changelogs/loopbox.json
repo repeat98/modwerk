@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "New: Loopbox, an automatic micro-looper for FX2 of any track, at the project tempo.",
+      "Three types on the setup page: LAYER stacks loops at different speeds, DUB records the track into the loop as it plays (sound-on-sound), SLIDE glides two loops in pitch.",
+      "TIME sets the grid from 1/64 to 1/2; ACT how often a slice loops; RPT how many times a loop cycles.",
+      "Loops change over head by head, so old and new overlap without a gap; TAIL lets them ring on.",
+      "DIRT, WIDE (stereo spread), RAND and DGRD on the setup page add grit, width, chaos and rotting tails."
+    ]
+  }
+]

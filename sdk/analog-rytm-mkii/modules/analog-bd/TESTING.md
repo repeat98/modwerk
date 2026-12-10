@@ -4,6 +4,8 @@
 
 The bases named below are development builds of the Modwerk base with the digital voices (and, for BL01, a USB test link), not published and not rebuildable from this repository; the published base is the send-bus variant of repeat98/modwerk#1447 (3ece243b): this module ran on it in rytm-emu (BA21) and, by hand, on the author's unit (VB01, 12 November 2026: chosen from the BD section and offered on SD and BT only, the 808/909 tap, a kit reload keeping the type, a sound lock changing the type, a project save and power cycle; docs/verification/2026-11-12-rytm-base-digital-voices.md), but not the rig's knob sweeps.
 
+- ER01 (0.2.3-experimental, sha256 178392fc…, set CRC f45fc86b: this module's release source beside 24 others in the author's private combo, on a development base with the digital voices and a USB test link, not published): booted from RAM on the author's MKII on 4 December 2026 and run by the author's rig (below). The module's sources in ER01 are the release's (fingerprint below).
+- BA24 (0.2.3-experimental, sha256 3dd93bd0…, solo on the published voices base 187b5126, which follows dd771eae): capture.json's three plans replay to the committed screens byte for byte.
 - CD02 (0.2.2-experimental, sha256 3ea8d38b…, solo on a development base of the author's with a USB test link and the base's centred-dial fix, not published): flashed on the author's MKII on 21 November 2026 and run by the author's rig (below). This module's source in CD02 is the release's (fingerprint below).
 - BA23 (0.2.2-experimental, sha256 0504d80a…, solo on the published voices base dd771eae): the README's three screens captured again with capture.json's plans; the machine list byte for byte 0.2.1's, the two SYNTH pages without the bottom bar's 808 / 909.
 - RC42 (0.2.1-experimental, sha256 1ac19211…, a private 17-module combo: this module beside 16 others on a base of the digital voices without the send bus, 1,564 B of module RAM left): flashed, tried by hand by the author on 16 November 2026. Reported: everything works and sounds as before; with three BD ANALOG voices playing the unit gets laggy. Not measured by the rig.
@@ -28,6 +30,10 @@ The bases named below are development builds of the Modwerk base with the digita
 
 `evidence.sourceSha256` is the sha256 of `sha256sum build.json src/machine.c src/ab_dsp.c src/ab_desk.s src/ab_body.s src/ab_body808.s src/ab_noise.s src/ab_click.s src/ab_tone808.s src/ab_trig808.s src/ab_dsp.h src/tables.h` (in that order): `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
 
+## Source fingerprint, 0.2.3
+
+The same command as for 0.2.1: `7fbd58f79eaafe56b4e6210245ca80831cebffc5f746aa831d539eb455e98ce7`.
+
 ## Source fingerprint, 0.2.2
 
 The same command as for 0.2.1: `b73ba4308810126d1c102488838da382c59a57a514d6ae0ddc1c167b41fe30d3`.
@@ -35,6 +41,45 @@ The same command as for 0.2.1: `b73ba4308810126d1c102488838da382c59a57a514d6ae0d
 ## Source fingerprint, 0.2.1
 
 `evidence.sourceSha256`, worked out in the module's folder as `sha256sum build.json src/machine.c src/ab_dsp.c src/ab_desk.s src/ab_body.s src/ab_body808.s src/ab_noise.s src/ab_click.s src/ab_tone808.s src/ab_trig808.s src/ab_dsp.h src/tables.h | sha256sum`: `4583f70cdd8cf66f0273f681865ddd7c29c9273eba8dab1f371fd66f70a1c9d0`. 0.2.0's recorded value above is the hash of empty input (the command hashed nothing); the same command gives `5dc3e042…` for 0.2.0's files.
+
+## Test procedure, 0.2.3 (4 December 2026)
+
+Build: revision `a059a18d8739` with this record's edits uncommitted (no source change), package `ba24.syx` SHA-256 `3dd93bd0c934d1ff699bdf9fc856ecc19111de7656042b538a1508b4463ee529` (BA24, solo on the published voices base). `npm run test:procedure -- analog-rytm-mkii:analog-bd --no-unit --package ../abd-ba24/ba24.syx`, 14 s. Emulator results are not hardware evidence; only what ran on the unit is.
+
+| # | Step | Layer | Result |
+|---|---|---|---|
+| 1 | Software checks | host | passed (`npm run module:doctor -- analog-bd`) |
+| 2 | Beside every other module | contract | not run: the Rytm has no such gate yet; on the unit it ran beside 24 other modules (ER01) |
+| 3 | Name the build | host | passed: BA24 |
+| 4 | DSP cost model | contract | not run: Octatrack only |
+| 5 | Emulator rehearsal | emulator | not run from the runner: BA24's published base has no USB test link for the rig's cases; capture.json's three plans replayed on BA24 to the committed screens byte for byte |
+| 6, 7, 10 | Read the unit, scripted pass, put back | unit | not run from the runner (`--no-unit`); the rig's case ran on ER01 by hand (step 11) |
+| 8 | Soak | unit | not run: no Rytm soak yet |
+| 9 | Cost on the unit | unit | not run: 0.2.3 adds one 132-byte clear a hit, nothing per sample |
+| 11 | Agent by hand | unit | ER01 from RAM, the rig's case (Unit rig, 0.2.3, below): passed |
+| 12 | Submitter's own stage | unit | the author's: not yet |
+
+Edge cases for this change (it clears the voice in `ab_trig`, every hit):
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| A hit on a voice that still sounds (retrig, a long DEC) | The point of the change | Unit, ER01: nine trigs on a sounding voice, ENV RESET OFF and AMP | Every hit's pitch sweep as the first's (zero crossings within 0.2 ms) |
+| A hit after the base ended the last one | The voice is no longer set up by `ab_init` alone | Host harness, 3000 random cases | Bit-identical to a fresh voice |
+| The first hit after the machine is chosen | Must sound as 0.2.2 | Host | Byte-identical to 0.2.2 |
+| A type change (tap B) between hits | `ab_init` and `ab_trig` both set the voice | Host review: a model change goes through `ab_init` as before | Unchanged |
+| The 909's noise and click on a retrig | The 909 keeps the most state | Host: compare.py retrig scenarios | Match the fresh hit (-62.6 / -60.6 dB) |
+| Pads and MIDI notes | Same `bd_hit` path | Not run on a unit | Not tested |
+
+Not tested on a unit alone: 0.2.3 ran on the author's unit in a 25-module private combo (ER01), not on the published base.
+
+## Unit rig, 0.2.3 (4 December 2026)
+
+Run by the author's automated rig on the author's MKII, not by a person: ER01 from RAM, scratch project, the main outputs recorded through an audio interface (inputs 11/12, 48 kHz). The rig's case (improved-amp-reset-stages, not in this repository) puts BD HARD (stock), BD ANALOG and a third machine in turn on the BD track, SYNTH DEC 127, and plays nine sequenced trigs 250 ms apart, each landing on a voice that still sounds: once with the amp envelope still in its hold (ATK 0, HLD 4 steps) and once still in its attack (ATK 84), each with Improved AMP's ENV RESET OFF and AMP.
+
+- BD ANALOG's pitch sweep (about 130 Hz down to 54 Hz) runs the same on every hit: the zero crossings of hits 2 and 3 fall within 0.2 ms of the first hit's (after silence) through 115 ms, ENV RESET OFF and AMP alike.
+- Hits 3 to 9 against hit 2: -42 to -50 dB of the peak from 3 ms on (hold, OFF); -36 dB in the first 3 ms, where the last hit is cut.
+- Hit 1 against hit 2 differs by -21 to -24 dB in the first 30 ms and -34 to -38 dB after; stock BD HARD shows the same pattern (-14 to -18 dB), so it is the cut of the last hit and the voice's filter and amp, not this module's state.
+- Not covered: the other type (the run played the one the machine list gives, not tapped), pads, MIDI notes and pressure, save and reload, power cycle; a comparison with 0.2.2 on the unit (host only, above).
 
 ## Unit rig, 0.2.2 (21 November 2026)
 
@@ -72,6 +117,13 @@ Run by an automated rig on the author's MKII, not by a person: development image
 - 909 (0.1.7 model): TUN within 0.0 % of the model at 16-112 (36.06-60.60 Hz on the unit, 36.04-60.61 in the model): the new one-octave range holds. SWP, ATK (click), LOW, HIGH follow the model (rho 1.00), velocity -> peak 0.95. DEC rises on the unit (t20 168, 342, 364 ms at 70, 100, 127); the model's 1 ms-envelope t20 sits at 104 ms for all three (the 45 Hz wave's zero crossings, its output clipped at velocity 100), so not judged. Velocity -> click fails (rho -0.2): the model clips at 100 and 127 and the Rytm's AMP follows velocity as well.
 - Stress, the 909 on N voices hit together every 125 ms (BD SD BT LT MT CH RS CY): jumps (block overruns) 2 voices 0, 3 voices 0 (one silent gap in the recording), 4 voices 88, 5 voices 46, 6 voices 23, 8 voices 0 jumps but a gap (voices dropped). Three 909 voices hitting at the same instant fit; four overrun. The author, by ear: 5 is where it breaks. So 0.2.0 offers BD ANALOG on three tracks (AB16).
 - Not covered: pads and pressure, save and reload, power cycle, the +Drive, an external clock, how it sounds beyond the measures.
+
+## Host, 0.2.3 (tools/compare.py, a hit harness)
+
+- Every hit starts from a voice at rest: a hit on a voice that still sounds, and a hit after the base ended the last one (voice.c QUIET), are bit-identical to the first hit after the machine is chosen. An independent review's harness hit a voice the way `bd_hit` does over 3000 random knob, model and retrig-time cases: all identical with 0.2.3, 2987 of 3000 different with 0.2.2 (up to -23 dB of peak on the 909's noise burst, -44.5 dB on the 808 after silence; on a retrig -7 dB on the 808, -20 dB on the 909 in the first 10 ms).
+- The first hit after the machine is chosen is byte-identical to 0.2.2.
+- compare.py: the retrig scenarios now render the model's fresh hit and match like the fresh-hit scenarios (-62.6 and -60.6 dB of peak). The worst scenario is still the 808 at -23.3 dB.
+- The two 0.2.0 deviations below about retrigs and soft hits keeping their slews no longer apply.
 
 ## Host, 0.2.0 (tools/compare.py)
 

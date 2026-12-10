@@ -30,6 +30,8 @@
 |
 | DEST = LFO SETUP PMTR targets:
 |   0..29 page-1 lock flats (skip AMP XVOL=17). Labels PAGE+PARAM.
+|   FX1/FX2 names come from the base's modwerk_fx*_ids tables: ef_fx_dest
+|   reads the FX editor lea operands the base patches (not stock FX*_IDS).
 |   Modwerk has neither octabam's CX OSC nor PLOCKS P2, so the CX SETUP
 |   ids 30..34 and the FX page-2 ids 35..46 are never selectable here
 |   (ef_audio_dest_valid). seq.work keeps their bytes, so a file moves
@@ -199,7 +201,11 @@
         .set    PB_TABLE,  0x400d5f38  | machine -> PLAYBACK descriptor (P)
         .set    LFO_DESC,  0x400d37f6  | audio LFO page descriptor (P)
         .set    AMP_DESC,  0x400d3988  | AMP page descriptor (P)
-        .set    FX1_TBL,   0x400d5f58  | FX1 id -> descriptor (P)
+        | Stock FX editor lea abs.l operands (OS 1.40C). The base rewrites
+        | them to modwerk_fx1_ids / modwerk_fx2_ids; stock FX*_IDS stay dry
+        | for free effect ids, so SEQ must not hardcode those tables.
+        .set    FX1_LEA,   0x4003ac28  | FX1 editor lea -> live FX1 id table
+        .set    FX2_LEA,   0x4003aa20  | FX2 editor lea -> live FX2 id table
         .set    NAME_OFF,  0x16        | P+0x16: page-1 param names, 6 B each
         .set    TITLE_OFF, 4           | P+4: page short name (SRC/AMP/FILTR…)
         | Same PLAYBACK name path as LFO SETUP PMTR (cxosc po_lfdname):
@@ -219,11 +225,13 @@
         .set    CX_STEPS,  64          | per-track CX SETUP fill bank (OT max)
         .set    CX_NSLOT,  5           | CAR MOD SYMM FDBK PWM
 
-        | DEST=PTCH: rad = max_rad*DEPTH/127 (min 1 if DEPTH>0).
-        | PIT_RAD 64 spans the full raw PTCH range around 64 for FM/SY/CX.
-        | PIT_SAMP 12 = sample PLAYBACK max |st|.
-        .set    PIT_RAD,   64
-        .set    PIT_SAMP,  12
+        | DEST=PTCH: rad = max_rad*DEPTH/127 (min 1 if DEPTH>0); max_rad,
+        | raw steps per semitone and range come from ef_pitch_kinds.
+        .set    PK_STEP,   0           | pitch record: raw steps per semitone
+        .set    PK_C,      1           | raw value of C
+        .set    PK_RAD,    2           | max radius in semitones
+        .set    PK_LO,     3           | lowest raw value
+        .set    PK_HI,     4           | highest raw value
         .set    EF_MAGIC,  0x4546494c   | 'EFIL'
         .set    EF_VER,    12           | v12 appends page-2 depth and plock settings
         .set    EF_BANK_B, 224          | 8 tracks * 28
@@ -266,8 +274,7 @@
         .set    F_CLOSE,   0x4001677c   | (fo)
         .set    PROJDIR,   0x40025230   | (0, 0) -> the project directory
         .set    IOB_LEN,   0x1000
-        .set    FX2_TBL,   0x400d5fdc   | stock FX2 id -> descriptor
-        .set    FX2_ID_MAX, 31          | the base's effect ids fit the stock table
+        .set    FX2_ID_MAX, 31          | Part FX ids stay 0..31 on this base
         .set    BANK0,     0x400e21e0   | bank 0 RAM; banks 0x9b340 apart
         .set    BANK_STR,  0x9b340
         .set    PART0_OFF, 0x8ed80      | working Part 0 inside a bank
@@ -2541,6 +2548,9 @@ eps_page:
         movel   %a0@,%d0
         cmpil   #0x50544348,%d0         | PTCH
         bne.s   eps_no
+        bsr.w   ef_pitch_kind           | Analog BD's PTCH has no semitones
+        movel   %a0,%d0
+        beq.s   eps_no
 eps_yes:
         moveq   #1,%d0
         rts
@@ -3337,7 +3347,12 @@ ef_write_dest:
         bne.w   ed_generic
         movel   ef_dest,%d0
         tstl    %d0
-        beq.w   ef_write_ptch           | PTCH special
+        bne.s   ed_not_ptch
+        bsr.w   ef_pitch_kind           | PTCH special where slot 0 is a pitch
+        movel   %a0,%d0
+        bne.w   ef_write_ptch
+        bra.w   ed_generic_base         | THRU, Analog BD: plain range lock
+ed_not_ptch:
         moveq   #LOCK_VOL,%d1
         cmpl    %d1,%d0
         beq.w   ef_write_vol            | velocity: ceiling = AMP VOL
@@ -3471,8 +3486,8 @@ ev1:    movel   %d1,%d0
 | whose absolute PC (ROOT + base_st + delta) mod 12 is in SEQ's scale;
 | lock encodes base_st+delta. Center is Part PLAYBACK PTCH (overall
 | knob), not unison - same byte stock unlocks fall back to.
-| FM/SY/CX: raw=64+st (max_rad=PIT_RAD). Sample: raw=64+5·st (PIT_SAMP).
-| Clamp raw to 0..127 before store.
+| raw = C + step·st from the track's ef_pitch_kinds record, clamped to its
+| range before store.
 | Caller keeps n in d5 and rot in d6 - park across the pick.
 | ef_tone_mask returns the selected SEQ-owned scale as a 12-bit mask.
 ef_tone_mask:
@@ -4087,39 +4102,34 @@ ef_write_ptch:
         movel   %d6,-(%sp)              | park rot
         movel   %d4,-(%sp)              | park pulses
         movel   %d0,%d7                 | mask
-        bsr.w   ef_is_synth
-        moveq   #PIT_RAD,%d4            | max_rad
-        tstl    %d0
-        bne.s   1f
-        moveq   #PIT_SAMP,%d4
-1:      movel   %d0,-(%sp)              | park is_synth
+        bsr.w   ef_pitch_kind           | a0 = pitch record (never 0 here)
+        moveq   #0,%d4
+        moveb   PK_RAD(%a0),%d4         | max_rad
+        movel   %a0,-(%sp)              | park record
         bsr.w   ef_part_ptch            | d0 = Part PTCH raw
-        movel   (%sp),%d1               | is_synth (still parked)
-        tstl    %d1
-        bne.s   ep_dsy
-        subi.l  #64,%d0                 | sample: raw offset from unison
-        moveq   #5,%d1
-        movel   %d0,-(%sp)              | DIVS.L returns quotient only on ColdFire
-        divs.l  %d1,%d0
+        moveal  (%sp),%a1               | record (still parked)
+        moveq   #0,%d1
+        moveb   PK_C(%a1),%d1
+        subl    %d1,%d0                 | raw offset from C
+        moveb   PK_STEP(%a1),%d1
+        movel   %d0,%d5
+        divs.l  %d1,%d0                 | DIVS.L returns quotient only on ColdFire
         movel   %d0,%d2
         muls.l  %d1,%d2
-        movel   (%sp)+,%d1
-        subl    %d2,%d1                 | signed remainder = offset - quotient*5
-        tstl    %d1
+        subl    %d2,%d5                 | signed remainder
         beq.s   ep_dst
-        tstl    %d1
-        bpl.s   ep_sround_pos
-        negl    %d1
-        cmpi.l  #3,%d1
+        bpl.s   ep_round_up
+        negl    %d5
+        addl    %d5,%d5
+        cmpl    %d1,%d5
         blt.s   ep_dst
         subql   #1,%d0                 | nearest semitone below
         bra.s   ep_dst
-ep_sround_pos:
-        cmpi.l  #3,%d1
+ep_round_up:
+        addl    %d5,%d5
+        cmpl    %d1,%d5
         blt.s   ep_dst
         addql   #1,%d0                 | nearest semitone above
-        bra.s   ep_dst
-ep_dsy: subi.l  #64,%d0                 | synth: st = raw-64
 ep_dst:
         movel   %d0,-(%sp)              | park base_st
         | DEPTH sets the pitch radius up to the machine's full range.
@@ -4207,23 +4217,21 @@ ep_got: | d1 = delta; abs st = base_st + delta
         move.l  %d1,%d3
         movel   (%sp)+,%d0              | base_st
         addl    %d0,%d3                 | abs st
-        movel   (%sp)+,%d0              | is_synth
-        tstl    %d0
-        beq.s   ep_samp
-        moveq   #64,%d0
-        addl    %d3,%d0                 | synth: 64+st
-        bra.s   ep_clamp
-ep_samp: move.l  %d3,%d0
-        moveq   #5,%d1
+        moveal  (%sp)+,%a1              | record
+        moveq   #0,%d1
+        moveb   PK_STEP(%a1),%d1
+        move.l  %d3,%d0
         muls.l  %d1,%d0
-        addi.l  #64,%d0                 | sample: 64+5·st
-ep_clamp: tstl    %d0
-        bpl.s   ep_chi
-        moveq   #0,%d0
-ep_chi: moveq   #127,%d1
+        moveb   PK_C(%a1),%d1
+        addl    %d1,%d0                 | C + step·st
+        moveb   PK_LO(%a1),%d1
+        cmpl    %d1,%d0
+        bge.s   ep_chi
+        movel   %d1,%d0
+ep_chi: moveb   PK_HI(%a1),%d1
         cmpl    %d1,%d0
         ble.s   ep_ok
-        moveq   #127,%d0
+        movel   %d1,%d0
 ep_ok:  movel   (%sp)+,%d4              | pulses
         movel   (%sp)+,%d6              | rot
         movel   (%sp)+,%d5              | n
@@ -4231,7 +4239,7 @@ ep_ok:  movel   (%sp)+,%d4              | pulses
         bra.s   ep_store
 ep_clear_rad:
         movel   (%sp)+,%d0              | drop base_st
-        movel   (%sp)+,%d0              | drop is_synth
+        movel   (%sp)+,%d0              | drop record
         movel   (%sp)+,%d4
         movel   (%sp)+,%d6
         movel   (%sp)+,%d5
@@ -4692,11 +4700,13 @@ efd_page1:
         bcs.s   efd_fx1
 efd_fx2:
         subql   #6,%d3
-        moveal  #FX2_TBL,%a1
+        moveal  #FX2_LEA,%a0
+        moveal  (%a0),%a1               | live FX2 id -> descriptor table
         movel   #FX2_OFF,%d1
         bra.s   efd_part
 efd_fx1:
-        moveal  #FX1_TBL,%a1
+        moveal  #FX1_LEA,%a0
+        moveal  (%a0),%a1               | live FX1 id -> descriptor table
         movel   #FX1_OFF,%d1
 efd_part:
         moveal  DBPTR,%a0
@@ -4719,7 +4729,10 @@ efd_part:
         bls.s   efd_id_valid
         cmpi.l  #FX2_ID_MAX,%d1
         bhi.s   efd_no
-        cmpal   #FX2_TBL,%a1
+        movel   %a0,-(%sp)              | park Part FX-id row
+        moveal  #FX2_LEA,%a0
+        cmpal   (%a0),%a1               | ids above 31: FX2 table only
+        moveal  (%sp)+,%a0
         bne.s   efd_no
 efd_id_valid:
         lsll    #2,%d1
@@ -4842,35 +4855,50 @@ ecc_done:
         movel   (%sp)+,%d2
         rts
 
-| ef_is_synth: d0 := 1 when ef_trk's Part NEIGHBOR sig is "FM",1 / "SY",1
-| / "CX",1 (same semitone encoding as qz_is_synth / qz_fmtrack). Else 0.
+| ef_pitch_kind: a0 := ef_trk's pitch record in ef_pitch_kinds, chosen by
+| the Part NEIGHBOR signature ("FM",1 ...), else Flex units; a0 := 0 when
+| slot 0 has no semitone law (THRU's INAB, Analog BD's PTCH).
 | Clobbers d0/d1/a0/a1 only - caller parks what it needs.
-ef_is_synth:
+ef_pitch_kind:
         moveal  DBPTR,%a0
         moveq   #0,%d0
         moveb   UI_PART,%d0
         move.l  #PART_STR,%d1
         muls.l  %d1,%d0
         addal   %d0,%a0                 | Part
+        move.l  ef_trk,%d1
+        lea     %a0@(0,%d1:l),%a1
+        addal   #MACH_OFF,%a1
+        moveq   #0,%d0
+        moveb   (%a1),%d0
+        subql   #2,%d0                  | THRU
+        beq.s   epk_none
         move.l  ef_trk,%d0
         mulu.w  #30,%d0
         lea     %a0@(0,%d0:l),%a1
         addal   #SIG_OFF,%a1            | NEIGHBOR column
+        lea     ef_pitch_flex,%a0
+        moveq   #0,%d1
+        moveb   2(%a1),%d1
+        subql   #1,%d1
+        bne.s   epk_found               | no signature: Flex units
+        moveq   #0,%d1
+        movew   (%a1),%d1
+        lea     ef_pitch_kinds,%a0
+epk_next:
         moveq   #0,%d0
-        moveb   2(%a1),%d0
-        subql   #1,%d0
-        bne.s   eis_no                  | not kind 1
-        moveq   #0,%d0
-        movew   (%a1),%d0
-        cmpil   #0x464d,%d0             | "FM"
-        beq.s   eis_yes
-        cmpil   #0x5359,%d0             | "SY"
-        beq.s   eis_yes
-        cmpil   #0x4358,%d0             | "CX"
-        bne.s   eis_no
-eis_yes: moveq   #1,%d0
-        rts
-eis_no: moveq   #0,%d0
+        movew   (%a0)+,%d0
+        beq.s   epk_found               | end of list: Flex units follow
+        cmpl    %d1,%d0
+        beq.s   epk_found
+        addql   #6,%a0
+        bra.s   epk_next
+epk_found:
+        tstb    PK_STEP(%a0)
+        bne.s   epk_done
+epk_none:
+        subal   %a0,%a0
+epk_done:
         rts
 
 | d2=step, a2=trac -> a0=&byte, d0=bitmask. Clobbers d0,d1,a0.
@@ -5829,6 +5857,23 @@ ef_scale_masks:
         .word 0x0ab5,0x05ad,0x0295,0x06ad,0x05ab,0x06b5,0x0555,0x0fff
 ef_scale_counts:
         .byte 7,7,5,7,7,7,6,12
+        .balign 2
+| Pitch records by signature: steps per semitone, raw C, radius, low,
+| high, pad. Step 0 = no semitone law. Unsigned tracks use Flex units.
+ef_pitch_kinds:
+        .word   0x464d                  | FM
+        .byte   1,64,64,0,127,0
+        .word   0x5359                  | SY
+        .byte   1,64,64,0,127,0
+        .word   0x4358                  | CX
+        .byte   1,64,64,0,127,0
+        .word   0x5547                  | UNGEMACH: A1 = 28
+        .byte   2,34,60,4,124,0
+        .word   0x4142                  | Analog BD
+        .byte   0,0,0,0,0,0
+        .word   0
+ef_pitch_flex:
+        .byte   5,64,12,0,127,0
         .balign 4
 | SEQ mark 29×29: 3 rings E(4,12) LED; mid hollow squares at 45°.
 | Column-major; bit 31 = bottom row.

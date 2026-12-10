@@ -41,6 +41,7 @@ An instrument that does exactly what it was built for is a joy to play and easy 
 
 - Share only original or properly licensed code, samples and artwork: no factory samples or recordings, and no code, artwork or trademarked names from other products.
 - Port someone's module only with their permission or under a licence that allows it. Keep their credit and licence, and pin the exact source.
+- When a module's author publishes on Modwerk, only they release it here. Someone else's port or adaptation of it goes public only if that author brings it or takes it on, even when its licence allows the port.
 - Ask the author before changing a module someone else wrote.
 - Other modding projects have their own rules and catalogues. Credit them, and follow their rules in their spaces.
 - Ideas, techniques and published algorithms are free to use.

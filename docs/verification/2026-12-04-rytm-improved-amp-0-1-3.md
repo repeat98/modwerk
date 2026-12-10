@@ -1,0 +1,10 @@
+# Analog Rytm MKII: Improved AMP 0.1.3-experimental package — 4 December 2026
+
+Improved AMP (`improved-amp`) 0.1.3, by Nathaniel Pavel (@npp1993), makes ENV RESET AMP's fade before a sequenced trig or retrig run at twice the rate. Its rate words in `src/pre-fade.s` go from exponent 6 to exponent 5, so a voice still at the top of its hold or attack reaches silence before the next hit. Nothing else changes. Its source-only OS 1.74 package is pinned in `sdk/imports/elekloader-improved-amp-2026-12-04.json` (commit `70048470e`) and recorded in `sdk/imports/improved-amp-0.1.3-2026-12-04.json`, replacing 0.1.2's pin.
+
+- **Build:** `scripts/build-elemod-isolated.sh` in `modwerk-source-tools` (image `c1872977…`), from a clean checkout of `4e0e357ee`, which carries the same source as the package commit. Exported with `package-elemod-recipe.mjs`.
+- **Package:** `improved-amp-0.1.3-experimental-os1.74.elemod` `f6d550bd…ee36`. The same bytes are in `sdk/imports/packages/improved-amp/` and in the vendored catalogue.
+- **Image:** the published plain base 6dce8111 with this source links to IA20 `578b518f…d745` (ramSpare 110,288, as for 0.1.2). The three media plans in `media/capture.json` replay on IA20 to the committed captures byte for byte.
+- **Review:** an independent review found nothing else that reads the rate words. `follow()` decodes any rate word, and the fade window and the retrig half-spacing count blocks, not the ramp.
+- **Checks:** `module:doctor` is green. `test:procedure --no-unit` with IA20 passed steps 1 and 3; its record is in the module's TESTING.md.
+- **On a unit:** the author's automated rig on the author's MKII ran ER02 (`dcb0b1d6…`), from RAM. ER02 is this release's fade in a private 25-module development set with a USB test link. It played nine sequenced BD trigs on a voice at the top of its hold, on BD HARD, BD ANALOG and a third BD machine, and retrig series at 120 and 200 BPM. With ENV RESET AMP the voice was silent 4 to 5 ms before every later hit and strike; with 0.1.2's rate it was still 6 to 17 dB up. This package has not run alone on a unit.

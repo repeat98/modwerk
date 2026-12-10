@@ -1,0 +1,1 @@
+The MS-70CDR Editor finds a patch's effects much faster: about 20 seconds instead of 80 on the first read, and under a second after that, because it remembers each effect's name and knobs in your browser. Read effects again reads them from the pedal if another tool replaced an effect file.

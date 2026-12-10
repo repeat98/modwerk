@@ -1,0 +1,1 @@
+The device tool's Part RELOAD and SAVE read the menu's cursor back before pressing YES and back out with NO when it is not on the right row, so a lost key press or a module that changes the Part menu (Kits) can no longer save over the Parts or pick another action. After its save, a test run also checks that no other Part's saved copy changed.

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octabam/modules/spectrum",
+  "modules": [
+    "spectrum"
+  ],
+  "author": {
+    "github": "sambanks"
+  },
+  "notes": "Spectrum by Sam Banks (sambanks), with Yves Rosius, in octabam; ported at ad1523f2 as a self-contained DSP effect on FX1 and FX2. Not ported: VOWL (one effect per module), shpe_fmt.s (the clone-address formatter has no USB package unit), brain.lock, the store and SLOTS setting, verify_spectrum_ident.py, remix and registry id.",
+  "files": [
+    {
+      "path": "upstream/modules/spectrum/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/README.md",
+      "sourceBytes": 8204,
+      "sourceGitBlob": "8380fa9b46b12449c8a316374a5d6ab758a23368",
+      "sourceSha256": "f2c3584e017ebb6f9656b6fa9eb8049e941a6e28e3310d14eff6026a3f89418e",
+      "vendoredSha256": "f2c3584e017ebb6f9656b6fa9eb8049e941a6e28e3310d14eff6026a3f89418e",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/spectrum/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/manifest.py",
+      "sourceBytes": 7977,
+      "sourceGitBlob": "fa2a96a71e22e279ad617319aebd822ccc3bc220",
+      "sourceSha256": "e9d6f5e54f6107c354434c25c831253e284dba2b53cb4edf37aebce8dfb92197",
+      "vendoredSha256": "e9d6f5e54f6107c354434c25c831253e284dba2b53cb4edf37aebce8dfb92197",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/spectrum/spectrum.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/spectrum.asm",
+      "sourceBytes": 62482,
+      "sourceGitBlob": "6daa0e8e980f22977de2de7b1c586e2bbba8d49f",
+      "sourceSha256": "4b0c4cc813a2ab41baf718b6e641928536c72334009687c611aa18ebd8d6c69e",
+      "vendoredSha256": "4b0c4cc813a2ab41baf718b6e641928536c72334009687c611aa18ebd8d6c69e",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/modules/spectrum/capacitor2_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/capacitor2_ref.py",
+      "sourceBytes": 2175,
+      "sourceGitBlob": "3fade0571ecb57c6d40c6cbe248706973163c409",
+      "sourceSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d",
+      "vendoredSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/tools/verify/verify_spectrum.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_spectrum.py",
+      "sourceBytes": 21025,
+      "sourceGitBlob": "d99bb8cfbc1c0e0e0f79f44c6bd6540c5670a34c",
+      "sourceSha256": "5a18460c316e916c201dbb5bcf582c637065417fd3367d5d24b8a9471f4f60e8",
+      "vendoredSha256": "5a18460c316e916c201dbb5bcf582c637065417fd3367d5d24b8a9471f4f60e8",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; the author's original."
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "LICENSE",
+      "sourceBytes": 2112,
+      "sourceGitBlob": "112114d5d319dc4a789dacf1e84b867420a03614",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged: octabam's MIT licence with the Sam Banks and octamax notices."
+    },
+    {
+      "path": "capacitor2_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/capacitor2_ref.py",
+      "sourceBytes": 2175,
+      "sourceGitBlob": "3fade0571ecb57c6d40c6cbe248706973163c409",
+      "sourceSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d",
+      "vendoredSha256": "11a5999d036e46418692fd6143045640acf772af57a2cf234153daef5ec2130d",
+      "note": "Imported unchanged: octabam's float transcription of Airwindows Capacitor2, ISO's reference in verify.py."
+    },
+    {
+      "path": "spectrum.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/spectrum.asm",
+      "sourceBytes": 62482,
+      "sourceGitBlob": "6daa0e8e980f22977de2de7b1c586e2bbba8d49f",
+      "sourceSha256": "4b0c4cc813a2ab41baf718b6e641928536c72334009687c611aa18ebd8d6c69e",
+      "vendoredSha256": "f30bfd16745a99b77ac552878275f7e9ff32f39e06b089cf893166abdf9425b4",
+      "note": "The DSP source with VOWL and the FX1-only dry pass removed; LADR, SEM and ISO code unchanged.",
+      "transforms": [
+        "Removed the FX1-only block at init (the X:$213 allocator-base read) and the $30 dry-pass flag read at proc: it runs live on FX1 and FX2.",
+        "Removed VOWL: its MODE decode (fs_mvowl), its sample loop (fs_vowl), both dispatches to them and the P-table base store at $4e only VOWL read.",
+        "The SEM-coefficient guard compares against 2 instead of 3, so a MODE byte past ISO (an octabam VOWL Part's 3) takes SEM's coefficients and loop, as unknown bytes did before.",
+        "Header and r7-map comments updated. verify.py renders LADR, SEM and ISO bit-identical to the original."
+      ]
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "modules/spectrum/manifest.py",
+      "sourceBytes": 7977,
+      "sourceGitBlob": "fa2a96a71e22e279ad617319aebd822ccc3bc220",
+      "sourceSha256": "e9d6f5e54f6107c354434c25c831253e284dba2b53cb4edf37aebce8dfb92197",
+      "vendoredSha256": "1cf3ae244b17e125a66c2dd5f7db0717fcd419f8c800df7b667e39b502e69a48",
+      "note": "Modwerk native manifest.",
+      "transforms": [
+        "Dropped octabam's Store, SLOTS setting, stations variant, Claims(fx1_only), Evidence records, the shpe_fmt Linked unit and its formatter registration, and the remix gates.",
+        "Kind.HYBRID -> Kind.DSP_EFFECT; fx2_id 0x0f -> 0x0a placeholder (the base assigns the id); build_tag off; priority 12 -> 37.",
+        "MODE: LADR / SEM / ISO (count 3); VOWL's labels, view, COS_TABLE and VOWL_ER removed; the P table is G2_TABLE alone, unchanged.",
+        "mode_slot/mode_views -> a NameSelect on slot 6 with upstream's renames (no per-mode defaults); SHPE a plain number.",
+        "proof=Proof.RENDER with this draft's verify.py; dear moved from VOWL to ISO."
+      ]
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2",
+      "sourcePath": "tools/verify/verify_spectrum.py",
+      "sourceBytes": 21025,
+      "sourceGitBlob": "d99bb8cfbc1c0e0e0f79f44c6bd6540c5670a34c",
+      "sourceSha256": "5a18460c316e916c201dbb5bcf582c637065417fd3367d5d24b8a9471f4f60e8",
+      "vendoredSha256": "5d461a00ee86cbdc4fa88dbb17f8053233c44336e48b6de365ce2cdc7bb6673d",
+      "note": "Modwerk render gate.",
+      "transforms": [
+        "Renders spectrum.asm through dsp_asm + dsp_host directly (FET76/VOID harness) instead of octabam's audition image and registry; 16-frame blocks, the P table at $3000.",
+        "Added: bit-identity of LADR, SEM and ISO with upstream/modules/spectrum/spectrum.asm, FX2 renders as FX1, MODE 3 renders as SEM, a two-seed r7 state gate.",
+        "Removed the VOWL gates and the FX1-only dry-pass gates; the other gates unchanged in substance."
+      ]
+    }
+  ]
+}

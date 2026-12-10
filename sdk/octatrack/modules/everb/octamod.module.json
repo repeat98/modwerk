@@ -220,7 +220,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb at the end of the effect list and press YES. The SETUP page then shows TILT, PRE and REV above EDCY and ESIZ.",
+      "caption": "Hold FUNC and press FX2, turn LEVEL to E-Verb and press YES.",
       "alt": "FX2 SETUP with E-Verb highlighted at the end of the effect list; knobs TILT, PRE and REV above EDCY and ESIZ.",
       "credit": "user1303836 (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -237,7 +237,7 @@
     {
       "path": "media/ot-main.png",
       "captureType": "emulator",
-      "caption": "The FX2 main page at the defaults: SIZE, DCY and ABSB on encoders A-C, DPTH, SPD and MIX on D-F. All six take locks, LFOs and scenes.",
+      "caption": "Press FX2: SIZE sets the size of the space and DCY how long the tail lasts.",
       "alt": "FX2 main page of E-Verb with SIZE, DCY and ABSB above DPTH, SPD and MIX, all at their defaults.",
       "credit": "user1303836 (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -254,7 +254,7 @@
     {
       "path": "media/ot-mix.png",
       "captureType": "emulator",
-      "caption": "Press FX2 for the main page and turn encoder F (MIX) to 100: mostly reverb. MIX 0 is the exact dry signal.",
+      "caption": "Turn MIX (encoder F) to 100 for mostly reverb. MIX 0 is the exact dry signal.",
       "alt": "FX2 main page with SIZE, DCY and ABSB above DPTH, SPD and MIX; MIX shows 100.",
       "credit": "user1303836 (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -271,7 +271,7 @@
     {
       "path": "media/ot-depth.png",
       "captureType": "emulator",
-      "caption": "Turn encoder D (DPTH) right to +56: random grains with a rising octave shimmer. Left of 0 gives a chorus; 0 is no modulation. SPD on encoder E sets the pace.",
+      "caption": "Turn DPTH right to +56 for a rising octave shimmer; left of 0 gives a chorus.",
       "alt": "FX2 main page with DPTH at +56 and MIX at 100.",
       "credit": "user1303836 (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -288,7 +288,7 @@
     {
       "path": "media/ot-reverse.png",
       "captureType": "emulator",
-      "caption": "On the SETUP page (FUNC + FX2), encoder C turns REV ON: the pre-delay plays backwards, so hits swell in. PRE (encoder B) sets the window.",
+      "caption": "In SETUP, turn REV ON so the pre-delay plays backwards and hits swell in.",
       "alt": "FX2 SETUP with E-Verb selected and REV showing ON.",
       "credit": "user1303836 (headless capture)",
       "license": "LicenseRef-OT-UI-Documentation",

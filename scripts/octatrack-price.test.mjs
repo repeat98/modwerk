@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { frameCostTable } from '../src/engine/elekloader/set-package.ts'
-import { added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, priceFileTarget, reading, writePrice, allowanceOf, hasInstances, rolledBackIn } from './octatrack-price.mjs'
+import { READING_TRIES, added, allocationReading, combined, curveFit, curveRunProblems, measuringCosts, notPlaying, priceInputs, restCost, REST_NOISE, machinePick, stockFit, machineToStatic, pickFailure, pickVerdict, machineTook, trackMachineAt, priceFileTarget, effectHandleIn, reading, writePrice, allowanceOf, hasInstances, rolledBackIn, curveWriteTo, mediumPattern, trigCounts } from './octatrack-price.mjs'
 
 function runtimeEffect(slots) {
   const data = Buffer.alloc(76)
@@ -19,8 +19,14 @@ function runtimeEffect(slots) {
 it.each([[1, 'fx1'], [2, 'fx2'], [3, 'both'], [0, undefined]])('prices a private file using the package slots %i', (mask, slots) => {
   const data = runtimeEffect(mask)
   expect(priceFileTarget('wide-echo.mwrm', data, [])).toEqual({
-    id: 'wide-echo', name: 'ECHO WIDE', slots, version: 'file', file: 'wide-echo.mwrm',
+    id: 'wide-echo', name: 'ECHO WIDE', slots, module: 'a01e9876', version: 'file', file: 'wide-echo.mwrm',
   })
+})
+
+it('uses the installed inventory FX handle, not a package id or descriptor name', () => {
+  const inventory = [{ module: 'a01e9876', handle: 31, layout: 1 }, { module: 'deadbeef', handle: 0xff, layout: 0 }]
+  expect(effectHandleIn(inventory, 'a01e9876')).toBe(31)
+  expect(effectHandleIn(inventory, 'deadbeef')).toBeUndefined()
 })
 
 it('finds a published package by runtime id even when its file is named after the version', () => {
@@ -106,6 +112,8 @@ it('writes a clean reading as the module\'s price, its readings beside it, and t
     expect(JSON.parse(readFileSync(join(root, 'sdk/octatrack/modules/echo/evidence/cpu-price.json'), 'utf8'))).toMatchObject({ readings: 3, inputs: { transport: 'playing', keyBus: 'live' }, seconds: 8 })
     writeFileSync(manifest, JSON.stringify({ id: 'echo', version: '0.2.0', compatibility: { location: 'Track machine' }, resources: {} }))
     expect(write({})).toMatch(/machine-render/)
+    // A package named for its version, not in the catalogue, takes its file name as its id: nothing to write into, and it says why.
+    expect(write({ id: '0.2.0-test' })).toMatch(/^not written: no sdk\/octatrack\/modules\/0\.2\.0-test .*name the file <module id>\.mwrm/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -156,6 +164,7 @@ it('refuses a reading the transport did not play, from the session\'s state repl
   expect(notPlaying('playing \n')).toBe(false)
   expect(notPlaying('playing recording\n')).toBe(false)
   expect(notPlaying('error: no answer\n')).toBe(false) // an unknown reply is not counted as stopped
+  expect(READING_TRIES).toBe(2) // one more reading after a stop, never a loop that hides a module stopping the transport
 })
 
 it('reads a curve with the module\'s each booked at 0 and every other figure as booked', () => {
@@ -231,4 +240,73 @@ it('requires the same clean curve as the record, preserving single-track and ove
     const failed = { ...result, curve: { ...result.curve, admission: [run('empty'), { ...run('medium'), ...change }] } }
     expect(curveRunProblems([failed])).toHaveLength(1)
   }
+})
+
+it('writes a curve into the module\'s folder on --write, and into the shared base table only on --write-costs', () => {
+  // A test procedure's --write on a package with no folder wrote the base table and dropped other modules' figures.
+  expect(curveWriteTo({ write: true, folder: '/m/echo' })).toBe('folder')
+  expect(curveWriteTo({ write: true, folder: null })).toBeNull()
+  expect(curveWriteTo({ writeCosts: true, folder: null })).toBe('base')
+  expect(curveWriteTo({ writeCosts: true, folder: '/m/echo' })).toBe('base')
+  expect(curveWriteTo({ write: true, writeCosts: true, folder: null })).toBe('base')
+})
+
+it('takes a machine pick that left the track as it was for a refusal, counted or not', () => {
+  // machine_registry.c: the current Part's track machines start at bank + 0x8ed80 + part * 6322, type bytes at 0x22, signatures at 60 + 30 * track.
+  expect(trackMachineAt(0x46000000, 1, 4)).toEqual({ type: 0x46000000 + 0x8ed80 + 6322 + 0x22 + 4, signature: 0x46000000 + 0x8ed80 + 6322 + 60 + 120 })
+  // The track took a module machine: its signature changed and its type is FLEX or STATIC.
+  expect(machineTook('01000000', '01425003')).toBe(true)
+  expect(machineTook('00000000', '00425003')).toBe(true)
+  // Unchanged (refused), or moved to a stock machine such as PICKUP (the list had no module row): not taken.
+  expect(machineTook('01000000', '01000000')).toBe(false)
+  expect(machineTook('01000000', '04000000')).toBe(false)
+  expect(machineTook(undefined, '01425003')).toBeUndefined()
+  // A CPU budget refusal moves the guard's count.
+  expect(pickVerdict({ before: 3, after: 4, was: '01000000', now: '01000000' })).toEqual({ admitted: false, why: 'refused' })
+  // A package not bound to the running base: refused at the pick, the count unmoved (MKI, 6 December 2026).
+  expect(pickVerdict({ before: 3, after: 3, was: '01000000', now: '01000000' })).toMatchObject({ admitted: false, why: expect.stringMatching(/^refused without a count/) })
+  expect(pickVerdict({ before: 3, after: 3, was: '01000000', now: '01425003' })).toEqual({ admitted: true })
+  // Either reading alone decides; neither: not verified.
+  expect(pickVerdict({ was: '01000000', now: '01425003' })).toEqual({ admitted: true })
+  expect(pickVerdict({ was: '01000000', now: '01000000' }).admitted).toBe(false)
+  expect(pickVerdict({ before: 3, after: 3 })).toEqual({ admitted: true })
+  expect(pickVerdict({}).admitted).toBeNull()
+})
+
+/** A bank the grid-recording keys play on: patterns of eight hex trig masks, REC toggling grid recording (`lost` RECs never
+ *  arrive), T1-T8 selecting the track, TRIG1-16 toggling a step there while recording. */
+function fakeBank(masks, lost = 0) {
+  const unit = { masks, recording: false, pattern: 1, track: 1 }
+  unit.send = async line => {
+    for (const key of line.split(' ')) {
+      const match = /^(PATTERN\+TRIG|TRIG|T)(\d+)$/.exec(key)
+      if (key === 'REC') { if (lost) lost--; else unit.recording = !unit.recording }
+      else if (match?.[1] === 'PATTERN+TRIG') unit.pattern = Number(match[2])
+      else if (match?.[1] === 'T') unit.track = Number(match[2])
+      else if (match?.[1] === 'TRIG' && unit.recording) {
+        const row = masks[unit.pattern] ??= Array(8).fill('0000000000000000')
+        row[unit.track - 1] = (BigInt('0x' + row[unit.track - 1]) ^ (1n << BigInt(Number(match[2]) - 1))).toString(16).padStart(16, '0')
+      }
+    }
+    return ''
+  }
+  unit.masksOf = async pattern => masks[pattern] ?? Array(8).fill('0000000000000000')
+  return unit
+}
+
+it('grid-records the medium pattern on the first empty pattern, past a lost REC, and finds it again next time', async () => {
+  // Pattern 1 light (one trig), 2 the empty pick pattern, 3 busy: the first empty one left is 4 (owner, 7 December 2026).
+  const unit = fakeBank({ 1: ['0000000000000001', ...Array(7).fill('0')], 3: Array(8).fill('000000000000ffff') }, 1)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: true })
+  expect(trigCounts(unit.masks[4])).toEqual([4, 4, 4, 4, 4, 4, 0, 0])
+  expect(unit.masks[4][0]).toBe('0000000000001111') // steps 1, 5, 9 and 13
+  expect(unit.recording).toBe(false)
+  expect(await mediumPattern({ ...unit, skip: [2] })).toEqual({ pattern: 4, built: false })
+})
+
+it('stops before the curve without an empty pattern, or when grid recording never takes', async () => {
+  const full = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, ['1', ...Array(7).fill('0')]]))
+  await expect(mediumPattern({ ...fakeBank(full), skip: [2] })).rejects.toThrow(/no empty pattern in this bank/)
+  await expect(mediumPattern({ ...fakeBank({}, 99), skip: [2] })).rejects.toThrow(/grid recording did not take on pattern 1/)
+  expect(trigCounts(['0000000000001111\n', 'ffff', ''])).toEqual([4, 16, 0])
 })

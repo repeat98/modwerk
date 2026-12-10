@@ -1,0 +1,23 @@
+[
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "BAL no longer clips where a loud track and the noise swing in opposite directions: BAL 127 is pure noise again, with no ghost of the track.",
+      "The middle of the BAL range loses the extra crunch on loud peaks.",
+      "Release metadata now matches VOID's native source fingerprint.",
+      "Known issue: AB/CD input and EXT are not in this build yet.",
+      "Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-01",
+    "changes": [
+      "First Modwerk listing: noise scrape with BAL, LFO or track-level AM, drive, feedback and stereo width.",
+      "Up to three instances per DSP core on the unit (fourth refused ~+18%).",
+      "Known issue: AB/CD input and EXT are not in this build yet.",
+      "Known issue: with Mute Modes OTFX, a muted track carrying VOID may still scrape."
+    ]
+  }
+]

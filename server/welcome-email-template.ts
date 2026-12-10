@@ -1,7 +1,8 @@
 import { DEVELOPMENT_DISCORD_URL } from '../src/config/development-discord'
+import * as mail from './email-layout'
 
 /** Keep queued payloads stable for provider retries, and the current previews in docs/news in sync. */
-export const WELCOME_EMAIL_VERSION = 'modwerk-welcome-008'
+export const WELCOME_EMAIL_VERSION = 'modwerk-welcome-009'
 const firstWelcomeEmail = {
   subject: 'Hello from Modwerk',
   html: `<!doctype html>
@@ -251,10 +252,34 @@ const refreshedDevelopmentDiscordWelcomeEmail = {
   text: developmentDiscordWelcomeEmail.text.replace('https://discord.gg/ReKtHwnkEU', 'https://discord.gg/fe7Kjz5ZSd'),
 }
 /** 7 October 2026 (modwerk-welcome-008): use the latest development Discord invite. */
-export const welcomeEmail = {
+const latestDiscordWelcomeEmail = {
   ...refreshedDevelopmentDiscordWelcomeEmail,
   html: refreshedDevelopmentDiscordWelcomeEmail.html.replace('https://discord.gg/fe7Kjz5ZSd', DEVELOPMENT_DISCORD_URL),
   text: refreshedDevelopmentDiscordWelcomeEmail.text.replace('https://discord.gg/fe7Kjz5ZSd', DEVELOPMENT_DISCORD_URL),
+}
+const caption = (html: string) => `<p style="margin:10px 0 26px;color:${mail.MAIL.muted};font-size:13px;line-height:20px;">${html}</p>`
+/** 6 December 2026 (modwerk-welcome-009): the same words as 008 in the site's current look (email-layout.ts). */
+export const welcomeEmail = {
+  subject: latestDiscordWelcomeEmail.subject,
+  text: latestDiscordWelcomeEmail.text,
+  html: mail.shell({
+    title: 'Hello from Modwerk',
+    preheader: 'More modules are coming, and the repo is open for contributions.',
+    body: `${mail.kicker('A note from Jannik · Welcome')}
+${mail.heading('Thanks for joining Modwerk.')}
+${mail.paragraph('Hi,', '16px')}
+${mail.paragraph('Thanks for signing up. Modwerk is still getting started, and it’s good to have you here.')}
+${mail.paragraph('Lots of modules are already on their way to being integrated. I’ll keep you posted as they’re added.')}
+${mail.paragraph(`If you’re a developer, <strong style="${mail.STRONG}">start from the submit page: a prompt for your coding agent and every check a module goes through.</strong> Effects, machines and MIDI generators are all welcome.`, '24px')}
+${mail.button('https://modwerk.app/#submit', 'Start developing', true, '0')}
+${caption(`When you’re ready, fork the repo on <a href="https://github.com/repeat98/modwerk" style="${mail.LINK}">GitHub</a> and open a pull request.`)}
+${mail.paragraph(`We need your help spreading the word to get the ball rolling. If you know someone who’d be into <a href="https://modwerk.app/" style="${mail.LINK}">Modwerk</a>, please send them the link.`)}
+${mail.paragraph('Join the development Discord to ask questions about modules and share what you’re building.', '16px')}
+${mail.button(DEVELOPMENT_DISCORD_URL, 'Join the development Discord', false, '0 0 26px')}
+${mail.signature('See you around,', '0')}`,
+    footer: [`You’re receiving this welcome email because you joined Modwerk. You can manage future news emails in your <a href="https://modwerk.app/#account" style="${mail.FOOTER_LINK}">account settings</a>.`,
+      `Modwerk · <a href="https://modwerk.app/" style="${mail.FOOTER_LINK}">modwerk.app</a>`],
+  }) + '\n',
 }
 export const welcomeEmailVersions: Readonly<Record<string, typeof welcomeEmail>> = {
   'modwerk-welcome-001': firstWelcomeEmail,
@@ -264,5 +289,6 @@ export const welcomeEmailVersions: Readonly<Record<string, typeof welcomeEmail>>
   'modwerk-welcome-005': discordSubmitWelcomeEmail,
   'modwerk-welcome-006': developmentDiscordWelcomeEmail,
   'modwerk-welcome-007': refreshedDevelopmentDiscordWelcomeEmail,
+  'modwerk-welcome-008': latestDiscordWelcomeEmail,
   [WELCOME_EMAIL_VERSION]: welcomeEmail,
 }

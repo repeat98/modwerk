@@ -1,0 +1,1 @@
+New `npm run octatrack:output-ident` shows in the emulator that a ColdFire-side speed-up leaves the Octatrack's audio and MIDI out unchanged, with a self control that flags a scenario that is not deterministic.
