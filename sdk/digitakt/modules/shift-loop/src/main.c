@@ -74,7 +74,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 static sl_track tracks[16];
 static s32 last[16];            /* the playhead last seen, -1 before the first */
 static u32 rng = 0x9e3779b9u;
-static u32 ticks, swallow;
+static u32 ticks, swallow, lfo_at;   /* lfo_at: ticks + 1 at the last LFO press, 0 for none */
 static s32 ready, open, repaint, was_playing;
 
 static void init(void)
@@ -199,6 +199,17 @@ void shift_loop_open(void)
     open = 1;
 }
 
+/* A second LFO press within DOUBLE_TICKS of the first (30 Hz ticks), or one
+ * the OS flags as a double press. The OS's own flag did not arrive on a
+ * unit, so Shift Loop times the two presses itself. */
+#define DOUBLE_TICKS 12
+static s32 lfo_double(s32 fl)
+{
+    s32 hit = (fl & F_DOUBLE) || (lfo_at && ticks + 1 - lfo_at <= DOUBLE_TICKS);
+    lfo_at = hit ? 0 : ticks + 1;
+    return hit;
+}
+
 int shift_loop_key(void *brain, void *ev)
 {
     s32 key = *(s32 *)((u8 *)ev + 12), fl = *(s32 *)((u8 *)ev + 16);
@@ -218,7 +229,7 @@ int shift_loop_key(void *brain, void *ev)
         /* A double press on LFO: the first press shows the LFO page as
          * usual, the second opens Shift Loop. FUNC + LFO (the stock
          * compressor shortcut) stays stock's. */
-        if (key == K_LFO && press && (fl & F_DOUBLE) && !(fl & F_FUNC) && active_track() >= 0) {
+        if (key == K_LFO && press && !(fl & F_FUNC) && lfo_double(fl) && active_track() >= 0) {
             open = 1;
             swallow |= bit;
             return 1;
@@ -237,7 +248,7 @@ int shift_loop_key(void *brain, void *ev)
         repaint = 1;
         break;
     case K_LFO:                          /* a second double press closes too */
-        if (fl & F_DOUBLE)
+        if (!(fl & F_FUNC) && lfo_double(fl))
             open = 0, repaint = 1;
         break;
     case K_YES:

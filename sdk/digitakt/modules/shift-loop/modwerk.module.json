@@ -138,25 +138,43 @@
     ]
   },
   "resources": {
-    "memoryBytes": 5512,
+    "memoryBytes": 5612,
     "fastBytes": 0,
     "load": {
-      "display": "Not measured yet",
-      "method": "unmeasured",
-      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+      "display": "No lag or late notes noticed with Shift Loop on one track (author's unit)",
+      "method": "hardware",
+      "conditions": "Author's Digitakt I, OS 1.54, core 4.4 and Shift Loop alone (builds SL04 and SL05), 2026-12-10, judged by ear and by the UI's response at 1x, 2x and 1/2x track speed and 60 % swing. Not a measured CPU or DSP figure: the Digitakt has no USB link or load readout for this build yet."
     }
   },
   "evidence": {
-    "tier": "none",
+    "tier": "author-hardware",
     "moduleVersion": "0.1.0-experimental",
-    "sourceSha256": null,
-    "reports": [],
-    "hardware": null,
+    "sourceSha256": "99fe992e7aabfb1861a15e5484b6fc55ede95aa5d04d92ea9a4d9e8dffe3c0c9",
+    "reports": [
+      "evidence/hardware-testing.json",
+      "evidence/source-identity.json",
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt 1",
+      "release": "1.54",
+      "testedOn": "2026-12-10",
+      "tester": "ivanfrency",
+      "durationMinutes": 30,
+      "summary": "ivanfrency flashed private builds of core 4.4 and Shift Loop alone on OS 1.54 and ran the TESTING.md plan: notes follow the register from the second pass and repeat at MUT 0; MUT 20 drifts and MUT 0 locks again; GATE changes the rhythm and OFF keeps it; a saved project survives a power cycle and reload; track speeds 2x and 1/2x, length 7 and swing 60 % play cleanly; a queued pattern and pattern changes behave as expected. On SL04 a double press on LFO did not open the page; SL05 times the two presses itself, and there LFO twice opens and closes it while one press and FUNC + LFO stay stock.",
+      "limitations": [
+        "Reported by the author at the unit; the agent could not drive or read it (no USB link yet).",
+        "Load judged by ear and UI response, not measured.",
+        "The MIDI-track check was reported within the pattern-change step without a separate result.",
+        "Not tested beside other mods (Euclidean, Note Accumulator, digidice).",
+        "OS 1.53 not supported or tested."
+      ]
+    },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Emulator only (digiemu, OS 1.54): the page opens with a double press on LFO; the per-track playhead advances; at GATE OFF, MUT 0 the trig steps of track 1 get notes in the scale and the loop stays locked. Engine host tests pass. Not run on a unit.",
+    "summary": "Hardware (author, OS 1.54, 30 min, builds SL04 and SL05): notes follow the register and repeat at MUT 0, MUT drifts, GATE sets the rhythm, save/power-cycle/reload keeps the pattern, speeds, length 7 and swing play cleanly, pattern changes behave; the double press on LFO works from SL05. Emulator captures and engine host tests as before.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial: a melody that repeats and drifts",
