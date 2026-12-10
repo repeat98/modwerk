@@ -1,0 +1,55 @@
+# Proposal: insert effects on the Digitakt II's FX page
+
+Status: direction set by the owner on 10 December 2026. It replaces the musician-facing half of the [effect slot proposal](2026-11-25-digitakt-ii-fx-slot.md) (the Mixer's effects page and its track mask). That proposal's sound-chip half stays: the base's dispatcher at the pre-send render site, the mailbox in the transfer's tail and the `core_fx` table. No base code for this yet. The static reads below are done; the proofs listed at the end come before any code ships.
+
+## What the musician gets
+
+- **Each track chooses one insert effect**, as on the Octatrack. The list's first entry is **Default**: the stock FX page and the stock sound, unchanged. A new project and every project made before this read Default on every track.
+- **A second press of FX** opens the effect list (UP/DOWN, YES) with the chosen effect's six setup values on knobs A, B, C, E, F and G.
+- **With an effect chosen**, the FX page shows its six main values on knobs A, B, C, E, F and G, the delay send on D and the reverb send on H. Bit reduction, overdrive, sample rate reduction and the chorus send are off for that track.
+- **The six main values are the track's own FX parameters**, so trig locks, LFOs and MIDI control work on them and they are saved with the sound. The choice and the six setup values are saved with the kit and take no locks, as an Octatrack effect's setup page takes none.
+- **The unit refuses a choice that would pass the sound chip's budget**, counted from each effect's declared cost a track.
+- Sidechain Comp keeps its own Mixer pages: it has sources and destinations, not one track.
+
+## The stock FX page (OS 1.17, read from the image)
+
+The main image was decoded with Modwerk's reader (`src/engine/elektron/ele3.ts`) and disassembled with the pinned toolchain's `objdump`. The start-up code at `0x401c4156`-`0x401c4204` fills page descriptor 12 (`0x4293bca4`, 44 bytes: name `FX`, second label `FX`, eight parameter codes from `+0x08`). Each code is a row of the parameter table at `0x4020f59c` (`0x3c` bytes a row: the group at `+0x00`, the sound slot at `+0x04`, the least and greatest value at `+0x08` and `+0x0c` and the default at `+0x10`, each value << 8).
+
+| Knob | Code | Parameter | Range | Sound slot |
+| --- | --- | --- | --- | --- |
+| A | 255 | Bit Reduction (BR) | 0-127 | `0x40` |
+| B | 258 | Overdrive (OVER) | 0-127 | `0x43` |
+| C | 256 | Sample-Rate Redux (SRR) | 0-127 | `0x41` |
+| D | 257 | SRR Routing (SRR.RT) | 0-1 | `0x42` |
+| E | 68 | Delay Send (DEL) | 0-127 | `0x37` |
+| F | 69 | Reverb Send (REV) | 0-127 | `0x38` |
+| G | 67 | Chorus Send (CHR) | 0-127 | `0x39` |
+| H | 259 | OVR Routing (OD.RT) | 0-1 | `0x44` |
+
+So besides the two sends that stay, the page owns four full-range parameters (BR, OVER, SRR, CHR) and two switches (the routings). A track's values are the 71 halfwords at `0x80003362 + 142 * track` (value << 8), which the machine wire already reads for knobs C and E of an added machine.
+
+## How it fits the base
+
+- **The page.** The page descriptor lookup (`0x400c898a`) is already the base's, for the Mixer pages. For page 12 on a track with an effect chosen it answers a descriptor of the base's: the effect's codes on A, B, C, E, F and G, code 68 on D and code 69 on H. The effect's knob names and value names go over the stand-in rows' names as an added machine's do (`machine-knobs.c`), and the stock names come back when the page shows a Default track.
+- **The six main values.** Four knobs take BR, OVER, SRR and CHR's slots at full range. The other two take the routing slots, which are switches in the stock table: the first proof below decides whether they can hold a full range (the row's greatest value answered for a track with an effect) or stay two-position selects, which many effects want anyway (a mode, a type).
+- **The stock tone stage off.** For a track with an effect the sound chip must get BR 0, OVER 0, SRR 0 and chorus send 0, whatever the slots hold. The base writes those into the transfer it already owns the entry of, before it goes out.
+- **The sound chip.** The dispatcher of the effect slot proposal, with one context a track in place of a track mask: the track's effect, its six main and six setup values, its state. Two tracks with the same effect are two instances.
+- **Saved.** The six main values are in the sound's own slots. The choice (a tag, as `FXS1` matches effects by tag) and the six setup values a track go in the base's kit data.
+
+## What it costs
+
+- **Sixteen instances.** Every track may run its own copy, so an effect declares its cost and its state for one track, and the budget is counted in tracks. A delay or reverb longer than a few milliseconds a track needs the shared delay memory that is a later base proposal.
+- **A kit with an effect, opened without it.** On the stock OS, or a base without that effect, the six main values are read as bit reduction, overdrive, sample rate reduction, the routings and the chorus send. Default tracks are untouched. The changelog must say so.
+- **Ports are rewrites.** An Octatrack effect's sound code is for its DSP56k; here it is SHARC code written by hand for Modwerk's assembler.
+
+## The budget, from a unit
+
+Base 0.2.1 reads the sound chip's own block time ([README](../../sdk/machines/digitakt-ii/elekloader/README.md)). On the owner's unit on 10 December 2026 a block took 272,000 cycles of 666,667 with nothing playing and 339,000 with note-ons on all sixteen MIDI channels, the busiest block 365,000. That is 1.3 times the emulator's count, inside the effect slot proposal's 1.13-1.41. A loaded pattern with every stock effect busy is still to measure; the budget is then what keeps the busiest block under 85 %.
+
+## Proofs before code ships
+
+1. **The page.** A development base answers page 12 with a remapped descriptor for one track: the knobs draw, turn, lock and follow an LFO; the routing slots' range is tried both ways. Another track still shows the stock page.
+2. **The tone stage.** Where BR, OVER, SRR and the chorus send sit in the transfer, by turning each knob on a unit and comparing transfers; then a track with those four forced to 0 sounds as with the knobs at 0.
+3. **The second press.** FX pressed on the FX page opens the base's page (list and setup), and NO or another page key leaves it; stock does nothing there today, or the proof finds what it does.
+4. **Saved.** The choice and setup values survive Save Project, a kit change and a power cycle; a project from before reads Default.
+5. **One test effect a track** (halve the level) on one track and not its neighbour, with the load meter's cycles for one and for sixteen.
