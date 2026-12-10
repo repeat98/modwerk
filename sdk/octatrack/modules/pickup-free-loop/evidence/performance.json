@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "pickup-free-loop",
   "version": "0.1.0-experimental",
-  "sourceSha256": "8626612c752a2534a606290f91a6a48eb75cb6cfe41039879011f0ad2ea480fa",
+  "sourceSha256": "d06ac4427da8381c73ffabb4aa2b31a39e8ed69f35f5e2ff8965acb713828c99",
   "kind": "coldfire",
   "trigger": "key",
   "cycles": {
@@ -10,12 +10,12 @@
     "static": null,
     "measured": 8269940,
     "budget": 26600000,
-    "method": "Timed on Ben's MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60, RAM-booted), shipped package e9a1acc9a32d3333 (`Pickup FreeLoop`, commit 89cfce277) in a rolled-back trial over USB, bank B pattern B01 Part 1 with Track 1 on PICKUP SRC SETUP (Page 2), stopped, 2026-12-08: five matched 2-token pairs of `encB+1 screen` (160.53–189.20 ms) then `encA+8 screen` toggling TMPO GRAB->OFF (168.67–191.62 ms, resetting between pairs); deltas 0.00–31.09 ms (median 1.38 ms), conservatively bounded at max delta 31.09 ms x 266 MHz = 8,269,940 cycles (including USB round-trip jitter)."
+    "method": "Timed on Ben's MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60, RAM-booted), shipped package e9a1acc9a32d3333 (`Pickup FreeLoop`) in rolled-back trials over USB, bank B pattern B01 Part 1 with Track 1 on PICKUP SRC SETUP (Page 2), stopped. Remeasured 2026-12-09 on source commit 58be7e90a (package byte-identical): eight matched 2-token pairs of `encB+1 screen` (152.90-165.57 ms) then `encA+8 screen` toggling TMPO GRAB->OFF (138.44-144.91 ms, screenshots confirm the toggle, reset between pairs); every toggle answered faster than its baseline (deltas -11.39 to -23.21 ms), so the press is below USB jitter, bounded at 23.21 ms x 266 MHz = 6,173,860 cycles. The recorded worst case keeps the larger bound of the first run (2026-12-08, commit 89cfce277: deltas 0.00-31.09 ms, median 1.38 ms; 31.09 ms x 266 MHz = 8,269,940 cycles, including USB round-trip jitter)."
   },
   "stress": {
     "events": 20,
     "playing": true,
     "hangs": 0,
-    "method": "The same MKII, RAM-booted twin, and shipped package e9a1acc9a32d3333 in a rolled-back 75 s trial (commit 89cfce277): 20 cycles while playing (`PLAY w400 FUNC+SRC encA+8 encE-12 w150 encA-8 encE+12 NO w100 gap STOP w150 part2 w200 part1 w150`) on B01 Part 1 (Track 1 on PICKUP). Every cycle answered; frame gaps read `389–416 us` (`51,391–54,977` counts); `health` before -> after: `errors: 0 -> 0`, `crash: 0 -> 0`, `stall: 1 -> 1` (0 new), ticks advancing `5,362 -> 9,787`, frames `256,519 -> 459,806`. Rolled back cleanly and inventory returned `[]`."
+    "method": "The same MKII, RAM-booted twin, and shipped package e9a1acc9a32d3333 in a rolled-back 110 s trial, remeasured 2026-12-09 on source commit 58be7e90a: 20 cycles while playing (`PLAY w400 FUNC+SRC encA+8 encE-12 w150 encA-8 encE+12 NO w100 gap STOP w150 part2 w200 part1 w150`) on B01 Part 1 (Track 1 on PICKUP), 64.4 s. Every cycle answered (3,184-3,254 ms each); frame gaps read `391-430 us`; `health` before -> after: `errors: 0 -> 0`, `stalls: 0 -> 0`, `crash: 0 -> 0`, `stall: 1 -> 1` (0 new), ticks advancing `36,557 -> 40,422`, frames `1,689,546 -> 1,867,105`; the package was still installed after the last cycle. Rolled back cleanly, inventory `[]`. The first run (2026-12-08, commit 89cfce277) read gaps `389-416 us`, 0 new stalls."
   }
 }
