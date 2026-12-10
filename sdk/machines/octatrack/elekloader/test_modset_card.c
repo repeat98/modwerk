@@ -17,8 +17,13 @@ static unsigned failures;
 #define CHECK(x) do { if (!(x)) { ++failures; fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); } } while (0)
 const uint8_t modwerk_base_digest[32] = {7, 8, 9};
 uint8_t modwerk_test_card_io[512];
-void modwerk_diag_set(void) {}
-void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check) { (void)module; (void)refusal; (void)used; (void)largest; (void)check; }
+static unsigned set_records;
+static uint32_t refused_m, refused_c, refused_used, refused_largest, refused_check;
+void modwerk_diag_set(void) { ++set_records; }
+void modwerk_diag_refused(uint32_t module, uint32_t refusal, uint32_t used, uint32_t largest, uint32_t check)
+{
+    refused_m = module, refused_c = refusal, refused_used = used, refused_largest = largest, refused_check = check;
+}
 uint32_t modwerk_runtime_free(uint32_t *largest) { if (largest) *largest = RUNTIME_POOL_BYTES; return RUNTIME_POOL_BYTES; }
 enum runtime_check modwerk_runtime_refused_check(void) { return RUNTIME_CHECK_NONE; }
 enum runtime_refusal modwerk_runtime_refusal(void) { return RUNTIME_BUSY; }
@@ -31,6 +36,7 @@ static uint8_t card[2][CARD_BYTES];
 static uint32_t card_length[2];
 static int card_exists[2], open_error[2]; /* open_error: what a read open of the file gives instead, 0 none */
 static unsigned bad_sector[2];            /* 1 + the sector whose read fails, 0 none */
+static uint32_t card_room[2];             /* bytes a file can grow to before a write fails (a full card), 0 any */
 static unsigned read_opens[2], fail_after[2]; /* read opens of each file; past fail_after of them (0: never) they fail */
 static int length_at_close;               /* a file's length lands only at its close, not with each sector */
 static unsigned steps, cut_at, writes_to[2]; /* stock calls so far; the one the power cut stops (0: none) */
@@ -60,7 +66,7 @@ int olog_stock_write(struct file_object *f, const void *data, unsigned n)
 {
     step();
     unsigned which = f->word[0];
-    if (f->word[1] + n > CARD_BYTES) return 0;
+    if (f->word[1] + n > CARD_BYTES || (card_room[which] && f->word[1] + n > card_room[which])) return 0;
     memcpy(card[which] + f->word[1], data, n), f->word[1] += n, ++writes_to[which];
     if (f->word[1] > f->word[4]) f->word[4] = f->word[1];
     if (!length_at_close && f->word[1] > card_length[which]) card_length[which] = f->word[1];
@@ -110,14 +116,14 @@ static void power_on(void) /* RAM gone, the card kept */
 {
     memset(set, 0, sizeof set), memset(&modwerk_test_guard, 0, sizeof modwerk_test_guard);
     off_bytes = 0, restored = pending = slot = 0, restore_tries = 0, candidate = 0, switch_asked = 0, running_count = 0;
-    reread = waited = 0, reread_at = 0;
+    reread = waited = 0, reread_at = 0, store_logged = 0, store_records = 0;
     modwerk_modset_result = 0, modwerk_test_ticks = 200, cut_at = 0;
     modwerk_modset_service();
 }
 static void fresh_card(void)
 {
     memset(card, 0, sizeof card), memset(card_length, 0, sizeof card_length), memset(card_exists, 0, sizeof card_exists);
-    memset(open_error, 0, sizeof open_error), memset(bad_sector, 0, sizeof bad_sector);
+    memset(open_error, 0, sizeof open_error), memset(bad_sector, 0, sizeof bad_sector), memset(card_room, 0, sizeof card_room);
     power_on();
 }
 /* Saves until the card has the set (a save may write both files), at most four tries. */
@@ -298,6 +304,51 @@ static void read_errors(void)
     CHECK(keep_then_restart(&kept) && modwerk_modset_result == RESTORED && state() == kept);
 }
 
+/* #2255: a save that fails says where, in a set record (SAVE_FAIL): the step, stock's answer and the sector, the bytes
+ * it wrote, the file's length before and which file. A save that keeps failing the same way logs it once, a changed
+ * failure again, at most SAVE_FAIL_RECORDS a start; a save that lands logs the next failure again. A write that fails
+ * part way never shortens the file at its close (the pretend close's check, #1830). */
+static void save_failures(void)
+{
+    fresh_card();
+    install(0), save(); /* one small module saved */
+    CHECK(!pending && modwerk_modset_result == SAVED);
+    uint32_t file = slot ^ 1u, had = card_length[file], records = set_records;
+    card_room[0] = card_room[1] = 1024u; /* a card with room for two sectors of either file */
+    install(1), save(); /* 1,400 bytes more: the third sector of the next file does not fit */
+    CHECK(pending && modwerk_modset_result == SAVE_FAILED);
+    CHECK(set_records == records + 1u && refused_c == SAVE_FAIL);
+    CHECK((refused_m & 0xffu) == STORE_WRITE && (refused_m >> 8 & 0xffu) == 0u && refused_m >> 16 == 2u);
+    CHECK(refused_used == ((used() + 511u) & ~511u) + off_bytes && refused_largest == had && refused_check == 1u + file);
+    /* The same failure on every retry: no more records. */
+    for (unsigned i = 0; i < 6u; ++i) modwerk_test_ticks += 600u, modwerk_modset_service();
+    CHECK(pending && set_records == records + 1u);
+    /* Each changed failure logs again: the read back's open refused (stock's -5), its first sector unreadable (-1), the
+     * second sector's write; then the cap holds. */
+    card_room[file] = 0, open_error[file] = -5;
+    modwerk_test_ticks += 600u, modwerk_modset_service();
+    CHECK(set_records == records + 2u && (refused_m & 0xffu) == STORE_REOPEN && (refused_m >> 8 & 0xffu) == 0xfbu);
+    open_error[file] = 0, bad_sector[file] = 1;
+    modwerk_test_ticks += 600u, modwerk_modset_service();
+    CHECK(set_records == records + 3u && (refused_m & 0xffu) == STORE_READ && (refused_m >> 8 & 0xffu) == 0xffu && refused_m >> 16 == 0u);
+    bad_sector[file] = 0, card_room[file] = 512u;
+    modwerk_test_ticks += 600u, modwerk_modset_service();
+    CHECK(set_records == records + 4u && (refused_m & 0xffu) == STORE_WRITE && refused_m >> 16 == 1u);
+    card_room[file] = 1024u;
+    modwerk_test_ticks += 600u, modwerk_modset_service();
+    CHECK(pending && set_records == records + 4u && refused_m >> 16 == 1u); /* a fifth failure this start: past the cap */
+    /* Room again: the save lands and is logged as the set; a later failure logs again (the cap is the start's). */
+    memset(card_room, 0, sizeof card_room);
+    save();
+    CHECK(!pending && modwerk_modset_result == SAVED && set_records == records + 5u);
+    power_on(); /* a new start: the cap starts again */
+    records = set_records;
+    card_room[0] = card_room[1] = 512u; install(2), save();
+    CHECK(pending && set_records == records + 1u && refused_c == SAVE_FAIL);
+    memset(card_room, 0, sizeof card_room); save();
+    CHECK(!pending && modwerk_modset_result == SAVED);
+}
+
 int main(void)
 {
     make_packages();
@@ -305,6 +356,7 @@ int main(void)
     for (length_at_close = 0; length_at_close < 2; ++length_at_close) cuts += power_cuts();
     length_at_close = 0;
     read_errors();
+    save_failures();
     if (failures) { fprintf(stderr, "%u saved-set card checks failed\n", failures); return 1; }
     printf("Saved set on a card: %u power cuts, each start ran the previous whole set or the new one and the next save won; "
            "unreadable files reported damaged and overwritten by the next save before it counted as saved.\n", cuts);

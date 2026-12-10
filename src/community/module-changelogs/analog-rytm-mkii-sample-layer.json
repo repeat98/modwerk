@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New engine STRETCH: a one-shot up to 128 times longer at its own pitch, with the grainy sound of old hardware samplers.",
+      "STRETCH's LEN, GRN, PIT, HP, LP and STA; at its defaults it plays the sample exactly as SAMPLER.",
+      "New engine ELASTIC: a loop at the project's tempo and its own pitch; it finds the loop's tempo in its name or its length.",
+      "ELASTIC's SPD plays it at half, 1x or double; LOOP and POS pick a part of the loop in bars and move it along.",
+      "ELASTIC's GATE plays the part of the loop where the pattern is at each hit; the engine list now scrolls."
+    ]
+  },
+  {
     "version": "0.1.0-experimental",
     "date": "2026-11-28",
     "changes": [

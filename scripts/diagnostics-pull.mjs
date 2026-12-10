@@ -59,7 +59,7 @@ const line = ({ createdAt, username, data }) => [when(createdAt), '@' + username
 function percent(permille) { return (permille / 10).toFixed(1) + '%' }
 /** The loader's refusals (loader.h runtime_refusal), as a restore's set record names its first refused package's (modset.c). */
 const REFUSALS = Object.assign(['no refusal', 'malformed', 'module memory', 'conflict', 'no free handle', 'busy', 'DSP time', 'in use', 'stock bytes differ', 'a base event', 'a base feature down', 'window open', 'meets a buffer'],
-  { 0x100: 'the last start crashed or froze loading it', 0x102: 'linked to the base that saved the set', 0x103: 'the restore still waiting for the card ten seconds on (its module field: 1 a host journal, 2 the card gate, 4 paused or MIDI-stopped)' }) // modset.c's boot guard and base update, past the loader's codes
+  { 0x100: 'the last start crashed or froze loading it', 0x102: 'linked to the base that saved the set', 0x103: 'the restore still waiting for the card ten seconds on (its module field: 1 a host journal, 2 the card gate, 4 paused or MIDI-stopped)', 0x104: 'a failed save' }) // modset.c's boot guard, base update and save, past the loader's codes
 /** An incident from the unit's own log (diag.c): when in its session, what, and what the unit was doing. */
 const ids = r => [...r.machines, ...r.fx, ...r.keys].slice(0, 4 * r.a).map((b, i, all) => i % 4 ? '' : all.slice(i, i + 4).map(x => x.toString(16).padStart(2, '0')).join('')).filter(Boolean)
 const STATELESS = ['crash', 'stall', 'set', 'base', 'freeze_pc', 'usb_gone', 'detail'] // records that carry no cpu, keys or screen
@@ -73,6 +73,17 @@ const refusedPool = r => {
   const check = r.dsp1to4 & 0xff, used = r.cpu + (r.dsp1to4 >> 8 & 15) * 65536, largest = r.dsp5to8 + (r.dsp1to4 >> 12 & 15) * 65536
   return (check ? `, by ${r.tempo24 === 2 && check === 2 ? 'its DSP claims meeting a delay buffer' : REFUSED_CHECKS[check] ?? 'check ' + check}` : '') +
     `, module memory ${Math.round(used / 64)} KiB used, largest free block ${(largest / 64).toFixed(1)} KiB`
+}
+/** A failed save's set record from the base after 0.8.6 on (modset.c SAVE_FAIL, #2255): the step of store() that failed, what
+ * stock's call gave there and the sector in the module field, the bytes it wrote and the file's length before in the pool
+ * fields, and 1 + the file in the check. */
+const SAVE_STEPS = ['', 'opening the file to write', 'the card gate closing (playing or a card job)', 'writing a sector', 'closing it after the write',
+  'opening it to read back', 'reading a sector back', 'a sector reading back different', 'closing it after the read back']
+export const saveFailure = r => {
+  const step = r.screen & 0xff, code = (r.screen >> 8 & 0xff) << 24 >> 24, sector = r.screen >>> 16, check = r.dsp1to4 & 0xff
+  const bytes = (r.cpu + (r.dsp1to4 >> 8 & 15) * 65536) * 16, had = (r.dsp5to8 + (r.dsp1to4 >> 12 & 15) * 65536) * 16
+  return `save to MODWERK${check - 1}.SET failed at ${SAVE_STEPS[step] ?? 'step ' + step}` + ([2, 3, 6, 7].includes(step) ? ` (sector ${sector})` : '') +
+    (code ? `, stock gave ${code}` : '') + `; ${Math.round(bytes / 1024)} KiB to write, the file ${Math.round(had / 1024)} KiB before`
 }
 // diag.c stores up to fourteen package IDs in the set record. A full record can be only part of the inventory.
 const SET_ID_CAPACITY = 14
@@ -90,7 +101,7 @@ export const hostLeft = r => (({ stopped, samples }) => stopped === 0 && samples
   s.usbcmd & 1 && s.portsc & 0x80 && s.ufState === 0 && s.flags & 2))(usbGone(r))
 const incident = r => `#${r.seq} start ${r.boot} +${Math.floor(r.second / 60)}m${r.second % 60}s ${r.kind}` +
   (r.kind === 'base' ? ` ${r.a.toString(16).padStart(8, '0')}` : r.kind === 'set' ? ` ${r.a === SET_ID_CAPACITY ? 'at least ' : ''}${r.a} installed: ${ids(r).map(id => MODULE_NAMES.get(id) ?? id).join(', ') || 'none'}` +
-    (r.tempo24 === 0x101 ? '; all held: the last start crashed or froze' : r.screen ? `; refused ${MODULE_NAMES.get(r.screen.toString(16).padStart(8, '0')) ?? r.screen.toString(16).padStart(8, '0')} (${REFUSALS[r.tempo24] ?? 'refusal ' + r.tempo24}${refusedPool(r)})` : '') : '') +
+    (r.tempo24 === 0x101 ? '; all held: the last start crashed or froze' : r.tempo24 === 0x104 ? '; ' + saveFailure(r) : r.screen ? `; refused ${MODULE_NAMES.get(r.screen.toString(16).padStart(8, '0')) ?? r.screen.toString(16).padStart(8, '0')} (${REFUSALS[r.tempo24] ?? 'refusal ' + r.tempo24}${refusedPool(r)})` : '') : '') +
   (r.kind === 'freeze' ? (r.a ? ` ${(r.a * 16 / 44100).toFixed(1)} s` : ' until a restart') : r.kind === 'freeze_pc' ? ' where the processor was: ' +
     freezeSamples(r).map(s => `0x${s.pc.toString(16)} level ${s.level} in ${s.task}` + (stockLoop(s.pc) ? ` (${stockLoop(s.pc)})` : '')).join('; ') : r.kind === 'hot' ? ` (${r.a} half-seconds at 90 %+)` : r.kind === 'crash' ? ` pc 0x${r.a.toString(16)}` : r.kind === 'stall' ? ` reason ${r.a}` : r.kind === 'cpu' ? cpuLine(r) : r.kind === 'shed' ? ` ${r.a & 0xffffff} renders skipped, tracks ${[...Array(8).keys()].filter(t => r.a >>> 24 >> t & 1).map(t => t + 1).join(',')}` : r.kind === 'brake' ? ' ' + describeBrake(r) : r.kind === 'late' ? ` late frame entries held, each a skipped DSP frame (${r.a & 0xffffff} since boot)` + (r.a >>> 24 ? `, ${r.a >>> 24} later than the wait can hold` : '') : r.kind === 'usb' ? ` the host never enumerated it: offered again (OTGSC 0x${(r.a >>> 16).toString(16)}, PORTSC1 0x${(r.a & 0xffff).toString(16)})` : r.kind === 'usb_gone' ? ': ' + describeUsbGone(r) + (hostLeft(r) ? ' (the host suspended the port or the cable came out: not a stuck port)' : '') : r.kind === 'detail' ? ': ' + describeDetail(r) : '') +
   (STATELESS.includes(r.kind) ? '' : `, cpu ${percent(r.cpu)} T1-4 ${percent(r.dsp1to4)} T5-8 ${percent(r.dsp5to8)}, ${r.playing ? 'playing' : 'stopped'} at ${(r.tempo24 / 24).toFixed(1)} BPM, screen 0x${r.screen.toString(16)}` +
