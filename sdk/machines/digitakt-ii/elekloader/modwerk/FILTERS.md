@@ -2,6 +2,8 @@
 
 The base lets a module add a filter type after the six stock ones on the FLTR page (OS 1.17: Multi-Mode 0, Lowpass 4 1, Equalizer 2, Comb- 3, Legacy LP/HP 4, Comb+ 5). The design, the stock sites and the emulator record are in [the proposal](../../../../../docs/verification/2026-11-25-digitakt-ii-filter-types.md); this page is the contract a filter module works to.
 
+A filter module needs the flashed base: it cannot arrive as a USB package. The package tool (`tools/build_package.py`) refuses a module that contributes to `core_filters`, and a package carries no sound-chip code, since the runtime base has no sound-chip loader yet. Machine modules work the same way (`core_machines`).
+
 ## The record
 
 Contribute one pointer to a `const struct dt2_filter` (`mk2/filters.h`) to `core_filters`:

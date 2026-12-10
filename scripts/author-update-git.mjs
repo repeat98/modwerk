@@ -1,6 +1,6 @@
 // Read PR Git objects as data. Never check out or execute the PR in the privileged workflow.
 import { execFileSync } from 'node:child_process'
-import { authorizeAuthorUpdate, parseAuthorRegistry } from '../src/release/author-updates.ts'
+import { TRUSTED_AUTHORS_FILE, authorizeAuthorUpdate, parseAuthorRegistry, parseTrustedAuthors } from '../src/release/author-updates.ts'
 import { readChangeScope } from './change-scope.mjs'
 import { alternation, moduleFolders } from './machine-folders.mjs'
 import { UPSTREAM_CATALOG, assembleCatalog } from './elekloader-vendor.ts'
@@ -40,13 +40,16 @@ export function inspectAuthorUpdate(root, base, head, author) {
     const artifacts = Object.fromEntries(catalog.mods.filter(row => modules.some(module => module.document.id === row.id && module.document.machine + '-mk1' === row.device)).map(row => [row.file, JSON.parse(text(base, 'vendor/elekloader/catalog/' + row.file))]))
     vendor = { catalog, next, lock: JSON.parse(text(base, 'vendor/elekloader/elekloader.lock.json')), artifacts }
   }
-  const authorization = authorizeAuthorUpdate(registry, author, modules, changes, vendor)
+  const trusted = oldTree.has(TRUSTED_AUTHORS_FILE) ? parseTrustedAuthors(JSON.parse(text(base, TRUSTED_AUTHORS_FILE))) : new Map()
+  const authorization = authorizeAuthorUpdate(registry, author, modules, changes, vendor, trusted)
   // An update that names a 32-bit address its published source never named (a new hook, stock routine,
   // register or flash location) needs owner review. shortcut: a tripwire, not a sandbox; an address built
-  // at run time passes, so the follower hold and the owner notice stay the safety net.
+  // at run time passes, so the follower hold and the owner notice stay the safety net. An author the owner trusts
+  // skips it (owner, 2 December 2026): their new hooks are theirs to approve.
+  const trustedAuthor = trusted.get(String(author?.login ?? '').toLowerCase()) === author?.id
   const addresses = (ref, entries, folder) => new Set([...entries.keys()].filter(path => path.startsWith(folder + '/') && /\.(c|h|s|asm|inc|cpp|py)$/i.test(path))
     .flatMap(path => (text(ref, path).match(/\b0x[0-9a-f]{8}\b/gi) ?? []).map(value => value.toLowerCase())))
-  for (const module of modules.filter(module => changes.some(change => change.path.startsWith(module.folder + '/')))) {
+  if (!trustedAuthor) for (const module of modules.filter(module => changes.some(change => change.path.startsWith(module.folder + '/')))) {
     const known = addresses(base, oldTree, module.folder), added = [...addresses(head, newTree, module.folder)].filter(value => !known.has(value))
     if (added.length) throw new Error('New addresses in ' + module.folder + ' (' + added.slice(0, 5).join(', ') + '): reaching firmware or hardware the published version did not touch needs owner review.')
   }

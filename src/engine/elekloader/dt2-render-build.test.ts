@@ -4,6 +4,7 @@ import { buildDt2RenderSection, dt2FilterSiteEncoding, unpackDt2SharcSection, ty
 import { readEle3Syx } from '../elektron/ele3'
 import type { ParsedMod } from '../elektron/elemod'
 import { sharcProgramCounter } from '../elektron/sharc-asm'
+import { DIGITAKT_MK2 } from '../elektron/devices'
 import { DT2_BASE_SHARC, dt2RegisteredFilters, dt2SharcCost, dt2RegisteredMachines, planDt2MachineParts, readDt2SharcPart, type Dt2SharcPart } from './dt2-render-build'
 
 const code8 = btoa('\x01\x02\x03\x04\x05\x06\x07\x08')
@@ -75,6 +76,22 @@ describe('the machines a module registers', () => {
     const mod = machineMod([[7, 0]])
     mod.contribute[0].relocs[0].target = 'sym:missing'
     expect(() => dt2RegisteredMachines('m', mod)).toThrow('cannot be read')
+  })
+
+  it('reads a record the package copies from the stock image, as the development base\'s test machine is', () => {
+    // The record's eight bytes: two from the end of one stock copy, six from the start of the next.
+    const stockMain = new Uint8Array(64)
+    stockMain.set([0xaa, 0xbb, 0, 0, 0, 7], 8)
+    stockMain.set([0, 0, 0, 4, 0xcc, 0xdd], 32)
+    const mod = machineMod([[9, 0]])
+    const run = mod.sections['.run'] as unknown as { length: number; parts: unknown[] }
+    run.parts = [...run.parts, { kind: 'stock', addr: DIGITAKT_MK2.mainLoad + 8, length: 6 }, { kind: 'stock', addr: DIGITAKT_MK2.mainLoad + 32, length: 6 }]
+    run.length += 12
+    mod.symbols.set('machine0', ['.run', 18])
+    expect(dt2RegisteredMachines('dev', mod, stockMain)).toEqual([{ module: 'dev', type: 7, standsFor: 4 }])
+    expect(() => dt2RegisteredMachines('dev', mod)).toThrow('cannot be read') // no stock image to copy from
+    mod.symbols.set('machine0', ['.run', 22]) // runs past the section
+    expect(() => dt2RegisteredMachines('dev', mod, stockMain)).toThrow('cannot be read')
   })
 })
 

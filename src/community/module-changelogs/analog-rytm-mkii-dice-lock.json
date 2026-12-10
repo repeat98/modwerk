@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-03",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: hold a knob on a sound page and turn LEVEL for random p-locks around it, stepped to the right, gliding to the left.",
+      "The dice keep rolling while you hold; let go to keep the bar, and the movement follows the knob.",
+      "YES + knob rolls again, NO + knob takes it off; up to eight parameters at once.",
+      "On TUN the notes keep to the pattern's PAD SCALE."
+    ]
+  }
+]

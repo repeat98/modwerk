@@ -34,3 +34,19 @@ describe('signup welcome delivery', () => {
     expect(access.takeSignupWelcome()).toBe(false)
   })
 })
+
+describe('sign-in destinations', () => {
+  it('never carries a private Stability link into a sign-in address or browser storage', async () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => saved.set(key, value), removeItem: (key: string) => saved.delete(key) })
+    const access = await import('./member-access'), route = 'stability-view/' + 'Kp7-Qz_'.repeat(6) + 'm'
+    for (const value of [route, 'stability-view', 'Stability-View/' + 'a'.repeat(43), route + '?x=1']) expect(access.safeNext(value)).toBe('forum')
+    expect(access.accountHref('login', route)).toBe('#account/login?next=forum')
+    expect(access.accountHref('register', route)).toBe('#account/register?next=forum')
+    saved.set('modwerk.account.next', 'octatrack')
+    access.rememberNext(route)
+    expect([...saved.values()].join(' ')).not.toContain('stability-view')
+    expect(access.takeNext(route)).toBe('forum')
+    expect(access.safeNext('stability')).toBe('stability')
+  })
+})

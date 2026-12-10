@@ -121,6 +121,20 @@ describe('community read recovery',()=>{
   await vi.advanceTimersByTimeAsync(50200);await admin
   expect(fetch).toHaveBeenCalledTimes(5)
  })
+ it('does not hedge a shared Stability read, which can rebuild the same answer as the administrator view',async()=>{
+  vi.spyOn(AbortSignal,'timeout').mockImplementation(delay=>{
+   const controller=new AbortController()
+   setTimeout(()=>controller.abort(new DOMException('Timed out','TimeoutError')),delay)
+   return controller.signal
+  })
+  const fetch=vi.fn((_url:string,options:RequestInit)=>new Promise<Response>((_resolve,reject)=>options.signal!.addEventListener('abort',()=>reject(options.signal!.reason),{once:true})))
+  vi.stubGlobal('fetch',fetch)
+  const shared=expect(api('/stability/shared',{headers:{'X-Stability-Share':'x'.repeat(43)}})).rejects.toThrow('Couldn’t reach')
+  await vi.advanceTimersByTimeAsync(10000)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(50200);await shared
+  expect(fetch).toHaveBeenCalledTimes(2)
+ })
  it('reloads waiting features once reads work again, not on every success',async()=>{
   const {onCommunityReconnect}=await import('./api'),reconnected=vi.fn()
   const stop=onCommunityReconnect(reconnected)

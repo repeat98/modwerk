@@ -4,7 +4,7 @@ import { checkRequestedStockCopies } from './stock-copy-policy.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fetchReleaseApproval } from './release-approval.mjs'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
@@ -17,7 +17,7 @@ if (!folder) throw new Error('Usage: node scripts/import-module-build.mjs artifa
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
-async function regular(path, parent) { const info = await lstat(path); if (!info.isFile() || info.isSymbolicLink() || info.size > 8*1024*1024 || !(await realpath(path)).startsWith(await realpath(parent) + '/')) throw new Error('Invalid artifact/source file: ' + path) }
+async function regular(path, parent) { const info = await lstat(path); if (!info.isFile() || info.isSymbolicLink() || info.size > 8*1024*1024 || !(await realpath(path)).startsWith(await realpath(parent) + sep)) throw new Error('Invalid artifact/source file: ' + path) }
 await regular(resolve(folder,'module-build.json'),folder)
 const report = await json(resolve(folder, 'module-build.json')), catalog = await json(resolve(root, 'sdk/catalog.json'))
 if (report.schemaVersion !== 1 || report.kind !== 'source-packages' || report.stockRead !== false || report.nativeRevision !== catalog.sourceRevision || !hash(report.sourceTreeSha256) || !hash(report.compilerSha256)) throw new Error('Invalid stock-free source build record')

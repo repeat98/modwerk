@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import CATALOG from '../../../vendor/elekloader/catalog/catalog.json'
 import DT2_BASE from '../../../sdk/machines/digitakt-ii/base-binding.json'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import type { Catalog } from '../../../vendor/elekloader/kit/src/kit/catalog.ts'
-import { createService } from '../../../vendor/elekloader/kit/src/kit/serve.ts'
+import { sha } from '../elektron/bytes.ts'
+import type { Catalog } from '../elektron/builder-catalog.ts'
+import { createService } from '../elektron/builder-service.ts'
 import { preflightBuiltFile } from './digi-preflight.ts'
 import { linkDt2Image } from './dt2-link.ts'
 import { buildWithLock, prepareBuild, type Builder } from './machine-build.ts'
@@ -20,7 +20,8 @@ describe.runIf(STOCK)('a Digitakt II image built off the page and on it', () => 
   const machine = machineBytes ? JSON.parse(new TextDecoder().decode(machineBytes)) as { id: string; version: string } : null
   const machineFile = machine ? `${machine.id}-${machine.version}-os1.17.elemod` : ''
   const files = new Map<string, Uint8Array>([[baseFile, baseBytes], ...(machineBytes ? [[machineFile, machineBytes] as [string, Uint8Array]] : [])])
-  const template = (CATALOG as Catalog).cores.find(core => core.device === 'digitakt-mk2' && core.version === '1.1')!
+  // The bound base's own entry: the catalogue keeps older Digitakt II 1.1 bases beside it.
+  const template = (CATALOG as Catalog).cores.find(core => core.file === baseFile)!
   const catalog: Catalog = {
     ...(CATALOG as Catalog),
     cores: [...(CATALOG as Catalog).cores.filter(core => core !== template), { ...template, file: baseFile, sha256: sha(baseBytes) }],

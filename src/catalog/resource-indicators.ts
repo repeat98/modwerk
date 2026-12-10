@@ -1,6 +1,6 @@
 import type { ModuleDocument } from './module-contract'
 import packageManifest from '../engine/assets/octatrack-module-packages.json'
-import { measuredActiveCpu, measuredDspLoad, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
+import { measuredActiveCpu, measuredDspLoad, measuredInUseCpu, measuredFrameCost, measuredModulePool, measuredTrackedMemory, verifiedNoModuleDspCode } from './octatrack-resource-measurements'
 import { requireModuleResourceImpact } from './resource-impact'
 
 const packagesById = new Map(packageManifest.packages.map(entry => [entry.id, entry]))
@@ -45,6 +45,7 @@ export function moduleResourceIndicators(document: ModuleDocument) {
   const impact = requireModuleResourceImpact(document)
   const price = document.resources.cpuPrice
   const activeCpu = measuredActiveCpu(document)
+  const inUse = measuredInUseCpu(document)
   const dsp = dspIndicator(document)
   const dspLoad = measuredDspLoad(document)
   const memory = document.tests.qualification?.memory
@@ -54,18 +55,40 @@ export function moduleResourceIndicators(document: ModuleDocument) {
     ? document.tests.qualification?.cycles.find(record => record.processor === 'coldfire' && record.method === 'hardware' && record.unit === 'cycles/block')
     : undefined
   const levels = { minimal: { score: 1, label: 'Minimal' }, low: { score: 2, label: 'Low' }, moderate: { score: 3, label: 'Moderate' }, high: { score: 4, label: 'High' } }
+  // A machine shows what the base charges its pick, the figure admission refuses by (owner, 26 November 2026: the card's
+  // descriptor price, FM Synth's 4 % a playing track, was not what a track of it costs a Part).
+  const booked = document.category === 'machines' ? measuredFrameCost(document) : undefined
   return (['cpu', 'dsp', 'memory'] as const).map(id => {
+    if (id === 'cpu' && booked) {
+      const value = booked.first + '%'
+      return {
+        id, label: 'CPU', ariaLabel: 'CPU cost', value, score: booked.first, maximum: 100, fill: booked.first,
+        status: 'Measured · first track',
+        valueText: value + ' of an audio frame for its first track on a Part and ' + booked.each + '% for each further one: what the base charges when you pick it',
+        description: 'The longest audio frame\'s rise with one, two and more tracks of it on a medium pattern, measured on hardware: ' + booked.measured,
+        source: booked.source,
+        sourceInModwerk: true,
+        benchmark: activeCpu ? {
+          value: activeCpu.delta + '% of a frame added with ' + activeCpu.workload,
+          basis: 'Active hardware measurement', source: activeCpu.source,
+        } : undefined,
+      }
+    }
     if (id === 'cpu' && price) {
       const perTrack = price.measure === 'machine-render'
-      const value = price.value + '%'
+      // A price is read at rest; the gauge spans it to what the module takes at work when that was measured higher.
+      const top = !perTrack && inUse && inUse.points > price.value ? inUse.points : undefined
+      const value = price.value + (top ? '–' + top : '') + '%'
       return {
-        id, label: 'CPU', ariaLabel: 'CPU price', value, score: price.value, maximum: 100, fill: price.value,
-        status: perTrack ? 'Frame budget · per track' : 'Measured · of frame',
+        id, label: 'CPU', ariaLabel: 'CPU price', value, score: price.value, maximum: 100, fill: price.value, fillTo: top,
+        status: perTrack ? 'Frame budget · per track' : top ? 'Measured · at rest to in use' : 'Measured · of frame',
         valueText: perTrack
           ? value + ' of an audio frame per playing track, budget based on hardware measurements'
-          : value + ' of an audio frame, measured on hardware',
+          : top ? price.value + '% of an audio frame at rest, up to ' + top + ' points of the CPU meter in use, measured on hardware'
+            : value + ' of an audio frame, measured on hardware',
         description: (perTrack ? 'The base budgets this share for one playing track.' : 'Added frame-interrupt time in the test.')
-          + ' Measured on ' + price.date + '. ' + price.conditions,
+          + ' Measured on ' + price.date + '. ' + price.conditions
+          + (top && inUse ? ' In use it took ' + top + ' points of the CPU meter: ' + inUse.method : ''),
         source: 'sdk/octatrack/modules/' + document.id + '/' + price.source,
         sourceInModwerk: true,
         benchmark: activeCpu ? {

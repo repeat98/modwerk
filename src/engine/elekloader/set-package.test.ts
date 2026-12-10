@@ -75,9 +75,16 @@ describe('one module-set offer', () => {
   it('sends every module the base-owned record lists, in per mille, under its package id', () => {
     const table = frameCostTable()
     expect(table.length).toBeGreaterThan(0)
+    expect(table.filter(c => c.module < 0xffffffe0).map(c => c.module)).toEqual([...table.filter(c => c.module < 0xffffffe0).map(c => c.module)].sort((a, b) => a - b)) // ascending
     expect(frameCostTable({ tapeecho: { first: 13, each: 3.7 } }, null)).toEqual([{ module: 0x9f482bb9, use: 37, wake: 93, rest: 0 }]) // build.py's id, per mille
     expect(frameCostTable({ tapeecho: { first: 13, each: 3.7, rest: 2.5 } }, null)[0].rest).toBe(25) // installed and unused
     expect(frameCostTable({ x: { first: 1, each: 2 } }, null)[0].wake).toBe(0) // never below each
+    // a machine's measured whole-track price, for the Part budget: under its id with the top bit flipped, ids ascending
+    expect(frameCostTable({ tapeecho: { first: 13, each: 3.7, price: 16.5 } }, null)).toEqual([
+      { module: 0x1f482bb9, use: 165, wake: 0, rest: 0 }, { module: 0x9f482bb9, use: 37, wake: 93, rest: 0 }])
+    // ... and what its track costs playing silent (a hush nets that, machine_registry.c paused_cost): bit 30 flipped
+    expect(frameCostTable({ tapeecho: { first: 13, each: 3.7, paused: 5.4 } }, null)).toEqual([
+      { module: 0x9f482bb9, use: 37, wake: 93, rest: 0 }, { module: 0xdf482bb9, use: 54, wake: 0, rest: 0 }])
     const shipped = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/frame-costs.json', import.meta.url), 'utf8'))
     const echo = shipped.costs.tapeecho
     expect(table.find(c => c.module === 0x9f482bb9)).toEqual({ module: 0x9f482bb9, use: Math.round(echo.each * 10), wake: Math.round(echo.first * 10) - Math.round(echo.each * 10), rest: Math.round((echo.rest ?? 0) * 10) })
@@ -86,11 +93,23 @@ describe('one module-set offer', () => {
     expect(own[0].use).toBe(Math.round(shipped.stock.trackStock * 10)); expect(own[1].use).toBe(Math.round(shipped.stock.line * 10))
     expect(own.slice(2, 11).map(c => c.use)).toEqual(shipped.stock.reserveBySteps.map((f: number) => Math.round(f * 10)))
     expect([own[11].use, own[12].use, own[13].use, own[14].use]).toEqual([shipped.stock.reserveMargin, shipped.stock.reserveFloor, shipped.stock.trackPlay, shipped.stock.measuredMargin].map((f: number) => Math.round(f * 10)))
+    // what an open USB stream adds to the frame's work, just below the other stock figures so the ids stay ascending (#2251)
+    expect(table.slice(-17, -15)).toEqual([{ module: 0xffffffe0, use: Math.round(shipped.stock.stream * 10), wake: 0, rest: 0 },
+      { module: 0xffffffe1, use: Math.round(shipped.stock.streamDuplex * 10), wake: 0, rest: 0 }])
+    const { stream, streamDuplex, ...older } = shipped.stock
+    expect(stream && streamDuplex).toBeTruthy()
+    expect(frameCostTable({}, older).map(c => c.module)).toEqual(Array.from({ length: 15 }, (_, i) => 0xfffffff1 + i)) // a table without them still encodes
+    // and one per stream width, up to 2, 4, 8, 16 and 20 channels, after those two
+    expect(frameCostTable({}, { ...older, streamByWidth: [10, 20, 30, 40, 50] }).slice(0, 5)).toEqual(
+      [10, 20, 30, 40, 50].map((figure, n) => ({ module: 0xffffffe2 + n, use: figure * 10, wake: 0, rest: 0 })))
+    expect(() => frameCostTable({}, { ...older, streamByWidth: [10, 20] })).toThrow('20 channels')
     expect(frameCostTable({ x: { first: 1, each: 1 } }, null)).toHaveLength(1) // no stock: the base's compiled figures
     expect(() => encodeModuleSet(base, baseline, [pkg(11)], table)).not.toThrow()
     expect(() => encodeModuleSet(base, baseline, [pkg(11)], [{ module: 5, use: 0, wake: 0, rest: 0 }])).not.toThrow() // measured free
     const record = JSON.parse(readFileSync(new URL('../../../sdk/machines/octatrack/frame-costs.json', import.meta.url), 'utf8'))
-    for (const [id, cost] of Object.entries(record.costs) as [string, { first: number; each: number; rest?: number; measured: string }][]) {
+    for (const [id, cost] of Object.entries(record.costs) as [string, { first: number; each: number; rest?: number; price?: number; paused?: number; measured: string }][]) {
+      expect(cost.price === undefined || (cost.price > 0 && cost.price <= 100), id).toBe(true)
+      expect(cost.paused === undefined || (cost.paused > 0 && cost.paused <= cost.first), id).toBe(true)
       expect(existsSync(new URL(`../../../sdk/octatrack/modules/${id}/octamod.module.json`, import.meta.url)), id).toBe(true)
       expect(cost.measured.length, id).toBeGreaterThan(10)
       expect(cost.each >= 0 && cost.first >= cost.each && cost.first <= 100 && (cost.rest ?? 0) >= 0 && (cost.rest ?? 0) <= 100, id).toBe(true)

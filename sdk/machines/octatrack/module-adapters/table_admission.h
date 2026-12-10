@@ -18,4 +18,8 @@ int table_machine_association(const uint8_t machine[MACHINE_DECLARATION_BYTES],
 int table_metadata_admission(const uint8_t table[TABLE_DECLARATION_BYTES],
     const struct runtime_dsp *from,const struct runtime_dsp *to,unsigned operation,
     machine_memory_read,void *,const struct runtime_span *,unsigned);
+/* A live table owner (`from`) that a change would find still consumed: table_metadata_admission's RUNTIME_IN_USE check
+ * (a stock reader, a UI root or a paused task still holds its table), for IN USE (ep0.c). 0 for any other package. */
+int table_metadata_held(const uint8_t table[TABLE_DECLARATION_BYTES],const struct runtime_dsp *from,
+    machine_memory_read read,void *context,const struct runtime_span *span,unsigned count);
 #endif

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "module": "page-loop",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "abbc49a4e86e8e95016ae4753cb30498c3700d9c814ad498d44729c0151ba27f",
+  "kind": "coldfire",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": 7600,
+    "measured": 4176,
+    "budget": 96505,
+    "method": "One event is one frame interrupt's module work: the play-step advance, wrap and transport start detours for every track the sequencer steps in that frame. Static: all 16 tracks stepping and wrapping with one looped over a one-step span, about 475 instructions (pl_map's loop at 15 iterations). Measured under the flood below (PC watches on every instruction of the module image): at most 261 module instructions in one frame; pl_inc_a at most 40 a call over 704 calls. Priced at 16 cycles an instruction; budget: one 362.8 us frame at 266 MHz. The key handler (pl_key, UI task) took at most 91 instructions over 88 entries."
+  },
+  "load": {
+    "frameUs": 362.8,
+    "stockLongestUs": 178.1,
+    "moduleLongestUs": 177.8,
+    "stockIdlePercent": 57.3,
+    "moduleIdlePercent": 56.72,
+    "method": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 17abd3e0 of base 0.8.5 (the build the unit runs of 7 and 8 December 2026 used), the DRUMS fixture card, transport playing, 8 December 2026. The package baa3206e installed as a trial over the emulated USB link, exactly the one the unit tests ran. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and the module's own gestures during it: PAGE + TRIG1-4 (loop on, loop off, another page, NO SUCH PAGE) 21 times, with track changes T1 and T4 between, in GRID RECORDING. Longest frame interrupt: the base's guard read after the flood (49.1 % of the frame on stock, 49.0 % with the module). Idle: 100 x (1 - executed instructions / (3,990 x samples)) over the flood (57.30 % and 56.72 %)."
+  },
+  "stress": {
+    "floodMessagesPerSecond": 1000,
+    "clockBpm": 250,
+    "seconds": 15,
+    "stuckNotes": 0,
+    "hangs": 0,
+    "dropped": 0,
+    "droppedExplanation": "Emulator, not hardware: the adapted ot_emu (--mkii --dsp --frame, pace off) on the development twin 17abd3e0 of base 0.8.5 (the build the unit runs of 7 and 8 December 2026 used), the DRUMS fixture card, transport playing, 8 December 2026. The package baa3206e installed as a trial over the emulated USB link, exactly the one the unit tests ran. The same 15 s flood on the stock run (no module) and on the module: one three-byte message every emulated ms (note on, CC, note off in turn on channels 1-8), a clock byte every 10 ms (250 BPM), a note held through STOP at 4 s, PLAY at 5.2 s, Part 2 at 7 s and Part 1 at 10 s, and the module's own gestures during it: PAGE + TRIG1-4 (loop on, loop off, another page, NO SUCH PAGE) 21 times, with track changes T1 and T4 between, in GRID RECORDING. Sent 5001 note on, 5001 note off, 5000 CC and 1500 clock bytes; PC watches on stock's MIDI handlers counted 5001, 5001, 5000 and 1500. Every note on has its note off (none stuck). No hang: the frames ran to the end, health after it: 94436 frames, 0 stalls, 0 crashes. The module has no MIDI path of its own."
+  }
+}

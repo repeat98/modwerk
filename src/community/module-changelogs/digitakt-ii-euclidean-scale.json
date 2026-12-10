@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.1-experimental",
+    "date": "2026-11-29",
+    "changes": [
+      "A pasted pattern now plays the same rerolled melody as the one it was copied from.",
+      "Melodies in projects you already saved stay as they were."
+    ]
+  },
+  {
     "version": "0.2.0-experimental",
     "date": "2026-11-17",
     "changes": [

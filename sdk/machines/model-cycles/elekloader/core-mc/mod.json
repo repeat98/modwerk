@@ -1,0 +1,33 @@
+{
+ "id": "core",
+ "version": "0.3",
+ "device": "model-cycles",
+ "os": "1.13",
+ "title": "core",
+ "category": "Framework",
+ "author": "Modwerk",
+ "description": "Modwerk's core for the Model:Cycles OS 1.13: the boot copier and the UI hook bus (ev_tick, ev_draw, ev_key, ev_enc, ev_boot), and the OS's own routines and data by name (fw_*), so modules carry no stock addresses. Every other mod needs it.",
+ "license": "GPL-2.0-or-later",
+ "sources": [
+  "../core/core.s",
+  "fw.s",
+  "boot.s"
+ ],
+ "defsym": {
+  "DRAWALL": "0x40076c1a",
+  "KEYDISP": "0x400060fe",
+  "ENCDISP": "0x40006158",
+  "NO_DTIM0": "1",
+  "VBR_FN": "0x4000045c",
+  "VBR_FN2": "0x400004b2",
+  "BOOT_INIT": "1",
+  "BOOT_CACR": "0x000cc100"
+ },
+ "collections": {
+  "ev_tick": 4,
+  "ev_draw": 4,
+  "ev_key": 4,
+  "ev_enc": 4,
+  "ev_boot": 4
+ }
+}

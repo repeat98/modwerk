@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { DIGITAKT_MK2 } from '../../../vendor/elekloader/kit/src/devices.ts'
-import { Syx, packMain, verify, write } from '../../../vendor/elekloader/kit/src/syx.ts'
+import { DIGITAKT_MK2 } from '../elektron/devices.ts'
+import { Syx, packMain, verify, write } from '../elektron/syx-container.ts'
 import {
   buildDt2RenderSection, combineDt2Plans, DT2_ADDED_TYPES, DT2_FILTER_END, DT2_FIRST_ADDED_FILTER, DT2_FIRST_ADDED_TYPE, DT2_MACHINE_KNOBS_AT,
   DT2_FILTER_SLOTS, DT2_MACHINE_TYPES_AT, planDt2FilterDispatch, planDt2FilterTable, planDt2FrameReceive, planDt2MachinePlayers,
@@ -146,28 +146,42 @@ export function readDt2SharcPart(name: string, document: unknown): Dt2SharcPart 
   }
 }
 
-/** The bytes of `section` in a mod, from its own hex parts (a record never copies stock bytes). */
-function sectionBytes(mod: ParsedMod, section: string): Uint8Array | null {
+/** `length` bytes at `offset` of `section` in a mod. A package holds no stock bytes: where a run of a section equals
+ * the stock image, the package copies it from there, and a short record can fall in such a run (the development base's
+ * test machine does). Those bytes come from `stockMain`, the stock main image; without it such a range is unreadable. */
+function sectionRange(mod: ParsedMod, section: string, offset: number, length: number, stockMain?: Uint8Array): Uint8Array | null {
   const found = mod.sections[section as keyof ParsedMod['sections']]
-  if (!found || !('parts' in found) || found.parts.some(part => part.kind !== 'hex')) return null
-  const out = new Uint8Array(found.length)
-  let at = 0
-  for (const part of found.parts) if (part.kind === 'hex') { out.set(part.bytes, at); at += part.bytes.length }
-  return out
+  if (!found || !('parts' in found) || offset < 0) return null
+  const out = new Uint8Array(length)
+  let at = 0, filled = 0
+  for (const part of found.parts) {
+    const size = part.kind === 'hex' ? part.bytes.length : part.length
+    const from = Math.max(offset, at), to = Math.min(offset + length, at + size)
+    if (from < to) {
+      if (part.kind === 'stock' && !stockMain) return null
+      const source = part.kind === 'hex' ? part.bytes : stockMain!.subarray(part.addr - DIGITAKT_MK2.mainLoad, part.addr - DIGITAKT_MK2.mainLoad + part.length)
+      if (source.length !== size) return null
+      out.set(source.subarray(from - at, to - at), from - offset)
+      filled += to - from
+    }
+    at += size
+  }
+  return filled === length ? out : null
 }
 
 /** The machines a module registers: each core_machines entry is a pointer to its struct dt2_machine record
- * (mk2/machines.h), whose first two big-endian words are the type and the stock type it stands for. */
-export function dt2RegisteredMachines(name: string, mod: ParsedMod): Dt2Machine[] {
-  return dt2RegisteredRecords(name, mod, 'core_machines')
+ * (mk2/machines.h), whose first two big-endian words are the type and the stock type it stands for. `stockMain` is
+ * the stock main image, for a record the package copies from it. */
+export function dt2RegisteredMachines(name: string, mod: ParsedMod, stockMain?: Uint8Array): Dt2Machine[] {
+  return dt2RegisteredRecords(name, mod, 'core_machines', stockMain)
 }
 
 /** The filter types a module registers in core_filters (struct dt2_filter, mk2/filters.h): the same two leading words. */
-export function dt2RegisteredFilters(name: string, mod: ParsedMod): Dt2Machine[] {
-  return dt2RegisteredRecords(name, mod, 'core_filters')
+export function dt2RegisteredFilters(name: string, mod: ParsedMod, stockMain?: Uint8Array): Dt2Machine[] {
+  return dt2RegisteredRecords(name, mod, 'core_filters', stockMain)
 }
 
-function dt2RegisteredRecords(name: string, mod: ParsedMod, table: 'core_machines' | 'core_filters'): Dt2Machine[] {
+function dt2RegisteredRecords(name: string, mod: ParsedMod, table: 'core_machines' | 'core_filters', stockMain?: Uint8Array): Dt2Machine[] {
   return mod.contribute.filter(entry => entry.to === table).map(entry => {
     const reloc = entry.relocs.find(item => item.offset === 0 && item.type === 'abs32')
     let section: string | undefined, offset = reloc?.addend ?? 0
@@ -175,9 +189,9 @@ function dt2RegisteredRecords(name: string, mod: ParsedMod, table: 'core_machine
       const symbol = mod.symbols.get(reloc.target.slice(4))
       if (symbol && symbol[0] !== 'abs') { section = symbol[0]; offset += symbol[1] }
     } else if (reloc?.target.startsWith('sec:')) section = reloc.target.slice(4)
-    const bytes = section ? sectionBytes(mod, section) : null
-    if (!bytes || offset < 0 || offset + 8 > bytes.length) throw new Error(name + ': a ' + table + ' entry whose record cannot be read')
-    const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 8)
+    const bytes = section ? sectionRange(mod, section, offset, 8, stockMain) : null
+    if (!bytes) throw new Error(name + ': a ' + table + ' entry whose record cannot be read')
+    const view = new DataView(bytes.buffer, bytes.byteOffset, 8)
     return { module: name, type: view.getUint32(0), standsFor: view.getUint32(4) }
   })
 }
@@ -243,10 +257,10 @@ export async function planDt2MachineParts(
 }
 
 /** The selected packages' machines and sound-chip parts, read from their documents. */
-export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[]) {
+export function readDt2MachineSet(documents: readonly { name: string; document: unknown }[], stockMain?: Uint8Array) {
   const parsed = documents.map(({ name, document }) => ({ name, mod: parseElemod(document as Record<string, unknown>, name) }))
-  const machines = parsed.flatMap(({ name, mod }) => dt2RegisteredMachines(name, mod))
-  const filters = parsed.flatMap(({ name, mod }) => dt2RegisteredFilters(name, mod))
+  const machines = parsed.flatMap(({ name, mod }) => dt2RegisteredMachines(name, mod, stockMain))
+  const filters = parsed.flatMap(({ name, mod }) => dt2RegisteredFilters(name, mod, stockMain))
   const parts = documents.map(({ name, document }) => readDt2SharcPart(name, document)).filter((part): part is Dt2SharcPart => part !== null)
   return { machines, parts, filters }
 }
@@ -257,9 +271,10 @@ export function readDt2MachineSet(documents: readonly { name: string; document: 
  * and version give the same image. */
 export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildBytes: Uint8Array, mods: readonly ParsedMod[],
   documents: readonly { name: string; document: unknown }[]) {
-  const { machines, parts, filters } = readDt2MachineSet(documents)
+  const stock = new Syx(stockBytes)
+  const { machines, parts, filters } = readDt2MachineSet(documents, stock.section(DIGITAKT_MK2.mainSection))
   if (!machines.length && !parts.length && !filters.length) return null
-  const sharc = unpackDt2SharcSection(new Syx(stockBytes).stored.get(SHARC_SECTION))
+  const sharc = unpackDt2SharcSection(stock.stored.get(SHARC_SECTION))
   const plan = await planDt2MachineParts(sharc, machines, parts, [], filters)
   return plan ? buildDt2RenderFirmware(stockBytes, kitBuildBytes, mods, plan) : null
 }

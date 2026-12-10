@@ -1,0 +1,1 @@
+Workflow: npm run check and sdk:check stop before any job when m68k-elf-gcc on PATH is not the reviewed GCC 16, naming the compiler found and the fix, instead of failing three package rebuild tests minutes in with a recipe mismatch.

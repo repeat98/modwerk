@@ -9,7 +9,7 @@ These rules cover Modwerk modules, machine ports and research, including what an
 ## Never share firmware
 
 - **Never upload, post, send or link a maker's firmware.** That means OS, update and SysEx files, code or tables taken from them, memory dumps, disassembly listings and built images that contain any of these. It includes leaked or decrypted firmware that someone else has published.
-- **Everyone works from their own official download.** Modwerk builds firmware on the user's own computer from the OS file they supply, and refers to stock code only by address, length and checksum.
+- **Everyone works from their own official download.** Modwerk builds firmware on the user's own computer from the OS file they supply, and refers to stock code only by address, length and checksum. The one exception is Modwerk's own: where the maker agreed, it hosts its prebuilt base for that maker's instruments, so the base installs without an OS file.
 - Share hashes, file layouts, addresses, notes and your own code instead.
 
 ## Respect the makers
@@ -23,6 +23,14 @@ These rules protect the makers' copyright and the goodwill that lets modding exi
 - **Keep firmware on its instrument.** No plugin, app or emulator that lets people use a maker's firmware without the instrument. Developer emulators that run your own OS on your own computer to test modules are fine.
 - **Don't pass as official.** A modified build shows that it is modified wherever the instrument allows, for example on its start-up screen. Makers' names appear only to say what something works with ("modules for the Elektron Octatrack"), never as the name of a module or a build. Modwerk is independent: it is not affiliated with, endorsed by or supported by any maker.
 
+## Respect the instrument
+
+An instrument that does exactly what it was built for is a joy to play and easy to understand. Mods add to it the way plugins add to a studio. They don't turn it into something else.
+
+- **Build for this panel.** A feature follows the instrument's own labels, button layout and way of working, so every control still does what it says.
+- **No one-to-one copies of another instrument.** A feature or workflow taken from another instrument is redesigned for this one, not carried over screen for screen. Copied unchanged, its controls stop matching their labels.
+- **Keep it focused.** Make the instrument better at what it is. Don't turn it into a general-purpose machine where nobody can tell what does what.
+
 ## Keep a way back
 
 - An instrument gets public downloads only once its official OS restores it, with the steps written down.
@@ -33,6 +41,7 @@ These rules protect the makers' copyright and the goodwill that lets modding exi
 
 - Share only original or properly licensed code, samples and artwork: no factory samples or recordings, and no code, artwork or trademarked names from other products.
 - Port someone's module only with their permission or under a licence that allows it. Keep their credit and licence, and pin the exact source.
+- When a module's author publishes on Modwerk, only they release it here. Someone else's port or adaptation of it goes public only if that author brings it or takes it on, even when its licence allows the port.
 - Ask the author before changing a module someone else wrote.
 - Other modding projects have their own rules and catalogues. Credit them, and follow their rules in their spaces.
 - Ideas, techniques and published algorithms are free to use.

@@ -2,7 +2,7 @@
  {
   "module": "sidechain-compressor",
   "moduleId": 2513434262,
-  "controllerSha256": "c5f15f0bb360c502f59aa59578bc92c5d346e14cd391cdf9d6ed344c09665fdd",
+  "controllerSha256": "2f1de6874025f42ed1605f20c0015a775ba86a42f22a32fb75da83fba5c4112e",
   "sourcePolicySha256": "33d3ebe65c4f2a593644ef6b44dd8bc9a0ed66ba30ca4a8d2e05d9145c7bd283",
   "revisions": [
    1,
@@ -21,8 +21,8 @@
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "d0287191dca2cba3c88e03fe152eacf0423d35ee248450c95846284bc7a33ce1",
-  "sourcePolicySha256": "0994f291fc10c4b89c827cf60802e30ba152bf49c6572027e9edc0a22524a232",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
    1,
@@ -31,17 +31,17 @@
   "feature": 2,
   "requiredCores": 1,
   "version": 1,
-  "imageBytes": 2316,
+  "imageBytes": 2952,
   "entryName": "page_levels",
-  "entry": 1632,
-  "beginReturn": 1724,
-  "endReturn": 1774
+  "entry": 2176,
+  "beginReturn": 2268,
+  "endReturn": 2318
  },
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "d0287191dca2cba3c88e03fe152eacf0423d35ee248450c95846284bc7a33ce1",
-  "sourcePolicySha256": "0994f291fc10c4b89c827cf60802e30ba152bf49c6572027e9edc0a22524a232",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
    1,
@@ -50,17 +50,17 @@
   "feature": 2,
   "requiredCores": 1,
   "version": 1,
-  "imageBytes": 2316,
+  "imageBytes": 2952,
   "entryName": "matrix_leave",
-  "entry": 1848,
-  "beginReturn": 1882,
-  "endReturn": 1932
+  "entry": 2392,
+  "beginReturn": 2426,
+  "endReturn": 2476
  },
  {
   "module": "output-matrix",
   "moduleId": 3404814517,
-  "controllerSha256": "d0287191dca2cba3c88e03fe152eacf0423d35ee248450c95846284bc7a33ce1",
-  "sourcePolicySha256": "0994f291fc10c4b89c827cf60802e30ba152bf49c6572027e9edc0a22524a232",
+  "controllerSha256": "04ed0b89978f281d8d88232b716f7362483c2fb895bd600d6fff3c8798b56d85",
+  "sourcePolicySha256": "2120d2d4ea6f178183aed64ba11bc3172e9790a10e9a2c14879851352a363e66",
   "revisions": [
    1,
    1,
@@ -69,17 +69,17 @@
   "feature": 2,
   "requiredCores": 1,
   "version": 1,
-  "imageBytes": 2316,
+  "imageBytes": 2952,
   "entryName": "matrix_enter",
-  "entry": 2004,
-  "beginReturn": 2038,
-  "endReturn": 2088
+  "entry": 2548,
+  "beginReturn": 2582,
+  "endReturn": 2632
  },
  {
   "module": "analog-bassdrum",
   "moduleId": 2883261509,
-  "controllerSha256": "e77e36cf6885e7669d3935ac9ef82626a6aa9d7e015ef1a42cef3202691c83ab",
-  "sourcePolicySha256": "7b8c0f1ab076abe168e42da3f3069e99dfca89b18f9beb0482716fe23a8c1965",
+  "controllerSha256": "c629cffb54a686cc447e8dac900fe4ad4959bb25184f38cafbc21646a8b8afd3",
+  "sourcePolicySha256": "1dbdb4c098610789474eb35d6b72fa8ca404659ca0e8bc5bcd19b4ac88068df2",
   "revisions": [
    1,
    1,

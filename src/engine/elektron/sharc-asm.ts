@@ -28,6 +28,7 @@
  *                                          -Fx, ABS Fx, MIN(Fx, Fy), MAX(Fx, Fy), COMP(Fx, Fy), FLOAT Rx, RECIPS Fx,
  *                                          RSQRTS Fx (the reference's seeds, about 8 bits); Rn = FIX Fx
  *   [IF cond] ureg = ureg                  type 5b (32-bit: never in the last 11 instructions of a loop)
+ *   BIT SET|CLR|TGL sreg expression        type 18a; sreg MODE1, MODE2, ASTATX, ASTATY, STKYX, STKYY, USTAT1, USTAT2
  *   [IF cond] JUMP target                  type 8a, absolute, not delayed
  *   [IF cond] CALL target                  type 8a, absolute, not delayed, pushing the return address
  *   [IF cond] RTS                          type 11a, not delayed, no computation (bit 39 clear: with it set the word
@@ -38,6 +39,11 @@
  *   CCALL target                           a linked call as the stock render loop makes one (the call, then the old
  *                                          frame pointer and the return address pushed in its two delay slots)
  *   CRET                                   the stock player's epilogue: I12 = DM(M7, I6), RETURN, RFRAME
+ *
+ * A ureg is R0-R15 (F0-F15), S0-S15 (the second processing element's data registers), I0-I15, M0-M15, L0-L15,
+ * B0-B15, MODE1, MODE2, ASTATX, ASTATY, STKYX, STKYY, USTAT1, USTAT2 or LCNTR. With MODE1's PEYEN bit set (SIMD) a
+ * data register's load or store also moves the word after it to or from the paired register: code that may run in
+ * SIMD mode clears the bit before it saves registers.
  */
 
 /** A loader block: `code` for instructions, false for data words (the two never share a block). */
@@ -54,17 +60,22 @@ const CONDITIONS: Record<string, number> = {
 }
 const TRUE = 0x1f
 
+// S0-S15 are the second processing element's data registers (PEy), as universal registers 0x50-0x5F.
 function universalRegister(name: string): number | null {
   const n = name.toUpperCase()
-  const match = /^([RFIMLB])(\d{1,2})$/.exec(n)
+  const match = /^([RFIMLBS])(\d{1,2})$/.exec(n)
   if (match) {
     const index = Number(match[2])
     if (index > 15) return null
-    return ({ R: 0x00, F: 0x00, I: 0x10, M: 0x20, L: 0x30, B: 0x40 } as Record<string, number>)[match[1]] + index
+    return ({ R: 0x00, F: 0x00, I: 0x10, M: 0x20, L: 0x30, B: 0x40, S: 0x50 } as Record<string, number>)[match[1]] + index
   }
   return ({ MODE1: 0x72, MODE2: 0x74, ASTATX: 0x76, ASTATY: 0x77, STKYX: 0x78, STKYY: 0x79, USTAT1: 0x60,
     USTAT2: 0x61, LCNTR: 0x6b } as Record<string, number>)[n] ?? null
 }
+
+// The system registers a type 18a bit operation names: its field is the universal register's low four bits.
+const SYSTEM_REGISTERS = new Set(['MODE1', 'MODE2', 'ASTATX', 'ASTATY', 'STKYX', 'STKYY', 'USTAT1', 'USTAT2'])
+const BIT_OPERATIONS: Record<string, number> = { SET: 0, CLR: 1, TGL: 2 }
 
 type Item =
   | { kind: 'code'; pc: number; width: 16 | 32 | 48; line: number; build: (labels: Map<string, number>) => bigint;
@@ -289,6 +300,13 @@ function encode(text: string, line: number, pc: number): Encoded[] {
     return one(48, labels => (0x06n << 40n) | call | (BigInt(condition) << 33n) | (u32(target(labels)) & 0xffffffn))
   }
   if (/^RTS$/i.test(body)) return one(48, () => (0x0an << 40n) | (BigInt(condition) << 33n))
+  if ((m = /^BIT (SET|CLR|TGL) (\w+) (.+)$/i.exec(body))) {
+    if (condition !== TRUE) fail('a bit operation takes no condition')
+    const name = m[2].toUpperCase()
+    if (!SYSTEM_REGISTERS.has(name)) fail('not a system register: ' + m[2])
+    const op = BIT_OPERATIONS[m[1].toUpperCase()], sreg = universalRegister(name)! & 0xf, data = expr(m[3])
+    return one(48, labels => (0x14n << 40n) | (BigInt(op) << 37n) | (BigInt(sreg) << 32n) | u32(data(labels)))
+  }
   const compute = computation(body)
   if (compute !== null) return one(48, () => (0x01n << 40n) | (BigInt(condition) << 33n) | BigInt(compute))
   if (condition !== TRUE) {

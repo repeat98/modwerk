@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation and the firmware bindings used by those hooks and module pages to the core-dt2 sources from Elekloader PR #221. Its copy of core-dt2's mod.json (copies) differs in one value: KIT_ROOM is 146, so core's kit data ends at 0x57d0 of each 0x5800-byte kit record, where the base's project archive takes the last 48 bytes.",
+  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Its core (core-dt2: the kit and project data, the PERSONALIZE, frame and key-LED events, the value rows, and the hook bus in core/) is Modwerk's own, written to the same interface as core-dt2 1.1 so every released mod links unchanged. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation, the project archive and the firmware bindings used by those hooks and module pages. Core's kit data takes 146 bytes from 0x573e of each 0x5800-byte kit record, ending at 0x57d0, where the base's project archive takes the last 48 bytes.",
   "core": "core-dt2",
   "include": "sdk/machines/digitakt-ii/include",
   "os": "1.17",
@@ -10,10 +10,12 @@
     "binutils": "2.47"
   },
   "reference": {
-    "file": "vendor/elekloader/catalog/core-1.0.elemod",
-    "sha256": "95303655a9358f581b485acb68b884b394a577f5d0b373f0a3e5957c8d0ca72c",
+    "file": "vendor/elekloader/catalog/modwerk-base-digitakt-ii-d7ec4d3c.elemod",
+    "sha256": "d7ec4d3ce2700d71fe51f51886d07e8d8a0f498fa55cf7322a48d97e26e69a2a",
     "keeps": [
       "id",
+      "version",
+      "target",
       "sites",
       "exports",
       "imports",
@@ -24,13 +26,6 @@
       "conflicts"
     ]
   },
-  "copies": [
-    {
-      "path": "core-dt2/mod.json",
-      "from": "core-dt2/mod.json",
-      "sha256": "c5de5851c1e01343f5287a27c3d2707e3b811b3003e5e6040d5ee7a69b01d9b1"
-    }
-  ],
   "add": {
     "sources": [
       "../modwerk/seq-note-entry.s",
@@ -54,13 +49,83 @@
       "../modwerk/filters-entry.s",
       "../modwerk/voices.c",
       "../modwerk/voices-entry.s",
-      "../modwerk/fw-bindings.s"
+      "../modwerk/voices-record-entry.s",
+      "../modwerk/fw-bindings.s",
+      "../base/link.c",
+      "../base/link.s",
+      "../base/diag.c",
+      "../base/load.c",
+      "../base/load.s",
+      "../base/runtime.c",
+      "../base/runtime-rows.c",
+      "../base/setstore.c",
+      "../base/setstore-fs.c",
+      "../base/settings-proxy.s",
+      "../base/runtime_events.s",
+      "../base/loader.c",
+      "../base/upload.c",
+      "../base/wire.c",
+      "../base/sha256.c",
+      "../base/freestanding.c",
+      "../base/version.c",
+      "../base/menu.c",
+      "../base/menu.s"
     ],
     "subscribe": [
       {
         "event": "ev_settings",
         "fn": "core_voice_settings",
         "order": 10
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_link_tick",
+        "order": 240
+      },
+      {
+        "event": "ev_frame_params",
+        "fn": "mw_diag_frame",
+        "order": 250
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_diag_tick",
+        "order": 245
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_diag_key",
+        "order": 2
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_runtime_tick",
+        "order": 100
+      },
+      {
+        "event": "ev_draw",
+        "fn": "mw_runtime_draw",
+        "order": 100
+      },
+      {
+        "event": "ev_key",
+        "fn": "mw_runtime_key",
+        "order": 10
+      },
+      {
+        "event": "ev_enc",
+        "fn": "mw_runtime_enc",
+        "order": 10
+      },
+      {
+        "event": "ev_settings",
+        "fn": "mw_menu_entry",
+        "order": 300
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mw_menu_tick",
+        "order": 250
       }
     ],
     "contribute": [
@@ -99,7 +164,23 @@
       "FW_STARTUP_PROJECT_FILE": "0x4099d698",
       "FW_ACTIVE_PROJECT": "0x41776c9c",
       "FW_STARTUP_KITS_OFFSET": "0xae0200",
-      "FW_STARTUP_KIT_STRIDE": "0x5800"
+      "FW_STARTUP_KIT_STRIDE": "0x5800",
+      "SYSEX_TABLE": "0x4021e5d2",
+      "mw_boot_data": "0x4000045c",
+      "mw_boot_bss": "0x400004b2",
+      "MW_ICON_VT": "0x4021cff8",
+      "MW_STR_DTOR": "0x401e63ca",
+      "MW_SUBMENU_ITEM": "0x40115b90",
+      "MW_VMV_CTOR": "0x40119f6c",
+      "MW_VIEW_TAG": "0x4011b51a",
+      "MW_MAKE_CHILD": "0x4011a0ba",
+      "MW_OPEN_CHILD": "0x4011a592",
+      "MW_BLIT": "0x40114168",
+      "MW_PAGE_DRAW": "0x4011a234",
+      "MW_BOX_PX": "0x402c204c",
+      "MW_TICK_PX": "0x402c2070",
+      "MW_BOX_MASK": "0x402c2028",
+      "MW_VSMV_CTOR": "0x4011ac88"
     },
     "sites": [
       {
@@ -115,6 +196,13 @@
         "stockSha256": "03aea46edf4951a496a72ca6cad701db0693d269aca529ebc661a3dbc8fcce0c",
         "op": "jsr",
         "target": "core_voice_event_entry"
+      },
+      {
+        "addr": "0x40048fb2",
+        "len": 6,
+        "stockSha256": "ed5086557423e0a010a460981e782edce14c7e9c57265e741ebacc985a1d8aa3",
+        "op": "jsr",
+        "target": "core_voice_record_entry"
       },
       {
         "addr": "0x40066df2",
@@ -374,6 +462,34 @@
         "stockSha256": "64e7d850317c6f861939f2dde60a9f1f307547aca52162721f06f162b98dfe57",
         "op": "jmp",
         "target": "core_filter_view_entry"
+      },
+      {
+        "addr": "0x40120006",
+        "len": 6,
+        "stockSha256": "95b3c22a63466192adcc9f707d7200e3f702dc72faf5a9334605545dbdfc1109",
+        "op": "jsr",
+        "target": "mw_link_router"
+      },
+      {
+        "addr": "0x4002dd14",
+        "len": 6,
+        "stockSha256": "db6b204736dc544cdbb9f40f8c93f03b29a8111d6fcc3ed5c3f0085a81e88160",
+        "op": "jsr",
+        "target": "mw_load_enter"
+      },
+      {
+        "addr": "0x4002f37e",
+        "len": 6,
+        "stockSha256": "5edc35d6d2237c9ccad9317c537fd0c3618fc5c22eccbf8e50686908b43fd444",
+        "op": "jsr",
+        "target": "mw_load_exit"
+      },
+      {
+        "addr": "0x4000053e",
+        "len": 8,
+        "stockSha256": "dbd7ee3ac848bc629a889c3a534a8b23d8bb88fb05c5dd9f8f825696a3c6b633",
+        "op": "jsr",
+        "target": "mw_boot_site"
       }
     ],
     "collections": {
@@ -385,13 +501,131 @@
       "core_project_archive": 4,
       "core_machines": 4,
       "core_filters": 4
+    },
+    "cflags": [
+      "-DSYSEX_SEND_AT=0x40121d2a",
+      "-DUSB_SYSEX_STATE_AT=0x44d2e8c0",
+      "-DUSB_IN_FLIGHT_AT=0x409659dc",
+      "-DFRAME_HZ_MEASURED=1500",
+      "-DRUNTIME_POOL_AT=0x47f40000",
+      "-DRUNTIME_POOL_BYTES=0xa0000",
+      "-DSTAGING_AT=0x47e90000",
+      "-DSTAGING_BYTES=0x70000",
+      "-DMODWERK_RUNTIME_EVENTS",
+      "-DFS_MOUNTED_AT=0x44f2bd68",
+      "-DFS_OPEN_AT=0x40158902",
+      "-DFS_READ_AT=0x4015860a",
+      "-DFS_WRITE_AT=0x4015866a",
+      "-DFS_CLOSE_AT=0x401588c0",
+      "-DFS_UNLINK_AT=0x40157078",
+      "-DFS_MKDIR_AT=0x4015746e",
+      "-DFS_OPENDIR_AT=0x401572a0",
+      "-DFS_FREE_BLOCKS_AT=0x40155f84",
+      "-DKEY_INDEX_AT=0x4020b084",
+      "-DKEY_BITS_AT=0x44dc8644",
+      "-DKEY_IDS=51",
+      "-DKEY_SETTINGS=0x08"
+    ],
+    "shared": {
+      "base": [
+        "sdk/runtime/loader/loader.c",
+        "sdk/runtime/loader/loader.h",
+        "sdk/runtime/loader/context.h",
+        "sdk/runtime/loader/journal.h",
+        "sdk/runtime/loader/set_package.h",
+        "sdk/runtime/loader/modwerk_module.h",
+        "sdk/runtime/upload/upload.c",
+        "sdk/runtime/upload/upload.h",
+        "sdk/runtime/upload/wire.c",
+        "sdk/runtime/upload/wire.h",
+        "sdk/runtime/upload/sha256.c",
+        "sdk/runtime/logging/freestanding.c"
+      ]
     }
   },
   "dev": {
-    "about": "A development base adds one test machine (type 7) that stands for SAMPLE and one test filter (type 7) that stands for Lowpass 4, to check the machine and filter hooks in the emulator. Never released.",
+    "about": "A development base adds one test machine (type 7) that stands for SAMPLE and one test filter (type 7) that stands for Lowpass 4, to check the machine and filter hooks in the emulator. Never released. Insert effects' page (base/insert-fx.c): a track whose chosen effect is the test insert gets its page, whose six main values take the FX page's knobs A, B, C, E, F and G, with the delay send on D and the reverb send on H; it joins the page descriptor lookup through the core_mixer_descriptor cflag, so the release sources stay as pinned. Its setup page (base/insert-fx-setup.c): a double tap on FX opens the effect list and six setup values over it (UP, DOWN and LEVEL move the cursor, YES loads, as on the Octatrack), drawn over the composed frame (ev_draw), with keys and knobs taken while it is open (ev_key, ev_enc). Each track's choice and setup values are saved per kit in core's kit data (tag FXI1, 72 bytes: four effect tags, a choice a track, six values for up to eight tracks); a kit without it reads Default. The development link (base/link.c, link.s): the Digitone II's, at OS 1.17's addresses: diagnostics over USB MIDI SysEx in the Analog Rytm MKII link's wire format (ident, screen in eight parts, diag, log; no request names an address), and while SETTINGS > MODWERK > SETTINGS > REMOTE CTRL is on, panel keys and encoder turns posted on the UI queue (0x40139092, queue_put 0x40001896) as the panel's. Its receive site observes stock's SysEx router at 0x40120006 (lea of the table at 0x4021e5d2); replies go through stock's sysex_send (0x40121d2a) on USB from ev_tick and wait while stock's USB parser (0x4011da4c) is mid-SysEx (0x44d2e8c0). is_key_held (0x4011e150) also sees the keys the link holds. The diagnostics log (base/diag.c, the Octatrack's layout). RAM boot: where stock's upgrade job would erase and write the flash (0x4010775a -> 0x4013ac54) the base resets into the staged image instead (copied to 0x47000000), and a gate at 0x4000053e unpacks and enters it. Runtime loader (base/runtime.c with sdk/runtime/loader and upload): modules load to RAM over the link's upload command (0x30), listed by mods (0x33), bound to the set identity (the .run block's CRC32, taken at boot) and run from a pool in DDR stock neither clears nor uses (0x47f40000-0x47fe0000; staging 0x47e90000-0x47f00000, below the mod area); a power cycle ends them. Read on a unit (9 December 2026, base 19d9180f): the key ids (YES 0x0a, the Digitone II's numbering) and the frame rate (1,500 a second, UI 30). Still to read: the encoder ids, and that the pool and staging stay untouched by stock.",
     "sources": [
       "../base/machines-fixture.c",
-      "../base/filters-fixture.c"
+      "../base/filters-fixture.c",
+      "../base/insert-fx.c",
+      "../base/insert-fx-setup.c",
+      "../base/link-dev.s"
+    ],
+    "sites": [
+      {
+        "addr": "0x4011e150",
+        "len": 6,
+        "stockSha256": "9eab14ed9d527816054c9f68837b2e021fba5470d105516b94b63ffb8ed1f45d",
+        "op": "jmp",
+        "target": "mw_link_held"
+      },
+      {
+        "addr": "0x4010775a",
+        "len": 6,
+        "stockSha256": "4d164d4656aafc5165c04dd2fc123c4fa77c7ef8c9c02b3067ba75bc5d93ba33",
+        "op": "jsr",
+        "target": "mw_link_program"
+      }
+    ],
+    "cflags": [
+      "-DMODWERK_DEV",
+      "-Dcore_mixer_descriptor=core_mixer_pages_descriptor",
+      "-DFRAME_POINTERS_AT=0x402b6598",
+      "-DUI_QUEUE_AT=0x40139092",
+      "-DQUEUE_POST_AT=0x40001896",
+      "-DENC_FIRST=1",
+      "-DENC_LAST=9",
+      "-DKEY_YES=0x0a",
+      "-DKEY_FUNC=0x11",
+      "-DUPLOAD_AT=0x403a0ed0",
+      "-DRAMBOOT_COPY_AT=0x47000000",
+      "-DCONTAINER_MAX=0x300000",
+      "-DRAMBOOT_DIAG_AT=0x47feffbc",
+      "-DBOOT_ARG_AT=0x4029eef0",
+      "-DSTOCK_DELAY_AT=0x40136544",
+      "-DSTOCK_DRAIN_AT=0x400023f6",
+      "-DFUNC_DOWN_AT=0x44dc7608"
+    ],
+    "defsym": {
+      "mw_link_flash": "0x4013ac54"
+    },
+    "subscribe": [
+      {
+        "event": "ev_key",
+        "fn": "mw_link_key",
+        "order": 1
+      },
+      {
+        "event": "ev_enc",
+        "fn": "mw_link_enc",
+        "order": 1
+      },
+      {
+        "event": "ev_audio_frame",
+        "fn": "core_fx_insert_frame",
+        "order": 60
+      },
+      {
+        "event": "ev_key",
+        "fn": "core_fx_setup_key",
+        "order": 5
+      },
+      {
+        "event": "ev_enc",
+        "fn": "core_fx_setup_enc",
+        "order": 5
+      },
+      {
+        "event": "ev_tick",
+        "fn": "core_fx_setup_tick",
+        "order": 150
+      },
+      {
+        "event": "ev_draw",
+        "fn": "core_fx_setup_draw",
+        "order": 200
+      }
     ],
     "contribute": [
       {
@@ -416,6 +650,19 @@
             0,
             "abs32",
             "sym:dt2_test_machine",
+            0
+          ]
+        ]
+      },
+      {
+        "to": "core_kitdata",
+        "order": 20,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:core_fx_kitdata",
             0
           ]
         ]

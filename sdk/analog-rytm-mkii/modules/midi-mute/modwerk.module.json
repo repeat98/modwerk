@@ -150,7 +150,7 @@
     {
       "path": "media/port-config-off.png",
       "kind": "screenshot",
-      "caption": "PORT CONFIG: MUTE MIDI IN, unchecked, the row after RECEIVE CC/NRPN.",
+      "caption": "Press GLOBAL, open MIDI CONFIG > PORT CONFIG and go down to the last row, MUTE MIDI IN.",
       "alt": "Rytm PORT CONFIG menu with the MUTE MIDI IN row selected and unchecked",
       "credit": "michaelkollmann documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",
@@ -166,7 +166,7 @@
     {
       "path": "media/port-config-on.png",
       "kind": "screenshot",
-      "caption": "After YES: MUTE MIDI IN checked.",
+      "caption": "Press YES to check it: muted tracks now ignore incoming MIDI notes, and a held note stops when you mute.",
       "alt": "Rytm PORT CONFIG menu with the MUTE MIDI IN row selected and checked",
       "credit": "michaelkollmann documentation capture; Elektron interface",
       "license": "LicenseRef-Rytm-UI-Documentation",

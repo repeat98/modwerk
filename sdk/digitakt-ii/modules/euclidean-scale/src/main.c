@@ -134,7 +134,9 @@ int euclidean_key(void *brain, const uint32_t *event)
     } else if (key == KEY_ENCODER_B && press == KEY_PRESS) {
         const uint32_t state = euclidean_track_state(edited);
         const uint32_t generation = (state & EUC_GENERATION) + 1u;
-        euclidean_set_track_state(edited, (state & EUC_RANGE) | EUC_ENABLED
+        /* The new melody is this pattern's own, even in a pasted copy. */
+        const uint32_t origin = (uint32_t)(edited - euclidean_state) / EUC_TRACKS + 1u;
+        euclidean_set_track_state(edited, (state & EUC_RANGE) | EUC_ENABLED | origin << EUC_ORIGIN_SHIFT
                                 | (generation <= EUC_GENERATION ? generation : 1u));
     } else if ((key == KEY_ENCODER_C || key == KEY_ENCODER_D) && press == KEY_PRESS) {
         euclidean_set_track_state(edited, euclidean_track_state(edited) & ~EUC_RANGE);

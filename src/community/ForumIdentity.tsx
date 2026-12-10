@@ -1,11 +1,16 @@
+import type { CSSProperties } from 'react'
 import { FORUM_CATEGORIES, type ForumCategory } from './forum-contract'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { apiUrl, assetUrl } from '../hosting'
 import { profileHref } from '../routing'
+import { memberHash } from './member-hash'
+import { sleeveAvatar } from './member-sleeve'
 import { CONTRIBUTION_LABELS, ROLE_LABELS, type ContributionRoles, type MemberRole } from './member-standing'
 
-export function ForumCategoryBadge({ category }: { category: ForumCategory }) {
-  return <span className="forum-category-badge" data-category={category}><span aria-hidden="true" />{FORUM_CATEGORIES[category]}</span>
+// With `href` the badge links to the topic, the natural next step after reading a thread.
+export function ForumCategoryBadge({ category, href }: { category: ForumCategory; href?: string }) {
+  const content = <><span aria-hidden="true" />{FORUM_CATEGORIES[category]}</>
+  return href ? <a className="forum-category-badge" data-category={category} href={href}>{content}</a> : <span className="forum-category-badge" data-category={category}>{content}</span>
 }
 
 export function ForumMachineBadge({ machine }: { machine: string | null }) {
@@ -13,11 +18,19 @@ export function ForumMachineBadge({ machine }: { machine: string | null }) {
   return device ? <a className="forum-machine-badge" href={'#forum?machine=' + device.id}>{device.name}</a> : null
 }
 
-// A member's picture when they set one, otherwise their initials on a colour picked from the username.
+// Showcase covers without an image keep the soft two-colour orb colours, seeded by the post.
+export function orbStyle(seed: string) {
+  const hash = memberHash(seed)
+  // The hues sit in wheel order, so index + 3..5 is always a far-away second colour.
+  const first = hash % 8, second = (first + 3 + (hash >>> 3) % 3) % 8
+  return { '--orb-a': `var(--orb-${first})`, '--orb-b': `var(--orb-${second})` } as CSSProperties
+}
+
+// A member's picture when they set one, otherwise their sleeve.
 export function ForumAvatar({ username, official, avatar }: { username: string | null; official?: unknown; avatar?: string | null }) {
   const tone = official ? 'official' : username ? [...username].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 5 : 'neutral'
   const picture = !official && !!username && !!avatar
-  return <span className="forum-avatar" data-tone={tone} data-picture={picture || undefined} aria-hidden="true">{official ? <img src={assetUrl('modwerk-mark.svg')} alt="" /> : picture ? <img src={apiUrl('/forum/avatars/' + avatar)} alt="" loading="lazy" decoding="async" /> : username?.slice(0, 2).toUpperCase() ?? '—'}</span>
+  return <span className="forum-avatar" data-tone={tone} data-picture={picture || undefined} style={!official && !picture && username ? { backgroundImage: sleeveAvatar(username) } : undefined} aria-hidden="true">{official ? <img src={assetUrl('modwerk-mark.svg')} alt="" /> : picture ? <img src={apiUrl('/forum/avatars/' + avatar)} alt="" loading="lazy" decoding="async" /> : null}</span>
 }
 
 // Official module threads have no public member profile.

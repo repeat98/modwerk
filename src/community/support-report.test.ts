@@ -44,6 +44,15 @@ describe('what a member copies or saves after a USB error', () => {
     expect(parseSupportFile('pasted on Discord without the JSON lines')).toBeUndefined()
     expect(supportFileName(new Date('2026-11-24T12:03:04.567Z'))).toBe('modwerk-support-20261124-120304.txt')
   })
+  it('says when a sync went in smaller pieces after a stalled transfer, and the attachment takes it', () => {
+    const at = '2026-11-30T12:00:00.000Z', events: SupportAttachment['events'] = [
+      { at, event: 'sync_failed', phase: 'sending', error: 'transport', step: 'stage', frames: { chunk: 256, restarts: 2 } },
+      { at, event: 'kept', phase: 'finishing', frames: { chunk: 1024, restarts: 0 } }]
+    const text = supportText({ schema: 1, events })
+    expect(text).toContain('error transport · at stage · 256-byte pieces after 2 restarts')
+    expect(text).toMatch(/kept · finishing · 1024-byte pieces$/m)
+    expect(validateSupportAttachment({ schema: 1, events })).toEqual({ schema: 1, events })
+  })
   it('says so when the page has no events', () => {
     expect(supportText({ schema: 1, events: [] })).toBe('Modwerk support details\nBase: not connected\nNo USB events since this page opened.\n')
   })

@@ -1,0 +1,1 @@
+Module publishing works again: the build record for the requested packages now names the bytes the release rebuild produced after SCOPE 0.2.0, so module releases merged since 28 Nov publish. `npm run check` now refuses a committed package that its build record does not name.

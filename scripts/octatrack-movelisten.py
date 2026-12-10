@@ -52,9 +52,11 @@ def record(name, seconds):
     return subprocess.Popen([REC, str(seconds), str(OUT / (name + '.wav')), 'Octatrack'], stdout=log, stderr=subprocess.STDOUT)
 
 
-def difference(name):
+def difference(name, expect):
     """Seconds into the take, and how far MAIN is from half a second earlier (24-bit steps, either channel)."""
     x, rate = clicks.read(OUT / (name + '.wav'))
+    why = clicks.incomplete(x, rate, expect)
+    if why: raise SystemExit('%s: %s' % (name, why))
     s = np.round(x[:, :2] * 8388608).astype(np.int64)
     p = rate // 2
     return (np.arange(len(s) - p) + p) / rate, np.abs(s[p:] - s[:-p]).max(axis=1), x
@@ -85,7 +87,7 @@ def main():
             settle()
             if n == 0:
                 send('PLAY w4000'); record('dry', 3).wait(); send('STOP w300 STOP w300')
-                dry = difference('dry')[2][-22050:, 0]
+                dry = difference('dry', 3)[2][-22050:, 0]
             send('pick:' + setup['below']); send('pick:' + setup['module']); settle()
             name = '%s%d' % (args.module, n)
             send('PLAY w4000'); take = record(name, 15); time.sleep(3)
@@ -97,7 +99,7 @@ def main():
             send('STOP w300 STOP w300')
             start = float(open(OUT / (name + '.rec')).readline().split()[1])
             moves, pick_s = [(round(t - start, 2), at) for t, at in seen[1:]], picked - start
-            t, d, x = difference(name)
+            t, d, x = difference(name, 15)
             floor = int(d[(t > 1) & (t < pick_s - 0.5)].max())
             # A move lands between the poll before it and the poll that sees it.
             near = int(d[(t > moves[0][0] - 0.6) & (t < moves[-1][0] + 0.7)].max()) if moves else -1

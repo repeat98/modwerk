@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "New: Grainbox, a granular texture effect for FX2 of any track, at the project tempo.",
+      "Three types on the setup page: CLOUD sprays grains into a wash, ORBIT sweeps a window back and forth for drones, SPARK fires grains as rhythmic plucks.",
+      "TIME sets the grid, ACT how often a slice turns to grains, SHAP the grain length (10 to 130 ms), RPT the spray, sweep or onsets.",
+      "TONE darkens the grains, BLUR smears them into a reverb-like wash, and FDBK builds them up; at 127 it freezes the moment into an endless pad.",
+      "VAR picks A to D within each type (octaves, fifths, reversed or random heads); WIDE spreads them in stereo."
+    ]
+  }
+]

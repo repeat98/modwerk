@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-digitakt-ii-2026-12-10-dsp-load",
+  "about": "Modwerk's Digitakt II base 0.2.1 for OS 1.17 (af1dd2ab): base 0.2.0 (09b2d185) plus the sound chip's block time in the link's load reply, built by npm run machine:base -- digitakt-ii. Author Modwerk.",
+  "cores": [
+    {
+      "file": "modwerk-base-digitakt-ii-af1dd2ab.elemod",
+      "sha256": "af1dd2ab022931395df0d501eff24fe2edd97fd5dd94bf30911d1157ce464fa8",
+      "id": "core",
+      "version": "1.1",
+      "device": "digitakt-mk2",
+      "os": "1.17",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "79a181d2eebf95b71c97498f24f1bdc8e82eda69",
+        "path": "sdk/imports/packages/modwerk-base-digitakt-ii/modwerk-base-digitakt-ii-af1dd2ab.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

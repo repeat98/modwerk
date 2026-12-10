@@ -1,0 +1,1 @@
+Development: `npm run module:doctor -- --draft <id>` judges only the Octatrack draft when another machine has a module of the same name (the Rytm's Quick Trig Conditions and an Octatrack port, as Temp Save is on both). It no longer marks that module's rules red over the draft's unlisted record, which stopped the test procedure at step 1.

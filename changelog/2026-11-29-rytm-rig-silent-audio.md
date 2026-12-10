@@ -1,0 +1,1 @@
+Analog Rytm MKII test rig: the report names each audio window that read silence (under -70 dBFS), and says when every window of a run did, with what to check: the capture (USB CONFIG, another app holding the Rytm's audio) or the sound (an empty sound, a muted track, steps with no trig), told apart by a `note` with windows on the track and on MAIN.

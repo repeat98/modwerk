@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The Digitakt II's module sets against what its base keeps (link.c CMD_SET), as module-set.ts does the Octatrack's:
+// what is on the unit (dt2Inventory), what a sync changes (dt2Review), and the packages it sends (prepareDt2Set). The
+// packages are the site's own builds of each module (scripts/digitakt-ii-module-packages.py), matched on the unit by
+// their module id and the first half of their SHA-256.
+import MANIFEST from '../assets/digitakt-ii-module-packages.json'
+import type { Inventory, InventoryChanges, InventoryTarget } from '../../config/inventory'
+import type { SetChange } from '../elekloader/octatrack-link'
+import type { Dt2SetModule } from './dt2-link'
+import { sha } from './bytes'
+
+export type Dt2Package = (typeof MANIFEST.packages)[number]
+export const DT2_PACKAGES: readonly Dt2Package[] = MANIFEST.packages
+const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === module)
+
+/** What the unit runs and keeps, in the site's module ids: switched-off modules in `offIds`, packages that differ
+ * from the site's in `outdated`, modules the site doesn't publish by the unit's id and a name in `localNames`. */
+/** A kept module's id on the site: its package's, or the unit's runtime id for one the site doesn't publish. */
+export const dt2ModuleId = (module: Pick<Dt2SetModule, 'id'>) => byModule(module.id)?.id ?? module.id
+
+export function dt2Inventory(kept: readonly Dt2SetModule[]): Inventory {
+  const id = dt2ModuleId
+  const on = kept.filter(module => module.on), local = kept.filter(module => !byModule(module.id))
+  return {
+    moduleIds: on.map(id), removedStockFx: [],
+    offIds: kept.filter(module => !module.on).map(id),
+    outdated: kept.filter(module => module.sha && byModule(module.id) && !byModule(module.id)!.sha256.startsWith(module.sha)).map(id),
+    ...local.length ? { localNames: Object.fromEntries(local.map(module => [module.id, 'Module ' + module.id])) } : {},
+  }
+}
+
+export type Dt2Review = { changes: InventoryChanges; updates: string[]; needsSync: boolean; problem?: Error }
+/** What a sync of `target` changes: adds, removes, and updates of kept modules whose package the site has replaced. A
+ * module switched off on the unit stays off (SETTINGS > MODWERK > MODULES), as on the Octatrack. */
+export function dt2Review(target: InventoryTarget, current: Inventory): Dt2Review {
+  const changes: InventoryChanges = {
+    add: target.moduleIds.filter(id => !current.moduleIds.includes(id) && !current.offIds?.includes(id)),
+    remove: [...current.moduleIds, ...current.offIds ?? []].filter(id => !target.moduleIds.includes(id)),
+    stockOff: [], stockOn: [],
+  }
+  const updates = (current.outdated ?? []).filter(id => target.moduleIds.includes(id))
+  const unknown = changes.add.filter(id => !DT2_PACKAGES.some(row => row.id === id))
+  return { changes, updates, needsSync: changes.add.length + changes.remove.length + updates.length > 0,
+    ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Build the base with it instead.') } : {} }
+}
+
+/** Kept modules whose package the site has since replaced, by the site's ids. */
+export const dt2ModuleUpdates = (inventory: Inventory) => inventory.outdated ?? []
+
+/** A package that removes the module with this runtime id (the loader's removal: ABI 4, no image, the id at 28): by
+ * the site's id for its own modules, by the unit's for one kept from a computer. */
+export function dt2RemovalPackage(id: string) {
+  const out = new Uint8Array(32), view = new DataView(out.buffer)
+  out.set([0x4d, 0x57, 0x52, 0x4d]); view.setUint16(4, 4)
+  view.setUint32(28, parseInt(DT2_PACKAGES.find(row => row.id === id)?.module ?? id, 16))
+  return out
+}
+
+const fetchPackage = async (row: Dt2Package) => {
+  const response = await fetch('/' + row.path)
+  if (!response.ok) throw new Error('Couldn’t download ' + row.name + '. Check your connection and try again.')
+  const data = new Uint8Array(await response.arrayBuffer())
+  if (sha(data) !== row.sha256) throw new Error(row.name + ' arrived damaged. Try again.')
+  return data
+}
+
+/** The packages a sync sends, removals first: each change is one trial and Keep on the unit (dt2-unit-link.ts). */
+export async function prepareDt2Set(target: InventoryTarget, current: Inventory, load = fetchPackage): Promise<{ name: string; changes: SetChange[] }> {
+  const { changes, updates, problem } = dt2Review(target, current)
+  if (problem) throw problem
+  const removals = changes.remove.map(id => ({ module: id, data: dt2RemovalPackage(id), removes: true }))
+  const sends = await Promise.all([...changes.add, ...updates].map(async id => {
+    const row = DT2_PACKAGES.find(item => item.id === id)!
+    return { module: id, data: await load(row) }
+  }))
+  return { name: target.name, changes: [...removals, ...sends] }
+}

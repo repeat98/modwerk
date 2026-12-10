@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What the sync dialog (LoadDialog.tsx) needs to know about a machine: its name, where a musician switches modules on
+// and off on it, how a set is reviewed against what it runs, whether its base must be updated first, and which of the
+// Octatrack's own parts (USB Audio, the card file, Parts and FX slots, studio cautions) apply.
+import { MODULES } from '../catalog/modules'
+import { DIGI_MODS } from '../devices/digi-mods'
+import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inventory'
+import type { VendorIdentity } from '../engine/elekloader/upload-usb'
+import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
+import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
+import { dt2BaseOutdated } from '../engine/elektron/dt2-base'
+
+export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
+export type SyncMachine = {
+  id: 'octatrack' | 'digitakt-ii'
+  name: string
+  /** The menu where modules are switched on and off on the unit. */
+  menu: string
+  review(set: InventoryTarget, inventory: Inventory, identity?: VendorIdentity): SyncReview
+  needsBase(identity?: VendorIdentity): boolean
+  /** A module the site can send to this machine over USB. */
+  hasPackage(id: string): boolean
+  moduleName(id: string): string | undefined
+  /** Said under the review before a sync starts. */
+  syncNote: string
+  /** The page of the set you edit, where a sync starts. */
+  setHref: string
+  /** Modules on the unit with a newer package on the site. */
+  updates(inventory: Inventory): string[]
+}
+
+export const OCTATRACK_SYNC: SyncMachine = {
+  id: 'octatrack', name: 'Octatrack', menu: 'PROJECT › MODWERK › MODULES',
+  review: (set, inventory, identity) => moduleSetReview(set, inventory, identity?.capabilities, identity?.base),
+  needsBase: identity => baseOutdated(identity?.base),
+  hasPackage: id => USB_MODULE_IDS.includes(id),
+  moduleName: id => MODULES.find(module => module.id === id)?.name,
+  syncNote: 'Syncing stops playback on the Octatrack.',
+  setHref: '#octatrack/set',
+  updates: moduleUpdates,
+}
+
+export const DT2_SYNC: SyncMachine = {
+  id: 'digitakt-ii', name: 'Digitakt II', menu: 'SETTINGS › MODWERK › MODULES',
+  review: (set, inventory) => dt2Review(set, inventory),
+  needsBase: identity => dt2BaseOutdated(identity?.base),
+  hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
+  moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
+  syncNote: 'Stop playback on the Digitakt II before you sync.',
+  setHref: '#digitakt-ii/set',
+  updates: dt2ModuleUpdates,
+}

@@ -7,6 +7,7 @@ import { CARD_SET_FILE } from '../engine/elekloader/card-set'
 import { MODULE_SKIP_HINT } from '../firmware-notices'
 import { Icon, type IconName } from './Icon'
 import { BaseChangelog } from './BaseChangelog'
+import { DeviceText } from './DeviceText'
 import './base-page.css'
 
 /** A picture of the unit's own display: a real capture (emulator or module media), never a mock-up. */
@@ -106,7 +107,7 @@ function ScreenGallery({ screens, label }: { screens: Screen[]; label: string })
       <div className="base-lcd"><img src={item.src} alt={item.alt} loading="lazy" decoding="async" /></div>
       <figcaption>
         <h4>{item.title}</h4>
-        <p>{item.caption}</p>
+        <p><DeviceText text={item.caption} /></p>
         {item.keys && <p className="base-keys"><span className="sr-only">Open with: </span><kbd>{item.keys}</kbd></p>}
       </figcaption>
     </figure>
@@ -185,9 +186,9 @@ export function BasePage({ machine: device }: { machine?: string }) {
       <section className="ot-install" aria-labelledby="ot-install-title">
         <div className="ot-install-intro">
           <h3 id="ot-install-title">Installation and recovery</h3>
-          <p>Back up your projects. For the first install, have your <a href="#faq/base-firmware">original OS 1.40C file</a> and a CompactFlash card ready.</p>
+          <p>Back up your projects. For the first install, have a CompactFlash card ready. Signed in with a verified account, you get Modwerk’s prebuilt base; otherwise the browser builds it from your <a href="#faq/base-firmware">original OS 1.40C file</a>.</p>
           <p>Keep the original OS and a card reader or MIDI interface for recovery.</p>
-          <div className="base-actions"><a className="button button-primary" href="#octatrack/setup">Open Octatrack setup <Icon name="arrow" size={15} /></a><a href="#faq/risks">Installation risks</a></div>
+          <div className="base-actions"><a href="#octatrack/setup">Open Octatrack setup</a><a href="#faq/risks">Installation risks</a></div>
         </div>
         <div className="ot-install-topics">
           <details className="base-reference"><summary>Install the base from a card</summary>

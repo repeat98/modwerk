@@ -151,7 +151,7 @@
     {
       "path": "media/settings-off.png",
       "kind": "screenshot",
-      "caption": "CC RECALL unticked: the MIDI tracks send their values with their next trig, as stock",
+      "caption": "Press SETTINGS and go down to CC RECALL, below SYSTEM; unticked, MIDI tracks send saved CC values only with their next trig.",
       "alt": "CC RECALL unticked: the MIDI tracks send their values with their next trig, as stock, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -167,7 +167,7 @@
     {
       "path": "media/settings-on.png",
       "kind": "screenshot",
-      "caption": "CC RECALL ticked: the MIDI tracks send their pattern’s values at once",
+      "caption": "Press YES to tick it, then reload the pattern with FUNC + NO: your synth jumps back to its saved CC values at once.",
       "alt": "CC RECALL ticked: the MIDI tracks send their pattern’s values at once, on the Digitakt monochrome LCD",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",

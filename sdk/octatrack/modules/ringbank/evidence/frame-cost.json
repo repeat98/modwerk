@@ -1,0 +1,55 @@
+{
+  "module": "ringbank",
+  "version": "0.1.0-experimental",
+  "base": "46a4d71dd9654e67cb892c36e2b960c7cae48939b95ac0a87c8dc293fb158007",
+  "scene": "MKII, dev twin 46a4d71d; bank A A01 medium (6 tracks) / A02 empty, Part 1 stopped",
+  "seconds": 8,
+  "measuredAt": "2026-11-29T21:30:12.653Z",
+  "tracks": [
+    "T1",
+    "T3",
+    "T6",
+    "T7"
+  ],
+  "rest": 0,
+  "first": 4.8,
+  "each": 1.5,
+  "points": [
+    88.5,
+    90.1,
+    94.8,
+    96.3,
+    93.4
+  ],
+  "adds": [
+    1.6,
+    6.3,
+    7.8,
+    4.9
+  ],
+  "admission": [
+    {
+      "pattern": "empty",
+      "number": 2,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 54,
+      "frame": 31.3,
+      "dropped": 0,
+      "stalls": 0
+    },
+    {
+      "pattern": "medium",
+      "number": 1,
+      "track": "T1",
+      "seconds": 8,
+      "admitted": true,
+      "frameMax": 95.2,
+      "frame": 46.4,
+      "dropped": 0,
+      "stalls": 0
+    }
+  ],
+  "notes": []
+}

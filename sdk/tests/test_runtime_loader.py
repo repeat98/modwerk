@@ -24,6 +24,9 @@ spec.loader.exec_module(build)
 spec = importlib.util.spec_from_file_location('runtime_loader_verify', LOADER / 'verify_static.py')
 verify_static = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verify_static)
+spec = importlib.util.spec_from_file_location('model_cycles_build_sites', ROOT / 'sdk/machines/model-cycles/tools/build_sites.py')
+SITES = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(SITES)
 
 
 class LoaderTests(unittest.TestCase):
@@ -31,7 +34,7 @@ class LoaderTests(unittest.TestCase):
         cc = shutil.which('cc')
         if not cc:
             self.skipTest('no host C compiler')
-        octatrack = ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u')
+        octatrack = ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u')
         # Force the 32-bit stock/pool address collision in one cached build, where both kinds of flush run.
         cached_overlap = ('-DMODWERK_CACHED_MODULES', '-DMODWERK_HOST_OVERLAP_STOCK')
         for defines in ((), octatrack, cached_overlap, octatrack + ('-DMODWERK_CACHED_MODULES',),
@@ -64,6 +67,21 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(verify_static.unpack(data), (b'\x4e\x75\0\0', (0,), [(0x40094296, site[1], site[2], (2,))]))
         with self.assertRaisesRegex(ValueError, 'bounds'):
             build.package(b'', 0, [], [], [(0x40000400, b'\0' * 34, b'\0' * 34, [])])
+
+    def test_c_sources_patch_declared_sites_with_hashes_only(self):
+        # the Model:Cycles' build_sites.py: a jsr or jmp to the module's function, NOPs after it, its target word a relocation; the package holds
+        # the stock bytes' SHA-256 and no stock byte (ABI 7)
+        digest = hashlib.sha256(b'stock!').digest()
+        declared = [dict(addr='0x40007678', len=8, stockSha256=digest.hex(), op='jsr', target='frames_end')]
+        sites = SITES.c_sites(declared, {'frames_end': 0x20})
+        self.assertEqual(sites, [(0x40007678, digest, bytes.fromhex('4eb9000000204e71'), [2], 0, 8)])
+        data = build.package(b'\x4e\x75' * 32, 0, [build.NONE] * 4, [], sites, name='frames', hashed=True, title='frames')
+        self.assertEqual(struct.unpack('>H', data[4:6])[0], 7)
+        self.assertIn(digest, data)
+        self.assertNotIn(b'stock!', data)
+        for bad in (dict(op='bra'), dict(target='nowhere'), dict(len=4), dict(len=7)):
+            with self.assertRaises(ValueError):
+                SITES.c_sites([dict(declared[0], **bad)], {'frames_end': 0x20})
 
     def test_abi8_constant_initializers_are_explicit_and_bounded(self):
         image = bytes(544)
@@ -111,6 +129,12 @@ class LoaderTests(unittest.TestCase):
             build.dsp_section(pkg, 'fx2', 382, 'executed', 133, 16384, 'E-Verb')
         with self.assertRaisesRegex(ValueError, 'display name'):
             build.dsp_section(pkg, 'fx2', 382, 'executed', 132, 16384, 'A' * 16)
+        self.assertEqual(build.FX_IDS, 128)  # elekloader/fx-ids.json, which build_core.py builds the base with
+        for fx_id in (32, 127):  # past stock's 32 ids
+            self.assertEqual(build.dsp_section({**pkg, 'fxId': fx_id}, 'fx2', 382, 'executed', 132, 16384, 'E-Verb')['effect'], fx_id)
+        for fx_id in (0, 128):
+            with self.subTest(fx_id=fx_id), self.assertRaisesRegex(ValueError, 'an id of 1-127'):
+                build.dsp_section({**pkg, 'fxId': fx_id}, 'fx2', 382, 'executed', 132, 16384, 'E-Verb')
 
     def test_abi9_base_features_claims_and_hook_entries(self):
         pkg = next(p for p in json.loads((ROOT / 'src/engine/assets/dsp-packages.json').read_text())['packages'] if p['id'] == 'everb')
@@ -247,7 +271,7 @@ class SiteEventTests(unittest.TestCase):
         cc = shutil.which('cc')
         if not cc:
             self.skipTest('no host C compiler')
-        for defines in (('-DRUNTIME_MODULES=32u',), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u')):
+        for defines in (('-DRUNTIME_MODULES=32u',), ('-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u')):
             with self.subTest(defines), tempfile.TemporaryDirectory() as temp:
                 subprocess.run([cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', '-g', *SANITIZE,
                                 '-fno-sanitize-recover=all', *defines, '-I', LOADER / 'tests/events', '-I', LOADER,
@@ -278,8 +302,16 @@ class SiteEventTests(unittest.TestCase):
         reg, met = events.load(), set()
         for manifest in sorted((ROOT / 'sdk/octabam/modules').glob('*/manifest.py')):
             module = registry._load_one(manifest)
-            retarget = (machine_ports.port(module.name) or {}).get('retarget', {})
+            entry = machine_ports.port(module.name) or {}
+            retarget = entry.get('retarget', {})
+            # Subscribe `replaces` drops that detour from the package (FM STOP/MIDI gates → call hooks).
+            replaced = set()
+            for sub in entry.get('subscribe', []):
+                r = sub.get('replaces')
+                replaced.update(r if isinstance(r, list) else [r] if r else [])
             for d in module.detours:
+                if d.symbol in replaced:
+                    continue
                 # a machine port's retarget narrows the guard its package carries (machine_ports.ported)
                 guard = retarget[d.symbol]['guardLength'] if d.symbol in retarget else d.expect.length
                 for at, site in reg['sites'].items():
@@ -292,8 +324,9 @@ class SiteEventTests(unittest.TestCase):
                             self.assertEqual((d.site, d.pad_to, d.expect.length, d.expect.sha256), (at, site['length'], site['length'], site['guard']),
                                              '%s %s' % (module.name, d.symbol))
                         met.add((module.name, d.symbol))
-        self.assertTrue({('repitch', 'rate_hook'), ('mute-modes', 'fresh_bind'), ('poly8', 'mr_rate_hook'), ('poly8', 'mr_stop_voice'),
-                         ('poly8', 'mr_note_on'), ('synth', 'po_mon'), ('quantizer', 'qz_boot'), ('synth', 'qz_boot')} <= met)
+        # Migrated FM/poly/quantizer note and boot detours subscribe instead (replaces above); these still patch sites.
+        self.assertTrue({('repitch', 'rate_hook'), ('mute-modes', 'fresh_bind'), ('poly8', 'mr_rate_hook'),
+                         ('poly8', 'mr_stop_voice')} <= met)
 
     def test_call_events_pass_registers_at_the_site(self):
         # ev_tail_kill(record, track): the site's a2 from the dispatch's saved frame, d4 as it stands
@@ -330,15 +363,27 @@ class SiteEventTests(unittest.TestCase):
     def test_raised_events_have_a_base_entry_and_no_site(self):
         reg = events.load()
         raised = events.raised(reg)
-        self.assertEqual(raised, {'ev_mute_keep': 'modwerk_raise_ev_mute_keep', 'ev_trig_muted': 'modwerk_raise_ev_trig_muted'})
+        self.assertEqual(raised, {
+            'ev_mute_keep': 'modwerk_raise_ev_mute_keep',
+            'ev_trig_muted': 'modwerk_raise_ev_trig_muted',
+            'ev_hook_reserved_66': 'modwerk_raise_ev_hook_reserved_66',
+            'ev_hook_reserved_67': 'modwerk_raise_ev_hook_reserved_67',
+            'ev_hook_reserved_68': 'modwerk_raise_ev_hook_reserved_68',
+        })
         self.assertEqual(events.index('ev_trig_muted', reg), 35)  # released hook indices never move
+        self.assertEqual(events.index('ev_hook_reserved_66', reg), 66)  # CLYPS reservations keep 66-68
         self.assertNotIn(None, reg['sites'])
         header = events.loader(reg)
         self.assertIn('{0x00000000u, 0u}', header)  # no span: the loader's site checks never meet it
         words = re.search(r'#define RUNTIME_SITE_EVENT_RAISES \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual(len(words), len(reg['events']))  # by hook index: the base's entry on a raised event, else 0
-        self.assertEqual({i + 4: w for i, w in enumerate(words) if w != '0'},
-                         {7: '(uintptr_t)modwerk_raise_ev_mute_keep', 35: '(uintptr_t)modwerk_raise_ev_trig_muted'})
+        self.assertEqual({i + 4: w for i, w in enumerate(words) if w != '0'}, {
+            7: '(uintptr_t)modwerk_raise_ev_mute_keep',
+            35: '(uintptr_t)modwerk_raise_ev_trig_muted',
+            66: '(uintptr_t)modwerk_raise_ev_hook_reserved_66',
+            67: '(uintptr_t)modwerk_raise_ev_hook_reserved_67',
+            68: '(uintptr_t)modwerk_raise_ev_hook_reserved_68',
+        })
         for name in raised:
             self.assertIn('modwerk_%s *raise_%s' % (name, name), events.sdk(reg))
         asm = shutil.which('m68k-elf-as')
@@ -396,10 +441,12 @@ class SiteEventTests(unittest.TestCase):
         self.assertIn('#define RUNTIME_SITE_EVENT_IN_USE %du\n' % (asked['index'] - 4), header)
         rests = re.search(r'#define RUNTIME_SITE_EVENT_RESTS \{ (.*) \}', header).group(1).split(', ')
         self.assertEqual({reg['events'][i]['event'] for i, w in enumerate(rests) if w == '1'},
-                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill'})
-        # Only a call event at a site rests: never a take hook, a table, a raised event or the asked one; one asked event.
+                         {'ev_play_increment', 'ev_voice_bind', 'ev_voice_bind_run', 'ev_tail_kill',
+                          'ev_fm_lfo_depth', 'ev_fm_lfo_depth_frame', 'ev_fm_amp_release', 'ev_fm_transport_stop',
+                          'ev_fm_sequencer_retrig', 'ev_fm_voice_kill', 'ev_fm_frame_source'})
+        # Call or take at a site may rest; never a table, a raised event or the asked one; one asked event.
         doc = json.loads((EVENTS_DIR / 'events.json').read_text())
-        for name, change in (('ev_knob_store', dict(rests=True)), ('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
+        for name, change in (('ot_machines', dict(rests=True)), ('ev_trig_muted', dict(rests=True)),
                              ('ev_in_use', dict(rests=True)), ('ev_play_increment', dict(rests=1)), ('ev_mute_keep', dict(results='each'))):
             bad = json.loads(json.dumps(doc)); next(e for e in bad['events'] if e['event'] == name).update(change)
             with tempfile.TemporaryDirectory() as temp, self.subTest(name=name, change=change), self.assertRaises(ValueError):
@@ -618,7 +665,7 @@ start_record = {1,16,machine,TARGET};
                     obj = work / (build_name + '-' + source.stem + '.o')
                     subprocess.run(['m68k-elf-gcc', '-mcpu=5475', '-msoft-float', '-O2', '-ffreestanding', '-fno-builtin', '-fno-jump-tables',
                                     '-fno-asynchronous-unwind-tables', '-fomit-frame-pointer', '-ffunction-sections', '-fdata-sections',
-                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=786432u',
+                                    '-Wall', '-Wextra', '-Werror', *defines, '-DRUNTIME_MODULES=128u', '-DRUNTIME_POOL_BYTES=2097152u', '-DRUNTIME_IMAGE_BYTES=262144u', '-DRUNTIME_MODULE_BYTES=524288u',
                                     '-I' + str(glue), '-I' + str(adapters), '-I' + str(LOADER), '-I' + str(ROOT / 'sdk/runtime/upload'),
                                     '-c', str(source), '-o', str(obj)], check=True, capture_output=True)
                     objects.append(obj)

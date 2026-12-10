@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "machine": "digitakt-ii",
   "moduleId": "euclidean-scale",
-  "moduleVersion": "0.2.0-experimental",
+  "moduleVersion": "0.2.1-experimental",
   "firmware": "1.17",
-  "imageSha256": "cd26330c181016d9ef8caf5c3162d457b0c2f974de692aae6109f06bbf3bb7ae",
+  "imageSha256": "27cbb0e4cb38a924d105a6466f621901f4c88f9843345150d8a2d0d8dc6a7a14",
   "captures": [
     {
       "path": "media/euclidean-entry.png",
       "plan": "Boot to the parameter view, dismiss popups, then press FUNC + AMP once to reach stock Euclidean.",
-      "sha256": "4cbdd6c21e94f38117eb43ec30ce8a5e8cb405927dbdd7696d00528adcccbeb3"
+      "sha256": "f7417df7133d5e2572f9db476066776209cc58232d804ad5d3ca429f51d7e9f3"
     },
     {
       "path": "media/scf-rnn.png",
-      "plan": "Press FUNC + AMP again to open the Scale page. Turn C one detent left and D two detents right, then press B.",
-      "sha256": "0b3cbcd713865e26a42ab77f5d58922cd9d7ae6f2e8aeb34e6e45417d1651bbc"
+      "plan": "Press FUNC + AMP again to open the Scale page. Turn C one detent left and D two detents right, then press B. Press NO, press FLTR, then press FUNC + AMP twice to reopen the Scale page.",
+      "sha256": "3f1a71b319b9bf997daea7ac89d19ecf579f981533b773798b6325cad5e45764"
     }
   ]
 }

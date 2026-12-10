@@ -1,0 +1,185 @@
+# Digitakt II USB link
+
+Modwerk's link over the stock USB MIDI, in the Analog Rytm MKII's wire format (`F0 7D 'MWL'`,
+[the Rytm's LINK.md](../analog-rytm-mkii/LINK.md)), with the Digitone II's link and runtime glue mapped to
+OS 1.17 ([`elekloader/base/`](elekloader/base/)). It needs no change to the USB descriptors, so MIDI, Audio/MIDI and
+Overbridge stay as stock has them.
+
+## What it answers
+
+| Command | Every base | Development base (`--dev`) |
+| --- | --- | --- |
+| `ident` 0x01 | link version, counts, replies dropped, the loader's live modules and last refusal, the set identity (the `.run` block's CRC32 and length, taken at boot), the stored set's state, the base's version (`base/version.c`, major << 16 \| minor << 8 \| patch; none before 0.2.0) | also the arm (SETTINGS > MODWERK > SETTINGS > REMOTE CTRL, on at every boot), a person at the panel, the RAM boot |
+| `diag` 0x22, `log` 0x24 | the diagnostics log in the Octatrack's layout, in 128-byte parts with the log's seq | the same |
+| `load` 0x23 | the audio's share of the CPU: the last half second, its dearest frame, since boot; from base 0.2.1 also the sound chip's block time in cycles (`base/load.c`): the half second's average block, its dearest, the dearest since boot, the half second's measured blocks and the last word read | the same |
+| `key` 0x10, `enc` 0x11, `release` 0x12, `screen` 0x20, `freeze` 0x26, `bootdiag` 0x25, `ramboot` 0x14 | refused | panel keys and turns, the screen, the freeze test, a RAM boot of an uploaded image |
+| `upload` 0x30, `mods` 0x33 | the runtime loader: one whole upload-controller frame a request, the pool and the live modules | the same, while armed |
+| `set` 0x35 | from the n-th, three a reply: the count, the stored set's state, then each live or stored module's id, on, live and the first 16 bytes of its kept package's SHA-256 (zeros on trial), so the site can offer updates | the same |
+
+A reply goes out only while at most 256 bytes are in stock's USB ring; otherwise it is dropped and counted, so a
+host that stops reading never holds the UI task.
+
+## Tools
+
+- `tools/dt2_link.py`: `ident`, `load`, `diag`, `screen`, `press`/`hold`/`let`/`turn`, `ramboot`, `loader`, `mods`, `set`,
+  `try MODULE.mwrm [--seconds N] [--keep]`, `remove`, `keep`, `undo`.
+- The developer MCP with `--elektron-midi` ([FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link)):
+  `device_status` (and the image in `--elektron-images` whose set the unit runs), `device_load`, `device_log`, and
+  `device_review`, `device_trial`, `device_keep`, `device_undo` with a runtime package.
+- The site: `dt2-link.ts`, the beta Status page `#digitakt-ii/unit`, and the build page's send over USB
+  (`usb-upgrade.ts`: the unit asks UPGRADE OS NOW?, only YES writes the flash).
+
+## Loading modules
+
+A module's own folder builds as a runtime package with
+[`tools/build_package.py`](tools/build_package.py): its `build.json` sources, defines and symbols for OS 1.17, and a
+one-line adapter for each `ev_tick`, `ev_draw`, `ev_key` or `ev_enc` subscription. The base hands a package handler
+stock's own arguments after its own (`runtime.c`), so the handler runs as it does when flashed. The base's tables
+([`events.json`](events.json); `events.py --write` regenerates the loader's header) take the rest as the flashed
+build does: `ev_settings`, `ev_seq_note`, `ev_seq_audio_phrase`, and a record for `core_project_archive` or
+`core_kitdata`. The base walks each table's linked records first, then the packages' (`base/runtime-rows.c`):
+
+- a package's kit-data block follows the flashed ones as tag, size byte and bytes, found by its tag, so the flashed
+  layout and its id never change;
+- its saved kit data and archive block load from the project as last saved when it arrives;
+- its SETTINGS row is a base proxy row that shows an empty label and does nothing once the package is gone;
+- its `core_project_generation` is its own word, which the base keeps current; `core_additem` reaches the base
+  through the raised entry `mw_additem`.
+
+Saved data of a package on trial is dropped at the next save without it, as an uninstalled flashed module's is. A
+module that patches stock sites or reaches other collections is refused: it needs the flashed base for now. The loader runs packages from a 640 KB pool at 0x47f40000 and stages them at 0x47e90000, DDR stock
+neither clears nor uses; it binds an offer to the SHA-256 of the running set's CRC, as the Model:Cycles' and Rytm's.
+
+```sh
+python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o track-names.mwrm
+python3 sdk/machines/digitakt-ii/tools/dt2_link.py try track-names.mwrm --seconds 10
+```
+
+## Stored sets
+
+A Keep stores the live set on the +Drive, and the base restores it shortly after the next start
+([`base/setstore.c`](elekloader/base/setstore.c); stock's file calls in
+[`base/setstore-fs.c`](elekloader/base/setstore-fs.c)). An Undo writes nothing. Everything is in `/MODWERK`:
+the mark `MODWERK.ID`, two indexes `S0.MWS` and `S1.MWS` written in turn with a generation, and one
+`P<16 hex>.MWM` per package, named by its SHA-256.
+
+- **Other files stay untouched.** The base writes and deletes only those names in `/MODWERK`, and only files
+  that start with its own magic. A `/MODWERK` without the mark is foreign, and the base never writes to it.
+  At least 64 MB of the +Drive stays free.
+- **Writes are checked.** Stock's `"w"` does not truncate, so the base deletes its own file first. It reads
+  every write back, because stock drops storage errors after allocation.
+- **Power cuts.** The new packages are written before the older index. A cut leaves the old set or the new
+  one whole. An index that cannot be read restores nothing, and the next Keep rewrites both.
+- **When it runs.** The base saves and restores only while the +Drive is mounted and the sequencer is stopped.
+  While the restore runs, uploads answer busy.
+- **SETTINGS held from power-on.** FUNC at power-on is stock's boot menu, so the skip is SETTINGS (the
+  Octatrack MKII's is PROJ). Held at any moment before the restore, the base makes no +Drive call at all that start, and a Keep saves nothing until the
+  next start.
+
+`ident` reports the result, the module count and the generation. `store-test` (development bases, armed)
+writes, reads back and deletes `/MODWERK/TEST.MWT`. The host test
+[`dt2_setstore_host.c`](../../tests/dt2_setstore_host.c) runs all of this on a fake +Drive that behaves
+like stock's.
+
+## SETTINGS > MODWERK
+
+The base adds one entry after SYSTEM, with the Modwerk mark as its 9x9 icon
+([`base/menu.c`](elekloader/base/menu.c)). Its pages are stock menu pages with the mark as their header icon:
+
+- **STATUS** is a readout with no rows, so the arrows move nothing. It shows load, peak, free pool memory, the
+  modules on, and the base's version (`base/version.c`: raise it with every base released), redrawn twice a second.
+- **MODULES** lists every live or stored module as a stock switch row (SYNC's page type and box). YES toggles,
+  RIGHT turns on, LEFT off. Off keeps the package on the +Drive and survives a power cycle. A switch that cannot
+  run now says why in place of the name, such as STOP PLAYBACK FIRST.
+- **SETTINGS** holds the modules' own SETTINGS rows and, on a development base, REMOTE CTRL. The base's
+  voices row stays in SETTINGS itself, where the released base put it (`base.json` keeps it).
+
+Redraw the icons with `tools/menu_icons.py`. The title icon is `public/modwerk-mark.svg` rendered at 35x35.
+
+## Traps and gaps
+
+- **FUNC combos:** stock reads FUNC + key from a flag on the key message (2, set while `0x44dc7608` says FUNC is
+  down), not from `is_key_held`; the link sets it on a press while it or the panel holds FUNC.
+- **Menu pages:** opening a page closes every open page with the same tag (`0x4011b51a`). SETTINGS' pages use 3,
+  and a page inside one uses 4. With equal tags, NO jumps two levels. Bitmaps and icons count rows upward from the
+  bottom. Rows on a plain page start their label 12 px in, after an icon slot. A switch row belongs on a
+  settings page (`0x4011ac88`, columns 0x40 and 0x80, as SYNC) with its box at the row's x + 11.
+- **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
+- **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
+  reply; `F0 7E` branches off at 0x4011fffc, before the link's site.
+- **`screen` runs one frame behind** a key press: read it twice. Over the link, press one key and look before the
+  next: in SETTINGS > SYSTEM, FORMAT +DRIVE is two rows below USB CONFIG.
+
+## On a unit, 9 December 2026
+
+| Build | What ran | Seen |
+| --- | --- | --- |
+| dev `662a483f` (set `5dca65cf`), flashed | `ident`, `mods`, `loader`, `load` | the set identity, an empty 640 KB pool, load 40-46 % stopped |
+| the same | `try corner_dot.mwrm --seconds 8`, `screen` during and after | the dot bottom right while live; gone after the undo, 0 live |
+| the same | `try corner_dot.mwrm --keep`, 12 s later `mods`, then a power cycle | kept past the ten-second lapse (`aee18e5a`); after the cycle 0 live, the pool whole, the same set |
+| the same | the MCP: `device_status`, `device_load`, `device_log`, `device_review`, `device_trial`, `device_undo` | the matching `.syx` named; the log's START; `corner_dot` live and undone to the reviewed set |
+| the same | `sendOverUsb` of the same image, YES at UPGRADE OS NOW? | 1,093 blocks in 6 s; the unit restarted on set `5dca65cf` |
+| dev `69eb376f` (set `f50c7d9e`), sent over USB | `build_package.py track-names`, `try --seconds 10`, then `--keep`; the owner opened the Internal Mixer | live 10 s at the usual load, undone, kept: every fader shows its track number (owner) |
+| release `b30f7416` (set `a63296a3`), sent over USB | `key`, `screen`; `try track-names.mwrm --seconds 8`, then `--keep`, 12 s later `mods` | keys and screen refused; live 8 s at about 40 %, undone, kept past the lapse, no arm |
+| dev `f874c7ff` (set `e315f878`), sent over USB | `hold FUNC`, `press FLTR`, `let FUNC`; the same with MOD | SETUP opened; the mixer's Compressor (1/5) opened |
+| dev `25eca1fc` (set `a5855219`), sent over USB | `try euclidean-scale.mwrm` | refused as malformed (a table record in `.bss`), then full (a raise with no room); nothing changed |
+| dev `d622f2f9` (set `d4bd353b`), sent over USB | `try euclidean-scale.mwrm --seconds 10`, the same with `chord-arp.mwrm`, then both `--keep`; the owner played them | each live 10 s at 43 % (dearest frame 51 %), undone; both kept and live together; both work (owner) |
+| dev `b2dc20da` (set `6e6a9b37`), sent over USB; the owner backed up the projects first | `ident` at start; `store-test`; `try track-names.mwrm --seconds 5 --keep`; the owner power cycled | at start: stored set empty, no write; `/MODWERK` made, `TEST.MWT` written, read back, deleted; saved (1 module, generation 1); after the cycle: restored, Track Names live and working, nothing amiss in the +Drive browser (owner) |
+| the same | `remove track-names.mwrm --keep` | saved, 0 modules, generation 2 |
+| dev `a9ec1929` (set `6b7dcd82`), sent over USB | start; `try track-names.mwrm --keep`; a cycle with SETTINGS held from power-on; a normal cycle | restored 0 modules, generation 2 (the removal held across the base update); saved, generation 3; skipped, nothing read, 0 live; restored, Track Names live, generation 3 |
+| the same, driven over the link in all three USB modes | stock's universal identity request every 0.2 s through a Track Names trial and Undo, and through 8 s of play with `ident`, `load`, `mods` and `screen` back to back; clock out timed on the Mac; in USB AUDIO/MIDI, notes into every track recorded over USB, the link idle and then busy | every mode: every request answered on both sides. Clock median 20.7 ms (120 BPM) throughout; arrivals 20.5-21.5 ms with the link idle and in Overbridge, 18.5-23.2 ms in USB MIDI and USB AUDIO/MIDI with the link busy. USB audio: no gap, the same level and largest steps idle and busy. Overbridge audio not tried (no Overbridge on that Mac) |
+| dev `bb9a7293` (set `aba98294`) and the builds before it, sent over USB | SETTINGS > MODWERK driven over the link one key at a time, the screen read after each; the owner switched Track Names off and on in MODULES and power cycled | entry, pages, icons, back with NO, STATUS live (load, peak, free pool, modules on, BASE 0.2.0), stock switch boxes in MODULES and for REMOTE CTRL; each switch saved (generation 11), restored after the cycle (owner) |
+| dev `d99c7878` (set `3dbbede8`), sent over USB | `ident`, `set`, `mods` after the restart | base 0.2.0; `set` lists Track Names on and live with the first 16 bytes of its kept package's SHA-256, the same as the package file's; the stored set restored |
+| the same, from Node through the site's `Dt2Link` and `prepareDt2Set` with the published packages | sync {Track Names, Mute Latch}, keep; sync {Track Names}, keep | Mute Latch added and kept (its SHA-256 as published), then removed by its runtime id and kept; Track Names live throughout; generation 11 → 13 |
+| release base 0.2.0 `09b2d185`, the image the page builds (`linkDt2Image`, same as the page by `dt2-link.test.ts`), sent with the page's USB send over a development base, YES on the unit | ident, set; sync {Track Names, Mute Latch}, keep; sync {Track Names}, keep | base 0.2.0, stored set restored (Track Names live, generation 13); Mute Latch added and kept, then removed and kept; generation 15 |
+
+The pool gives up some kilobytes once at the first change after a boot (272 bytes for `corner_dot`, 3.6 KB for
+Track Names, about 20 KB for Euclidean Scale) and stays level after.
+
+## Check the stock bindings (offline preflight)
+
+With Node 24, from the repository root:
+
+```powershell
+node scripts/dt2-link-preflight.mjs --stock 'C:\private\Digitakt_II_OS1.17.syx'
+node scripts/dt2-link-preflight.mjs --stock 'C:\private\Digitakt_II_OS1.17.syx' --base-ref origin/base/digitakt-ii-next
+```
+
+The command only reads files and local Git objects. It uses Modwerk's existing
+ELE3 reader, accepts only the exact stock 1.17 SHA-256, and checks MAIN's identity.
+It walks the high-speed configuration templates reached through the native USB
+profile table, checks the MIDIStreaming interface and bulk endpoints 01/81 in
+MIDI, Audio/MIDI and Overbridge, and refuses another interface using those MIDI
+endpoints. Other interfaces and their alternate settings retain their ownership.
+The template's zero total length is intentional: stock fills it at runtime.
+Full-speed fallback and host driver exposure are not qualified by this check.
+
+It verifies the router candidate and transmit-path hashes in
+[`usb-link-bindings.json`](usb-link-bindings.json), then checks their ranges
+against the base's core, common, add and dev patch sites. This is a conservative
+union including optional additions, not a replacement for the builder's variant
+selection or all-site preimage checks. The default reads working-tree recipes;
+`--base-ref` reads a single resolved local commit, including its provenance-guarded
+core recipe copy. Fetch the cumulative branch first when checking current work.
+Duplicate copy destinations are refused: the builder stages copies in order,
+so an ambiguous recipe must not be audited by choosing its first core match.
+A patch candidate may name its `owner`: then that one site (its target, address
+and length all equal to the guard's) may take the guarded range, and every other
+overlap still fails. The table-load candidate names `mw_link_router`, the link's
+receive site, which the cumulative base patches there.
+
+Exit 0 means **offline binding checks passed**. Exit 1 means a mismatch or
+unsupported recipe needs investigation. JSON output contains addresses, hashes,
+endpoint ownership and explicit unresolved gates; it never contains stock bytes.
+Tests use invented USB descriptors, not firmware fixtures:
+
+```sh
+npx vitest run scripts/dt2-link-preflight.test.mjs
+```
+
+## Provenance
+
+Addresses were mapped from the owner's exact stock OS 1.17 through Modwerk's reader and disassembly; only addresses,
+hashes and USB interface facts are recorded. The link, log and loader glue are the Digitone II's (Lukas Schmolz,
+GPL-3.0-or-later), the wire format and RAM boot the Analog Rytm MKII's; OS 1.17's task table and stack facts come from
+btzz5w8w5d-star's work. Stock firmware stays private.

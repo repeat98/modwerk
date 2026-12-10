@@ -17,11 +17,12 @@
 // module whose performance.json records far fewer instructions a sample than the scan saw it execute. The records live
 // here, not in the module folders: those belong to their authors.
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { modulePerformanceSourceSha256 } from './module-qualification.mjs'
+import { moduleEarlierPerformanceSourceSha256, modulePerformanceSourceSha256 } from './module-qualification.mjs'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -184,12 +185,13 @@ export function tableDrift(base = root) {
     : `${README}: the table under "Checked against the unit" is not what the records and the unit readings give now: run node scripts/cycle-scan.mjs unit --write`
 }
 
-/** One record's verdict: {fail: [...], info: [...]}. `sourceSha256` is the module's source now; `performance` its
- * evidence/performance.json, or null. */
-export function judge({ id, record, sourceSha256, performance }) {
+/** One record's verdict: {fail: [...], info: [...]}. `sourceSha256` is the module's source now; `earlierSha256` the same
+ * source as earlier definitions hashed it (moduleEarlierPerformanceSourceSha256: with a listing's files, with presentation/),
+ * one hash or a list; `performance` its evidence/performance.json, or null. */
+export function judge({ id, record, sourceSha256, earlierSha256, performance }) {
   const fail = [], info = []
   if (record.schema !== 1 || record.module !== id) fail.push(`${id}: not a cycle-scan record for this module`)
-  if (record.sourceSha256 !== sourceSha256)
+  if (record.sourceSha256 !== sourceSha256 && ![earlierSha256].flat().filter(Boolean).includes(record.sourceSha256))
     fail.push(`${id}: the module's source changed since its cycle scan: run node scripts/cycle-scan.mjs record ${id} on your computer`)
   const scan = record.dearest
   const measured = performance?.cycles?.unit === 'instructions/sample' ? performance.cycles.measured : undefined
@@ -243,7 +245,8 @@ export async function check(base = root) {
     const folder = join(base, MODULES, id)
     if (!existsSync(join(folder, 'octamod.module.json'))) { fail.push(`${id}: a cycle-scan record for a module that is not in ${MODULES}`); continue }
     const record = readJson(join(dir, id + '.json'))
-    const verdict = judge({ id, record, sourceSha256: await modulePerformanceSourceSha256(folder, documentOf(folder)), performance: performanceOf(folder) })
+    const document = documentOf(folder)
+    const verdict = judge({ id, record, sourceSha256: await modulePerformanceSourceSha256(folder, document), earlierSha256: await moduleEarlierPerformanceSourceSha256(folder, document), performance: performanceOf(folder) })
     const charge = judgeCharge({ id, record, row: packages.find(row => row.id === id), listed: catalog.find(entry => entry.id === id)?.addedAt })
     fail.push(...verdict.fail, ...charge.fail); info.push(...verdict.info, ...charge.info)
   }
@@ -258,14 +261,14 @@ export async function check(base = root) {
 function scan(tree, target) {
   const dir = mkdtempSync(join(tmpdir(), 'cycle-scan-')), out = join(dir, 'scan.json')
   try {
-    execFileSync('python3', ['-B', join(root, 'sdk/cycle-scan/interlock_scan.py'), target, '--sweep', '--json', out],
+    execFileSync(pythonCommand(), ['-B', join(root, 'sdk/cycle-scan/interlock_scan.py'), target, '--sweep', '--json', out],
       { cwd: tree, env: { ...process.env, OCTABAM_ROOT: tree }, stdio: ['ignore', 'ignore', 'inherit'], timeout: 1800000 })
     return readJson(out)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 /** The setting of the sweep's run at the module's defaults (sdk/cycle-scan/defaults_setting.py). */
-const defaultsSetting = (tree, id) => JSON.parse(execFileSync('python3', ['-B', join(root, 'sdk/cycle-scan/defaults_setting.py'), id],
+const defaultsSetting = (tree, id) => JSON.parse(execFileSync(pythonCommand(), ['-B', join(root, 'sdk/cycle-scan/defaults_setting.py'), id],
   { cwd: tree, env: { ...process.env, OCTABAM_ROOT: tree }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })).setting
 
 async function record(ids) {

@@ -1,0 +1,1 @@
+Session review and sharing: recognize and parse Antigravity CLI transcripts (`<appDataDir>/brain/<id>/.system_generated/logs/transcript.jsonl`), including tool wall times, failures, and compaction-wrapper filtering.

@@ -1,13 +1,22 @@
 [
   {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-01",
+    "changes": [
+      "CONTROL > METRONOME gains PHONES VOLUME above CUE VOLUME: in MATRIX the click on the headphones has its own level, beside CUE and MAIN.",
+      "It is saved with the project. A project saved before this version keeps its sound: PHONES VOLUME starts at its CUE VOLUME.",
+      "Outside MATRIX the row reads N/A, and the headphones play stock's MAIN/CUE blend as before.",
+      "Over USB, update the Modwerk base before the next sync."
+    ]
+  },
+  {
     "version": "0.1.1-experimental",
     "date": "2026-10-16",
     "changes": [
       "In MATRIX, the LEV box always shows each track’s destination (MN, PHN, M+C, …), not only while CUE is held. Turning LEVEL still shows the level.",
       "Uses less DSP time; the sound is unchanged. The module page now credits the author as Nathaniel Pavel (GitHub @npp1993).",
       "Over USB, update the Modwerk base before the next sync. The newer base also fixes the LEV box showing split bars until CUE is pressed.",
-      "On the newest beta base, Output Matrix installs even when DSP room is short; its routing starts once there is room.",
-      "Known issue: not yet tested on a unit as a card image, after a project or Part reload, or with MASTER TRACK and STUDIO."
+      "On the newest beta base, Output Matrix installs even when DSP room is short; its routing starts once there is room."
     ]
   },
   {
