@@ -1,6 +1,7 @@
 // Will this pull request merge without the owner's help? Run it before every push:
 //
-//   npm run pr:ready                        # any change: up to date, regenerated, the contract checks green (CI runs the long suites)
+//   npm run pr:ready                        # any change: up to date, regenerated, the contract checks green, module:doctor for each
+//                                           # module the branch changes (not with --draft); CI runs the long suites
 //   npm run pr:ready -- --full              # also full Vitest and the SDK suite on this computer, as npm run check runs them
 //   npm run pr:ready -- --commit "Message"  # check a fully staged change once, commit it, then finish the PR checks
 //   npm run pr:ready -- --author <login>    # a registered author's update: also the bot's merge scope
@@ -36,6 +37,19 @@ const GATE = new RegExp('^(?:' + VERDICT_FILES.filter(item => item.gate).map(ite
 /** The gate files a change edits while it also adds or changes a module; [] when it changes no module. */
 export function gateEdits(files) {
   return files.some(file => MODULE_FOLDER.test(file)) ? files.filter(file => GATE.test(file)) : []
+}
+/** The modules a change touches, as module:doctor takes them: ['<id>'] for a module folder, ['--draft', '<id>'] for a draft.
+ * The contract check never runs the doctor, and CI runs it only in the long library suite, so a stale performance stamp or
+ * qualification hash passed pr:ready and failed CI (#2757, 9 December 2026). */
+export function changedModules(files) {
+  const found = new Map()
+  for (const file of files) {
+    const match = MODULE_FOLDER.exec(file)
+    if (!match) continue
+    const draft = match[0].startsWith('sdk/drafts/'), id = match[0].split('/').at(-2)
+    found.set((draft ? 'draft:' : '') + id, draft ? ['--draft', id] : [id])
+  }
+  return [...found.values()]
 }
 
 // The base: its hooks and tables, the shared services and adapter code, its loader and the committed base image. Base changes go directly onto the
@@ -136,9 +150,11 @@ export function authorRefusal(error, files = []) {
 export const rerunCommand = ({ base = null, part = null } = {}) => ['npm run check --', ...base ? ['--base', base] : [], ...part ? ['--part', part] : [], '--rerun-failed'].join(' ')
 
 /** The verdict from what was found; every problem says what to do. `rerun` is the exact command that reruns the check pr:ready ran. */
-export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, rerun = rerunCommand({ base: remote + '/' + target }), author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null }) {
+export function readiness({ python = null, dirty = [], behind = false, remote = 'upstream', target = 'main', regenerated = [], checkPassed = true, rerun = rerunCommand({ base: remote + '/' + target }), author = null, scope = null, changed = [], guideEdits = [], gateEdits = [], baseEdits = [], instrument = [], baseDraft = instrument.some(file => BASE.test(file)), compiled = null, board = null, conflicts = [], draftOnly = false, description = null, releaseNotes = [], forkNote = null, doctorFailed = [] }) {
   const problems = [...board?.problems ?? []], notes = [...releaseNotes, forkNote, ...board?.notes ?? []].filter(Boolean)
   if (python) problems.push(python)
+  // module:doctor for each module the branch changes: CI's library suite runs the same lines, after the push.
+  for (const args of doctorFailed) problems.push('npm run module:doctor -- ' + args.join(' ') + ' failed: fix the lines marked ✗ above (CI fails the same lines after the push).')
   if (gateEdits.length) problems.push(gateProblem(gateEdits))
   if (baseEdits.length) problems.push(baseProblem(baseEdits))
   if (dirty.length) problems.push('Commit or discard these changes first; only commits reach the PR: ' + dirty.join(', '))
@@ -338,6 +354,11 @@ async function main(argv) {
   const board = claimed || waiting.length ? { problems: claimed?.problems ?? [], notes: [...claimed?.notes ?? [], ...waiting] } : null
   const baseDraft = changed.some(isBase) || /^base\/[^/]+-next$/.test(git('branch', '--show-current'))
   const draftOnly = draft()
+  // The doctor for each module the branch changes (about 5 s each), once the contract check passed. A draft may still owe
+  // release evidence the doctor counts, so a --draft run leaves it to the run without --draft. The board was checked above.
+  const doctored = !python && !dirty.length && !behind && checkPassed && !regenerated.length && !draftOnly ? changedModules(changed) : []
+  const doctorFailed = doctored.filter(args => spawnSync(process.execPath, [npmCli, 'run', 'module:doctor', '--', ...args, '--base', base],
+    { cwd: root, stdio: 'inherit', env: { ...process.env, MODWERK_BOARD: 'off' } }).status !== 0)
   const description = body === null ? null : descriptionProblems(body, { draft: argv.includes('--draft'), files: branchFiles(git, base) })
   const branch = git('branch', '--show-current')
   let pushUrl = ''
@@ -345,7 +366,7 @@ async function main(argv) {
   const verdict = readiness({
     python, baseDraft, draftOnly, dirty, behind, conflicts, remote, target, regenerated, checkPassed, rerun: rerunCommand({ base, part }), author, scope, changed, guideEdits,
     gateEdits: gateEdits(changed), baseEdits: baseEdits(changed), instrument: instrumentFiles(changed), compiled, board, description,
-    releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl),
+    releaseNotes: releaseBranchNotes(branch, changed), forkNote: forkVisibilityNote(pushUrl), doctorFailed,
   })
   console.log('')
   for (const line of verdict.problems) console.log('✗ ' + line)
