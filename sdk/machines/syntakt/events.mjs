@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import registry from './events.json' with { type: 'json' }
 import mainHooks from '../../syntakt/core/main-hooks.json' with { type: 'json' }
