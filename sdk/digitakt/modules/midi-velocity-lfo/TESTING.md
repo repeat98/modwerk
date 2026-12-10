@@ -2,6 +2,16 @@
 
 Version: **0.1.0-experimental**. Target: Digitakt mk1, stock OS **1.54**.
 
+This qualification record covers the assistant's software/emulator checks and the private handoff. Developer hardware feedback is not recorded here yet; hardware statements below describe the pre-handoff test record, not a current device inspection. The PR remains a draft.
+
+## Implementation and candidate scope
+
+The module reads the current MIDI track's depth-scaled stock LFO result in the MIDI task, with no second oscillator, channel-to-track lookup, polling, MIDI driver call or deferred queue. Its independent six-byte note-preparation hook is **0x400e1998**, before stock buffer append. Six other guarded sites adapt destination lookup, reverse lookup, list eligibility, row-label callback creation, compact-label registration and the MIDI project-record reader. The MIDI LFO entry and note-append entry used by MIDI Expression are untouched. Static non-overlap is not runtime compatibility; any downstream velocity-sensitivity ordering still needs physical qualification.
+
+Destination slots **41/42** are stored in the existing destination word; **164/165** are UI-only IDs. The MIDI record-reader adapter preserves only 41/42 and delegates every other byte through stock's lookup. There is no new SysEx command or incoming SysEx consumer. Zero/invalid inputs and unrelated destinations bypass unchanged. Valid sounding notes clamp to 1–127; note-offs use the separate stock path.
+
+MV04 is a private first-hardware candidate, not an approved public release. The complete LFO matrix, live MIDI, locks/chords/retrig extremes, runtime companions, timing, load and physical persistence remain qualification work. Earlier MV01–MV03 images are rejected. The supplied private handoff requires backups, stable power, the original OS restore file and DIN MIDI recovery access: a persistent OS flash is not a RAM trial. Startup recovery cannot use USB. No physical flash, sound or reboot result is established by the checks here.
+
 ## Observed locally
 
 - `test_velocity.py`: **5 tests passed**. Compiles the authored C on the host and compares relative/absolute transforms to an independent rational-number model. Checks every fractional LFO offset for five trig velocities, every valid trig velocity on a boundary grid, monotonic relative response, exact bypass, velocity-zero preservation, invalid input and overflow bounds.

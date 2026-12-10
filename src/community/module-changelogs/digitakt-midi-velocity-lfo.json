@@ -3,11 +3,8 @@
     "version": "0.1.0-experimental",
     "date": "2026-12-09",
     "changes": [
-      "Development prototype: relative and absolute stock-LFO velocity through an independent note-on hook.",
-      "Documentation only: enable TRIG > LFO.T to re-arm modulation after Stop/Play; firmware is unchanged.",
-      "Add guarded stock-selector adapters for VEL REL and VEL ABS, preserving the existing MIDI list and excluding audio tracks.",
-      "Fix the MIDI compact labels and keep both choices through project save/reload and a fresh emulator boot.",
-      "Private first-hardware candidate only; physical sound, timing, persistence and companion modules are not qualified."
+      "Add VEL REL and VEL ABS to MIDI LFO destinations: scale each trig's velocity or let the LFO set it directly.",
+      "Documentation only: explain TRIG > LFO.T setup and how to hear and bypass velocity modulation."
     ]
   }
 ]
