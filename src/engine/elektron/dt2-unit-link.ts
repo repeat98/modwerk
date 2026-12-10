@@ -14,6 +14,12 @@ const IDENT = 0x01, LOAD = 0x23, BAD_REQUEST = 2, HISTORY = 150
 /** The first base with `set` (link.c CMD_SET): the site can tell what is kept, so it can sync. */
 const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, PING_MS = 3000, TIMEOUT_MS = 2000
+/** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
+const SET_MS = 30000
+
+/** What changes in the identity when the set does: a module tried, kept, undone or switched on or off on the unit
+ * changes the loader's live count or refusal, the running set's identity, or the kept set's state and generation. */
+const setKey = (identity: Dt2Identity) => JSON.stringify([identity.baseVersion, identity.loader, identity.set, identity.stored])
 const STATUS_TEXT: Record<number, string> = {
   3: 'The Digitakt II is busy. Try again in a moment.',
   5: 'Someone is using the Digitakt II’s keys. Let go of them, then try again.',
@@ -47,6 +53,8 @@ export class Dt2Link {
   private last?: Dt2Reading
   /** The load windows read, oldest first, while the link polls (Status's chart): null where a reading was missed. */
   private history: { at: number; load: McLoad | null }[] = []
+  /** When the set and the live modules were last read, and the identity they were read under. */
+  private setRead?: { at: number; key: string }
 
   /** `request` asks the browser for MIDI with SysEx; null where it has none. `granted` says whether this site already
    * has that permission, so the link connects by itself without a prompt, as the Octatrack's does. */
@@ -87,12 +95,14 @@ export class Dt2Link {
     const access = this.access as MidiAccessLike & { addEventListener?: (type: 'statechange', listener: () => void) => void }
     access.addEventListener?.('statechange', () => { if (this.users > 0 && !this.held) { clearTimeout(this.timer); void this.read() } })
     clearTimeout(this.timer)
+    this.setRead = undefined
     await this.read()
   }
-  retry() { return this.access ? this.read() : this.connect() }
+  retry() { this.setRead = undefined; return this.access ? this.read() : this.connect() }
   /** Leaves the MIDI line to an OS update (Dt2BaseDialog): no reads until the returned release, once the one under way ends. */
   async hold() {
     this.held++
+    this.setRead = undefined
     await this.queue
     let released = false
     // The install's send dialog asked for MIDI: once it hands the line back, the link takes it without another prompt.
@@ -105,7 +115,9 @@ export class Dt2Link {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => void this.read().finally(() => { if (this.users > 0) this.poll() }), POLL_MS)
   }
-  /** Identity and set, between syncs only: a sync's own requests keep the unit's trial alive meanwhile. */
+  /** Identity and load every poll, between syncs only (a sync's own requests keep the unit's trial alive meanwhile).
+   * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
+   * requests the base answers from memory. */
   private async read() {
     if (!this.access || this.held || ['sending', 'trial', 'finishing'].includes(this.state.status)) { if (this.users > 0) this.poll(); return }
     try {
@@ -115,8 +127,13 @@ export class Dt2Link {
         if (!payload) return null
         const identity = parseDt2Ident(payload)
         const optional = async <T>(read: () => Promise<T | null>) => { try { return await read() } catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error } }
-        return { identity, set: atLeast(versionOf(identity), FIRST_SYNCING) ? await dt2Set(call) : null,
-          modules: await optional(() => mcModules(call)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }) }
+        const load = await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) })
+        const key = setKey(identity), last = this.last, now = Date.now()
+        if (last && this.setRead?.key === key && now - this.setRead.at < SET_MS) return { identity, set: last.set, modules: last.modules, load }
+        const set = atLeast(versionOf(identity), FIRST_SYNCING) ? await dt2Set(call) : null
+        const modules = await optional(() => mcModules(call))
+        this.setRead = { at: now, key }
+        return { identity, set, modules, load }
       })
       if (['sending', 'trial', 'finishing'].includes(this.state.status)) return
       this.last = read ?? undefined
@@ -145,6 +162,7 @@ export class Dt2Link {
   async update(module: string, changes: readonly SetChange[]) {
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
     const identity = this.state.identity, abort = this.abort = new AbortController()
+    this.setRead = undefined
     const total = changes.length
     try {
       for (const [i, change] of changes.entries()) {
