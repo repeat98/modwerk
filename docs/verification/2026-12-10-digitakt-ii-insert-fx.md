@@ -274,7 +274,7 @@ Confirmed on the unit with a test image (fx25) whose three slots called stock's 
 
 ## Send effects, first run (owner's MKII, development image fx31/fx32, 10 December 2026)
 
-Each send's call now goes through the base's send slot (channels 16-18, chosen on Send Setup: FUNC + double tap on FX).
+Each send's call now goes through the base's send slot (channels 16-18, chosen then on Send Setup: FUNC + double tap on FX; Send FX below since).
 Recorded over USB audio, pattern A04 (four tracks, sparse hits, delay send full, reverb and chorus off, not saved):
 - STOCK on every send: the take matched stock's own (fx29 without the slots) sample for sample in level and spectrum.
 - FLANGER on the delay send: the take changed (+0.9 dB RMS, 1-2 dB more in every band from 50 Hz to 15 kHz, no clicks:
@@ -284,23 +284,22 @@ Testing trap: right after a boot the first remote pattern setup sometimes doesn'
 silence. The sound chip's load tells it: 41.7 % is the idle load; record only once it reads higher.
 Not tested yet: the other effects on a send, the reverb and chorus sends, a send effect's Mix (it should be fully wet).
 
-## Send Setup: what the owner wants next, and what the unit showed (10 December 2026, evening)
+## Send Setup on the unit (10 December 2026, evening)
 
-Owner, after trying it: the first FUNC+FX tap of the double tap steps stock's send page before Send Setup opens, and an
-effect chosen for a send should replace that send's stock page (with FLANGER on the delay send, FUNC+FX shows the
-Flanger's knobs where TIME, X, WID ... were). Both are open; read on the unit with the development base:
+Owner, after trying Send Setup (then FUNC + double tap on FX): the first tap stepped stock's send page before Send
+Setup opened. Read on the unit with the development base:
 - Stock asks the page descriptor lookup for page 13 on all three send pages (Delay, Reverb, Chorus); the FX page is 12.
   Replacing a send's page therefore needs the showing sub-page, which the lookup does not say.
 - UP and DOWN step the send pages (DOWN: Delay, Reverb, Chorus, then stays; UP back), from the link too. FUNC+FX from the
-  link steps them only on entry: a tap posted later by the base (held back for the double tap's window, then
-  replayed) opened Delay (1/3) from SRC but did not step from Delay to Reverb. Leaving and coming back with FUNC+FX
-  shows Delay (1/3) again.
-- So a plan that needs no stock patch: hold FUNC+FX back for the window; a second tap opens Send Setup on the send the
-  base tracks itself (0 on entry, counting its own steps); a single tap is replayed as FUNC+FX on entry and as DOWN
-  (or UP, UP to wrap from Chorus) on the send pages. The tracked sub-page then picks the replacement descriptor for
-  page 13. Untested; a person's own UP/DOWN on the send pages must be counted too.
+  link steps them only on entry: a tap posted later by the base opened Delay (1/3) from SRC but did not step from
+  Delay to Reverb. Leaving and coming back with FUNC+FX shows Delay (1/3) again.
 - Send effects are fully wet: the base pins an effect's MIX at 127 on a send and shows its knob as an empty slot.
   Air Chorus (131 KB of state) is a send-only effect (DT2_FX_SEND_ONLY): one block of its own after the dispatcher's
   stack, allowed on one send at a time and refused on tracks ("Send effect only", "On another send"). Built into
   fx33 (flashed); its price is a provisional 16,000 cycles until measured on the unit. Not yet heard.
 - RAM boots fall back to the flashed OS when sent within about two minutes of a restart; later ones work.
+
+## Send FX (11 December 2026)
+
+Send Setup became Send FX: FUNC+FX opens a list of the three sends, YES their effect lists, YES on STOCK stock's own
+send page, and the sends are saved per kit. Record: [Send FX](2026-12-11-digitakt-ii-send-fx.md).

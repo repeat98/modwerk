@@ -295,16 +295,18 @@ static void read_echo(const void *reply)
 
 /* The sends (insert-fx-setup.c): pairs on channels 16-18 (the chorus, delay and reverb), slots 0-11 the effect's twelve
  * values and slot 15 its number (0: stock's own effect). Two pairs a frame with room after the tracks' changed values,
- * changed ones first, then each in turn, so a lost mailbox is made good within a few dozen frames. */
-extern uint8_t core_fx_send[3], core_fx_send_values[3][12];
+ * changed ones first, then each in turn, so a lost mailbox is made good within a few dozen frames. A send the guard's
+ * brake took off (core_fx_send_braked) goes as 0, stock's own effect, until the brake lets go. */
+extern uint8_t core_fx_send[3], core_fx_send_values[3][12], core_fx_send_braked;
 #define SEND_PAIRS 2u
 #define SEND_SLOTS 13u
 static const uint8_t SEND_CHANNEL[3] = { 17u, 18u, 16u }; /* stock's page order (delay, reverb, chorus) to the chip's */
 static uint8_t send_sent[3][SEND_SLOTS], send_turn;
+static uint8_t send_number(unsigned int s) { return core_fx_send_braked >> s & 1u ? 0u : (uint8_t)(core_fx_send[s] & 15u); }
 static unsigned int send_pair(uint32_t *pair, unsigned int n, unsigned int k)
 {
     const unsigned int s = k / SEND_SLOTS, i = k % SEND_SLOTS;
-    const uint8_t v = i < 12u ? core_fx_send_values[s][i] : (uint8_t)(core_fx_send[s] & 15u);
+    const uint8_t v = i < 12u ? core_fx_send_values[s][i] : send_number(s);
     send_sent[s][i] = v;
     pair[2 * n] = (uint32_t)SEND_CHANNEL[s] << 8 | (i < 12u ? i : 15u);
     pair[2 * n + 1] = (uint32_t)v << 8;
@@ -315,7 +317,7 @@ static unsigned int send_pairs(uint32_t *pair, unsigned int n)
     const unsigned int end = n + SEND_PAIRS;
     for (unsigned int k = 0; k < 3u * SEND_SLOTS && n < end; ++k) {
         const unsigned int s = k / SEND_SLOTS, i = k % SEND_SLOTS;
-        if ((i < 12u ? core_fx_send_values[s][i] : core_fx_send[s] & 15u) != send_sent[s][i]) n = send_pair(pair, n, k);
+        if ((i < 12u ? core_fx_send_values[s][i] : send_number(s)) != send_sent[s][i]) n = send_pair(pair, n, k);
     }
     while (n < end) {
         n = send_pair(pair, n, send_turn);
