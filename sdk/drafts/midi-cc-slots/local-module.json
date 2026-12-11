@@ -7,7 +7,7 @@
   "category": "midi-usb",
   "source": {
     "repository": "https://github.com/cscobey/modwerk",
-    "revision": "37d1257f285b9f0f06a5ff6c70288a352d0df94a",
+    "revision": "910fa41b416d8489c4108733367c715193faa4e8",
     "path": "sdk/drafts/midi-cc-slots"
   },
   "author": {
@@ -214,7 +214,7 @@
     "report": "FOLLOWUP_0.0.26.md",
     "summary": "0.0.26: 20 module host tests and 11 codec tests pass; source rebuild reproduces the recorded native-emulator package exactly. Stock guards/ownership/stock-free scan and actual host-loader install/Undo/removal/reclamation pass. On 10 December the developer reported successful LEVEL, Keep, power-cycle restoration, pattern selection and step entry. The agreed functional checklist is complete; newer-base compatibility and timing/stack publication qualification are separate.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "336f126b5ebc6640774766719233a4740994a20d",
+    "evidenceRevision": "910fa41b416d8489c4108733367c715193faa4e8",
     "gates": [
       "9 LEVEL, 3 name-storage and 8 paired bank-load regression tests pass.",
       "11 firmware codec SDK tests pass.",
