@@ -99,6 +99,7 @@ and live in L2; the dispatcher runs tracks one after another, so scratch arrays 
 |---|---|---|
 | `fuzzbox` | Octatrack module Fuzzbox by jrs1717 | MIT |
 | `mackity` | Mackity by Chris Johnson (Airwindows) | MIT |
+| `airwindows-chorus` | Chorus by Chris Johnson (Airwindows) | MIT |
 | `phaser` | Octatrack module Phaser by repeat98 | MIT |
 | `flanger` | Octatrack module Flanger by repeat98 | MIT |
 | `transient` | Octatrack module TRANSIENT by Ignorato, from octabam | MIT |

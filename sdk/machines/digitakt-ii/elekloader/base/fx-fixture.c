@@ -230,6 +230,6 @@ const struct dt2_fx dt2_fx_airwindows_chorus = {
       { 0 },
       { 0 },
       { 0 } },
-    16000u, 16000u,
+    16761u, 16000u,
     DT2_FX_SEND_ONLY,
 };
