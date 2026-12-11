@@ -16,6 +16,18 @@ Record what you ran, on which build and which unit, and what you saw. "Not teste
 
 Unit: the developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin `a726d533` of base 0.8.6 (the twin Slice Mem was tested on; the flashed base `ddb56b72` is unchanged). Scratch project, bank H laid out as docs/TEST_PROCEDURE.md's test bank, starting on H01, Part 1 equal to its saved copy, transport stopped. USB bridge on Windows, session in WSL2 (`device serve --socket 47811 --share /tmp/modwerk-share.sock`). Run by a Claude Code agent, 11 December 2026.
 
+### Removal while latched, and a latch change tried and dropped
+
+The review asked what happens when the module is removed (an Undo or a sync) while UP or DOWN is latched. The latch sets aside stock's trig LED layer pointers (`0x460e762c`, `0x460e7630`) until unlatched. The base calls no module before removing it, and in ot_emu stock never filled those words again (page keys, track keys, FUNC + UP/DOWN, TEMPO, PROJ, MIXER, a pattern change), so a removal mid-latch leaves the trig LEDs dark until a power cycle, and in another trig mode leaves TRACKS.
+
+A build that left the trigs to stock while latched (`6f39101f`, 11 December 2026) passed its procedure and agent checks on the unit, including a trial rolled back mid-latch from CHROMATIC with the LED words intact afterwards. The developer tried it and rejected it: the latch exists to keep the LFO selection on trigs 11-13 while turning knobs freely ("Latched should latch both the LFO Tracks screen (showing all 6 dials), and also latch the LFO Trig selection buttons"). The source went back to `d7ce0cb7`'s, byte for byte (rebuilt: the same SHA-256), and the README lists the removal case as a limitation. A call before removal is noted as a request for the base.
+
+### LFO depth on the dial, 11 December 2026
+
+The developer saw the inner pixel stop short of the outer ring's ends. Measured on the unit without the module (the engine's PTCH word for T1 at `0x80000510`/`0x80000690`, as `live_value` reads it, 2,000 reads a depth over USB), PTCH at 24, LFO 1 alone at speed 16, triangle: depth 8 gave 16-32, 16 gave 8-40, 32 gave 0-56, 64 gave 0-88, 127 gave 0-127. One LFO at depth D swings the value by ±D, the range the ring draws. With LFOs 1 and 2 both on PTCH at depth 32 and speed 97 (the Part as it was), the two partly cancel, so the value stays well inside the ±64 the ring shows as the reach. No change to the code. The Part reload after the sweep also reverted Part 1's unsaved edits; T1's LFO values were turned back by hand.
+
+Developer's 120 s RAM trial of `d7ce0cb7` afterwards (rolled back, nothing logged): LFO 1 alone at 32 and at 127 on PTCH, LFO 2 back at 32, and the latch holding trigs 11-13. The developer's report: "Both as expected".
+
 ### Stage 1: the agent's tests
 
 `npm run test:procedure -- lfo-view --package lfo-view.mwrm --share /tmp/modwerk-share.sock --no-emulator --scene 'H01, Part 1, stopped'`, package `d7ce0cb7`, 307 s:
@@ -71,12 +83,14 @@ WSL's `/tmp` was cleared after the first run, with its record. `test:procedure` 
 | Speed and depth changes while playing | Audible result | Developer, stage 2 | reported as expected |
 | Three LFOs on one knob ("1.2.3") | Widest number row, link bracket | not run: not set up in the Part | not tested |
 | Live pixel flashing at a limit | Timing-based drawing | not run | not tested |
-| A Part or pattern change while latched | State kept per track | not run | not tested |
+| A Part or pattern change while latched | State kept per track | not run on `d7ce0cb7` | not tested |
 | MIDI tracks | Must stay stock | host gate only | not tested on the unit |
 | YES on DESIGN, or on another module's destination | Must stay stock | host gate only | not tested on the unit |
 | Install, Keep and removal (Keep each way) | The lifecycle a release must deliver | `device:qualify --keeps-ok` | passed |
-| Removal or a sync while latched | Stock's LED layer pointers are set aside while held | not run | not tested |
-| Part reload, project save and reload, power cycle with it ON | Persistence of the setting; selection in RAM | not run: no Keep, no power cycle | not tested |
+| Removal or a sync while latched | Stock's LED layer pointers are set aside while held or latched | ot_emu only (the words stay zero) | documented: dark trig LEDs until a power cycle |
+| LFO depth range on the dial | The ring and the pixel must match what the engine does | Engine read on the unit at five depths; developer's trial | passed: ±depth, as drawn |
+| Keep and power cycle with it ON | Persistence of the setting | Developer, flashed base `ddb56b72` | passed: still ON, dial shown |
+| Part reload, project save and reload with it ON | Selection in RAM | not run | not tested |
 
 ### Stage 2: the developer's test
 
@@ -89,7 +103,9 @@ Three 120 s RAM trials of package `d7ce0cb7` on the same twin (inventory read be
 5. How speed and depth changes sounded: "Exactly as expected"
 6. Anything wrong: "Nothing felt or looked wrong"
 
-Not done: a Keep, a power cycle, project save and reload with it ON.
+Not done: project save and reload with it ON.
+
+**Keep and power cycle, 11 December 2026.** The developer power-cycled to the flashed base `ddb56b72` (Slice Mem `8729fd82` kept alone, noted first). With the developer's OK, the agent installed `d7ce0cb7` in a 10 s trial (no fault logged) and kept it with `node scripts/device.mjs try lfo-view.mwrm --seconds 10 --accept`: active set `d7ce0cb7…`, generation 1, inventory Slice Mem and LFO View `a5dbfbb6`. The developer set LFO VIEW to ON, power-cycled, and reported: "Still ON, dial shows". LFO View stays kept on the unit.
 
 ## Screenshots
 
@@ -97,25 +113,27 @@ Not done: a Keep, a power cycle, project save and reload with it ON.
 
 ## Emulator
 
-Not hardware evidence. `ot_emu` (octabam `f7d72906`, Modwerk's adapted build from `scripts/octatrack-emulator/build.py`), `--interactive --dsp --dsp-rt --frame`, `pace on`, MKII panel, no card, on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), 11 December 2026. A USB session beside it (`device.mjs serve --emulator`); package `d7ce0cb7` in 120 s trials, each rolled back with nothing logged. Instructions counted with `watch`/`hits` between the base's call sites and their returns: key `0x40061dc8`, encoder `0x40061e00`, UI tick `0x40061e94`, screen draw `0x40013cae`. Each count includes the stock code and interrupts inside the call. LFO VIEW ON, T1 with all three LFOs on PTCH (the dial reads 1.2.3).
+Not hardware evidence. `ot_emu` (octabam `f7d72906`, Modwerk's adapted build from `scripts/octatrack-emulator/build.py`), `--interactive --dsp --dsp-rt --frame`, `pace on`, MKII panel, no card, on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), 11 December 2026. A USB session beside it (`device.mjs serve --emulator`); package `6f39101f` (the latch fix) in 120 s trials, each rolled back with nothing logged. Instructions counted with `watch`/`hits` between the base's call sites and their returns: key `0x40061dc8`, encoder `0x40061e00`, UI tick `0x40061e94`, screen draw `0x40013cae`. Each count includes the stock code and interrupts inside the call. LFO VIEW ON, T1 with all three LFOs on PTCH (stock's default; the dial reads 1.2.3). The first measurement, on package `d7ce0cb7` before the latch fix, read the same within a few per cent; its dearest call was a UI tick at 175,400.
 
 | Call | Without the module | With LFO View |
 | --- | --- | --- |
-| DOWN or UP held (key) | 386 | about 3,000 |
-| DOWN + knob A, depth written (encoder) | 26,413 | 68,957 |
-| YES in LFO SETUP, the jump (key) | not measured | 148,413 to 149,155 |
-| A page key while latched | not measured | up to 86,894 |
-| Screen draw with the dials | 407 | 15,609 to 20,904 stopped, 33,003 playing |
-| UI tick | median 1,840, at most 119,441 | median about 2,000, at most 122,987 stopped, 175,400 playing |
+| UP or DOWN held, a tap to latch, DOWN held over a latch (key) | 386 | about 3,000 |
+| A trig while latched, left to stock (key) | not measured | 2,770 |
+| UP/DOWN + knob A, held or latched, SPD or DEP written (encoder) | 26,413 | 68,941 to 68,957 |
+| YES in LFO SETUP, the jump (key) | not measured | 148,284 to 150,876 |
+| A page key while latched | not measured | up to 86,705 |
+| A Part change while latched and playing (key) | not measured | up to 33,117 |
+| Screen draw with the dials | 407 | 14,788 to 16,271, 21,159 playing |
+| UI tick | median 1,840, at most 119,441 | median about 1,920, at most 126,880; 160,843 in the stress run |
 
-**Stress run:** with Part 1 playing, the YES jump ten times; STOP, PLAY, Part 2 (PART held, RIGHT); ten more; STOP. The trial's tick count rose throughout (34,334 to 35,914), the slot stayed running, the trial rolled back with no crash, stall, freeze or skipped track logged.
+**Stress run:** with Part 1 playing, the YES jump ten times; STOP, PLAY, Part 2; ten more; STOP. The trial's tick count rose throughout (59,330 to 66,568), the slot stayed running, `ui` read part 2 at the end, and the trial rolled back with no crash, stall, freeze or skipped track logged.
 
 `npm run perf:audit -- check sdk/octatrack/modules/lfo-view/evidence/performance.json`:
 
 | Check | Result |
 | --- | --- |
 | record | key-press coldfire record for lfo-view@0.1.0-experimental |
-| cycles | worst event 175400 of 26600000 cycles (1%) |
+| cycles | worst event 160843 of 26600000 cycles (1%) |
 | stock benchmark | none: a key-press module adds nothing to the frame interrupt |
 | stress | 20 presses of the dearest event while playing, no hang |
 

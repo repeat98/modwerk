@@ -14,7 +14,7 @@ On the stock Octatrack you can't see which knobs an LFO moves, or by how much, w
 | UP + knob A-F | A Track Parameter page | hold | Turns the speed (SPD) of the LFOs that modulate that knob, all by the same step, each within 0-127. |
 | DOWN + knob A-F | A Track Parameter page | hold | Turns their depth (DEP) the same way. |
 | Trigs 11, 12, 13 | While UP or DOWN is held | all on | Switch LFO 1, 2 or 3 on (red) or off (green) for UP/DOWN. Only LFOs on this page light. |
-| Tap UP or DOWN | A Track Parameter page | — | A short press (under 0.3 s, nothing turned) keeps it on until the next tap. |
+| Tap UP or DOWN | A Track Parameter page | — | A short press (under 0.3 s, nothing turned) keeps it on until the next tap: the knobs, the dials and the LFO selection on trigs 11-13. |
 | YES | LFO SETUP, LFO 1-3 chosen | — | Closes LFO SETUP and opens the page of the parameter that LFO modulates; its name flashes. |
 
 **The dial.** On the SRC, LFO, AMP, FX1 and FX2 pages, each knob an LFO modulates shows the LFO numbers ("1", "1.2", "1.2.3") under its name and a dial with three rings: the outer ring spans the range the LFOs reach (by depth and waveform direction; dotted when their depths are 0), a 3-pixel mark on the middle ring is the knob value, and a pixel on the inner ring is the value you hear now (scenes and locks included). That pixel flashes when it is held at the end of the knob's range. While you turn the knob, the dial moves up into stock's raised place with stock's value below it. With DOWN held, the outer ring shows only the LFOs switched on.
@@ -41,7 +41,7 @@ These apply only while LFO VIEW is ON. With it OFF, as installed, every stock fl
 - **The Track Parameter pages draw a dial in place of stock's** on knobs an LFO modulates. Needed to show the LFO; considered instead: a page of its own, which would take you away from the knob you are adjusting. Stock's knob value still shows while you turn it.
 - **UP and DOWN on a Track Parameter page** are taken while a knob or trigs 11-13 are used with them. FUNC + UP/DOWN (trig mode), UP/DOWN with a trig held (locks) and UP/DOWN in lists and windows stay stock's. Considered instead: FUNC + knob, which stock uses for fine steps.
 - **YES in LFO SETUP** on LFO 1-3 jumps to the parameter. On DESIGN, and on a destination another module added, YES stays stock's.
-- **Trig LEDs** show the LFO selection while UP or DOWN is held, then stock's come back. In another trig mode the page shows TRACKS while the key is held, and the trig mode comes back on release.
+- **Trig LEDs** show the LFO selection while UP or DOWN is held or latched, then stock's come back. In another trig mode the page shows TRACKS while the key is held or latched, and the trig mode comes back on release or the second tap.
 
 Neighbouring flows to check on a unit: parameter locks with a trig held, FUNC + UP/DOWN, scenes, Part reload, LFO SETUP and LFO DESIGN.
 
@@ -54,6 +54,7 @@ Neighbouring flows to check on a unit: parameter locks with a trig held, FUNC + 
 - Which LFOs UP/DOWN change (trigs 11-13) is kept in memory only: after a power cycle or a reinstall all three are on again. A new destination for an LFO also switches all three back on for that track.
 - Destinations other modules add to PMTR (past FX2's last knob) show no dial.
 - No NONE value for PMTR in this version (the elekloader original has one).
+- The base tells no module before it removes it. Removing LFO View over USB (an Undo or a sync) while UP or DOWN is held or latched leaves the trig LEDs dark until a power cycle, and the trig mode on TRACKS (switch back with FUNC + UP/DOWN as usual). Unlatch before an Undo or a sync.
 
 ## Tests and measurements
 
