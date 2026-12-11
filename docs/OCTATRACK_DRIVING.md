@@ -225,9 +225,10 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
 34-39, FX2 knobs A-F 40-45, scenes A and B 55 and 56, the crossfader 48.
 
 - MIDI goes through `scripts/octatrack-midi-bridge.py` on the computer the unit is plugged into (on Windows the device
-  venv's Python, through winmm; port 50124, beside the USB bridge's: on a Windows host with WSL's mirrored
-  networking 47812 refused the bind, 19 November 2026). Start it before the run and stop it after: while it runs it holds the
-  unit's MIDI port. After a RAM boot it reopens the port on a failed send (copies before 25 November 2026 must restart).
+  venv's Python, through winmm), on port 50124; where Windows reserves it (`netsh int ipv4 show excludedportrange
+  protocol=tcp`), start it on another (`octatrack-midi-bridge.py 50224`) and set `MODWERK_SOAK_MIDI=127.0.0.1:50224`.
+  Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
+  the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
   them off ignores START and program changes without an error: the summary then shows no pattern changes and the
   stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'
