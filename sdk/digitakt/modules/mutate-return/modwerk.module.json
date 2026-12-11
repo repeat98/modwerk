@@ -23,6 +23,7 @@
     "highlights": [
       "Eight chaos controls: how often, which fields and how far a step may wander",
       "ORDER pulls the pattern back towards the snapshot; LEFT returns at once, STOP too",
+      "VIEW shows the chaos: steps float off the snapshot line, eight rows show every pair's trigs, or eight wire-frame solids float with it; FUNC + TRK + REC opens it anywhere",
       "DRIFT lets changes build up; WOBBLE varies around the snapshot each pass",
       "Notes stay in a chosen root and scale; KEEP protects the downbeats or empty steps",
       "Hand edits become part of the snapshot and are never overwritten"
@@ -35,18 +36,22 @@
     ]
   },
   "access": {
-    "location": "SETTINGS > MUTATE opens its page; the mutation keeps running after the page is closed.",
+    "location": "SETTINGS > MUTATE opens its page; FUNC + TRK + REC opens its VIEW page from any screen. The mutation keeps running after the page is closed.",
     "steps": [
       "Press SETTINGS, choose MUTATE and press YES.",
       "Press YES to take a snapshot of the pattern; the active track starts mutating.",
       "Press trig keys 1–16 to choose which tracks mutate, then PLAY.",
-      "Turn knobs A–H on the CHAOS page; DOWN shows the SHAPE page, UP goes back.",
+      "Turn knobs A–H on the CHAOS page; DOWN shows SHAPE, then VIEW, UP goes back.",
+      "From any screen, hold FUNC and TRK and press REC to open or close VIEW; PAGE there switches between steps, the eight track pairs' trigs and eight floating solids.",
       "LEFT returns to the snapshot, RIGHT freezes, NO closes the page."
     ],
     "screenshots": [
       "media/mutate-settings-row.png",
       "media/mutate-chaos-page.png",
-      "media/mutate-shape-page.png"
+      "media/mutate-shape-page.png",
+      "media/mutate-view-page.png",
+      "media/mutate-view-pairs.png",
+      "media/mutate-view-objects.png"
     ]
   },
   "controls": [
@@ -187,16 +192,17 @@
       "ev_draw"
     ],
     "claims": [
-      "settings:MUTATE"
+      "settings:MUTATE",
+      "ui:any screen:FUNC + TRK + RECORD (stock Copy Pattern not run)"
     ]
   },
   "resources": {
-    "memoryBytes": 13684,
+    "memoryBytes": 23152,
     "fastBytes": 0,
     "load": {
-      "display": "No audio-interrupt code; no measurable change to the audio block, CPU busy 61.9% to 62.6% (emulator)",
+      "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 63.8% with VIEW drawing (emulator)",
       "method": "emulator",
-      "conditions": "Emulator: OS 1.54 on Core 4.4, image 25d5cd77...cbb1, demo pattern playing, the MCF5441x instruction-timing model at 250 MHz, zero-wait memory. Mutation off: audio block 60.3% mean, 62.4% worst (3,605 blocks); all 16 tracks mutating with AMOUNT, TRIG, NOTE, VEL and TIME raised and the MUTATE page open: 60.3% mean, 62.3% worst (5,154 blocks). The module runs in the 30 Hz UI tick only. Whole-CPU busy 61.9% and 62.6%; the second run includes drawing the page. Not a hardware measurement."
+      "conditions": "Emulator, OS 1.54 on Core 4.4, demo pattern playing, MCF5441x timing model at 250 MHz. Mutation off: audio block 60.3% mean, 62.4% worst, CPU busy 61.9%. All 16 tracks mutating, VIEW open and redrawn every tick (image 71e9a9f0...2031; steps on 19e93276): steps 60.3% mean, 62.3% worst, CPU 62.9%; track pairs 60.3%, 62.3%, CPU 63.1%; eight solids 60.3%, 62.4%, CPU 63.8%. No late audio block. The module runs in the 30 Hz UI tick only. Details in TESTING.md items 13 and 17. Not a hardware measurement."
     }
   },
   "evidence": {
@@ -239,7 +245,10 @@
       "screenshots": [
         "media/mutate-settings-row.png",
         "media/mutate-chaos-page.png",
-        "media/mutate-shape-page.png"
+        "media/mutate-shape-page.png",
+        "media/mutate-view-page.png",
+        "media/mutate-view-pairs.png",
+        "media/mutate-view-objects.png"
       ],
       "captureRecord": "media/capture.json"
     }
@@ -271,7 +280,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -287,7 +296,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -303,7 +312,55 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "25d5cd77a10f729ae976031357989d9a621a3b8956f087faab8b0cc92b8acbb1",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-view-page.png",
+      "kind": "screenshot",
+      "caption": "Hold FUNC and TRK and press REC on any screen: VIEW shows the active track's steps against the snapshot line.",
+      "alt": "The MUTATE VIEW page, READY: T1, window 1/1, A127 O96, sixteen steps on a line with track 1's trigs as blocks, and an empty drift bar at the bottom.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-view-pairs.png",
+      "kind": "screenshot",
+      "caption": "PAGE on VIEW shows the trigs of all tracks as eight rows, one per trig key: audio above, MIDI below, then each track's trig count and its share of AMOUNT; the chosen track's row in negative.",
+      "alt": "The MUTATE VIEW page as eight rows of steps, READY: T1, 100%, A127 O96; short bars mark the trigs of each track pair, then the trig counts (8/0 for tracks 1 and 9) and full bars for 100 %; row 1 drawn in negative.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-view-objects.png",
+      "kind": "screenshot",
+      "caption": "PAGE again shows the eight track pairs as solids fed by particles: at rest only their corners in an even cloud; the more a pair drifts, the more particles build its wire frame.",
+      "alt": "The MUTATE VIEW page as eight solids at rest, READY: T1, 100%, A127 O96; an even cloud of dots, each solid only its corners, the place of tracks 1 and 9 drawn in negative.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "650cc37be500953011ec437815d6c1826ddf32e674bb9a45702beebaf8ffe2a2",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     }

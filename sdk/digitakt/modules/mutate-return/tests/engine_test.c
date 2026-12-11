@@ -119,7 +119,7 @@ static void test_spread(void)
     }
 }
 
-/* ORDER at 127 with no chaos returns every step to the snapshot in one pass. AMOUNT 0 and ORDER 0
+/* ORDER at 127 returns every step to the snapshot in one pass, with or without chaos. AMOUNT 0 and ORDER 0
  * change nothing. */
 static void test_order(void)
 {
@@ -135,7 +135,11 @@ static void test_order(void)
         s.amount = 0; s.order = 127;
         mr_mutate(&s, &rng, run & 63, 1, &snap, &cur, &def, &out);
         CHECK(mr_same(&out, &snap), "ORDER 127 returns");
-        s.order = 0;
+        s.amount = 127; s.trig = 127; s.note = 24; s.vel = 127; s.len = 127; s.time = 127;
+        mr_mutate(&s, &rng, run & 63, 1, &snap, &cur, &def, &out);
+        CHECK(mr_same(&out, &snap), "ORDER 127 returns with every chaos control at its top");
+        mr_defaults_init(&s);
+        s.amount = 0; s.order = 0;
         CHECK(!mr_mutate(&s, &rng, run & 63, 1, &snap, &cur, &def, &out), "AMOUNT 0, ORDER 0 changes nothing");
         s.amount = 127;
         CHECK(!mr_mutate(&s, &rng, run & 63, 0, &snap, &cur, &def, &out), "no chaos on a pass EVERY skips");

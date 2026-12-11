@@ -168,6 +168,10 @@ int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_s
         }
     }
 
+    /* ORDER at its top returns the step and holds the chaos off, whatever AMOUNT is. */
+    if (s->order >= MR_ORDER_ALL)
+        return !mr_same(out, cur);
+
     /* CHAOS: on the passes EVERY allows, the step may change. Protected steps stay as they are. */
     if (chaos && !beat && chance(rng, s->amount)) {
         if (s->trig > 0 && chance(rng, s->trig)) {

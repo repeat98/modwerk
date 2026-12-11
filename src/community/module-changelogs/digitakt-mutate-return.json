@@ -4,9 +4,10 @@
     "date": "2026-12-09",
     "changes": [
       "First release for Digitakt I OS 1.54: a pattern drifts away from a snapshot while it plays, and ORDER pulls it back.",
-      "SETTINGS > MUTATE: AMOUNT, TRIG, NOTE, VEL, LEN, TIME, EVERY and ORDER on CHAOS; ROOT, SCALE, MODE and KEEP on SHAPE; trig keys pick the tracks.",
-      "STOP and LEFT return the pattern to the snapshot; YES keeps the pattern as it is now as the new snapshot.",
-      "Known issues: the snapshot and settings are lost at power-off; removing a trig clears its parameter locks."
+      "SETTINGS > MUTATE: eight chaos knobs and ORDER on CHAOS, ROOT, SCALE, MODE and KEEP on SHAPE; trig keys pick the tracks.",
+      "FUNC + TRK + REC on any screen opens VIEW: floating steps, all tracks' trigs as eight pairs, or eight solids that particles build up as a pair drifts.",
+      "On VIEW, TRK + a trig key chooses a track and LEVEL/DATA sets its share of AMOUNT; on the track pairs a trig key freezes a track.",
+      "STOP and LEFT return the pattern, ORDER 127 too within a loop; a new pattern becomes the snapshot. Lost at power-off; a removed trig loses its locks."
     ]
   }
 ]

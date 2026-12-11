@@ -63,6 +63,8 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define F_OTHER  0x4800
 
 #define K_FUNC   1
+#define K_TRK    2
+#define K_REC    9
 #define K_PLAY   10
 #define K_STOP   11
 #define K_YES    12
@@ -71,11 +73,14 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define K_DOWN   15
 #define K_LEFT   16
 #define K_RIGHT  17
+#define K_PAGE   18
 #define K_TRIG1  24
+#define ENC_LEVEL 9                     /* LEVEL/DATA's turn in ev_enc (digiemu, OS 1.54) */
 #define F_PRESS  1
 #define F_FUNC   2
 
 #define RESTORE_PER_TICK 32             /* steps compared and written per tick while returning */
+#define FLASH_TICKS 8                   /* how long a changed step lights up on VIEW, in UI ticks */
 
 static mr_settings set;
 static u32 rng;
@@ -85,6 +90,8 @@ static mr_step snap[MR_TRACKS][MR_STEPS];
 static u16 written[MR_TRACKS][MR_STEPS];   /* a check of what we last wrote; 0 = the step is the snapshot's */
 static u32 snap_pattern;                /* the pattern the snapshot belongs to; 0 = no snapshot */
 static u32 mask;                        /* bit t: track t mutates */
+static u32 hold;                        /* bit t: track t is frozen as it is (the pairs page) */
+static u8 pct[MR_TRACKS];               /* each track's share of AMOUNT, 0-100 % (LEVEL/DATA on VIEW) */
 static s32 frozen;
 static u8 last[MR_TRACKS];              /* the playhead as last seen; 0xff = unknown */
 static u8 pass[MR_TRACKS];              /* loops since PLAY */
@@ -94,9 +101,25 @@ static s32 restore_t, restore_s;
 
 /* The page */
 int mr_open;
-static s32 page;                        /* 0 CHAOS, 1 SHAPE */
+static s32 page;                        /* 0 CHAOS, 1 SHAPE, 2 VIEW */
+static s32 style;                       /* VIEW: 0 steps, 1 pairs, 2 solids (PAGE switches) */
+static s32 dif[MR_TRACKS];              /* objects: how many steps of each track differ, a few tracks a frame */
+static s32 dif_next;
+static s32 orbit[8], reach[8], turn_a[8], turn_m[8];  /* objects: each pair's float, in 1/16 units */
+#define PARTS 96                        /* the solids' particles */
+#define PART_CAP 12                     /* the most one solid draws in */
+#define PART_FULL 8                     /* particles at its corners for a whole solid */
+static s32 ptx[PARTS], pty[PARTS], pvx[PARTS], pvy[PARTS];  /* in 1/16 pixel */
+static s8 pown[PARTS];                  /* the solid a particle feeds, or -1: free */
+static u8 fed[8];                          /* particles that reached each solid last frame */
+static s32 parts_ready;
+static u32 jit = 0x9e3779b9u;           /* the solids' own jitter: never the mutation's random numbers */
 static s32 repaint;
 static u32 swallow[2];
+static s32 ready;                       /* the settings hold their defaults */
+static s32 trk_held;                    /* TRK is down: FUNC + TRK + REC opens VIEW */
+static s32 watch = -1;                  /* the track VIEW shows; -1 = the active track */
+static u8 flash[MR_TRACKS][MR_STEPS];   /* VIEW: ticks left to light a step that just changed */
 
 static u8 *tdata(u32 trk)
 {
@@ -238,8 +261,10 @@ static void restore_some(void)
                 mr_step cur;
                 n--;
                 read_step(d, s, &cur);
-                if (written[t][s] && plain(d, s) && !adopt(t, s, &cur))
+                if (written[t][s] && plain(d, s) && !adopt(t, s, &cur)) {
                     write_step(trk, s, &cur, &snap[t][s]);
+                    flash[t][s] = FLASH_TICKS;
+                }
                 written[t][s] = 0;
                 restore_s++;
             } else {
@@ -265,10 +290,18 @@ static void visit(s32 t, u32 trk, const u8 *d, s32 s)
     def.vel = (s8)d[D_TVEL];
     def.len = (s8)d[D_TLEN];
     chaos = pass[t] % mr_every_loops[set.every < MR_EVERIES ? set.every : 0] == 0;
-    if (!mr_mutate(&set, &rng, s, chaos, &snap[t][s], &cur, &def, &out))
-        return;
+    {
+        u8 amount = set.amount;         /* this track's share of AMOUNT, for this step only */
+        int changed;
+        set.amount = (u8)((u32)amount * pct[t] / 100);
+        changed = mr_mutate(&set, &rng, s, chaos, &snap[t][s], &cur, &def, &out);
+        set.amount = amount;
+        if (!changed)
+            return;
+    }
     write_step(trk, s, &cur, &out);
     written[t][s] = mr_same(&out, &snap[t][s]) ? 0 : check(&out);
+    flash[t][s] = FLASH_TICKS;
 }
 
 static void follow(void)
@@ -299,7 +332,7 @@ static void follow(void)
              * after it (digiemu: 76 % swing left the byte's intervals even). So the step written is the
              * one before the step just left: two steps behind the playhead. */
             s32 s = last[t];
-            if (!frozen)
+            if (!frozen && !((hold >> t) & 1))
                 visit(t, trk, d, s > 0 ? s - 1 : len - 1);
             s = s + 1 >= len ? 0 : s + 1;
             if (s == 0)
@@ -320,10 +353,22 @@ void mr_tick(u8 *ctrl)                  /* ev_tick */
     } else if (!playing && was_playing)
         start_restore();                /* STOP: back to the snapshot */
     was_playing = playing;
+    if (snap_pattern && PATTERN(APP()) != snap_pattern
+        && (!playing || (u32)tdata(track_handle(0)) == SEQ_DATA)) {
+        restoring = 0;                  /* another pattern now plays or shows: it becomes the snapshot; */
+        take_snapshot();                /* the one before keeps the changes it has */
+        repaint = 1;
+    }
     if (restoring)
         restore_some();
     else if (playing && snap_pattern && mask)
         follow();
+    if (mr_open && page == 2) {         /* VIEW: changed steps fade */
+        u8 *f = &flash[0][0];
+        for (t = 0; t < MR_TRACKS * MR_STEPS; t++)
+            if (f[t])
+                f[t]--;
+    }
     if (mr_open || repaint) {
         repaint = 0;
         ctrl[0x20] = 1;
@@ -372,13 +417,473 @@ static void cell(void *bmp, s32 i, s32 x, s32 y)
     }
 }
 
+/* VIEW: sixteen steps of one track, the window the playhead is in. The line is the snapshot; a trig
+ * floats above or below it by how far its note has wandered, is as tall as its velocity and leans with
+ * its micro timing. A hollow block is a trig chaos added, a gap in the line one it took away. A step that
+ * just changed lights up; the bar at the bottom is how much of the track differs from the snapshot. */
+#define LANE_Y 26                       /* y counts up from the bottom of the screen */
+
+static s32 clamp(s32 v, s32 lo, s32 hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* A step's NOTE or VEL of -1 plays the track's own value. */
+static s32 eff(s8 v, u8 track_value)
+{
+    return v < 0 ? (s32)(s8)track_value : (s32)v;
+}
+
+/* sin over a 256-step circle, quarter wave, 127 = 1 */
+static const u8 quarter[65] = {
+    0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 51, 54, 57, 60, 63, 65, 68, 71, 73, 76, 78,
+    81, 83, 85, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 107, 109, 111, 112, 113, 115, 116, 117, 118, 120,
+    121, 122, 122, 123, 124, 125, 125, 126, 126, 126, 127, 127, 127, 127
+};
+
+static s32 isin(s32 a)
+{
+    a &= 255;
+    if (a < 64) return quarter[a];
+    if (a < 128) return quarter[128 - a];
+    if (a < 192) return -(s32)quarter[a - 128];
+    return -(s32)quarter[256 - a];
+}
+
+/* A line, drawn as the fewest FILLRECT runs: a run grows while it stays on one row or one column. */
+static void line(void *bmp, s32 x0, s32 y0, s32 x1, s32 y1)
+{
+    s32 dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1;
+    s32 dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
+    s32 err = dx + dy, rx = x0, ry = y0, guard = 256;
+    while (guard-- > 0) {
+        s32 e2 = 2 * err, nx = x0, ny = y0;
+        if (x0 == x1 && y0 == y1)
+            break;
+        if (e2 >= dy) { err += dy; nx += sx; }
+        if (e2 <= dx) { err += dx; ny += sy; }
+        if (nx != rx && ny != ry) {     /* leaves the run's row and column: draw it, start the next */
+            FILLRECT(bmp, rx < x0 ? rx : x0, ry < y0 ? ry : y0, rx < x0 ? x0 : rx, ry < y0 ? y0 : ry, 1);
+            rx = nx;
+            ry = ny;
+        }
+        x0 = nx;
+        y0 = ny;
+    }
+    FILLRECT(bmp, rx < x0 ? rx : x0, ry < y0 ? ry : y0, rx < x0 ? x0 : rx, ry < y0 ? y0 : ry, 1);
+}
+
+/* The solids, vertices on a radius of 127; y is up, as on the screen. */
+static const s8 TETRA_v[][3] = { { 73, 73, 73 }, { 73, -73, -73 }, { -73, 73, -73 }, { -73, -73, 73 } };
+static const u8 TETRA_e[][2] = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 1, 3 }, { 2, 3 } };
+static const s8 CUBE_v[][3] = { { -73, -73, -73 }, { -73, -73, 73 }, { -73, 73, -73 }, { -73, 73, 73 }, { 73, -73, -73 }, { 73, -73, 73 }, { 73, 73, -73 }, { 73, 73, 73 } };
+static const u8 CUBE_e[][2] = { { 0, 1 }, { 0, 2 }, { 0, 4 }, { 1, 3 }, { 1, 5 }, { 2, 3 }, { 2, 6 }, { 3, 7 }, { 4, 5 }, { 4, 6 }, { 5, 7 }, { 6, 7 } };
+static const s8 OCTA_v[][3] = { { 127, 0, 0 }, { -127, 0, 0 }, { 0, 127, 0 }, { 0, -127, 0 }, { 0, 0, 127 }, { 0, 0, -127 } };
+static const u8 OCTA_e[][2] = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 1, 5 }, { 2, 4 }, { 2, 5 }, { 3, 4 }, { 3, 5 } };
+static const s8 PYR4_v[][3] = { { 109, -65, 0 }, { 0, -65, 109 }, { -109, -65, 0 }, { 0, -65, -109 }, { 0, 109, 0 } };
+static const u8 PYR4_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } };
+static const s8 PRISM3_v[][3] = { { 99, -79, 0 }, { -50, -79, 86 }, { -50, -79, -86 }, { 99, 79, 0 }, { -50, 79, 86 }, { -50, 79, -86 } };
+static const u8 PRISM3_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 3, 4 }, { 4, 5 }, { 5, 3 }, { 0, 3 }, { 1, 4 }, { 2, 5 } };
+static const s8 PYR5_v[][3] = { { 109, -65, 0 }, { 34, -65, 104 }, { -88, -65, 64 }, { -88, -65, -64 }, { 34, -65, -104 }, { 0, 109, 0 } };
+static const u8 PYR5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 4, 5 } };
+static const s8 BIPYR3_v[][3] = { { 106, 0, 0 }, { -53, 0, 92 }, { -53, 0, -92 }, { 0, 127, 0 }, { 0, -127, 0 } };
+static const u8 BIPYR3_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 0, 3 }, { 1, 3 }, { 2, 3 }, { 0, 4 }, { 1, 4 }, { 2, 4 } };
+static const s8 BIPYR5_v[][3] = { { 127, 0, 0 }, { 39, 0, 121 }, { -103, 0, 75 }, { -103, 0, -75 }, { 39, 0, -121 }, { 0, 127, 0 }, { 0, -127, 0 } };
+static const u8 BIPYR5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 4, 5 }, { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 } };
+static const s8 PRISM5_v[][3] = { { 99, -79, 0 }, { 31, -79, 94 }, { -80, -79, 58 }, { -80, -79, -58 }, { 31, -79, -94 }, { 99, 79, 0 }, { 31, 79, 94 }, { -80, 79, 58 }, { -80, 79, -58 }, { 31, 79, -94 } };
+static const u8 PRISM5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 8, 9 }, { 9, 5 }, { 0, 5 }, { 1, 6 }, { 2, 7 }, { 3, 8 }, { 4, 9 } };
+
+typedef struct {
+    const s8 (*v)[3];
+    const u8 (*e)[2];
+    u8 nv, ne;
+} solid_t;
+
+#define SOLID(n) { n##_v, n##_e, sizeof n##_v / sizeof n##_v[0], sizeof n##_e / sizeof n##_e[0] }
+static const solid_t solids[9] = {
+    SOLID(TETRA), SOLID(CUBE), SOLID(OCTA), SOLID(PYR4), SOLID(PRISM3), SOLID(PYR5), SOLID(BIPYR3), SOLID(BIPYR5),
+    SOLID(PRISM5)
+};
+
+/* Turns v about the vertical axis by yaw, then tips it towards the viewer by pitch (256 a circle). */
+static void rot3(const s32 *v, s32 yaw, s32 pitch, s32 *out)
+{
+    s32 cy = isin(yaw + 64), sy = isin(yaw), cp = isin(pitch + 64), sp = isin(pitch);
+    s32 x = (v[0] * cy + v[2] * sy) / 127, z = (v[2] * cy - v[0] * sy) / 127;
+    out[0] = x;
+    out[1] = (v[1] * cp - z * sp) / 127;
+    out[2] = (v[1] * sp + z * cp) / 127;
+}
+
+/* A point of radius-127 space, r pixels at most from (cx, cy), nearer points a little larger. */
+static void project(const s32 *v, s32 cx, s32 cy, s32 r, s32 *x, s32 *y)
+{
+    s32 f = 256 + v[2] / 3;
+    *x = clamp(cx + v[0] * r * f / (127 * 256), 1, 126);
+    *y = clamp(cy + v[1] * r * f / (127 * 256), 4, 44);
+}
+
+static s32 shake(s32 j)
+{
+    jit = jit * 1664525u + 1013904223u;
+    return j ? (s32)((jit >> 24) % (u32)(2 * j + 1)) - j : 0;
+}
+
+/* A solid as a wire frame: r pixels across from its centre, turned by yaw and pitch, its corners shaking
+ * by up to j pixels. Its corners are always dots; only its first nd edges are drawn as lines. The
+ * corners' places go to ox, oy when they are given. */
+static s32 solid(void *bmp, const solid_t *p, s32 cx, s32 cy, s32 r, s32 yaw, s32 pitch, s32 j, s32 nd,
+                 s32 *ox, s32 *oy)
+{
+    s32 k, x[10], y[10];
+    for (k = 0; k < p->nv; k++) {
+        s32 v[3], w[3];
+        v[0] = p->v[k][0];
+        v[1] = p->v[k][1];
+        v[2] = p->v[k][2];
+        rot3(v, yaw, pitch, w);
+        project(w, cx, cy, r, &x[k], &y[k]);
+        if (j) {
+            x[k] = clamp(x[k] + shake(j), 1, 126);
+            y[k] = clamp(y[k] + shake(j), 4, 44);
+        }
+        FILLRECT(bmp, x[k], y[k], x[k], y[k], 1);
+        if (ox) {
+            ox[k] = x[k];
+            oy[k] = y[k];
+        }
+    }
+    for (k = 0; k < p->ne && k < nd; k++) {
+        s32 a = p->e[k][0], b = p->e[k][1];
+        line(bmp, x[a], y[a], x[b], y[b]);
+    }
+    return p->nv;
+}
+
+#define SOLID_PITCH 28                  /* how far the solids lean towards the viewer */
+
+/* The playing step of track t, or -1. */
+static s32 playing_step(s32 t)
+{
+    return SEQ_PLAYING && SEQ_RUNNING[t] ? SEQ_NOW[t] : -1;
+}
+
+/* One half of a pairs-page cell: the trig of track t at step i, against the snapshot when it is this
+ * pattern's. A trig fills the half, a trig the chaos added is narrow, one it took away a dot; the step
+ * playing now is inverted, so a trig blinks as it fires. */
+static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, int same, s32 now)
+{
+    s32 on = (((const u16 *)(d + D_FLAGS))[i] & F_TRIG) ? 1 : 0, was = same ? snap[t][i].on : on;
+    if (on && was)
+        FILLRECT(bmp, x, y, x + 3, y + 1, 1);
+    else if (on)
+        FILLRECT(bmp, x + 1, y, x + 2, y + 1, 1);
+    else if (was)
+        FILLRECT(bmp, x + 1, y, x + 1, y, 1);
+    if (i == now)
+        FILLRECT(bmp, x, y, x + 3, y + 1, -1);
+}
+
+/* A 3 x 4 pixel figure set for the pairs page's counts: 0-9 and '/', a row of three bits each, top first. */
+static const u16 tiny_glyph[11] = { 0xf6f, 0xc97, 0xee7, 0xecf, 0xb79, 0xf8f, 0x9ef, 0xe52, 0xfef, 0xf79, 0x294 };
+
+/* Draws text of digits and '/' with its top left at (x, y + 3); returns the x after it. */
+static s32 tiny(void *bmp, s32 x, s32 y, const char *p)
+{
+    for (; *p; p++) {
+        s32 g = *p == '/' ? 10 : *p - '0', r, c;
+        if (g < 0 || g > 10)
+            continue;
+        for (r = 0; r < 4; r++) {
+            s32 bits = (tiny_glyph[g] >> (9 - r * 3)) & 7, run = -1;
+            for (c = 0; c <= 3; c++) {          /* each row's lit pixels as runs */
+                s32 lit = c < 3 && ((bits >> (2 - c)) & 1);
+                if (lit && run < 0)
+                    run = c;
+                if (!lit && run >= 0) {
+                    FILLRECT(bmp, x + run, y + 3 - r, x + c - 1, y + 3 - r, 1);
+                    run = -1;
+                }
+            }
+        }
+        x += 4;
+    }
+    return x;
+}
+
+static void put_num(char *b, s32 n)     /* n 0..99 as text */
+{
+    if (n >= 10)
+        *b++ = (char)('0' + n / 10);
+    *b++ = (char)('0' + n % 10);
+    *b = 0;
+}
+
+static s32 trig_count(const u8 *d, s32 len)
+{
+    s32 s, n = 0;
+    for (s = 0; s < len; s++)
+        n += ((const u16 *)(d + D_FLAGS))[s] & F_TRIG;
+    return n;
+}
+
+/* VIEW as eight rows of steps, one for each pair of tracks that share a trig key: track 1 and track 9
+ * (MIDI 1) in the first row, and so on. A cell's upper half is the audio track's trig, its lower half
+ * the MIDI track's, so a full cell is both. Each track shows the sixteen steps its playhead is in. The
+ * box at a row's start marks a frozen track (upper audio, lower MIDI); then come how many trigs each
+ * track has now, audio/MIDI, and a bar for each track's share of AMOUNT. The chosen track's row is
+ * drawn in negative. */
+static void pairs_draw(void *bmp, s32 watched)
+{
+    s32 k, s;
+    int same = snap_pattern && PATTERN(APP()) == snap_pattern;
+    for (k = 0; k < 8; k++) {
+        s32 y = 40 - k * 5;             /* row k: y..y+3, pair 1 at the top */
+        s32 na = playing_step(k), nm = playing_step(k + 8);
+        const u8 *da = tdata(track_handle(k)), *dm = tdata(track_handle(k + 8));
+        s32 la = track_length(track_handle(k)), lm = track_length(track_handle(k + 8));
+        s32 ba = na >= 0 && na < la ? na / 16 * 16 : 0, bm = nm >= 0 && nm < lm ? nm / 16 * 16 : 0;
+        for (s = 0; s < 16; s++) {
+            s32 x = 3 + s * 5;
+            if (ba + s < la)
+                pair_half(bmp, da, k, ba + s, x, y + 2, same, na);
+            if (bm + s < lm)
+                pair_half(bmp, dm, k + 8, bm + s, x, y, same, nm);
+        }
+        if ((hold >> k) & 1)
+            FILLRECT(bmp, 0, y + 2, 1, y + 3, 1);
+        if ((hold >> (k + 8)) & 1)
+            FILLRECT(bmp, 0, y, 1, y + 1, 1);
+        {
+            char b[4];
+            s32 x;
+            put_num(b, trig_count(da, la));
+            x = tiny(bmp, 84, y, b);
+            x = tiny(bmp, x, y, "/");
+            put_num(b, trig_count(dm, lm));
+            tiny(bmp, x, y, b);
+        }
+        FILLRECT(bmp, 107, y + 2, 107 + pct[k] / 5, y + 3, 1);          /* each track's share of AMOUNT */
+        FILLRECT(bmp, 107, y, 107 + pct[k + 8] / 5, y + 1, 1);
+        if ((watched & 7) == k)         /* the chosen track's row, in negative */
+            FILLRECT(bmp, 0, y - 1, 127, y + 4, -1);
+    }
+}
+
+/* The solids' particles: free ones float and bounce around the screen; a solid that drifts takes free
+ * ones (demand) and each flies to one of its corners. Nearly three quarters of them at most are taken at
+ * once, so some always float. */
+static void particles(void *bmp, s32 (*vx)[10], s32 (*vy)[10], const s32 *nv, s32 *demand, s32 total)
+{
+    s32 i, k, have[8];
+    for (k = 0; k < 8; k++)
+        have[k] = 0;
+    if (!parts_ready) {                 /* spread evenly, each with a slow drift of its own */
+        for (i = 0; i < PARTS; i++) {
+            ptx[i] = (6 + (i % 12) * 10) * 16;
+            pty[i] = (6 + (i / 12) * 5) * 16;
+            pvx[i] = shake(5);
+            pvy[i] = shake(3);
+            if (!pvx[i] && !pvy[i])
+                pvx[i] = 3;
+            pown[i] = -1;
+        }
+        parts_ready = 1;
+    }
+    if (total > PARTS * 3 / 4)
+        for (k = 0; k < 8; k++)
+            demand[k] = demand[k] * (PARTS * 3 / 4) / total;
+    for (i = 0; i < PARTS; i++)
+        if (pown[i] >= 0)
+            have[(s32)pown[i]]++;
+    for (i = 0; i < PARTS; i++) {       /* let go of what a solid no longer draws */
+        k = pown[i];
+        if (k >= 0 && have[k] > demand[k]) {
+            have[k]--;
+            pown[i] = -1;
+        }
+    }
+    for (k = 0; k < 8; k++)             /* and take free ones for what it does */
+        for (i = 0; i < PARTS && have[k] < demand[k]; i++)
+            if (pown[i] < 0) {
+                pown[i] = (s8)k;
+                have[k]++;
+            }
+    for (k = 0; k < 8; k++)
+        fed[k] = 0;
+    for (i = 0; i < PARTS; i++) {
+        k = pown[i];
+        if (k >= 0) {
+            s32 tx = vx[k][i % nv[k]] * 16, ty = vy[k][i % nv[k]] * 16, dx = tx - ptx[i], dy = ty - pty[i];
+            ptx[i] += dx / 3 + (dx > 0) - (dx < 0);
+            pty[i] += dy / 3 + (dy > 0) - (dy < 0);
+            if (dx < 48 && dx > -48 && dy < 48 && dy > -48)
+                fed[k]++;
+        } else {
+            ptx[i] += pvx[i];
+            pty[i] += pvy[i];
+            if (ptx[i] < 16 || ptx[i] > 126 * 16)
+                pvx[i] = -pvx[i], ptx[i] = clamp(ptx[i], 16, 126 * 16);
+            if (pty[i] < 4 * 16 || pty[i] > 44 * 16)
+                pvy[i] = -pvy[i], pty[i] = clamp(pty[i], 4 * 16, 44 * 16);
+        }
+        FILLRECT(bmp, ptx[i] >> 4, pty[i] >> 4, ptx[i] >> 4, pty[i] >> 4, 1);
+    }
+}
+
+/* VIEW as eight floating solids, one for each pair of tracks that share a trig key: track 1 and
+ * track 9 (MIDI 1), 2 and 10, and so on. The audio track is the outer solid, the MIDI track its dual,
+ * small, inside. The more a pair differs from the snapshot, the wider it circles its place; each solid
+ * turns in space with its own track's drift and its corners shake. A track that plays a trig pulses. Back on
+ * the snapshot every object settles where it started.
+ * Particles float evenly over the screen. A pair that drifts draws particles to its corners, the more the
+ * further it drifts, and the more particles have reached it, the more of its edges are drawn: at rest a
+ * solid is only its corners. The chosen pair's place is drawn in negative. */
+static void objects_draw(void *bmp, s32 watched)
+{
+    static const u8 outer[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };    /* tetrahedron, cube, octahedron, ... */
+    static const u8 inner[8] = { 0, 2, 1, 3, 6, 5, 4, 8 };    /* ... each with its dual inside */
+    s32 k, n, vx[8][10], vy[8][10], nv[8], demand[8], total = 0;
+    int same = snap_pattern && PATTERN(APP()) == snap_pattern;
+    for (n = 0; n < 2; n++) {           /* two tracks a frame: all sixteen counted every eight frames */
+        s32 t = dif_next, s, len, c = 0;
+        u32 trk = track_handle(t);
+        const u8 *d = tdata(trk);
+        dif_next = (dif_next + 1) % MR_TRACKS;
+        len = track_length(trk);
+        if (same)
+            for (s = 0; s < len; s++) {
+                mr_step cur;
+                read_step(d, s, &cur);
+                c += !mr_same(&cur, &snap[t][s]);
+            }
+        dif[t] = len > 0 ? c * 16 / len : 0;     /* 0..16 */
+    }
+    for (k = 0; k < 8; k++) {
+        s32 da = dif[k], dm = dif[k + 8], f = da + dm, cx, cy, r, ra, rm, now;
+        s32 want = f * 9 * 16 / 32;     /* up to 9 pixels away */
+        if (f)
+            orbit[k] = (orbit[k] + 8 + f * 3) & 4095;
+        reach[k] += (want - reach[k]) / 6 + (want > reach[k]) - (want < reach[k]);
+        if (da)
+            turn_a[k] = (turn_a[k] + 4 + da * 6) & 4095;
+        else {
+            s32 v = ((turn_a[k] + 2048) & 4095) - 2048;
+            turn_a[k] = (v - v / 5 - (v > 0) + (v < 0)) & 4095;
+        }
+        if (dm)
+            turn_m[k] = (turn_m[k] - 4 - dm * 6) & 4095;
+        else {
+            s32 v = ((turn_m[k] + 2048) & 4095) - 2048;
+            turn_m[k] = (v - v / 5 - (v > 0) + (v < 0)) & 4095;
+        }
+        cx = 16 + (k & 3) * 32 + isin((orbit[k] >> 4) + 64) * (reach[k] >> 4) / 127;
+        cy = (k < 4 ? 33 : 14) + isin(orbit[k] >> 4) * (reach[k] >> 4) / 254;
+        ra = 9;
+        now = playing_step(k);
+        if (now >= 0 && (((const u16 *)(tdata(track_handle(k)) + D_FLAGS))[now] & F_TRIG))
+            ra++;                       /* a trig plays: the form swells */
+        rm = 4;
+        now = playing_step(k + 8);
+        if (now >= 0 && (((const u16 *)(tdata(track_handle(k + 8)) + D_FLAGS))[now] & F_TRIG))
+            rm++;
+        r = fed[k] > PART_FULL ? PART_FULL : fed[k];
+        nv[k] = solid(bmp, &solids[outer[k]], cx, cy, ra, 24 + (turn_a[k] >> 4), SOLID_PITCH + (turn_a[k] >> 5),
+                      da / 6, da ? solids[outer[k]].ne * r / PART_FULL : 0, vx[k], vy[k]);
+        solid(bmp, &solids[inner[k]], cx, cy, rm, 24 + (turn_m[k] >> 4), SOLID_PITCH - (turn_m[k] >> 5), dm / 6,
+              dm ? solids[inner[k]].ne * r / PART_FULL : 0, 0, 0);
+        want = f * PART_CAP / 16;       /* how many particles this pair draws in */
+        demand[k] = want > PART_CAP ? PART_CAP : want;
+        total += demand[k];
+    }
+    particles(bmp, vx, vy, nv, demand, total);
+    if (watched >= 0) {                 /* the chosen pair's place, in negative */
+        k = watched & 7;
+        FILLRECT(bmp, (k & 3) * 32, k < 4 ? 24 : 4, (k & 3) * 32 + 31, k < 4 ? 44 : 23, -1);
+    }
+}
+
+static void view_draw(void *bmp)
+{
+    s32 t = watch >= 0 ? watch : active_track(), s, len, base, now, differ = 0;
+    u32 trk;
+    const u8 *d;
+    if (t < 0)
+        return;
+    trk = track_handle(t);
+    d = tdata(trk);
+    len = track_length(trk);
+    now = SEQ_PLAYING && SEQ_RUNNING[t] ? SEQ_NOW[t] : -1;
+    base = now >= 0 && now < len ? now / 16 * 16 : 0;
+    if (snap_pattern && PATTERN(APP()) == snap_pattern)
+        for (s = 0; s < len; s++) {
+            mr_step cur;
+            read_step(d, s, &cur);
+            differ += !mr_same(&cur, &snap[t][s]);
+        }
+    TEXTF(bmp, FONT5, 2, 46, -1, "T%d%s", t + 1, (mask >> t) & 1 ? "" : " OFF");
+    if (style)                          /* pairs and solids: the chosen track's share of AMOUNT */
+        TEXTF(bmp, FONT5, 38, 46, -1, "%d%%", pct[t]);
+    else
+        TEXTF(bmp, FONT5, 38, 46, -1, "%d/%d", base / 16 + 1, (len + 15) / 16);
+    TEXTF(bmp, FONT5, 70, 46, -1, "A%d O%d", set.amount, set.order);
+    if (style == 2) {
+        objects_draw(bmp, t);
+        s = 16;
+    } else if (style) {
+        pairs_draw(bmp, t);
+        s = 16;                         /* the drift bar below, not the steps */
+    } else
+        s = 0;
+    for (; s < 16 && base + s < len; s++) {
+        s32 i = base + s, x = s * 8 + 1;
+        mr_step cur;
+        const mr_step *was = &snap[t][i];
+        read_step(d, i, &cur);
+        if (!snap_pattern || PATTERN(APP()) != snap_pattern) {
+            if (cur.on)
+                FILLRECT(bmp, x, LANE_Y - 1, x + 5, LANE_Y + 1, 1);
+            else
+                FILLRECT(bmp, x + 2, LANE_Y, x + 3, LANE_Y, 1);
+            continue;
+        }
+        if (was->on && !cur.on) {       /* chaos took the trig away: a broken line */
+            FILLRECT(bmp, x, LANE_Y, x, LANE_Y, 1);
+            FILLRECT(bmp, x + 5, LANE_Y, x + 5, LANE_Y, 1);
+        } else if (was->on)
+            FILLRECT(bmp, x, LANE_Y, x + 5, LANE_Y, 1);
+        else if (!cur.on)
+            FILLRECT(bmp, x + 2, LANE_Y, x + 3, LANE_Y, 1);
+        if (cur.on) {
+            s32 dy = was->on ? clamp((eff(cur.note, d[D_TNOTE]) - eff(was->note, d[D_TNOTE])) * 2, -15, 15) : 0;
+            s32 h = 1 + clamp(eff(cur.vel, d[D_TVEL]), 0, 127) / 43;
+            s32 dx = clamp(cur.micro / 12, -1, 1);
+            s32 y = LANE_Y + dy;
+            FILLRECT(bmp, x + dx, y - h, x + dx + 5, y + h, 1);
+            if (!was->on)               /* a trig chaos added: hollow */
+                FILLRECT(bmp, x + dx + 1, y - h + 1, x + dx + 4, y + h - 1, 0);
+        }
+        if (flash[t][i])
+            FILLRECT(bmp, x - 1, 9, x + 6, 43, -1);
+        if (i == now)
+            FILLRECT(bmp, x + 1, 5, x + 4, 7, 1);
+    }
+    FILLRECT(bmp, 1, 0, 126, 2, 1);     /* how far the track has drifted */
+    FILLRECT(bmp, 2 + differ * 123 / len, 1, 125, 1, 0);
+}
+
 static void page_draw(void *bmp)
 {
     s32 i, k, act = active_track();
+    static const char *const title[3] = { "MUTATE CHAOS", "MUTATE SHAPE", "MUTATE VIEW" };
     FILLRECT(bmp, 0, 0, 127, 63, 0);
-    TEXTF(bmp, FONT5, 2, 56, -1, "%s", page ? "MUTATE SHAPE" : "MUTATE CHAOS");
+    TEXTF(bmp, FONT5, 2, 56, -1, "%s", title[page]);
     TEXTF(bmp, FONT5, 80, 56, -1, "%s", status());
     FILLRECT(bmp, 0, 54, 127, 63, -1);
+    if (page == 2) {
+        view_draw(bmp);
+        return;
+    }
     for (i = 0; i < 8; i++) {
         s32 x = 2 + (i & 3) * 32, y = i < 4 ? 44 : 24;
         if (!label[page][i][0])
@@ -409,12 +914,42 @@ static void close_page(void)
     repaint = 1;
 }
 
+static void init_once(void)
+{
+    if (!ready) {
+        s32 t;
+        mr_defaults_init(&set);
+        mr_seed(&rng, 0x2545f491u);
+        for (t = 0; t < MR_TRACKS; t++)
+            pct[t] = 100;
+        ready = 1;
+    }
+}
+
 int mr_key(void *brain, void *ev)       /* ev_key */
 {
     s32 key = *(s32 *)((u8 *)ev + 12), fl = *(s32 *)((u8 *)ev + 16);
     u32 *word = &swallow[key >= 32];
     u32 bit = key >= 0 && key < 64 ? 1u << (key & 31) : 0;
     (void)brain;
+    if (key == K_TRK)
+        trk_held = (fl & F_PRESS) ? 1 : 0;
+    if (key == K_REC && (fl & F_PRESS) && (fl & F_FUNC) && trk_held) {
+        /* FUNC + TRK + REC, from any screen: VIEW opens, or closes when it is showing. Taking REC keeps
+         * stock's FUNC + REC (Copy Pattern) from running, and a key between FUNC + TRK's press and release
+         * keeps its keyboard toggle from running (digiemu, OS 1.54). */
+        *word |= bit;
+        if (mr_open && page == 2)
+            close_page();
+        else {
+            init_once();
+            mr_open = 1;
+            page = 2;
+            watch = -1;
+            repaint = 1;
+        }
+        return 1;
+    }
     if (!(fl & F_PRESS)) {              /* a release: swallow the ones we took */
         if (*word & bit) {
             *word &= ~bit;
@@ -428,16 +963,24 @@ int mr_key(void *brain, void *ev)       /* ev_key */
         return 0;                       /* the transport and FUNC combinations work as usual */
     *word |= bit;
     if (key >= K_TRIG1 && key < K_TRIG1 + MR_TRACKS) {
-        mask ^= 1u << (key - K_TRIG1);
+        if (page == 2 && trk_held)      /* VIEW, TRK held: choose the track */
+            watch = key - K_TRIG1;
+        else if (page == 2 && style == 1)   /* the pairs: freeze that track as it is, or let it go */
+            hold ^= 1u << (key - K_TRIG1);
+        else if (page == 2)             /* VIEW: watch that track */
+            watch = key - K_TRIG1;
+        else
+            mask ^= 1u << (key - K_TRIG1);
         return 1;
     }
     switch (key) {
     case K_YES: take_snapshot(); frozen = 0; break;
     case K_LEFT: start_restore(); break;
     case K_RIGHT: frozen = !frozen; break;
-    case K_UP: page = 0; break;
-    case K_DOWN: page = 1; break;
+    case K_UP: if (page > 0) page--; break;
+    case K_DOWN: if (page < 2) page++; break;
     case K_NO: close_page(); break;
+    case K_PAGE: if (page == 2) style = (style + 1) % 3; break;
     default: break;
     }
     return 1;
@@ -456,7 +999,13 @@ int mr_enc(void *brain, void *ev)       /* ev_enc */
     (void)brain;
     if (!mr_open)
         return 0;
-    if (page == 0) {
+    if (page == 2 && enc == ENC_LEVEL) {    /* VIEW: the chosen track's share of AMOUNT */
+        s32 t = watch >= 0 ? watch : active_track();
+        if (t >= 0)
+            pct[t] = bump(pct[t], dv, 100);
+        return 1;
+    }
+    if (page != 1) {                    /* CHAOS, and VIEW plays the same knobs */
         switch (enc) {
         case 1: set.amount = bump(set.amount, dv, 127); break;
         case 2: set.trig = bump(set.trig, dv, 127); break;
@@ -482,12 +1031,7 @@ int mr_enc(void *brain, void *ev)       /* ev_enc */
 
 void mr_select(void **payload)          /* YES on SETTINGS > MUTATE */
 {
-    static int ready;
-    if (!ready) {
-        mr_defaults_init(&set);
-        mr_seed(&rng, 0x2545f491u);
-        ready = 1;
-    }
+    init_once();
     mr_open = 1;
     page = 0;
     ((void (*)(void *))INVALIDATE)((char *)*payload + 0x38);

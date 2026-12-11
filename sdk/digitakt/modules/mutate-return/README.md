@@ -6,14 +6,15 @@ Let a pattern drift away from a snapshot while it plays, and pull it back into o
 
 - **Snapshot:** YES on its page takes a snapshot of the pattern. That is the order the pattern returns to.
 - **Chaos:** while the pattern plays, each step that has just played may change a little on every pass: its trig, NOTE, VEL, LEN and micro timing. Eight controls set how often, which fields and how far.
-- **Order:** ORDER pulls changed steps back to the snapshot, field by field. LEFT returns at once, and so does STOP.
+- **Order:** ORDER pulls changed steps back to the snapshot, field by field; at 127 it holds the chaos off and the whole pattern is back within a loop. LEFT returns at once, and so does STOP.
 - **In key:** a wandering note stays in the chosen root and scale.
+- **See the chaos:** the VIEW page shows a track's steps floating off the snapshot line as they change. Hold FUNC + TRK and press REC on any screen to open it.
 - **Your edits win:** a step you change by hand becomes part of the snapshot and is never overwritten.
 - **Timing is the Digitakt's own.** Mutate Return writes ordinary trigs two steps behind the playhead and keeps no clock, so it follows the tempo, each track's speed and length, and swing ([sequencing](../../../../docs/module-guides/sequencing.md)).
 
 ## Controls
 
-The page has two pages of knobs. Its title bar shows the page and the state: NO SNAP, READY, RUN, FROZEN, RETURN, or OTHER PTN when another pattern is shown or playing. The boxes along the bottom are tracks 1–16: filled ones mutate, the line marks the active track.
+The page has three pages: CHAOS and SHAPE hold the knobs, VIEW shows what the chaos does. Its title bar shows the page and the state: NO SNAP, READY, RUN, FROZEN, RETURN, or OTHER PTN while another pattern is shown and the snapshot's pattern still plays. The boxes along the bottom are tracks 1–16: filled ones mutate, the line marks the active track.
 
 **CHAOS** (UP)
 
@@ -26,7 +27,7 @@ The page has two pages of knobs. Its title bar shows the page and the state: NO 
 | E | LEN | 0–127 | How far note length may wander, up to 16 LEN steps each way |
 | F | TIME | 0–127 | How far micro timing may wander, up to ±23 |
 | G | EVRY (EVERY) | 1, 2, 4, 8, 16 | Changes happen every so many loops of the track |
-| H | ORDR (ORDER) | 0–127 | The chance a changed field returns to the snapshot each time it plays |
+| H | ORDR (ORDER) | 0–127 | The chance a changed field returns to the snapshot each time it plays; at 127 the chaos stops and every step returns, whatever AMOUNT is |
 
 **SHAPE** (DOWN)
 
@@ -42,12 +43,57 @@ The page has two pages of knobs. Its title bar shows the page and the state: NO 
 | YES | Takes a snapshot of the pattern, or keeps the pattern as it is now as the new snapshot |
 | LEFT | Returns the pattern to the snapshot now |
 | RIGHT | Freezes: nothing changes until you press it again |
-| UP, DOWN | The CHAOS and SHAPE pages |
-| TRIG 1–16 | Turns mutation on or off for that track |
+| UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW |
+| TRIG 1–16 | Turns mutation on or off for that track; on VIEW it chooses the track to watch, and on the track pairs it freezes that track |
+| TRK + TRIG 1–16 | On VIEW: chooses the track; its row or solid is drawn in negative |
+| LEVEL/DATA | On VIEW: the chosen track's share of AMOUNT, 0–100 % |
 | NO | Closes the page; the mutation keeps running |
+| PAGE | On VIEW: the steps, the track pairs and the solids in turn |
 | PLAY, STOP, FUNC combinations | As usual |
 
 Defaults: AMOUNT 40, TRIG 0, NOTE 2, VEL 32, LEN 0, TIME 0, EVERY 1, ORDER 16, ROOT C, SCALE CHROM, MODE DRIFT, KEEP OFF.
+
+**VIEW** (DOWN from SHAPE, or FUNC + TRK + REC from any screen)
+
+It shows sixteen steps of one track, the sixteen the playhead is in, against the snapshot:
+
+![VIEW while playing: AMOUNT up, the steps scatter off the line; ORDER up, they settle back](media/mutate-view-animation.gif)
+
+*Recorded in digiemu (OS 1.54, image 19e93276), sequencer running: snapshot, PLAY, AMOUNT to 127, then ORDER to 127 with AMOUNT still at 127.*
+
+- **The line** is the snapshot. A trig sits on it as a block; a gap in the line is a trig the chaos took away.
+- **A block floats** above or below the line by how far its note has wandered (two pixels a semitone), is taller the louder it plays, and leans a pixel with its micro timing. A hollow block is a trig the chaos added.
+- **A step lights up** for a moment when it changes, or when ORDER or a return puts it back.
+- **The dot** under the steps is the playhead; **the bar** at the bottom fills as more of the track differs from the snapshot.
+- **The top line** shows the track (OFF if it does not mutate), which sixteen steps are shown (1/4 on a 64-step track), and AMOUNT and ORDER.
+
+**The track pairs** (PAGE on VIEW) show the trigs of every track at once, as eight rows: track 1 and track 9 (MIDI 1) share the first row, track 2 and track 10 the next, and so on.
+
+![The track pairs while playing: AMOUNT up, trigs come and go across all rows; ORDER up, every row is back to its pattern](media/mutate-pairs-animation.gif)
+
+*Recorded in digiemu (OS 1.54, image 650cc37b), all sixteen tracks mutating, the same knob moves as the animation below; track 3 chosen with TRK + trig 3 and set to 0 % with LEVEL/DATA before PLAY.*
+
+- **A cell's upper half** is the audio track's trig, **its lower half** the MIDI track's; a full cell is both.
+- **A narrow mark** is a trig the chaos added, **a dot** one it took away.
+- **The step playing now** is inverted in each track, so a trig blinks as it fires; each track shows the sixteen steps its own playhead is in.
+- **Trig keys 1–16 freeze a track** as it is now: no chaos and no ORDER on it until you press its key again. A box at the start of a row marks a frozen track, upper for the audio track, lower for the MIDI track. STOP and LEFT still return a frozen track to the snapshot.
+- **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **LEVEL/DATA** sets that share, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
+- **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length: watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
+
+**The solids** (PAGE again) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track is the outer solid, the MIDI track a small one inside it, its dual.
+
+![The solids while playing: AMOUNT up, they drift, circle, turn in space and shake; ORDER up, each settles in its place](media/mutate-objects-animation.gif)
+
+*Recorded in digiemu (OS 1.54, image 650cc37b), all sixteen tracks mutating, the same knob moves and choice of track 3 as above.*
+
+- **Each pair has its own solid,** tracks 1–8: tetrahedron, cube, octahedron, square pyramid, triangular prism, pentagonal pyramid, triangular bipyramid and pentagonal bipyramid. Inside sit their duals for the MIDI tracks: a tetrahedron, an octahedron in the cube, a cube in the octahedron, and so on.
+- **The more of a pair differs** from the snapshot, the wider the object circles its place. Each solid turns in space with its own track's drift, outer and inner apart, and its corners shake.
+- **Particles feed the solids.** A cloud of particles floats evenly over the screen. A pair that drifts draws particles to its corners, the more the further it drifts, and the more have arrived, the more of its edges are drawn: at rest, or when its tracks do not mutate, a solid is only its corners. Back on the snapshot the particles float off again.
+- **A solid swells** by a pixel while its track plays a trig.
+- **The chosen pair's place** (TRK + trig) is drawn in negative. The bar at the bottom is still that track's drift.
+- **Back on the snapshot** every object stops, turns back and settles where it started.
+
+On VIEW the knobs are the CHAOS knobs, so you can play AMOUNT and ORDER while you watch. Trig keys 1–16 choose the track to watch instead of switching mutation; YES, LEFT, RIGHT and NO work as on the other pages. FUNC + TRK + REC again closes it.
 
 ## Usage
 
@@ -66,6 +112,7 @@ Open the page from SETTINGS, take a snapshot, play, and move between chaos and o
 - Let a bassline wander in key: NOTE 2, SCALE MINOR, MODE WOBBLE, so it never strays far.
 - Build chaos for a breakdown, then turn ORDER to 127 and hear it fall back into place.
 - Freeze a mutation you like with RIGHT and keep it as the new snapshot with YES.
+- Open VIEW with FUNC + TRK + REC during a set, watch the steps scatter, and turn ORDER until they settle back on the line.
 
 ## Screens and audio
 
@@ -77,6 +124,12 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 
 ![The SHAPE page](media/mutate-shape-page.png)
 
+![The VIEW page opened with FUNC + TRK + REC](media/mutate-view-page.png)
+
+![VIEW as the track pairs after PAGE](media/mutate-view-pairs.png)
+
+![VIEW as the eight objects after PAGE again](media/mutate-view-objects.png)
+
 ## Timing
 
 | Instrument timing | What Mutate Return does |
@@ -84,21 +137,22 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 | Transport | PLAY starts the loop count again. STOP returns every mutating track to the snapshot. |
 | Tempo, track speed, swing | It reads the step each track plays now (the sequencer's own byte) at the UI's 30 Hz tick and changes only steps two behind the one playing, every one passed since the last tick, in order (the step byte moves on the straight grid, so a swung or late trig has played before its step is written). Nothing is timed by the mod. |
 | Track length and scale | Read from the track at each tick (its effective length); EVERY counts each track's own loops. |
-| Pattern changes | Writes only while the pattern being edited is the snapshot's pattern and the one playing. On another pattern it pauses and shows OTHER PTN; a STOP there returns the snapshot's pattern once it is shown again. |
+| Pattern changes | Writes only while the pattern being edited is the snapshot's pattern and the one playing. When another pattern plays (or, stopped, is shown) it becomes the snapshot, and the chaos goes on there. Until the new pattern plays, the page shows OTHER PTN. |
 
 ## Compatibility and limitations
 
 - **OS 1.54 only.** It calls the OS's own step setters at OS 1.54's addresses ([research](../../research/pattern-write.md), [playhead](../../research/playhead.md)).
-- **SETTINGS row.** It adds the row MUTATE (`settings:MUTATE`) and takes no key gesture. While its page is open every key but PLAY, STOP and FUNC combinations is the page's.
+- **SETTINGS row and one gesture.** It adds the row MUTATE (`settings:MUTATE`). It takes FUNC + TRK + REC on every screen: that REC press opens VIEW and does not reach the OS, so stock's FUNC + REC (Copy Pattern) does not run then, and FUNC + TRK's keyboard toggle does not run either, because another key came between its press and release (digiemu, OS 1.54). FUNC + REC and FUNC + TRK alone work as usual. While its page is open every key but PLAY, STOP and FUNC combinations is the page's.
 - **Trigs and parameter locks.** Removing a trig clears that step's parameter locks, as clearing it on the grid does. Returning brings back the trig, NOTE, VEL, LEN and micro timing, not the locks. Keep TRIG at 0 on tracks with locks you want to keep.
 - **Steps it leaves alone:** trigless locks and any step whose flags hold more than a plain trig.
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
-- **Memory.** 13,684 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps; no fast SRAM; nothing in the audio render.
+- **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
+- **Memory.** 23,152 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 
-- **Engine:** host tests (`tests/test_engine.py`), about 2.35 million checks under ASan and UBSan: every value stays in its stock range, notes stay in the scale, KEEP protects what it says, ORDER 127 returns at once and a lower ORDER returns over a few passes.
+- **Engine:** host tests (`tests/test_engine.py`), about 2.35 million checks under ASan and UBSan: every value stays in its stock range, notes stay in the scale, KEEP protects what it says, ORDER 127 returns at once, even with every chaos control at its top, and a lower ORDER returns over a few passes.
 - **Emulator and hardware:** see [TESTING.md](TESTING.md).
 
 ## Authorship and licences

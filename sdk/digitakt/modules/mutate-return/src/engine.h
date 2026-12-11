@@ -16,6 +16,7 @@ typedef unsigned int mr_u32;
 #define MR_NOTE_MAX 24      /* NOTE: how many scale notes a step may wander, each way */
 #define MR_MICRO_MAX 23     /* the stock micro timing range, each way */
 #define MR_LEN_MAX 63       /* the highest stock LEN index */
+#define MR_ORDER_ALL 127    /* ORDER at this value returns every step and holds the chaos off */
 
 enum { MR_DRIFT = 0, MR_WOBBLE = 1 };
 enum { MR_KEEP_OFF = 0, MR_KEEP_BEAT = 1, MR_KEEP_TRIGS = 2, MR_KEEP_BOTH = 3 };
@@ -37,7 +38,7 @@ typedef struct {
     unsigned char len;      /* 0-127: LEN spread each way, scaled to 16 LEN indices */
     unsigned char time;     /* 0-127: micro timing spread each way, scaled to 23 */
     unsigned char every;    /* index into mr_every_loops */
-    unsigned char order;    /* 0-127: the chance a changed field returns to the snapshot on a pass */
+    unsigned char order;    /* 0-127: the chance a changed field returns to the snapshot on a pass; 127 also holds the chaos off */
     /* page 2, SHAPE */
     unsigned char root;     /* 0-11, C to B */
     unsigned char scale;    /* index into mr_scale_mask */

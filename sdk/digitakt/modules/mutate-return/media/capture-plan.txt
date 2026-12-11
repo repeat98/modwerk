@@ -78,3 +78,24 @@ turn C 1 40
 turn D 1 40
 wait 500
 snap shape-page
+tap NO
+wait 300
+tap NO
+wait 300
+tap TRIG
+wait 300
+press FUNC
+wait 100
+press TRK
+wait 100
+tap RECORD
+release TRK
+release FUNC
+wait 500
+snap view-page
+tap PAGE
+wait 500
+snap view-pairs
+tap PAGE
+wait 500
+snap view-objects

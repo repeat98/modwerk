@@ -15,7 +15,7 @@
   "collections": {},
   "copied": [],
   "regions": [],
-  "claims": ["settings:MUTATE"],
+  "claims": ["settings:MUTATE", "ui:any screen:FUNC + TRK + RECORD (stock Copy Pattern not run)"],
   "requires": [],
   "derive": null,
   "releases": { "1.54": { "defsym": {}, "cflags": [], "sites": [] } }
