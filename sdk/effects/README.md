@@ -107,5 +107,6 @@ and live in L2; the dispatcher runs tracks one after another, so scratch arrays 
 | `lofi2` | Octatrack module LOFI2 by Bryan T, contributed to octabam (Sam Banks' SDK) | MIT |
 | `vibrato` | Octatrack module VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK) | MIT |
 | `vca160` | Octatrack module VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK) | MIT |
+| `fet76` | Octatrack module FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK) | MIT |
 
 Each folder's `LICENSE` holds the full text.

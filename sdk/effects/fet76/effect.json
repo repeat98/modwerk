@@ -66,13 +66,19 @@
   ],
   "sendOnly": false,
   "price": {
-    "first": 10519,
+    "first": 11552,
     "each": 6690,
     "provisional": true,
-    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+    "note": "Provisional, not yet measured on a unit. each is the development base's hand-kept figure of 10 December 2026; first was raised to 11,552 on 11 December 2026, the C port's dearest call in selsim with code in L2 and the cache off (6,117 with code in L1)."
   },
-  "sound": null,
-  "license": null,
-  "credits": null,
-  "reference": null
+  "sound": {
+    "sources": [
+      "src/fx_fet76.c"
+    ],
+    "api": "params",
+    "stateBytes": 16
+  },
+  "license": "MIT",
+  "credits": "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/fet76/fet76_ref.py"
 }
