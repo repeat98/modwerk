@@ -108,7 +108,7 @@
       ]
     },
     {
-      "name": "Fine tune",
+      "name": "Fine Tune",
       "label": "FINE",
       "kind": "bipolar",
       "initial": 64
@@ -120,7 +120,7 @@
       "initial": 127
     },
     {
-      "name": "Decay",
+      "name": "Feedback",
       "label": "FB",
       "kind": "bipolar",
       "initial": 96

@@ -19,10 +19,10 @@
     null,
     null,
     {
-      "name": "Mix",
-      "label": "MIX",
+      "name": "Depth",
+      "label": "DEP",
       "kind": "plain",
-      "initial": 0
+      "initial": 127
     }
   ],
   "setup": [

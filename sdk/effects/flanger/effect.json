@@ -39,8 +39,19 @@
     {
       "name": "Sync",
       "label": "SYNC",
-      "kind": "plain",
-      "initial": 0
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "FREE",
+        "8BAR",
+        "4BAR",
+        "2BAR",
+        "1BAR",
+        "1/2",
+        "1/4",
+        "1/8",
+        "1/16"
+      ]
     },
     {
       "name": "Polarity",
@@ -48,8 +59,8 @@
       "kind": "stepped",
       "initial": 0,
       "words": [
-        "+",
-        "-"
+        "POS",
+        "NEG"
       ]
     },
     null,

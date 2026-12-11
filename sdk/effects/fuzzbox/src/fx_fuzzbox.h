@@ -4,9 +4,10 @@
  * that module's reference.py and is under the same licence.
  *
  * Parameter slots (fx_fuzzbox_set index, value 0..127):
- *   0 DIST (main A)   1 TONE (main B)   2 VOL (main C)   3 MIX (main E)   4, 5 unused (main F, G)
- *   6 MODE (setup A): 0-31 SUST, 32-63 VINT, 64-95 CLIP, 96-127 OCTV
- *   7 unused (setup B)   8 SPUT (setup C)   9-11 unused (setup E, F, G)
+ *   0 DIST (main B)   1 TONE (main C)   2 VOL (main D)   3 MIX (main F)   4, 5 unused (main G, H)
+ *   6 MODE (setup B): 0-31 SUST, 32-63 VINT, 64-95 CLIP, 96-127 OCTV
+ *   7 unused (setup C)   8 SPUT (setup D)   9-11 unused (setup F, G, H)
+ *   (the knobs of a track's FX page and its effect list, sdk/effects/README.md)
  * Defaults: DIST 64, TONE 64, VOL 64, MIX 127, MODE SUST, SPUT 0.
  */
 #ifndef FX_FUZZBOX_H

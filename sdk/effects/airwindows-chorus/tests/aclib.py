@@ -49,10 +49,11 @@ class Ac:
         return bool(self.lib.ac_state_silent())
 
 
-def row(spd=None, rng=None, mix=None, rest=None):
-    """A knob row of twelve values; None leaves a value as it is (-1 to the C driver)."""
+def row(spd=None, rng=None, dep=None, rest=None):
+    """A knob row of twelve values (SPD, RNG and DEP in slots 0, 1 and 5); None leaves a value as it is (-1 to the C
+    driver)."""
     r = [rest] * 12
-    r[0], r[1], r[5] = spd, rng, mix
+    r[0], r[1], r[5] = spd, rng, dep
     return r
 
 
@@ -82,8 +83,8 @@ def settings(nb, seed=9):
     rnd = random.Random(seed)
     st = {
         "send default 64/64/127": [row(64, 64, 127)] * nb,
-        "module default 64/64/0": [row(64, 64, 0)] * nb,
-        "plugin default 64/64/64": [row(64, 64, 64)] * nb,
+        "no depth 64/64/0": [row(64, 64, 0)] * nb,
+        "half depth 64/64/64": [row(64, 64, 64)] * nb,
         "dearest 127/127/127": [row(127, 127, 127)] * nb,
         "every 0": [row(0, 0, 0, 0)] * nb,
         "every 127": [row(127, 127, 127, 127)] * nb,
@@ -98,5 +99,5 @@ def settings(nb, seed=9):
         auto.append(cur)
     st["automated every 8 blocks"] = auto
     st["RNG steps 0/127 every 100 blocks"] = [row(80, 127 if (b // 100) % 2 else 0, 127) for b in range(nb)]
-    st["MIX steps 0/127 every 100 blocks"] = [row(64, 64, 127 if (b // 100) % 2 else 0) for b in range(nb)]
+    st["DEP steps 0/127 every 100 blocks"] = [row(64, 64, 127 if (b // 100) % 2 else 0) for b in range(nb)]
     return st

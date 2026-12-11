@@ -1,5 +1,5 @@
 /* Cost bench through the dispatcher's entries (FX_INIT, FX_ENTRY from the per-effect unit tests/prof.py writes, as
- * sdk/tests/test_effects.py does): one start, then CALLS blocks at the dearest settings (every knob 127, MIX 127) with
+ * sdk/tests/test_effects.py does): one start, then CALLS blocks at the dearest settings (every knob 127, DEP 127) with
  * noise. State in L2 (seg_l2_bss), as the real build places it. -DNOSTART leaves the start out, -DNOFX the blocks' calls (costs by difference);
  * -DFLIP=1 flips RNG 127/0 every other block (the glides move). From the review of the port (problem 1). */
 #include <stdint.h>

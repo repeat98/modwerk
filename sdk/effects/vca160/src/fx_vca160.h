@@ -9,15 +9,16 @@
  *
  * Values: the dispatcher's row of 16 words a track, each a knob's value << 8 (fraction bits under an LFO), at the
  * Octatrack module's slot numbers (main[i] = slot i, setup[i] = slot 6 + i):
- *   0  THRS  main A  threshold, -50 dBFS RMS at 0 to 0 dBFS at 127 (linear in dB)            default 96 (-12.2 dB)
- *   1  RATI  main B  ratio: k = 0.992 v / 100 up to 100 (1:1 .. 120:1), then 1 + (v - 100) / 27
+ *   0  THRS  main B  threshold, -50 dBFS RMS at 0 to 0 dBFS at 127 (linear in dB)            default 96 (-12.2 dB)
+ *   1  RATI  main C  ratio: k = 0.992 v / 100 up to 100 (1:1 .. 120:1), then 1 + (v - 100) / 27
  *                    to k = 2 at 127 (-1:1); ratio = 1 / (1 - k)                            default 50 (2:1)
- *   2  OUT   main C  output gain, (v - 64) x 20 dB / 63.5: -20.2 dB at 0, 0 at 64, +19.8 at 127 default 64
- *   3  -     main D  unused (the Octatrack's KEY: the Digitakt II has no key bus)
- *   4  MIX   main E  dry to compressed, v / 128, 127 is the compressor alone, 0 the track exactly default 127
- *   5  -     main F  unused
- *   6  KNEE  setup A STEPPED, two zones: 0-63 HARD, 64-127 OVER (a 10 dB soft knee)              default 0 (HARD)
+ *   2  OUT   main D  output gain, (v - 64) x 20 dB / 63.5: -20.2 dB at 0, 0 at 64, +19.8 at 127 default 64
+ *   3  -     main F  unused (the Octatrack's KEY: the Digitakt II has no key bus)
+ *   4  MIX   main G  dry to compressed, v / 128, 127 is the compressor alone, 0 the track exactly default 127
+ *   5  -     main H  unused
+ *   6  KNEE  setup B STEPPED, two zones: 0-63 HARD, 64-127 OVER (a 10 dB soft knee)              default 0 (HARD)
  *   7-11     setup   unused
+ *   (the knobs of a track's FX page and its effect list, sdk/effects/README.md)
  * A word outside 0..127 << 8 | 255 is taken as its nearest end.
  *
  * Calls, as the base's insert dispatcher makes them (src/engine/elektron/dt2-sharc.ts, Dt2InsertEffect):

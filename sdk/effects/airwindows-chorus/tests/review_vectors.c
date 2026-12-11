@@ -77,7 +77,7 @@ static void fullscale(int value)
     }
     put_text("  silent-after-blocks="); put_hex((uint32_t)b); putchar('\n');
 }
-/* C: a send: MIX pinned 127, knobs moving with fractions, re-init mid-run. */
+/* C: a send: DEP 127, knobs moving with fractions, re-init mid-run. */
 static void send_style(void)
 {
     struct tally t; tally_init(&t);
@@ -92,7 +92,7 @@ static void send_style(void)
         for (int i = 0; i < 2 * BLOCK; ++i) bus[i] = noise(&seed, 0.5f);
         run(stA, params); account(&t);
     }
-    report("send-mix127-reinit", &t);
+    report("send-dep127-reinit", &t);
 }
 /* D: two instances interleaved give the same bits as each alone (no shared mutable state between calls). */
 static uint32_t instance(int which, int interleave)

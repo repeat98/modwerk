@@ -34,11 +34,11 @@ void ac_run(const float *inl, const float *inr, int nblocks, const int *knobs, f
     }
 }
 
-/* The state small values, for the tests: spd_t rng_t wet_t e_spd e_rng1 e_rng2 e_wet1 e_wet2 prev0 prev1 even0 even1 odd0
+/* The state small values, for the tests: spd_t rng_t dep_t e_spd e_rng1 e_rng2 e_dep1 e_dep2 prev0 prev1 even0 even1 odd0
  * odd1, then phase and wp as floats. */
 void ac_state(float *out)
 {
-    const float v[] = { st.spd_t, st.rng_t, st.wet_t, st.e_spd, st.e_rng1, st.e_rng2, st.e_wet1, st.e_wet2, st.air[0][0],
+    const float v[] = { st.spd_t, st.rng_t, st.dep_t, st.e_spd, st.e_rng1, st.e_rng2, st.e_dep1, st.e_dep2, st.air[0][0],
                         st.air[1][0], st.air[0][1], st.air[1][1], st.air[0][2], st.air[1][2], (float)st.phase, (float)st.wp };
     memcpy(out, v, sizeof v);
 }

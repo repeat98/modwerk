@@ -52,8 +52,12 @@
     {
       "name": "Sync",
       "label": "SYNC",
-      "kind": "plain",
-      "initial": 0
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "FREE",
+        "BEAT"
+      ]
     },
     null,
     null,

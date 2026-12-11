@@ -42,14 +42,17 @@ values come from `fx_vca160_set` (0..127 at a slot, as the other five ports take
 
 | Slot | Record | Range / kind | What the number means | Default |
 |---|---|---|---|---|
-| 0 | main A, Threshold `THRS` | 0-127 plain | −50 dBFS RMS at 0 to 0 dBFS at 127, linear in dB (0.394 dB a step) | 96 = −12.2 dB |
-| 1 | main B, Ratio `RATI` | 0-127 plain | k = 0.992 v/100 up to 100 (1:1 … 2:1 at 50, 3.9:1 at 75, 125:1 at 100, which the module calls 120:1), then k = 1 + (v−100)/27 to 2 at 127 (−1:1: louder in comes out quieter); ratio = 1/(1−k) | 50 = 2:1 |
-| 2 | main C, Output Gain `OUT` | 0-127 bipolar | (v−64) × 20 dB / 63.5: −20.2 dB at 0, 0 at 64, +19.8 dB at 127 | 64 = 0 dB |
-| 3 | main D | — | unused: the Octatrack's KEY needs its key bus; the Digitakt II has none (the record leaves it empty) | |
-| 4 | main E, Mix `MIX` | 0-127 plain | v/128 of the compressed signal, 127 exactly the compressor alone, 0 exactly the track | 127 |
-| 5 | main F | — | unused | |
-| 6 | setup A, Knee `KNEE` | STEPPED HARD/OVER | value × 2 / 128: 0-63 HARD (starts at the threshold), 64-127 OVER (10 dB soft knee) | 0 = HARD |
-| 7-11 | setup B-F | — | unused | |
+| 0 | main B, Threshold `THRS` | 0-127 plain | −50 dBFS RMS at 0 to 0 dBFS at 127, linear in dB (0.394 dB a step) | 96 = −12.2 dB |
+| 1 | main C, Ratio `RATI` | 0-127 plain | k = 0.992 v/100 up to 100 (1:1 … 2:1 at 50, 3.9:1 at 75, 125:1 at 100, which the module calls 120:1), then k = 1 + (v−100)/27 to 2 at 127 (−1:1: louder in comes out quieter); ratio = 1/(1−k) | 50 = 2:1 |
+| 2 | main D, Output Gain `OUT` | 0-127 bipolar | (v−64) × 20 dB / 63.5: −20.2 dB at 0, 0 at 64, +19.8 dB at 127 | 64 = 0 dB |
+| 3 | main F | — | unused: the Octatrack's KEY needs its key bus; the Digitakt II has none (the record leaves it empty) | |
+| 4 | main G, Mix `MIX` | 0-127 plain | v/128 of the compressed signal, 127 exactly the compressor alone, 0 exactly the track | 127 |
+| 5 | main H | — | unused | |
+| 6 | setup B, Knee `KNEE` | STEPPED HARD/OVER | value × 2 / 128: 0-63 HARD (starts at the threshold), 64-127 OVER (10 dB soft knee) | 0 = HARD |
+| 7-11 | setup C, D, F, G, H | — | unused | |
+
+The DT2 knobs are those of a track's FX page and the effect list; on a send page the main values sit on A, B, C and
+E, F, G instead (on the chorus send the sixth on D), as `sdk/effects/README.md` says.
 
 The law, a sample (`fx_vca160.c` top comment): ms = (L²+R²)/2; S += α(ms − S) with τ = 34.7 ms (α = 1 − e^(−1/(fs τ)));
 over = 10 log10(max(S, 2^−23)) − T; HARD: oe = max(over, 0); OVER: oe = over past 5 dB, else d²/20 with

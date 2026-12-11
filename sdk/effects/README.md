@@ -46,7 +46,7 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
 | `tag` | Four characters, unique (`FUZZ`) |
 | `name` | The list name, at most ten capitals (`FUZZBOX`) |
 | `order` | Position in the list, unique; choice number k runs the k-th effect in this order |
-| `main`, `setup` | Six knobs each (A-C, E-G), `null` for an unused one: `name`, `label` (≤ 4), `kind` (`plain`, `bipolar`, `stepped`), `initial` (0-127), and for `stepped` its `words` (2-128 words of ≤ 5 characters) |
+| `main`, `setup` | Six values each, in knob order (below), `null` for an unused one: `name`, `label` (≤ 4), `kind` (`plain`, `bipolar`, `stepped`), `initial` (0-127), and for `stepped` its `words` (2-128 words of ≤ 5 characters) |
 | `sendOnly` | `true` for an effect that only runs on the send buses (one state block instead of 19) |
 | `price` | Sound-chip cycles a block: `first` for the first track running it, `each` for every further one. `provisional: true` with a `note` until it is measured on a unit at its dearest settings |
 | `sound` | `null`, or `{ sources, api, stateBytes }` (below) |
@@ -67,8 +67,14 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
 
 The dispatcher calls `c(bus, state, params)` once a block for every track (and send) set to the effect, and
 `init(state, params)` when the effect is chosen. `bus` is 64 floats, 32 left then 32 right, processed in place.
-`params` is the track's 16 words: slots 0-5 are main A-C, E-G, slots 6-11 setup A-C, E-G, each value 0..127
+`params` is the track's 16 words: slots 0-5 are the main values, slots 6-11 the setup values, each value 0..127
 shifted left by 8 (the low 8 bits carry a modulated fraction). `state` is the track's (or send's) block.
+
+Where the knobs sit: on a track's FX page the six main values are on knobs B, C, D and F, G, H (the delay and reverb
+sends stay on A and E). On a send page they are on A, B, C and E, F, G, except on the chorus send, where G is stock's
+routing and the sixth value is on D. The setup values are on B, C, D and F, G, H of the effect list. On a send, a
+value labelled exactly `MIX` is held at 127 and not shown: the send's level is the dry/wet balance. So a send-only
+effect gives its wet part alone and labels no knob `MIX` (Air Chorus's depth is `DEP`).
 
 Blocks are shared. A track or a send runs one effect at a time, and the dispatcher calls `init` before the first
 block whenever the effect there changes (a switch away and back included), so the build puts every effect whose block

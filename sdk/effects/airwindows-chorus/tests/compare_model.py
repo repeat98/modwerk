@@ -12,11 +12,11 @@ the offset, 2^-10 at 8,881 samples) are counted and reported apart; the toleranc
   offset resolves 2^-11 samples at 4,440 (2^-10 past 8,192; the Octatrack engine keeps 10 fraction bits); the error
   that leaves is the ring's slope times that, and the ring is limited to +-full scale (the air stage lifts full-band
   noise of +-0.5 into that limit, a ring that jumps by up to 2 a sample), so it scales with full scale, not with the
-  output's peak, which the limit lowers (noise at MIX 127: 0.6). Steady settings meet 60 dB and 2e-3 with room.
+  output's peak, which the limit lowers (noise at DEP 127: 0.6). Steady settings meet 60 dB and 2e-3 with room.
   (Before the ring limit this was "of the reference peak", which was near 1.0 for every noise case.)
 The left-out samples are not unchecked: their error must stay within the jump itself, two second differences of a ring
 limited to +-FULL, (4 + 4) x FULL / 50 / 2 = 0.08, plus the tolerance above (EDGE_MAX).
-Silence and settled MIX 0 must be identical."""
+Silence must be identical (exact zero)."""
 import json
 import math
 import sys
@@ -69,7 +69,7 @@ def main():
             bad = sum(1 for v in got if not math.isfinite(v))
             exact = all(a == b for a, b in zip(got, ref))
             ok = bad == 0 and (exact or (snr >= SNR_MIN and mx <= REL_MAX * max(peak, FULL) and mx_edge <= EDGE_MAX))
-            if sname == "silence" or "module default" in kname or kname == "every 0":
+            if sname == "silence":
                 ok = ok and exact
             fails += not ok
             row = dict(signal=sname, setting=kname, snr_db=snr, max_err=mx, ref_peak=peak, nonfinite=bad,

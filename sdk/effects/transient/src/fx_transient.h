@@ -11,12 +11,13 @@
  * One struct per track. Plain data, no pointers, no buffers, 40 bytes.
  *
  * Values (0..127, as a DT2 knob sends them; bipolar ones are centred on 64):
- *   index 0  knob A  ATCK  bipolar, 64 = 0: onset gain, up to +-12 dB      default 64
- *   index 1  knob B  SUST  bipolar, 64 = 0: tail gain, up to +-12 dB       default 64
- *   index 2  knob C  TIME  5 ms at 0 to 50 ms at 127 (logarithmic)         default 40
- *   index 3  knob E  OUT   bipolar, 64 = 0 dB: output trim -12..+12 dB      default 64
- *   index 4  knob F  MIX   0 = dry (exact passthrough) .. 127 = wet         default 127
- *   index 5  knob G  unused
+ *   index 0  knob B  ATCK  bipolar, 64 = 0: onset gain, up to +-12 dB      default 64
+ *   index 1  knob C  SUST  bipolar, 64 = 0: tail gain, up to +-12 dB       default 64
+ *   index 2  knob D  TIME  5 ms at 0 to 50 ms at 127 (logarithmic)         default 40
+ *   index 3  knob F  OUT   bipolar, 64 = 0 dB: output trim -12..+12 dB      default 64
+ *   index 4  knob G  MIX   0 = dry (exact passthrough) .. 127 = wet         default 127
+ *   index 5  knob H  unused
+ *   (the knobs of a track's FX page, sdk/effects/README.md)
  *   index 6-11 (setup) unused: the Octatrack module has no setup values.
  * ATCK = SUST = OUT = 64 (or MIX = 0) passes the bus bit for bit.
  *

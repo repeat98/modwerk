@@ -38,8 +38,8 @@ def main():
     vals = [0, 1, 2, 32, 63, 64, 65, 100, 126, 127]
     t0 = time.time()
     res = dict(grid_runs=0, nonfinite=0, subnormal_out=0, dirty_state=0, worst_gain={}, over_bound=0)
-    for spd, rng, mix in itertools.product(vals, vals, vals):
-        rows = [aclib.row(spd, rng, mix, 0)] * nb
+    for spd, rng, dep in itertools.product(vals, vals, vals):
+        rows = [aclib.row(spd, rng, dep, 0)] * nb
         for name, (l, r) in sig.items():
             ol, orr = ac.run(l, r, rows)
             res["grid_runs"] += 1
@@ -51,18 +51,18 @@ def main():
                 res["dirty_state"] += 1
             pin = max(abs(v) for v in l + r)
             pout = max(abs(v) for v in out)
-            # The ring is limited to full scale: |out| <= 1.02 x wet + |dry| x (1 - wet) <= max(1.02, largest |in|)
+            # The ring is limited to full scale and the output is the wet part alone: |out| <= 1.02 whatever the input
             # (fx_airwindows_chorus.h). An absolute bound: below the limit the air stage is linear (1e-30 noise).
-            res["over_bound"] += pout > max(1.0205, pin)
+            res["over_bound"] += pout > 1.0205
             g = pout / pin if pin > 0 else 0.0
             w = res["worst_gain"].get(name)
             if w is None or g > w[0]:
-                res["worst_gain"][name] = (g, spd, rng, mix)
+                res["worst_gain"][name] = (g, spd, rng, dep)
     print(f"grid: {res['grid_runs']} runs ({len(vals)}^3 settings x {len(sig)} signals, {nb} blocks each): "
           f"nonfinite {res['nonfinite']}, subnormal outputs {res['subnormal_out']}, state not clean {res['dirty_state']}"
           f" ({time.time() - t0:.0f} s)", flush=True)
     for k, v in res["worst_gain"].items():
-        print(f"  largest |out| / largest |in|, {k}: {v[0]:.2f} at SPD {v[1]} RNG {v[2]} MIX {v[3]}")
+        print(f"  largest |out| / largest |in|, {k}: {v[0]:.2f} at SPD {v[1]} RNG {v[2]} DEP {v[3]}")
 
     # Fast automation: every value jumps every block, full-scale noise and the Nyquist square.
     auto_bad = 0
@@ -81,11 +81,11 @@ def main():
     z = [0.0] * FR
     worst = (0, None)
     never = 0
-    for spd, rng, mix in itertools.product((0, 64, 127), (0, 64, 127), (1, 64, 127)):
+    for spd, rng, dep in itertools.product((0, 64, 127), (0, 64, 127), (0, 64, 127)):
         for name in ("noise 1.0", "nyquist square 1.0", "dc 1.0"):
             ac.reset()
             l, r = sig[name]
-            row = aclib.row(spd, rng, mix, 0)
+            row = aclib.row(spd, rng, dep, 0)
             for b in range(nb):
                 ac.step(l[b * FR:(b + 1) * FR], r[b * FR:(b + 1) * FR], row)
             done = None
@@ -97,7 +97,7 @@ def main():
             if done is None:
                 never += 1
             elif done > worst[0]:
-                worst = (done, (name, spd, rng, mix))
+                worst = (done, (name, spd, rng, dep))
     res["tail_never_silent"] = never
     res["tail_worst_blocks"] = worst[0]
     res["tail_worst_case"] = worst[1]
@@ -122,7 +122,7 @@ def main():
         json.dump(res, open(sys.argv[2], "w"), indent=1, default=str)
     # These runs are 40 blocks; tests/gain.c and tests/fresp.c hold the long build-up runs.
     bound_bad = res["over_bound"]
-    print(f"|out| over max(1.0205, largest |in|): {bound_bad} of {res['grid_runs']} runs")
+    print(f"|out| over 1.0205: {bound_bad} of {res['grid_runs']} runs")
     ok = (res["nonfinite"] == 0 and res["subnormal_out"] == 0 and res["dirty_state"] == 0 and auto_bad == 0 and never == 0
           and not bound_bad)
     print("PASS" if ok else "FAIL")

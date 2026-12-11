@@ -6,16 +6,18 @@
  * Modwerk's own. The through-zero design is the textbook one (Dattorro, "Effect Design, Part 2", JAES 1997).
  *
  * Parameter slots (value 0..127 like a DT2 knob; out-of-range values are clamped):
- *   0  A  SPD   sweep rate, SYNC FREE: 0.03 Hz at 0 to 9.8 Hz at 127, a cube        default 40
- *   1  B  DEP   sweep depth either side of MAN's centre, 0 to 2.8 ms, a square law  default 64
- *   2  C  FB    feedback of the swept tap, signed: 64 none, 0 -0.9, 127 +0.886       default 64
- *   3  E  MAN   the sweep's centre: 0 through zero, 127 is 8.6 ms past it           default 0
- *   4  F  MIX   0 the reference alone (the track 2.9 ms late), 127 half and half    default 127
- *   5  G  -     unused
- *   6  setup 1  SYNC  nine zones of the 0..127 range (value * 9 / 128):              default 0 (FREE)
+ *   0  B  SPD   sweep rate, SYNC FREE: 0.03 Hz at 0 to 9.8 Hz at 127, a cube        default 40
+ *   1  C  DEP   sweep depth either side of MAN's centre, 0 to 2.8 ms, a square law  default 64
+ *   2  D  FB    feedback of the swept tap, signed: 64 none, 0 -0.9, 127 +0.886       default 64
+ *   3  F  MAN   the sweep's centre: 0 through zero, 127 is 8.6 ms past it           default 0
+ *   4  G  MIX   0 the reference alone (the track 2.9 ms late), 127 half and half    default 127
+ *   5  H  -     unused
+ *   6  setup B  SYNC  nine zones of the 0..127 range (value * 9 / 128):              default 0 (FREE)
  *                     FREE, 8BAR, 4BAR, 2BAR, 1BAR, 1/2, 1/4, 1/8, 1/16
- *   7  setup 2  POL   0..63 POS, 64..127 NEG                                         default 0 (POS)
+ *   7  setup C  POL   0..63 POS, 64..127 NEG                                         default 0 (POS)
  *   8..11       -     unused
+ * (The knobs of a track's FX page and its effect list, sdk/effects/README.md. SYNC and POL are stepped in the record,
+ * with the Octatrack's words; the base hands over the middle of the chosen word's zone.)
  * The tempo SYNC follows is not one of the twelve slots: fx_flanger_tempo() sets it (120 BPM after init,
  * clamped to 30-300 BPM, a value under 30 reads as 120, as the Octatrack module reads its tempo word).
  *

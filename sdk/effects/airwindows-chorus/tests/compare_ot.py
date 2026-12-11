@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """The Digitakt II model (48 kHz) against the Octatrack module's reference.py (44.1 kHz): level, delay time,
 pitch (vibrato rate and depth) and the control glides, measured on the outputs of each at its own rate.
-usage: compare_ot.py <ot module dir> <model dir> [out.json]"""
+usage: compare_ot.py <ot module dir> <model dir> [out.json]
+
+The Octatrack's MIX m is the original's wet: the sweep's depth, the air's amount and dry/wet. The DT2's DEP m is the
+first two and gives the wet part alone (a send's level is its dry/wet balance), so the DT2 output is mixed here as the
+Octatrack mixes it, wet x m + dry x (1 - m), before it is compared."""
 import json
 import math
 import sys
@@ -14,9 +18,9 @@ import dt2_model as dt  # noqa: E402
 FS_OT, FS_DT = 44100, 48000
 
 
-def row(spd, rng, mix):
+def row(spd, rng, dep):
     r = [-1] * 12
-    r[0], r[1], r[5] = spd, rng, mix
+    r[0], r[1], r[5] = spd, rng, dep
     return r
 
 
@@ -25,9 +29,11 @@ def run_ot(l, r, spd, rng, mix):
 
 
 def run_dt(l, r, spd, rng, mix):
+    """DEP = mix, the wet output then mixed with the dry as the Octatrack's MIX mixes it (settled: no glide)."""
     n = len(l) // dt.FRAMES
     ol, orr, _ = dt.render(l[:n * dt.FRAMES], r[:n * dt.FRAMES], [row(spd, rng, mix)] * n)
-    return ol, orr
+    m = dt.knob(mix)
+    return [w * m + d * (1 - m) for w, d in zip(ol, l)], [w * m + d * (1 - m) for w, d in zip(orr, r)]
 
 
 def tone(fs, secs, freqs, amp=0.8):
@@ -135,7 +141,7 @@ def pitch_tests(res):
 def glide_tests(res):
     """The Octatrack engine glides each value with a pole of 1/1024 a sample at 44.1 kHz (SPEED one pole, RANGE and
     MIX two in cascade); reference.py has no glides, so the engine's curve is computed here. The DT2 model's glide
-    is read at each block end after a step 0 -> 127."""
+    (DEP for MIX) is read at each block end after a step 0 -> 127."""
     def times(curve, fs):
         r = {}
         for q in (0.5, 0.9, 0.95, 0.99):
@@ -161,7 +167,7 @@ def glide_tests(res):
     for _ in range(int(0.5 * FS_DT) // dt.FRAMES):
         ch.block(list(z), list(z))
         d_one.append((ch.spd_t + ch.es) / ch.spd_t)
-        d_two.append(ch.wet_t + ch.ew2)
+        d_two.append(ch.dep_t + ch.ed2)
     # block-end samples: expand to a per-block curve in sample units
     def times_blocks(c):
         r = {}
@@ -171,7 +177,7 @@ def glide_tests(res):
     dt_one, dt_two = times_blocks(d_one), times_blocks(d_two)
     res["glide"] = dict(ot_one_pole=ot_one, dt2_one_pole_block_end=dt_one, ot_two_pole=ot_two,
                         dt2_two_pole_block_end=dt_two)
-    for name, o, d in (("SPEED one pole", ot_one, dt_one), ("RANGE/MIX two poles", ot_two, dt_two)):
+    for name, o, d in (("SPEED one pole", ot_one, dt_one), ("RANGE/MIX(DEP) two poles", ot_two, dt_two)):
         print(f"glide  {name:20s} " + "  ".join(f"{int(q * 100)}%: OT {o[q]:6.1f} ms DT2 {d[q]:6.1f} ms" for q in o)
               + f"   (DT2 read at block ends, {dt.FRAMES / FS_DT * 1000:.3f} ms resolution)", flush=True)
 

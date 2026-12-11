@@ -42,18 +42,18 @@ static void hex(uint32_t w)
 }
 
 enum { SIL, IMP, SWEEP, NOISE, NOISE_THEN_SIL };
-/* per case: the signal, blocks, the three knobs (SPD, RNG, MIX; -1 the init default), every slot set to `rest` first
+/* per case: the signal, blocks, the three knobs (SPD, RNG, DEP; -1 the init default), every slot set to `rest` first
  * when rest >= 0, automation (knobs flip every 4 blocks), the level */
-struct tcase { int sig, blocks, spd, rng, mix, rest, automate; float amp; };
+struct tcase { int sig, blocks, spd, rng, dep, rest, automate; float amp; };
 static const struct tcase cases[] = {
     { SIL, 40, -1, -1, 127, -1, 0, 0.0f },                 /* 0 silence, send default */
     { IMP, 300, 127, 127, 127, -1, 0, 1.0f },              /* 1 impulse, dearest */
     { IMP, 300, 0, 127, 127, -1, 0, 1.0f },                /* 2 impulse, LFO stopped, longest delay */
     { SWEEP, 300, -1, -1, 127, -1, 0, 0.8f },              /* 3 sine sweep 20 Hz-20 kHz, send default */
-    { SWEEP, 300, 30, 110, 100, -1, 0, 0.9f },             /* 4 sine sweep, slow and wide, part dry */
+    { SWEEP, 300, 30, 110, 100, -1, 0, 0.9f },             /* 4 sine sweep, slow and wide, part depth */
     { NOISE, 300, 127, 127, 127, -1, 0, 0.7f },            /* 5 noise, dearest */
     { NOISE, 300, 64, 64, 64, -1, 1, 1.0f },               /* 6 noise, every knob automated */
-    { NOISE, 100, -1, -1, -1, 0, 0, 1.0f },                /* 7 noise, every slot 0 (dry) */
+    { NOISE, 100, -1, -1, -1, 0, 0, 1.0f },                /* 7 noise, every slot 0 (no depth) */
     { NOISE, 300, -1, -1, -1, 127, 0, 0.9f },              /* 8 noise, every slot 127 */
     { NOISE_THEN_SIL, 5400, 64, 64, 127, -1, 0, 1.0f },   /* 9 noise for 60 blocks, then silence: the tail */
 };
@@ -69,7 +69,7 @@ int test_main(void)
                 fx_airwindows_chorus_set(&st, i, k->rest);
         if (k->spd >= 0) fx_airwindows_chorus_set(&st, 0, k->spd);
         if (k->rng >= 0) fx_airwindows_chorus_set(&st, 1, k->rng);
-        if (k->mix >= 0) fx_airwindows_chorus_set(&st, 5, k->mix);
+        if (k->dep >= 0) fx_airwindows_chorus_set(&st, 5, k->dep);
         seed = 1u + (uint32_t)c;
         uint32_t ph = 0u, inc = 1789570u;                   /* 20 Hz at 48 kHz */
         float finc = (float)inc;

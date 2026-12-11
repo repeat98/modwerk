@@ -36,21 +36,23 @@ python3 -B -I tests/compare_ot.py
 
 `sdk/tests/test_effects.py` runs the effect on the host and under selsim through the dispatcher's calls, bit for bit.
 
-## Parameter slots (record `sdk/effects/lofi2/effect.json`, unchanged)
+## Parameter slots (record `sdk/effects/lofi2/effect.json`)
 
-Each word is `value << 8`; bits 7-0 are an LFO's fraction. Words are clamped to 0..0x7fff.
+Each word is `value << 8`; bits 7-0 are an LFO's fraction. Words are clamped to 0..0x7fff. The knobs are the
+Digitakt II's: on a track's FX page the main values sit on B, C, D and F, G, H, on a send page on A, B, C and E, F, G
+(on the chorus send the sixth on D), and the setup values on B, C, D and F, G, H of the effect list.
 
 | Slot | Knob | Name | Mapping | Initial |
 |---|---|---|---|---|
-| 0 | main A | FREQ | carrier, six octaves above RNGE's base (2^f by lofi2.asm's quadratic, exact at each octave): RING 2-128 Hz LOW, 60-3,840 Hz HIGH; DOWN/UP 2-128 Hz LOW, 31.25-2,000 Hz HIGH | 0 |
-| 1 | main B | MIX | modulator depth k/127 (127 fully wet; a send pins it there) | 0 |
-| 2 | main C | FDBK | DOWN/UP: feedback k/128 x 0.40; RING: GAIN 2^(k/64), +6 dB at 64, +11.9 dB at 127 | 0 |
-| 3 | main E | SRR | hold at stock LO-FI's measured rates: none to 7, 8,018 Hz at 64, 3,564 Hz at 127 | 0 |
-| 4 | main F | BRR | quantiser step, stock LO-FI's curve: 13.46 bits above a 24-bit LSB at 64, 20.84 at 127 | 0 |
-| 5 | main G | LPF | -12 dB high shelf, break 100 Hz (0) to 16 kHz (126); 127 out of circuit, bit for bit | 127 |
-| 6 | setup A | RNGE | STEPPED value*2/128: 0-63 LOW, 64-127 HIGH | 64 |
-| 8 | setup C | MODE | STEPPED value*3/128: 0-42 RING, 43-85 DOWN, 86-127 UP; a change ducks the modulator out and back, 5 ms each way | 0 |
-| 10 | setup E | AMPH | RING only: R carrier phase against L, (k-64)/256 of a cycle (-90 to +88.6 degrees) | 64 |
+| 0 | main B | FREQ | carrier, six octaves above RNGE's base (2^f by lofi2.asm's quadratic, exact at each octave): RING 2-128 Hz LOW, 60-3,840 Hz HIGH; DOWN/UP 2-128 Hz LOW, 31.25-2,000 Hz HIGH | 0 |
+| 1 | main C | MIX | modulator depth k/127 (127 fully wet; a send pins it there) | 0 |
+| 2 | main D | GAIN | RING: make-up gain 2^(k/64), +6 dB at 64, +11.9 dB at 127; DOWN/UP: the shifter's feedback k/128 x 0.40 (the Octatrack's FDBK, which it names GAIN in RING, its default mode) | 0 |
+| 3 | main F | SRR | hold at stock LO-FI's measured rates: none to 7, 8,018 Hz at 64, 3,564 Hz at 127 | 0 |
+| 4 | main G | BRR | quantiser step, stock LO-FI's curve: 13.46 bits above a 24-bit LSB at 64, 20.84 at 127 | 0 |
+| 5 | main H | LPF | -12 dB high shelf, break 100 Hz (0) to 16 kHz (126); 127 out of circuit, bit for bit | 127 |
+| 6 | setup B | RNGE | STEPPED value*2/128: 0-63 LOW, 64-127 HIGH | 64 |
+| 8 | setup D | MODE | STEPPED value*3/128: 0-42 RING, 43-85 DOWN, 86-127 UP; a change ducks the modulator out and back, 5 ms each way | 0 |
+| 10 | setup G | AMPH | RING only: R carrier phase against L, (k-64)/256 of a cycle (-90 to +88.6 degrees) | 64 |
 
 Every continuous slot uses the fraction (tables are interpolated between knob values). RNGE and MODE use the whole value.
 

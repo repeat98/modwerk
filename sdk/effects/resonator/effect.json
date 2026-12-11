@@ -4,7 +4,7 @@
   "order": 17,
   "main": [
     {
-      "name": "Pitch",
+      "name": "Pitch or Degree",
       "label": "PTCH",
       "kind": "plain",
       "initial": 57
@@ -68,7 +68,7 @@
       ]
     },
     {
-      "name": "Body type",
+      "name": "Body Type",
       "label": "TYPE",
       "kind": "stepped",
       "initial": 19,

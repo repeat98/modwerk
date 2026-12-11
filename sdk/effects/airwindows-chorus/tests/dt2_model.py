@@ -9,13 +9,15 @@ ChorusProc.cpp) moved to 48 kHz by meaning, plus the Octatrack engine's control 
   as a phase word of 2^32 a cycle advanced by the nearest whole count (the rate is within 0.5 count of nominal);
 - the centre delay in seconds: k^4 x 4079.824 samples at 44.1 kHz (92.513 ms), k^4 x 4440.6248 here;
 - the glides in seconds: the engine's pole of 1/1024 a sample at 44.1 kHz (23.2 ms) is 1 - (1 - 1/1024)^(44100/48000)
-  here; SPEED one pole, RANGE and MIX two in cascade; the first block starts each glide on its target;
+  here; SPEED one pole, RANGE and DEPTH two in cascade; the first block starts each glide on its target;
 - in samples, as the original keeps them at every sample rate: the air stage (1/256, 1/1.0001) and the read's
   /50 correction, which answer the three-point read's own loss of highs;
-- what goes into the ring is limited to +-FULL (1.0, full scale), as the Octatrack's store into its ring saturates.
-The snaps and the air flush of the C code are part of the definition (they decide exact silence and exact dry/wet),
-and so is its cold start: for the first COLD blocks after init the read is at offset 0 and the wet part silent
-(out = dry x (1 - wet)), while the C code clears its rings a slice a block.
+- what goes into the ring is limited to +-FULL (1.0, full scale), as the Octatrack's store into its ring saturates;
+- a send effect: slot 5 is DEP, the original's wet as the sweep's depth and the air's amount, and the output is the
+  wet part alone (the original's at wet 1: the send's level is the dry/wet balance).
+The snaps and the air flush of the C code are part of the definition (they decide exact silence and a depth of
+exactly 0 or 1), and so is its cold start: for the first COLD blocks after init the read is at offset 0 and the
+output silent, while the C code clears its rings a slice a block.
 """
 import math
 
@@ -29,10 +31,10 @@ GLIDE = 0.0008972524083219469       # float32 of 1 - (1 - 1/1024)^(44100/48000)
 KEEP = 0.999102771282196            # float32 of 1 - that
 SNAP_SPD = 2 ** -8
 SNAP_RNG = 2 ** -16
-SNAP_WET = 2 ** -24
+SNAP_DEP = 2 ** -24
 SNAP_AIR = 2 ** -24
 FULL = 1.0                          # the bus value that is full scale; the ring input is limited to +-FULL
-DEFAULTS = {0: 64, 1: 64, 5: 0}
+DEFAULTS = {0: 64, 1: 64, 5: 127}
 COLD = 16
 TWO_PI_32 = 2 * math.pi / 2 ** 32
 
@@ -52,9 +54,9 @@ class Chorus:
         self.wp = 0
         self.seeded = False
         self.cold = COLD
-        self.spd_t = self.rng_t = self.wet_t = 0.0
+        self.spd_t = self.rng_t = self.dep_t = 0.0
         # each glide as its distance from its target: value = target + e (as the C code keeps them)
-        self.es = self.er1 = self.er2 = self.ew1 = self.ew2 = 0.0
+        self.es = self.er1 = self.er2 = self.ed1 = self.ed2 = 0.0
         for i, v in DEFAULTS.items():
             self.set(i, v)
         self.offsets = None                     # a list to record each sample's read offset
@@ -71,22 +73,22 @@ class Chorus:
             self.er2 += self.rng_t - t
             self.rng_t = t
         elif index == 5:
-            self.ew1 += self.wet_t - k
-            self.ew2 += self.wet_t - k
-            self.wet_t = k
+            self.ed1 += self.dep_t - k
+            self.ed2 += self.dep_t - k
+            self.dep_t = k
 
     def block(self, left, right):
         """One block (an even number of frames) in place."""
         if not self.seeded:
-            self.es = self.er1 = self.er2 = self.ew1 = self.ew2 = 0.0
+            self.es = self.er1 = self.er2 = self.ed1 = self.ed2 = 0.0
             self.seeded = True
         if abs(self.es) < SNAP_SPD:
             self.es = 0.0
         if abs(self.er1) < SNAP_RNG and abs(self.er2) < SNAP_RNG:
             self.er1 = self.er2 = 0.0
-        if abs(self.ew1) < SNAP_WET and abs(self.ew2) < SNAP_WET:
-            self.ew1 = self.ew2 = 0.0
-        es, er1, er2, ew1, ew2 = self.es, self.er1, self.er2, self.ew1, self.ew2
+        if abs(self.ed1) < SNAP_DEP and abs(self.ed2) < SNAP_DEP:
+            self.ed1 = self.ed2 = 0.0
+        es, er1, er2, ed1, ed2 = self.es, self.er1, self.er2, self.ed1, self.ed2
         on = 1.0
         if self.cold > 0:
             self.cold -= 1
@@ -99,10 +101,10 @@ class Chorus:
             es *= KEEP
             er1 *= KEEP
             er2 += (er1 - er2) * GLIDE
-            ew1 *= KEEP
-            ew2 += (ew1 - ew2) * GLIDE
+            ed1 *= KEEP
+            ed2 += (ed1 - ed2) * GLIDE
             r2 = self.rng_t + er2
-            w2 = self.wet_t + ew2
+            w2 = self.dep_t + ed2
             off = (r2 + r2 * w2 * math.sin(TWO_PI_32 * phase)) * on
             if rec is not None:
                 rec.append(off)
@@ -130,7 +132,7 @@ class Chorus:
                 s1 = buf[(wp - age - 1) & 16383]
                 s2 = buf[(wp - age - 2) & 16383]
                 e = (s0 * (1 - f) + s1 + s2 * f - ((s0 - s1) - (s1 - s2)) / 50) * 0.5
-                x[n] = e * (w2 * on) + dry * (1 - w2)
+                x[n] = e * on
             wp = (wp + 1) & 16383
             phase = (phase + int(self.spd_t + es + 0.5)) & 0xffffffff
         for c in (0, 1):
@@ -138,7 +140,7 @@ class Chorus:
                 even[c] = 0.0
             if abs(odd[c]) < SNAP_AIR:
                 odd[c] = 0.0
-        self.es, self.er1, self.er2, self.ew1, self.ew2 = es, er1, er2, ew1, ew2
+        self.es, self.er1, self.er2, self.ed1, self.ed2 = es, er1, er2, ed1, ed2
         self.phase, self.wp = phase, wp
 
 

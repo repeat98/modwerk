@@ -3,7 +3,7 @@
  * effect, in core_fx's order. Do not edit: change effect.json and run node scripts/dt2-effects.mjs records. */
 #include "mk2/fx.h"
 
-static const char *const fuzzbox_w6[] = { "SUST", "VINT", "CLIP", "OCT", 0 };
+static const char *const fuzzbox_w6[] = { "SUST", "VINT", "CLIP", "OCTV", 0 };
 const struct dt2_fx dt2_fx_fuzzbox = {
     DT2_FX_MAGIC, { 'F', 'U', 'Z', 'Z' }, "FUZZBOX",
     { { "Distortion", "DIST", DT2_FX_PLAIN, 64, { 0 }, 0 },
@@ -41,6 +41,7 @@ const struct dt2_fx dt2_fx_mackity = {
 };
 
 static const char *const phaser_w6[] = { "4", "6", "8", "12", 0 };
+static const char *const phaser_w8[] = { "FREE", "BEAT", 0 };
 const struct dt2_fx dt2_fx_phaser = {
     DT2_FX_MAGIC, { 'P', 'H', 'A', 'S' }, "PHASER",
     { { "Speed", "SPD", DT2_FX_PLAIN, 40, { 0 }, 0 },
@@ -51,7 +52,7 @@ const struct dt2_fx dt2_fx_phaser = {
       { 0 } },
     { { "Stages", "STGS", DT2_FX_STEPPED, 0, { 0 }, phaser_w6 },
       { 0 },
-      { "Sync", "SYNC", DT2_FX_PLAIN, 0, { 0 }, 0 },
+      { "Sync", "SYNC", DT2_FX_STEPPED, 0, { 0 }, phaser_w8 },
       { 0 },
       { 0 },
       { 0 } },
@@ -59,7 +60,8 @@ const struct dt2_fx dt2_fx_phaser = {
     0u,
 };
 
-static const char *const flanger_w7[] = { "+", "-", 0 };
+static const char *const flanger_w6[] = { "FREE", "8BAR", "4BAR", "2BAR", "1BAR", "1/2", "1/4", "1/8", "1/16", 0 };
+static const char *const flanger_w7[] = { "POS", "NEG", 0 };
 const struct dt2_fx dt2_fx_flanger = {
     DT2_FX_MAGIC, { 'F', 'L', 'N', 'G' }, "FLANGER",
     { { "Speed", "SPD", DT2_FX_PLAIN, 40, { 0 }, 0 },
@@ -68,7 +70,7 @@ const struct dt2_fx dt2_fx_flanger = {
       { "Manual", "MAN", DT2_FX_PLAIN, 0, { 0 }, 0 },
       { "Mix", "MIX", DT2_FX_PLAIN, 127, { 0 }, 0 },
       { 0 } },
-    { { "Sync", "SYNC", DT2_FX_PLAIN, 0, { 0 }, 0 },
+    { { "Sync", "SYNC", DT2_FX_STEPPED, 0, { 0 }, flanger_w6 },
       { "Polarity", "POL", DT2_FX_STEPPED, 0, { 0 }, flanger_w7 },
       { 0 },
       { 0 },
@@ -142,14 +144,14 @@ static const char *const resonator_w8[] = { "1", "2", "3", "4", 0 };
 static const char *const resonator_w9[] = { "OFF", "CMAJ", "CMIN", "CDOR", "CPHR", "CLYD", "CMIX", "CHMI", "CMMI", "CPMA", "CPMI", "C#MAJ", "C#MIN", "C#DOR", "C#PHR", "C#LYD", "C#MIX", "C#HMI", "C#MMI", "C#PMA", "C#PMI", "DMAJ", "DMIN", "DDOR", "DPHR", "DLYD", "DMIX", "DHMI", "DMMI", "DPMA", "DPMI", "D#MAJ", "D#MIN", "D#DOR", "D#PHR", "D#LYD", "D#MIX", "D#HMI", "D#MMI", "D#PMA", "D#PMI", "EMAJ", "EMIN", "EDOR", "EPHR", "ELYD", "EMIX", "EHMI", "EMMI", "EPMA", "EPMI", "FMAJ", "FMIN", "FDOR", "FPHR", "FLYD", "FMIX", "FHMI", "FMMI", "FPMA", "FPMI", "F#MAJ", "F#MIN", "F#DOR", "F#PHR", "F#LYD", "F#MIX", "F#HMI", "F#MMI", "F#PMA", "F#PMI", "GMAJ", "GMIN", "GDOR", "GPHR", "GLYD", "GMIX", "GHMI", "GMMI", "GPMA", "GPMI", "G#MAJ", "G#MIN", "G#DOR", "G#PHR", "G#LYD", "G#MIX", "G#HMI", "G#MMI", "G#PMA", "G#PMI", "AMAJ", "AMIN", "ADOR", "APHR", "ALYD", "AMIX", "AHMI", "AMMI", "APMA", "APMI", "A#MAJ", "A#MIN", "A#DOR", "A#PHR", "A#LYD", "A#MIX", "A#HMI", "A#MMI", "A#PMA", "A#PMI", "BMAJ", "BMIN", "BDOR", "BPHR", "BLYD", "BMIX", "BHMI", "BMMI", "BPMA", "BPMI", 0 };
 const struct dt2_fx dt2_fx_resonator = {
     DT2_FX_MAGIC, { 'R', 'E', 'S', 'O' }, "RESONATOR",
-    { { "Pitch", "PTCH", DT2_FX_PLAIN, 57, { 0 }, 0 },
+    { { "Pitch or Degree", "PTCH", DT2_FX_PLAIN, 57, { 0 }, 0 },
       { "Chord", "CHRD", DT2_FX_STEPPED, 37, { 0 }, resonator_w1 },
       { "Decay", "DCAY", DT2_FX_PLAIN, 64, { 0 }, 0 },
       { "Tone", "TONE", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
       { "Gain", "GAIN", DT2_FX_PLAIN, 32, { 0 }, 0 },
       { "Mix", "MIX", DT2_FX_PLAIN, 64, { 0 }, 0 } },
     { { "Note or Colundi", "COLN", DT2_FX_STEPPED, 0, { 0 }, resonator_w6 },
-      { "Body type", "TYPE", DT2_FX_STEPPED, 19, { 0 }, resonator_w7 },
+      { "Body Type", "TYPE", DT2_FX_STEPPED, 19, { 0 }, resonator_w7 },
       { "Voices", "VOIC", DT2_FX_STEPPED, 64, { 0 }, resonator_w8 },
       { "Scale", "SCAL", DT2_FX_STEPPED, 0, { 0 }, resonator_w9 },
       { 0 },
@@ -162,9 +164,9 @@ static const char *const tuned_comb_w0[] = { "A#0", "B0", "C1", "C#1", "D1", "D#
 const struct dt2_fx dt2_fx_tuned_comb = {
     DT2_FX_MAGIC, { 'T', 'C', 'M', 'B' }, "TUNED COMB",
     { { "Pitch", "PTCH", DT2_FX_STEPPED, 35, { 0 }, tuned_comb_w0 },
-      { "Fine tune", "FINE", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
+      { "Fine Tune", "FINE", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
       { "Lowpass", "LP", DT2_FX_PLAIN, 127, { 0 }, 0 },
-      { "Decay", "FB", DT2_FX_BIPOLAR, 96, { 0 }, 0 },
+      { "Feedback", "FB", DT2_FX_BIPOLAR, 96, { 0 }, 0 },
       { 0 },
       { "Mix", "MIX", DT2_FX_PLAIN, 0, { 0 }, 0 } },
     { { 0 },
@@ -202,15 +204,15 @@ const struct dt2_fx dt2_fx_lofi2 = {
     DT2_FX_MAGIC, { 'L', 'O', 'F', '2' }, "LOFI2",
     { { "Frequency", "FREQ", DT2_FX_PLAIN, 0, { 0 }, 0 },
       { "Mix", "MIX", DT2_FX_PLAIN, 0, { 0 }, 0 },
-      { "Feedback / Gain", "FDBK", DT2_FX_PLAIN, 0, { 0 }, 0 },
-      { "Sample rate red.", "SRR", DT2_FX_PLAIN, 0, { 0 }, 0 },
-      { "Bit reduction", "BRR", DT2_FX_PLAIN, 0, { 0 }, 0 },
-      { "High shelf cut", "LPF", DT2_FX_PLAIN, 127, { 0 }, 0 } },
+      { "Gain / Feedback", "GAIN", DT2_FX_PLAIN, 0, { 0 }, 0 },
+      { "Sample-Rate Redux", "SRR", DT2_FX_PLAIN, 0, { 0 }, 0 },
+      { "Bit Reduction", "BRR", DT2_FX_PLAIN, 0, { 0 }, 0 },
+      { "High-Shelf Cut", "LPF", DT2_FX_PLAIN, 127, { 0 }, 0 } },
     { { "Range", "RNGE", DT2_FX_STEPPED, 64, { 0 }, lofi2_w6 },
       { 0 },
       { "Mode", "MODE", DT2_FX_STEPPED, 0, { 0 }, lofi2_w8 },
       { 0 },
-      { "Ring phase L/R", "AMPH", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
+      { "Ring Phase L/R", "AMPH", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
       { 0 } },
     32325u, 17434u,
     0u,
@@ -223,7 +225,7 @@ const struct dt2_fx dt2_fx_airwindows_chorus = {
       { 0 },
       { 0 },
       { 0 },
-      { "Mix", "MIX", DT2_FX_PLAIN, 0, { 0 }, 0 } },
+      { "Depth", "DEP", DT2_FX_PLAIN, 127, { 0 }, 0 } },
     { { 0 },
       { 0 },
       { 0 },

@@ -11,21 +11,22 @@
  * The twelve values (0..127 each, as a Digitakt II knob):
  *
  *   index  knob           name  default  meaning
- *   0      main A         SPD   40       FREE: 0.042 Hz (0) .. 7.8 Hz (127), (16 + 3000 (v/128)^2) * 44100 / 2^24 Hz;
+ *   0      main B         SPD   40       FREE: 0.042 Hz (0) .. 7.8 Hz (127), (16 + 3000 (v/128)^2) * 44100 / 2^24 Hz;
  *                                        BEAT: v / 16 picks one sweep in 8 bars, 4, 2, 1, 1/2, 1/4, 1/8, 1/16
- *   1      main B         DEP   80       sweep depth either side of CENT, up to 3.5 octaves at 127
- *   2      main C         FB    64       feedback (v - 64) / 64 * 0.8: -0.8 (0) .. 0 (64) .. +0.7875 (127)
- *   3      main E         CENT  64       sweep centre, 80 Hz * 2^(7 v / 128): 80 Hz (0), 905 Hz (64), 9.7 kHz (127)
- *   4      main F         MIX   127      0 the dry track exactly; 127 dry and swept in equal parts (deepest notches)
- *   5      main G         -              unused
- *   6      setup A        STGS  0        0-31: 4 stages, 32-63: 6, 64-95: 8, 96-127: 12; a change clears the chain
- *   7      setup B        -              unused
- *   8      setup C        SYNC  0        0-63: FREE, 64-127: BEAT (the tempo from fx_phaser_tempo, 120 BPM until set)
- *   9-11   setup E, F, G  -              unused
+ *   1      main C         DEP   80       sweep depth either side of CENT, up to 3.5 octaves at 127
+ *   2      main D         FB    64       feedback (v - 64) / 64 * 0.8: -0.8 (0) .. 0 (64) .. +0.7875 (127)
+ *   3      main F         CENT  64       sweep centre, 80 Hz * 2^(7 v / 128): 80 Hz (0), 905 Hz (64), 9.7 kHz (127)
+ *   4      main G         MIX   127      0 the dry track exactly; 127 dry and swept in equal parts (deepest notches)
+ *   5      main H         -              unused
+ *   6      setup B        STGS  0        0-31: 4 stages, 32-63: 6, 64-95: 8, 96-127: 12; a change clears the chain
+ *   7      setup C        -              unused
+ *   8      setup D        SYNC  0        0-63: FREE, 64-127: BEAT (the tempo from fx_phaser_tempo, 120 BPM until set)
+ *   9-11   setup F, G, H  -              unused
+ * The knobs are a track's FX page and its effect list (sdk/effects/README.md).
  *
- * The indices are the Octatrack module's own slot numbers (page 1 slots 0-5, page 2 slots 6-11), so each knob sits
- * where it sits on the Octatrack: STGS on setup knob A, SYNC on setup knob C. On the Octatrack STGS and SYNC are
- * stepped values 0-3 and 0-1; here they are 0..127 cut into equal zones.
+ * The indices are the Octatrack module's own slot numbers (page 1 slots 0-5, page 2 slots 6-11), so the values keep
+ * the Octatrack's order: STGS on its setup knob A, SYNC on C. STGS and SYNC are stepped values in the record, as on
+ * the Octatrack (4 and 2 words); the base hands over the middle of the chosen word's zone of 0..127.
  *
  * Memory: struct fx_phaser is the whole instance, plain data with no pointers: 296 bytes (sizeof, the same on the
  * SHARC with selcc -char-size-8 and on x86-64). fx_phaser()'s frame is 576 bytes of stack (three 32-float arrays

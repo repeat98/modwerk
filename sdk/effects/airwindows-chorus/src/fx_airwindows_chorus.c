@@ -4,11 +4,13 @@
  * Copyright (c) 2018 Chris Johnson. Digitakt II port copyright (c) 2026 Jannik Aßfalg, under the same MIT terms;
  * the full notice is in the LICENSE file at the root of this effect's folder.
  *
- * Per sample, as ChorusProc.cpp: the "air" pre-emphasis (a difference that alternates between an even and an odd
- * accumulator, which leak into each other by 1/256 and decay by 1/1.0001 a sample) adds factor x wet to the input;
- * that, limited to +-full scale as the Octatrack's store limits it, goes into the channel's ring; the read position is offset = range + range x wet x sin(sweep) samples back;
- * the three taps at floor(offset), +1, +2 are blended as s0 (1 - f) + s1 + s2 f - (second difference) / 50, halved;
- * out = effect x wet + dry x (1 - wet). Both channels share the LFO and the offset.
+ * Per sample, as ChorusProc.cpp with its wet as DEP: the "air" pre-emphasis (a difference that alternates between an
+ * even and an odd accumulator, which leak into each other by 1/256 and decay by 1/1.0001 a sample) adds factor x depth
+ * to the input; that, limited to +-full scale as the Octatrack's store limits it, goes into the channel's ring; the
+ * read position is offset = range + range x depth x sin(sweep) samples back; the three taps at floor(offset), +1, +2
+ * are blended as s0 (1 - f) + s1 + s2 f - (second difference) / 50, halved; out = that effect alone (the original's
+ * out = effect x wet + dry x (1 - wet) at wet 1: a send's dry/wet is its level). Both channels share the LFO and the
+ * offset.
  *
  * From the Octatrack's 44.1 kHz, kept by meaning: the LFO rate in Hz (0.001 rad a sample at 44.1 kHz is 7.0187 Hz),
  * the centre delay in milliseconds (4,079.824 samples at 44.1 kHz is 92.513 ms, 4,440.62 samples here), and the
@@ -26,8 +28,8 @@
  * The rings are not cleared at init (the dispatcher runs init inside the block in which the effect is chosen, and
  * 71 KB of stores there would be paid on top of that block): the first COLD blocks after
  * init each clear a slice of the part a read can reach later, read at offset 0 (ages 0-2, written or cleared) and
- * leave the wet part silent, out = dry x (1 - wet); then every position within reach is cleared or written and the
- * effect runs as above. So the wet sound starts 10.7 ms after init.
+ * give silence; then every position within reach is cleared or written and the effect runs as above. So the sound
+ * starts 10.7 ms after init.
  *
  * The dispatcher's entries (fx_airwindows_chorus_start, _run) keep their own copy of the three values in use, so a
  * choice costs init and three sets, and a block three compares more than the effect.
@@ -36,7 +38,7 @@
  * pointers that it turns into hardware loops: the glides, the LFO and the read position for the block's 32 samples
  * into scratch arrays; then for each channel the air stage (samples in pairs: the flip alternates every sample and a
  * block has an even number of them, so the first of a pair has flip set, as the original's first sample), the
- * ring's writes, and the reads and the mix. */
+ * ring's writes, and the reads. */
 #include "fx_airwindows_chorus.h"
 
 #define N FX_AIRWINDOWS_CHORUS_FRAMES
@@ -60,12 +62,12 @@
 #define S7 -0.5980451703071594f
 #define S9 0.0772201269865036f
 
-/* Snaps (before each block): a glide this close to its target is set to it, so MIX reaches exact 0 and 1 and no
+/* Snaps (before each block): a glide this close to its target is set to it, so DEP reaches exact 0 and 1 and no
  * glide's distance reaches the subnormals. Air states this small are set to zero (after each block), so silence in
  * ends in exact silence out; 2^-24 is below the last bit of a 24-bit converter. */
 #define SNAP_SPD 0.00390625f        /* 2^-8 phase counts a sample (1e-12 Hz) */
 #define SNAP_RNG 0.0000152587890625f /* 2^-16 samples */
-#define SNAP_WET 0.000000059604644775390625f /* 2^-24 */
+#define SNAP_DEP 0.000000059604644775390625f /* 2^-24 */
 #define SNAP_AIR 0.000000059604644775390625f /* 2^-24 */
 
 /* The cold start: COLD blocks each clear COLD_SLICE positions a channel from 1 up, [1, 1 + COLD x COLD_SLICE). With
@@ -95,10 +97,10 @@ _Static_assert(REACH - COLD * N < 1 + COLD * COLD_SLICE, "the cold slices leave 
 union fx_airwindows_chorus_bits { int32_t i; float f; };
 
 /* Scratch shared by every call (one instance; the dispatcher runs effects one after another), per sample of the
- * block: the LFO's phase and then the first tap's position; RNG's glide and then the fraction; MIX's glide; a
- * channel's ring input; and zeros, the wet part's factor in a cold block. */
+ * block: the LFO's phase and then the first tap's position; RNG's glide and then the fraction; DEP's glide; and a
+ * channel's ring input. */
 static int32_t ac_tap[N];
-static float ac_frac[N], ac_mix[N], ac_in[N], ac_zero[N];
+static float ac_frac[N], ac_dep[N], ac_in[N];
 
 #pragma section("seg_l2_swco")
 void fx_airwindows_chorus_set(struct fx_airwindows_chorus *s, int index, int value)
@@ -121,11 +123,11 @@ void fx_airwindows_chorus_set(struct fx_airwindows_chorus *s, int index, int val
         s->e_rng2 += d;
         s->rng_t = t;
         break;
-    case 5:                                     /* MIX */
-        d = s->wet_t - k;
-        s->e_wet1 += d;
-        s->e_wet2 += d;
-        s->wet_t = k;
+    case 5:                                     /* DEP */
+        d = s->dep_t - k;
+        s->e_dep1 += d;
+        s->e_dep2 += d;
+        s->dep_t = k;
         break;
     default:
         break;
@@ -145,17 +147,18 @@ void fx_airwindows_chorus_init(struct fx_airwindows_chorus *s)
     s->cold = COLD;
     fx_airwindows_chorus_set(s, 0, 64);
     fx_airwindows_chorus_set(s, 1, 64);
-    fx_airwindows_chorus_set(s, 5, 0);
+    fx_airwindows_chorus_set(s, 5, 127);
 }
 
-/* One channel, in place on x[0..N-1]: the air stage, the ring's writes, the reads and the mix. */
+/* One channel, in place on x[0..N-1]: the air stage, the ring's writes, and the reads times gain (1, or 0 in a cold
+ * block). */
 #pragma section("seg_l2_swco")
-static void ac_channel(float *x, float *line, int32_t wp, float *air, const float *wet)
+static void ac_channel(float *x, float *line, int32_t wp, float *air, float gain)
 {
     /* The air stage, samples in pairs: even takes +delta on the first (flip set), odd on the second. */
     {
         float pv = air[0], ev = air[1], od = air[2];
-        const float *xi = x, *m = ac_mix;
+        const float *xi = x, *m = ac_dep;
         float *v = ac_in;
         /* What goes into the ring is limited to +-FULL, as the Octatrack's store into its ring saturates. */
         for (int n = 0; n < N / 2; ++n) {
@@ -196,17 +199,16 @@ static void ac_channel(float *x, float *line, int32_t wp, float *air, const floa
         line[LINE] = line[0];
         line[LINE + 1] = line[1];
     }
-    /* The reads and the mix. */
+    /* The reads. */
     {
         const int32_t *tp = ac_tap;
-        const float *fr = ac_frac, *m = ac_mix, *w = wet;
+        const float *fr = ac_frac;
         float *xo = x;
         for (int n = 0; n < N; ++n) {
             const float *p = line + *tp++;
             const float s0 = p[0], s1 = p[1], s2 = p[2], f = *fr++;
             const float e = (s0 * (1.0f - f) + s1 + s2 * f - ((s0 - s1) - (s1 - s2)) * CORR) * 0.5f;
-            const float dry = *xo;
-            *xo++ = e * *w++ + dry * (1.0f - *m++);
+            *xo++ = e * gain;
         }
     }
 }
@@ -215,17 +217,17 @@ static void ac_channel(float *x, float *line, int32_t wp, float *air, const floa
 void fx_airwindows_chorus(float *bus, struct fx_airwindows_chorus *s)
 {
     if (!s->seeded) {
-        s->e_spd = s->e_rng1 = s->e_rng2 = s->e_wet1 = s->e_wet2 = 0.0f;
+        s->e_spd = s->e_rng1 = s->e_rng2 = s->e_dep1 = s->e_dep2 = 0.0f;
         s->seeded = 1;
     }
     if (ABS(s->e_spd) < SNAP_SPD)
         s->e_spd = 0.0f;
     if (ABS(s->e_rng1) < SNAP_RNG && ABS(s->e_rng2) < SNAP_RNG)
         s->e_rng1 = s->e_rng2 = 0.0f;
-    if (ABS(s->e_wet1) < SNAP_WET && ABS(s->e_wet2) < SNAP_WET)
-        s->e_wet1 = s->e_wet2 = 0.0f;
+    if (ABS(s->e_dep1) < SNAP_DEP && ABS(s->e_dep2) < SNAP_DEP)
+        s->e_dep1 = s->e_dep2 = 0.0f;
 
-    /* Cold: clear this block's slice of both rings (the taps are set to offset 0 and the wet part to silence below). */
+    /* Cold: clear this block's slice of both rings (the taps are set to offset 0 and the output to silence below). */
     const int cold = s->cold > 0;
     if (cold) {
         const int32_t from = 1 + (COLD - s->cold) * COLD_SLICE;
@@ -239,29 +241,29 @@ void fx_airwindows_chorus(float *bus, struct fx_airwindows_chorus *s)
         s->cold -= 1;
     }
 
-    /* The glides, a sample at a time: RNG's into ac_frac, MIX's into ac_mix, the LFO's phase into ac_tap. */
+    /* The glides, a sample at a time: RNG's into ac_frac, DEP's into ac_dep, the LFO's phase into ac_tap. */
     {
-        const float spd_t = s->spd_t, rng_t = s->rng_t, wet_t = s->wet_t;
-        float es = s->e_spd, er1 = s->e_rng1, er2 = s->e_rng2, ew1 = s->e_wet1, ew2 = s->e_wet2;
+        const float spd_t = s->spd_t, rng_t = s->rng_t, dep_t = s->dep_t;
+        float es = s->e_spd, er1 = s->e_rng1, er2 = s->e_rng2, ed1 = s->e_dep1, ed2 = s->e_dep2;
         uint32_t phase = s->phase;
         int32_t *ph = ac_tap;
-        float *rr = ac_frac, *m = ac_mix;
+        float *rr = ac_frac, *m = ac_dep;
         for (int n = 0; n < N; ++n) {
             es *= KEEP;
             er1 *= KEEP;
             er2 += (er1 - er2) * GLIDE;
-            ew1 *= KEEP;
-            ew2 += (ew1 - ew2) * GLIDE;
+            ed1 *= KEEP;
+            ed2 += (ed1 - ed2) * GLIDE;
             *rr++ = rng_t + er2;
-            *m++ = wet_t + ew2;
+            *m++ = dep_t + ed2;
             *ph++ = (int32_t)phase;
             phase += (uint32_t)(int32_t)(spd_t + es + 0.5f);
         }
         s->e_spd = es;
         s->e_rng1 = er1;
         s->e_rng2 = er2;
-        s->e_wet1 = ew1;
-        s->e_wet2 = ew2;
+        s->e_dep1 = ed1;
+        s->e_dep2 = ed2;
         s->phase = phase;
     }
     /* The LFO and the read position, in place: the first tap's position into ac_tap, the fraction into ac_frac. */
@@ -269,7 +271,7 @@ void fx_airwindows_chorus(float *bus, struct fx_airwindows_chorus *s)
         int32_t wp = s->wp;
         int32_t *tp = ac_tap;
         float *fr = ac_frac;
-        const float *m = ac_mix;
+        const float *m = ac_dep;
         for (int n = 0; n < N; ++n) {
             const float x = (float)*tp * TWO_M31;                     /* the phase in half cycles, [-1, 1) */
             const float y = 0.5f - ABS(ABS(x) - 0.5f);                /* folded to [0, 1/2], same sine */
@@ -288,19 +290,19 @@ void fx_airwindows_chorus(float *bus, struct fx_airwindows_chorus *s)
             wp -= 1;
         }
     }
-    /* Cold: read at offset 0 (ages 0-2), the wet part silent. */
-    const float *wet = ac_mix;
+    /* Cold: read at offset 0 (ages 0-2), the output silent. */
+    float gain = 1.0f;
     if (cold) {
         for (int n = 0; n < N; ++n) {
             const int32_t t = s->wp - n;
             ac_tap[n] = t < 0 ? t + LINE : t;
             ac_frac[n] = 0.0f;
         }
-        wet = ac_zero;
+        gain = 0.0f;
     }
 
-    ac_channel(bus, s->line[0], s->wp, s->air[0], wet);
-    ac_channel(bus + N, s->line[1], s->wp, s->air[1], wet);
+    ac_channel(bus, s->line[0], s->wp, s->air[0], gain);
+    ac_channel(bus + N, s->line[1], s->wp, s->air[1], gain);
     s->wp -= N;
     s->wp += s->wp < 0 ? LINE : 0;
 }

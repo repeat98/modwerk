@@ -24,15 +24,18 @@ were not brought into the repository.
 
 | Index | DT2 knob | Octatrack | Mapping |
 |---|---|---|---|
-| 0 | main A | DIST (page 1 A) | d = v/128; gain 512 (C0 + C1 d) at half scale; SUST and CLIP also narrow the band-limit |
-| 1 | main B | TONE (page 1 B) | t = v/128; KT = P0 + P1 t + P2 t^2; SUST blend M = t |
-| 2 | main C | VOL (page 1 C) | 0.89 (v/128)^4 x the follower's makeup |
-| 3 | main E | MIX (page 1 D) | v/128, 127 is exactly 1 |
-| 4, 5 | main F, G | (none) | ignored |
-| 6 | setup A | MODE (page 2 A, slot 6) | 0-31 SUST, 32-63 VINT, 64-95 CLIP, 96-127 OCTV |
-| 7 | setup B | (slot 7, empty) | ignored |
-| 8 | setup C | SPUT (page 2 C, slot 8) | T = 0.15 (v/128)^2 x env |
-| 9-11 | setup E, F, G | (none) | ignored |
+| 0 | main B | DIST (page 1 A) | d = v/128; gain 512 (C0 + C1 d) at half scale; SUST and CLIP also narrow the band-limit |
+| 1 | main C | TONE (page 1 B) | t = v/128; KT = P0 + P1 t + P2 t^2; SUST blend M = t |
+| 2 | main D | VOL (page 1 C) | 0.89 (v/128)^4 x the follower's makeup |
+| 3 | main F | MIX (page 1 D) | v/128, 127 is exactly 1 |
+| 4, 5 | main G, H | (none) | ignored |
+| 6 | setup B | MODE (page 2 A, slot 6) | 0-31 SUST, 32-63 VINT, 64-95 CLIP, 96-127 OCTV |
+| 7 | setup C | (slot 7, empty) | ignored |
+| 8 | setup D | SPUT (page 2 C, slot 8) | T = 0.15 (v/128)^2 x env |
+| 9-11 | setup F, G, H | (none) | ignored |
+
+The DT2 knobs are those of a track's FX page and the effect list; on a send page the main values sit on A, B, C and
+E, F, G instead (on the chorus send the sixth on D), as `sdk/effects/README.md` says.
 
 Defaults (`fx_fuzzbox_init`): DIST 64, TONE 64, VOL 64, MIX 127, MODE SUST, SPUT 0, as on the Octatrack.
 
@@ -49,7 +52,6 @@ Defaults (`fx_fuzzbox_init`): DIST 64, TONE 64, VOL 64, MIX 127, MODE SUST, SPUT
   block, so silence in ends in exact zeros and nothing reaches the subnormals.
 - **MODE swap.** The engine's glide rounds down and so reaches zero; a float glide only approaches it, so a VOL run
   within the snap distance (64/2^23) counts as zero. The swap is then 0 or 1 block after the engine's.
-- **MODE on a 0..127 knob.** The setup page has no stepped values yet, so the knob's range is split in four.
 - **Scratch.** Two 32-float arrays shared by all instances (file statics): the dispatcher runs tracks one after
   another. Not reentrant.
 

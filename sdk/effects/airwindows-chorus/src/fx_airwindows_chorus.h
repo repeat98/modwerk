@@ -6,17 +6,22 @@
  * the full notice is in the LICENSE file at the root of this effect's folder.
  *
  * The values (fx_airwindows_chorus_set index = the params slot; value 0..127 like a DT2 knob, out-of-range values are
- * clamped; a knob k is k/128, and 127 is exactly 1, as on the Octatrack):
- *   slot   DT2 knob  name  default  what the number means
- *   0      main A    SPD   64       LFO rate k^4 x 7.0187 Hz (0 stops the LFO; 64 is 0.4387 Hz)
- *   1      main B    RNG   64       centre delay k^4 x 92.513 ms (64 is 5.782 ms); at MIX 127 the sweep runs from
- *                                   0 to twice the centre
- *   2-4    main C-F  -              unused
- *   5      main G    MIX   0        dry/wet, and (as in the original) the sweep's depth and the air's amount;
- *                                   0 settles to exact dry, 127 exactly wet. On a send the base pins it at 127.
- *   6-11   setup     -              unused (no setup values, no STEPPED values)
+ * clamped; a knob k is k/128, and 127 is exactly 1, as on the Octatrack). The knobs are a send page's: A, B, C over
+ * E, F, G, the sixth value on D on the chorus send (sdk/effects/README.md).
+ *   slot   send knob  name  default  what the number means
+ *   0      A          SPD   64       LFO rate k^4 x 7.0187 Hz (0 stops the LFO; 64 is 0.4387 Hz)
+ *   1      B          RNG   64       centre delay k^4 x 92.513 ms (64 is 5.782 ms); at DEP 127 the sweep runs from
+ *                                    0 to twice the centre
+ *   2-4    -          -              unused
+ *   5      G (D)      DEP   127      the sweep's depth and the air's amount: the original's wet, which there also
+ *                                    sets dry/wet. 0 holds the read at the centre (a plain delay), 127 is the
+ *                                    original at full wet.
+ *   6-11   setup      -              unused (no setup values, no STEPPED values)
+ * The output is the wet part alone: a send effect, whose dry/wet balance is the send's level. On the Octatrack the
+ * same knob is MIX, dry/wet as well; the base pins a value labelled MIX fully wet on a send and hides it, which made
+ * this one a fixed full depth, so here it is the depth alone.
  * fx_airwindows_chorus_init sets those defaults; the first block after init starts every glide on its target. The
- * wet part is silent for the first 16 blocks after init (10.7 ms) while the rings are cleared a slice a block.
+ * output is silent for the first 16 blocks after init (10.7 ms) while the rings are cleared a slice a block.
  *
  * Two ways in:
  *   - the dispatcher's ("api": "params"; effect.json names the two entries): fx_airwindows_chorus_start(s, params)
@@ -29,11 +34,11 @@
  * Level: what goes into the delay rings is limited to +-FX_AIRWINDOWS_CHORUS_FULL_SCALE (default 1.0, the bus value
  * that is 0 dBFS), as the Octatrack's store into its ring saturates at full scale. Without the limit the air stage's
  * resonance at Nyquist builds up to 49x (+34 dB) on a steady full-scale Nyquist tone. With it the wet part is at most
- * 1.02 x full scale (the three-point read's /50 correction), the output at most that x wet + |dry| x (1 - wet).
+ * 1.02 x full scale (the three-point read's /50 correction), and so is the output.
  *
  * A send-only effect (DT2_FX_SEND_ONLY): one instance. Memory: the state holds both delay rings,
  * 2 x (FX_AIRWINDOWS_CHORUS_LINE + 2) floats; sizeof(struct fx_airwindows_chorus) is 71,524 bytes (plain data, no
- * pointers), plus 640 bytes of scratch in the .c shared by all calls (one instance, not reentrant). */
+ * pointers), plus 512 bytes of scratch in the .c shared by all calls (one instance, not reentrant). */
 #ifndef FX_AIRWINDOWS_CHORUS_H
 #define FX_AIRWINDOWS_CHORUS_H
 
@@ -54,13 +59,13 @@
 #endif
 
 struct fx_airwindows_chorus {
-    float spd_t, rng_t, wet_t;          /* targets, from fx_airwindows_chorus_set: phase counts a sample,
-                                           samples, wet 0..1 */
+    float spd_t, rng_t, dep_t;          /* targets, from fx_airwindows_chorus_set: phase counts a sample,
+                                           samples, depth 0..1 */
     /* The glides, each as its distance from the target (value = target + e), which decays geometrically to 0 and
      * so never stalls short of the target as a float one-pole near a large value does: */
     float e_spd;                        /* SPD: one pole */
     float e_rng1, e_rng2;               /* RNG: two cascaded poles */
-    float e_wet1, e_wet2;               /* MIX: two cascaded poles */
+    float e_dep1, e_dep2;               /* DEP: two cascaded poles */
     float air[2][3];                    /* the air stage per channel: previous input, even, odd */
     uint32_t phase;                     /* the LFO: a full cycle is 2^32; starts at a quarter (pi/2) */
     int32_t wp;                         /* the write position, 0..LINE-1 */

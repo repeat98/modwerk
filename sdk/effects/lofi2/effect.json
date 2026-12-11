@@ -16,25 +16,25 @@
       "initial": 0
     },
     {
-      "name": "Feedback / Gain",
-      "label": "FDBK",
+      "name": "Gain / Feedback",
+      "label": "GAIN",
       "kind": "plain",
       "initial": 0
     },
     {
-      "name": "Sample rate red.",
+      "name": "Sample-Rate Redux",
       "label": "SRR",
       "kind": "plain",
       "initial": 0
     },
     {
-      "name": "Bit reduction",
+      "name": "Bit Reduction",
       "label": "BRR",
       "kind": "plain",
       "initial": 0
     },
     {
-      "name": "High shelf cut",
+      "name": "High-Shelf Cut",
       "label": "LPF",
       "kind": "plain",
       "initial": 127
@@ -65,7 +65,7 @@
     },
     null,
     {
-      "name": "Ring phase L/R",
+      "name": "Ring Phase L/R",
       "label": "AMPH",
       "kind": "bipolar",
       "initial": 64

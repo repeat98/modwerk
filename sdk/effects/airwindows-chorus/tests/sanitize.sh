@@ -10,7 +10,7 @@ if "$B/sim_test" > "$B/sim_test.out" && cmp -s "$B/sim_test.out" <("$W/build/sim
 if [ -n "$REPO" ]; then
   for v in insert_vectors review_vectors; do
     src=$([ $v = insert_vectors ] && echo "insert_vectors.c" || echo "$T/review_vectors.c")
-    printf '#include "fx_airwindows_chorus.h"\n#include "fx_insert.h"\n#define FX_ENTRY fx_airwindows_chorus_run\n#define FX_INIT fx_airwindows_chorus_start\n#define FX_STATE_BYTES (sizeof(struct fx_airwindows_chorus))\n#define FX_INITIALS { 64, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }\n#include "%s"\n' "$src" > "$B/unit_$v.c"
+    printf '#include "fx_airwindows_chorus.h"\n#include "fx_insert.h"\n#define FX_ENTRY fx_airwindows_chorus_run\n#define FX_INIT fx_airwindows_chorus_start\n#define FX_STATE_BYTES (sizeof(struct fx_airwindows_chorus))\n#define FX_INITIALS { 64, 64, 0, 0, 0, 127, 0, 0, 0, 0, 0, 0 }\n#include "%s"\n' "$src" > "$B/unit_$v.c"
     nice gcc $SF -I"$W/src" -I"$REPO/sdk/effects/include" -I"$REPO/sdk/effects/tests" -o "$B/$v" "$B/unit_$v.c" "$W/src/fx_airwindows_chorus.c" -lm || exit 1
     if "$B/$v" > "$B/$v.out"; then echo "$v through the entries: exit 0, $(grep -c . "$B/$v.out") lines, $(grep -c 'nonfinite=00000000' "$B/$v.out") with nonfinite=0"; else echo "$v: FAIL (exit $?)"; ok=0; fi
   done
