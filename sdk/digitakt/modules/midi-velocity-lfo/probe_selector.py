@@ -170,7 +170,7 @@ def main():
         source = hashlib.sha256()
         for path in sorted((ROOT / 'src').glob('*')):
             source.update(path.name.encode() + b'\0' + path.read_bytes())
-        receipt = {'moduleVersion': '0.1.0-experimental', 'mainSha256': MAIN_SHA256,
+        receipt = {'moduleVersion': '0.1.0', 'mainSha256': MAIN_SHA256,
                    'authoredSourceSha256': source.hexdigest(),
                    'stockMidiChoicesPreserved': True, 'audioChoicesUnchanged': True,
                    'stockDestinationValidationPassed': True, 'midiProjectRoundTrips': project_cases,

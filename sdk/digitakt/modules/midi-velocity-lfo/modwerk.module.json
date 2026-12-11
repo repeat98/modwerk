@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "midi-velocity-lfo",
   "name": "MIDI Velocity LFO",
-  "version": "0.1.0-experimental",
+  "version": "0.1.0",
   "machine": "digitakt",
   "category": "midi-usb",
   "exclusive": false,
@@ -32,7 +32,7 @@
   },
   "evidence": {
     "tier": "author-hardware",
-    "moduleVersion": "0.1.0-experimental",
+    "moduleVersion": "0.1.0",
     "sourceSha256": "0b116640b122df08a11f4d1b6a519d486bee12cb58637d5c67b76d9cd974dab9",
     "reports": ["TESTING.md"],
     "hardware": {
@@ -85,7 +85,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.0",
         "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
         "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
       }
@@ -101,7 +101,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.0",
         "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
         "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
       }
@@ -117,7 +117,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.0",
         "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
         "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
       }
@@ -133,7 +133,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.0",
         "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
         "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
       }
@@ -149,7 +149,7 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.1.0-experimental",
+        "moduleVersion": "0.1.0",
         "imageSha256": "018ad88fefdcaed76cc2f0a10db9762b51803d7316be09b0c948f4a44f16ee83",
         "setup": "Pinned digiemu c1b5735; native drawing, stopped disposable MIDI A project; core 4.4 and MIDI Velocity LFO only. Actual browser build VD01; no audio or hardware qualification."
       }

@@ -1,6 +1,6 @@
 # MIDI Velocity LFO
 
-A Digitakt mk1 MIDI effect by **grav**, version **0.1.0-experimental**, for OS **1.54**.
+A Digitakt mk1 MIDI effect by **grav**, version **0.1.0**, for OS **1.54**.
 
 ## Overview
 

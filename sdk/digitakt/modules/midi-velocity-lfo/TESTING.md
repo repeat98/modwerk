@@ -1,6 +1,10 @@
 # MIDI Velocity LFO — prototype testing
 
-Version: **0.1.0-experimental**. Target: Digitakt mk1, stock OS **1.54**.
+Release version: **0.1.0**. Target: Digitakt mk1, stock OS **1.54**. Earlier receipts retain the pre-release version **0.1.0-experimental**.
+
+## Release-version binding
+
+The regenerated `midi-velocity-lfo-0.1.0-os1.54.elemod` has SHA-256 `19edf2b65458263dc29638d5e54f5e79c7253e33afb3dcccd2f5bc943f6b2168`. A parsed comparison to the superseded export differs only in the package `version` field. Rebuilding both browser sets with the new package, the same stock OS and companion packages, and the original VD01 and VD02 labels produces SysEx files **byte-for-byte identical** to the images the author tested. Runtime source, hardware image hashes, and the VD01 capture pixels are unchanged. The capture record retains the original package and capture version and binds them to the published version by this parity check.
 
 This qualification record covers the assistant's software/emulator checks and the private handoff. The author's hardware report is recorded separately below; emulator observations are not hardware results. The PR remains a draft.
 
