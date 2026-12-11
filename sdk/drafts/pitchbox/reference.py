@@ -9,8 +9,7 @@ a sample and wraps by the window. One head plays at a time, crossfading near the
 it searches nearby offsets for the one whose waveform best matches the playing head (a waveform-matched splice), so
 long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer. Each voice's
 window follows its pitch within the mode, changing while one head plays alone so the playing head keeps its place.
-JUMP draws, at each trig of the track, whether voice 1 jumps and by which interval of the knob's set (octaves, fifths and
-octaves, or minor pentatonic steps) from the module's own LFSR, multiplying its ratio until the next trig; MIX is a
+GLID's upper half multiplies the ratio at each trig of the track and lets it fall back (a dive from above); MIX is a
 crossfade; FDBK 127 fades the input out of the ring and holds the feedback just under unity (a frozen spiral). No
 product's code, tables or names.
 """
@@ -20,9 +19,9 @@ FS = 44100.0
 Q = 1 << 23
 
 # The knobs in slot order. PTCH and INTV are stepped -12..+12 semitones (index 0-24); MODE is slot 6.
-KNOBS = ("PTCH", "FINE", "INTV", "VOC2", "FDBK", "MIX", "MODE", "TONE", "WIDE", "JUMP", "DTUN", "DLY2")
+KNOBS = ("PTCH", "FINE", "INTV", "VOC2", "FDBK", "MIX", "MODE", "TONE", "WIDE", "GLID", "DTUN", "DLY2")
 DEFAULTS = (24, 64, 19, 0, 0, 64, 0, 100, 0, 0, 0, 0)
-DEAREST = (24, 127, 0, 127, 127, 127, 0, 127, 127, 127, 127, 127)   # no branch in the sample loop; FDBK 127 freezes, JUMP 127 jumps every trig
+DEAREST = (24, 127, 0, 127, 127, 127, 0, 127, 127, 127, 127, 127)   # no branch in the sample loop; FDBK 127 freezes, GLID 127 dives
 MODE_SLOT = 6
 MODE_NAMES = ("SMTH", "TIGHT", "GRIT")
 SEMIS = tuple(("+" if i > 12 else "") + str(i - 12) for i in range(25))
@@ -62,9 +61,8 @@ T_SMALL, T_UP = (round(v / 24 * (1 << 23)) for v in (1.5, 6.5))   # in units of 
 
 def mode_words(L, s, k, st):
     """M = 2S / 128 (the crossfade's slope, then x128), C = (S - 1) / 4S (its offset); a window changes while one head
-    plays alone with a margin of 1/64 either side of its full span (HWM, from the middle), and a voice's window doubles
-    only while its head is under 2C, whichever way it moves (its delay then never reaches under DMIN while it can still
-    be heard)."""
+    plays alone with a margin of 1/64 either side of its full span (HWM, from the middle), and an upward voice's window
+    doubles only once its head is past 2C (its delay then never reaches under DMIN while it can still be heard)."""
     c = (s - 1) / (4 * s)
     hw = 0.5 - (s + 1) / (4 * s)
     return (q23(2 * s / 128), k, st, q23(c), q23(hw - 1 / 64), q23(2 * c)) + tuple(L)
@@ -82,6 +80,7 @@ K_SEMI = q23(2 / 3)         # (index / 128) x 2/3 x 8 = index / 24
 K_FINE = q23(1 / 24)        # (FINE - 0.5) / 24: +-50 cents in units of 2400 cents
 K_DTUN = q23(30 / 2400)     # DTUN: up to +-30 cents, voice 1 up, voice 2 down
 FB_MAX = q23(0.75)         # x (1 - VOC2 / 2): the loop gain stays under 0.85 with both voices fed back
+GMIN = 0x000800             # GLID's slowest step a call, 1/4096 (about 1.5 s)
 TONE_K0 = q23(onepole(1000))
 TONE_KD = q23(onepole(18000) - onepole(1000))
 HALF, ONE = 0x400000, 0x7fffff
@@ -90,37 +89,11 @@ THETA16 = 16 * 0x00001c     # the drift's phase a full call: about 0.15 Hz (a cy
 DRIFT0, DRIFTA = q23(0.6), q23(0.4)   # DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 on a cosine
 TOP = 2                     # MIX: m^2 + 2m below an LSB, so the dry's gain less one is -1 exactly at MIX 127
 TRIG = 0x8000               # the track's frame word r6+$12: bit 15 in a frame that carries a trig, bits 0-3 its sample
-# (dsp_host's word; NOT yet confirmed on a unit). Read at every call: a light call keeps the bit for the next full call,
-# which takes a rising edge (the bit set now or in that light call where the last full call had it clear), so a held or
-# stuck bit jumps once, never every call.
-# JUMP: 0 off; 1-42, 43-85 and 86-127 pick a set, and within each the chance a trig jumps rises evenly per click from 1/8
-# at the zone's first value to 1 at its last. On a trig taken at least MINI full calls (about 23 ms) after the last one
-# taken, the LFSR steps LFSR_STEPS times; its low 23 bits under the chance jump voice 1 by JUMP_SETS[zone][its low 3 bits]
-# semitones (its ratio times q = 2^(n/12), as q/4), otherwise voice 1 returns to PTCH; it holds until the next trig taken.
-# Where the drawn interval would take voice 1 past 25 semitones from the track either way (at the trig, from voice 1's
-# pitch then), its mirror is taken instead (entry i xor 4: PTCH +9 jumping +24 plays -15, not a fold onto +21, which
-# made +12 and +24 the same note on the unit, 10 December 2026). A later PTCH change past the range folds an octave back
-# (a safety net). Voice 2 never jumps.
-JUMP_SETS = (                                   # entry i + 4 is entry i's mirror, the same note class the other way
-    (12, 12, 12, 24, -12, -12, -12, -24),       # 1-42 octaves: mostly one octave either way, now and then two
-    (7, 12, 19, 24, -5, -12, -17, -24),         # 43-85 fifths and octaves (C and G around C)
-    (3, 5, 7, 10, -9, -7, -5, -2),              # 86-127 minor pentatonic steps within an octave either way
-)
-JUMP_LO = (1, 43, 86)       # each zone's first value; its last is the next's less one, 127 for the last
-JUMP_HI = (42, 85, 127)
-JQ = tuple(tuple(q23(2 ** (n / 12) / 4) for n in s) for s in JUMP_SETS)   # q/4; +24 is ONE (q 4 less 2^-21)
-# the chance: 1/8 + (v - lo) / 128 x 4 K4, K4 = (7/8) / (hi - lo) x 32, rounded up so the top is 1 or more
-C0 = 0x100000
-K4 = tuple(-(-round(7 / 8 / (hi - lo) * 32 * (1 << 46)) // (1 << 23)) for lo, hi in zip(JUMP_LO, JUMP_HI))
-MINI = 64                   # full calls (16 frames each) from one trig taken to the next: about 23 ms
-# The seed: pb8 started from 0x9e3779, whose draws from a fresh start ran -12, -12, ... seven times in a row (the unit,
-# 10 December 2026, JUMP 42 from PTCH +12: +24 three times, -12, then 0 for five trigs). 0x021867 was picked among 4,000
-# random seeds as one whose first 24 draws (after 0-3 taken at JUMP 0) never play one note more than twice in a row in
-# any zone at chance 1 from PTCH 0, +-5, +-9 or +-12; later draws are the LFSR's, with the runs chance gives.
-TAPS, SEED, LFSR_STEPS = 0xe10000, 0x021867, 16   # x^24 + x^23 + x^22 + x^17 + 1, Galois, shifting right
-W_UP = q23((1 - 2 ** (25 / 12)) / 4)          # step words past these (+-25 semitones): the mirror (a fold later)
-W_DN = q23((1 - 2 ** (-25 / 12)) / 4)
-SLEW = 0x200000             # each voice's step moves 1/4 of the way to its target a full call: 95 % in about 4 ms
+# GLID's upper half, the dive: a trig starts the voices q times their pitch, q/4 = GLID's word (q 2 at 64, nearly 4 at
+# 127: an octave to two above), and q - 1 falls toward -DIVE_C at K = KMIN + KR (2 (1 - GLID))^3 a call, so it lands on
+# the pitch in a finite time: about 30 ms at 64, 250 ms at 96 and 1.5 s at 127.
+DIVE_C = 0x020000           # in units of q/4: q falls toward 1 - 1/16
+KMIN, KR = q23(0.00094), q23(0.033)
 # FDBK 127 freezes: the input fades out of the ring and the feedback rises to FZ x (1 - v + v^2 / 2) (v = VOC2), whose
 # loop gain stays at most FZ with both voices in phase (it never grows; the crossfades, the interpolation and TONE take a
 # little each pass); F (0..1/2) moves 1/256 a call (about 46 ms either way). In the model, FZ 0.999 holds a unison or an
@@ -191,23 +164,22 @@ def crossfade(phi, m, c):
 # State, X:(r7+...): $00 the ring's base (Y), $01 live (an FX2-sized slot), $02 the write frame (it counts down, so
 # older frames sit at higher addresses); $03 ring words still to clear (the first calls clear CLEAR each and pass the
 # frames dry), $04 the next chunk's first word, $05 the last chunk's (it overlaps the one before). Runs (value, step a
-# sample): $06/$07 the dry's gain less one (MIX's cut), $0f/$10 the wet's gain (MIX's D x the wet's level). $08 voice
-# 1's jump as q/4 (QUARTER: on PTCH); $0b M (the crossfade's slope), $3f C (its offset); $0c TONE's k, $0d/$0e its states;
+# sample): $06/$07 the dry's gain less one (MIX's cut), $0f/$10 the wet's gain (MIX's D x the wet's level). $08 the
+# dive's q/4 (QUARTER: no dive); $0b M (the crossfade's slope), $3f C (its offset); $0c TONE's k, $0d/$0e its states;
 # $11 the wet's level (a MODE change's fade, a call); $12 the freeze F (0..1/2); $13 VOC2, $14 VOC2 x WIDE's gain; $15
 # the feedback, $16 voice 1's right gain, $17 voice 2's left gain, $18 the call's input OR'd (nonzero: something came
 # in), $19 its loudest wet; $1a-$1f scratch. Once a full call: $20 the mode in use (index << 16), $21 a change pending,
-# $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 the LFSR, $26 quiet, $27 the mode asked for; $34 a
-# full call, $35 the last call was light; $33 the trig bit at the last full call, $64 the trig bit seen by a light call
-# since (TRIG), $3c full calls until a trig may jump again; $22 2 in a full call that took a trig (no splice); $28-$32 scratch; $36/$37 the
+# $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 GLID's step, $26 quiet, $27 the mode asked for; $34 a
+# full call, $35 the last call was light; $28-$32 scratch; $36/$37 the
 # guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
 # (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample. The mode's windows: $09 long, $0a mid, $23 up; $3a HWM and $3b 2C (a window change's
-# limits); $62 voice 1's head B base; $63 the voice whose pitch the next full call
+# limits); $3c -K, the dive's fall a call; $62 voice 1's head B base; $63 the voice whose pitch the next full call
 # works out (0 voice 1, 1 voice 2).
 # Voice 1 at $40, voice 2 at $50: +0 phase, +1 its window L, +2 its step (s / 2), +3/+4 heads A/B's offsets, +5 the
 # phase last call, +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its
 # mismatch, +a the write frame + DMIN + K + the voice's delay (a sample), +b the step's target, +c DMIN + K + the voice's
 # delay, +d the step x Lr (a sample), +e L/2, +f the window its pitch asks for, +$20 Lr = 4 / L, +$21 the step's
-# target before the jump (voice 2 never jumps).
+# target before the dive.
 RUNS = (0x0f, 0x06)
 VOICES = (0x40, 0x50)
 STATE = 0x72
@@ -220,7 +192,6 @@ class Model:
         self.y = [0] * R
         self.x[0x01] = 1
         self.x[0x03], self.x[0x04], self.x[0x05] = R, 0, R - CLEAR
-        self.x[0x25], self.x[0x08] = SEED, QUARTER
 
     def window(self, v, L):
         x = self.x
@@ -260,6 +231,7 @@ class Model:
                 start, x[0x03] = x[0x05], 0
             self.y[start:start + CLEAR] = [0] * CLEAR
             return list(frames)
+        n = len(frames)
         # a full call ends a 16-frame block (an unsplit frame, or under a trig split the call that starts at the trig), is
         # the very first, or follows a light call; a call ending short of the block is light: it only plays, every target,
         # step and the splice as the last full call left them and the runs held, so the work is done about once a frame.
@@ -271,14 +243,13 @@ class Model:
         if not x[0x34]:
             x[0x35] = 1
             x[0x10] = x[0x07] = 0
-            x[0x64] |= p.get(0x12, 0) & TRIG     # the trig bit seen by a light call, for the next full call
             return [self.sample(l, r) for l, r in frames]
         x[0x35] = 0
         k = [p.get(i, 0) & 0x7fffff for i in range(6)]
         m = min((p.get(0xc, 0) & 0x7f0000) >> 16, 3)
         tone = (p.get(0xc, 0) & 0x00ff00) << 8
         wide = p.get(0xd, 0) & 0x7f0000
-        jv = (p.get(0xd, 0) & 0x007f00) << 8
+        glid = (p.get(0xd, 0) & 0x00ff00) << 8
         dtun = p.get(0xe, 0) & 0x7f0000
         dly = (p.get(0xe, 0) & 0x00ff00) << 8
         # the mode: at once on the first call; a change fades the wet out, swapping once it is nearly silent
@@ -293,7 +264,7 @@ class Model:
             x[0x21] = 1
         x[0x3d] = (x[0x3d] + THETA16) & 0xffffff
         # each voice's pitch in units of 2400 cents (DTUN's drift: voice 1 on a sine, voice 2 on a cosine and the other
-        # way), the window it asks for and its phase step's target s / 2 before the jump: both voices on the first
+        # way), the window it asks for and its phase step's target s / 2 before the dive: both voices on the first
         # call, then one a full call in turn (voice 1, voice 2, ...), so a knob reaches its voice within two calls
         fine = lim(mpy(lim(ld(k[1]) - ld(HALF)), K_FINE))
         dt = lim(mpy(dtun, K_DTUN))
@@ -304,19 +275,28 @@ class Model:
             self.pitch(0x50, k[2], (x[0x3d] + HALF) & 0xffffff, lim(-ld(dt)), fine)
         if not both:
             x[0x63] ^= 1
-        self.jump(jv, p.get(0x12, 0) & TRIG)
-        # the steps' targets: voice 2's as it is; voice 1's times the jump's q, folded an octave back past +-25 semitones
-        x[0x5b] = x[0x71]
-        if x[0x08] == QUARTER:
-            x[0x4b] = x[0x61]
+        # GLID: the lower half glides pitch changes ((1 - 2 GLID)^3 a call, at least 1/4096; 0 at once); the upper half
+        # changes at once, and a trig (in this full call: the frame's last) starts the dive
+        if glid < HALF:
+            u = lim(ld(ONE) - (ld(glid) << 1))
+            g = lim(mpy(u, lim(mpy(u, u))))
+            x[0x25] = GMIN if g < GMIN else g
+            x[0x08] = QUARTER
         else:
-            d = lim(ld(x[0x61]) - ld(QUARTER))
-            a = w56(mpy(d, x[0x08]) << 2) + ld(QUARTER)
-            if a < ld(W_UP):
-                a = (a + ld(QUARTER)) >> 1
-            elif a > ld(W_DN):
-                a = w56(a << 1) - ld(QUARTER)
-            x[0x4b] = lim(a) & 0xffffff
+            x[0x25] = ONE
+            if p.get(0x12, 0) & TRIG:
+                x[0x08] = glid
+                w = lim(w56((ld(ONE) - ld(glid)) << 1))
+                x[0x3c] = lim(-(ld(KMIN) + mpy(lim(mpy(w, lim(mpy(w, w)))), KR)))
+            else:
+                qq = lim(mac(ld(x[0x08]), lim(ld(x[0x08]) - ld(QUARTER) + ld(DIVE_C)), x[0x3c]))
+                x[0x08] = QUARTER if qq < QUARTER else qq
+        for v in VOICES:                # the dive: the ratio times q, s' = 1/4 + q (s' - 1/4)
+            if x[0x08] != QUARTER:
+                d = lim(ld(x[v + 0x21]) - ld(QUARTER))
+                x[v + 11] = lim(w56(mpy(d, x[0x08]) << 2) + ld(QUARTER)) & 0xffffff
+            else:
+                x[v + 11] = x[v + 0x21]
         # quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared
         x[0x26] = 1 if (x[0x18] == 0 and x[0x19] < QUIET) else 0
         x[0x18] = x[0x19] = 0
@@ -354,7 +334,7 @@ class Model:
             x[0x22] = 1
         else:
             for v in VOICES:
-                x[v + 2] = lim(mac(ld(x[v + 2]), lim(ld(x[v + 11]) - ld(x[v + 2])), SLEW))
+                x[v + 2] = lim(mac(ld(x[v + 2]), lim(ld(x[v + 11]) - ld(x[v + 2])), x[0x25]))
             x[0x11] = lim(ld(x[0x11]) + (w56(ld(wl) - ld(x[0x11])) >> 4))
         mw = lim(mpy(dw, x[0x11]))
         x[0x10] = lim(w56(ld(mw) - ld(x[0x0f])) >> 4) & 0xffffff
@@ -363,47 +343,11 @@ class Model:
             x[0x06] = cut
         x[0x07] = st & 0xffffff
         x[0x4c] = DMIN + x[0x38]
-        # the first call has nothing to splice yet; a call that took a trig ($22 = 2) leaves the splice to the next (it
-        # did the draw instead, so its cost stays within a full call's; the heads' wraps are still seen a call late)
-        if not both and x[0x22] != 2:
+        if not both:                    # the first call has nothing to splice yet
             for v in VOICES:
                 self.search(v, 1)
-        x[0x22] = 1
         self.steps()
         return [self.sample(l, r) for l, r in frames]
-
-    def jump(self, jv, b):
-        """JUMP, once a full call (b the trig bit now): the count to the next trig allowed falls; a rising edge (the bit
-        now or in a light call since the last full call, where the last full call had it clear) is taken when the count
-        is 0, else dropped: the LFSR steps, and its low 23 bits under the zone's chance pick voice 1's interval from the
-        zone's set by its low 3 bits; otherwise voice 1 returns to PTCH. JUMP 0 is PTCH. A call that takes a trig marks
-        $22 2 (unless it is the first), so it skips the splice."""
-        x = self.x
-        if x[0x3c]:
-            x[0x3c] -= 1
-        e = ((b | x[0x64]) | x[0x33]) ^ x[0x33]
-        x[0x64], x[0x33] = 0, b
-        if e:
-            if x[0x3c] == 0:
-                x[0x3c] = MINI
-                if x[0x22]:
-                    x[0x22] = 2
-                v = x[0x25]
-                for _ in range(LFSR_STEPS):
-                    v = (v >> 1) ^ (TAPS if v & 1 else 0)
-                x[0x25] = v
-                z = 0 if jv < JUMP_LO[1] << 16 else (1 if jv < JUMP_LO[2] << 16 else 2)
-                c = w56(mpy(jv - (JUMP_LO[z] << 16), K4[z]) << 2) + ld(C0)
-                if ld(v & 0x7fffff) < c:
-                    i = v & 7
-                    t = w56(mpy(lim(ld(x[0x61]) - ld(QUARTER)), JQ[z][i]) << 2) + ld(QUARTER)
-                    if t < ld(W_UP) or t > ld(W_DN):
-                        i ^= 4                  # past +-25 semitones: the mirror
-                    x[0x08] = JQ[z][i]
-                else:
-                    x[0x08] = QUARTER
-        if jv == 0:
-            x[0x08] = QUARTER
 
     def pitch(self, v, kword, theta, dts, fine):
         x = self.x
@@ -430,9 +374,7 @@ class Model:
         """While one head plays alone and the other is silent, the voice's window halves or doubles toward the one its
         pitch asks for: the phase keeps its high bits and its low bits move (doubled for a half window, halved for a
         double), so the playing head's fraction stays exact, its whole frames change by whole - whole' and its offset
-        takes that; the silent head starts afresh (offset 0, its search from the start). A doubling waits until the
-        playing head is under 2C whichever way the voice moves: its delay where it fades out is then never under DMIN,
-        even if a jump or the step's slew turns the voice upward before that head wraps."""
+        takes that; the silent head starts afresh (offset 0, its search from the start)."""
         x = self.x
         L, want = x[v + 1], x[v + 15]
         if want == L:
@@ -449,8 +391,8 @@ class Model:
         if abs(oy) > x[0x38]:
             return False
         dbl = want > L
-        if dbl and py > x[0x3b]:
-            return False                # a voice doubles only while its head is under 2C, whichever way it moves
+        if dbl and s24(x[v + 2]) < 0 and py > x[0x3b]:
+            return False                # an upward voice doubles only once its head is past 2C
         lr = x[v + 0x20]
         if dbl:
             low = (lr >> 2) - 1

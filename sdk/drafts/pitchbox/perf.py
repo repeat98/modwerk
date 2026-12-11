@@ -8,11 +8,9 @@ static    the sample loop's words, between its do and pbsl: straight-line (the v
           no branch, no nested do or rep), so every sample runs every word.
 measured  executed instructions a sample from dsp_host's meter, one instance on verify.py's synthetic image:
           the defaults, the dearest setting for each MODE, a moving pattern (every slot swept by triangles, PTCH and
-          INTV through their 25 steps, MODE stepped, everything jumped every 37 blocks), JUMP with the trig bit held in
-          every frame at the split's sample (the dearest setting, JUMP 127: one edge), JUMP's single trigs (a test build
-          reading the trig from VOC2's bit 22, the same instructions: every zone, a trig every 37 blocks and some 9 apart,
-          and the dearest setting with a trig every 65 blocks, each taken), PTCH and INTV crossing every window boundary
-          (TIGHT and GRIT) and the freeze (FDBK in and out of 127 every 200 blocks), each unsplit and with a trig split at every
+          INTV through their 25 steps, MODE stepped, everything jumped every 37 blocks), the dive (the dearest setting,
+          GLID 127, a trig in every frame at the split's sample), PTCH and INTV crossing every window boundary (TIGHT
+          and GRIT) and the freeze (FDBK in and out of 127 every 200 blocks), each unsplit and with a trig split at every
           position 1-15.
 stress    eight instances, four a core, each a different signal and split, the knobs moving, for 2 s through
           dsp_host -guard 0x4000 -guard-shared -dirty: no clobber, no stray write, no hang.
@@ -90,24 +88,18 @@ def main():
             cases = {"defaults": dict(knobs=R.DEFAULTS), "moving": dict(rows=moving(BLOCKS))}
             for d, name in enumerate(R.MODE_NAMES):
                 cases[f"dearest {name}"] = dict(knobs=dearest(d))
-            cases["jump, the trig bit held"] = dict(knobs=dearest(1))
-            cases["jump, single trigs (test build)"] = dict(rows=V.rows_jumps(BLOCKS)[0], build="trig")
-            often = {b: tuple((64 if b % 65 == 0 else 30) if s == 3 else v for s, v in enumerate(dearest(1))) for b in range(BLOCKS)}
-            cases["jump, a trig taken every 65 blocks at JUMP 127 (test build)"] = dict(rows=often, build="trig")
+            cases["dive, a trig every frame"] = dict(knobs=dearest(1))
             cases["windows TIGHT"] = dict(rows=V.rows_windows(1))
             cases["windows GRIT"] = dict(rows=V.rows_windows(2))
             freeze = list(dearest(0))
             cases["freeze in and out"] = dict(rows={b: tuple(freeze[:4] + [127 if (b // 200) % 2 else 126] + freeze[5:])
                                                      for b in range(0, BLOCKS, 200)})
-            trig_asm = G.assemble(V.SOURCE, work, replace={"move    x:(r6+$12),a": "move    x:(r6+$3),a",
-                                                           f"and     #>${R.TRIG:06x},a": "and     #>$400000,a"}, name="t")
             worst = (0.0, "")
             for name, knobs in cases.items():
                 found = {}
-                build = trig_asm if knobs.pop("build", None) else asm
                 for split in range(16):
-                    pw = [(0, 0x12, R.TRIG | split)] if name.startswith("jump, the trig bit") else None
-                    found[split] = G.run(build, [G.Instance(sig, sig, **knobs)], split=split or None, pwords=pw, tag="m").meter
+                    pw = [(0, 0x12, R.TRIG | split)] if name.startswith("dive") else None
+                    found[split] = G.run(asm, [G.Instance(sig, sig, **knobs)], split=split or None, pwords=pw, tag="m").meter
                     if found[split] > worst[0]:
                         worst = (found[split], f"{name}, split {split}")
                 print(f"measured {name}: unsplit {found[0]:.2f}, worst with a split {max(found[s] for s in range(1, 16)):.2f}",

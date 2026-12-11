@@ -15,16 +15,16 @@
   "presentation": {
     "label": "PITCH",
     "family": "Pitch",
-    "summary": "A pitch shifter and harmonizer for FX2 of any track: two voices from -12 to +12 semitones, feedback spirals that freeze into drones, and random pitch jumps on the track's trigs.",
-    "overview": "Pitchbox shifts the track's pitch on the DSP. Voice 1 (PTCH) moves it up to an octave either way; voice 2 (INTV, brought in by VOC2) adds a second interval for harmonies, so PTCH +4 with INTV +7 turns a note into a major triad. FINE tunes both, DTUN detunes them apart for a thick doubler, and JUMP makes voice 1 jump at random on the track's trigs: octaves, fifths and octaves, or minor pentatonic steps, from one trig in eight to every trig as each third of the knob rises. FDBK feeds the shifted sound back so it climbs or falls in spirals, and at 127 freezes the spiral into a drone. TONE darkens the shifted voices, WIDE spreads them left and right, and MIX crossfades them with the dry track. MODE picks the windows: SMTH for pads, vocals and bass, TIGHT for drums, GRIT for a hard-switched lo-fi shifter; each voice's window follows its pitch.",
+    "summary": "A pitch shifter and harmonizer for FX2 of any track: two voices from -12 to +12 semitones, feedback spirals that freeze into drones, glide and trig dives.",
+    "overview": "Pitchbox shifts the track's pitch on the DSP. Voice 1 (PTCH) moves it up to an octave either way; voice 2 (INTV, brought in by VOC2) adds a second interval for harmonies, so PTCH +4 with INTV +7 turns a note into a major triad. FINE tunes both, DTUN detunes them apart for a thick doubler, and GLID turns pitch changes into slides on its lower half; on its upper half every trig of the track drops the voices from above onto their pitch, from short percussive drops to long power-down swoops. FDBK feeds the shifted sound back so it climbs or falls in spirals, and at 127 freezes the spiral into a drone. TONE darkens the shifted voices, WIDE spreads them left and right, and MIX crossfades them with the dry track. MODE picks the windows: SMTH for pads, vocals and bass, TIGHT for drums, GRIT for a hard-switched lo-fi shifter; each voice's window follows its pitch.",
     "highlights": [
       "Two voices, each -12 to +12 semitones, for octaves, fifths and triads",
       "FDBK spirals that climb or fall with the pitch, frozen into a drone at 127",
-      "JUMP for rhythmic random octaves, fifths or pentatonic steps on the track's trigs; DTUN for a doubler",
+      "GLID for pitch slides, or drops from above on every trig; DTUN for a doubler",
       "Three modes whose windows follow the pitch: SMTH, TIGHT and GRIT"
     ],
     "usage": [
-      "Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. Press FX2 for PTCH, FINE, INTV, VOC2, FDBK and MIX; hold FUNC and press FX2 for MODE, TONE, WIDE, JUMP, DTUN and DLY2.",
+      "Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. Press FX2 for PTCH, FINE, INTV, VOC2, FDBK and MIX; hold FUNC and press FX2 for MODE, TONE, WIDE, GLID and DTUN.",
       "Start at the defaults (an octave up, MIX 64), then try PTCH -12 on a bass line, or PTCH +4 with INTV +7 and VOC2 127 on a lead."
     ]
   },
@@ -149,10 +149,10 @@
       "labels": null
     },
     {
-      "name": "JUMP",
+      "name": "GLID",
       "default": 0,
       "count": 128,
-      "doc": "Random pitch jumps for voice 1 on the track's trigs. 0 is off (voice 1 plays PTCH). 1-42 jumps by octaves, 43-85 by fifths and octaves, 86-127 by minor pentatonic steps; within each third the chance a trig jumps rises from 1 in 8 to every trig. A trig that does not jump returns voice 1 to PTCH. Without trigs (Thru, live input) voice 1 stays on PTCH.",
+      "doc": "0-63 glides pitch changes (0 at once, 63 about 1.5 s). 64-127: every trig of the track drops the voices from above onto their pitch, an octave over about 30 ms at 64 to nearly two octaves over 1.5 s at 127; without trigs they hold their pitch.",
       "labels": null
     },
     {
@@ -179,7 +179,7 @@
       "Tested on one MKII (OS 1.40C, base ddb56b72); not on an MKI.",
       "FX2 only (it needs the slot's buffer); on an FX1-sized slot it passes the track dry.",
       "A delay-line shifter: about half a window of latency plus the splice's reach, varying with the pitch (SMTH about 29 ms, 17 ms from +7 up; TIGHT 26, 15 or 9 ms; GRIT 15 or 9 ms) and a slight grain on long notes; the lowest notes shifted up in the shorter windows stay rougher.",
-      "JUMP needs trigs on the track (Thru and live input without trigs stay on PTCH), takes at most one trig in about 23 ms, and plays an interval's mirror (the same note the other way) where it would pass two octaves from the track; the trig signal it reads has not yet been confirmed on a unit. The FDBK 127 freeze never grows; an upward spiral climbs into the top and settles as a bright drone, and a low TONE makes it fade darker.",
+      "The GLID dive needs trigs on the track (Thru and live input without trigs hold the set pitch) and stops at 5 times the track's pitch. The FDBK 127 freeze never grows; an upward spiral climbs into the top and settles as a bright drone, and a low TONE makes it fade darker.",
       "ARP (voice 1 stepping a figure at the tempo) was left out of this first release until the base gives DSP effects a step clock. A Part or lock saved with MODE on ARP is outside the new count: set MODE elsewhere before installing this build (the DSP plays SMTH for it).",
       "Its worst case is 1.08x stock SPRING REV, under the base's admission line."
     ],
@@ -208,7 +208,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "10 December 2026, host only, not yet on a unit: GLID's glide and trig dive replaced by JUMP (random intervals for voice 1 on the track's trigs, from the module's own LFSR); verify.py 82 gates bit for bit against reference.py in dsp_host, including 8-frame calls with splits and a = 0; test_reference.py 51/51; perf:audit worst 340.2 (1.08x SPRING REV, under the previous 340.7). Before it, package e7ffc63b passed test:procedure steps 1-10 on the author's MKII (twin) and the author heard MIX work. Earlier: 9 December 2026, host only, not yet on a unit: the windows per pitch, GLID's trig dive, MIX's crossfade and the FDBK 127 freeze; verify.py 73 gates bit for bit against reference.py in dsp_host; test_reference.py 44/44; perf:audit worst 340.7 (1.08x SPRING REV, under 0.1.0's 341.3). 10 December 2026: 6a28f3c6 and bcab56a8 passed the track dry on the author's MKII (the knobs latched at the first call: a light call keyed on the dispatcher's a register, then on r0 + 2 n7, which the unit's 8-frame calls never meet); now a light call never follows a light call, with gates for a = 0 and 8-frame calls with splits; the new package not yet on a unit. Before them: perf:audit worst 341.3 (1.09x SPRING REV) after ARP was removed and the ring is cleared a chunk a call instead of all at init (the other modes bit for bit unchanged once started; 8890d91c stopped the DSP in step 7's Part switches; the new package 5c193596 passed test:procedure steps 1-11 on the author's MKII, step 7's six-instance Part switches and about 50 more on GRIT included, and is kept on the flashed base; the author saved it in a Part, reloaded and power-cycled: \"everything survived\"). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
+    "summary": "9 December 2026, host only, not yet on a unit: the windows per pitch, GLID's trig dive, MIX's crossfade and the FDBK 127 freeze; verify.py 73 gates bit for bit against reference.py in dsp_host; test_reference.py 44/44; perf:audit worst 340.7 (1.08x SPRING REV, under 0.1.0's 341.3). 10 December 2026: 6a28f3c6 and bcab56a8 passed the track dry on the author's MKII (the knobs latched at the first call: a light call keyed on the dispatcher's a register, then on r0 + 2 n7, which the unit's 8-frame calls never meet); now a light call never follows a light call, with gates for a = 0 and 8-frame calls with splits; the new package not yet on a unit. Before them: perf:audit worst 341.3 (1.09x SPRING REV) after ARP was removed and the ring is cleared a chunk a call instead of all at init (the other modes bit for bit unchanged once started; 8890d91c stopped the DSP in step 7's Part switches; the new package 5c193596 passed test:procedure steps 1-11 on the author's MKII, step 7's six-instance Part switches and about 50 more on GRIT included, and is kept on the flashed base; the author saved it in a Part, reloaded and power-cycled: \"everything survived\"). On the author's MKII (OS 1.40C), package 00d3425a: test:procedure steps 1-11 passed; the author heard it, kept it on the flashed base ddb56b72, saved a Part and power-cycled: everything survived.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [

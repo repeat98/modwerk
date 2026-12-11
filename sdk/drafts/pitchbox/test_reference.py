@@ -93,7 +93,7 @@ class Behaviour(unittest.TestCase):
     def test_mix_0_is_the_dry_track_bit_for_bit(self):
         # 0.1.0 allowed 1 LSB (its dry gain was 1 - MIX); the crossfade keeps the dry's gain less one, 0 at MIX 0
         x = tone(330, 0.5, 6000)
-        for row in (knobs(mix=0), knobs(R.DEAREST, mix=0), knobs(mix=0, fdbk=127, voc2=127, jump=100)):
+        for row in (knobs(mix=0), knobs(R.DEAREST, mix=0), knobs(mix=0, fdbk=127, voc2=127, glid=100)):
             self.assertEqual(out(x, row), x, row)
 
     def test_the_pitch_lands_on_its_target(self):
@@ -355,7 +355,7 @@ class Windows(unittest.TestCase):
                     outs[v].clear()
                 marks.clear()
                 rows = {b: knobs(mode=mode, ptch=(12, 19, 24, 18, 12, 0, 6, 13)[(b // 80) % 8],
-                                 intv=(19, 12, 0, 24)[(b // 110) % 4], voc2=127, mix=127, jump=40) for b in range(0, 700, 10)}
+                                 intv=(19, 12, 0, 24)[(b // 110) % 4], voc2=127, mix=127, glid=40) for b in range(0, 700, 10)}
                 play(ready(), x, rows)
                 self.assertGreater(len(marks), 4, R.MODE_NAMES[mode])
                 for v, t in marks:
@@ -369,257 +369,73 @@ class Windows(unittest.TestCase):
             R.Model.voice, R.Model.rewindow = real_voice, real_rw
 
 
-class Jump(unittest.TestCase):
-    """JUMP: on each trig taken (a rising edge, at least MINI full calls after the last one taken) voice 1 jumps by an
-    interval of the zone's set with the zone's chance, else returns to PTCH; the unit's 8-frame calls and splits."""
+class Dive(unittest.TestCase):
+    """GLID 64-127: a trig starts the voices above their pitch and they fall onto it."""
 
-    def calls8(self, m, n, row, word=0, start=0):
-        """n 8-frame calls as the unit makes them (every other one ends a 16-frame block), the trig word on each; returns
-        how many trigs were taken."""
-        taken = 0
-        for k in range(start, start + n):
-            m.call([(0, 0)] * 8, R.pblock(row, {0x12: word} if word else None), ends=k % 2 == 1)
-            taken += m.x[0x34] and m.x[0x3c] == R.MINI
-        return taken
-
-    def chance(self, z, v):
-        return (R.w56(R.mpy((v - R.JUMP_LO[z]) << 16, R.K4[z]) << 2) + R.ld(R.C0)) / (1 << 47)
-
-    def test_a_held_trig_bit_jumps_once_never_every_call(self):
+    def run_dive(self, glid, blocks=400, trig_at=10, row=None, sample=0):
         m = ready()
-        row = knobs(jump=127, mix=127)
-        self.assertEqual(self.calls8(m, 2000, row, R.TRIG), 1)         # 1000 full calls, the bit held: one jump
-        self.assertEqual(self.calls8(m, 400, row, 0, 2000), 0)
-        self.assertEqual(self.calls8(m, 400, row, R.TRIG | 7, 2400), 1)  # a new rising edge: one more
+        row = row or knobs(glid=glid, mix=127)
+        qs = []
+        for blk in range(blocks):
+            raw = {0x12: R.TRIG | sample} if blk == trig_at else None
+            m.call([(0, 0)] * 16, R.pblock(row, raw))
+            qs.append(m.x[0x08])
+        return m, qs
 
-    def test_each_rising_edge_jumps_with_a_minimum_interval(self):
-        m = ready()
-        row = knobs(jump=127, mix=127)
-        n = 0
-        for k in range(5):                                             # an edge every 100 full calls: each taken
-            n += self.calls8(m, 1, row, R.TRIG, 200 * k) + self.calls8(m, 199, row, 0, 200 * k + 1)
-        self.assertEqual(n, 5)
-        # a bit toggling every full call (a wrong bit): an edge every other full call, at most one taken in MINI of them
-        takes, full = [], 0
-        for k in range(4000):
-            m.call([(0, 0)] * 8, R.pblock(row, {0x12: R.TRIG} if (k // 2) % 2 else None), ends=k % 2 == 1)
-            full += m.x[0x34]
-            if m.x[0x34] and m.x[0x3c] == R.MINI:
-                takes.append(full)
-        self.assertGreater(len(takes), 20)
-        self.assertTrue(all(b - a >= R.MINI for a, b in zip(takes, takes[1:])), takes[:6])
+    def test_a_trig_starts_the_dive_and_it_lands_on_the_pitch(self):
+        m, qs = self.run_dive(96, blocks=1200)
+        self.assertEqual(qs[9], R.QUARTER)                      # no dive before the trig
+        self.assertEqual(qs[10], 96 << 16)                      # q/4 = GLID: q = 3, about 19 semitones above
+        falling = qs[10:]
+        self.assertTrue(all(b <= a for a, b in zip(falling, falling[1:])))
+        self.assertEqual(qs[-1], R.QUARTER)                     # landed exactly
+        self.assertEqual((m.x[0x4b], m.x[0x5b]), (m.x[0x61], m.x[0x71]))   # the targets are the set pitch again
 
-    def test_a_trig_seen_only_by_a_light_call_is_taken_by_the_next_full_call(self):
-        m = ready()
-        row = knobs(jump=127, mix=127)
-        m.call([(0, 0)] * 16, R.pblock(row))
-        m.call([(0, 0)] * 3, R.pblock(row, {0x12: R.TRIG | 3}), first=True)
-        self.assertEqual((m.x[0x34], m.x[0x64]), (0, R.TRIG))          # light: kept, not yet taken
-        m.call([(0, 0)] * 13, R.pblock(row))                            # the frame word clear again: still an edge
-        self.assertEqual((m.x[0x34], m.x[0x64], m.x[0x3c]), (1, 0, R.MINI))
-        self.assertNotEqual(m.x[0x08], R.QUARTER)                       # JUMP 127: the pentatonic set, never 0
+    def test_the_trig_raises_the_ratio_by_q(self):
+        m, _ = self.run_dive(64, blocks=11, row=knobs(glid=64, mix=127, ptch=12))   # PTCH 0: ratio 1, so 2 at the trig
+        ratio = 1 - 4 * R.s24(m.x[0x4b]) / R.Q
+        self.assertAlmostEqual(ratio, 2.0, places=4)
 
-    def test_without_trigs_it_plays_ptch(self):
+    def test_the_fall_grows_with_glid(self):
+        calls = {}
+        for g in (64, 96, 127):
+            _m, qs = self.run_dive(g, blocks=4600)
+            calls[g] = next(i for i, q in enumerate(qs[10:]) if q == R.QUARTER)
+        ms = {g: c * 16 / R.FS * 1000 for g, c in calls.items()}
+        self.assertTrue(20 < ms[64] < 45, ms)                  # a short percussive drop
+        self.assertTrue(150 < ms[96] < 400, ms)
+        self.assertTrue(1000 < ms[127] < 2000, ms)             # a long power-down swoop
+
+    def test_without_a_trig_it_holds_the_set_pitch(self):
+        x = tone(220, 0.5, 16 * 400)
+        base = out(x, knobs(glid=64, mix=127, ptch=19))
+        self.assertEqual(out(x, knobs(glid=127, mix=127, ptch=19)), base)   # the upper half: no glide, no dive
+        self.assertEqual(out(x, knobs(glid=0, mix=127, ptch=19)), base)     # and the same as GLID 0 (at once)
+
+    def test_the_lower_half_glides_over_the_old_range(self):
+        # GLID 63 reaches the slowest step (0.1.0's knob near 126); GLID 0 is at once
+        m, _ = self.run_dive(63, blocks=12)
+        self.assertEqual(m.x[0x25], R.GMIN)
+        m, _ = self.run_dive(32, blocks=12)
+        u = R.lim(R.ld(R.ONE) - (R.ld(32 << 16) << 1))
+        self.assertEqual(m.x[0x25], R.lim(R.mpy(u, R.lim(R.mpy(u, u)))))
+
+    def test_the_dive_starts_at_the_trigs_sample(self):
+        # the dispatcher splits the frame at the trig; the frame's last call (the full one) starts there
         x = tone(220, 0.5, 16 * 300)
-        base = out(x, knobs(jump=0, mix=127, ptch=19))
-        for v in (1, 42, 64, 127):
-            self.assertEqual(out(x, knobs(jump=v, mix=127, ptch=19)), base, v)
-        self.assertEqual(R.render(x, x, {0: knobs(jump=127, mix=127, ptch=19)}, raw={0x12: 0x7f05})[0], base)  # no bit 15
-
-    def test_jump_0_returns_voice_1_to_ptch(self):
-        m = ready()
-        self.calls8(m, 1, knobs(jump=127), R.TRIG)
-        self.calls8(m, 3, knobs(jump=127), 0, 1)
-        self.assertNotEqual(m.x[0x4b], m.x[0x61])
-        self.calls8(m, 4, knobs(jump=0), 0, 4)
-        self.assertEqual((m.x[0x08], m.x[0x4b]), (R.QUARTER, m.x[0x61]))
-
-    def test_the_chance_rises_evenly_per_click_in_each_zone(self):
-        for z, (lo, hi) in enumerate(zip(R.JUMP_LO, R.JUMP_HI)):
-            cs = [self.chance(z, v) for v in range(lo, hi + 1)]
-            self.assertEqual(cs[0], 1 / 8)
-            self.assertGreaterEqual(cs[-1], 1.0)
-            self.assertLess(cs[-1], 1 + 1e-6)
-            d = [b - a for a, b in zip(cs, cs[1:])]
-            self.assertLess(max(d) - min(d), 1e-6, z)                   # even steps
-            self.assertAlmostEqual(d[0], 7 / 8 / (hi - lo), places=6)
-
-    def draws(self, v, n=3000):
-        m = R.Model()
-        seen = {}
-        for _ in range(n):
-            m.x[0x33], m.x[0x3c] = 0, 0
-            m.jump(v << 16, R.TRIG)
-            seen[m.x[0x08]] = seen.get(m.x[0x08], 0) + 1
-        return seen
-
-    def test_each_zone_draws_from_its_own_set_at_its_chance(self):
-        n = 3000
-        for z, (lo, hi) in enumerate(zip(R.JUMP_LO, R.JUMP_HI)):
-            on_ptch = R.JUMP_SETS[z].count(0) / 8                        # the fifths' 0 stays on PTCH
-            for v in (lo, (lo + hi) // 2, hi):
-                seen = self.draws(v, n)
-                self.assertLessEqual(set(seen) - {R.QUARTER}, set(R.JQ[z]), (z, v))
-                moved = (n - seen.get(R.QUARTER, 0)) / n
-                self.assertAlmostEqual(moved, self.chance(z, v) * (1 - on_ptch), delta=0.035, msg=(z, v))
-            top = self.draws(hi, n)
-            self.assertEqual(set(top) | {R.QUARTER}, set(R.JQ[z]) | {R.QUARTER})   # every interval comes up
-            if 0 not in R.JUMP_SETS[z]:
-                self.assertNotIn(R.QUARTER, top)                         # at the top every trig jumps
-        # the zones' edges
-        self.assertLessEqual(set(self.draws(42, 400)) - {R.QUARTER}, set(R.JQ[0]))
-        self.assertLessEqual(set(self.draws(43, 400)) - {R.QUARTER}, set(R.JQ[1]))
-        self.assertLessEqual(set(self.draws(85, 400)) - {R.QUARTER}, set(R.JQ[1]))
-        self.assertLessEqual(set(self.draws(86, 400)) - {R.QUARTER}, set(R.JQ[2]))
-        self.assertEqual(self.draws(0, 400), {R.QUARTER: 400})
-
-    def test_the_interval_lands_on_voice_1_mirrored_within_25_semitones(self):
-        ratio = lambda w: 1 - 4 * R.s24(w) / R.Q                        # noqa: E731
-        for ptch in (0, 6, 12, 19, 24):
-            for v in (42, 85, 127):
-                z = 0 if v < 43 else (1 if v < 86 else 2)
-                m = ready()
-                row = knobs(jump=v, ptch=ptch, voc2=127)
-                found = set()
-                for k in range(30):
-                    self.calls8(m, 1, row, R.TRIG, 160 * k)
-                    self.calls8(m, 159, row, 0, 160 * k + 1)
-                    self.assertEqual(m.x[0x5b], m.x[0x71])                # voice 2 never jumps
-                    base, got = ratio(m.x[0x61]), ratio(m.x[0x4b])
-                    semis = 12 * math.log2(got / base)
-                    net = 12 * math.log2(got)
-                    allowed = set()
-                    for i, n in enumerate(R.JUMP_SETS[z]):
-                        t = 12 * math.log2(base) + n
-                        allowed.add(R.JUMP_SETS[z][i ^ 4] if abs(t) > 25 else n)   # past the range: its mirror
-                    near = min(allowed, key=lambda a: abs(a - semis))
-                    self.assertLess(abs(near - semis), 0.01, (ptch, v, semis))
-                    self.assertLess(abs(net), 25.01)
-                    found.add(near)
-                self.assertGreater(len(found), 2, (ptch, v))
-        # the safety fold for a PTCH change after a jump: PTCH +12 at q 4 plays +24 (from +36), PTCH -12 at 1/4 plays -24
-        for ptch, n, want in ((24, 24, 4.0), (0, -24, 0.25)):
-            m = ready()
-            self.calls8(m, 40, knobs(ptch=ptch, jump=5))
-            m.x[0x08] = R.JQ[0][R.JUMP_SETS[0].index(n)]
-            self.calls8(m, 2, knobs(ptch=ptch, jump=5), 0, 40)
-            self.assertAlmostEqual(ratio(m.x[0x4b]), want, places=3)
-
-    def test_octaves_from_a_high_ptch_still_give_three_notes(self):
-        # the unit, 10 December 2026 (pb7, PTCH +9, JUMP 42): folding +24 onto +12 made most trigs the same note
-        m = ready()
-        row = knobs(jump=42, ptch=21, mix=127)
-        notes = []
-        for k in range(40):
-            self.calls8(m, 1, row, R.TRIG, 160 * k)
-            self.calls8(m, 159, row, 0, 160 * k + 1)
-            notes.append(round(12 * math.log2(1 - 4 * R.s24(m.x[0x4b]) / R.Q)))
-        self.assertEqual(set(notes), {21, -3, -15})
-        self.assertGreater(notes.count(-3) + notes.count(-15), 10)
-
-    def test_the_old_seed_gives_what_the_unit_played_and_the_new_one_varies(self):
-        # pb8 on the unit (PTCH +12, JUMP 42, one trig taken at JUMP 0 first): +24, +24, +24, -12, then 0 five times
-        def notes(seed, before=1, n=9):
-            m = R.Model()
-            m.x[0x25] = seed
-            out = []
-            for k in range(before + n):
-                m.x[0x33], m.x[0x3c] = 0, 0
-                m.jump((42 if k >= before else 0) << 16, R.TRIG)
-                i = R.JQ[0].index(m.x[0x08]) if m.x[0x08] != R.QUARTER else None
-                if k >= before:
-                    n_ = R.JUMP_SETS[0][i]
-                    out.append(12 + (R.JUMP_SETS[0][i ^ 4] if 12 + n_ > 25 else n_))
-            return out
-        self.assertEqual(notes(0x9e3779), [24, 24, 24, -12, 0, 0, 0, 0, 0])
-        for before in range(4):
-            got = notes(R.SEED, before, 24)
-            self.assertLessEqual(max(len(list(g)) for _k, g in __import__("itertools").groupby(got)), 2, (before, got))
-
-    def test_the_jump_starts_at_the_trigs_sample(self):
-        # under a split the dispatcher's second call starts at the trig: the full call that takes the edge
-        x = tone(220, 0.5, 16 * 260)
-        row = knobs(jump=127, mix=127, ptch=12)
+        row = knobs(glid=100, mix=127, ptch=12)
         for k in (1, 5, 8, 13):
             free = R.render(x, x, {0: row}, split=k)[0]
-            moved = R.render(x, x, {0: row}, split=k, raws={200: {0x12: R.TRIG | k}})[0]
-            first = next(i for i, (a, b) in enumerate(zip(free, moved)) if a != b)
+            dive = R.render(x, x, {0: row}, split=k, raws={200: {0x12: R.TRIG | k}})[0]
+            first = next(i for i, (a, b) in enumerate(zip(free, dive)) if a != b)
             self.assertEqual(first, 200 * 16 + k, k)
-        # 8-frame calls: within the next full call (16 frames at most), unsplit and split
-        for split in (0, 3):
-            free = R.render(x, x, {0: row}, frames=8, split=split)[0]
-            moved = R.render(x, x, {0: row}, frames=8, split=split, raws={401: {0x12: R.TRIG | 3}})[0]
-            first = next(i for i, (a, b) in enumerate(zip(free, moved)) if a != b)
-            self.assertTrue(401 * 8 <= first < 401 * 8 + 16, (split, first))
 
-    def test_no_click_at_a_jump(self):
-        # voice 1's own output a sample at a time, 8-frame calls split at 3, a trig every 75 full calls: at each jump the
-        # steps over the next 6 ms (the slew and after) are no bigger than the voice's own steps over the trig's spacing
-        # before and after it (a jumped head would step by up to the whole swing of the tone)
-        real_voice, real_jump = R.Model.voice, R.Model.jump
-        o, g, marks = [], [], []
-
-        def voice(m, v):
-            r = real_voice(m, v)
-            if v == 0x40:
-                o.append(r[0])
-                g.append(R.crossfade(m.x[0x40], m.x[0x0b], m.x[0x3f]))
-            return r
-
-        def jump(m, jv, b):
-            before = m.x[0x08]
-            real_jump(m, jv, b)
-            if m.x[0x3c] == R.MINI and m.x[0x08] != before:
-                marks.append(len(o))
-        R.Model.voice, R.Model.jump = voice, jump
-        try:
-            x = tone(110, 0.5, 8 * 3000)
-            for mode in range(3):
-                for v, ptch in ((42, 12), (85, 19), (127, 5), (100, 24)):
-                    o.clear()
-                    g.clear()
-                    marks.clear()
-                    raws = {b: {0x12: R.TRIG | 2} for b in range(150, 3000, 150)}
-                    R.render(x, x, {0: knobs(mode=mode, jump=v, ptch=ptch, mix=127)}, frames=8, split=3, raws=raws)
-                    self.assertGreater(len(marks), 4, (mode, v))
-                    for t in marks:
-                        if t < 1200 or t + 1460 > len(o):
-                            continue
-                        # GRIT's hard switch between heads (over 1/64 of the window) steps on its own whatever the
-                        # pitch does: its samples are left out there
-                        at = max(abs(o[i] - o[i - 1]) for i in range(t, t + 260)
-                                 if mode != 2 or g[i] in (0, R.ONE) and g[i - 1] in (0, R.ONE))
-                        around = max(abs(o[i] - o[i - 1]) for i in list(range(t - 1200, t)) + list(range(t + 260, t + 1460)))
-                        self.assertLessEqual(at, 1.25 * around + 64, (R.MODE_NAMES[mode], v, ptch, t))
-        finally:
-            R.Model.voice, R.Model.jump = real_voice, real_jump
-
-    def test_jumps_with_every_knob_moving_keep_every_head_in_the_ring(self):
-        # the model asserts that an audible head reads at DMIN or more and inside the ring: random PTCH, INTV, MODE,
-        # JUMP and DLY2 with trigs every 30-80 full calls, 8-frame calls split at 5
-        import random
-        rnd = random.Random(7)
-        x = tone(180, 0.5, 8 * 6000)
-        rows, raws, b = {}, {}, 0
-        while b < 6000:
-            rows[b] = knobs(ptch=rnd.randrange(25), intv=rnd.randrange(25), mode=rnd.randrange(4), jump=rnd.randrange(128),
-                            voc2=127, mix=127, dly2=rnd.randrange(128), fine=rnd.randrange(128), dtun=rnd.randrange(128))
-            b += rnd.randrange(60, 400)
-        b = 10
-        while b < 6000:
-            raws[b] = {0x12: R.TRIG}
-            b += rnd.randrange(60, 160)
-        y = R.render(x, x, rows, frames=8, split=5, raws=raws)[0]
-        self.assertEqual(len(y), len(x))
-
-    def test_the_lfsr_is_seeded_and_never_sticks(self):
-        v, seen = R.SEED, set()
-        for _ in range(20000):
-            v = (v >> 1) ^ (R.TAPS if v & 1 else 0)
-            self.assertNotEqual(v, 0)
-            seen.add(v)
-        self.assertEqual(len(seen), 20000)
-        self.assertEqual(R.Model().x[0x25], R.SEED)
+    def test_a_trig_every_frame_holds_the_top(self):
+        _m, qs = self.run_dive(80, blocks=60, trig_at=-1)
+        m = ready()
+        for _ in range(60):
+            m.call([(0, 0)] * 16, R.pblock(knobs(glid=80), {0x12: R.TRIG}))
+        self.assertEqual(m.x[0x08], 80 << 16)
 
 
 class Mix(unittest.TestCase):
@@ -709,14 +525,14 @@ class Freeze(unittest.TestCase):
         m = ready()
         x = tone(220, 0.5, 16 * 1500)
         rows = {0: knobs(fdbk=127, mix=127), 100: knobs(fdbk=127, mix=127, mode=1), 400: knobs(fdbk=127, mix=127, mode=1, ptch=0),
-                600: knobs(fdbk=127, mix=127, mode=2, ptch=24, jump=110), 900: knobs(fdbk=127, mix=127, mode=2, ptch=5, dly2=127),
+                600: knobs(fdbk=127, mix=127, mode=2, ptch=24, glid=110), 900: knobs(fdbk=127, mix=127, mode=2, ptch=5, dly2=127),
                 1200: knobs(fdbk=40, mix=127, mode=2)}
         raws = {b: {0x12: R.TRIG} for b in range(600, 900, 50)}
         play(m, x, rows, raws)
         self.assertEqual((m.x[0x20], m.x[0x21]), (2 << 16, 0))  # every MODE change went through
         self.assertEqual(m.x[0x41], R.WINDOWS[2][1])            # the windows followed
         self.assertEqual(m.x[0x24], R.HALF)                     # recording again once FDBK left 127
-        self.assertEqual(m.x[0x08], R.QUARTER)                  # JUMP 0 again: voice 1 back on PTCH
+        self.assertEqual(m.x[0x08], R.QUARTER)                  # the dives landed
 
     def test_tone_stays_in_the_frozen_loop(self):
         n = int(R.FS)
