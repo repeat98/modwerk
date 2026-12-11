@@ -50,8 +50,9 @@ for (const menu of menus.recipes.filter(menu => menu.id === id)) {
   formatters.push({ slot: menu.slot, code: hex(at0), relocations: [], fixups: differing(at0, emit(D), D), clearWidget: false,
     wideMaximum: menu.wideMaximum }) // more than five labels: the base's shared wide dial (fxpage.s)
 }
-// ROM unit formatters (module-menus.ts): Spectrum's SHPE knows its own descriptor; Tape Echo's TIME does not.
-const units = { spectrum: ['spectrum-shape', 7, 'CLONE_SPECTRUM'], tapeecho: ['tape-time', 0, null] }
+// ROM unit formatters (module-menus.ts): Tape Echo's TIME. The Spectrum removed on 12 Nov 2026 had one (spectrum-shape);
+// the octabam port in #2746 prints SHPE as a number, so a module with that id takes its page from its manifest alone.
+const units = { tapeecho: ['tape-time', 0, null] }
 if (units[id]) {
   const [label, slot, symbol] = units[id], object = await readRomPackage(label)
   const even = bytes => bytes.length % 2 ? Uint8Array.from([...bytes, 0]) : bytes // code halfwords; a unit may end on a string
