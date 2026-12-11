@@ -202,7 +202,7 @@
     "load": {
       "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 63.8% with VIEW drawing (emulator)",
       "method": "emulator",
-      "conditions": "Emulator, OS 1.54 on Core 4.4, demo pattern playing, MCF5441x timing model at 250 MHz. Mutation off: audio block 60.3% mean, 62.4% worst, CPU busy 61.9%. All 16 tracks mutating, VIEW open and redrawn every tick (image 71e9a9f0...2031; steps on 19e93276): steps 60.3% mean, 62.3% worst, CPU 62.9%; track pairs 60.3%, 62.3%, CPU 63.1%; eight solids 60.3%, 62.4%, CPU 63.8%. No late audio block. The module runs in the 30 Hz UI tick only. Details in TESTING.md items 13 and 17. Not a hardware measurement."
+      "conditions": "Emulator, OS 1.54 on Core 4.4, demo pattern playing, MCF5441x timing model at 250 MHz. Mutation off: audio block 60.3% mean, 62.4% worst, CPU busy 61.9%. All 16 tracks mutating, VIEW open and redrawn every tick (image 650cc37b...e2a2; steps on 19e93276): steps 60.3% mean, 62.3% worst, CPU 62.9%; track pairs 60.3%, 62.2%, CPU 63.2%; eight solids 60.3%, 62.3%, CPU 63.7%. No late audio block. The module runs in the 30 Hz UI tick only. Details in TESTING.md items 13 and 17. Not a hardware measurement."
     }
   },
   "evidence": {
