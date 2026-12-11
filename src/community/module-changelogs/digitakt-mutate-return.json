@@ -5,7 +5,7 @@
     "changes": [
       "First release for Digitakt I OS 1.54: a pattern drifts away from a snapshot while it plays, and ORDER pulls it back.",
       "SETTINGS > MUTATE: eight chaos knobs and ORDER on CHAOS, ROOT, SCALE, MODE and KEEP on SHAPE; trig keys pick the tracks.",
-      "TRK + PTN on any screen opens VIEW: floating steps (REC places trigs), all tracks' trigs as eight pairs, or eight solids that grow as a pair drifts.",
+      "TRK + PTN on any screen opens VIEW: floating steps (REC places trigs), all tracks' trigs as eight pairs (locked trigs hollow), or eight solids that grow as a pair drifts.",
       "On VIEW, TRK + trig chooses a track (UP/DOWN on the pairs) and LEVEL/DATA sets its share of AMOUNT; on the pairs a trig key freezes it. Pressing knob A rolls the dice once.",
       "STOP and LEFT return the pattern, ORDER 127 too within a loop; a new pattern becomes the snapshot. Lost at power-off; a removed trig loses its locks."
     ]

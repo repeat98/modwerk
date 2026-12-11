@@ -77,10 +77,11 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 
 - **A cell's upper half** is the audio track's trig, **its lower half** the MIDI track's; a full cell is both.
 - **A narrow mark** is a trig the chaos added, **a dot** one it took away.
+- **Parameter locks:** a trig with parameter locks is drawn hollow, open towards the cell's middle, so a cell whose two trigs both have locks is an open square. A trigless lock is two dots at the half's outer corners. A trig without locks stays solid. The chaos can take locks away with a trig (see Limits), and the cell then turns solid.
 - **The step playing now** is inverted in each track, so a trig blinks as it fires; each track shows the sixteen steps its own playhead is in.
 - **Trig keys 1–16 freeze a track** as it is now: no chaos and no ORDER on it until you press its key again. A box at the start of a row marks a frozen track, upper for the audio track, lower for the MIDI track. STOP and LEFT still return a frozen track to the snapshot.
 - **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **LEVEL/DATA** sets that share, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
-- **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length: watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
+- **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length (trigless locks do not count): watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
 
 **The solids** (PAGE again) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track's drift turns the outer solid, the MIDI track's the small one inside it.
 
@@ -150,7 +151,7 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
 - **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
-- **Memory.** 24,888 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
+- **Memory.** 25,132 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 

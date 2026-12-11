@@ -197,7 +197,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 24888,
+    "memoryBytes": 25132,
     "fastBytes": 0,
     "load": {
       "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 64.4% with VIEW drawing (emulator)",
@@ -280,7 +280,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -296,7 +296,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -304,7 +304,7 @@
       "path": "media/mutate-shape-page.png",
       "kind": "screenshot",
       "caption": "Press DOWN for SHAPE: pick a SCALE and try WOBBLE so a bassline wanders in key without straying.",
-      "alt": "The MUTATE SHAPE page, READY: ROOT C, SCALE MAJOR, MODE WOBBL, KEEP BEAT, and the track boxes with track 1 filled.",
+      "alt": "The MUTATE SHAPE page, READY: ROOT C, SCALE MINOR, MODE WOBBL, KEEP BEAT, and the track boxes with track 1 filled.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
@@ -312,7 +312,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -328,15 +328,15 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
     {
       "path": "media/mutate-view-pairs.png",
       "kind": "screenshot",
-      "caption": "PAGE on VIEW shows the trigs of all tracks as eight rows, one per trig key: audio above, MIDI below, then each track's trig count and its share of AMOUNT; the chosen track's row in negative.",
-      "alt": "The MUTATE VIEW page as eight rows of steps, READY: T1, 100%, A127 O96; short bars mark the trigs of each track pair, then the trig counts (8/0 for tracks 1 and 9) and full bars for 100 %; row 1 drawn in negative.",
+      "caption": "PAGE on VIEW shows all tracks' trigs as eight rows, one per trig key: audio above, MIDI below, locked trigs hollow, then trig counts and shares of AMOUNT; the chosen track in negative.",
+      "alt": "VIEW as eight rows of steps, READY: T1, 100%, A127 O96; short bars mark each pair's trigs, hollow where a trig has parameter locks (track 1 steps 7 to 9, track 3 steps 9 and 15, track 6 step 3), then trig counts (8/0 for tracks 1 and 9) and full bars for 100 %; row 1 in negative.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
@@ -344,7 +344,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -360,7 +360,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
+        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     }

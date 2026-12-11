@@ -571,18 +571,50 @@ static s32 playing_step(s32 t)
     return SEQ_PLAYING && SEQ_RUNNING[t] ? SEQ_NOW[t] : -1;
 }
 
+/* Parameter locks live after the sixteen tracks' data: per track 0x1b35 bytes, 108 for each step (53
+ * locked values, -1 for none, then how many of them are set) and 53 summary bytes. */
+#define LOCKS        0x38f0
+#define LOCK_TRACK   0x1b35
+#define LOCK_STEP    0x6c
+#define LOCK_COUNT   0x6a
+
+static int step_locked(const u8 *d, s32 t, s32 i)
+{
+    const u8 *l = d - (u32)t * TRACK_SIZE + LOCKS + (u32)t * LOCK_TRACK + (u32)i * LOCK_STEP + LOCK_COUNT;
+    return l[0] | l[1];
+}
+
 /* One half of a pairs-page cell: the trig of track t at step i, against the snapshot when it is this
  * pattern's. A trig fills the half, a trig the chaos added is narrow, one it took away a dot; the step
- * playing now is inverted, so a trig blinks as it fires. */
-static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, int same, s32 now)
+ * playing now is inverted, so a trig blinks as it fires. A trig with parameter locks is hollow: its inner
+ * row keeps only its ends, so a cell whose two trigs both lock reads as an open square. A trigless lock
+ * is the outer row's two end pixels. outer is the half's row away from the
+ * cell's middle. */
+static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, s32 outer, int same, s32 now)
 {
-    s32 on = (((const u16 *)(d + D_FLAGS))[i] & F_TRIG) ? 1 : 0, was = same ? snap[t][i].on : on;
-    if (on && was)
-        FILLRECT(bmp, x, y, x + 3, y + 1, 1);
-    else if (on)
+    u16 fl = ((const u16 *)(d + D_FLAGS))[i];
+    s32 on = (fl & F_TRIG) ? 1 : 0, was = same ? snap[t][i].on : on;
+    s32 inner = outer == y ? y + 1 : y;
+    int lk = step_locked(d, t, i);
+    if (fl & F_OTHER)                   /* a trigless step the chaos leaves alone: only its locks show */
+        on = was = 0;
+    if (on && was) {
+        FILLRECT(bmp, x, outer, x + 3, outer, 1);
+        if (lk) {
+            FILLRECT(bmp, x, inner, x, inner, 1);
+            FILLRECT(bmp, x + 3, inner, x + 3, inner, 1);
+        } else
+            FILLRECT(bmp, x, inner, x + 3, inner, 1);
+    } else if (on)
         FILLRECT(bmp, x + 1, y, x + 2, y + 1, 1);
-    else if (was)
-        FILLRECT(bmp, x + 1, y, x + 1, y, 1);
+    else {
+        if (was)
+            FILLRECT(bmp, x + 1, y, x + 1, y, 1);
+        if (lk) {
+            FILLRECT(bmp, x, outer, x, outer, 1);
+            FILLRECT(bmp, x + 3, outer, x + 3, outer, 1);
+        }
+    }
     if (i == now)
         FILLRECT(bmp, x, y, x + 3, y + 1, -1);
 }
@@ -626,13 +658,14 @@ static s32 trig_count(const u8 *d, s32 len)
 {
     s32 s, n = 0;
     for (s = 0; s < len; s++)
-        n += ((const u16 *)(d + D_FLAGS))[s] & F_TRIG;
+        n += (((const u16 *)(d + D_FLAGS))[s] & (F_TRIG | F_OTHER)) == F_TRIG;   /* trigless locks do not count */
     return n;
 }
 
 /* VIEW as eight rows of steps, one for each pair of tracks that share a trig key: track 1 and track 9
  * (MIDI 1) in the first row, and so on. A cell's upper half is the audio track's trig, its lower half
- * the MIDI track's, so a full cell is both. Each track shows the sixteen steps its playhead is in. The
+ * the MIDI track's, so a full cell is both; a hollow half is a trig with parameter locks, two end dots a
+ * trigless lock. Each track shows the sixteen steps its playhead is in. The
  * box at a row's start marks a frozen track (upper audio, lower MIDI); then come how many trigs each
  * track has now, audio/MIDI, and a bar for each track's share of AMOUNT. The chosen track's row is
  * drawn in negative. */
@@ -649,9 +682,9 @@ static void pairs_draw(void *bmp, s32 watched)
         for (s = 0; s < 16; s++) {
             s32 x = 3 + s * 5;
             if (ba + s < la)
-                pair_half(bmp, da, k, ba + s, x, y + 2, same, na);
+                pair_half(bmp, da, k, ba + s, x, y + 2, y + 3, same, na);
             if (bm + s < lm)
-                pair_half(bmp, dm, k + 8, bm + s, x, y, same, nm);
+                pair_half(bmp, dm, k + 8, bm + s, x, y, y, same, nm);
         }
         if ((hold >> k) & 1)
             FILLRECT(bmp, 0, y + 2, 1, y + 3, 1);
