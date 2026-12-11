@@ -3,13 +3,15 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
+import { log } from 'node:console'
+import { argv } from 'node:process'
 import { parseElemod, linkMods, LINK_DEVICES } from '../../../../src/engine/elektron/elemod.ts'
 import { DIGITAKT_MK1 } from '../../../../src/engine/elektron/devices.ts'
 import { packageRecipe } from '../../../../scripts/package-elemod-recipe.mjs'
 import { materializeElemodRecipe } from '../../../../src/catalog/elemod-recipe.ts'
 import { Mod2, link } from '../../../../src/engine/elektron/package-linker.ts'
 
-const args = process.argv.slice(2), get = key => args[args.indexOf(key) + 1]
+const args = argv.slice(2), get = key => args[args.indexOf(key) + 1]
 for (const key of ['--main', '--package', '--report']) if (!args.includes(key) || !get(key)) throw new Error('Expected ' + key)
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const sha = data => createHash('sha256').update(data).digest('hex')
@@ -56,4 +58,4 @@ for (const version of ['4.4', '5.0']) {
 await writeFile(get('--report'), JSON.stringify({ mainSha256: sha(stock), packageSha256: sha(packageBytes),
   moduleVersion: plan.version, provenance: plan.provenance, cases,
   limitations: ['Static linking only. No boot, rendered UI, audible output, timing, project persistence or hardware qualification.'] }, null, 2) + '\n', { mode: 0o600 })
-console.log(cases.length + ' link cases passed across cores 4.4/5.0 and every MIDI Expression/Retrig/CC Names combination. Both linkers and reversed order match.')
+log(cases.length + ' link cases passed across cores 4.4/5.0 and every MIDI Expression/Retrig/CC Names combination. Both linkers and reversed order match.')
