@@ -546,7 +546,7 @@
           "name": "Module image and BSS",
           "unit": "bytes",
           "value": 128,
-          "note": "MWH4 per-module limit. The image alone is also capped at this value."
+          "note": "MWH5 per-module limit. The image alone is also capped at this value."
         },
         {
           "name": "Upload staging",
@@ -558,7 +558,7 @@
           "name": "Runtime module slots",
           "unit": "slots",
           "value": 2,
-          "note": "Internal slot limit. MWH4 admits the bundled probe by its exact package SHA-256."
+          "note": "Internal slot limit. MWH5 admits the bundled probe by its exact package SHA-256."
         }
       ]
     }

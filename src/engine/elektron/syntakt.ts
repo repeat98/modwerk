@@ -110,6 +110,7 @@ const mainHooksLabels: ReadonlyMap<unknown, string> = new Map([
   ['0.1.3-main-hooks-dev', 'MWH1'],
   ['0.1.4-main-hooks-dev', 'MWH2'],
   [mainHooks.legacy.version, mainHooks.legacy.label],
+  [mainHooks.mwh4.version, mainHooks.mwh4.label],
   [mainHooks.version, mainHooks.label],
 ])
 const mainHooksLabel = (compiled: Record<string, unknown>) => mainHooksLabels.get(compiled.version)

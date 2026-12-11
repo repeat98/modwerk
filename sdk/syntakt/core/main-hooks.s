@@ -9,12 +9,14 @@ mw_syntakt_draw_hook:
         addq.l #8,%sp
         lea -16(%sp),%sp
         movem.l %d0-%d1/%a0-%a1,(%sp)
-        .ifdef MW_REPRODUCE_MWH3
-        move.l 20(%sp),-(%sp)          | legacy: bitmap, then controller
-        move.l 28(%sp),-(%sp)
-        .else
-        move.l 24(%sp),-(%sp)          | controller, then bitmap
+        .ifdef MW_REPRODUCE_MWH4
+        move.l 24(%sp),-(%sp)          | historical MWH4 probe order
         move.l 24(%sp),-(%sp)
+        .else
+        | Stock drawAll receives (controller, bitmap). The module ABI
+        | receives (bitmap, controller, api). Push controller first.
+        move.l 20(%sp),-(%sp)
+        move.l 28(%sp),-(%sp)
         .endif
         jsr mw_syntakt_main_draw
         lea 8(%sp),%sp

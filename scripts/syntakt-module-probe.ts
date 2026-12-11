@@ -22,7 +22,7 @@ async function main() {
     JSON.parse(await readFile(join(folder, 'syntakt-base.json'), 'utf8'))
   const expectedBase = report.moduleBaseSha256
   const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
-  const isUiProbe = ['MWH1', 'MWH2', 'MWH3', 'MWH4'].includes(expectedBuild)
+  const isUiProbe = ['MWH1', 'MWH2', 'MWH3', 'MWH4', 'MWH5'].includes(expectedBuild)
   if ((!isUiProbe && expectedBuild !== 'MWT1') || (action === 'try-ui' && !isUiProbe))
     throw new Error('Use a MAIN hooks build directory for try-ui.')
   const smoke = await readFile(join(folder, 'syntakt-module-probe.mwrm'))

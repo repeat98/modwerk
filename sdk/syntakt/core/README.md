@@ -65,21 +65,21 @@ function types and hook numbers. Run
 
 `api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
 
-The [machine profile](../../machines/syntakt/machine.json) gives the MWH4
+The [machine profile](../../machines/syntakt/machine.json) gives the MWH5
 module pool, image-plus-BSS limit, upload staging capacity and runtime slot
-count. The development builder reads these limits when it compiles MWH4.
+count. The development builder reads these limits when it compiles MWH5.
 The image still admits only the pinned probe by package SHA-256.
 
-MWH4 delivers the bitmap first to the draw callback and requests a stock redraw
-when the last tick subscriber leaves after Undo or Clear. Add `--reproduce-mwh3`
-when reproducing the MWH3 unit record.
+MWH5 delivers the bitmap first to the draw callback and requests a stock redraw
+when the last tick subscriber leaves after Undo or Clear. The historical MWH4 probe forwards the controller first. Add
+`--reproduce-mwh3` or `--reproduce-mwh4` to reproduce either hardware record.
 
 ```sh
-node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh4 --main-hooks --verify-stream --elemod
-node scripts/syntakt-module-probe.ts try-ui .local/mwh4
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh5 --main-hooks --verify-stream --elemod
+node scripts/syntakt-module-probe.ts try-ui .local/mwh5
 ```
 
-Install the private MWH4 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
+Install the private MWH5 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
 
 ## Standalone boot probe
 

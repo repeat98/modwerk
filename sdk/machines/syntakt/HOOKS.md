@@ -6,7 +6,7 @@ Handlers run on the stock UI task. Native pointers are borrowed for the duration
 
 The first four MWRM words carry the handler offsets. Word 4 is the ordered SETTINGS handler.
 
-MWH4 passes the bitmap first to `ev_draw`. The historical MWH3 probe reverses the bitmap and controller arguments. Use `--main-hooks --reproduce-mwh3` only to reproduce that hardware record.
+MWH5 passes the bitmap first to `ev_draw`. The historical MWH4 probe reverses the bitmap and controller arguments. Use `--main-hooks --reproduce-mwh3` or `--main-hooks --reproduce-mwh4` to reproduce the corresponding hardware record.
 
 | Hook | Index | Stock site | Prototype | When | Result |
 | --- | --- | --- | --- | --- | --- |

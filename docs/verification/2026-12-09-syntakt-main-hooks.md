@@ -71,8 +71,10 @@ The MWH2 label callback jumped into a stock string routine at `0x401bf082` witho
 
 ## MWH4
 
-MWH4 passes the bitmap first to the draw callback and requests a stock redraw
-when the last tick subscriber leaves the live set.
+MWH4 requests a stock redraw when the last tick subscriber leaves the live
+set. The Panel Activity investigation found that MWH4 passes the controller
+first to the draw callback. The MWH4 probe only reads the API argument, so
+its hardware dispatch flags did not detect the swapped pointers.
 
 | Item | Exact build |
 | --- | --- |
@@ -89,4 +91,4 @@ The submitter ran the private MWH4 build on a Syntakt over Windows USB MIDI on
 | MAIN Trial and Undo | Pass on the unit. Trial ran for 623 UI ticks. Draw, key, encoder, SETTINGS construction and SETTINGS selection all reported `true`. After automatic Undo, the probe reported `restore: 1`, `keptGeneration: 0`, `ticks: 628` and `keepPending: false`. |
 | UI and audio after Undo | The submitter reported no issues during the post-Undo check. |
 | Stock recovery from MWH4 | The submitter reported returning to official OS 1.42 without problems. |
-| Draw argument order and redraw request | The linked Unicorn harness verified the callback argument order and the redraw requested on Undo and Clear. The physical probe reports callback entry and leaves the stock pixels untouched. |
+| Draw argument order and redraw request | The linked harness verified the redraw request on Undo and Clear. The original fixture supplied the stock arguments in reverse order. A replay from the actual stock call site confirmed that MWH4 swaps the callback pointers and MWH3 passes the bitmap first. The physical probe leaves the stock pixels untouched. |
