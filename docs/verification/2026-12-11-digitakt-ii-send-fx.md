@@ -24,11 +24,21 @@ now also the up and down arrow keys should be able to select the other slots". B
   Chorus; UP back) but stop at the ends. The base makes them wrap as FUNC+FX does: UP on Delay shows Chorus, DOWN on
   Chorus shows Delay. It sets stock's page index one past the far end and lets stock's own step change the page and
   its title, so the selector and the page are always the same send. Nothing of stock's is lost: the arrows did
-  nothing at the ends. FUNC with an arrow stays stock's.
-- **A send with a module effect.** The header names it while stock's title shows (`Delay: FLANGER (1/3)`); once stock
-  shows the pattern's name instead, the header is stock's. The effect's main values are on the knobs in stock's knob
-  drawing, A, B, C and E, F, G (MIX, fully wet on a send, an empty slot), turned with the encoders, which stock then
-  never sees, with stock's `Name=value` header for a second (`Speed=70`). D, a value of stock's own effect on Delay
+  nothing at the ends. FUNC with an arrow stays stock's. Only a fresh press wraps: while an arrow is held, stock's
+  key scan repeats its press with flag 8 (stock's own fresh-press test is flag 1 without 8), and the base passes
+  those repeats to stock untouched, so a held arrow stops at the end as on the stock OS (held UP from Chorus:
+  Reverb, then Delay, where it stays). After every tick the base checks the send group's index and puts it back
+  within the three pages if stock ever left it out of range (a wrap stock did not step goes back to the page it
+  still shows).
+- **A send with a module effect.** Stock shows a message in the header (the page's title when the page opens, a
+  knob's `Name=value`, any other) for as long as its header object counts it, then the pattern's name. The base
+  reads that message: while it is the page's own title, the effect's name joins it (`Delay: FLANGER (1/3)`), in
+  stock's bar wherever it has slid to; any other message is stock's alone, drawn by stock for exactly as long as
+  stock shows it. So turning VOL (LEVEL) or a routing shows stock's own readout (`Mix Volume=127`,
+  `Reverb Send=56`), and the base's title never paints over it. The effect's main values are on the knobs in
+  stock's knob drawing, A, B, C and E, F, G (MIX, fully wet on a send, an empty slot), turned with the encoders,
+  which stock then never sees, with a `Name=value` header in stock's style (`Speed=70`) for a second or until stock
+  puts up a message of its own. D, a value of stock's own effect on Delay
   and Reverb, is an empty slot and takes its turns, so it changes nothing unseen. VOL (LEVEL) and the routing knobs
   stay stock's, drawn and working: H (REV) on Delay; G (DEL) and H (REV) on Chorus, where the effect's sixth value
   therefore moves to D. Reverb has no routing knob. With stock's effect in the slot, the page is stock's apart from
@@ -40,13 +50,18 @@ now also the up and down arrow keys should be able to select the other slots". B
   an entry loads it (the same refusals, guard and send-only rule as before) and goes back to the send page; NO goes
   back without loading; FUNC+FX, FX or another page key closes the list and goes on to stock.
 - **Never "Stock".** No page the base draws says it. A track's FX Setup list, whose first entry said DEFAULT, now
-  names what then runs: the track's own bit reduction, overdrive and sample rate reduction, `BR OD SRR`, as stock's FX
-  page labels them (BR, OD, SRR). The brake's header names the send by stock's FX page labels (`DEL`, `REV`, `CHR`).
+  names what then runs: the track's own bit reduction, overdrive and sample rate reduction, `BR OD SRR`. Stock's FX
+  page labels them BR, OVER and SRR; `BR OVER SRR` is 41 pixels wide in the list's narrow font (letters 3 columns, a
+  space 2, a column between, measured on the emulator's frames), and a row has 39 pixels inside its outline (x 0 and
+  42) with a blank column each side, so the entry says OD for OVER (33 pixels). The brake's header names the send by
+  stock's FX page labels (`DEL`, `REV`, `CHR`).
 
 How the base reads stock's send pages: the parameter pages' object (`PARAM_PAGES_AT`, OS 1.17 `0x44f370f0`) holds the
 page group showing (+0xbc); the send group is the one whose page list is 13, 14 and 15, its index (+0x90) the page.
 The page counts as showing while the main view is on top, or right under the view stock puts on top while FUNC or
-TRK is held (`fw_vt_func`, `TRACK_VIEW_VT` `0x401f9ec8`). Read in the emulator.
+TRK is held (`fw_vt_func`, `TRACK_VIEW_VT` `0x401f9ec8`). The group's header object (+0x6c) holds stock's header
+message: its text (+0x48) and the ticks it still shows (+0x4c), which stock's setters (`0x4005b1e0`, and
+`0x4005b23a` with `%s=%s` for a turned knob) set to 120 and count down. Read in the emulator and stock's code.
 
 ## Kept
 
@@ -61,18 +76,32 @@ TRK is held (`fw_vt_func`, `TRACK_VIEW_VT` `0x401f9ec8`). Read in the emulator.
 ## Checked
 
 - `sdk/tests/dt2_insert_fx_setup_host.c` (in `test_dt2_link.py`): FUNC+FX not taken and stock's cycling; UP and DOWN
-  wrap at the ends only; the selector's rows, names and inverted row per send; YES opens each send's list with its
+  wrap at the ends only, on a fresh press only (a held arrow's repeats stop at the end); the index put back in range
+  after a tick (a wrap stock skipped, 3 and up, below 0, another group showing); YES held loads nothing; the header
+  left to every stock message but the page's title for its whole count (VOL's readout, another page's title, any
+  other text), a turned value ended by a new stock message (another text, new words in the same buffer, the same
+  words again); the selector's rows, names and inverted row per send; YES opens each send's list with its
   title and first entry, NO; no text containing STOCK; a load and the header (with and without stock's title, and
   while the title slides in); the knob places per send; which encoders the base takes and which go to stock; the
   list's keys; the kit block's round trip in both formats; the brake.
-- Emulator, development image `f3` (OS 1.17 with the development base), panel keys: each send page with stock's
-  effects in all slots, the wraps, FUNC+FX cycling, Delay Setup with DELAY first, FLANGER loaded on Delay and SPEED
-  turned, Air Chorus on Reverb, LOFI2 on Chorus (its sixth value on D), the DEL routing turned on Chorus, back to
-  DELAY, a track's FX Setup.
+- Emulator, development image `g1` (OS 1.17 with the development base `efdfe1eb`), panel keys: each send page with
+  stock's effects in all slots, the wraps, FUNC+FX cycling, Delay Setup with DELAY first, FLANGER loaded on Delay and
+  SPEED turned, VOL turned there (stock's `Mix Volume=127` slides in, still shows 300M instructions later, then the
+  pattern's name), Air Chorus on Reverb, LOFI2 on Chorus (its sixth value on D), the DEL routing turned on Chorus,
+  back to DELAY, a track's FX Setup.
 - Pixel proof: each send page with stock's effects in all slots against the same page on the stock OS. Every
   differing pixel lies inside the widened icon box (x 0-18, y 27-50 counted from the bottom): Delay 186 pixels,
   bounding box x 1-18, y 27-50; Reverb 178, x 1-18, y 27-50; Chorus 180, x 1-18, y 27-50. The wraps (UP, DOWN) and
   FUNC+FX cycling give the same boxes.
+- Held UP from Chorus, a frame every 6M instructions for 30 frames, then released (image `g1`): stock OS and base
+  both go Chorus, Reverb, Delay and stay on Delay; all 32 frame pairs differ only inside the icon box. Held DOWN from
+  Delay: both go to Chorus and stay; 31 of 32 pairs differ only in the box, one frame of the page change lands one
+  frame later on the base.
+- Stock readouts on a send running FLANGER (image `g1`) against the same turns on the stock OS, a frame every 1M
+  instructions: LEVEL (`Mix Volume=…`) and H (`Reverb Send=…`). The base never draws in the header: from the 16th
+  frame after the turn the header pixels are stock's frame for frame, through the whole readout and its slide-out
+  (stock's 520 frames), in the same order; the first frames differ only in the value counting up and the bar's slide
+  phase, which stock reaches a few frames later with the base running (its UI loop does more work).
 
 Not on a unit yet: the keys and knobs pressed by hand, a send effect heard with its values turned, whether stock's
 VOL and its routings still act on a send running a module effect (the base leaves them to stock), a kit's sends after

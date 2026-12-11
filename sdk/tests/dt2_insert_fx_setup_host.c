@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Digitakt II effect pages (base/insert-fx-setup.c) on the host: the slot selector and a module effect's knobs on
-// stock's send pages, the keys there (FUNC+FX and UP and DOWN stock's, the wrap at the ends, YES), a send's effect
-// list, FX Setup's refusals, the kit block (this format and the first) and the brake on a send. Stock's drawing
-// routines, keys, view stack, parameter pages, kit and link are stubbed. Run by test_dt2_link.py. Exit 0 and "ok" when
+// stock's send pages, the keys there (FUNC+FX and UP and DOWN stock's, the wrap at the ends on a fresh press only,
+// the index kept in range, YES), the header left to stock's own messages, a send's effect list, FX Setup's refusals,
+// the kit block (this format and the first) and the brake on a send. Stock's drawing routines, keys, view stack,
+// parameter pages and their header, kit and link are stubbed. Run by test_dt2_link.py. Exit 0 and "ok" when
 // every check holds; a failed check prints its line.
 #include <stdarg.h>
 #include <stdint.h>
@@ -11,8 +12,10 @@
 #include <string.h>
 
 // Stock's parameter pages, laid out with the host's pointers: the pages object holds the group showing, a group its
-// method table, its list of page ids and its index (the base's offsets are OS 1.17's, with four-byte pointers).
-struct group { void (*const *table)(void *, int32_t); void *spare; uint32_t *list, *end; uint32_t index; };
+// method table, its list of page ids, its index and its header object, which holds the message stock shows in the
+// header and the ticks it still shows (the base's offsets are OS 1.17's, with four-byte pointers).
+struct header { const char *text; int32_t left; };
+struct group { void (*const *table)(void *, int32_t); void *spare; uint32_t *list, *end; uint32_t index; struct header *header; };
 struct pages { void *spare[2]; struct group *showing; };
 static struct pages *param_pages;
 #define PARAM_PAGES_AT ((uintptr_t)&param_pages)
@@ -20,6 +23,9 @@ static struct pages *param_pages;
 #define GROUP_LIST offsetof(struct group, list)
 #define GROUP_LIST_END offsetof(struct group, end)
 #define GROUP_INDEX offsetof(struct group, index)
+#define GROUP_HEADER offsetof(struct group, header)
+#define HEADER_TEXT offsetof(struct header, text)
+#define HEADER_TICKS offsetof(struct header, left)
 #define NODE_PREV 0u
 static const char track_view_vt[1];
 #define TRACK_VIEW_VT ((uintptr_t)track_view_vt)
@@ -65,8 +71,16 @@ static void (*const group_table[1])(void *, int32_t) = { set_index };
 // An arrow key on a send page as stock plays it once the base passes it on: the index one less (UP) or one more.
 static int arrow(uint32_t k);
 static uint32_t send_ids[3] = { 13, 14, 15 }, src_ids[1] = { 2 };
-static struct group send_group_stub = { group_table, 0, send_ids, send_ids + 3, 0 };
-static struct group src_group = { group_table, 0, src_ids, src_ids + 1, 0 };
+static struct header header_stub;
+static struct group send_group_stub = { group_table, 0, send_ids, send_ids + 3, 0, &header_stub };
+static struct group src_group = { group_table, 0, src_ids, src_ids + 1, 0, &header_stub };
+// Stock puts up a message, as its setters do: the text into buffer `at`, the count at 120.
+static char said[2][48];
+static void stock_says(int at, const char *text)
+{
+    snprintf(said[at], sizeof said[at], "%s", text);
+    header_stub.text = said[at], header_stub.left = 120;
+}
 static struct pages pages_stub = { { 0, 0 }, &src_group };
 static void stock_shows(struct group *g, uint32_t index) { pages_stub.showing = g, g->index = index; }
 
@@ -168,6 +182,13 @@ static int arrow(uint32_t k)
     if (!took) set_index(&send_group_stub, (int32_t)send_group_stub.index + (k == FXK_UP ? -1 : 1));
     return took;
 }
+// A press stock's key scan repeats while the arrow is held (flag 8; no release between), and stock's step.
+static int held_arrow(uint32_t k)
+{
+    const int took = key(k, FXK_PRESS | FXK_REPEAT);
+    if (!took) set_index(&send_group_stub, (int32_t)send_group_stub.index + (k == FXK_UP ? -1 : 1));
+    return took;
+}
 static int turn(int32_t encoder, int32_t detents)
 {
     int32_t event[5] = { 0, 0, 0, encoder, detents };
@@ -190,6 +211,12 @@ static const char *header_at(int y)            // the last text drawn in the hea
     return "";
 }
 static const char *header(void) { return header_at(56); }
+static int header_drawn(void)                   // the base drew anything in the header: text or a fill there
+{
+    for (int i = 0; i < text_count; ++i) if (texts[i].font == FONT_HEADER) return 1;
+    for (int i = 0; i < fill_count; ++i) if (fills[i].x0 == 18 && fills[i].y1 == 63) return 1;
+    return 0;
+}
 static const char *row(int r)                   // a list's row r from the top, "" for none
 {
     for (int i = 0; i < text_count; ++i) if (texts[i].font == fw_font_narrow && texts[i].y == 47 - 9 * r) return texts[i].s;
@@ -264,6 +291,36 @@ int main(void)
     held[FXK_FUNC] = 1;
     CHECK(key(FXK_UP, FXK_PRESS | FXK_WITH_FUNC) == 0 && let_go(FXK_UP) == 0 && send_group_stub.index == 0);
     held[FXK_FUNC] = 0;
+    // Held, an arrow's repeats go on to stock untouched, which stops at the end: only a fresh press wraps. Held UP
+    // from Chorus, as on the stock OS: Reverb, then Delay, and there it stays.
+    send_group_stub.index = 2;
+    CHECK(arrow(FXK_UP) == 0 && send_group_stub.index == 1);
+    for (int k = 0; k < 6; ++k) CHECK(held_arrow(FXK_UP) == 0 && send_group_stub.index == 0);
+    CHECK(let_go(FXK_UP) == 0 && send_group_stub.index == 0);
+    CHECK(arrow(FXK_UP) == 0 && send_group_stub.index == 2);     // a fresh press on Delay wraps
+    for (int k = 0; k < 6; ++k) CHECK(held_arrow(FXK_DOWN) == 0 && send_group_stub.index == 2);
+    CHECK(arrow(FXK_DOWN) == 0 && send_group_stub.index == 0);
+    // The index stays within the three pages after every tick. A wrap stock did not step goes back to the page it
+    // still shows; any other index out of range to the nearer end, also once another group shows.
+    CHECK(tap(FXK_UP) == 0 && send_group_stub.index == SENDS);   // stock skipped its step
+    tick(1);
+    CHECK(send_group_stub.index == 0);
+    send_group_stub.index = 2;
+    CHECK(tap(FXK_DOWN) == 0 && send_group_stub.index == UINT32_MAX);
+    tick(1);
+    CHECK(send_group_stub.index == 2);
+    send_group_stub.index = SENDS;
+    tick(1);
+    CHECK(send_group_stub.index == 2);
+    send_group_stub.index = UINT32_MAX - 3;
+    tick(1);
+    CHECK(send_group_stub.index == 0);
+    CHECK(tap(FXK_UP) == 0 && send_group_stub.index == SENDS);
+    stock_shows(&src_group, 0);                 // another group shows before the tick
+    tick(1);
+    CHECK(send_group_stub.index == 0 && src_group.index == 0);
+    stock_shows(&send_group_stub, 0);
+    tick(1);
 
     // YES on a send page: that send's effect list, the cursor on its effect, the first entry named after stock's.
     for (unsigned int s = 0; s < SENDS; ++s) {
@@ -275,6 +332,13 @@ int main(void)
         CHECK(!strcmp(header(), TITLE[s]) && !strcmp(row(0), FIRST[s]) && !strcmp(row(1), "ALPHA") && !strcmp(row(5), "ECHO"));
         CHECK(tap(FXK_NO) == 1 && !open && core_fx_send[s] == 0);   // NO: back, nothing loaded
     }
+    // YES held: its repeats on a send page or in the list load nothing and leave the list open.
+    send_group_stub.index = 0;
+    CHECK(press(FXK_YES) == 1 && open && sends && cursor == 0);
+    CHECK(key(FXK_YES, FXK_PRESS | FXK_REPEAT) == 1 && open && sends && core_fx_send[0] == 0);
+    CHECK(let_go(FXK_YES) == 1);
+    CHECK(tap(FXK_DOWN) == 1 && cursor == 1 && key(FXK_YES, FXK_PRESS | FXK_REPEAT) == 1 && open && core_fx_send[0] == 0);
+    CHECK(tap(FXK_NO) == 1 && !open);
     // Never STOCK: not in a send's list (nor the selector and a track's list, below).
     send_group_stub.index = 1;
     CHECK(tap(FXK_YES) == 1 && cursor == 0);
@@ -288,6 +352,15 @@ int main(void)
     CHECK(core_fx_send_values[1][6] == 21 && core_fx_send_values[1][7] == 99);   // MODE at its first zone's middle
     draw();
     CHECK(!strcmp(selector(0), "DEL") && !strcmp(selector(1), "AAAA") && !strcmp(selector(2), "CHO") && inverted() == 1);
+    CHECK(!header_drawn());                     // stock's message is not this page's title: the header is stock's
+    stock_says(0, "Reverb (2/3)");              // stock names the page (as it does when the page opens)
+    draw();
+    CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
+    stock_says(0, "Delay (1/3)");               // another page's title is not this page's
+    draw();
+    CHECK(!header_drawn());
+    stock_says(0, "Reverb (2/3)");
+    draw();
     CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
     // Once stock shows the pattern's name in place of the title, the header is stock's.
     stock_title = 0;
@@ -316,12 +389,52 @@ int main(void)
     CHECK(!strcmp(header(), "Rate=45"));       // over the pattern's name too, as stock shows a turned value
     stock_title = 54;
     tick(TURN_TICKS + 1);
-    CHECK(turn(FXK_LEVEL, 3) == 0);             // VOL: stock's, its value under it; the title stays the base's
     draw();
     CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
-    CHECK(turn(8, 3) == 0);                     // H, a routing on Delay and Chorus: stock's Name=value a while
+    // VOL (LEVEL) and the routings are stock's, and so is the Name=value stock shows for them: the base draws nothing
+    // in the header for exactly as long as stock counts its message, then stock's pattern name, and the bar sliding.
+    CHECK(turn(FXK_LEVEL, 3) == 0 && turn(8, 3) == 0);
+    stock_says(1, "Mix Volume=67");
+    for (int t = 120; t >= 0; --t) {
+        header_stub.left = t;
+        tick(1);
+        draw();
+        CHECK(!header_drawn() && label_count("RATE") == 1);
+    }
+    stock_title = 57;                           // its bar sliding out
     draw();
-    CHECK(!strcmp(header(), "") && label_count("RATE") == 1);
+    CHECK(!header_drawn());
+    stock_title = 0;
+    draw();
+    CHECK(!header_drawn());
+    stock_title = 54;
+    // A value turned here shows until stock puts up a message of its own: another text, the same buffer with new
+    // words, or the same words again (the count started over); each ends the base's at once.
+    CHECK(turn(1, 1) == 1);
+    draw();
+    CHECK(!strcmp(header(), "Rate=46"));
+    stock_says(1, "Mix Volume=68");             // same buffer, new words
+    draw();
+    CHECK(!header_drawn() && !turned_ticks);
+    header_stub.left = 90;
+    tick(1);
+    CHECK(turn(1, 1) == 1);
+    tick(1);
+    draw();
+    CHECK(!strcmp(header(), "Rate=47"));
+    stock_says(1, "Mix Volume=68");             // the same words again
+    tick(1);
+    draw();
+    CHECK(!header_drawn() && !turned_ticks);
+    CHECK(turn(1, 1) == 1);
+    stock_says(0, "Func+Press to enable");      // any other message of stock's
+    draw();
+    CHECK(!header_drawn());
+    CHECK(turn(1, -3) == 1 && core_fx_send_values[1][0] == 45);
+    stock_says(0, "Reverb (2/3)");              // the page's title does not end it
+    tick(1);
+    draw();
+    CHECK(!strcmp(header(), "Rate=45"));
     tick(TURN_TICKS + 1);
     draw();
     CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
@@ -348,6 +461,7 @@ int main(void)
     send_group_stub.index = 2;
     CHECK(tap(FXK_YES) == 1 && slot == 2);
     CHECK(tap(FXK_DOWN) == 1 && tap(FXK_YES) == 1 && core_fx_send[2] == E_ALPHA);
+    stock_says(0, "Chorus (3/3)");
     draw();
     CHECK(label_x("TONE") == 111 && label_y("TONE") == 27 && !strcmp(header(), "Chorus: ALPHA (3/3)"));
     CHECK(turn(4, -4) == 1 && core_fx_send_values[2][5] == 60);
