@@ -96,11 +96,11 @@ describe('mobile configuration workspaces', () => {
   })
 
   it('keeps the beta join words and its label with the open places on phones', async () => {
-    const props = { family: 'all', families: [], onFamilyChange: noop, sort: 'updated', onSortChange: noop, comparisonCount: 0, onCompare: noop, buildHref: '#beta/join/public', buildText: 'Join Beta 48/100', buildLabel: 'Join Beta, 48 of 100 places open, to load modules onto your Digitakt II', buildJoin: true }
+    const props = { family: 'all', families: [], onFamilyChange: noop, sort: 'updated', onSortChange: noop, comparisonCount: 0, onCompare: noop, buildHref: '#beta/join/public', buildText: 'Join beta 52/100', buildLabel: 'Join beta, 52 of 100 places taken, to load modules onto your Digitakt II', buildJoin: true }
     await act(() => root.render(createElement(LibraryTools, props)))
     const anchor = container.querySelector('a[href="#beta/join/public"]')!
-    expect(anchor.textContent).toBe('Join Beta 48/100')
-    expect(anchor.getAttribute('aria-label')).toBe('Join Beta, 48 of 100 places open, to load modules onto your Digitakt II')
+    expect(anchor.textContent).toBe('Join beta 52/100')
+    expect(anchor.getAttribute('aria-label')).toBe('Join beta, 52 of 100 places taken, to load modules onto your Digitakt II')
     await act(() => root.render(createElement(LibraryTools, { ...props, buildHref: null, buildText: 'Beta full', buildLabel: 'Beta full: no beta places are open right now.' })))
     const full = container.querySelector('.discovery-actions a')!
     expect(full.textContent).toBe('Beta full')

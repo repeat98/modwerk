@@ -366,7 +366,7 @@ export default function App() {
   const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? (category ? deviceHref('octatrack', category) : '#library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
   const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
-  // A beta-only machine's library offers visitors without beta access Join Beta with the open places instead of a build.
+  // A beta-only machine's library offers visitors without beta access Join beta with the places taken instead of a build.
   const betaJoin = session.available && !sessionLoading && !betaUi && onLibrary && (allMachines || BETA_JOIN_MACHINES.includes(currentDevice.id))
   const betaPlaces = useBetaPlaces(betaJoin)
   // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
