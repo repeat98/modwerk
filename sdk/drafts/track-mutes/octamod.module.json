@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "id": "track-mutes",
+  "key": "TRACK MUTES",
+  "name": "Track Mutes",
+  "version": "0.2.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "jonathanwardle1992-beep: TRACK MUTES settings record, the T1-T8 mute/select swap, documentation and thumbnail."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "T1-T8 mute; FUNC+T selects",
+    "family": "Track mute buttons",
+    "summary": "Instrument setting: when ON, T1-T8 mute and unmute; FUNC plus a track button selects that track so the knobs and pages edit it.",
+    "overview": "A global panel setting: track buttons mute, FUNC+track selects that track for editing. Turn it on in PROJ > MODWERK > SETTINGS. Default OFF is stock (T selects, FUNC+T mutes), so installing the module changes nothing until you enable it.",
+    "highlights": [
+      "Default OFF: stock T1-T8 select the track; FUNC+T mutes.",
+      "ON: T1-T8 mute and unmute, including several at once, on the current audio or MIDI page only; FUNC+T1-T8 selects that track for editing; FUNC+double-tap T browses and assigns a sample on an audio track. CUE+T stays stock.",
+      "Instrument-wide setting on the base's SETTINGS page: not a Part or project field. It survives a power cycle and a module update."
+    ],
+    "usage": [
+      "Press [PROJ], open MODWERK, then SETTINGS, and select TRACK MUTES.",
+      "Choose ON with UP/DOWN and press YES. Press NO to go back.",
+      "Press T1, or several T keys together: those tracks mute or unmute. Hold FUNC and press T3: track 3 is selected for editing. Hold FUNC and double-tap T3: browse and assign a sample on an audio track."
+    ]
+  },
+  "access": {
+    "location": "PROJECT > MODWERK > SETTINGS > TRACK MUTES",
+    "steps": [
+      "Press [PROJ], open MODWERK, then SETTINGS, and select TRACK MUTES.",
+      "Choose ON with UP/DOWN and press YES. Press NO to go back.",
+      "Press T1, or several T keys together: those tracks mute or unmute. Hold FUNC and press T3: track 3 is selected for editing. Hold FUNC and double-tap T3: browse and assign a sample on an audio track."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "TRACK MUTES",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "OFF",
+        "ON"
+      ],
+      "doc": "OFF is stock T=select / FUNC+T=mute. ON makes T1-T8 mute/unmute and FUNC+T select the track for editing. Kept by the base under PROJ > MODWERK > SETTINGS, not in the project."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio and MIDI tracks",
+    "conflicts": [
+      "pattern-mute",
+      "playmodes",
+      "track-solo"
+    ],
+    "uiClaims": [
+      "key:TRACK",
+      "key:FUNC+TRACK"
+    ],
+    "limitations": [
+      "OS 1.40C. 0.2.0 has not been run on a unit yet.",
+      "Needs a base with the ot_settings table (PROJ > MODWERK > SETTINGS).",
+      "Conflicts with Play Modes (both detour the TRACK key handler and the trig-key dispatcher), Track Solo (TRACK) and Pattern Mute (FUNC+TRACK) until the base shares those keys as hooks.",
+      "CUE+T is not taken. Audio-track mutes and MIDI-track mutes are separate pages, as on stock FUNC+T."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-11",
+    "impact": {
+      "conditions": "Key-press handlers and a UI-tick chord gatherer; OFF adds a test and a branch.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "A handful of ColdFire instructions on a T1-T8 press; the UI tick returns after one test while OFF.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "No DSP program: TRACK MUTES never runs on either DSP core.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "Small ColdFire unit; the base keeps the choice.",
+        "source": "TESTING.md"
+      }
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "0.2.0 has not been run on a unit. The T/FUNC+T handlers are 0.1.33's; the 0.1.32 card was reported on hardware by one tester.",
+    "hardwareStatus": "untested",
+    "gates": [
+      "modules/track-mutes/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original module by jonathanwardle1992-beep, MIT. No firmware, extracted stock code or built images are included."
+  },
+  "media": []
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "TRACK MUTES moves from PERSONALIZE to PROJ > MODWERK > SETTINGS as one ot_settings record (OFF/ON, default OFF). The base keeps the choice through a power cycle, so the PERSONALIZE table growth and the row-count poke are removed and the Mute Modes conflict is dropped.",
+      "Ships as a USB package for the Modwerk base. The T, FUNC+T, QUICK MUTE and FUNC+REC handlers are unchanged from 0.1.33. Not yet run on a unit."
+    ]
+  },
+  {
+    "version": "0.1.33-experimental",
+    "date": "2026-11-02",
+    "changes": [
+      "PERSONALIZE TRACK MUTES checkbox: ticked, T1-T8 mute and unmute and FUNC+T selects the track. Card build only; superseded by 0.2.0."
+    ]
+  }
+]
