@@ -65,7 +65,11 @@ Mikemo (@obbiie): the module, its design and code, first released as the elekloa
 
 ## Screens and audio
 
-None yet.
+Captured on the developer's MKII over USB, LCD pixels as read from the unit ([capture record](media/capture.json)). No audio preview.
+
+![LFO VIEW dialog with ON selected](media/ot-setting-on.png)
+![SRC page: PTCH reads 2.3 and draws an LFO dial](media/ot-src-dial.png)
+![FX2 DELAY page after YES in LFO SETUP: SEND reads 1 and draws an LFO dial](media/ot-yes-jump.png)
 
 ## Develop
 

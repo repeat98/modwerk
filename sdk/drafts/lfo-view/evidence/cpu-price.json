@@ -1,0 +1,68 @@
+{
+  "module": "lfo-view",
+  "version": "0.1.0-experimental",
+  "base": "a726d533fc8493b3 (development twin of base 0.8.6 on the developer's MKII, 11 Dec 2026)",
+  "scene": "H01, Part 1, stopped",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-11T01:09:34.465Z",
+  "result": {
+    "id": "lfo-view",
+    "version": "file",
+    "packageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+    "before": {
+      "frame": 35.4,
+      "frameMax": 66.4,
+      "frames": 67166,
+      "skipped": 0,
+      "cpu": 51.5,
+      "dsp1to4": 40.2,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.5,
+      "dsp5to8Peak": 50.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.7,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.4,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRest": {
+      "frame": 35.5,
+      "frameMax": 70.8,
+      "frames": 67130,
+      "skipped": 0,
+      "cpu": 52.1,
+      "dsp1to4": 39.9,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 41.5,
+      "dsp5to8Peak": 50.4,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.7,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 5.7,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0.1,
+      "cpu": 0.6,
+      "dsp1to4": -0.3,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

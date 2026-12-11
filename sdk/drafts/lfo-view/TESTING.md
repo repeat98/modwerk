@@ -82,6 +82,10 @@ Three 120 s RAM trials of package `d7ce0cb7` on the same twin (inventory read be
 
 Not done: a Keep, a power cycle, project save and reload with it ON.
 
+## Screenshots
+
+`media/ot-setting-on.png`, `ot-src-dial.png` and `ot-yes-jump.png`: the unit's LCD read over USB (`device-send.py png:`), 11 December 2026, package `d7ce0cb7` in a 120 s trial on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), rolled back with nothing logged, Part 1 on H01 reloaded after. Plan and hashes in `media/capture.json`.
+
 ## Emulator
 
 Not tested.
@@ -92,4 +96,5 @@ Compared on the unit with the module installed and OFF (steps 7-9: Part switches
 
 ## Performance
 
-At rest (installed, OFF, H01 playing): frame interrupt +0, CPU meter +0.2 (`device:price`, twin `a726d533`). Not measured with it ON. Listing it needs evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md).
+- Procedure step 9 (installed, setting OFF, H01 playing): frame interrupt +0, CPU meter +0.2.
+- CPU price, `npm run device:price -- --write --base "a726d533fc8493b3 (…)" --scene "H01, Part 1, stopped" lfo-view.mwrm`, 11 December 2026, after the developer's trials had left the stored setting ON: frame interrupt +0.1, CPU meter +0.6 at rest; 0.1 % of a frame written to `resources.cpuPrice`, readings in `evidence/cpu-price.json`. Listing it needs evidence/performance.json: npm run perf:audit -- template coldfire (docs/MODULE_PERFORMANCE.md).
