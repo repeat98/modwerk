@@ -1,0 +1,1 @@
+- Added a Syntakt development build that tries a test module over USB MIDI, saves it to the +Drive and restores it after restart.

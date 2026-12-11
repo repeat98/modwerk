@@ -1,14 +1,40 @@
 {
   "schemaVersion": 1,
   "machine": "syntakt",
-  "interface": "0.1",
-  "status": "Boot-probe stage. The core reserves on-chip SRAM only, exposes no events and offers no SDRAM to mods; the research report names the two SDRAM candidates the owner must decide on after hardware qualification.",
-  "events": [],
+  "interface": "0.2",
+  "status": "OS 1.42 MAIN development hooks in MWH5. The shared loader admits the pinned UI probe over USB MIDI.",
+  "events": [
+    {
+      "name": "ev_tick",
+      "when": "After servicing USB and before stock checks whether to redraw",
+      "handler": "void f(struct modwerk_runtime_api *api, void *controller)"
+    },
+    {
+      "name": "ev_draw",
+      "when": "After the stock views draw",
+      "handler": "void f(void *bitmap, void *controller, struct modwerk_runtime_api *api)"
+    },
+    {
+      "name": "ev_key",
+      "when": "Before stock dispatch of a key event",
+      "handler": "int f(void *brain, const void *key_event, struct modwerk_runtime_api *api)"
+    },
+    {
+      "name": "ev_enc",
+      "when": "Before stock dispatch of an encoder event",
+      "handler": "int f(void *brain, const void *encoder_event, struct modwerk_runtime_api *api)"
+    },
+    {
+      "name": "ev_settings",
+      "when": "On selection of the MODWERK row (selected = 1), or when the stock menu is built while a subscriber is live (selected = 0)",
+      "handler": "void f(struct modwerk_runtime_api *api, void *menu, unsigned selected)"
+    }
+  ],
   "tables": [],
   "exports": [],
   "claims": [],
   "memory": {
-    "area": null,
+    "area": "0x46000000-0x46010000",
     "fast": "0x8000733c-0x80008000"
   }
 }

@@ -39,6 +39,50 @@ node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .
 
 [synfact]: https://github.com/GSM1980/synfact-dev/blob/b6406a52b19f5b438bf6dc18d3480503c55585c7/docs/STOCK-SAMPLE-CORE-OVERLAP.md
 
+## MWT1 module probe
+
+Build the private loader and +Drive probe from the same official OS 1.42 file:
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out /private/syntakt-mwt1 --module-probe --verify-stream --elemod
+```
+
+The output includes the MWT1 SysEx, the pinned tick package, its optional development Elemod and a JSON report. The linked-image verifier exercises USB commands and uses simulated +Drive sectors. [Qualification record and unit test](../../machines/syntakt/KEEP.md#testing-mwt1-on-a-unit)
+
+## MAIN events
+
+The private OS 1.42 build uses the same MWRM Trial and Undo path as MWT1.
+The [pinned Synfact hooks](https://github.com/GSM1980/synfact-dev/blob/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st/mod.json)
+identify the five stock sites. Modwerk's trampolines call the shared runtime
+loader's live hooks. All callbacks run in the stock UI task with borrowed
+native arguments that are valid only during the call.
+
+The [MAIN hook registry](../../machines/syntakt/HOOKS.md) lists the MWRM indices,
+prototypes, stock sites and dispatch order. Modules include
+[`modwerk_events.h`](../../machines/syntakt/include/modwerk_events.h) for the C
+function types and hook numbers. Run
+`node sdk/machines/syntakt/events.mjs --write` after editing the registry.
+
+`api` is a pointer to the [shared runtime API](../../runtime/loader/modwerk_module.h). The base inserts the SETTINGS row during the stock menu's construction, including during initialization before a module loads. It keeps base-resident callbacks and dispatches to the current subscribers on selection. With an empty subscriber list, the row is inert.
+
+The [machine profile](../../machines/syntakt/machine.json) gives the MWH5
+module pool, image-plus-BSS limit, upload staging capacity and runtime slot
+count. The development builder reads these limits when it compiles MWH5.
+The image still admits only the pinned probe by package SHA-256. The private
+[MWP2 Panel Activity build](../modules/_development/panel-activity/README.md)
+uses the 320-byte per-module budget from the profile and shares the MWH5 draw hook.
+
+MWH5 delivers the bitmap first to the draw callback and requests a stock redraw
+when the last tick subscriber leaves after Undo or Clear. The historical MWH4 probe forwards the controller first. Add
+`--reproduce-mwh3` or `--reproduce-mwh4` to reproduce either hardware record.
+
+```sh
+node scripts/verify-syntakt-base.mjs --firmware /path/Syntakt_OS1.42.syx --out .local/mwh5 --main-hooks --verify-stream --elemod
+node scripts/syntakt-module-probe.ts try-ui .local/mwh5
+```
+
+Install the private MWH5 SysEx using the [stock USB upgrade and recovery procedure](../../machines/syntakt/README.md#flash-and-recover). Before starting the probe, open SETTINGS, scroll down past SYSTEM to MODWERK, then back up. Close Transfer and stop playback for the Trial. During the 20-second window, make the screen redraw, press a key, turn an encoder, then open SETTINGS and select MODWERK. Expect all five flags to be true. `settingsBuilt` records native row insertion and `settingsSelected` records the probe's selection callback. The command undoes the Trial before reporting missing flags. After Undo, reopen SETTINGS, check that selecting MODWERK is inert, then play a pattern and check that audio is normal.
+
 ## Standalone boot probe
 
 The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalone boot probe for 1.40 and 1.42. It checks entry into Modwerk code and writes a signature into SRAM.
@@ -49,7 +93,7 @@ The [OS research](../../../docs/SYNTAKT_OS_RESEARCH.md) also produced a standalo
 
 | File | Content |
 | --- | --- |
-| [interface.json](interface.json) | The contract modules will link against: events, tables, exports, claims and memory. Empty except the reserved SRAM area. |
+| [interface.json](interface.json) | The private MAIN build's event interface and the resident memory areas. |
 | [probe.json](probe.json) | The boot hook per supported release: address, displaced length, SHA-256 of the stock bytes, continuation. The stack-top word is recorded as a candidate data site and is not used. |
 | [stock-map.json](stock-map.json) | What the linker and the stock-write checker refuse to touch: per-release image extents, the SRAM initialisation data, the heap descriptor, the SysEx tables, the reset chain and the vector filler; the proven-free area and the two unproven SDRAM candidates; the tail budget. |
 | [boot.s](boot.s) | The probe's own code. Its assembled bytes are `SYNTAKT_BOOT_STUB` in `src/engine/elektron/syntakt.ts`. |

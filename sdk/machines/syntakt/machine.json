@@ -4,7 +4,7 @@
   "order": 60,
   "name": "Syntakt",
   "status": "research",
-  "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 development base reserves 64 KiB of MAIN RAM, tested on a unit with all 64 stock sample slots full.",
+  "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 base reserves 64 KiB of MAIN RAM, tested with all 64 stock sample slots full. A private USB probe exercises the MAIN UI hooks.",
   "firmware": {
     "releases": [
       {
@@ -48,8 +48,23 @@
   "stack": {
     "base": "started",
     "link": "started",
+    "loader": "started",
     "status": "started",
     "tools": "started"
+  },
+  "sdk": {
+    "platform": "elemod",
+    "modules": "sdk/syntakt/modules",
+    "catalog": null,
+    "guide": "sdk/machines/syntakt/README.md",
+    "core": { "version": "0.2", "path": "sdk/syntakt/core" },
+    "toolchain": "ColdFire m68k-elf GCC and binutils, the guarded ELE3 linker and the MWRM runtime builder. Private development bases use the owner's official OS 1.42 SysEx.",
+    "budgets": [
+      { "name": "Module pool", "unit": "bytes", "value": 2048, "note": "The loader's shared pool inside the 64 KiB MAIN base reservation, including retained trial extents." },
+      { "name": "Module image and BSS", "unit": "bytes", "value": 320, "note": "Private MWP2 per-module limit for Panel Activity. The MWH3 through MWH5 probe builds use 128 bytes." },
+      { "name": "Upload staging", "unit": "bytes", "value": 1024, "note": "Maximum serialised upload staged at once. The package header and framing still need room." },
+      { "name": "Runtime module slots", "unit": "slots", "value": 2, "note": "Internal slot limit. Private builds admit their bundled module by its exact package SHA-256." }
+    ]
   },
   "research": [
     {
