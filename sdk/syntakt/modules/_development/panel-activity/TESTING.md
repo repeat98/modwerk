@@ -71,15 +71,12 @@ routine received the controller pointer where it expected the bitmap.
 | Case | Result |
 | --- | --- |
 | Native redraw in Unicorn | The fixture executes the stock draw caller, constructs the bitmap and checks the bytes submitted to the LCD driver. Key and encoder draw distinct marks. Expiry and Undo clear the display. |
-| Physical Trial | The submitter saw the square and the bar on the Syntakt. Both disappeared after waiting. |
+| Physical Trial | The submitter saw the square and the bar on the Syntakt. Both disappeared after waiting. The pattern sounded normal and the controls responded normally. |
 | Physical Undo | The submitter confirmed that neither mark came back after Undo. |
-| Physical Keep and power cycle | Keep saved generation 3 with `keepPending: false`. After restart the unit reported `restore: 0`, `phase: normal`, generation 3, 132 ticks and `draw: true`. |
-| Physical Clear and power cycle | Clear saved generation 4 with `keepPending: false`. After restart the unit reported `restore: 0`, `phase: normal`, generation 4, zero ticks and all three hook flags false. |
+| Physical Keep and power cycle | Keep saved generation 3 with `keepPending: false`. After restart the unit reported `restore: 0`, `phase: normal`, generation 3, 132 ticks and `draw: true`. The submitter confirmed that both marks returned. |
+| Physical Clear and power cycle | Clear saved generation 4 with `keepPending: false`. After restart the unit reported `restore: 0`, `phase: normal`, generation 4, zero ticks and all three hook flags false. The submitter confirmed that the marks stayed gone. |
 
 Before Keep, `status` reported generation 0 for MWP2. The +Drive writer uses
 the newest commit record in the two slots to allocate the next generation.
 The preceding MWP1 Clear had saved generation 2, so the first MWP2 Keep
 saved generation 3.
-
-The restart report gives the CLI results. Visual panel checks after Keep and
-Clear and the sound of the pattern during the MWP2 Trial remain to record.
