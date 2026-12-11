@@ -20,7 +20,7 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
 | MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
 | Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
-| Modules | Panel Activity uses tick, draw, key and encoder. MWP2 verified both marks, their expiry and Undo on a unit. MWP1 verified Keep and Clear across two restarts. MWP2 persistence still needs a unit run | [Panel Activity](../../syntakt/modules/_development/panel-activity/README.md), [machine profile](machine.json) |
+| Modules | Panel Activity uses tick, draw, key and encoder. MWP2 showed both marks, their expiry and Undo on a unit. The unit restored the kept module and then the cleared set after separate restarts | [Panel Activity unit record](../../syntakt/modules/_development/panel-activity/TESTING.md#mwp2), [machine profile](machine.json) |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json` in the same pull request.
 
