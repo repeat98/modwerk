@@ -18,6 +18,7 @@ import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
 import { USB_AUDIO_LAYOUTS } from '../src/config/usb-audio.ts'
 import { requireDistinctZdl, requireZdlBinary, unlistedZdl, zdlPath } from './zdl-binaries.mjs'
 import { baseSnapshot } from './base-snapshot.mjs'
+import { readListings } from './dt2-effects.mjs'
 const json=async path=>JSON.parse(await readFile(path,'utf8'))
 async function walk(folder){const paths=[];for(const entry of await readdir(folder,{withFileTypes:true})){if(entry.name==='__pycache__')continue;if(entry.isSymbolicLink())throw new Error('Module symlinks are not allowed: '+entry.name);if(entry.isDirectory())paths.push(...(await walk(resolve(folder,entry.name))).map(p=>entry.name+'/'+p));else paths.push(entry.name)}return paths.sort()}
 // Nothing in _submissions/ reaches the library, so a merged submission never goes live: a pull request may only move one out.
@@ -213,7 +214,9 @@ if(rules)requireDistinctZdl(zoomEffects)
 if(rules&&!includeDrafts)unlistedZdl(root,zoomEffects)
 // The website lists every machine's modules from the same validated folders.
 for(const list of [machineDocuments,machineDependencies])list.sort((a,b)=>a.machine.localeCompare(b.machine)||a.id.localeCompare(b.id))
-const machineTarget=resolve(root,'src/catalog/machine-modules.json'),machineGenerated=JSON.stringify({schemaVersion:3,modules:machineDocuments,dependencies:machineDependencies},null,2)+'\n'
+// The Digitakt II's effects built into its base get library pages beside the modules, never module entries: nothing
+// that reads .modules (sets, sync, compat, Build firmware) sees them (sdk/effects/README.md#library-page).
+const machineTarget=resolve(root,'src/catalog/machine-modules.json'),machineGenerated=JSON.stringify({schemaVersion:3,modules:machineDocuments,dependencies:machineDependencies,baseEffects:readListings(root)},null,2)+'\n'
 // Generated, not committed, so module PRs never edit the same lines; rewritten only when it changed.
 if(!includeDrafts&&(await readFile(machineTarget,'utf8').catch(()=>''))!==machineGenerated)await writeFile(machineTarget,machineGenerated)
 return machineModules

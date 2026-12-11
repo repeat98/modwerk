@@ -20,6 +20,7 @@ Every module follows [the guide for its category](module-guides/README.md): effe
 | Write a new Digitakt or Digitone mod | [Digitakt and Digitone](#digitakt-and-digitone) | `npm run module:new -- my-mod --machine digitakt --author <github-login>` |
 | Write or port an Analog Rytm MKII mod | [the Rytm guide](../sdk/machines/analog-rytm-mkii/README.md) | `npm run module:new -- my-mod --machine analog-rytm-mkii --author <github-login>` |
 | Write or list a Zoom MS-70CDR effect | [Zoom MultiStomp](#zoom-multistomp) | "Create an effect" in [the MS-70CDR guide](../sdk/machines/zoom-ms-70cdr/README.md#create-an-effect) |
+| Port or list an effect built into the Digitakt II base (not a module) | [sdk/effects](../sdk/effects/README.md) | its folder's `effect.json`, then its [library page](../sdk/effects/README.md#library-page) |
 
 ## Rules that always apply
 

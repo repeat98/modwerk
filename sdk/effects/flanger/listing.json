@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A through-zero flanger built into the base: its sweep passes through the track itself, with signed feedback, on any track or send.",
+  "screens": []
+}

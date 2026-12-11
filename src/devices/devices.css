@@ -185,3 +185,7 @@
   .machine-library-actions { justify-content: flex-start; }
   .machine-library-actions .text-button { min-height: 44px; }
 }
+
+/* A Digitakt II effect built into the base (Dt2BaseEffect.tsx): the chip where a module card has Add, nothing to press. */
+.add-button.is-built-in { cursor: default; }
+.add-button.is-built-in:hover { background: var(--surface-hover); }

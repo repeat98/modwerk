@@ -36,6 +36,8 @@ import { DIGI_CORES, DIGI_DEVICES, DIGI_MODS, estimateCombination, type DigiMod 
 import { ZOOM_EFFECTS, isZoomSetDevice, matchesZoomEffect, zoomEffectAuthor, zoomEffectReleasedAt } from './zoom-effects'
 import { zoomHubHref } from './zoom-hub-route'
 import { ZoomEffectCard } from './ZoomEffectDetail'
+import { DT2_BASE_EFFECTS, matchesBaseEffect } from './dt2-base-effects'
+import { BaseEffectCard } from './Dt2BaseEffect'
 import { MemberGate } from '../community/MemberGate'
 import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
@@ -159,6 +161,9 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
   const { session } = useCommunity()
   const heading = useRef<HTMLHeadingElement>(null)
   const kept = (id: string) => !bookmarked || bookmarked.includes(id)
+  // The Digitakt II's effects built into its base, on its library and All mods; never Bookmarked (nothing to keep).
+  const baseEffects = (scope: ModuleCategory | undefined, search: string) => !bookmarked && (!device || device.id === 'digitakt-ii')
+    ? DT2_BASE_EFFECTS.filter(effect => (!scope || effect.category === scope) && matchesBaseEffect(effect, search)) : []
   const octatrack = octatrackModules.filter(module => kept(module.id))
   const term = query.toLowerCase().trim()
   const canOpenBuild = (id: string) => betaUi || !isCoreBuildPreview(id)
@@ -169,6 +174,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     ...(!device || device.id === 'octatrack' ? octatrackCatalogue.map(module => module.type) : []),
     ...DIGI_MODS.filter(mod => !device || mod.device === device.id).map(mod => mod.category),
     ...ZOOM_EFFECTS.filter(effect => !device || effect.machine === device.id).map(effect => effect.type),
+    ...(!device || device.id === 'digitakt-ii' ? DT2_BASE_EFFECTS.map(effect => effect.type) : []),
   ]))
   const libraryFamily = families.includes(family) ? family : 'all'
   const liveFilter = device?.id === 'octatrack' ? onLiveOnlyChange : undefined, liveOnly = !!liveFilter && liveChosen
@@ -177,12 +183,19 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     ...(!device || device.id === 'octatrack' ? octatrackCatalogue.filter(module => kept(module.id) && (!category || module.category === category) && octatrackMatchesQuery(module, query) && (!liveOnly || isLiveModule(module.id, statistics?.find(item => item.module_id === module.id)))).map(module => module.type) : []),
     ...DIGI_MODS.filter(mod => (!device || mod.device === device.id) && kept(mod.device + '-' + mod.id) && (!category || mod.libraryCategory === category) && digiMatchesQuery(mod, query)).map(mod => mod.category),
     ...ZOOM_EFFECTS.filter(effect => (!device || effect.machine === device.id) && kept(effect.machine + '-' + effect.id) && (!category || effect.category === category) && matchesZoomEffect(effect, query)).map(effect => effect.type),
+    ...baseEffects(category, query).map(effect => effect.type),
   ]
   const typeCounts = families.map(value => ({ value, count: scopeFamilies.filter(item => item === value).length })).filter(option => option.count || option.value === libraryFamily)
+  // The Digitakt II's effects built into its base (dt2-base-effects.ts) list after its modules: pages, never in a set
+  // or Bookmarked. Each entry is a module (mod) or such an effect (effect), keyed as the library keys them.
   const digiGroups = DIGI_DEVICES.filter(id => !device || device.id === id).map(id => ({
     id,
-    mods: DIGI_MODS.filter(mod => mod.device === id && kept(id + '-' + mod.id) && (!category || mod.libraryCategory === category) && (libraryFamily === 'all' || mod.category === libraryFamily) && digiMatchesQuery(mod, query))
-      .sort((a,b) => compareModules({id: id + '-' + a.id, name: a.title, authorName: a.author, updatedAt: a.updatedAt}, {id: id + '-' + b.id, name: b.title, authorName: b.author, updatedAt: b.updatedAt}, sort, statistics)),
+    entries: [
+      ...DIGI_MODS.filter(mod => mod.device === id && kept(id + '-' + mod.id) && (!category || mod.libraryCategory === category) && (libraryFamily === 'all' || mod.category === libraryFamily) && digiMatchesQuery(mod, query))
+        .map(mod => ({ key: id + '-' + mod.id, mod, effect: undefined, sortable: {id: id + '-' + mod.id, name: mod.title, authorName: mod.author, updatedAt: mod.updatedAt} })),
+      ...(id === 'digitakt-ii' ? baseEffects(category, query).filter(effect => libraryFamily === 'all' || effect.type === libraryFamily) : [])
+        .map(effect => ({ key: effect.key, mod: undefined, effect, sortable: {id: effect.key, name: effect.title, authorName: effect.authorName} })),
+    ].sort((a, b) => compareModules(a.sortable, b.sortable, sort, statistics)),
   }))
   // Zoom pedals: effect files installed one by one onto the pedal, so no set, build or memory estimate.
   const zoomGroups = DEVICES.filter(item => item.family === 'zoom' && (!device || device.id === item.id)).map(item => ({
@@ -195,12 +208,12 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     onBrowse?.({
       route: !device ? 'all' + (category ? '/' + category : '') : deviceHref(device.id, category ?? '').slice(1),
       query, family: libraryFamily, sort,
-      ids: [...(!device || device.id === 'octatrack' ? octatrack.map(module => module.id) : []), ...digiGroups.flatMap(group => group.mods.map(mod => group.id + '-' + mod.id)), ...zoomGroups.flatMap(group => group.effects.map(effect => group.device.id + '-' + effect.id))],
+      ids: [...(!device || device.id === 'octatrack' ? octatrack.map(module => module.id) : []), ...digiGroups.flatMap(group => group.entries.map(entry => entry.key)), ...zoomGroups.flatMap(group => group.effects.map(effect => group.device.id + '-' + effect.id))],
     })
   }
   const groups: { device: DeviceProfile; count: number; cards: ReactNode[] }[] = [
     ...(!device || device.id === 'octatrack' ? [{device: DEVICES_BY_ID.octatrack, count: octatrack.length, cards: octatrack.map(module => <ModuleCard key={module.id} module={module} selected={octatrackSelected.includes(module.id)} statistics={statistics?.find(item => item.module_id === module.id)} viewedVersion={viewedModuleVersions[module.id]} baseline={moduleBaseline} compared={comparison.includes(module.id)} canCompare={comparison.length < 3 || comparison.includes(module.id)} onToggle={() => onToggleOctatrack(module.id)} onCompare={() => onCompare(module.id)} onBrowse={browseResults} block={octatrackBlocks?.[module.id]} onSwap={removeIds => onSwapOctatrack?.(module.id, removeIds)} />)}] : []),
-    ...digiGroups.map(({ id, mods }) => ({device: DEVICES_BY_ID[id], count: mods.length, cards: mods.map(mod => <DigiModCard key={mod.id} mod={mod} selected={digiSelected[id]?.includes(mod.id) ?? false} statistics={statistics?.find(item => item.module_id === id + '-' + mod.id)} onToggle={() => onToggleDigi(id, mod.id)} compared={comparison.includes(id + '-' + mod.id)} canCompare={comparison.length < 3 || comparison.includes(id + '-' + mod.id)} onCompare={() => onCompare(id + '-' + mod.id)} onBrowse={browseResults} />)})),
+    ...digiGroups.map(({ id, entries }) => ({device: DEVICES_BY_ID[id], count: entries.length, cards: entries.map(({ mod, effect }) => effect ? <BaseEffectCard key={effect.key} effect={effect} onBrowse={browseResults} /> : mod && <DigiModCard key={mod.id} mod={mod} selected={digiSelected[id]?.includes(mod.id) ?? false} statistics={statistics?.find(item => item.module_id === id + '-' + mod.id)} onToggle={() => onToggleDigi(id, mod.id)} compared={comparison.includes(id + '-' + mod.id)} canCompare={comparison.length < 3 || comparison.includes(id + '-' + mod.id)} onCompare={() => onCompare(id + '-' + mod.id)} onBrowse={browseResults} />)})),
     ...zoomGroups.map(({ device: pedal, effects }) => ({device: pedal, count: effects.length, cards: effects.map(effect => <ZoomEffectCard key={effect.id} effect={effect} selected={(zoomSelected[pedal.id] ?? []).includes(effect.id)} onToggle={() => onToggleZoom?.(pedal.id, effect.id)} statistics={statistics?.find(item => item.module_id === pedal.id + '-' + effect.id)} compared={comparison.includes(pedal.id + '-' + effect.id)} canCompare={comparison.length < 3 || comparison.includes(pedal.id + '-' + effect.id)} onCompare={() => onCompare(pedal.id + '-' + effect.id)} onBrowse={browseResults} />)})),
   ]
   const total = groups.reduce((sum, group) => sum + group.count, 0)

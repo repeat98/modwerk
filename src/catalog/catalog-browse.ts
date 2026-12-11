@@ -1,6 +1,7 @@
 import { listedModules } from './availability'
 import { LIBRARY_CATEGORIES } from './modules'
 import { DIGI_MODS, isDigiDevice } from '../devices/digi-mods'
+import { DT2_BASE_EFFECTS, DT2_BASE_EFFECT_MACHINE } from '../devices/dt2-base-effects'
 import { DEVICES_BY_ID, deviceHref } from '../devices/registry'
 import { currentLibraryRoute, moduleHref } from '../routing'
 import { MODULE_SORT_VALUES } from '../community/module-statistics'
@@ -21,7 +22,9 @@ function target(id: string, betaAccess = false) {
   const module = listedModules(betaAccess).find(module => module.id === id)
   if (module) return { id, name: module.name, href: moduleHref(id) }
   const mod = DIGI_MODS.find(mod => mod.device + '-' + mod.id === id)
-  return mod ? { id, name: mod.title + ' · ' + DEVICES_BY_ID[mod.device].name, href: deviceHref(mod.device, 'module/' + mod.id) } : undefined
+  if (mod) return { id, name: mod.title + ' · ' + DEVICES_BY_ID[mod.device].name, href: deviceHref(mod.device, 'module/' + mod.id) }
+  const effect = DT2_BASE_EFFECTS.find(effect => effect.key === id)
+  return effect ? { id, name: effect.title + ' · ' + DEVICES_BY_ID[DT2_BASE_EFFECT_MACHINE].name, href: deviceHref(DT2_BASE_EFFECT_MACHINE, 'module/' + effect.id) } : undefined
 }
 
 export function parseCatalogBrowse(json: string | null, betaAccess = false): CatalogBrowse | null {

@@ -5,6 +5,8 @@
 //   node scripts/dt2-effects.mjs records --check    exit 1 when either is stale (run in sdk:check, test_effects.py)
 //   node scripts/dt2-effects.mjs build --out FILE   compile and link every effect with code (the vendored Selache, built
 //                                                   by scripts/selache.mjs) into the base package's build.dt2_inserts
+//   node scripts/dt2-effects.mjs captures           list the unit captures the effects' library pages still owe
+//                                                   (readListings: scripts/machine-modules.mjs writes the pages' records)
 //
 // scripts/machine-base.py runs `build` for a base whose base.json section lists "effects" (today the development base's
 // dev), so `npm run machine:base -- digitakt-ii --dev` makes a package that scripts/link-image.mjs and the website turn
@@ -16,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selachePin, selacheTools } from './selache.mjs'
+import { RETIRED_DIGI_MODULE_IDS } from '../src/devices/retired-digi-modules.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASE_JSON = 'sdk/machines/digitakt-ii/elekloader/base.json'
@@ -137,6 +140,69 @@ export function withContributions(config, effects) {
   const { key, section } = effectsSection(config)
   const others = (section.contribute ?? []).filter(entry => entry.to !== 'core_fx')
   return { ...config, [key]: { ...section, contribute: [...others, ...fxContributions(effects)] } }
+}
+
+// --- the library pages -----------------------------------------------------------------------------------------------
+
+const LISTING_KEYS = ['schemaVersion', 'summary', 'screens']
+const SCREEN_KEYS = ['show', 'file', 'captureType', 'base', 'capturedOn', 'caption', 'alt']
+export const LISTING_SHOWS = ['insert', 'setup', 'send']
+
+function listingFail(folder, message) { throw new Error('sdk/effects/' + folder + '/listing.json: ' + message) }
+
+/** The unit captures an effect's page still owes: the insert page unless it is send-only, FX Setup when a track's
+ * effect has setup values, the send page when it is send-only (optional for the others). */
+export function capturesOwed(effect) {
+  const needed = effect.sendOnly ? ['send'] : ['insert', ...(effect.setup.some(Boolean) ? ['setup'] : [])]
+  return needed.filter(show => !effect.screens.some(screen => screen.show === show))
+}
+
+/** The Digitakt II library's pages for the effects built into the base (sdk/effects/README.md#library-page): every
+ * effect with sound and a listing.json, in core_fx order, as raw records for src/devices/dt2-base-effects.ts. An effect
+ * with sound but no listing is left out here (a test requires one), so `npm ci` never fails on a folder landing first.
+ * A checkout without the Digitakt II's base.json or an effects section (a test fixture) has none. */
+export function readListings(base = root) {
+  if (!existsSync(join(base, BASE_JSON))) return []
+  const config = JSON.parse(readFileSync(join(base, BASE_JSON), 'utf8'))
+  if (!['common', 'add', 'dev'].some(key => config[key]?.effects)) return []
+  const { key: section, section: { effects: roots } } = effectsSection(config)
+  if (!roots.every(from => existsSync(join(base, from)))) return []
+  const modules = join(base, 'sdk/digitakt-ii/modules'), retired = RETIRED_DIGI_MODULE_IDS['digitakt-ii'] ?? []
+  return readEffects(base).filter(({ path }) => existsSync(join(path, 'listing.json')))
+    .map(({ folder, path, doc }) => {
+      if (!doc.sound) listingFail(folder, 'an effect without sound code (a gap in the list) has no page')
+      const listing = JSON.parse(readFileSync(join(path, 'listing.json'), 'utf8'))
+      const unknown = Object.keys(listing ?? {}).filter(key => !LISTING_KEYS.includes(key))
+      if (unknown.length) listingFail(folder, 'unknown keys ' + unknown.join(', '))
+      if (listing.schemaVersion !== 1) listingFail(folder, 'schemaVersion is 1')
+      const { summary, screens } = listing
+      if (typeof summary !== 'string' || !/^[^\n]{20,200}$/.test(summary) || !/[.!?]$/.test(summary)) listingFail(folder, 'summary is one sentence of 20-200 characters')
+      if (!existsSync(join(base, 'sdk/octatrack/modules', folder))) listingFail(folder, 'the page takes its name, author and sleeve from the Octatrack module sdk/octatrack/modules/' + folder + ', which does not exist')
+      if (existsSync(join(modules, folder)) || retired.includes(folder)) listingFail(folder, 'the Digitakt II module id ' + folder + ' is taken (sdk/digitakt-ii/modules or retired-digi-modules.ts): an effect built into the base and a module cannot share a page')
+      if (!Array.isArray(screens)) listingFail(folder, 'screens is a list (empty until the unit captures exist)')
+      const shown = new Set()
+      for (const [i, screen] of screens.entries()) {
+        const where = 'screens[' + i + ']'
+        const extra = Object.keys(screen ?? {}).filter(key => !SCREEN_KEYS.includes(key))
+        if (extra.length) listingFail(folder, where + ' has unknown keys ' + extra.join(', '))
+        const { show, file, captureType, base: baseVersion, capturedOn, caption, alt } = screen
+        if (!LISTING_SHOWS.includes(show) || shown.has(show)) listingFail(folder, where + '.show is insert, setup or send, each once')
+        shown.add(show)
+        if (show === 'insert' && doc.sendOnly) listingFail(folder, where + ': a send-only effect has no insert page')
+        if (show === 'setup' && (doc.sendOnly || !doc.setup.some(Boolean))) listingFail(folder, where + ': FX Setup shows no values of this effect')
+        if (captureType !== 'hardware') listingFail(folder, where + '.captureType is hardware: a capture read off a real Digitakt II, never an emulator frame or a mock-up')
+        if (file !== 'dt2-fx/' + folder + '-' + show + '.png' || !existsSync(join(base, 'public/base', file))) listingFail(folder, where + '.file is dt2-fx/' + folder + '-' + show + '.png, committed in public/base/')
+        if (typeof baseVersion !== 'string' || !/^\d+\.\d+(\.\d+)?$/.test(baseVersion)) listingFail(folder, where + '.base is the base version the capture shows (0.2.2)')
+        if (typeof capturedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(capturedOn)) listingFail(folder, where + '.capturedOn is a date (YYYY-MM-DD)')
+        if (typeof caption !== 'string' || !/^[^\n]{3,120}$/.test(caption)) listingFail(folder, where + '.caption is one short sentence')
+        if (typeof alt !== 'string' || !/^[^\n]{10,300}$/.test(alt)) listingFail(folder, where + '.alt says what the screen shows')
+      }
+      const { first, each, provisional, note } = doc.price
+      return {
+        id: folder, listName: doc.name, tag: doc.tag, order: doc.order, sendOnly: doc.sendOnly, license: doc.license, section,
+        price: { first, each, provisional, note }, main: doc.main, setup: doc.setup, summary, screens,
+      }
+    })
 }
 
 /** Write (or with check, compare) the records and base.json. Returns the stale files. */
@@ -331,8 +397,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       for (const r of part.state) console.error('state range ' + hex(r.address) + '-' + hex(r.address + r.bytes) + ' (' + r.bytes + ' bytes)')
       console.error('L1 state: ' + (top(l1, S.l1State) - S.l1State) + ' bytes used, ' + (S.l1End - top(l1, S.l1State)) + ' left; L2 state: ' +
         (top(l2, S.l2State) - S.l2State) + ' bytes used, ' + (S.end - top(l2, S.l2State)) + ' left of ' + (S.end - S.l2State))
+    } else if (command === 'captures' && !args.length) {
+      const listings = readListings(root), listed = new Set(listings.map(effect => effect.id))
+      for (const { folder } of readEffects(root).filter(e => e.doc.sound && !listed.has(e.folder))) console.log(folder + ': no listing.json yet (sdk/effects/README.md#library-page)')
+      let owed = 0
+      for (const effect of listings) for (const show of capturesOwed(effect)) {
+        owed++
+        console.log(effect.id + ' ' + show + ': public/base/dt2-fx/' + effect.id + '-' + show + '.png (' + { insert: 'the FX page with ' + effect.listName + ' on the track', setup: 'FX Setup with ' + effect.listName + ' picked', send: 'a send page holding ' + effect.listName }[show] + ')')
+      }
+      console.log(owed ? owed + ' unit capture' + (owed === 1 ? '' : 's') + ' owed.' : 'Every listed effect has its unit captures.')
     } else {
-      console.error('Usage: node scripts/dt2-effects.mjs records [--check] | build --out FILE')
+      console.error('Usage: node scripts/dt2-effects.mjs records [--check] | build --out FILE | captures')
       process.exit(2)
     }
   } catch (error) {

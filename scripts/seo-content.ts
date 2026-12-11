@@ -4,6 +4,7 @@ import { getModuleSource, type FirmwareModule } from '../src/catalog/modules.ts'
 import { deviceModulePath, modulePath } from '../src/catalog/module-links.ts'
 import { DIGI_DEVICES, DIGI_MODS, digiModuleDocument, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
+import { DT2_BASE_EFFECTS, DT2_BASE_EFFECT_MACHINE, dt2EffectAvailability, dt2EffectControls, dt2EffectPrice, dt2EffectUsage, type Dt2BaseEffect } from '../src/devices/dt2-base-effects.ts'
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FAQ_MACHINES, faqSections } from '../src/components/faq-content.tsx'
@@ -36,7 +37,9 @@ export function homeContent(appUrl: URL) {
 /** A machine's library page for crawlers: what the machine gets and every module, each linking to its own page. */
 export function machineContent(device: string, description: string, appUrl: URL) {
   return link(appUrl.href, 'Overview') + `<h1>${escapeHtml(DEVICES_BY_ID[device].name)} mods</h1>` + paragraph(description) + paragraph(DEVICES_BY_ID[device].summary)
-    + '<h2>Modules</h2>' + moduleList(machineModules(device), appUrl) + link(new URL('faq/', appUrl).href, 'Questions and answers')
+    + '<h2>Modules</h2>' + moduleList(machineModules(device), appUrl)
+    + (device === DT2_BASE_EFFECT_MACHINE && DT2_BASE_EFFECTS.length ? '<h2>Built-in effects</h2>' + moduleList(DT2_BASE_EFFECTS.map(effect => ({ path: deviceModulePath(device, effect.id), name: effect.title, description: effect.summary })), appUrl) : '')
+    + link(new URL('faq/', appUrl).href, 'Questions and answers')
 }
 
 /** Every machine group's questions with their answers, rendered from the same content the FAQ page shows. */
@@ -76,7 +79,18 @@ export function digiContent(mod: DigiMod, appUrl: URL) {
   return moduleContent({ ...document.presentation, name: mod.title, version: document.version, machine: DEVICES_BY_ID[mod.device].name, controls: document.controls, releases: document.compatibility.releases, limitations: document.compatibility.limitations, tests: document.tests.summary, source: mod.repository }, appUrl)
 }
 
-/** The support page for crawlers: the ways to help and each device's maintainer; Ko-fi links and totals load in the app. */
+/** A Digitakt II effect built into the base (src/devices/dt2-base-effects.ts) for crawlers: what its page shows. */
+export function baseEffectContent(effect: Dt2BaseEffect, appUrl: URL) {
+  const price = dt2EffectPrice(effect)
+  return link(new URL(DT2_BASE_EFFECT_MACHINE + '/', appUrl).href, 'Digitakt II library')
+    + `<h1>${escapeHtml(effect.title)} for Elektron Digitakt II</h1>` + paragraph(effect.summary) + paragraph('By ' + effect.authorName + '.')
+    + list(dt2EffectAvailability(effect)) + '<h2>How to use it</h2>' + list(dt2EffectUsage(effect), true)
+    + '<h2>Controls</h2><dl>' + dt2EffectControls(effect).map(control => `<dt>${escapeHtml(control.name)} (${escapeHtml(control.label)})</dt><dd>${escapeHtml(control.range + '; starts at ' + control.start)}</dd>`).join('') + '</dl>'
+    + '<h2>Sound chip</h2>' + paragraph(price.text + ' (' + price.status.toLowerCase() + ').')
+    + link(new URL(modulePath(effect.id), appUrl).href, effect.title + ' on the Octatrack')
+}
+
+/** The support page for crawlers:the ways to help and each device's maintainer; Ko-fi links and totals load in the app. */
 export function supportContent(appUrl: URL) {
   return link(appUrl.href, 'Module library') + '<h1>Support Modwerk</h1>' + paragraph(SUPPORT_DESCRIPTION)
     + '<h2>Help out</h2>' + list(['Join the Discord to trade ideas, ask questions or help someone get a module running.', 'Share a test or bug report in the forum.', 'Contribute code: the guide covers building a module and submitting your changes for review.'])

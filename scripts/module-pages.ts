@@ -10,7 +10,8 @@ import { DIGI_MODS, type DigiMod } from '../src/devices/digi-mods.ts'
 import { DEVICES_BY_ID } from '../src/devices/registry.ts'
 import { escapeHtml, pageMetadataHtml, pageContentHtml } from './page-html.ts'
 import { pageTitle } from '../src/site-metadata.ts'
-import { digiContent, octatrackContent } from './seo-content.ts'
+import { baseEffectContent, digiContent, octatrackContent } from './seo-content.ts'
+import { DT2_BASE_EFFECTS, DT2_BASE_EFFECT_MACHINE, type Dt2BaseEffect } from '../src/devices/dt2-base-effects.ts'
 import { RECIPE, cacheDir, keyInputs, openSleeves, sleeveMode, sleevePrice, type SleeveKeyInputs, type SleeveMode, type SleevePrice, type Sleeves } from './sleeve-cache.mjs'
 
 /** A module's sleeve (public/module-sleeves, by library id) as the SVG its card is rendered from: the recipe's size, cropped to the drawing without the card's extra paper. */
@@ -77,7 +78,21 @@ export function digiModulePageHtml(html: string, mod: DigiMod, imagePath: string
   return pageContentHtml(page, digiContent(mod, appUrl))
 }
 
-export type SleeveRender = { name: string; entry: string; rendered: boolean; cpuMs: number }
+/** A Digitakt II effect built into the base: its page, with the card of the Octatrack module whose sleeve it wears. */
+export function baseEffectPageHtml(html: string, effect: Dt2BaseEffect, imagePath: string, base: string): string {
+  const { appUrl, siteName } = siteUrls(html, base)
+  const name = DEVICES_BY_ID[DT2_BASE_EFFECT_MACHINE].name
+  const pageUrl = new URL(deviceModulePath(DT2_BASE_EFFECT_MACHINE, effect.id), appUrl).href
+  const title = pageTitle(`${effect.title} for Elektron ${name}`, siteName)
+  const imageUrl = new URL(imagePath, appUrl).href, alt = effect.title + ' for ' + name
+  const page = pageMetadataHtml(html, title, pageUrl, {
+    description: effect.summary, 'og:title': title, 'og:description': effect.summary, 'og:url': pageUrl, 'og:image': imageUrl, 'og:image:alt': alt,
+    'twitter:title': title, 'twitter:description': effect.summary, 'twitter:image': imageUrl, 'twitter:image:alt': alt,
+  }).replace(/<base href="[^"]*"\s*\/>/, `<base href="${escapeHtml(base.startsWith('/') ? base : '../../../')}" />`)
+  return pageContentHtml(page, baseEffectContent(effect, appUrl))
+}
+
+export type SleeveRender ={ name: string; entry: string; rendered: boolean; cpuMs: number }
 export type SleeveReport = { sleeves: SleeveRender[]; renders: number; hits: number; pruned: number; averageCpuMs: number }
 
 export type RenderOptions = { price?: SleevePrice | null; svg?: (name: string) => Buffer; render?: (svg: Buffer) => Promise<Buffer> }
@@ -169,10 +184,12 @@ export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions
       config.logger?.info(`module pages: ${renders} sleeve${renders === 1 ? '' : 's'} rendered${renders ? ` at ${Math.round(last.averageCpuMs)} ms of CPU each` : ''}, ${hits} read from the cache${pruned ? `, ${pruned} unused removed` : ''}`)
       // Under sleevePrice "report" (scripts/check-policy.json) the price is printed and fails nothing.
       if (problem) config.logger?.warn(problem)
+      const moduleCards = new Map<string, string>()
       for (const [index, module] of MODULES.entries()) {
         const thumbnail = thumbnails[index]
         const hash = createHash('sha256').update(thumbnail).digest('hex').slice(0, 12)
         const imagePath = `module-thumbnails/${module.id}-${hash}.jpg`
+        moduleCards.set(module.id, imagePath)
         this.emitFile({ type: 'asset', fileName: imagePath, source: thumbnail })
         // The weekly news digest links each module's card by its community ID (server/news-mail.ts).
         this.emitFile({ type: 'asset', fileName: `module-thumbnails/${module.id}.jpg`, source: thumbnail })
@@ -193,6 +210,12 @@ export function modulePages({ sleeves: options = {} }: { sleeves?: SleeveOptions
         this.emitFile({ type: 'asset', fileName: path + 'index.html', source: page })
         const legacy = `${mod.device}/module/${mod.id}/`
         if (legacy !== path) this.emitFile({ type: 'asset', fileName: legacy + 'index.html', source: page })
+      }
+      // The Digitakt II's effects built into the base: a page each, so a shared link or a reload opens it, not 404.html.
+      for (const effect of DT2_BASE_EFFECTS) {
+        const imagePath = moduleCards.get(effect.id)
+        if (!imagePath) throw new Error(`The Digitakt II page of ${effect.id} takes the card of the Octatrack module ${effect.id}, which has none.`)
+        this.emitFile({ type: 'asset', fileName: deviceModulePath(DT2_BASE_EFFECT_MACHINE, effect.id) + 'index.html', source: baseEffectPageHtml(html, effect, imagePath, config.base) })
       }
     },
   }
