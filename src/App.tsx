@@ -1,6 +1,7 @@
 import { BetaInvitationPage } from './community/BetaInvitationPage'
 import { isLiveModule } from './catalog/module-cautions'
 import { BrandName } from './components/BrandName'
+import { BrandMark } from './components/BrandMark'
 import { AccountPage } from './community/AccountPage'
 import { SignupWelcome } from './community/SignupWelcome'
 import { HardwareFeedbackReminder } from './community/HardwareFeedbackReminder'
@@ -345,6 +346,8 @@ export default function App() {
     + ZOOM_EFFECTS.filter(effect => (allMachines || effect.machine === currentDevice.id) && (!category || effect.category === category)).length
   const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? (category ? deviceHref('octatrack', category) : '#library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
+  // The logo's tile takes the colour of the category on screen: a category list, or the category of the module page. Community-published modules have none.
+  const brandCategory = libraryCategory ?? detailModule?.category ?? digiMod?.libraryCategory ?? zoomEffect?.category
   const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
   // The overview's numbers for visitors, and for beta testers, whose library also lists beta modules.
   const overview = machineOverview(availableModules(betaAccess, modulePauses))
@@ -673,7 +676,7 @@ export default function App() {
           {phoneLibrary && <div className="library-results-slot" ref={setResultsSlot} />}
         </> : <>
           <div className="sidebar-brand">
-            <a className="app-brand" href="#overview"><img src={import.meta.env.BASE_URL + 'modwerk-mark.svg'} width="34" height="34" alt="" /><BrandName session={session} /></a>
+            <a className="app-brand" href="#overview"><BrandMark category={brandCategory} size={34} /><BrandName session={session} /></a>
             {drawerLayout && <button type="button" className="drawer-control" aria-label="Close navigation" onClick={() => drawerRef.current?.close()}><Icon name="close" /></button>}
           </div>
           <div className="sidebar-scroll">
