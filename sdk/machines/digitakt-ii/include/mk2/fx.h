@@ -14,7 +14,9 @@
  * send pages (FUNC+FX) the delay, reverb and chorus sends each run an effect in stock's place, fully wet, its main and
  * setup values on the knobs and saved with the kit; the slot selector there names it by its tag, its title by its
  * name (FLANGER (1/3)), and wherever stock names the send (its knobs, readouts, mixers, LFO destinations) the base
- * names it after the effect: the tag as a label (FLNG), the name in stock's readout style (Flanger Send).
+ * names it after the effect: the tag as a label (FLNG; its first three letters where stock has room for three, the
+ * mixer's L and R labels LFLN and AUDIO ROUTING's SEND FX button FLN), the name in stock's readout style (Flanger
+ * Send).
  *
  * A track's choice is the effect's place in core_fx plus one (0 is the track's own effects, listed as BR OD SRR:
  * stock's FX page labels BR, OVER and SRR, with OD for OVER so the entry fits the list's column), so the table holds

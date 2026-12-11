@@ -111,7 +111,9 @@ void fw_fillrect(void *bmp, int x0, int y0, int x1, int y1, int colour)
 }
 int fw_textf(void *bmp, const void *font, int x, int y, unsigned int flags, const char *fmt, ...)
 {
-    (void)bmp; (void)flags;
+    (void)flags;
+    // Header text leaves a mark in the frame, as stock's glyphs would: a stroke over its seven rows at its x.
+    if (bmp == &frame && font == FONT_HEADER) for (int r = 0; r < 7; ++r) put(x, y + r, SET);
     if (text_count < 64) {
         struct text *t = &texts[text_count++];
         va_list ap;
@@ -303,6 +305,29 @@ int main(void)
         readout_name(out, sizeof out, NAMED[k][0]);
         CHECK(!strcmp(out, NAMED[k][1]));
     }
+    // Every name leaves room for stock's Name=value readout (23 characters, values to 127): a form that would not
+    // fit drops its In, then takes the tag. In Air Chorus Send L=127 would be 24 (stock cut it to ...L=12).
+    {
+        static const struct dt2_fx LONG10 = { DT2_FX_MAGIC, { 'A', 'I', 'R', 'C' }, "AIR CHORUS", { { 0 } }, { { 0 } }, 1u, 1u, 0u };
+        static const struct dt2_fx LONG11 = { DT2_FX_MAGIC, { 'L', 'O', 'N', 'G' }, "ELEVENWORDS", { { 0 } }, { { 0 } }, 1u, 1u, 0u };
+        make_names(0, &LONG10);
+        CHECK(!strcmp(send_names[0][NAME_SEND], "Air Chorus Send") && !strcmp(send_names[0][NAME_IN], "In Air Chorus Send"));
+        CHECK(!strcmp(send_names[0][NAME_IN_L], "Air Chorus Send L") && !strcmp(send_names[0][NAME_IN_R], "Air Chorus Send R"));
+        CHECK(!strcmp(send_names[0][NAME_MIX], "Air Chorus Mix Vol.") && !strcmp(send_names[0][NAME_ROUTING], "AIRC FX Routing"));
+        make_names(0, &LONG11);
+        CHECK(!strcmp(send_names[0][NAME_IN], "In Elevenwords Send") && !strcmp(send_names[0][NAME_IN_L], "Elevenwords Send L"));
+        CHECK(!strcmp(send_names[0][NAME_MIX], "LONG Mix Vol."));
+        for (unsigned int s = 0; s < 2; ++s) {
+            make_names(0, s ? &LONG11 : &LONG10);
+            for (unsigned int f = 0; f < NAME_FORMS; ++f) CHECK(strlen(send_names[0][f]) + strlen("=127") <= 23u);
+        }
+        memset(send_names, 0, sizeof send_names);
+    }
+    // AUDIO ROUTING's SEND FX buttons: stock's own words while every send runs stock's effect.
+    {
+        static const char DL[] = "DL", RV[] = "RV", CH[] = "CH";
+        CHECK(core_fx_routing_word(0, DL) == DL && core_fx_routing_word(1, RV) == RV && core_fx_routing_word(2, CH) == CH);
+    }
 
     // Not on a send page (SRC's group): nothing drawn, YES and the arrows stock's.
     draw();
@@ -404,6 +429,10 @@ int main(void)
     CHECK(row_is(129, "Alpha Mix Vol.", "AAAA") && row_is(131, "Alpha FX Routing", "AAAA"));
     CHECK(row_is(145, "In Alpha Send", "AAAA") && row_is(146, "In Alpha Send L", "LAAA") && row_is(147, "In Alpha Send R", "RAAA"));
     CHECK(send_rows_stock(1, 1));
+    {
+        static const char DL[] = "DL", RV[] = "RV", CH[] = "CH";   // the routing buttons: AAA for RV, as many as fit
+        CHECK(core_fx_routing_word(0, DL) == DL && !strcmp(core_fx_routing_word(1, RV), "AAA") && core_fx_routing_word(2, CH) == CH);
+    }
     draw();
     CHECK(!strcmp(selector(0), "DEL") && !strcmp(selector(1), "AAAA") && !strcmp(selector(2), "CHO") && inverted() == 1);
     CHECK(!header_drawn());                     // stock's message is not this page's title: the header is stock's
@@ -420,14 +449,26 @@ int main(void)
     stock_title = 0;
     draw();
     CHECK(!strcmp(header(), "") && label_count("RATE") == 1 && inverted() == 1);
-    // While stock's title slides in, the base's slides with it: its text 2 lines over the bar's lowest line, and only
-    // a bar while the text would not fit.
-    stock_title = 55;
-    draw();
-    CHECK(!strcmp(header_at(57), "ALPHA (2/3)") && !strcmp(header(), ""));
+    // While stock's title slides in, the base's slides with it from the first frame, as stock's text does: drawn in
+    // place, then moved up with the bar, its rows past the top cut off, and stock's rows under the bar kept.
+    stock_title = 54;
+    draw();                                     // in place: the stroke on rows 56-62, inverted in the bar
+    CHECK(!strcmp(header(), "ALPHA (2/3)") && pixel(&frame, 19, 55) && !pixel(&frame, 19, 56) && !pixel(&frame, 19, 62));
+    CHECK(pixel(&frame, 19, 63) && pixel(&frame, 20, 56) && pixel(&frame, 18, 54));
     stock_title = 60;
-    draw();
-    CHECK(!strcmp(header_at(62), "") && !strcmp(header(), ""));
+    memset(frame_words, 0, sizeof frame_words);
+    for (int x = 18; x <= 127; ++x) for (int y = 60; y <= 63; ++y) put(x, y, SET);
+    put(30, 57, SET);                           // stock's pattern name under the bar, sliding out
+    put(127, 60, CLEAR);                        // and a rounded corner of stock's bar: its last column stays stock's
+    text_count = 0, fill_count = 0;
+    core_fx_setup_draw(&frame, ctrl);
+    CHECK(!strcmp(header(), "ALPHA (2/3)"));    // the stroke moved up 6: rows 62 and 63 show, cut off above
+    CHECK(!pixel(&frame, 19, 62) && !pixel(&frame, 19, 63) && pixel(&frame, 19, 61) && pixel(&frame, 19, 60));
+    CHECK(pixel(&frame, 20, 63) && pixel(&frame, 30, 57) && !pixel(&frame, 19, 59) && !pixel(&frame, 19, 56));
+    CHECK(!pixel(&frame, 127, 60) && pixel(&frame, 127, 61));
+    stock_title = 63;
+    draw();                                     // only the bar's top line shows: no text yet
+    CHECK(pixel(&frame, 19, 63) && !pixel(&frame, 19, 62));
     stock_title = 54;
     // Its main values in stock's places: RATE on A, MIX (main 2) an empty slot, TONE (main 6) on G.
     CHECK(label_x("RATE") == 33 && label_y("RATE") == 27 && label_x("TONE") == 85 && label_y("TONE") == 0);
@@ -441,6 +482,7 @@ int main(void)
     stock_title = 0;
     draw();
     CHECK(!strcmp(header(), "Rate=45"));       // over the pattern's name too, as stock shows a turned value
+    CHECK(pixel(&frame, 127, 54) && pixel(&frame, 18, 63));   // in a whole bar of the base's own
     stock_title = 54;
     tick(TURN_TICKS + 1);
     draw();
@@ -721,6 +763,10 @@ int main(void)
     CHECK(core_fx_send_braked == 1u << 2 && !core_fx_braked && braked_track == TRACKS + 2);
     // The braked send runs stock's chorus again until STOP: its rows read stock's words, and the header names it so.
     CHECK(send_rows_stock(2, 0));
+    {
+        static const char CH[] = "CH";          // and AUDIO ROUTING's button
+        CHECK(core_fx_routing_word(2, CH) == CH);
+    }
     open = 1, sends = 1;
     draw();
     CHECK(!strcmp(header(), "BUSY: BETA CHR OFF"));

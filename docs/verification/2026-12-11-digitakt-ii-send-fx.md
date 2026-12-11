@@ -34,7 +34,7 @@ now also the up and down arrow keys should be able to select the other slots". B
   knob's `Name=value`, any other) for as long as its header object counts it, then the pattern's name. The base
   reads that message: while it is the page's own title, the base names the effect's list name and the slot in its
   place (`FLANGER (1/3)`, `AIR CHORUS (2/3)`, `LOFI2 (3/3)`; the owner, 11 December: "just the FX name please and
-  the slot number behind it"), in stock's bar wherever it has slid to; any other message is stock's alone, drawn by
+  the slot number behind it"), in stock's bar wherever it has slid to (below); any other message is stock's alone, drawn by
   stock for exactly as long as stock shows it. So turning VOL (LEVEL) or a routing shows stock's own readout
   (`Mix Volume=127`, `Reverb Send=56`, or with a module effect in the routed slot `Air Chorus Send=56`, below), and
   the base's title never paints over it. The effect's main values are on the knobs in
@@ -91,17 +91,30 @@ list which rows a page shows.
 | No page shows them (two switches) | 122, 131 | Delay FX Routing, DEL; Reverb FX Routing, REV | Flanger FX Routing, FLNG; Air Chorus FX Routing, AIRC |
 | Send page title (page descriptors 13-15) | - | Delay (1/3) ... | FLANGER (1/3): the base's header, above |
 | Send page icon (`0x40074d88` draws `DEL`, `REV`, `CHO`) | - | DEL, REV, CHO | the slot selector |
+| SETTINGS > AUDIO ROUTING, TO MAIN and TO SEND FX, second page (DOWN): the SEND FX buttons | - | DL, RV, CH (TO SEND FX: DL, CH) | FLN, AIR, LOF |
+
+The AUDIO ROUTING buttons are no parameter row: stock's AudioRoutingMenuView builds each button's word as a string
+from its own text each time it draws that page (`0x40092e5e`, its mode at `+0x170` 1, which DOWN sets): a `pea` of
+`DL` (`0x4023fcf4`) at `0x4009311e`, of `RV` (`0x4023fcf7`) at `0x40093130` and of `CH` (the tail of `TRK CH`,
+`0x4024003e`) at `0x4009313e`, each followed by the string's constructor. The development base puts a site (a 6-byte
+`jsr`, guarded by the instruction's SHA-256) on each of the three `pea`s; its stub (`insert-fx-routing.s`) pushes what
+`core_fx_routing_word` gives for that send in place of stock's text and returns as the `pea` would. Stock's string is
+given back unchanged while the send runs stock's effect (or is braked), so the page is stock's pixel for pixel then.
+A button's inside is 13 columns and stock's letters three wide with a column between, so a module effect gets the
+first three letters of its tag (as its L and R labels take them) with a column clear each side.
 
 Read, and shown nowhere a musician reaches, so left alone: an older table of 0x34-byte rows (`Delay Send` and
 `Reverb Send` in group `Amp`, `Reverb Send` in group `Delay`, `0x401eab74`-`0x401eb12c`), the rows' group names
 (`Delay`, `Reverb`, `Chorus`), the groups' short names `REV` and `DEL` (`0x4020eea8`), which the LFO destination list
 would show only for groups it does not offer, and the short names of page descriptors 13-15 (`DEL`, `REV`, `CHO`),
-which no page drew. The compressor's sidechain sources (`Comp Mix`, `Trk1`, ... `In LR`) and its routing (tracks)
+which no page drew. The first pass missed the AUDIO ROUTING buttons (above), which no row names; the review found
+them by their strings. The compressor's sidechain sources (`Comp Mix`, `Trk1`, ... `In LR`) and its routing (tracks)
 name no send.
 
 **How.** Stock reads the rows when it draws, so the base points them at its own words and back at stock's, as the
 insert's page names its values (`insert-fx.c`). No stock string is written (stock shares string tails: `DEL` is the
-end of `Fn+N:DEL`, `REV` of `LREV`) and no stock code is patched; the release base is unchanged. One helper
+end of `Fn+N:DEL`, `REV` of `LREV`) and no stock code is patched for them (the AUDIO ROUTING buttons, above, take three development-base sites); the release
+base is unchanged. One helper
 (`send_word`) gives a send's word in each form and a table (`SEND_ROWS`) lists the rows with their send and form, so a
 further place is one line. The tick rewrites a send's rows only when the effect it runs changes (a pick, a kit, the
 brake). Row 67 is also G on an insert track's FX page: while `insert-fx.c` shows an insert, the base leaves the row to
@@ -114,8 +127,21 @@ L or R before the send's three letters (LDEL), so a module effect's put it befor
 follows stock's readouts, whose words start with a capital (`Delay Send`, `Mix Volume`) and whose abbreviations stay
 capitals (`SRR Routing`, `OVR Routing`, `BW Routing`): a word of the effect's list name made of letters starts with a
 capital (FLANGER: `Flanger Send`, AIR CHORUS: `Air Chorus Mix Vol.`, TUNED COMB: `Tuned Comb Send`), and a word with
-a digit, a model name (LOFI2, FET76, VCA160), stays in capitals as stock's abbreviations do. The longest readout,
-`In Air Chorus Send L=127`, fits the header (frame `names-12`).
+a digit, a model name (LOFI2, FET76, VCA160), stays in capitals as stock's abbreviations do.
+
+**Room in the header.** Stock's `Name=value` readout has 23 characters in the header and cuts the rest, and these rows'
+values run to 127, so a name has 19. Stock's longest is `In Reverb Send L` (16). The first pass claimed
+`In Air Chorus Send L=127` fitted; it is 24 characters, and stock showed `In Air Chorus Send L=12` with the knob on 127
+(that frame had reached only 50). So a form that would not fit drops its `In` (`Air Chorus Send L`, `Tuned Comb Send
+R`), and one that still would not takes the tag for the name (an eleven-letter name's `ABCD Mix Vol.`); every other
+form keeps stock's words (`In Air Chorus Send`, `Air Chorus Mix Vol.`, which fills the 23 exactly).
+
+**The title while stock's bar slides.** Stock's title slides in with its bar, its lower rows showing from the first
+frame and the rows past the top of the screen cut off. The first pass drew the base's title only once the bar was
+within two lines of its place, so for about nine frames the bar was blank and the text then popped in. The base now
+keeps the header's rows, draws its title where it sits in place, then moves those rows up by the bar's offset,
+dropping what passes the top, and puts stock's rows under the bar back: no text is drawn outside the frame. Stock's
+bar has rounded corners in its last column (x 127), which the base leaves to stock.
 
 ## Kept
 
@@ -157,6 +183,22 @@ a digit, a model name (LOFI2, FET76, VCA160), stays in capitals as stock's abbre
   on the previous commit's image `f3`. With the module effects every place reads the effect's words, and the titles
   read `FLANGER (1/3)`, `AIR CHORUS (2/3)`, `LOFI2 (3/3)`. On track 1 with FLANGER as its insert, the FX page shows
   FLNG on A, AIRC on E and the insert's MIX on G; back on BR OD SRR, G reads LOF2 again.
+- The review's three findings, development image `p2` (OS 1.17 with the development base `d8011e9c`, image
+  `28a07c8c`), each run on the stock OS, on `p2` with stock's effects in every slot and on `p2` with FLANGER, AIR
+  CHORUS and LOFI2 loaded:
+  - SETTINGS > AUDIO ROUTING: the menu, TO MAIN, its second page, TO SEND FX and its second page. With stock's
+    effects all six frames are the stock OS's pixel for pixel (the SETTINGS list before it differs only in its
+    scroll bar, the base's MODWERK row). With the module effects the SEND FX buttons read FLN, AIR, LOF (TO SEND FX:
+    FLN, LOF); every differing pixel lies inside the buttons (x 81-121, y 34-38).
+  - The External Mixer with DUAL on, each L send and the R reverb send turned to 127, and the FX Mixer's reverb
+    return at 127: `Air Chorus Send L=127`, `In Flanger Send L=127`, `In LOFI2 Send L=127`, `Air Chorus Send R=127`,
+    `Air Chorus Mix Vol.=127`, each whole. With stock's effects all seven frames are the stock OS's.
+  - The title sliding in (Delay page, DOWN, UP, a frame every 2M instructions, 16 frames): on the stock OS and on `p2`
+    with FLANGER, every frame's bar from its lowest line up is the in-place bar moved up by the bar's offset, except
+    stock's own corner pixel in column 127, the same on both; the base's text shows from the first frame as stock's
+    does. With stock's effects all 17 frames differ from the stock OS only inside the selector box, but for two
+    frames where the bar is one slide step apart (the base's UI loop runs a little later).
+  - The 19 steps above and the insert check again on `p2`, three ways (the frames in the owner's folder).
 - Pixel proof: each send page with stock's effects in all slots against the same page on the stock OS. Every
   differing pixel lies inside the widened icon box (x 0-18, y 27-50 counted from the bottom): Delay 186 pixels,
   bounding box x 1-18, y 27-50; Reverb 178, x 1-18, y 27-50; Chorus 180, x 1-18, y 27-50. The wraps (UP, DOWN) and
