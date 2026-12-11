@@ -28,6 +28,13 @@ export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseR
 export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
+      version: '0.8.7', title: 'Custom knob icons on effect and machine pages', note: '2026-12-12-octatrack-widget-icons',
+      changes: [
+        { area: 'Effects', detail: 'Modules can draw their own knob icons on FX1 and FX2 pages. The base checks each widget record before it attaches the module callback.' },
+        { area: 'Machines', detail: 'Machine-page knobs use the same callback ABI and stock dial helper.' },
+      ],
+    },
+    {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer, and cleaner Part changes', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
         { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
