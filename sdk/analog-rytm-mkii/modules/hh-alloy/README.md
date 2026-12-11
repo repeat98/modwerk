@@ -4,7 +4,7 @@
 
 HH ALLOY, a digital hi-hat for the Analog Rytm MKII (OS 1.74), by @chevyone. Version 0.1.0-experimental.
 
-One open hat, played from a small sample ROM: chevyone's own hit, 500 ms, mono, kept at 6 bits and read at 32 kHz, the depth and fixed hat clock of the early-80s drum machines' hat ROMs. The quantisation and the reading's images give it the grain of those machines. An envelope shapes it from a closed hat to the whole ring, the strike's first milliseconds and the colour can be pushed, and the voice's stream then goes through the track's own analog filter, AMP and OVR, as Analog BD's does. It costs about 2.3 % of the audio block while it rings (3.1 % at its dearest block), measured on a MKII.
+The classic 909-style hat of house music. One open hat, played from a small sample ROM: chevyone's own hit, 500 ms, mono, kept at 6 bits and read at 32 kHz, the depth and fixed hat clock of the early-80s drum machines' hat ROMs. The quantisation and the reading's images give it the grain of those machines. An envelope shapes it from a closed hat to the whole ring, the strike's first milliseconds and the colour can be pushed, and the voice's stream then goes through the track's own analog filter, AMP and OVR, as Analog BD's does. It costs about 2.3 % of the audio block while it rings (3.1 % at its dearest block), measured on a MKII.
 
 ## Controls
 
