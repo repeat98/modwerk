@@ -80,15 +80,15 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 - **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **LEVEL/DATA** sets that share, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
 - **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length: watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
 
-**The solids** (PAGE again) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track is the outer solid, the MIDI track a small one inside it, its dual.
+**The solids** (PAGE again) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track's drift turns the outer solid, the MIDI track's the small one inside it.
 
 ![The solids while playing: AMOUNT up, they drift, circle, turn in space and shake; ORDER up, each settles in its place](media/mutate-objects-animation.gif)
 
-*Recorded in digiemu (OS 1.54, image 650cc37b), all sixteen tracks mutating, the same knob moves and choice of track 3 as above.*
+*Recorded in digiemu (OS 1.54, image b847ae4a), all sixteen tracks mutating, the same knob moves and choice of track 3 as above.*
 
-- **Each pair has its own solid,** tracks 1–8: tetrahedron, cube, octahedron, square pyramid, triangular prism, pentagonal pyramid, triangular bipyramid and pentagonal bipyramid. Inside sit their duals for the MIDI tracks: a tetrahedron, an octahedron in the cube, a cube in the octahedron, and so on.
+- **A pair grows with its mass,** the particles it has drawn in. Under 15 % a tetrahedron builds up edge by edge; from 15 % it is whole, and as more particles come it turns into the next solid, up to 100 %: tetrahedron, octahedron, truncated tetrahedron, cube, cuboctahedron, truncated cube, dodecahedron, icosahedron. Every pair can take every form. The small solid inside grows the same way with the MIDI track's part of the mass.
 - **The more of a pair differs** from the snapshot, the wider the object circles its place. Each solid turns in space with its own track's drift, outer and inner apart, and its corners shake.
-- **Particles feed the solids.** A cloud of particles floats evenly over the screen. A pair that drifts draws particles to its corners, the more the further it drifts, and the more have arrived, the more of its edges are drawn: at rest, or when its tracks do not mutate, a solid is only its corners. Back on the snapshot the particles float off again.
+- **Particles feed the solids.** A cloud of 128 particles floats evenly over the screen. A pair that drifts draws particles to its corners, the more the further it drifts: all it can hold once half the steps of a track differ, fewer when many pairs drift at once and share them. At rest, or when its tracks do not mutate, a pair is only its corners. Back on the snapshot the particles float off again and the solids fall back to tetrahedra.
 - **A solid swells** by a pixel while its track plays a trig.
 - **The chosen pair's place** (TRK + trig) is drawn in negative. The bar at the bottom is still that track's drift.
 - **Back on the snapshot** every object stops, turns back and settles where it started.
@@ -148,7 +148,7 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
 - **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
-- **Memory.** 23,152 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
+- **Memory.** 24,124 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 

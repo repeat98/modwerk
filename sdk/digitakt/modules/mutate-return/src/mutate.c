@@ -106,12 +106,12 @@ static s32 style;                       /* VIEW: 0 steps, 1 pairs, 2 solids (PAG
 static s32 dif[MR_TRACKS];              /* objects: how many steps of each track differ, a few tracks a frame */
 static s32 dif_next;
 static s32 orbit[8], reach[8], turn_a[8], turn_m[8];  /* objects: each pair's float, in 1/16 units */
-#define PARTS 96                        /* the solids' particles */
-#define PART_CAP 12                     /* the most one solid draws in */
-#define PART_FULL 8                     /* particles at its corners for a whole solid */
+#define PARTS 128                       /* the solids' particles */
+#define PART_CAP 16                     /* the most one solid draws in: its mass at 100 % */
 static s32 ptx[PARTS], pty[PARTS], pvx[PARTS], pvy[PARTS];  /* in 1/16 pixel */
 static s8 pown[PARTS];                  /* the solid a particle feeds, or -1: free */
-static u8 fed[8];                          /* particles that reached each solid last frame */
+static u8 fed[8];                       /* particles at each solid's corners last frame */
+static s32 mass[8];                     /* each pair's mass, 0-100 % in 1/16, following fed slowly */                       /* particles that reached each solid last frame */
 static s32 parts_ready;
 static u32 jit = 0x9e3779b9u;           /* the solids' own jitter: never the mutation's random numbers */
 static s32 repaint;
@@ -473,25 +473,25 @@ static void line(void *bmp, s32 x0, s32 y0, s32 x1, s32 y1)
     FILLRECT(bmp, rx < x0 ? rx : x0, ry < y0 ? ry : y0, rx < x0 ? x0 : rx, ry < y0 ? y0 : ry, 1);
 }
 
-/* The solids, vertices on a radius of 127; y is up, as on the screen. */
+/* The solids, vertices on a radius of 127; y is up, as on the screen. In the order a pair grows through as
+ * particles feed it: tetrahedron, octahedron, truncated tetrahedron, cube, cuboctahedron, truncated cube,
+ * dodecahedron, icosahedron. */
 static const s8 TETRA_v[][3] = { { 73, 73, 73 }, { 73, -73, -73 }, { -73, 73, -73 }, { -73, -73, 73 } };
 static const u8 TETRA_e[][2] = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 1, 3 }, { 2, 3 } };
+static const s8 OCTA_v[][3] = { { 127, 0, 0 }, { 0, 0, 127 }, { 0, 127, 0 }, { 0, 0, -127 }, { -127, 0, 0 }, { 0, -127, 0 } };
+static const u8 OCTA_e[][2] = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 5 }, { 1, 2 }, { 1, 4 }, { 1, 5 }, { 2, 3 }, { 2, 4 }, { 3, 4 }, { 3, 5 }, { 4, 5 } };
+static const s8 TRTET_v[][3] = { { 38, 38, 115 }, { -38, 38, -115 }, { 38, -38, -115 }, { -38, -38, 115 }, { -38, 115, -38 }, { 38, 115, 38 }, { -38, -115, 38 }, { 38, -115, -38 }, { -115, -38, 38 }, { -115, 38, -38 }, { 115, -38, -38 }, { 115, 38, 38 } };
+static const u8 TRTET_e[][2] = { { 0, 3 }, { 0, 5 }, { 0, 11 }, { 1, 2 }, { 1, 4 }, { 1, 9 }, { 2, 7 }, { 2, 10 }, { 3, 6 }, { 3, 8 }, { 4, 5 }, { 4, 9 }, { 5, 11 }, { 6, 7 }, { 6, 8 }, { 7, 10 }, { 8, 9 }, { 10, 11 } };
 static const s8 CUBE_v[][3] = { { -73, -73, -73 }, { -73, -73, 73 }, { -73, 73, -73 }, { -73, 73, 73 }, { 73, -73, -73 }, { 73, -73, 73 }, { 73, 73, -73 }, { 73, 73, 73 } };
 static const u8 CUBE_e[][2] = { { 0, 1 }, { 0, 2 }, { 0, 4 }, { 1, 3 }, { 1, 5 }, { 2, 3 }, { 2, 6 }, { 3, 7 }, { 4, 5 }, { 4, 6 }, { 5, 7 }, { 6, 7 } };
-static const s8 OCTA_v[][3] = { { 127, 0, 0 }, { -127, 0, 0 }, { 0, 127, 0 }, { 0, -127, 0 }, { 0, 0, 127 }, { 0, 0, -127 } };
-static const u8 OCTA_e[][2] = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 1, 2 }, { 1, 3 }, { 1, 4 }, { 1, 5 }, { 2, 4 }, { 2, 5 }, { 3, 4 }, { 3, 5 } };
-static const s8 PYR4_v[][3] = { { 109, -65, 0 }, { 0, -65, 109 }, { -109, -65, 0 }, { 0, -65, -109 }, { 0, 109, 0 } };
-static const u8 PYR4_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } };
-static const s8 PRISM3_v[][3] = { { 99, -79, 0 }, { -50, -79, 86 }, { -50, -79, -86 }, { 99, 79, 0 }, { -50, 79, 86 }, { -50, 79, -86 } };
-static const u8 PRISM3_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 3, 4 }, { 4, 5 }, { 5, 3 }, { 0, 3 }, { 1, 4 }, { 2, 5 } };
-static const s8 PYR5_v[][3] = { { 109, -65, 0 }, { 34, -65, 104 }, { -88, -65, 64 }, { -88, -65, -64 }, { 34, -65, -104 }, { 0, 109, 0 } };
-static const u8 PYR5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 4, 5 } };
-static const s8 BIPYR3_v[][3] = { { 106, 0, 0 }, { -53, 0, 92 }, { -53, 0, -92 }, { 0, 127, 0 }, { 0, -127, 0 } };
-static const u8 BIPYR3_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 0 }, { 0, 3 }, { 1, 3 }, { 2, 3 }, { 0, 4 }, { 1, 4 }, { 2, 4 } };
-static const s8 BIPYR5_v[][3] = { { 127, 0, 0 }, { 39, 0, 121 }, { -103, 0, 75 }, { -103, 0, -75 }, { 39, 0, -121 }, { 0, 127, 0 }, { 0, -127, 0 } };
-static const u8 BIPYR5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 0, 5 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 4, 5 }, { 0, 6 }, { 1, 6 }, { 2, 6 }, { 3, 6 }, { 4, 6 } };
-static const s8 PRISM5_v[][3] = { { 99, -79, 0 }, { 31, -79, 94 }, { -80, -79, 58 }, { -80, -79, -58 }, { 31, -79, -94 }, { 99, 79, 0 }, { 31, 79, 94 }, { -80, 79, 58 }, { -80, 79, -58 }, { 31, 79, -94 } };
-static const u8 PRISM5_e[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 0 }, { 5, 6 }, { 6, 7 }, { 7, 8 }, { 8, 9 }, { 9, 5 }, { 0, 5 }, { 1, 6 }, { 2, 7 }, { 3, 8 }, { 4, 9 } };
+static const s8 CUBOCT_v[][3] = { { -90, 0, 90 }, { 90, 0, -90 }, { 0, -90, 90 }, { -90, 90, 0 }, { 90, -90, 0 }, { 0, 90, -90 }, { 0, -90, -90 }, { -90, -90, 0 }, { -90, 0, -90 }, { 90, 0, 90 }, { 90, 90, 0 }, { 0, 90, 90 } };
+static const u8 CUBOCT_e[][2] = { { 0, 2 }, { 0, 3 }, { 0, 7 }, { 0, 11 }, { 1, 4 }, { 1, 5 }, { 1, 6 }, { 1, 10 }, { 2, 4 }, { 2, 7 }, { 2, 9 }, { 3, 5 }, { 3, 8 }, { 3, 11 }, { 4, 6 }, { 4, 9 }, { 5, 8 }, { 5, 10 }, { 6, 7 }, { 6, 8 }, { 7, 8 }, { 9, 10 }, { 9, 11 }, { 10, 11 } };
+static const s8 TRCUBE_v[][3] = { { 36, 86, -86 }, { 86, 36, -86 }, { -86, 36, 86 }, { -86, 86, 36 }, { 86, -86, 36 }, { 36, -86, 86 }, { -36, 86, 86 }, { 86, -36, 86 }, { 86, 86, -36 }, { -86, -86, -36 }, { -86, -36, -86 }, { -36, -86, -86 }, { 86, 86, 36 }, { 86, 36, 86 }, { 36, 86, 86 }, { -86, -36, 86 }, { -36, -86, 86 }, { 86, -36, -86 }, { -86, 86, -36 }, { 86, -86, -36 }, { -36, 86, -86 }, { 36, -86, -86 }, { -86, 36, -86 }, { -86, -86, 36 } };
+static const u8 TRCUBE_e[][2] = { { 0, 1 }, { 0, 8 }, { 0, 20 }, { 1, 8 }, { 1, 17 }, { 2, 3 }, { 2, 6 }, { 2, 15 }, { 3, 6 }, { 3, 18 }, { 4, 5 }, { 4, 7 }, { 4, 19 }, { 5, 7 }, { 5, 16 }, { 6, 14 }, { 7, 13 }, { 8, 12 }, { 9, 10 }, { 9, 11 }, { 9, 23 }, { 10, 11 }, { 10, 22 }, { 11, 21 }, { 12, 13 }, { 12, 14 }, { 13, 14 }, { 15, 16 }, { 15, 23 }, { 16, 23 }, { 17, 19 }, { 17, 21 }, { 18, 20 }, { 18, 22 }, { 19, 21 }, { 20, 22 } };
+static const s8 DODECA_v[][3] = { { -73, -73, -73 }, { -73, -73, 73 }, { -73, 73, -73 }, { -73, 73, 73 }, { 73, -73, -73 }, { 73, -73, 73 }, { 73, 73, -73 }, { 73, 73, 73 }, { 0, 45, 119 }, { 45, 119, 0 }, { 119, 0, 45 }, { -45, -119, 0 }, { -119, 0, -45 }, { 0, -45, -119 }, { 119, 0, -45 }, { -45, 119, 0 }, { 0, -45, 119 }, { -119, 0, 45 }, { 45, -119, 0 }, { 0, 45, -119 } };
+static const u8 DODECA_e[][2] = { { 0, 11 }, { 0, 12 }, { 0, 13 }, { 1, 11 }, { 1, 16 }, { 1, 17 }, { 2, 12 }, { 2, 15 }, { 2, 19 }, { 3, 8 }, { 3, 15 }, { 3, 17 }, { 4, 13 }, { 4, 14 }, { 4, 18 }, { 5, 10 }, { 5, 16 }, { 5, 18 }, { 6, 9 }, { 6, 14 }, { 6, 19 }, { 7, 8 }, { 7, 9 }, { 7, 10 }, { 8, 16 }, { 9, 15 }, { 10, 14 }, { 11, 18 }, { 12, 17 }, { 13, 19 } };
+static const s8 ICOSA_v[][3] = { { 0, -67, 108 }, { -67, 108, 0 }, { 108, 0, -67 }, { 67, -108, 0 }, { 0, 67, -108 }, { -108, 0, 67 }, { 67, 108, 0 }, { 108, 0, 67 }, { 0, 67, 108 }, { -108, 0, -67 }, { -67, -108, 0 }, { 0, -67, -108 } };
+static const u8 ICOSA_e[][2] = { { 0, 3 }, { 0, 5 }, { 0, 7 }, { 0, 8 }, { 0, 10 }, { 1, 4 }, { 1, 5 }, { 1, 6 }, { 1, 8 }, { 1, 9 }, { 2, 3 }, { 2, 4 }, { 2, 6 }, { 2, 7 }, { 2, 11 }, { 3, 7 }, { 3, 10 }, { 3, 11 }, { 4, 6 }, { 4, 9 }, { 4, 11 }, { 5, 8 }, { 5, 9 }, { 5, 10 }, { 6, 7 }, { 6, 8 }, { 7, 8 }, { 9, 10 }, { 9, 11 }, { 10, 11 } };
 
 typedef struct {
     const s8 (*v)[3];
@@ -500,9 +500,8 @@ typedef struct {
 } solid_t;
 
 #define SOLID(n) { n##_v, n##_e, sizeof n##_v / sizeof n##_v[0], sizeof n##_e / sizeof n##_e[0] }
-static const solid_t solids[9] = {
-    SOLID(TETRA), SOLID(CUBE), SOLID(OCTA), SOLID(PYR4), SOLID(PRISM3), SOLID(PYR5), SOLID(BIPYR3), SOLID(BIPYR5),
-    SOLID(PRISM5)
+static const solid_t solids[8] = {
+    SOLID(TETRA), SOLID(OCTA), SOLID(TRTET), SOLID(CUBE), SOLID(CUBOCT), SOLID(TRCUBE), SOLID(DODECA), SOLID(ICOSA)
 };
 
 /* Turns v about the vertical axis by yaw, then tips it towards the viewer by pitch (256 a circle). */
@@ -535,7 +534,7 @@ static s32 shake(s32 j)
 static s32 solid(void *bmp, const solid_t *p, s32 cx, s32 cy, s32 r, s32 yaw, s32 pitch, s32 j, s32 nd,
                  s32 *ox, s32 *oy)
 {
-    s32 k, x[10], y[10];
+    s32 k, x[24], y[24];
     for (k = 0; k < p->nv; k++) {
         s32 v[3], w[3];
         v[0] = p->v[k][0];
@@ -671,17 +670,17 @@ static void pairs_draw(void *bmp, s32 watched)
 }
 
 /* The solids' particles: free ones float and bounce around the screen; a solid that drifts takes free
- * ones (demand) and each flies to one of its corners. Nearly three quarters of them at most are taken at
- * once, so some always float. */
-static void particles(void *bmp, s32 (*vx)[10], s32 (*vy)[10], const s32 *nv, s32 *demand, s32 total)
+ * ones (demand) and each flies to one of its corners. Seven in eight of them at most are taken at once, so
+ * some always float. */
+static void particles(void *bmp, s32 (*vx)[24], s32 (*vy)[24], const s32 *nv, s32 *demand, s32 total)
 {
     s32 i, k, have[8];
     for (k = 0; k < 8; k++)
         have[k] = 0;
     if (!parts_ready) {                 /* spread evenly, each with a slow drift of its own */
         for (i = 0; i < PARTS; i++) {
-            ptx[i] = (6 + (i % 12) * 10) * 16;
-            pty[i] = (6 + (i / 12) * 5) * 16;
+            ptx[i] = (4 + (i % 16) * 8) * 16;
+            pty[i] = (6 + (i / 16) * 5) * 16;
             pvx[i] = shake(5);
             pvy[i] = shake(3);
             if (!pvx[i] && !pvy[i])
@@ -690,9 +689,9 @@ static void particles(void *bmp, s32 (*vx)[10], s32 (*vy)[10], const s32 *nv, s3
         }
         parts_ready = 1;
     }
-    if (total > PARTS * 3 / 4)
+    if (total > PARTS * 7 / 8)
         for (k = 0; k < 8; k++)
-            demand[k] = demand[k] * (PARTS * 3 / 4) / total;
+            demand[k] = demand[k] * (PARTS * 7 / 8) / total;
     for (i = 0; i < PARTS; i++)
         if (pown[i] >= 0)
             have[(s32)pown[i]]++;
@@ -709,16 +708,14 @@ static void particles(void *bmp, s32 (*vx)[10], s32 (*vy)[10], const s32 *nv, s3
                 pown[i] = (s8)k;
                 have[k]++;
             }
-    for (k = 0; k < 8; k++)
-        fed[k] = 0;
+    for (k = 0; k < 8; k++)             /* a solid's mass: the particles it has drawn in */
+        fed[k] = (u8)have[k];
     for (i = 0; i < PARTS; i++) {
         k = pown[i];
         if (k >= 0) {
             s32 tx = vx[k][i % nv[k]] * 16, ty = vy[k][i % nv[k]] * 16, dx = tx - ptx[i], dy = ty - pty[i];
             ptx[i] += dx / 3 + (dx > 0) - (dx < 0);
             pty[i] += dy / 3 + (dy > 0) - (dy < 0);
-            if (dx < 48 && dx > -48 && dy < 48 && dy > -48)
-                fed[k]++;
         } else {
             ptx[i] += pvx[i];
             pty[i] += pvy[i];
@@ -741,9 +738,7 @@ static void particles(void *bmp, s32 (*vx)[10], s32 (*vy)[10], const s32 *nv, s3
  * solid is only its corners. The chosen pair's place is drawn in negative. */
 static void objects_draw(void *bmp, s32 watched)
 {
-    static const u8 outer[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };    /* tetrahedron, cube, octahedron, ... */
-    static const u8 inner[8] = { 0, 2, 1, 3, 6, 5, 4, 8 };    /* ... each with its dual inside */
-    s32 k, n, vx[8][10], vy[8][10], nv[8], demand[8], total = 0;
+    s32 k, n, vx[8][24], vy[8][24], nv[8], demand[8], total = 0;
     int same = snap_pattern && PATTERN(APP()) == snap_pattern;
     for (n = 0; n < 2; n++) {           /* two tracks a frame: all sixteen counted every eight frames */
         s32 t = dif_next, s, len, c = 0;
@@ -787,12 +782,22 @@ static void objects_draw(void *bmp, s32 watched)
         now = playing_step(k + 8);
         if (now >= 0 && (((const u16 *)(tdata(track_handle(k + 8)) + D_FLAGS))[now] & F_TRIG))
             rm++;
-        r = fed[k] > PART_FULL ? PART_FULL : fed[k];
-        nv[k] = solid(bmp, &solids[outer[k]], cx, cy, ra, 24 + (turn_a[k] >> 4), SOLID_PITCH + (turn_a[k] >> 5),
-                      da / 6, da ? solids[outer[k]].ne * r / PART_FULL : 0, vx[k], vy[k]);
-        solid(bmp, &solids[inner[k]], cx, cy, rm, 24 + (turn_m[k] >> 4), SOLID_PITCH - (turn_m[k] >> 5), dm / 6,
-              dm ? solids[inner[k]].ne * r / PART_FULL : 0, 0, 0);
-        want = f * PART_CAP / 16;       /* how many particles this pair draws in */
+        {
+            s32 m, mi, so, si, eo, ei;
+            r = (fed[k] > PART_CAP ? PART_CAP : fed[k]) * 100 * 16 / PART_CAP;
+            mass[k] += (r - mass[k]) / 8;   /* the mass follows what has arrived, slowly: no flicker */
+            m = mass[k] >> 4;
+            mi = f ? m * dm / f : 0;        /* the MIDI track's part of it */
+            so = m < 15 ? 0 : (m - 15) * 8 / 86;    /* under 15 % a tetrahedron builds up edge by edge; */
+            si = mi < 15 ? 0 : (mi - 15) * 8 / 86;  /* then one solid on to the next, the icosahedron at 100 % */
+            eo = !f ? 0 : m < 15 ? solids[0].ne * m / 15 : solids[so].ne;
+            ei = !dm ? 0 : mi < 15 ? solids[0].ne * mi / 15 : solids[si].ne;
+            nv[k] = solid(bmp, &solids[so], cx, cy, ra, 24 + (turn_a[k] >> 4), SOLID_PITCH + (turn_a[k] >> 5),
+                          da / 6, eo, vx[k], vy[k]);
+            solid(bmp, &solids[si], cx, cy, rm, 24 + (turn_m[k] >> 4), SOLID_PITCH - (turn_m[k] >> 5), dm / 6, ei,
+                  0, 0);
+        }
+        want = f * PART_CAP / 8;        /* how many particles this pair draws in: all, once half its steps differ */
         demand[k] = want > PART_CAP ? PART_CAP : want;
         total += demand[k];
     }
