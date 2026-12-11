@@ -27,7 +27,7 @@ over Windows USB MIDI and reported the following results.
 | Case | Result |
 | --- | --- |
 | Diagnostics at rest | `ident` returned MWD1 on OS 1.42. `diag` returned address `1174409548` and 6,148 bytes. `log` returned MWDG v2 with START and BASE. `load` returned `unsupported` as expected. |
-| Diagnostics during playback | `log` returned both records with nonce `4065466055`. The report did not include a separate audio or panel observation. |
+| Diagnostics during playback | `log` returned both records with nonce `4065466055`. The submitter confirmed that audio playback and the front panel continued to work normally throughout the read. |
 | USB reconnect without power cycling | `log` returned both records with the same nonce `4065466055`. |
 | DMA timer 0 at the first DIAG | The first log read after two power cycles returned `956024026` and `2945007399`. MWD1 latches the DMA timer 0 counter when the first DIAG initializes the log. The different values show that the counter was active by the first diagnostic read. |
 | Restore official OS 1.42 | The submitter reported returning to stock without problems. |
