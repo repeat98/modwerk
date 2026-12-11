@@ -1,0 +1,2681 @@
+// SPDX-License-Identifier: GPL-3.0
+// exec.rs --- Compile C, link it with the startup code and run it in selsim
+// Copyright (c) 2026 Jakob Kastelic
+
+//! Tests that check what compiled code computes rather than what it looks
+//! like.  Each program's `main` returns a value; the test compiles it
+//! with selcc, assembles and links it against libsel's startup and
+//! runtime, runs it in the simulator and reads R0 when it halts.
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use selsim::machine::{Machine, Stop};
+
+const PROC: &str = "ADSP-21565";
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
+}
+
+static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn assemble(asm: &str) -> Vec<u8> {
+    selas::assemble_text(asm, Some(PROC), &[], &[], selas::supports_visa(Some(PROC)))
+        .unwrap_or_else(|e| panic!("selas: {e}\n{asm}"))
+}
+
+/// What a run gave: R0 at the halt, the cycles it took and the code.
+struct Run {
+    r0: u32,
+    cycles: u64,
+    asm: String,
+}
+
+/// Compile `src`, run it, and return R0 at the halt with the cycle
+/// count.
+fn exec_cycles(src: &str) -> (u32, u64) {
+    let r = run(src);
+    (r.r0, r.cycles)
+}
+
+fn run(src: &str) -> Run {
+    let n = COUNTER.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("selcc_exec_{}_{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let opts = selcc::cli::Options {
+        processor: Some(PROC.into()),
+        include_dirs: vec![root().join("libsel/include").to_string_lossy().into_owned()],
+        ..Default::default()
+    };
+    let asm = selcc::compile_to_asm(src, "t.c", &opts).unwrap_or_else(|e| panic!("selcc: {e}"));
+    let fdiv = std::fs::read_to_string(root().join("libsel/src/support/fdiv.c")).unwrap();
+    let fdiv_asm = selcc::compile_to_asm(&fdiv, "fdiv.c", &opts).unwrap_or_else(|e| panic!("selcc fdiv.c: {e}"));
+    let mut objs = Vec::new();
+    for (name, text) in [
+        ("t", asm.clone()),
+        ("startup", std::fs::read_to_string(root().join("libsel/src/support/startup.s")).unwrap()),
+        ("runtime", std::fs::read_to_string(root().join("libsel/src/support/runtime.s")).unwrap()),
+        ("fdiv", fdiv_asm.clone()),
+    ] {
+        let p = dir.join(format!("{name}.doj"));
+        std::fs::write(&p, assemble(&text)).unwrap();
+        objs.push(p.to_string_lossy().into_owned());
+    }
+    let link = seld::link(&seld::cli::Options {
+        ldf_file: Some(root().join("libsel/link.ldf").to_string_lossy().into_owned()),
+        input_files: objs,
+        processor: Some(PROC.into()),
+        ..Default::default()
+    })
+    .unwrap_or_else(|e| panic!("seld: {e}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    let prog = selsim::load::load(&link.image).unwrap();
+    let mut m = Machine::new(&prog);
+    match m.run(20_000_000) {
+        Stop::Halted => Run {
+            r0: (m.r[0] >> 8) as u32,
+            cycles: m.cycles,
+            asm,
+        },
+        other => panic!("{other:?}\n{asm}"),
+    }
+}
+
+/// Whether this run uses the graph allocator and the loop passes.
+fn graph() -> bool {
+    std::env::var("SELCC_REGALLOC").as_deref() != Ok("linear")
+}
+
+fn exec(src: &str) -> u32 {
+    exec_cycles(src).0
+}
+
+#[test]
+fn returns_a_constant() {
+    assert_eq!(exec("int main(void) { return 0x55; }"), 0x55);
+}
+
+/// `!a + !b` merges two values at labels; each arm's copy must reach
+/// the add.
+#[test]
+fn logical_not_merges_at_labels() {
+    let src = "volatile int va = 0, vb = 5;
+               int main(void) { int a = va; int b = vb; return !a + !b; }";
+    assert_eq!(exec(src), 1);
+}
+
+/// More values live at once than there are registers, across a loop.
+#[test]
+fn pressure_across_a_loop() {
+    let src = "volatile int seed = 3;
+        int main(void) {
+            int a = seed, b = a + 1, c = b + 2, d = c + 3, e = d + 4, f = e + 5;
+            int g = f + 6, h = g + 7, i = h + 8, j = i + 9, k = j + 10, l = k + 11;
+            int m = l + 12, n = m + 13, o = n + 14, p = o + 15, q = p + 16;
+            int s = 0;
+            for (int t = 0; t < seed; t++)
+                s += a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q + t;
+            return s;
+        }";
+    let (a, b, c, d, e, f) = (3, 4, 6, 9, 13, 18);
+    let (g, h, i, j, k, l) = (24, 31, 39, 48, 58, 69);
+    let (m, n, o, p, q) = (81, 94, 108, 123, 139);
+    let sum = a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p + q;
+    assert_eq!(exec(src), 3 * sum + 3);
+}
+
+/// A walk by a step known only at run time, read at a loop's top, splits
+/// the loop on its count, the one-pass copy behind the code under labels
+/// the split makes.  In a function with an `asm` statement those were
+/// numbered past the `asm` statement's own labels, near `Label::MAX`, and
+/// wrapped to label 0: the function's first label moved to the copy.
+#[test]
+fn a_split_loop_beside_an_asm_statement() {
+    let src = "int a[40];
+               static __attribute__((noinline)) int stride(const int *p, int step, int n, int c)
+               { int t = 0; if (c) t = 3; asm(\"NOP;\"); for (int k = 0; k < n; k++) { t = t * 7 + *p; p += step; }
+                 if (c > 1) t += 11; return t; }
+               static int want(int step, int n, int c)
+               { int t = c ? 3 : 0; for (volatile int k = 0; k < n; k++) t = t * 7 + a[step * k]; return t + (c > 1 ? 11 : 0); }
+               int main(void) {
+                 for (int k = 0; k < 40; k++) a[k] = k * k - 5;
+                 int r = 0;
+                 for (int c = 0; c < 3; c++)
+                   for (int n = 0; n < 4; n++)
+                     r = r * 2 + (stride(a, c + 2, n, c) == want(c + 2, n, c));
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0xFFF, "{}", run.asm);
+}
+
+/// Values live across calls, in and out of loops.
+#[test]
+fn values_survive_calls() {
+    let src = "int twice(int x) { return x + x; }
+        volatile int n = 5;
+        int main(void) {
+            int acc = 1, k = 7;
+            for (int i = 0; i < n; i++) acc = acc + twice(i) + k;
+            return acc * 3 + k;
+        }";
+    // acc = 1 + sum(2i + 7) for i < 5 = 1 + 20 + 35 = 56
+    assert_eq!(exec(src), 56 * 3 + 7);
+}
+
+/// Floats in a loop, with an array walk.
+#[test]
+fn a_float_loop() {
+    let src = "float x[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+        volatile int n = 8;
+        int main(void) {
+            float c = 0.5f, s = 0.25f, acc = 0.0f;
+            for (int i = 0; i < n; i++) acc += c * x[i] + s * x[n - 1 - i];
+            return (int)acc;
+        }";
+    // sum x = 36: 0.5 * 36 + 0.25 * 36 = 27
+    assert_eq!(exec(src), 27);
+}
+
+/// A struct-return slot's address feeds both the hidden argument and the
+/// copy-out after the call; `forward_frameaddr_spill_to_hidden_arg` once
+/// rewrote only the first and the struct came back from near address 0.
+#[test]
+fn a_struct_return_slot_survives_a_second_consumer() {
+    let src = "struct S0 { unsigned long long f0; unsigned short f1; signed char f2;
+                          unsigned char f3; long long f4; unsigned int f5; };
+               union U2 { const unsigned char f0; };
+               static union U2 g_4 = {1};
+               static struct S0 g_8 = {9,9,9,9,9,9};
+               static struct S0 pick(union U2 p) {
+                  struct S0 a = {1,2,3,4,5,6};
+                  struct S0 b = {0xFFFFFFFFFFFFFFFFULL,0x6F38,-3,0x5B,3,0x8FC8FA0D};
+                  return p.f0 ? b : a;
+               }
+               int main(void){ g_8 = pick(g_4); return (int)g_8.f1; }";
+    assert_eq!(exec(src), 0x6F38);
+}
+
+/// A while condition with comma-separated assignments runs every time.
+#[test]
+fn a_comma_while_condition_accumulates() {
+    let src = "volatile int lim = 4;
+               int f(int n) { int i = 0, sum = 0; while ((sum += i, ++i, i <= n)) ; return sum; }
+               int main(void) { return f(lim); }";
+    assert_eq!(exec(src), 1 + 2 + 3 + 4);
+}
+
+/// The bound of a counted loop read through a pointer survives until the DO.
+#[test]
+fn a_dynamic_loop_bound_through_a_pointer() {
+    let src = "struct view { const int *data; int len; };
+               int v[5] = {1, 2, 3, 4, 5};
+               struct view w = {v, 5};
+               int f(const struct view *p) { int s = 0; for (int i = 0; i < p->len; i++) s += p->data[i]; return s; }
+               int main(void) { return f(&w); }";
+    assert_eq!(exec(src), 15);
+}
+
+/// A local read once from memory keeps that value while the loop whose
+/// condition reads it stores over the memory, or changes what it was
+/// computed from.
+#[test]
+fn a_loop_bound_local_is_read_once() {
+    let src = "struct A { unsigned n; unsigned pad; };
+               unsigned f(struct A *a, unsigned *d)
+               { const unsigned n = a->n; unsigned t = 0;
+                 for (unsigned r = 0U; r < n; r++) { *d = 1; t++; } return t; }
+               unsigned g(unsigned *p)
+               { unsigned n = *p; unsigned t = 0; while (t < n) { *p = 0; t++; } return t; }
+               unsigned h(unsigned a)
+               { unsigned n = a; unsigned t = 0; while (t < n) { a = 0; t++; } return t + a; }
+               unsigned k(unsigned *p)
+               { unsigned n = *p; unsigned r; *p = 9, r = n; return r; }
+               int main(void) { struct A a = {5, 0}; unsigned w = 6, v = 7;
+                                return (int)(f(&a, &a.n) | g(&w) << 4 | h(3) << 8 | k(&v) << 12); }";
+    assert_eq!(exec(src), 0x7365);
+}
+
+/// A local set from a comparison is that comparison's value only until
+/// something assigns the local or what the comparison read.
+#[test]
+fn a_boolean_local_keeps_its_own_value() {
+    let src = "int g;
+               static void bump(void) { g = 7; }
+               int main(void) {
+                 int a = 0; int r = (g == 0); int q = (a == 0); int w = (g == 0);
+                 r = r * 2 + 1;
+                 a = 5;
+                 bump();
+                 int s = 0;
+                 for (int k = 0; k < 3; k++) { s += q; a = k; q = (a == 1) * 4; }
+                 return r | q << 4 | w << 8 | s << 12; }";
+    assert_eq!(exec(src), 3 | 0 << 4 | 1 << 8 | 5 << 12);
+}
+
+/// An indirect call pushes below the frame as a direct one does: the
+/// callee-saved registers a function keeps across it survive, with and
+/// without arguments on the stack.
+#[test]
+fn indirect_calls_keep_the_callers_saved_registers() {
+    let src = "static int (*fib_fp)(int);
+               static int fib(int n) { if (n <= 1) return n; return fib_fp(n - 1) + fib_fp(n - 2); }
+               static int (*sum_fp)(int, int, int, int, int);
+               static int sum5(int a, int b, int c, int d, int e) { return a + 2 * b + 3 * c + 4 * d + 5 * e; }
+               static int twice(int k) { return sum_fp(k, 1, 2, 3, 4) + sum_fp(k, k, k, k, k) * k; }
+               int main(void) { fib_fp = fib; sum_fp = sum5; return fib_fp(8) * 1000 + twice(3); }";
+    assert_eq!(exec(src), 21 * 1000 + (3 + 2 + 6 + 12 + 20) + 45 * 3);
+}
+
+/// An inlined helper writes the caller's locals through out-pointers.
+#[test]
+fn inlined_out_pointers_write_the_callers_locals() {
+    let src = "static void divmod(int a, int b, int *q, int *r) { *q = a / b; *r = a % b; }
+               int main(void) { int q, r; divmod(17, 5, &q, &r);
+                                return (q == 3 && r == 2) ? 0x55 : 0xAA; }";
+    assert_eq!(exec(src), 0x55);
+}
+
+/// A call's result kept across a second call.
+#[test]
+fn a_call_result_survives_another_call() {
+    let src = "int g(int x) { return x * 3; }
+               volatile int sink;
+               void h(int x) { sink = x; }
+               int f(int a) { int t = g(a); h(a); return t; }
+               int main(void) { return f(7) + sink; }";
+    assert_eq!(exec(src), 21 + 7);
+}
+
+/// A stack-passed char parameter and a load through a pointer parameter.
+#[test]
+fn a_stack_passed_char_is_kept_apart_from_a_pointer_load() {
+    let src = "void put(char *buf, int size, int *pos, char c) {
+                   if (*pos < size) buf[*pos] = c;
+                   (*pos)++;
+               }
+               int main(void) { char b[4]; int pos = 0; put(b, 4, &pos, 'x'); return b[0] + pos; }";
+    assert_eq!(exec(src), 'x' as u32 + 1);
+}
+
+/// Counted loops of the shapes lowering gives, run for counts that
+/// include zero: each becomes a hardware loop and has to run exactly as
+/// often as the C says, leaving its counter as the C leaves it.
+#[test]
+fn counted_loops_run_their_count() {
+    let src = "#include <stdint.h>
+        uint32_t a[40], b[40];
+        void copy1(volatile uint32_t *dst, const uint32_t *src, unsigned n)
+        { for (unsigned k = 0; k < n; k++) dst[k] = src[k]; }
+        unsigned copy2(uint32_t *dst, const uint32_t *src, unsigned n)
+        { while (n--) *dst++ = *src++; return n; }
+        int copy3(uint32_t *dst, const uint32_t *src, int n)
+        { int k; for (k = 0; k < n; k++) *dst++ = *src++; return k; }
+        int down(int n) { int s = 0; for (int k = n; k > 0; k--) s += k; return s; }
+        unsigned upto(unsigned lo, unsigned hi) { unsigned s = 0; for (unsigned k = lo; k != hi; k++) s += k; return s; }
+        volatile int z = 0, five = 5, ten = 10;
+        int main(void) {
+            for (int i = 0; i < 40; i++) { a[i] = 0; b[i] = i + 100; }
+            copy1(a, b, z);
+            if (a[0] != 0) return 1;
+            copy1(a, b, five);
+            if (a[4] != 104 || a[5] != 0) return 2;
+            if (copy2(a + 10, b, z) != 0xFFFFFFFFu) return 3;
+            if (copy2(a + 10, b, ten) != 0xFFFFFFFFu || a[19] != 109 || a[20] != 0) return 4;
+            if (copy3(a + 20, b, z) != 0) return 5;
+            if (copy3(a + 20, b, -five) != 0) return 6;
+            if (copy3(a + 20, b, five) != 5 || a[24] != 104 || a[25] != 0) return 7;
+            if (down(z) != 0 || down(five) != 15) return 8;
+            if (upto(five, ten) != 5 + 6 + 7 + 8 + 9 || upto(ten, ten) != 0) return 9;
+            return 0x55;
+        }";
+    let r = run(src);
+    assert_eq!(r.r0, 0x55, "{}", r.asm);
+    if graph() {
+        // All five are hardware loops, or this tests nothing new.
+        let dos = r.asm.lines().filter(|l| l.contains("LCNTR =") && l.contains("UNTIL LCE")).count();
+        assert!(dos >= 6, "expected the loops on LCNTR:\n{}", r.asm);
+    }
+}
+
+/// Bitfield writes, and a local whose address a helper takes in a loop.
+#[test]
+fn bitfields_and_address_taken_loop_locals() {
+    let src = "struct s { signed int f0 : 12; signed int f1 : 12; };
+        volatile int sink;
+        void f(void) { struct s v; v.f0 = 256; v.f1 = 1563; v.f1 = -44; sink = v.f1; }
+        int g(void) { struct { int s : 8; } bf; bf.s = -1; return bf.s == -1; }
+        static void inc(int *p) { *p += 1; }
+        int h(void) { int pos = 0; while (pos < 3) inc(&pos); return pos; }
+        int main(void) { f(); return (sink == -44) + 2 * g() + 4 * (h() == 3); }";
+    assert_eq!(exec(src), 7);
+}
+
+/// The DAG registers a function's code writes, other than the ones the
+/// compiler keeps for itself, each restored before it returns.
+fn dag_regs_restored(asm: &str) {
+    for line in asm.lines() {
+        let l = line.trim();
+        let Some((dst, _)) = l.split_once('=') else { continue };
+        let dst = dst.trim();
+        let kept = ["I4", "I6", "I7", "I12", "M5", "M6", "M7", "M13", "M14", "M15"];
+        let dag = dst.len() >= 2
+            && matches!(&dst[..1], "I" | "M" | "B")
+            && dst[1..].chars().all(|c| c.is_ascii_digit());
+        if dag && !kept.contains(&dst) {
+            assert!(
+                asm.contains(&format!("{dst}=DM (")),
+                "{dst} is written and never restored:\n{asm}"
+            );
+        }
+    }
+}
+
+/// Word pointers stepped through a counted loop: several accesses a
+/// pointer, offsets, strides constant and variable, a pointer read after
+/// the loop.  In graph mode they are walked in DAG registers.
+#[test]
+fn pointer_walks() {
+    let src = "int a[40], b[40];
+               static __attribute__((noinline)) int *copy(int *d, const int *s, unsigned n)
+               { for (unsigned k = 0; k < n; k++) *d++ = *s++; return d; }
+               static __attribute__((noinline)) int pairs(const int *p, int n)
+               { int t = 0; for (int k = 0; k < n; k++) { t += p[0] * 3 + p[1]; p += 2; } return t; }
+               static __attribute__((noinline)) int stride(const int *p, int step, int n)
+               { int t = 0; for (int k = 0; k < n; k++) { t = t * 7 + *p; p += step; } return t; }
+               static __attribute__((noinline)) void back(int *d, const int *s, int n)
+               { d += n; for (int k = 0; k < n; k++) { --d; *d = *s + d[1] * 0; s += 3; } }
+               static __attribute__((noinline)) int *fill(int *p, int n) { for (int k = 0; k < n; k++) *p++ = k; return p; }
+               int main(void) {
+                 for (int k = 0; k < 40; k++) { a[k] = k * k - 5; b[k] = 0; }
+                 int *e = copy(b, a, 12);
+                 int r = (e - b == 12) && b[11] == 116 && b[12] == 0;
+                 r = r * 2 + (pairs(a, 6) == 3 * (-5 - 1 + 11 + 31 + 59 + 95) + (-4 + 4 + 20 + 44 + 76 + 116));
+                 int want = 0; for (int k = 0; k < 8; k++) want = want * 7 + a[5 * k];
+                 r = r * 2 + (stride(a, 5, 8) == want);
+                 back(b, a, 5);
+                 r = r * 2 + (b[4] == a[0] && b[0] == a[12]);
+                 r = r * 2 + (fill(b, 0) == b && fill(b, 3) == b + 3 && b[2] == 2 && b[3] == a[3]);
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0x1F, "{}", run.asm);
+    if graph() {
+        assert!(run.asm.contains("(I0,M6)") || run.asm.contains("(I0,M"), "no DAG walk:\n{}", run.asm);
+        dag_regs_restored(&run.asm);
+    }
+}
+
+/// A global's bit-field written before a call is read again after it:
+/// the call may have written it.
+#[test]
+fn global_bit_field_after_a_call() {
+    let src = "struct S { int s : 30; } s;
+               static __attribute__((noinline)) void foo(void) { s.s *= 2; }
+               int main(void) { s.s = 24; foo(); return s.s == 48; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// `long long` bit-fields are laid out in one 64-bit unit as GCC lays
+/// them, and one that runs from a word into the next is read and written
+/// in both.
+#[test]
+fn long_long_bit_fields_across_words() {
+    let src = "struct s { unsigned long long a:8, b:32, c:20; signed long long d:12, e:30; };
+               volatile unsigned long long src = 0xcdef1234;
+               int main(void) {
+                 struct s x = {0};
+                 x.a = 12; x.b = src; x.c = 0xABCDE; x.d = -5; x.e = -123456789;
+                 union { struct s s; unsigned w[4]; } p; p.s = x;
+                 return x.a == 12 && x.b == 0xcdef1234 && x.c == 0xABCDE && x.d == -5 && x.e == -123456789
+                     && p.w[0] == 0xEF12340Cu && p.w[1] == 0x0ABCDECDu && p.w[2] == 0x432EBFFBu && p.w[3] == 0x38Au && sizeof x == 16; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A string literal initializes a row of a local byte array, braced or
+/// not; and an array arm of `?:` is a pointer to its first element.
+#[test]
+fn string_rows_and_array_arms() {
+    let src = "volatile int i0 = 0;
+               int main(void) {
+                 char a[2][3] = { \"12\", \"ab\" };
+                 const char b[2][3] = { { \"x\" }, \"yz\" };
+                 const char *p = i0 ? \"1\" : a[1];
+                 return (a[0][1] == '2' && a[0][2] == 0 && a[1][1] == 'b' && b[0][0] == 'x' && b[0][1] == 0
+                         && b[1][1] == 'z' && p == &a[1][0] && p[1] == 'b'); }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A float's fpclassify is computed in line by unsigned compares of its
+/// bits: each class comes out, the unsigned ones included.
+#[test]
+fn float_fpclassify_in_line() {
+    let src = "volatile float fz = 0.0f, fone = 1.5f, fsub = 1e-40f;
+               int main(void) {
+                 float inf = 1.0f / fz, nan = fz / fz;
+                 int c[5] = { __builtin_fpclassify(10, 11, 12, 13, 14, nan), __builtin_fpclassify(10, 11, 12, 13, 14, -inf),
+                              __builtin_fpclassify(10, 11, 12, 13, 14, fone), __builtin_fpclassify(10, 11, 12, 13, 14, fsub),
+                              __builtin_fpclassify(10, 11, 12, 13, 14, fz) };
+                 return c[0] == 10 && c[1] == 11 && c[2] == 12 && c[3] == 13 && c[4] == 14; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A struct defined in a block is its own type, hiding an outer one of
+/// its tag only until the block ends; it may point at itself.
+#[test]
+fn block_scope_struct_tags() {
+    let src = "struct S { int a; };
+               int main(void) {
+                 int r;
+                 { struct S { int x, y, a; } s = {1, 2, 3}; r = s.a * 10 + (int)sizeof s; }
+                 struct S t = { 7 };
+                 int q;
+                 { struct N { struct N *next; int v; } a, b; a.next = &b; b.v = 9; q = a.next->v; }
+                 return r * 1000 + t.a * 100 + (int)sizeof t * 10 + q; }";
+    let run = run(src);
+    assert_eq!(run.r0, 42 * 1000 + 700 + 40 + 9, "{}", run.asm);
+}
+
+/// A VLA declared after a label a `goto` returns to is sized each time
+/// round, and freed by the jump: at the same size it lands at the same
+/// address (C99 6.2.4p6).  The label sits in a dead `if (0)`, which kept
+/// the first pass's count known to the size.
+#[test]
+fn a_backward_goto_frees_and_resizes_a_vla() {
+    let src = "int main(void) {
+                 int n = 0, ok = 1; void *first = 0;
+                 if (0) { lab:; }
+                 int x[n % 7 + 1];
+                 for (int i = 0; i <= n % 7; i++) x[i] = i;
+                 if (n % 7 == 6) { if (!first) first = x; else ok &= (void *)x == first; }
+                 int s = 0; for (int i = 0; i <= n % 7; i++) s += x[i];
+                 ok &= s == (n % 7) * (n % 7 + 1) / 2;
+                 n++; if (n < 50) goto lab;
+                 return ok && first != 0; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A typedef in a block names its type there and hides an outer one of
+/// the same name until the block ends; several declarators, a function
+/// type and an attribute are all taken.
+#[test]
+fn block_scope_typedefs() {
+    let src = "typedef int T;
+               static int twice(int x) { return 2 * x; }
+               volatile int k = 1;
+               int main(void) {
+                 int r = 0;
+                 {
+                   typedef struct { double d; int a[3]; } T, *TP;
+                   typedef int F(int), U __attribute__((unused));
+                   T s[2]; TP p = &s[k]; F *f = twice;
+                   p->d = 2.5; p->a[2] = 7;
+                   r += (sizeof(T) == 20) + 2 * (s[1].a[2] == 7 && s[1].d == 2.5) + 4 * (f(3) == 6);
+                 }
+                 T t = 3;
+                 return r + 8 * (sizeof t == 4 && t == 3); }";
+    let run = run(src);
+    assert_eq!(run.r0, 15, "{}", run.asm);
+}
+
+/// An array before `->` or `*` is a pointer to its first element.
+#[test]
+fn arrow_and_star_on_an_array() {
+    let src = "typedef struct B { int *a; int b; } B;
+               B d[2]; int x = 7;
+               int main(void) { d->b = 3; d->a = &x; (*d).b += 1; d[1].b = 9;
+                 struct { int v; } e[1]; e->v = 5;
+                 return d[0].b == 4 && *d->a == 7 && (d + 1)->b == 9 && e[0].v == 5; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A block-scope static of a struct defined in that block is laid out
+/// as the block defines it: doubles take two words, and every function
+/// pointer of a row is kept.
+#[test]
+fn block_scope_struct_statics_keep_their_layout() {
+    let src = "static int one(int x) { return x + 1; }
+               static int two(int x) { return x + 2; }
+               volatile int k = 1;
+               int main(void) {
+                 struct row { double x; int (*p)(int); int (*q)(int); };
+                 static const struct row t[] = { { 2.5, one, two }, { -1.0, two, one } };
+                 return (t[k].x == -1.0) + 2 * (t[k].p(0) == 2) + 4 * (t[k].q(0) == 1) + 8 * (t[0].x == 2.5); }";
+    let run = run(src);
+    assert_eq!(run.r0, 15, "{}", run.asm);
+}
+
+/// A union named through a typedef puts every member at offset 0, its
+/// 64-bit ones too.
+#[test]
+fn typedef_union_members_share_their_storage() {
+    let src = "typedef union { double d; unsigned long long u; } dbl;
+               volatile double x = -2.5;
+               int main(void) { dbl v; v.d = x; v.u &= 0x7fffffffffffffffULL;
+                 return v.d == 2.5 && (unsigned)(v.u >> 52) == 0x400; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// An attribute after a function declarator applies to that function:
+/// `noinline` there keeps the calls, as before the name.
+#[test]
+fn attributes_after_a_function_declarator() {
+    let src = "static int twice(int x) __attribute__((__noinline__));
+               extern int thrice(int x) __attribute__((noinline)), once(int);
+               static int twice(int x) { return x * 2; }
+               int thrice(int x) { return x * 3; }
+               int once(int x) { return x; }
+               volatile int v[3] = {5, 7, 1};
+               int main(void) { return twice(v[0]) + thrice(v[1]) * 16 + once(v[2]) * 1024; }";
+    let run = run(src);
+    assert_eq!(run.r0, 10 + 21 * 16 + 1024, "{}", run.asm);
+    for name in ["twice.", "thrice."] {
+        assert!(run.asm.contains(&format!("CJUMP {name} (DB)")), "{name} inlined:\n{}", run.asm);
+    }
+}
+
+/// `__builtin_circptr` moves a pointer round a ring, computed inline or,
+/// in a counted loop, by circular buffering; either way the L register is
+/// zero again after the loop, so a later plain walk is not wrapped.
+#[test]
+fn circular_pointers() {
+    let src = "#include <stdint.h>
+               float ring[8], out[32];
+               int ints[5] = {1, 2, 3, 4, 5};
+               static __attribute__((noinline)) void turn(float *d, const float *x, unsigned step, unsigned n)
+               { for (unsigned r = 0; r < n; r++) { const float v = *x;
+                   x = __builtin_circptr(x, step * 4U, ring, 8U * 4U); *d++ = v * 2.0F; } }
+               static __attribute__((noinline)) int back(const int *x, const int *base, int n)
+               { int t = 0; for (int r = 0; r < n; r++) { t = t * 3 + *x;
+                   x = __builtin_circptr(x, -4, base, 20); } return t; }
+               static __attribute__((noinline)) int stepped(const int *x, int step, int n)
+               { int t = 0; for (int r = 0; r < n; r++) { t += *x; x = __builtin_circptr(x, step * 4, ints, 20); } return t; }
+               static __attribute__((noinline)) float sum(const float *p, int n)
+               { float t = 0.0F; for (int k = 0; k < n; k++) t += *p++; return t; }
+               int main(void) {
+                 for (int k = 0; k < 8; k++) ring[k] = (float)k;
+                 turn(out, &ring[6], 3, 10);
+                 int r = 1;
+                 for (int k = 0; k < 10; k++) r = r && out[k] == 2.0F * (float)((6 + 3 * k) % 8);
+                 int want = 0; for (int k = 0; k < 7; k++) want = want * 3 + ints[(7 - k) % 5];
+                 r = r * 2 + (back(&ints[2], ints, 7) == want);
+                 r = r * 2 + (sum(out, 20) == 2.0F * (6+1+4+7+2+5+0+3+6+1));
+                 r = r * 2 + (stepped(ints, 3, 6) == 1 + 4 + 2 + 5 + 3 + 1);
+                 const float *q = __builtin_circptr(&ring[7], 4, ring, 32);
+                 r = r * 2 + (q == ring);
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0x1F, "{}", run.asm);
+    if graph() {
+        assert!(run.asm.contains("L0 = 0x0") || run.asm.contains("L0=0x0") || run.asm.contains("L0 ="), "no circular walk:\n{}", run.asm);
+        dag_regs_restored(&run.asm);
+    }
+}
+
+/// Arrays indexed by a counted loop's counter: the element addresses
+/// become pointers stepped with the counter, then DAG walks.
+#[test]
+fn indexed_walks() {
+    let src = "int a[20], b[20]; float f[20];
+               void copy(volatile int *d, const int *s, unsigned n)
+               { for (unsigned k = 0; k < n; k++) d[k] = s[k]; }
+               static int dot(const int *x, const int *y, int n)
+               { int t = 0; for (int k = 0; k < n; k++) t += x[k] * y[k + 1]; return t; }
+               static float fsum(int n) { float t = 0.0F; for (int k = 2; k < n; k++) t += f[k]; return t; }
+               static void down(int *d, int n) { for (int k = n - 1; k >= 0; k--) d[k] = k * 3; }
+               int main(void) {
+                 for (int k = 0; k < 20; k++) { a[k] = k + 1; b[k] = 0; f[k] = (float)k; }
+                 copy(b, a, 7);
+                 int r = b[6] == 7 && b[7] == 0;
+                 r = r * 2 + (dot(a, a, 4) == 1*2 + 2*3 + 3*4 + 4*5);
+                 r = r * 2 + (fsum(6) == 2.0F + 3.0F + 4.0F + 5.0F);
+                 down(b, 5);
+                 r = r * 2 + (b[0] == 0 && b[4] == 12 && b[5] == 6);
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0xF, "{}", run.asm);
+    if graph() {
+        let copy = &run.asm[run.asm.find("copy.:").unwrap()..];
+        let body: Vec<&str> = copy
+            .lines()
+            .skip_while(|l| !l.contains("LCNTR"))
+            .skip(1)
+            .take_while(|l| !l.starts_with(".L_branch"))
+            .filter(|l| !l.ends_with(':'))
+            .collect();
+        assert_eq!(body.len(), 2, "copy loop:\n{}", body.join("\n"));
+        dag_regs_restored(&run.asm);
+    }
+}
+
+/// A local's range known from its declaration is gone after a block that
+/// assigns it, at a label a goto reaches, and within an expression that
+/// assigns it first: `c == 7U` is not folded from the `5U` there.
+#[test]
+fn ranges_from_declarations_end_where_they_may_change() {
+    let src = "volatile unsigned k = 1;
+               static int block(void) { unsigned c = 5U; { c = 200U * k; } return c == 5U; }
+               static int label(void) { unsigned c = 5U; int n = 0;
+                 again: if (c == 7U) return 9; c = 7U * k; if (n++ == 0) goto again; return 3; }
+               static int expr(void) { unsigned c = 5U; return (c = 7U * k, c == 7U); }
+               int main(void) { return block() * 100 + label() * 10 + expr(); }";
+    assert_eq!(exec(src), 91);
+}
+
+/// clipf limits the magnitude keeping the sign, copysignf takes the
+/// second operand's sign, fminf and fmaxf order the two; for a NaN they do
+/// as C has it, not as the float ALU's MIN, MAX and COPYSIGN (all ones).
+#[test]
+fn float_alu_builtins() {
+    let src = "float copysignf(float, float); float fminf(float, float); float fmaxf(float, float);
+               volatile float a = 40000.0F, b = -2.5F, c = 3.0F;
+               volatile unsigned qn = 0x7FC00000u, nqn = 0xFFC00000u;
+               static unsigned bits(float f) { union { float f; unsigned u; } v; v.f = f; return v.u; }
+               int main(void) {
+                 union { unsigned u; float f; } p, n; p.u = qn; n.u = nqn;
+                 int z = fminf(p.f, c) == 3.0F && fminf(c, p.f) == 3.0F;
+                 z = z && fmaxf(n.f, b) == -2.5F && fmaxf(b, n.f) == -2.5F;
+                 z = z && fminf(p.f, 2.0F) == 2.0F && fmaxf(2.0F, n.f) == 2.0F;
+                 z = z && bits(fminf(p.f, n.f)) << 1 == 0xFF800000u;
+                 z = z && bits(copysignf(n.f, c)) == 0x7FC00000u && bits(copysignf(p.f, b)) == 0xFFC00000u;
+                 z = z && copysignf(0.5F, n.f) == -0.5F && copysignf(c, p.f) == 3.0F;
+                 z = z && c + copysignf(0.5F, n.f) == 2.5F;
+                 z = z && __builtin_clipf(p.f, 9.0F) + copysignf(0.5F, p.f) != 0.0F;
+                 if (!z) return 0;
+                 int r = __builtin_clipf(a, 32767.0F) == 32767.0F;
+                 r = r * 2 + (__builtin_clipf(-a, -32767.0F) == -32767.0F);
+                 r = r * 2 + (__builtin_clipf(b, 4.0F) == -2.5F);
+                 r = r * 2 + (copysignf(0.5F, b) == -0.5F && copysignf(-c, c) == 3.0F);
+                 r = r * 2 + (fminf(b, c) == -2.5F && fmaxf(b, c) == 3.0F);
+                 r = r * 2 + ((int)(__builtin_clipf(b, 9.0F) + copysignf(0.5F, b)) == -3);
+                 return r; }";
+    assert_eq!(exec(src), 0x3F);
+}
+
+/// Float results read by the very next compute, a stall each
+/// (Programming Reference, table 4-36).
+fn float_stalls(body: &[&str]) -> usize {
+    let dest = |l: &str| -> Option<(String, bool)> {
+        let (lhs, rhs) = l.trim().split_once('=')?;
+        let d = lhs.trim().to_string();
+        let float = d.starts_with('F') || rhs.contains("TRUNC") || rhs.contains("FIX");
+        (d.len() >= 2 && d[1..].chars().all(|c| c.is_ascii_digit())).then_some((d[1..].to_string(), float))
+    };
+    body.windows(2)
+        .filter(|w| {
+            let Some((n, true)) = dest(w[0]) else { return false };
+            // Only the compute reads through the ALU or multiplier; a data
+            // move alongside it reads the register file.
+            let compute = w[1].split(" , ").next().unwrap_or("");
+            let Some((_, rhs)) = compute.trim().split_once('=') else { return false };
+            if compute.trim_start().starts_with("DM") {
+                return false;
+            }
+            rhs.split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|t| t == format!("R{n}") || t == format!("F{n}"))
+        })
+        .count()
+}
+
+/// The instructions between a function's DO and its loop end.
+fn loop_body<'a>(asm: &'a str, func: &str) -> Vec<&'a str> {
+    let f = &asm[asm.find(&format!("{func}.:")).unwrap()..];
+    f.lines()
+        .skip_while(|l| !l.contains("LCNTR"))
+        .skip(1)
+        .take_while(|l| !l.starts_with(".L_branch"))
+        .filter(|l| !l.ends_with(':'))
+        .take_while(|l| !l.trim_start().starts_with('L'))
+        .collect()
+}
+
+/// The stream's X and Y records in C, against the same arithmetic done
+/// record by record: circular rings, turned, as floats and as int16
+/// pairs.  In graph mode the loops take no more cycles than the
+/// hand-written ones in stream_asm.s, 10 and 19.
+#[test]
+fn stream_records_in_c() {
+    for (src, func, most) in [(XY, "stream_xy", 10), (XY16, "stream_xy16", 19)] {
+        let run = run(src);
+        assert_eq!(run.r0, 0x100, "{func}:\n{}", run.asm);
+        if graph() {
+            let body = loop_body(&run.asm, func);
+            // Cycles: an instruction each, and a cycle for each stall.
+            let cycles = body.len() + float_stalls(&body);
+            assert!(cycles <= most, "{func} loop:\n{}", body.join("\n"));
+            dag_regs_restored(&run.asm);
+        }
+    }
+}
+
+const XY: &str = "#include <stdint.h>
+struct xy_args {
+   uint32_t xb, xl, xi;
+   uint32_t yb, yl, yi;
+   uint32_t step;
+   uint32_t dst;
+   uint32_t n;
+   float c, s;
+};
+
+void stream_xy(const struct xy_args *a)
+{
+   const float *x = (const float *)a->xi;
+   const float *y = (const float *)a->yi;
+   const float *const xb = (const float *)a->xb;
+   const float *const yb = (const float *)a->yb;
+   const uint32_t xl = a->xl * 4U;
+   const uint32_t yl = a->yl * 4U;
+   const uint32_t step = a->step * 4U;
+   float *d = (float *)a->dst;
+   const float c = a->c;
+   const float s = a->s;
+   const uint32_t n = a->n;
+
+   for (uint32_t r = 0U; r < n; r++) {
+      const float fa = *x;
+      const float fb = *y;
+
+      x = __builtin_circptr(x, step, xb, xl);
+      y = __builtin_circptr(y, step, yb, yl);
+      *d++ = (c * fa) + (s * fb);
+      *d++ = (c * fb) - (s * fa);
+   }
+}
+
+static float rx_buf[16];
+static float ry_buf[16];
+static uint32_t out[16];
+static struct xy_args xa;
+
+int main(void)
+{
+   const float c = 0.75F, sn = -0.5F;
+   unsigned bad = 0U;
+   for (unsigned k = 0U; k < 16U; k++) {
+      rx_buf[k] = (float)k + 0.25F;
+      ry_buf[k] = 100.0F - (float)k;
+   }
+   for (uint32_t start = 0U; start < 16U; start += 5U) {
+      for (unsigned k = 0U; k < 16U; k++)
+         out[k] = 0xDEADBEEFU;
+      xa.xb = (uint32_t)rx_buf; xa.xl = 16U; xa.xi = (uint32_t)&rx_buf[start & 15U];
+      xa.yb = (uint32_t)ry_buf; xa.yl = 16U; xa.yi = (uint32_t)&ry_buf[start & 15U];
+      xa.step = 3U; xa.dst = (uint32_t)out; xa.n = 8U; xa.c = c; xa.s = sn;
+      stream_xy(&xa);
+      for (unsigned r = 0U; r < 8U; r++) {
+         const uint32_t i = (start + (3U * r)) & 15U;
+         const float a = rx_buf[i], b = ry_buf[i];
+         const float x = (c * a) + (sn * b);
+         const float y = (c * b) - (sn * a);
+         if (out[2U * r] != *(const uint32_t *)(const void *)&x ||
+             out[2U * r + 1U] != *(const uint32_t *)(const void *)&y)
+            bad++;
+      }
+   }
+   return (int)(0x100 + bad);
+}
+";
+
+const XY16: &str = "#include <stdint.h>
+struct xy_args {
+   uint32_t xb, xl, xi;
+   uint32_t yb, yl, yi;
+   uint32_t step;
+   uint32_t dst;
+   uint32_t n;
+   float c, s;
+};
+
+// v as int16 counts: clipped to full scale, rounded half away from zero.
+static inline uint32_t q16(const float v)
+{
+   return (uint32_t)(int32_t)(__builtin_clipf(v, 32767.0F) +
+                              __builtin_copysignf(0.5F, v)) & 0xFFFFU;
+}
+
+void stream_xy16(const struct xy_args *a)
+{
+   const float *x = (const float *)a->xi;
+   const float *y = (const float *)a->yi;
+   const float *const xb = (const float *)a->xb;
+   const float *const yb = (const float *)a->yb;
+   const uint32_t xl = a->xl * 4U;
+   const uint32_t yl = a->yl * 4U;
+   const uint32_t step = a->step * 4U;
+   uint32_t *d = (uint32_t *)a->dst;
+   const float c = a->c;
+   const float s = a->s;
+   const uint32_t n = a->n;
+
+   for (uint32_t r = 0U; r < n; r++) {
+      const float fa = *x;
+      const float fb = *y;
+
+      x = __builtin_circptr(x, step, xb, xl);
+      y = __builtin_circptr(y, step, yb, yl);
+      *d++ = q16((c * fa) + (s * fb)) | (q16((c * fb) - (s * fa)) << 16);
+   }
+}
+
+static uint32_t q16_ref(const float v)
+{
+   float c = v;
+   if (c > 32767.0F)
+      c = 32767.0F;
+   if (c < -32767.0F)
+      c = -32767.0F;
+   const int32_t q = (int32_t)((c < 0.0F) ? (c - 0.5F) : (c + 0.5F));
+   return (uint32_t)q & 0xFFFFU;
+}
+
+static float rx_buf[16];
+static float ry_buf[16];
+static uint32_t out[16];
+static struct xy_args xa;
+
+int main(void)
+{
+   const float c = 0.75F * 401.0F, sn = -0.5F * 401.0F;
+   unsigned bad = 0U;
+   for (unsigned k = 0U; k < 16U; k++) {
+      rx_buf[k] = (float)k + 0.25F;
+      ry_buf[k] = 100.0F - (float)k;
+   }
+   rx_buf[3] = -0.0F; ry_buf[3] = 0.0F;
+   for (uint32_t start = 0U; start < 16U; start += 5U) {
+      for (unsigned k = 0U; k < 16U; k++)
+         out[k] = 0xDEADBEEFU;
+      xa.xb = (uint32_t)rx_buf; xa.xl = 16U; xa.xi = (uint32_t)&rx_buf[start & 15U];
+      xa.yb = (uint32_t)ry_buf; xa.yl = 16U; xa.yi = (uint32_t)&ry_buf[start & 15U];
+      xa.step = 3U; xa.dst = (uint32_t)out; xa.n = 8U; xa.c = c; xa.s = sn;
+      stream_xy16(&xa);
+      for (unsigned r = 0U; r < 8U; r++) {
+         const uint32_t i = (start + (3U * r)) & 15U;
+         const float a = rx_buf[i], b = ry_buf[i];
+         const float x = (c * a) + (sn * b);
+         const float y = (c * b) - (sn * a);
+         if (out[r] != (q16_ref(x) | (q16_ref(y) << 16U)))
+            bad++;
+      }
+      if (out[8] != 0xDEADBEEFU)
+         bad++;
+   }
+   return (int)(0x100 + bad);
+}
+";
+
+/// An `asm` statement's own labels: a loop inside it, a jump to its end,
+/// and the same names in two statements of one function, each its own.
+#[test]
+fn asm_local_labels() {
+    let src = r#"
+        static int tri(int n)
+        {
+            int r;
+            asm("R0 = 0; R1 = %1; LCNTR = %1, DO last UNTIL LCE; R0 = R0 + R1; last: R1 = R1 - 1; %0 = PASS R0"
+                : "=r"(r) : "r"(n) : "r0", "r1");
+            return r;
+        }
+        static int max2(int a, int b)
+        {
+            int m, k;
+            asm("%0 = PASS %1; COMP(%0, %2); IF GE JUMP done; %0 = PASS %2; done:" : "=r"(m) : "r"(a), "r"(b));
+            asm("%0 = PASS %1; COMP(%0, %2); IF GE JUMP done; %0 = PASS %2; done:" : "=r"(k) : "r"(m), "r"(7));
+            return k;
+        }
+        volatile int five = 5, three = 3, nine = 9;
+        int main(void)
+        {
+            return tri(five) | max2(three, 2) << 8 | max2(2, nine) << 12 | max2(1, 2) << 16;
+        }"#;
+    let run = run(src);
+    assert_eq!(run.r0, 15 | 7 << 8 | 9 << 12 | 7 << 16, "{}", run.asm);
+    let labels = run.asm.lines().filter(|l| l.trim_start().starts_with(".L_asm") && l.ends_with(':')).count();
+    assert!(labels >= 3, "{}", run.asm);
+}
+
+/// A volatile read stays where the program put it: substituting a
+/// single-use local's initializer moved `t0 = TMR` down to `t1 - t0`, past
+/// the loop and the volatile store, so the two timer reads were adjacent
+/// and the function returned t0 - t1.
+#[test]
+fn volatile_reads_keep_their_place() {
+    let src = r#"
+        #define TMR (*(volatile unsigned *)0x31018064)
+        static int arr1[64];
+        volatile int sink;
+        int main(void)
+        {
+            int acc = 0;
+            unsigned t0 = TMR;
+            for (int i = 0; i < 64; i++) acc += arr1[i];
+            unsigned t1 = TMR;
+            sink = acc;
+            return (int)(t1 - t0);
+        }"#;
+    let run = run(src);
+    let d = run.r0 as i32;
+    assert!((64..10_000).contains(&d), "timed {d} cycles for 64 iterations:\n{}", run.asm);
+}
+
+/// The same label in the first `asm` statement of two functions is two
+/// labels: the statement numbers restart in each function, and a shared
+/// name sent one function's jump into the other.
+#[test]
+fn asm_labels_are_per_function() {
+    let src = r#"
+        int down(int n)
+        {
+            int r;
+            asm("%0 = PASS %1; top: %0 = %0 - 1; IF GT JUMP top" : "=r"(r) : "r"(n));
+            return r;
+        }
+        int twice(int n)
+        {
+            int r;
+            asm("%0 = PASS %1; COMP(%0, %0); IF EQ JUMP top; %0 = PASS %0; top: %0 = %0 + %0" : "=r"(r) : "r"(n));
+            return r;
+        }
+        volatile int four = 4, six = 6;
+        int main(void)
+        {
+            return down(four) | twice(six) << 8;
+        }"#;
+    let run = run(src);
+    assert_eq!(run.r0, 12 << 8, "{}", run.asm);
+    let mut labels: Vec<&str> = run
+        .asm
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with(".L_asm") && l.ends_with("top:"))
+        .collect();
+    assert_eq!(labels.len(), 2, "{}", run.asm);
+    labels.dedup();
+    assert_eq!(labels.len(), 2, "one label for two functions:\n{}", run.asm);
+}
+
+/// A jump or loop out of an `asm` statement, or to a place given as a
+/// number, is refused: the compiler could not follow it.
+#[test]
+fn asm_control_must_stay_inside() {
+    for body in [
+        "JUMP nowhere",
+        "JUMP (PC, 3)",
+        "CALL here; here: NOP",
+        "LCNTR = 2, DO end UNTIL LCE; end:",
+        "IF EQ JUMP x (DB); x: NOP",
+        "a: NOP; a: NOP",
+    ] {
+        let src = format!("int main(void) {{ asm(\"{body}\"); return 0; }}");
+        let opts = selcc::cli::Options {
+            processor: Some(PROC.into()),
+            ..Default::default()
+        };
+        assert!(selcc::compile_to_asm(&src, "t.c", &opts).is_err(), "{body} was taken");
+    }
+    // The same shapes kept inside the statement are taken.
+    let src = "int main(void) { asm(\"JUMP x; NOP; x: IF EQ JUMP y (DB); NOP; NOP; y: NOP\"); return 0; }";
+    let opts = selcc::cli::Options {
+        processor: Some(PROC.into()),
+        ..Default::default()
+    };
+    assert!(selcc::compile_to_asm(src, "t.c", &opts).is_ok());
+}
+
+/// A counted loop whose body ends in an `if`: with the counter update
+/// gone, the `if`'s join is the body's end, and the loop must still end
+/// on an instruction of its own for the jump to stay inside it.
+#[test]
+fn a_loop_ending_in_an_if() {
+    let src = "static unsigned udiv(unsigned n, unsigned d)
+               { unsigned q = 0, r = 0; int i;
+                 for (i = 0; i < 32; i++) {
+                   r = (r << 1) | (n >> 31); n <<= 1; q <<= 1;
+                   if (r >= d) { r -= d; q |= 1U; } }
+                 return q; }
+               volatile unsigned a = 1000003, b = 7;
+               int main(void) { return (int)udiv(a, b); }";
+    assert_eq!(exec(src), 1000003 / 7);
+}
+
+/// Counting the words before the first nonzero one without a branch: the
+/// comparison with zero reuses the flags of the OR before it, and its 0 or
+/// 1 is added conditionally, three instructions a word.  Also a count up
+/// by a signed compare and one down, which keep their compares.
+#[test]
+fn a_branch_free_zero_count() {
+    let src = "#include <stdint.h>
+               volatile uint32_t ring[8];
+               unsigned skip(const volatile uint32_t *p, unsigned n)
+               { uint32_t seen = 0; unsigned zeros = 0;
+                 for (unsigned k = 0; k < n; k++) {
+                   seen |= *p; p = __builtin_circptr(p, 4, ring, 32); zeros += (seen == 0U); }
+                 return zeros; }
+               int below(const int *p, int n, int lim)
+               { int c = 100; for (int k = 0; k < n; k++) c -= (p[k] < lim); return c; }
+               int vals[6] = {5, -3, 9, 0, -7, 2};
+               int main(void) {
+                 ring[5] = 0; ring[6] = 0; ring[7] = 0; ring[0] = 0; ring[1] = 4; ring[2] = 0;
+                 unsigned a = skip(&ring[5], 7), b = skip(&ring[2], 3), c = skip(&ring[1], 1);
+                 return (int)(a | b << 4 | c << 8) | below(vals, 6, 1) << 12; }";
+    let run = run(src);
+    assert_eq!(run.r0, 4 | 3 << 4 | 0 << 8 | 97 << 12, "{}", run.asm);
+    if graph() {
+        let body = loop_body(&run.asm, "skip");
+        assert_eq!(body.len(), 3, "skip loop:\n{}", body.join("\n"));
+    }
+}
+
+/// The text of `func` in `asm`.
+fn function<'a>(asm: &'a str, func: &str) -> &'a str {
+    let f = &asm[asm.find(&format!("{func}.:")).unwrap()..];
+    &f[..f.find("JUMP (M14,I12)").unwrap()]
+}
+
+/// `func` steps its rings on DAGs: nothing computes a wrap with the
+/// conditional moves `__builtin_circptr` is otherwise.
+fn rings_on_dags(asm: &str, func: &str) {
+    let f = function(asm, func);
+    assert!(!f.contains("IF GE R") && !f.contains("IF LT R"), "a ring step is not on a DAG:\n{f}");
+}
+
+/// A circular walk read at an offset from the pointer, as C's `x[1]` is,
+/// with its one step round the ring by `__builtin_circptr`: a pair of
+/// taps a turn of a decimating FIR over a ring that wraps.
+#[test]
+fn a_circular_walk_with_offsets() {
+    let src = "int ring[16], co[8], out[8];
+               static __attribute__((noinline)) void fir(const int *w, int n, int pairs, int ratio)
+               { for (int j = 0; j < n; j++) {
+                   const int *x = w; const int *c = co; int s0 = 0, s1 = 0;
+                   for (int k = 0; k < pairs; k++) {
+                     s0 += c[0] * x[0]; s1 += c[1] * x[1];
+                     x = __builtin_circptr(x, 8, ring, 64); c += 2; }
+                   out[j] = s0 + s1;
+                   w = __builtin_circptr(w, ratio * 4, ring, 64); } }
+               int main(void) {
+                 for (int i = 0; i < 16; i++) ring[i] = i * i - 20;
+                 for (int k = 0; k < 8; k++) co[k] = k + 1;
+                 fir(&ring[10], 5, 4, 2);
+                 int bad = 0;
+                 for (int j = 0; j < 5; j++) {
+                   int want = 0;
+                   for (int k = 0; k < 8; k++) want += co[k] * ring[(10 + 2 * j + k) & 15];
+                   bad += out[j] != want; }
+                 return bad; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0, "{}", run.asm);
+    if graph() {
+        rings_on_dags(&run.asm, "fir");
+    }
+}
+
+/// A circular walk stepped twice a turn, read at the pointer and past it
+/// between the steps.
+#[test]
+fn a_circular_walk_stepped_twice() {
+    let src = "int ring[12], out[4];
+               static __attribute__((noinline)) int sum(const int *x, int n)
+               { int a = 0, b = 0;
+                 for (int k = 0; k < n; k++) {
+                   a += x[0] * 3 + x[1]; x = __builtin_circptr(x, 8, ring, 48);
+                   b += x[0] - x[1] * 5; x = __builtin_circptr(x, 8, ring, 48); }
+                 return a * 1000 + b; }
+               int main(void) {
+                 for (int i = 0; i < 12; i++) ring[i] = i * 7 - 30;
+                 int a = 0, b = 0;
+                 for (int k = 0; k < 5; k++) {
+                   int p = (8 + 4 * k) % 12;
+                   a += ring[p] * 3 + ring[p + 1];
+                   b += ring[(p + 2) % 12] - ring[(p + 2) % 12 + 1] * 5; }
+                 return sum(&ring[8], 5) == a * 1000 + b; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+    if graph() {
+        let body = loop_body(&run.asm, "sum");
+        assert!(!body.iter().any(|l| l.contains("COMP")), "the ring steps are not on a DAG:\n{}", body.join("\n"));
+    }
+}
+
+/// An aggregate initialised to zero is zero in every word, whatever the
+/// stack held there before, and the locals beside it keep their values.
+#[test]
+fn a_zero_initialiser_zeroes_every_word() {
+    let src = "struct run { const char *p; long len; char c; };
+               struct body { struct run r[10]; int n; long len; };
+               static int dirty(int k) { int a[40]; for (int i = 0; i < 40; i++) a[i] = k + i; return a[k & 31]; }
+               static int sum(const int *w, int n) { int s = 0; for (int i = 0; i < n; i++) s += w[i] != 0; return s; }
+               static int zeroed(int k) {
+                 int before = k * 3;
+                 struct body b = { .n = 0, .len = 0 };
+                 float f[12] = { 0.0F };
+                 int big[70] = { 0 };
+                 int after = k * 5;
+                 return sum((const int *)&b, sizeof b / sizeof(int)) + sum((const int *)f, 12) + sum(big, 70)
+                        + (before + after != k * 8); }
+               int main(void) { int d = dirty(7); return zeroed(dirty(9)) + (d != 14); }";
+    let run = run(src);
+    assert_eq!(run.r0, 0, "{}", run.asm);
+}
+
+/// A byte read in several tests is read once; a volatile register read
+/// twice is read twice.  selsim's TIMER0 count is the cycle count, so two
+/// reads of it differ.
+#[test]
+fn loads_reused_but_not_volatile_ones() {
+    let src = "static int kind(const char *s) {
+                 int n = 0;
+                 for (; *s; s++) {
+                   if (*s == '%' || *s == '#') n += 10;
+                   else if (*s >= 'a' && *s <= 'z') n++; }
+                 return n; }
+               static unsigned twice(void) {
+                 volatile unsigned *t = (volatile unsigned *)0x31018064;
+                 unsigned a = *t;
+                 unsigned b = *t;
+                 return b - a; }
+               int main(void) { return kind(\"ab%c#zZ\") * 2 + (twice() != 0); }";
+    let run = run(src);
+    assert_eq!(run.r0, 49, "{}", run.asm);
+}
+
+/// Each byte of a 64-bit value at a run-time index, unsigned and signed.
+#[test]
+fn bytes_of_a_long_long() {
+    let src = "static unsigned long long v = 0x80F1E2D3C4B5A697ULL;
+               static unsigned char ub(int i) { return (unsigned char)((v >> (i * 8)) & 0xFF); }
+               static signed char sb(int i) { return (signed char)((v >> (i * 8)) & 0xFF); }
+               int main(void) {
+                 static const unsigned char want[8] = {0x97, 0xA6, 0xB5, 0xC4, 0xD3, 0xE2, 0xF1, 0x80};
+                 int bad = 0;
+                 for (volatile int i = 0; i < 8; i++)
+                   bad += ub(i) != want[i] || sb(i) != (signed char)want[i];
+                 return bad; }";
+    assert_eq!(run(src).r0, 0);
+}
+
+/// A global read twice with a write through a pointer to it between,
+/// and a loop that keeps a global in a register while it counts: each
+/// read sees the write, and the loop's value reaches memory.
+#[test]
+fn global_reads_see_writes() {
+    let src = "int g, h, arr[8];
+               static int twice(int *p) { int a = g; *p = a + 5; return a * 100 + g; }
+               static void count(int n) { for (int i = 0; i < n; i++) h = h * 3 + arr[i]; }
+               static void step(int k) { h = h + k; }
+               int main(void) {
+                 g = 2;
+                 int t = twice(&g);
+                 for (int i = 0; i < 8; i++) arr[i] = i;
+                 h = 1; count(5); step(4); count(0); step(1);
+                 return (t == 207) + 2 * (g == 7) + 4 * (h == 3 * (3 * (3 * (3 * (3 + 0) + 1) + 2) + 3) + 4 + 4 + 1); }";
+    assert_eq!(run(src).r0, 7);
+}
+
+/// A pointer an inner loop walks and leaves where the next run of it,
+/// from the loop around, carries on: the walk hands its end back.
+#[test]
+fn a_walk_carries_on_in_the_next_run() {
+    let src = "int a[64], y[8];
+               void mv(int *y, const int *a, unsigned rows, unsigned m)
+               { for (unsigned i = 0U; i < rows; i++) {
+                   int s = 0;
+                   for (unsigned k = 0U; k < m; k++) { s += a[0]; a += 1; }
+                   y[i] = s; } }
+               int main(void) {
+                 for (int k = 0; k < 64; k++) a[k] = k;
+                 mv(y, a, 4, 3);
+                 return y[0] + 16 * y[1] + 256 * y[2] + 4096 * y[3]; }";
+    assert_eq!(run(src).r0, 0x1f5c3);
+}
+
+/// A counted loop around a counted loop: both on the loop hardware, the
+/// outer loop's pointers on DAGs.  A row pointer steps round a ring of
+/// nine words, and the inner loop reads through a copy of it; the result
+/// pointer steps once a row.
+/// A third loop inside is left a compare-and-branch loop.
+#[test]
+fn a_loop_around_a_loop() {
+    let src = "int ring[10], out[8];
+               static __attribute__((noinline)) void rows(int *o, const int *w, int n, int m)
+               { for (int j = 0; j < n; j++) {
+                   const int *x = w; int s = 0;
+                   for (int k = 0; k < m; k++) s += x[k] * (k + 1);
+                   *o++ = s;
+                   w = __builtin_circptr(w, 12, ring, 36); } }
+               static __attribute__((noinline)) int deep(int n)
+               { int s = 0;
+                 for (int a = 0; a < n; a++)
+                   for (int b = 0; b < n; b++)
+                     for (int c = 0; c < n; c++) s += a * 100 + b * 10 + c;
+                 return s; }
+               int main(void) {
+                 for (int i = 0; i < 10; i++) ring[i] = i * i - 7;
+                 rows(out, &ring[6], 8, 3);
+                 int bad = 0;
+                 for (int j = 0; j < 8; j++) {
+                   int s = 0;
+                   for (int k = 0; k < 3; k++) s += ring[(6 + 3 * j) % 9 + k] * (k + 1);
+                   bad += s != out[j]; }
+                 return bad * 1000 + (deep(4) == 10656); }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+    if graph() {
+        let f = function(&run.asm, "rows");
+        let labels: Vec<&str> = f.lines().filter_map(|l| l.strip_suffix(':')).collect();
+        let back = f.lines().filter_map(|l| l.trim().strip_prefix("JUMP ")).any(|t| {
+            let t = t.trim_end_matches(';');
+            labels.iter().position(|&l| l == t).is_some_and(|p| f.find(&format!("JUMP {t}")) > f.find(&format!("{}:", labels[p])))
+        });
+        assert!(!back, "both loops on the loop hardware:\n{f}");
+        rings_on_dags(&run.asm, "rows");
+    }
+}
+
+/// Two halves of a loop's work on neighbouring words run as one SIMD
+/// body: a dot product kept as even and odd sums, a scale-and-offset of
+/// pairs in place.  A body whose halves differ -- a complex product, where
+/// each half reads both words -- stays scalar, and so does a copy from one
+/// pointer to another, where the store of the first half may be the word
+/// the second half reads: here it is.
+#[test]
+fn neighbouring_halves_run_in_simd() {
+    let src = "float a[16], b[16], c[16];
+               float dot(const float *x, const float *y, int n)
+               { float e = 0.0F, o = 0.0F;
+                 for (int k = 0; k < n; k++) { e += x[0] * y[0]; o += x[1] * y[1]; x += 2; y += 2; }
+                 return e + 2.0F * o; }
+               void scale(float *d, float k, float m, int n)
+               { for (int i = 0; i < n; i++) { d[0] = d[0] * k + m; d[1] = d[1] * k + m; d += 2; } }
+               void scale2(float *d, const float *s, float k, float m, int n)
+               { for (int i = 0; i < n; i++) { d[0] = s[0] * k + m; d[1] = s[1] * k + m; d += 2; s += 2; } }
+               float cmag(const float *z, int n)
+               { float re = 0.0F, im = 0.0F;
+                 for (int k = 0; k < n; k++) { re += z[0] * z[0] - z[1] * z[1]; im += z[0] * z[1]; z += 2; }
+                 return re + im; }
+               int main(void) {
+                 for (int i = 0; i < 16; i++) { a[i] = (float)i; b[i] = 0.5F * (float)(i + 1); }
+                 float e = 0.0F, o = 0.0F;
+                 for (int i = 0; i < 16; i += 2) { e += a[i] * b[i]; o += a[i + 1] * b[i + 1]; }
+                 int r = dot(a, b, 8) == e + 2.0F * o;
+                 for (int i = 0; i < 16; i++) c[i] = a[i];
+                 scale(c, 3.0F, 1.0F, 8);
+                 int ok = 1;
+                 for (int i = 0; i < 16; i++) ok = ok && c[i] == (float)i * 3.0F + 1.0F;
+                 scale2(c + 1, c, 2.0F, 0.0F, 7);
+                 float w = a[0] * 3.0F + 1.0F;
+                 for (int i = 1; i < 15; i++) { w = w * 2.0F; ok = ok && c[i] == w; }
+                 r = r * 2 + ok;
+                 float re = 0.0F, im = 0.0F;
+                 for (int i = 0; i < 16; i += 2) { re += a[i] * a[i] - a[i + 1] * a[i + 1]; im += a[i] * a[i + 1]; }
+                 r = r * 2 + (cmag(a, 8) == re + im);
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 7, "{}", run.asm);
+    if graph() {
+        let simd_in = |f: &str| {
+            let body = &run.asm[run.asm.find(&format!("{f}.:")).unwrap()..];
+            let body = &body[..body.find(".GLOBAL").unwrap_or(body.len())];
+            body.contains("BIT SET MODE1 0x200000")
+        };
+        assert!(simd_in("dot") && simd_in("scale"), "{}", run.asm);
+        // Its halves differ; the other's stores may be where it reads.
+        assert!(!simd_in("cmag") && !simd_in("scale2"), "{}", run.asm);
+    }
+}
+
+/// Walks in the same loop take DAG1 and DAG2 in turn: the second walks
+/// over the PM bus, with its own M registers, circular or not, and the
+/// function puts back the DAG2 registers it used.
+#[test]
+fn walks_take_both_dags() {
+    let src = "int a[20], b[20], ring[8];
+               int mix(const int *x, const int *y, int *d, int n)
+               { int t = 0;
+                 for (int k = 0; k < n; k++) {
+                   t += *x * 3 - *y; *d = *x + *y; x += 2; y = __builtin_circptr(y, 4, ring, 32); d += 1; }
+                 return t; }
+               int main(void) {
+                 for (int i = 0; i < 20; i++) a[i] = i * 5 - 7;
+                 for (int i = 0; i < 8; i++) ring[i] = 100 - i * i;
+                 int t = mix(a, &ring[5], b, 9), want = 0, ok = 1;
+                 for (int k = 0; k < 9; k++) {
+                   want += a[2 * k] * 3 - ring[(5 + k) % 8];
+                   ok = ok && b[k] == a[2 * k] + ring[(5 + k) % 8]; }
+                 return (t == want) + 2 * ok; }";
+    let run = run(src);
+    assert_eq!(run.r0, 3, "{}", run.asm);
+    if graph() {
+        let body = loop_body(&run.asm, "mix");
+        assert!(body.iter().any(|l| l.contains("PM (I") || l.contains("PM(I")), "no walk on DAG2:\n{}", body.join("\n"));
+        dag_regs_restored(&run.asm);
+    }
+}
+
+/// An array declared `extern` inside a function body, defined further
+/// down: its elements are as wide as their type says, a 32-bit one four
+/// bytes on and a 64-bit one eight.
+#[test]
+fn a_block_scope_extern_array_keeps_its_element_type() {
+    let src = "unsigned get(unsigned i) { extern unsigned cnt[4]; return cnt[i]; }
+               unsigned long long wide(void) { extern unsigned long long w[2]; return w[1]; }
+               unsigned cnt[4] = {11, 22, 33, 44};
+               unsigned long long w[2] = {5, 0x100000007ULL};
+               int main(void) {
+                 return (get(2) == 33) + 2 * (get(3) == 44) + 4 * (wide() == 0x100000007ULL); }";
+    let run = run(src);
+    assert_eq!(run.r0, 7, "{}", run.asm);
+}
+
+/// `__attribute__((aligned(N)))` puts a file-scope object on an N-byte
+/// boundary, after a byte that leaves the next free one off it, whether
+/// it is initialised or zero-filled, the attribute before or after it.
+#[test]
+fn an_aligned_object_starts_on_its_boundary() {
+    let src = "char pad1 = 1;
+               float a[3] __attribute__((aligned(8)));
+               char pad2 = 2;
+               __attribute__((aligned(32))) static int b[2] = {1, 2};
+               char pad3;
+               int c[2] __attribute__((aligned(16))) = {3, 4};
+               int main(void) {
+                 unsigned pa = (unsigned)a, pb = (unsigned)b, pc = (unsigned)c;
+                 a[2] = 1.5f;
+                 return (pa % 8 == 0) + 2 * (pb % 32 == 0) + 4 * (pc % 16 == 0) + 8 * (b[1] == 2 && c[1] == 4 && pad1 + pad2 == 3 && a[2] == 1.5f); }";
+    let run = run(src);
+    assert_eq!(run.r0, 15, "{}", run.asm);
+}
+
+/// Three pointers walked by three strides passed in, two of them on one
+/// DAG: each steps by its own stride's M register, not another walk's.
+#[test]
+fn walks_by_different_strides_keep_their_own_steps() {
+    let src = "int a[64], b[64], c[64];
+               __attribute__((noinline)) int sum(const int *p, const int *q, const int *r, unsigned n,
+                                                 unsigned s1, unsigned s2, unsigned s3) {
+                 int t = 0;
+                 for (unsigned i = 0; i < n; i++) { t += *p * 3 + *q * 5 + *r * 7; p += s1; q += s2; r += s3; }
+                 return t; }
+               int main(void) {
+                 for (int i = 0; i < 64; i++) { a[i] = i; b[i] = 100 + i; c[i] = 1000 + i; }
+                 int want = 0;
+                 for (int i = 0; i < 8; i++) want += a[i] * 3 + b[2 * i] * 5 + c[3 * i] * 7;
+                 return sum(a, b, c, 8, 1, 2, 3) == want; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// A store through a restrict pointer leaves the next iteration's loads
+/// through the others free to start before it: the loop is
+/// modulo-scheduled, the same loop without restrict is not, and both
+/// compute the same.
+#[test]
+fn a_restrict_store_lets_the_next_iteration_start() {
+    let src = |q: &str| {
+        format!(
+            "float x[600], w[600], y[600], z[600];
+             __attribute__((noinline)) void axpy(float *{q} y, const float *{q} x, const float *{q} w, float a, unsigned n) {{
+               for (unsigned i = 0; i < n; i++) y[i] = x[i] * a + w[i]; }}
+             int main(void) {{
+               for (int i = 0; i < 600; i++) {{ x[i] = (float)(3 * i + 1); w[i] = (float)(1000 - i); }}
+               for (int r = 0; r < 64; r++) axpy(y, x, w, (float)(3 + r % 8), 600);
+               for (int i = 0; i < 600; i++) z[i] = x[i] * 10.0F + w[i];
+               for (int i = 0; i < 600; i++) if (y[i] != z[i]) return 0;
+               return 1; }}"
+        )
+    };
+    let (plain, fast) = (run(&src("")), run(&src("restrict")));
+    assert_eq!(plain.r0, 1, "{}", plain.asm);
+    assert_eq!(fast.r0, 1, "{}", fast.asm);
+    assert!(fast.cycles * 4 < plain.cycles * 3, "restrict {} cycles, plain {}:\n{}", fast.cycles, plain.cycles, fast.asm);
+}
+
+/// Two walks of one restrict pointer, a store a word ahead of the load:
+/// what the store writes the next iteration reads, restrict or not.
+#[test]
+fn walks_of_one_restrict_pointer_keep_their_order() {
+    let src = "int x[64], y[65], z[65];
+               __attribute__((noinline)) void run(int *restrict y, const int *restrict x, unsigned n) {
+                 for (unsigned i = 0; i < n; i++) y[i + 1] = y[i] * 3 + x[i]; }
+               int main(void) {
+                 for (int i = 0; i < 64; i++) x[i] = i - 7;
+                 y[0] = z[0] = 5;
+                 run(y, x, 60);
+                 for (int i = 0; i < 60; i++) z[i + 1] = z[i] * 3 + x[i];
+                 for (int i = 0; i <= 60; i++) if (y[i] != z[i]) return 0;
+                 return 1; }";
+    let r = run(src);
+    assert_eq!(r.r0, 1, "{}", r.asm);
+}
+
+/// Seven tap pairs over restrict pointers, the taps held in registers:
+/// overlapped, the outputs need more registers than there are, and still
+/// run faster than the same loop without restrict, which is not
+/// overlapped.  The values are whole numbers, which every order of the
+/// sums gives exactly.
+#[test]
+fn seven_tap_pairs_over_restrict_pointers_overlap() {
+    let src = |q: &str| {
+        format!(
+            "float lo[400], hi[400], out[200], want[200];
+             __attribute__((noinline)) void taps(float *{q} o, const float *{q} l, const float *{q} h, const float *c, unsigned m) {{
+               const float c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3], c4 = c[4], c5 = c[5], c6 = c[6];
+               for (unsigned q = 0; q < m; q++) {{
+                 o[q] = 0.5F * l[13] + c0 * (l[12] + h[0]) + c1 * (l[10] + h[2]) + c2 * (l[8] + h[4]) + c3 * (l[6] + h[6])
+                      + c4 * (l[4] + h[8]) + c5 * (l[2] + h[10]) + c6 * (l[0] + h[12]);
+                 l += 2; h += 2; }} }}
+             int main(void) {{
+               static const float c[7] = {{3, -5, 7, 11, -13, 17, 19}};
+               for (int i = 0; i < 400; i++) {{ lo[i] = (float)(2 * (i % 37) - 30); hi[i] = (float)(50 - i % 23); }}
+               for (int r = 0; r < 32; r++) taps(out, lo, hi, c, 180);
+               for (int q = 0; q < 180; q++) {{
+                 float s = 0.5F * lo[2 * q + 13];
+                 for (int j = 0; j < 7; j++) s += c[j] * (lo[2 * q + 12 - 2 * j] + hi[2 * q + 2 * j]);
+                 want[q] = s; }}
+               for (int q = 0; q < 180; q++) if (out[q] != want[q]) return 0;
+               return 1; }}"
+        )
+    };
+    let (plain, fast) = (run(&src("")), run(&src("restrict")));
+    assert_eq!(plain.r0, 1, "{}", plain.asm);
+    assert_eq!(fast.r0, 1, "{}", fast.asm);
+    assert!(fast.cycles < plain.cycles, "restrict {} cycles, plain {}:\n{}", fast.cycles, plain.cycles, fast.asm);
+}
+
+/// An address before the start of an object in a static initializer
+/// (C99 6.5.6p8 leaves it undefined; gcc folds it): the linker
+/// places it a word below the array, and a step forward reaches it.
+#[test]
+fn an_address_before_an_object_is_linked_below_it() {
+    let src = "static int arr[4] = {1, 2, 3, 4};
+               static int *p = arr - 1;
+               static int *q = &arr[0] - 2;
+               int main(void) { return (p + 1 == arr) + 2 * (q + 2 == arr) + 4 * (*(p + 3) == 3); }";
+    let r = run(src);
+    assert_eq!(r.r0, 7, "{}", r.asm);
+}
+
+/// An array of a variable-length typedef (`typedef int r[n]; r a[3];` is
+/// `int a[3][n]`): each row n ints apart, and the object 3 n of them.
+#[test]
+fn an_array_of_a_variable_length_type_strides_by_its_rows() {
+    let src = "int f(int n) {
+                 typedef int r[n];
+                 r a[3];
+                 for (int i = 0; i < 3; i++)
+                   for (int j = 0; j < n; j++)
+                     a[i][j] = i * 10 + j;
+                 int s = 0;
+                 for (int i = 0; i < 3; i++)
+                   s += a[i][n - 1];
+                 return s + (int)(sizeof a / sizeof(int)) + 100 * (int)(&a[1][0] - &a[0][0]);
+               }
+               int main(void) { return f(4); }";
+    let r = run(src);
+    assert_eq!(r.r0, 51 + 400, "{}", r.asm);
+}
+
+/// Two fixed levels of a typedef with a variable level and a fixed one:
+/// `typedef int r[n][2]; r a[2][3];` is `int a[2][3][n][2]`, each level
+/// stepping over the ones after it, and sizeof a row the same.
+#[test]
+fn fixed_levels_of_a_variable_length_typedef_stride_by_their_rows() {
+    let src = r"int f(int n) {
+   typedef int r[n][2];
+   r a[2][3];
+   int k = 0;
+   for (int i = 0; i < 2; i++)
+      for (int j = 0; j < 3; j++)
+         for (int x = 0; x < n; x++)
+            for (int y = 0; y < 2; y++)
+               a[i][j][x][y] = k++;
+   return a[1][2][n - 1][1] + 1000 * (int)(sizeof a[0] / sizeof(int)) + 100000 * (int)(sizeof a / sizeof(int));
+}
+int main(void) { return f(3) % 1000000; }
+";
+    let r = run(src);
+    assert_eq!(r.r0, 618_035, "{}", r.asm);
+}
+
+/// A 32-bit integer converts to `float` rounding to nearest, ties to
+/// even; FLOAT alone truncates on this part.
+#[test]
+fn word_to_float_rounds_to_nearest() {
+    let src = "volatile int imax = 2147483647, tie = 16777219, ntie = -2147483585;
+        volatile unsigned umax = 0xFFFFFFFFu, uhalf = 0x80000081u;
+        static unsigned bits(float f) { union { float f; unsigned u; } v; v.f = f; return v.u; }
+        int main(void) {
+            return (bits((float)imax) == 0x4f000000u)
+                 | (bits((float)tie) == 0x4b800002u) << 1
+                 | (bits((float)ntie) == 0xcf000000u) << 2
+                 | (bits((float)umax) == 0x4f800000u) << 3
+                 | (bits((float)uhalf) == 0x4f000001u) << 4;
+        }";
+    assert_eq!(exec(src), 0x1f);
+}
+
+/// A 64-bit integer converts to `float` with one rounding, to nearest.
+#[test]
+fn long_long_to_float_rounds_to_nearest() {
+    let src = "volatile long long smax = 9223372036854775807LL, stie = -0x1000001000000000LL;
+        volatile unsigned long long uabove = 0x8000008000000001ull, ulow = 0x00000001FFFFFF7Full;
+        static unsigned bits(float f) { union { float f; unsigned u; } v; v.f = f; return v.u; }
+        int main(void) {
+            return (bits((float)smax) == 0x5f000000u)
+                 | (bits((float)stie) == 0xdd800000u) << 1
+                 | (bits((float)uabove) == 0x5f000001u) << 2
+                 | (bits((float)ulow) == 0x50000000u) << 3;
+        }";
+    assert_eq!(exec(src), 0xf);
+}
+
+/// The single-FLOAT path for bounded integers keeps the value, and does
+/// not take a wrapped unsigned value for a small one.
+#[test]
+fn bounded_integers_convert_exactly() {
+    let src = "volatile int x = 37, m = -5; volatile short s = -32768;
+        static unsigned bits(float f) { union { float f; unsigned u; } v; v.f = f; return v.u; }
+        int main(void) {
+            return (bits((float)((x & 63) - 32)) == 0x40a00000u)
+                 | (bits((float)s) == 0xc7000000u) << 1
+                 | (bits((float)(unsigned)(m & 7)) == 0x40400000u) << 2
+                 | (bits((float)(unsigned)((m & 7) - 8)) == 0x4f800000u) << 3
+                 | (bits((float)((m & 7) + 4294967295u)) == 0x40000000u) << 4;
+        }";
+    assert_eq!(exec(src), 0x1f);
+}
+
+/// Every access to a volatile local reaches memory, the qualifier
+/// spelled out or carried by a typedef: two stores, then the read.
+#[test]
+fn a_volatile_local_keeps_every_access() {
+    for src in [
+        "int main(void) { volatile int j = 1; j = 2; return j; }",
+        "typedef volatile int vi; int main(void) { vi j = 1; j = 2; return j; }",
+    ] {
+        let r = run(src);
+        assert_eq!(r.r0, 2);
+        let stores = r.asm.lines().filter(|l| l.trim_start().starts_with("DM (")).count();
+        let loads = r.asm.lines().filter(|l| l.contains("=DM (") && !l.contains("I12=")).count();
+        assert!(stores >= 2 && loads >= 1, "{src}\n{}", r.asm);
+    }
+}
+
+/// A NaN operand makes `<`, `<=`, `>`, `>=` and `==` false and `!=` true,
+/// in a value, a branch and the branch's inverse alike.  COMP leaves EQ,
+/// LT and LE false on an unordered pair and their complements true, so
+/// `a > b` must be tested as `b < a`, and `!(a > b)` is not `a <= b`.
+#[test]
+fn a_nan_compares_unordered_in_every_form() {
+    let src = r"volatile unsigned nan_bits = 0x7fc00000U;
+volatile float vone = 1.0f;
+static float nan_of(void) { union { unsigned u; float f; } x; x.u = nan_bits; return x.f; }
+int main(void) {
+   float n = nan_of(), a = vone;
+   unsigned bad = 0, k;
+   bad |= (unsigned)(a > n) << 0 | (unsigned)(a >= n) << 1 | (unsigned)(n > a) << 2
+        | (unsigned)(n >= a) << 3 | (unsigned)(a < n) << 4 | (unsigned)(a <= n) << 5
+        | (unsigned)(n == n) << 6 | (unsigned)!(n != a) << 7;
+   if (a > n) bad |= 1U << 8;
+   if (n >= a) bad |= 1U << 9;
+   if (n < a) bad |= 1U << 10;
+   if (a <= n) bad |= 1U << 11;
+   if (!(a > n)) {} else bad |= 1U << 12;
+   if (!(a >= n)) {} else bad |= 1U << 13;
+   if (!(n < a)) {} else bad |= 1U << 14;
+   if (!(n <= a)) {} else bad |= 1U << 15;
+   bad |= (a > n ? 1U : 0U) << 16 | (unsigned)((a > n ? a : n) == a) << 17;
+   for (k = 0; !(n >= a) && k < 3; k++) {}
+   bad |= (unsigned)(k != 3) << 18;
+   for (k = 0; n > a && k < 3; k++) {}
+   bad |= (unsigned)(k != 0) << 19;
+   bad |= (unsigned)(n > 0.0f) << 20 | (unsigned)(0.0f <= n) << 21 | (unsigned)!n << 22;
+   return (int)bad;
+}";
+    let r = run(src);
+    assert_eq!(r.r0, 0, "{}", r.asm);
+}
+
+/// A volatile read the source makes only on one side of `?:`, `&&` or
+/// `||` is made only there: evaluating it unconditionally to save the
+/// branch read a device register the program did not read.
+#[test]
+fn a_conditional_volatile_read_is_not_speculated() {
+    for (body, want) in [
+        ("sink = c ? v : 0;", 0x05),
+        ("sink = c && v;", 0x01),
+        ("sink = !c || rs.b;", 0x11),
+        ("sink = c ? va[1] : 0;", 0x07),
+    ] {
+        let src = format!(
+            "volatile int v = 5; struct r {{ int a; volatile int b; }} rs = {{ 1, 6 }};
+             volatile int va[2] = {{ 0, 7 }}; int sink;
+             __attribute__((noinline)) void f(int c) {{ {body} }}
+             int main(void) {{ f(0); int a = sink; f(1); return a << 4 | sink; }}"
+        );
+        let r = run(&src);
+        assert_eq!(r.r0, want, "{body}");
+        let f = &r.asm[r.asm.find("\nf.:").expect("f")..];
+        let f = &f[..f[1..].find(".SECTION").map_or(f.len(), |e| e + 1)];
+        assert!(f.contains("JUMP .L_branch"), "{body}\n{f}");
+    }
+}
+
+/// Division at the IEEE edges: an infinite operand, a zero divisor, an
+/// overflowing quotient, a divisor past 2^126, a signed zero dividend and
+/// a NaN.  RECIPS gives 0 past 2^126 and inf for 0, and the Markstein
+/// residual of an infinite quotient is inf - inf, so each needs its fix.
+#[test]
+fn division_at_the_ieee_edges() {
+    let src = r"static const unsigned rows[][3] = {
+   {0x7f800000U, 0x40000000U, 0x7f800000U}, {0x40000000U, 0xff800000U, 0x80000000U},
+   {0x7f800000U, 0x7f800000U, 0x7fc00000U}, {0xc0000000U, 0x00000000U, 0xff800000U},
+   {0x00000000U, 0x00000000U, 0x7fc00000U}, {0x80000000U, 0x40000000U, 0x80000000U},
+   {0x00000000U, 0xc0000000U, 0x80000000U}, {0x7f7fffffU, 0x3f000000U, 0x7f800000U},
+   {0x7f7fffffU, 0x7effffffU, 0x40000000U}, {0x40400000U, 0xfe800000U, 0x81400000U},
+   {0x3f800000U, 0x7fc00000U, 0x7fc00000U}, {0x40c00000U, 0x40400000U, 0x40000000U},
+};
+static unsigned rep(float f) { union { float f; unsigned u; } x; x.f = f; return x.u; }
+static float bits(unsigned u) { union { float f; unsigned u; } x; x.u = u; return x.f; }
+static int is_nan(unsigned u) { return (u & 0x7fffffffU) > 0x7f800000U; }
+int main(void) {
+   unsigned bad = 0;
+   for (unsigned i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+      volatile float a = bits(rows[i][0]), b = bits(rows[i][1]);
+      unsigned q = rep(a / b), want = rows[i][2];
+      if (is_nan(want) ? !is_nan(q) : q != want)
+         bad |= 1U << i;
+   }
+   return (int)bad;
+}";
+    let r = run(src);
+    assert_eq!(r.r0, 0, "{}", r.asm);
+}
+
+/// `sizeof` of a compound literal is the size of its type, an array of
+/// unknown size completed by its initializer.
+#[test]
+fn sizeof_a_compound_literal_is_its_type_size() {
+    let src = "struct s { int a; int b; };
+        int main(void) { return sizeof (struct s){ 1, 2 } * 100 + sizeof (int[]){ 1, 2, 3 }; }";
+    assert_eq!(exec(src), 812);
+}
+
+/// An object lives while its block runs (C99 6.2.4p5), from before its
+/// declaration: `b` is alive when the jump back runs the inner block
+/// again, so the inner block's array must not take `b`'s slot.
+#[test]
+fn an_object_declared_after_a_block_keeps_its_slot_through_a_jump_back() {
+    let src = "int main(void) {
+                 int n = 0, t = 0; int *p = 0;
+               L: { volatile int a[16]; for (int i = 0; i < 16; i++) a[i] = 7; n += a[0]; }
+                 if (p) return *p * 100 + n;
+                 int b = 5; p = &b; t++;
+                 if (t < 3) goto L;
+                 return -1; }";
+    let run = run(src);
+    assert_eq!(run.r0, 514, "{}", run.asm);
+}
+
+/// Blocks never alive at once share their frame: two 64-word arrays one
+/// after the other take 64 words, not 128.
+#[test]
+fn blocks_never_alive_at_once_share_their_slots() {
+    let src = "int main(void) {
+                 int r = 0;
+                 { volatile int a[64]; for (int i = 0; i < 64; i++) a[i] = i; r += a[5]; }
+                 { volatile int b[64]; for (int i = 0; i < 64; i++) b[i] = 2 * i; r += b[7]; }
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 19, "{}", run.asm);
+    let frame: u32 = run
+        .asm
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("I7=MODIFY (I7,-0x")?.strip_suffix(")(NW);").and_then(|h| u32::from_str_radix(h, 16).ok()))
+        .expect("a frame");
+    assert!(frame < 100, "frame of {frame} words:\n{}", run.asm);
+}
+
+/// A byte store reads its register: the constant 3, the loop's first
+/// index and the byte stored, came from one load the copy beside it
+/// took over, and the store wrote a register nothing had set (calloc
+/// stored garbage).
+#[test]
+fn a_byte_store_keeps_the_constant_it_stores() {
+    let src = "static unsigned char b[8];
+               static void fill(unsigned char *p, int n) { for (int i = 3; i < n; i++) p[i] = 3; }
+               int main(void) { fill(b, 8); return b[3] + b[7]; }";
+    let run = run(src);
+    assert_eq!(run.r0, 6, "{}", run.asm);
+}
+
+/// An `asm` statement that turns SIMD on and off itself owns that region:
+/// its own instructions are not taken for compiled code inside one.
+#[test]
+fn an_asm_statement_may_run_simd_itself() {
+    let src = "static unsigned buf[2] = {0x11111111u, 0x22222222u};
+               static unsigned res[1];
+               int main(void) {
+                 asm volatile(\"R8 = I2; I2 = %0; NOP; NOP; NOP; NOP;\"
+                              \"BIT SET MODE1 0x200000; NOP; NOP;\"
+                              \"R0 = DM(I2, M5); NOP; NOP;\"
+                              \"BIT CLR MODE1 0x200000; NOP; NOP;\"
+                              \"R1 = S0; I2 = %1; DM(0, I2) = R1; I2 = R8;\"
+                              : : \"r\"(buf), \"r\"(res) : \"r0\", \"r1\", \"r8\", \"memory\");
+                 return (int)(res[0] >> 24); }";
+    let run = run(src);
+    assert_eq!(run.r0, 0x22, "{}", run.asm);
+}
+
+/// A comparison of known values converts both to their common type
+/// first: against an unsigned int an int -1 is 0xffffffff, and -2 is
+/// below it.  Comparing them as they stood folded `x != 0xffffffffu` true.
+#[test]
+fn a_folded_comparison_converts_to_the_common_type() {
+    let src = "typedef int T;
+               int main(void) {
+                 T x; int y; int r = 0;
+                 x = -1; y = -2;
+                 if (x != 0xffffffffu) r |= 1;
+                 if (x == 0xffffffffu) r |= 2;
+                 if (y < 0xffffffffu) r |= 4;
+                 return r; }";
+    let run = run(src);
+    assert_eq!(run.r0, 6, "{}", run.asm);
+}
+
+/// An identifier's scope begins just after its declarator (C99 6.2.1p7):
+/// the object `x` hides the typedef name for the rest of its block, the
+/// typedef name back once the block ends, and an initializer may take
+/// the address of the object it initializes, at file scope as in a block.
+#[test]
+fn a_declarator_is_in_scope_from_its_end() {
+    let src = "typedef char x;
+               void *u = &u;
+               static int back(void) { { int x = 3; x++; } return sizeof(x); }
+               int main(void) {
+                 int a = sizeof(x), x = 5, c = sizeof(x);
+                 void *v = &v;
+                 return a + 10 * c + 100 * x + 1000 * (u == &u) + 2000 * (v == &v) + 4000 * back(); }";
+    let run = run(src);
+    assert_eq!(run.r0, 1 + 40 + 500 + 1000 + 2000 + 4000, "{}", run.asm);
+}
+
+/// Parentheses around a whole declarator with its own suffix declare
+/// what it does (C99 6.7.5p6): `((*f)(int))` is a pointer to a function,
+/// `((*a)[2])` a pointer to an array, as objects, parameters and type
+/// names.
+#[test]
+fn a_parenthesized_declarator_keeps_its_suffix() {
+    let src = "static int dbl(int v) { return 2 * v; }
+               int ((*fp)(int)) = dbl;
+               int arr[2] = { 3, 4 };
+               int ((*pa)[2]) = &arr;
+               static int call(int ((*f)(int)), int v) { return f(v); }
+               int main(void) {
+                 int ((*lp)(int)) = dbl;
+                 int ((*la)[2]) = pa;
+                 return fp(5) + 100 * call(lp, 1) + 1000 * (int)sizeof(*pa) + 10000 * (*la)[1]
+                        + 100000 * (int)sizeof(int ((*)[3])); }";
+    let run = run(src);
+    assert_eq!(run.r0, 10 + 200 + 8000 + 40000 + 400000, "{}", run.asm);
+}
+
+/// A pointer to a frame object writes a word past the first of it, after
+/// a store to that word and a branch; the load on the fallthrough path
+/// reads what the pointer wrote, not the register of the earlier store.
+#[test]
+fn a_frame_slot_written_through_a_pointer_is_reloaded() {
+    let src = "struct T { int a; int b; int c; };
+               int f(volatile int *k, int v) {
+                   struct T t = {1, 2, 3};
+                   struct T *volatile p = &t;
+                   int r = 0;
+                   t.b = v;
+                   if (*k == 0) { p->b = v + 5; r = t.b; }
+                   return r * 10 + t.a;
+               }
+               int main(void) { volatile int k = 0; return f(&k, 4); }";
+    let run = run(src);
+    assert_eq!(run.r0, 91, "{}", run.asm);
+}
+
+/// A declaration of an object of an incomplete structure and the one that
+/// completes the structure, `struct X {int v;} x`, name one type (C99
+/// 6.2.7p2, 6.7.2.3p4): the second is no conflict.
+#[test]
+fn a_struct_completed_by_a_redeclaration_is_one_type() {
+    let src = "extern struct X x;
+               extern union U u;
+               struct X { int v; int w; } x = { 3, 4 };
+               union U { int i; char c; } u;
+               int main(void) { struct X y = x; u.i = 50; return y.v + 10 * x.w + u.i + (int)sizeof x; }";
+    let run = run(src);
+    assert_eq!(run.r0, 3 + 40 + 50 + 8, "{}", run.asm);
+}
+
+/// A wide string literal initializing an automatic array of wchar_t is
+/// its characters, then zeros (C99 6.7.8p15, p21), bare or braced, as a
+/// member or a row: the array held the address of the literal's copy.
+#[test]
+fn an_automatic_wide_array_takes_the_characters() {
+    let src = "struct s { int w[4]; int k; };
+               int main(void) {
+                 int a[4] = L\"abc\";
+                 int b[] = { L\"de\" };
+                 struct s v = { L\"fg\", 7 };
+                 int m[2][3] = { L\"hi\", L\"jk\" };
+                 int *p = (int[3]){ L\"l\" };
+                 return (a[1] == 'b') + 2 * (a[3] == 0) + 4 * (b[1] == 'e') + 8 * (sizeof b == 12)
+                        + 16 * (v.w[1] == 'g' && v.w[2] == 0 && v.k == 7) + 32 * (m[1][1] == 'k')
+                        + 64 * (p[0] == 'l' && p[2] == 0); }";
+    let run = run(src);
+    assert_eq!(run.r0, 127, "{}", run.asm);
+}
+
+/// A static function's file-scope names mean at a call what they mean at
+/// the callee (C99 6.2.1p4), whether the call is inlined or evaluated:
+/// declared below the caller, or hidden there by a caller's own object or
+/// enumerator, they are still the file's.  The caller of `g` refused
+/// `late` as undeclared, and the others read their own `late`, `a` or `Q`.
+#[test]
+fn a_callee_body_keeps_its_own_names() {
+    let src = "static unsigned g(void);
+               static unsigned early = 1;
+               unsigned f(void) { return g() + early; }
+               static unsigned late = 20;
+               static unsigned g(void) { return late; }
+               static int rd(void) { return late; }
+               static void wr(void) { late = 300; }
+               static int at(int *p) { int a[1] = { 9 }; return *p + a[0] * 0; }
+               enum { Q = 4000 };
+               static int q(void) { return Q; }
+               int main(void) {
+                 int late = 5000;
+                 int a[1] = { 2 };
+                 int r = (int)f() + rd() + at(a);
+                 { enum { Q = 7 }; r += q(); }
+                 wr();
+                 return r + (int)g() + late; }";
+    let run = run(src);
+    assert_eq!(run.r0, 21 + 20 + 2 + 4000 + 300 + 5000, "{}", run.asm);
+}
+
+/// `typedef struct T { int a; };` defines the structure, with no typedef
+/// name (C99 6.7p2), at file scope and in a block, and so does an
+/// `extern` declaration of no declarator.
+#[test]
+fn a_typedef_of_no_declarator_defines_its_struct() {
+    let src = "typedef struct L L;
+               typedef struct L { int (*f)(void); L *next; };
+               static int one(void) { return 1; }
+               L head = { one, 0 };
+               int main(void) {
+                 typedef struct B { int b; int c; };
+                 typedef enum { K = 30 };
+                 extern struct E { int e; };
+                 struct B x = { K, 400 };
+                 struct E y = { 5000 };
+                 return head.f() + x.b + x.c + 10 * (int)sizeof (struct B) + y.e; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1 + 30 + 400 + 80 + 5000, "{}", run.asm);
+}
+
+/// An array member or element of a static object decays to an address
+/// constant in a file-scope initializer (C99 6.3.2.1p3, 6.6p9): `f.unbuf`,
+/// `b[2].unbuf`, `(&b[2])->unbuf`, positional or designated.
+#[test]
+fn a_static_array_member_is_an_address_constant() {
+    let src = "struct f { int fd; unsigned char *buf; unsigned char unbuf[3]; unsigned char *rp; };
+               struct f f;
+               struct f b[3] = {
+                 { .fd = 0 },
+                 { .fd = -1, .buf = f.unbuf },
+                 { 2, (&b[2])->unbuf, { 0 }, b[2].unbuf + 1 },
+               };
+               unsigned char *p = f.unbuf;
+               int m[2][3];
+               int *q = m[1];
+               int main(void) {
+                 return (b[1].buf == f.unbuf) + 2 * (b[2].buf == b[2].unbuf) + 4 * (b[2].rp == &b[2].unbuf[1])
+                        + 8 * (p == &f.unbuf[0]) + 16 * (q == &m[1][0]); }";
+    let run = run(src);
+    assert_eq!(run.r0, 31, "{}", run.asm);
+}
+
+/// A helper copied into its caller keeps its declarations and its type
+/// names its own (C99 6.2.1p4): its one `int y = g = v;` is not the
+/// caller's y, and its `T` is not a typedef of the caller's block.
+#[test]
+fn an_inlined_helper_keeps_its_own_declarations() {
+    let src = "typedef int T;
+               int sink;
+               static void store(void) { int y = sink = 6; }
+               static void store_t(void) { T t = 300; sink = (int)sizeof t + t; }
+               static int value_t(void) { T t = 300; return (int)sizeof t + t; }
+               int main(void) {
+                 int y = 1;
+                 if (y) { store(); y += 10; }
+                 typedef char T;
+                 T c = 1;
+                 store_t();
+                 return y * 10000 + sink + value_t() + c; }";
+    let run = run(src);
+    assert_eq!(run.r0, 110000 + 304 + 304 + 1, "{}", run.asm);
+}
+
+/// Each declarator of a declaration with several elides braces as a
+/// lone one does, and so does an initializer of a structure or typedef
+/// name a block declares (C99 6.7.8p20): all were refused as past the
+/// last member.
+#[test]
+fn a_block_declaration_elides_braces() {
+    let src = "struct s { int x[2]; int y; };
+               int main(void) {
+                 struct s a = { 1, 2, 3 }, b = { 4, 5, 6 };
+                 struct in { int x[2]; };
+                 struct out { struct in i; int y; } c = { 7, 8, 9 };
+                 typedef struct { int y; int x[2]; } T;
+                 T e = { 11, 12, 13 };
+                 return a.y + 10 * b.x[1] + 100 * c.y + 1000 * e.x[1]; }";
+    let run = run(src);
+    assert_eq!(run.r0, 3 + 50 + 900 + 13000, "{}", run.asm);
+}
+
+/// A character the source spells in UTF-8 is one wide character in a
+/// wide literal, its code point (C99 6.4.4.4p11, 6.4.5p5): `L'á'` was its
+/// last byte, 0xa1, and `L"aáb"` had five elements.
+#[test]
+fn a_utf8_character_is_one_wide_character() {
+    let src = "static const int ws[] = L\"aáb\";
+               int main(void) { int c = L'á'; return c * 100 + (int)(sizeof ws / sizeof ws[0]) * 10 + (ws[1] == 0xe1); }";
+    let run = run(src);
+    assert_eq!(run.r0, 22500 + 40 + 1, "{}", run.asm);
+}
+
+/// A typedef name in a file-scope declaration means the file's type
+/// where a block declares a typedef of that name (C99 6.2.1p4): an
+/// argument converts to the prototype's int, and a global of that type
+/// is an int, not the block's char.
+#[test]
+fn a_file_scope_declaration_keeps_its_typedef() {
+    let src = "typedef int T;
+               static int got;
+               static void take(T p);
+               static void (*fp)(T);
+               static T obj;
+               int main(void) {
+                 typedef char T;
+                 fp = take;
+                 take(400);
+                 int a = got;
+                 fp(401);
+                 obj = 402;
+                 return a + got + obj + (int)sizeof(T) * 10000; }
+               static void take(int p) { got = p; }";
+    let run = run(src);
+    assert_eq!(run.r0, 400 + 401 + 402 + 10000, "{}", run.asm);
+}
+
+/// A block typedef's meaning ends with its block (C99 6.2.1p4): sizes
+/// worked out after it, at file scope too, see the file's typedef again.
+#[test]
+fn a_block_typedef_ends_with_its_block() {
+    let src = "typedef int T;
+               static int inner(void) { typedef char T; T c = 1; return c; }
+               static int after_fn[sizeof(T)];
+               int main(void) {
+                 { typedef char T; T c = 2; (void)c; }
+                 int after_block[sizeof(T)];
+                 return (int)sizeof after_fn * 100 + (int)sizeof after_block + inner() * 10000; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1600 + 16 + 10000, "{}", run.asm);
+}
+
+/// What a `_Bool` bit-field holds is the value converted to `_Bool`, 1
+/// for anything not 0 (C99 6.7.2.1p9, 6.3.1.2), not the value's low bit:
+/// `s.b++` from 1 stored 0, and `{2}`, `= 2` and `{2.31f}` initialized
+/// or set 0.  A plain `_Bool` initializer was stored as given, 2 for 2.
+#[test]
+fn a_bool_bitfield_holds_the_value_converted_to_bool() {
+    let src = "struct B { unsigned pad : 7; _Bool b : 1; unsigned rest : 8; };
+               struct B g_int = {0, 2, 0};
+               struct B g_flt = {0, 2.31f, 0};
+               _Bool g_two = 2;
+               _Bool g_quarter = 0.25;
+               volatile int two = 2;
+               int main(void) {
+                 struct B s = {0, 0, 0};
+                 struct B l = {0, 4, 0};
+                 int r = g_int.b + 2 * g_flt.b + 4 * g_two + 8 * g_quarter + 16 * l.b;
+                 s.b = two;
+                 r += 32 * s.b;
+                 s.b = 1;
+                 s.b++;
+                 r += 64 * s.b;
+                 s.b = 0;
+                 s.b += two;
+                 return r + 128 * s.b + 256 * (s.pad == 0 && s.rest == 0);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 511, "{}", run.asm);
+}
+
+/// Every declarator of a declaration is initialized as if declared alone:
+/// after the first `,` brace elision went unhandled, so `s3 = {"Oi"}`,
+/// through a union to a character array, filled s3 with garbage and
+/// `q = {4, 5, 6}` was refused as running past the last member.
+#[test]
+fn each_declarator_of_a_group_gets_its_brace_elision() {
+    let src = "struct A { char text[4]; };
+               union U { struct A a; int b; };
+               struct C { union U u; };
+               struct P { int a[2]; int b; };
+               int main(void) {
+                 struct A a = {\"Hei\"};
+                 struct C s2 = {a}, s3 = {\"Oi\"};
+                 struct P p = {1, 2, 3}, q = {4, 5, 6};
+                 int v[] = {1, 2}, w[] = {7, 8, 9};
+                 return (s2.u.a.text[0] == 'H') + 2 * (s3.u.a.text[0] == 'O' && s3.u.a.text[2] == 0)
+                        + 4 * (p.b == 3 && q.a[1] == 5 && q.b == 6) + 8 * (sizeof w == 3 * sizeof(int));
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 15, "{}", run.asm);
+}
+
+/// A pointer to a variable-length array points at an object of the
+/// array's run-time size (C99 6.5.3.4p2, 6.5.6p8): `sizeof *a` of
+/// `int (*a)[n]` was 4 for a parameter and 0 for a row of a VLA object,
+/// `sizeof *x` of `int (*x)[n][n + 2]` was 120, and `a + 1` stepped by
+/// those sizes.
+#[test]
+fn pointers_to_vlas_count_whole_rows() {
+    let src = "static int row_bytes(int z, int (*a)[z]) { return sizeof *a; }
+               static int step(int n, int a[][n]) { return (char *)(a + 1) - (char *)a; }
+               volatile int vz = 7;
+               int main(void) {
+                 int z = vz;
+                 int arr[5][z];
+                 static int big[2][7][9];
+                 int (*x)[z][z + 2] = big;
+                 int r = (row_bytes(z, arr) == 28) + 2 * (step(z, arr) == 28) + 4 * (sizeof *arr == 28);
+                 r += 8 * (sizeof *x == 252) + 16 * ((char *)(*x + 1) - (char *)*x == 36);
+                 return r + 32 * (&arr[3] - &arr[1] == 2) + 64 * (sizeof(long[2][z]) == 56);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 127, "{}", run.asm);
+}
+
+/// A later item overrides the earlier one for its subobject alone, the
+/// items after that one keeping their places, and a scalar elided into a
+/// row sets only its first element (C99 6.7.8p19, p20): `{1, 2, 3, [0] =
+/// 9}` became {9, 3, 0}, and a local `{{1, 2, 3}, [0] = 2}` row {2, 0, 0}.
+#[test]
+fn a_designator_overrides_only_what_it_sets() {
+    let src = "int main(void) {
+                 volatile int z = 0;
+                 int a[3] = { 1, 2, 3 + z, [0] = 9 };
+                 int d[2][3] = { { 1, 2, 3 + z }, [0] = 2 };
+                 return a[0] * 100000 + a[1] * 10000 + a[2] * 1000 + d[0][0] * 100 + d[0][1] * 10 + d[0][2]; }";
+    let run = run(src);
+    assert_eq!(run.r0, 923223, "{}", run.asm);
+}
+
+/// Items with their braces elided fill a union's first member up to a
+/// designator naming another, and a string then a char make two rows of
+/// an array of unknown size, `sizeof` of it known after (C99 6.7.8p20,
+/// p22): both were refused.
+#[test]
+fn elision_reaches_unions_and_string_rows() {
+    let src = "struct S1 { int x; char y[2]; };
+               union U1 { struct S1 u; int i; };
+               static union U1 t = { 42, 1, .i = 7 };
+               static char bar[][6] = { \"Hello\", '\\0' };
+               static unsigned n = sizeof(bar);
+               int main(void) { char l[][6] = { \"Hi\", 'x', 'y' }; return t.i + (int)n * 10 + (int)sizeof l * 1000 + l[1][1]; }";
+    let run = run(src);
+    assert_eq!(run.r0, 7 + 120 + 12000 + 'y' as u32, "{}", run.asm);
+}
+
+/// A floating constant cast to _Bool is 1 unless it compares equal to 0
+/// (C99 6.3.1.2): `(_Bool)0.1` and `(_Bool)-0.5` at file scope were 0.
+#[test]
+fn a_floating_constant_cast_to_bool_is_one() {
+    let src = "static int g = (_Bool)0.1 + (_Bool)-0.5 * 2 + (_Bool)0.0 * 4;
+               struct s { unsigned f : (_Bool)0.25 ? 3 : 5; };
+               int main(void) { struct s v; v.f = 7; return g * 10 + v.f; }";
+    let run = run(src);
+    assert_eq!(run.r0, 37, "{}", run.asm);
+}
+
+/// Declarators and their scopes (C99 6.7.5, 6.2.1p4, 6.9.1p6, 6.7.5.2p4):
+/// `char (x[3])[4]` is 12 bytes, a parameter list's enumerator leaves the
+/// file's of that name alone, a K&R length names another parameter, and
+/// a block's array of pointers to rows may have a run-time length.
+#[test]
+fn declarator_forms_and_their_scopes() {
+    let src = "enum { FOO = 1 };
+               extern int takes(enum { FOO = 4 } pp);
+               static int knr(n, a) int n; int a[][n]; { return a[1][n - 1]; }
+               static int ptrs(int x) { int (*p[x])[x + 1]; return (int)(sizeof p / sizeof p[0]); }
+               int main(void) {
+                 char (x[3])[4];
+                 int m[2][3] = { { 1, 2, 3 }, { 4, 5, 6 } };
+                 return (int)sizeof x + FOO * 100 + knr(3, m) * 1000 + ptrs(5) * 10000; }";
+    let run = run(src);
+    assert_eq!(run.r0, 12 + 100 + 6000 + 50000, "{}", run.asm);
+}
+
+/// Address constants made from an integer cast to a pointer, a function
+/// designator under `*`, a string literal under `&`, and `&(&lit[2])[1]`,
+/// and an arithmetic constant holding a conditional, were all refused in
+/// a file-scope initializer (C99 6.6p8, p9).
+#[test]
+fn address_constants_of_every_shape_initialize_globals() {
+    let src = "static int first(const char *s) { return s[0]; }
+               void *p = (void *)&((char *)50)[2];
+               int (*f1)(const char *) = *first;
+               char (*c)[] = &\"Hello\";
+               int *b = &(&((int []){1, 2, 3, 4, 5}[2]))[1];
+               double g = 0.0 ? 55 : 11.0;
+               int main(void) {
+                 return ((unsigned long)p == 52) + 2 * (f1(\"A\") == 'A') + 4 * ((*c)[1] == 'e')
+                        + 8 * (*b == 4) + 16 * (g == 11.0);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 31, "{}", run.asm);
+}
+
+#[test]
+fn macro_rescan_call_args_span_lines_and_form_feed_is_space() {
+    let src = "#define FOO PRINT\n#define PRINT(m) m\nint x = FOO(\n\n1\n);\n\x0c/* ff */\x0bint y = 2;\nint main(void) { return x + 2 * y; }\n";
+    let run = run(src);
+    assert_eq!(run.r0, 5, "{}", run.asm);
+}
+
+#[test]
+fn conditional_with_null_arm_is_called_and_compound_literal_is_incremented() {
+    let src = "static int ret10(void) { return 10; }
+               int main(void) {
+                 int a = (1 ? ret10 : (void *)0)();
+                 int b = (0 ? (void *)0 : ret10)();
+                 int c = (int){3}++;
+                 int d = ++(int){3};
+                 long long e = (long long){7}--;
+                 int *p = &(int){5};
+                 return (a == 10) + 2 * (b == 10) + 4 * (c == 3) + 8 * (d == 4) + 16 * (e == 7) + 32 * ((*p)++ == 5 && *p == 6);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 63, "{}", run.asm);
+}
+
+/// A member a static initializer leaves out is zero but still an object:
+/// an array member decays to its own address, and reading `g.raw[3]` went
+/// to address 3 (C99 6.7.8p10).
+#[test]
+fn an_unset_static_array_member_is_read_in_place() {
+    let src = "struct S { int m1; unsigned char raw[4]; };
+               static struct S g = { 1 };
+               static struct S ga[2] = { { 2 } };
+               int main(void) { return g.raw[3] + ga[1].raw[2] + g.m1 * 10 + ga[0].m1 * 100; }";
+    let run = run(src);
+    assert_eq!(run.r0, 210, "{}", run.asm);
+}
+
+/// A designator in a static member's own list names that member's member,
+/// though the two be named alike, and one inside a narrow array's row
+/// names an element of the row (C99 6.7.8p17): `{.m0 = {.m0 = 3}}` and
+/// `{[2][0] = 253}` were refused.
+#[test]
+fn a_static_designator_names_its_own_member() {
+    let src = "struct s0 { int m0; };
+               struct s1 { struct s0 m0; int x; };
+               static struct s1 a = { .m0 = { .m0 = 3 }, 4 };
+               static struct s1 b = { .m0.m0 = 5 };
+               static unsigned char d[3][1] = { [2][0] = 253 };
+               int main(void) { return a.m0.m0 + a.x * 10 + b.m0.m0 * 100 + d[2][0] * 1000; }";
+    let run = run(src);
+    assert_eq!(run.r0, 3 + 40 + 500 + 253000, "{}", run.asm);
+}
+
+/// A designator chain in an automatic object sets the member it names,
+/// a scalar for an array member there its first element (C99 6.7.8p17,
+/// p20): `{[1].m1 = 5}` of short members left 0, and one of char members
+/// was refused.
+#[test]
+fn a_local_designator_chain_reaches_its_member() {
+    let src = "struct sh { short m0; short m1[1]; };
+               struct ch { char m0[2]; char m1[1]; };
+               int main(void) {
+                 struct sh a[2] = { [1].m1 = 5 };
+                 struct ch c[2] = { [0].m0[0] = 120 };
+                 return a[1].m1[0] + c[0].m0[0] * 10; }";
+    let run = run(src);
+    assert_eq!(run.r0, 5 + 1200, "{}", run.asm);
+}
+
+/// A negative index on a constant pointer, a braced string for a pointer
+/// and `->` through a pointer cast of `&x` are address constants too
+/// (C99 6.6p9, 6.7.8p11).
+#[test]
+fn address_constants_through_casts_and_braces_initialize_globals() {
+    let src = "void *q = (void *)&((char *)50)[-2];
+               struct S2 { int i, j; };
+               struct S3 { int k; struct S2 arr[2]; } s3 = { 1, { { 3, 7 }, { 9, 11 } } };
+               struct S2 *s2p = { (struct S2 *)((struct S2 const *)&((struct S3 const *)&s3)->arr + 1) };
+               int *pk = &((struct S3 *)&s3)->k;
+               char *g44 = { \"foo\" };
+               struct S2 *s2q = &((struct S2 *)&s3.arr)[1];
+               int main(void) {
+                 return ((unsigned long)q == 48) + 2 * (s2p->j == 11) + 4 * (*pk == 1) + 8 * (g44[1] == 'o')
+                        + 16 * (s2q->i == 9);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 31, "{}", run.asm);
+}
+
+#[test]
+fn dereferenced_address_of_a_function_is_that_function() {
+    let src = "static int seven(void) { return 7; }
+               int main(void) {
+                 int (*p)(void) = *&seven;
+                 int (*q)(void) = **&*&seven;
+                 return p() + 2 * (*&seven)() + 4 * q();
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 49, "{}", run.asm);
+}
+
+/// Designating a second member of a union initializes that member, its
+/// other bytes zero, at file scope and in a block (C99 6.7.8p17, p19).
+#[test]
+fn a_union_initialized_through_two_members_holds_the_last() {
+    let src = "struct S { union { struct { int i, j; } s1; struct { int i, j; } s2; } u; };
+               struct S g1 = { .u.s1.j = 3, .u.s2.i = 7 };
+               union U { struct { int i, j; } s1; int k; };
+               union U g2 = { .s1.j = 3, .k = 7 };
+               int main(void) {
+                 struct S a = { .u.s2.j = 3, .u.s1.i = 7 };
+                 struct S b = { .u.s1.j = 3, .u.s1.i = 7 };
+                 union U c = { .s1.j = 3, .k = 7 };
+                 return (g1.u.s1.i == 7 && g1.u.s1.j == 0) + 2 * (g2.k == 7 && g2.s1.j == 0)
+                        + 4 * (a.u.s1.i == 7 && a.u.s1.j == 0) + 8 * (b.u.s1.i == 7 && b.u.s1.j == 3)
+                        + 16 * (c.k == 7 && c.s1.j == 0);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 31, "{}", run.asm);
+}
+
+/// `sizeof` of a literal, of an arithmetic or relational operator or of
+/// an arithmetic conditional is its type's size, a constant a bit-field
+/// width or an enumerator may be (C99 6.5.3.4p2, 6.3.1.8, 6.6p6).
+#[test]
+fn sizeof_of_arithmetic_operands_is_an_integer_constant() {
+    let src = "struct a { int x : sizeof(0 ? 1 : 2); int y : sizeof((char)1 + (char)1); };
+               enum { E1 = sizeof(0 ? 1 : 2), E2 = sizeof((char)1 + (char)1), E3 = sizeof(1.0f * 2), E4 = sizeof('a' == 1),
+                      E5 = sizeof((char)1 << 1), E6 = sizeof(1 ? 2.0f : 3) };
+               int main(void) {
+                 struct a s = { 7, 15 };
+                 return E1 + E2 + E3 + E4 + E5 + E6 + 10 * (s.x == 7 && s.y == -1);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 34, "{}", run.asm);
+}
+
+/// A one-level variable length is evaluated once, where the declarator
+/// or the typedef is (C99 6.7.5.2p4, 6.7.7p3): `int a[++x];` and
+/// `typedef int A[++x];` each add one to x, used or not.
+#[test]
+fn a_variable_length_is_evaluated_once() {
+    let src = "static int h(int x) {
+                 int a[++x];
+                 typedef int A[++x], B[++x];
+                 A b;
+                 a[0] = 1;
+                 return x * 100 + (int)(sizeof a / sizeof a[0]) * 10 + (int)(sizeof b / sizeof b[0]) + a[0] - 1;
+               }
+               int main(void) { return h(5); }";
+    let run = run(src);
+    assert_eq!(run.r0, 867, "{}", run.asm);
+}
+
+/// An abstract declarator of a pointer to a function returning a pointer
+/// to an array, `int (*(*)(void))[3]`, names a type in a cast and in
+/// sizeof, and its variable length is evaluated (C99 6.7.6, 6.7.5.2p4).
+#[test]
+fn an_abstract_pointer_to_a_function_returning_an_array_pointer_is_a_type_name() {
+    let src = "static int (*row(void))[3] { static int r[3] = { 4, 5, 6 }; return &r; }
+               static int g(int i) { (int (*(*)(void))[++i])0; return i; }
+               int main(void) {
+                 int (*(*p)(void))[3] = (int (*(*)(void))[3])row;
+                 return sizeof(int (*(*)(void))[3]) * 100 + (*p())[1] * 10 + g(5);
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 456, "{}", run.asm);
+}
+
+/// An array whose element is a VLA typedef has the typedef's rows, `B
+/// b[n]` with `typedef int B[x]` being `int b[n][x]`; and each length of
+/// a declarator of more than one level is evaluated once (C99 6.7.5.2p4).
+#[test]
+fn an_array_of_a_vla_typedef_counts_its_rows() {
+    let src = "static int f(int x, int n) {
+                 typedef int B[x];
+                 B b[n++], *p = b;
+                 int a[++x][2];
+                 b[n - 2][x - 2] = 5;
+                 a[0][0] = 0;
+                 return (sizeof b == 17 * 7 * sizeof(int)) + 2 * (sizeof b[0] == 7 * sizeof(int)) + 4 * (p[16][6] == 5)
+                        + 8 * (n == 18) + 16 * (x == 8) + 32 * (sizeof a == 8 * 2 * sizeof(int)) + a[0][0];
+               }
+               int main(void) { volatile int x = 7, n = 17; return f(x, n); }";
+    let run = run(src);
+    assert_eq!(run.r0, 63, "{}", run.asm);
+}
+
+/// A length that writes a local, `int a[n++ * m];` with no initializer,
+/// leaves the local's known value behind (C99 6.7.5.2p4).
+#[test]
+fn a_length_that_writes_a_local_forgets_its_value() {
+    let src = "static int f(int m) {
+                 int n = 17;
+                 int a[n++ * m];
+                 typedef int T[n++];
+                 a[0] = 0;
+                 return n + a[0];
+               }
+               int main(void) { volatile int m = 3; return f(m); }";
+    let run = run(src);
+    assert_eq!(run.r0, 19, "{}", run.asm);
+}
+
+/// A small-typed variable a for statement's init declares with a constant
+/// is stepped by the loop, so the test reads the stepped value from the
+/// second pass on: `i < 1` with `i` 0 is not true forever.
+#[test]
+fn a_for_init_value_the_loop_steps_is_not_taken_for_the_test() {
+    let src = "volatile int n;
+               int main(void) {
+                   for (_Bool i = (_Bool)0; i < (_Bool)1; i += (_Bool)1) n++;
+                   for (unsigned char c = 0; c < 4; c += 1) n += 2;
+                   return n;
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 9, "{}", run.asm);
+}
+
+/// A compound literal of character array type of unknown size is sized by
+/// the string that initializes it, as a declaration is (C99 6.5.2.5p4,
+/// 6.7.8p14): `(char []){"foo"}` holds four characters, at file scope too.
+#[test]
+fn a_char_array_compound_literal_is_sized_by_its_string() {
+    let src = "char *p = (char []){ \"foo\" };
+               int main(void) {
+                 char *q = (char []){ \"bar\" };
+                 return p[1] * 100 + (p[2] == 'o') * 10 + q[2] - 'r' + (int)sizeof (char []){ \"hello\" } - 6;
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 11110, "{}", run.asm);
+}
+
+/// A variable length in a cast's type name is evaluated in its place in
+/// the expression, and an operand of sizeof of variable length array type
+/// is evaluated, a comma's array operand being a pointer (C99 6.5.4,
+/// 6.5.3.4p2, 6.3.2.1p3).
+#[test]
+fn a_type_names_variable_length_is_evaluated_in_place() {
+    let src = "static int f(int i, int n) {
+                 void *p = 0;
+                 int c = 0;
+                 int (*q)[n] = 0;
+                 p = (++i, (int (*)[i *= 10])p);
+                 int s = (int)sizeof (*(c++, q));
+                 int t = (int)sizeof (c++, *q);
+                 return i * 1000 + s * 100 + t * 10 + c + (p != 0);
+               }
+               int main(void) { volatile int i = 4, n = 3; return f(i, n); }";
+    let run = run(src);
+    assert_eq!(run.r0, 51241, "{}", run.asm);
+}
+
+/// A loop whose step adds one to something else, `i += b + 1`, has an add
+/// by one in its step that is not the counter's: it runs as many passes
+/// as the step it takes, not as many as a step of one.
+#[test]
+fn a_computed_step_is_not_taken_for_a_step_of_one() {
+    let src = "volatile int lim = 23; volatile _Bool one = 1;
+               static int count(int end, _Bool b, unsigned short *a) {
+                   int k = 0;
+                   for (int i = 0; i < end; i += (int)b + 1) k += a[i];
+                   return k;
+               }
+               unsigned short arr[23] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+               int main(void) { int (*volatile f)(int, _Bool, unsigned short *) = count; return f(lim, one, arr); }";
+    let run = run(src);
+    assert_eq!(run.r0, 12, "{}", run.asm);
+}
+
+/// A char array member whose last word another member shares sets its
+/// own bytes (C99 6.7.8p19): laid out by whole words it zeroed the
+/// `.m1 = 75` an earlier item had set in byte 6.
+#[test]
+fn an_array_member_keeps_its_neighbours() {
+    let src = "struct s0 { char m0[2][3]; char m1; };
+               int main(void) { struct s0 x = { .m1 = 75, .m0 = { { 0, 0, 4 }, { 77 } } };
+                                return x.m1 + x.m0[0][2] * 100 + x.m0[1][0] * 1000; }";
+    let run = run(src);
+    assert_eq!(run.r0, 75 + 400 + 77000, "{}", run.asm);
+}
+
+/// A cast narrows a constant before `_Bool` tests it (C99 6.3.1.3):
+/// `(_Bool)(short)402653184U` is 0, where the value unnarrowed gave 1.
+#[test]
+fn a_cast_narrows_a_constant_before_bool_tests_it() {
+    let src = "typedef short half;
+               _Bool g1, g2, g3;
+               int main(void) { g1 = (_Bool)(short)402653184U; g2 = (_Bool)(unsigned short)0x10000;
+                                g3 = (_Bool)(half)0x20000; return g1 + 2 * g2 + 4 * g3; }";
+    let run = run(src);
+    assert_eq!(run.r0, 0, "{}", run.asm);
+}
+
+/// A cast to a variably modified type in a parameter's bound fixes its
+/// bound there, on entry with the parameter's (C99 6.9.1p10): `sizeof
+/// *(++n, (char (*)[n])p)` is the n after the increment.
+#[test]
+fn a_cast_in_a_parameters_bound_fixes_its_bound_on_entry() {
+    let src = "static char t[2];
+               static int f(int n, char (*x)[sizeof (*(++n, (char (*)[n])&t))]) {
+                 return (int)sizeof *x * 10 + n;
+               }
+               int main(void) { return f(1, &t); }";
+    let run = run(src);
+    assert_eq!(run.r0, 22, "{}", run.asm);
+}
+
+/// A floating value stored in a `_Bool` bit-field converts as to `_Bool`,
+/// and one initializing a bit-field converts as to the field's type
+/// (C99 6.7.2.1p9, 6.3.1.2, 6.3.1.4).
+#[test]
+fn a_float_converts_to_a_bit_fields_type() {
+    let src = "struct s { _Bool a : 1; unsigned u : 3; };
+               struct s g = { 0.5, 5.5 };
+               volatile double d = 0.2;
+               int main(void) {
+                 struct s l;
+                 l.a = d;
+                 l.u = 6;
+                 return g.a * 1000 + g.u * 100 + l.a * 10 + l.u;
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 1516, "{}", run.asm);
+}
+
+/// A bit-field running from one word into the next replaces both parts
+/// when stored, whatever the words held, and a static's initializer
+/// sets both: under pack(1) `b` takes bits 7 to 34.
+#[test]
+fn a_bit_field_across_two_words_is_stored_and_initialized_whole() {
+    let src = "#pragma pack(1)
+               struct P { signed a : 7; unsigned b : 28; };
+               #pragma pack()
+               static struct P g = { -2, 0xfedcba9 };
+               int main(void) { struct P p = { 5, 0xfffffff }; p.b = 0x123456;
+                                return (g.a == -2 && g.b == 0xfedcba9) + 2 * (p.a == 5 && p.b == 0x123456); }";
+    let run = run(src);
+    assert_eq!(run.r0, 3, "{}", run.asm);
+}
+
+/// A `#pragma pack` among a struct's members packs the struct defined
+/// after it (C99 6.10.6): `struct T` is 5 bytes, `struct S` 12.
+#[test]
+fn a_pragma_pack_among_members_packs_the_struct_after_it() {
+    let src = "struct S { char a[3];
+               #pragma pack(1)
+               struct T { char b; int c; } d;
+               #pragma pack()
+               int e; } s;
+               int main(void) { return sizeof s + 100 * sizeof(struct T); }";
+    let run = run(src);
+    assert_eq!(run.r0, 512, "{}", run.asm);
+}
+
+/// A long long static's initializer is computed in the types C gives it:
+/// `(int)0x80000000u` is negative, so its high word is all ones.
+#[test]
+fn a_wide_static_takes_its_constant_in_its_types() {
+    let src = "long long b = (int)0x80000000u;
+               int main(void) { return b < 0; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+}
+
+/// strlen of a literal folds to the length of its string, which ends at
+/// its first null character: `strlen("a\0bc")` is 1, not 4.
+#[test]
+fn strlen_of_a_literal_stops_at_its_null() {
+    let src = "#include <string.h>
+               int main(void) { return (int)strlen(\"a\\0bc\") * 10 + (int)strcspn(\"a\\0b\", \"b\"); }";
+    let run = run(src);
+    assert_eq!(run.r0, 11, "{}", run.asm);
+}
+
+/// `int (*a)[][n]` points to an array of unknown size of rows of n ints:
+/// `(*a)[r]` steps r rows of n, where one typedef for the whole type
+/// stepped by the wrong row size.
+#[test]
+fn rows_of_an_unsized_array_step_by_their_run_time_length() {
+    let src = "static int m[3][5] = { { 0, 1, 2, 3, 4 }, { 10, 11, 12, 13, 14 }, { 20, 21, 22, 23, 24 } };
+               static int get(int n, int r, int c) { int (*a)[][n] = (int (*)[][n])&m; return (*a)[r][c]; }
+               int main(void) { return get(5, 2, 3) * 100 + get(3, 2, 1); }";
+    let run = run(src);
+    assert_eq!(run.r0, 2312, "{}", run.asm);
+}
+
+/// A global read first and last, with a busy stretch between: the
+/// allocator loads it again rather than hold it in a register it would
+/// have to save (SELCC_NO=load_remat), and the sum is the same.
+#[test]
+fn a_global_loaded_again_reads_its_value() {
+    let src = "static int data[80];
+               static int gv = 12345;
+               static unsigned mix(const int *p, unsigned q) {
+                 const unsigned a = (unsigned)gv * 3u + q;
+                 const unsigned b = a * 3u + (unsigned)p[1] + (q << 1);
+                 const unsigned c = b * 5u + (unsigned)p[2] + (q << 2);
+                 const unsigned d = c * 7u + (unsigned)p[3] + (q << 3);
+                 const unsigned e = d * 9u + (unsigned)p[4] + (q << 4);
+                 return a * 3u + b * 5u + c * 7u + d * 9u + e * 11u + (unsigned)gv;
+               }
+               static unsigned (*volatile mixer)(const int *, unsigned) = mix;
+               int main(void) {
+                 unsigned acc = 0;
+                 for (int i = 0; i < 80; i++)
+                   data[i] = i * 37 - 500;
+                 for (int r = 0; r < 3; r++)
+                   for (int i = 0; i < 10; i++)
+                     acc = acc * 31u + mixer(&data[i], (unsigned)r);
+                 return (int)acc;
+               }";
+    let run = run(src);
+    assert_eq!(run.r0, 0x5b1c_eaea, "{}", run.asm);
+    let mix = &run.asm[run.asm.find("mix.:").expect("mix emitted")..];
+    let mix = &mix[..mix.find("RFRAME").expect("mix returns")];
+    assert_eq!(mix.matches("=DM (gv.)").count(), 2, "gv read twice in mix:\n{mix}");
+}
+
+/// Passes run two at a time (pair_passes), an odd count's first pass in
+/// the loop as it was: every count from 0 to 9 and a large odd one, known
+/// only at run time, against the same loop one pass at a time through
+/// volatile pointers; pointers a word apart, which the test sends to the
+/// loop as it was; and the walks read after the loop, where the pairs
+/// must leave them as the passes one at a time would.
+#[test]
+fn passes_in_pairs_match_passes_one_at_a_time() {
+    let src = "static float a[1100], b[1100], c[1100], ra[1100], rb[1100];
+         static volatile unsigned counts[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 999, 1000};
+         static volatile int apart[3] = {0, 1, -1};
+         __attribute__((noinline)) float *fk(float *x, float *y, const float *z, unsigned n) {
+           for (unsigned j = 0; j < n; j++) { float u = x[j], v = y[j]; x[j] = u + v * z[j]; y[j] = u - v; }
+           return x + n; }
+         __attribute__((noinline)) float *walk(float *x, const float *z, unsigned n) {
+           while (n--) { float u = *x, w = *z++; *x++ = u * w + (u - w) * 0.5F; }
+           return x; }
+         static void slow(volatile float *x, volatile float *y, volatile const float *z, unsigned n) {
+           for (unsigned j = 0; j < n; j++) { float u = x[j], v = y[j]; x[j] = u + v * z[j]; y[j] = u - v; } }
+         static void fill(float *p, float *q) {
+           for (int i = 0; i < 1100; i++) { p[i] = (float)(i % 37) * 0.25F - 3.0F; q[i] = (float)(i % 11) - 5.0F; c[i] = (float)(i % 5) * 0.5F; } }
+         int main(void) {
+           for (int t = 0; t < 12; t++) {
+             unsigned n = counts[t];
+             for (int k = 0; k < 3; k++) {
+               int d = apart[k];
+               fill(a, b); fill(ra, rb);
+               float *end = fk(&a[40], d == 0 ? &b[40] : &a[40 + d], c, n);
+               slow(&ra[40], d == 0 ? &rb[40] : &ra[40 + d], c, n);
+               if (end != &a[40 + n]) return 100 + t;
+               for (int i = 0; i < 1100; i++) if (a[i] != ra[i] || b[i] != rb[i]) return 200 + t * 4 + k;
+             }
+             fill(a, b); fill(ra, rb);
+             float *e = walk(&a[3], c, n);
+             if (e != &a[3 + n]) return 300 + t;
+             volatile float *rp = &ra[3];
+             for (unsigned i = 0; i < n; i++) { float u = rp[i], w = c[i]; rp[i] = u * w + (u - w) * 0.5F; }
+             for (int i = 0; i < 1100; i++) if (a[i] != ra[i]) return 400 + t;
+           }
+           return 1; }";
+    let run = run(src);
+    assert_eq!(run.r0, 1, "{}", run.asm);
+    assert!(run.asm.contains("BIT SET MODE1 0x200000"), "no loop ran in pairs:\n{}", run.asm);
+}
+
+/// A fold of a float constant gives what the chip computes for the same
+/// operation on a variable: a denormal reads as a zero of its sign in a
+/// test, a compare and a negation (NEG gives the other zero), and NEG of
+/// a NaN is all ones (the board, 2026-12-07, xtest/insn_fuzz.py).
+#[test]
+fn float_constant_folds_match_the_part_on_denormals_and_nans() {
+    let src = "volatile float vd = 1e-40f, vz = 0.0f;
+        volatile unsigned vnan = 0x7FC00000u;
+        static unsigned bits(float f) { union { float f; unsigned u; } x; x.f = f; return x.u; }
+        int main(void) {
+            union { unsigned u; float f; } n; n.u = vnan;
+            const float d = 1e-40f;
+            int r = 0;
+            r |= ((_Bool)1e-40f != (_Bool)vd) << 0;
+            r |= ((1e-40f > 0.0f) != (vd > vz)) << 1;
+            r |= (bits(-d) != bits(-vd)) << 2;
+            r |= (bits(-d) != 0x80000000u) << 3;
+            r |= (bits(-n.f) != 0xFFFFFFFFu) << 4;
+            r |= ((_Bool)1e-40f != 0) << 5;
+            return r;
+        }";
+    assert_eq!(exec(src), 0);
+}

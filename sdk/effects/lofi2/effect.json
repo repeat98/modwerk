@@ -1,0 +1,92 @@
+{
+  "tag": "LOF2",
+  "name": "LOFI2",
+  "order": 20,
+  "main": [
+    {
+      "name": "Frequency",
+      "label": "FREQ",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Feedback / Gain",
+      "label": "FDBK",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Sample rate red.",
+      "label": "SRR",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Bit reduction",
+      "label": "BRR",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "High shelf cut",
+      "label": "LPF",
+      "kind": "plain",
+      "initial": 127
+    }
+  ],
+  "setup": [
+    {
+      "name": "Range",
+      "label": "RNGE",
+      "kind": "stepped",
+      "initial": 64,
+      "words": [
+        "LOW",
+        "HIGH"
+      ]
+    },
+    null,
+    {
+      "name": "Mode",
+      "label": "MODE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "RING",
+        "DOWN",
+        "UP"
+      ]
+    },
+    null,
+    {
+      "name": "Ring phase L/R",
+      "label": "AMPH",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 32325,
+    "each": 17434,
+    "provisional": true,
+    "note": "Provisional, not yet measured on a unit. Raised on 11 December 2026 from the hand-assembled version's 23,679 / 17,157 (its unit stress run of 10 December measured about 17,000 a track in DOWN) to the C port's dearest calls in selsim: 32,325 cycles with code in L2 and the cache off (first), 17,434 with code in L1 (each)."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_lofi2.c"
+    ],
+    "api": "params",
+    "stateBytes": 236
+  },
+  "license": "MIT",
+  "credits": "LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK); C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/effects/lofi2/tests/lofi2_model.py"
+}

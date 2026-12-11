@@ -1,0 +1,55 @@
+{
+  "tag": "AIRC",
+  "name": "AIR CHORUS",
+  "order": 21,
+  "main": [
+    {
+      "name": "Speed",
+      "label": "SPD",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Range",
+      "label": "RNG",
+      "kind": "plain",
+      "initial": 64
+    },
+    null,
+    null,
+    null,
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 0
+    }
+  ],
+  "setup": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": true,
+  "price": {
+    "first": 16761,
+    "each": 16000,
+    "provisional": true,
+    "note": "Provisional, not yet measured on a unit. each stays the 16,000 of 10 December 2026; first was raised to 16,761 on 11 December 2026, the C port's dearest steady block in selsim through the dispatcher's entries with code and state in L2 and the cache off (7,621 with code in L1; 17,911 with all three knobs jumping 0/127 every block)."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_airwindows_chorus.c"
+    ],
+    "api": "params",
+    "stateBytes": 71524,
+    "entry": "fx_airwindows_chorus_run",
+    "init": "fx_airwindows_chorus_start"
+  },
+  "license": "MIT",
+  "credits": "Chorus by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/airwindows-chorus/reference.py"
+}

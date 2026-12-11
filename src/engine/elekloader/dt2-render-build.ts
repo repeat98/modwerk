@@ -10,6 +10,7 @@ import { ELE3_DEVICES } from '../elektron/ele3.ts'
 import { parseElemod, type ParsedMod } from '../elektron/elemod.ts'
 import { sharcProgramCounter } from '../elektron/sharc-asm.ts'
 import { preflightBuild } from './digi-preflight.ts'
+import { planDt2InsertPart, readDt2InsertPart } from './dt2-effects.ts'
 
 const MACHINE = 'digitakt-ii'
 const SHARC_SECTION = 7
@@ -184,15 +185,27 @@ export function readDt2MachineSet(documents: readonly { name: string; document: 
 }
 
 /** A finished kit build with the base's sound-chip parts and the selected modules', checked by the preflight with that
- * plan; null when no selected module registers a machine or carries a sound-chip part, so the kit build stands as it
- * is. The website's preflight and scripts/link-image.mjs both compose through this, so the same stock file, packages
- * and version give the same image. */
+ * plan; null when no selected module registers a machine or carries a sound-chip part and no package carries insert
+ * effects, so the kit build stands as it is. A base package's insert effects (`build.dt2_inserts`, dt2-effects.ts) add
+ * the insert dispatcher with its send slots and the effects' code, and its frame receiver joins the base's. The
+ * website's preflight and scripts/link-image.mjs both compose through this, so the same stock file, packages and
+ * version give the same image. */
 export async function composeDt2MachineBuild(stockBytes: Uint8Array, kitBuildBytes: Uint8Array, mods: readonly ParsedMod[],
   documents: readonly { name: string; document: unknown }[]) {
   const stock = new Syx(stockBytes)
   const { machines, parts } = readDt2MachineSet(documents, stock.section(DIGITAKT_MK2.mainSection))
-  if (!machines.length && !parts.length) return null
+  const inserts = documents.flatMap(({ name, document }) => { const part = readDt2InsertPart(name, document); return part ? [part] : [] })
+  if (inserts.length > 1) throw new Error('Two packages carry insert effects: only the base does')
+  if (!machines.length && !parts.length && !inserts.length) return null
   const sharc = unpackDt2SharcSection(stock.stored.get(SHARC_SECTION))
-  const plan = await planDt2MachineParts(sharc, machines, parts)
+  const insertPlan = inserts.length ? await planDt2InsertPart(sharc, inserts[0]) : null
+  const { frameReceivers = [], ...dispatch } = insertPlan ?? {}
+  const machinePlan = await planDt2MachineParts(sharc, machines, parts, frameReceivers)
+  for (const { address, bytes } of inserts[0]?.state ?? []) {
+    if (machinePlan?.allocations.some(block => block.address < address + bytes && address < block.address + block.bytes.length)) {
+      throw new Error('A sound-chip part overlaps the insert effects\' state')
+    }
+  }
+  const plan = combineDt2Plans(machinePlan, insertPlan ? dispatch as Dt2RenderPlan : null)
   return plan ? buildDt2RenderFirmware(stockBytes, kitBuildBytes, mods, plan) : null
 }

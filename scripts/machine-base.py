@@ -302,6 +302,7 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     for item in (APP / config['include']).iterdir():
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
+    add.pop('effects', None)   # the sound chip's effects: built after the SDK's package (with_effects), not a mod.json key
     for folder, files in add.pop('shared', {}).items():
         # Modwerk's machine-neutral sources (the runtime loader, the upload controller) beside the machine's own, so
         # their headers resolve as in their home folder; never a file of another machine's base.
@@ -355,6 +356,25 @@ def sizes(package):
     return {name: section.get('len', section.get('size', 0)) for name, section in package['sections'].items()}
 
 
+def with_effects(data, roots):
+    """The package with its sound chip's insert and send effects (base.json's effects: folders of sdk/effects/), compiled
+    and linked by scripts/dt2-effects.mjs with the vendored Selache, in build.dt2_inserts (src/engine/elekloader/
+    dt2-effects.ts), which composeDt2MachineBuild turns into the sound chip's part of the image."""
+    if roots != ['sdk/effects']:
+        raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
+    with tempfile.TemporaryDirectory(prefix='modwerk-effects-') as work:
+        out = Path(work) / 'inserts.json'
+        built = subprocess.run(['node', str(APP / 'scripts/dt2-effects.mjs'), 'build', '--out', str(out)], cwd=APP,
+                               capture_output=True, text=True)
+        if built.returncode:
+            raise ValueError('The effects did not build: ' + (built.stderr or built.stdout).strip())
+        sys.stderr.write(built.stderr)
+        part = json.loads(out.read_text())
+    package = json.loads(data)
+    package.setdefault('build', {})['dt2_inserts'] = part
+    return (json.dumps(package, indent=1) + '\n').encode()
+
+
 def build(machine, stock, upstream, out, dev=False):
     config = json.loads((APP / 'sdk/machines' / machine / 'elekloader/base.json').read_text())
     if dev and 'dev' not in config:
@@ -397,6 +417,9 @@ def build(machine, stock, upstream, out, dev=False):
             if len(packages) != 1:
                 raise ValueError('The SDK wrote %d packages, not one.' % len(packages))
             data = packages[0].read_bytes()
+            effects = parts(config, add, dev, leave).get('effects')
+            if effects:
+                data = with_effects(data, effects)
         package = json.loads(data)
         missing = keeps(package, json.loads(reference_bytes), reference['keeps'])
         if missing:

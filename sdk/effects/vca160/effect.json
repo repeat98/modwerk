@@ -1,0 +1,67 @@
+{
+  "tag": "V160",
+  "name": "VCA160",
+  "order": 15,
+  "main": [
+    {
+      "name": "Threshold",
+      "label": "THRS",
+      "kind": "plain",
+      "initial": 96
+    },
+    {
+      "name": "Ratio",
+      "label": "RATI",
+      "kind": "plain",
+      "initial": 50
+    },
+    {
+      "name": "Output Gain",
+      "label": "OUT",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    null,
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    },
+    null
+  ],
+  "setup": [
+    {
+      "name": "Knee",
+      "label": "KNEE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "HARD",
+        "OVER"
+      ]
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 9292,
+    "each": 5734,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings. It covers the C port's dearest call in selsim (11 December 2026): 9,285 cycles with code in L2 and the cache off, 4,526 with code in L1."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_vca160.c"
+    ],
+    "api": "params",
+    "stateBytes": 60
+  },
+  "license": "MIT",
+  "credits": "VCA160 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vca160; C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/vca160/vca160_ref.py"
+}
