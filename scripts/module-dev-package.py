@@ -163,9 +163,17 @@ def pack_page(build, page):
     """The bytes build.page_section makes of a page recipe (scripts/module-dev.test.mjs checks the two agree)."""
     import struct
     inherited = sum(1 << slot for slot in page['inheritedEnable'])
+    integers = list(page['integers'])
+    widget_symbols = []
+    for widget in page.get('widgets', []):
+        offset = 0xfa + 4 * widget['slot']
+        if any(f['offset'] == offset for f in integers):
+            raise ValueError('FX widget duplicates an integer patch for slot %d.' % widget['slot'])
+        widget_symbols.append((52 + 8 * len(integers) + 4, widget['symbol']))
+        integers.append(dict(offset=offset, width=4, value=0))
     head = build.PAGE_MAGIC + struct.pack('>I', page['donor']) + bytes.fromhex(page['donorSha256']) + struct.pack(
-        '>HBBBBHI', inherited, len(page['integers']), len(page['strings']), len(page['formatters']), len(page.get('widgets', [])), 0, 0)
-    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in page['integers'])
+        '>HBBBBHI', inherited, len(integers), len(page['strings']), len(page['formatters']), 0, 0, 0)
+    body = b''.join(struct.pack('>HBBI', f['offset'], f['width'], 0, f['value']) for f in integers)
     for f in page['strings']:
         text = f['value'].encode('latin-1')
         entry = struct.pack('>HBB', f['offset'], f['width'], len(text)) + text
@@ -175,10 +183,7 @@ def pack_page(build, page):
         entries.append(struct.pack('>BBBBIHH', f['slot'], len(f['fixups']), int(f['clearWidget']), f.get('wideMaximum') or 0, 0, len(f['code']) // 2, 0) +
                        struct.pack('>%dH' % len(f['fixups']), *f['fixups']))
         entries[-1] += b'\0' * (-len(entries[-1]) % 4)
-    widget_start = len(head) + len(body) + sum(len(entry) for entry in entries)
-    widget_records = b''.join(struct.pack('>BBBBI', widget['slot'], 0, 0, 0, 0) for widget in page.get('widgets', []))
-    image, relocations = bytearray(head + body + b''.join(entries) + widget_records), []
-    widget_symbols = [(widget_start + 8 * i + 4, widget['symbol']) for i, widget in enumerate(page.get('widgets', []))]
+    image, relocations = bytearray(head + body + b''.join(entries)), []
     for f, entry_at in zip(page['formatters'], [at + sum(len(e) for e in entries[:i]) for i in range(len(entries))]):
         code = bytes.fromhex(f['code'])
         struct.pack_into('>I', image, entry_at + 4, len(image))

@@ -39,9 +39,9 @@ CONTROLLER_POLICY_SOURCES = ('controller_policy.c', 'controller_policy.h', 'cont
 # settings, diag, the saved-set session/export and modset export-idle seam) and units holding or called under a
 # mask for longer (loader, dsp, stock hooks, metadata admission/lifetime/Part helpers, the sample editor, the
 # LFO PMTR table and controller association/write leases) stay at the kit's -O2. One exception, by function: the
-# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) are built for size; its engine-task
-# steps, which read the pairs, stay at -O2 (owner, #2699).
-SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c')
+# sample editor's UI-task entry points (MW_UI_SIZE in sample_editor_service.c) and FX page management are built for
+# size; the sample editor's engine-task steps, which read the pairs, stay at -O2 (owner, #2699).
+SIZE_OPTIMIZED = ('wire.c', 'upload.c', 'boot_anim.c', 'saved_set_reader.c', 'part_menu.c', 'midi_generators.c', 'ep0.c', 'fxpage.c')
 VOLATILE_SERVICE_SOURCES = ('volatile_service.c', 'volatile_service.h')
 # Fixed, default-empty private trust storage; no public admission flags.
 MACHINE_TRUST_SOURCES = ('machine_admission.c', 'machine_admission.h',

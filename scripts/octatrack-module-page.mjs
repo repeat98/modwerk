@@ -55,6 +55,8 @@ for (const widget of recipe.widgets ?? []) {
   if (!Number.isInteger(widget.slot) || widget.slot < 0 || widget.slot > 11 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(widget.symbol))
     throw new Error('Invalid FX widget declaration for ' + id + '.')
   if (widgetSlots.has(widget.slot)) throw new Error('Duplicate FX widget slot for ' + id + '.')
+  if ((recipe.integers ?? []).some(patch => patch.offset === 0xfa + 4 * widget.slot))
+    throw new Error('FX widget duplicates an integer patch for slot ' + widget.slot + ' in ' + id + '.')
   widgetSlots.add(widget.slot)
   widgets.push({ slot: widget.slot, symbol: widget.symbol })
 }
