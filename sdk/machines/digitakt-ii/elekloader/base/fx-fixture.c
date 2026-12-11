@@ -173,7 +173,7 @@ const struct dt2_fx dt2_fx_tuned_comb = {
       { 0 },
       { 0 },
       { 0 } },
-    16297u, 11901u,
+    24394u, 13439u,
     0u,
 };
 
