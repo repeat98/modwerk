@@ -153,6 +153,16 @@
       "addedAt": "2026-12-08T09:59:00Z"
     },
     {
+      "id": "tuned-comb",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-09T11:08:46Z"
+    },
+    {
+      "id": "echohall",
+      "version": "0.1.0",
+      "addedAt": "2026-12-10T13:21:13Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -169,7 +179,7 @@
     },
     {
       "id": "synth",
-      "version": "0.1.5-experimental",
+      "version": "0.1.6-experimental",
       "addedAt": "2026-10-06T08:00:28Z"
     },
     {
@@ -248,6 +258,11 @@
       "addedAt": "2026-10-28T12:00:00Z"
     },
     {
+      "id": "tempo-lfo",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-26T00:00:00Z"
+    },
+    {
       "id": "beat-slicer",
       "version": "0.1.68-experimental",
       "addedAt": "2026-10-27T20:00:00Z"
@@ -289,7 +304,7 @@
     },
     {
       "id": "track-solo",
-      "version": "0.2.5-experimental",
+      "version": "0.2.6-experimental",
       "addedAt": "2026-11-04T17:16:39Z"
     },
     {
@@ -334,7 +349,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
@@ -364,7 +379,7 @@
     },
     {
       "id": "bounce",
-      "version": "0.4.0-experimental",
+      "version": "0.5.0-experimental",
       "addedAt": "2026-12-03T22:31:23Z"
     },
     {

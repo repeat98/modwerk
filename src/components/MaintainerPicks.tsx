@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
-import { pickOptions, pickSetName, pickShown } from '../community/maintainer-picks'
+import { pickOptions, pickRowId, pickSetName, pickShown } from '../community/maintainer-picks'
 import { MAX_PICKS, type DevicePicks } from '../community/picks'
-import { maintainedDevices } from '../community/device-support'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { ForumAvatar } from '../community/ForumIdentity'
@@ -21,7 +20,12 @@ type Props = {
   firstDevice?: string
   onCopy: (device: string, name: string, moduleIds: string[]) => void
   /** The library's own card for a module (ModuleCard, DigiModCard), wired by App. */
-  renderCard: (device: string, id: string) => ReactNode
+  renderCard: (device: string, id: string, onBrowse: () => void) => ReactNode
+  /** Opening a card remembers this row and card, so the module page's back link returns here (App keeps it). */
+  onBrowse?: (pick: DevicePicks, moduleId: string) => void
+  /** The row and card to bring back into view once the picks have loaded ("<pickRowId>:<module>"), after the back link. */
+  returnTo?: string
+  onReturned?: () => void
   /** The picks to show; loaded from the API when left out (tests pass them). */
   picks?: readonly DevicePicks[]
   /** After the signed-in maintainer saves their own picks (App marks Picks seen, so their own save lights no dot). */
@@ -31,7 +35,7 @@ type Props = {
 /** The Picks page (#picks): one row per device maintainer, their picked modules as library cards in a row that scrolls
  *  sideways, copied into the visitor's module sets in one click. A signed-in maintainer edits their own rows here.
  *  The root also carries `module-library`, so the cards get the library's cover height, hover text and grid columns. */
-export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderCard, picks: given, onSaved }: Props) {
+export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderCard, picks: given, onSaved, onBrowse, returnTo, onReturned }: Props) {
   const w = useSetWords()
   const { developer } = useCommunity()
   const [loaded, setLoaded] = useState<readonly DevicePicks[] | null>(given ?? null), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
@@ -41,17 +45,26 @@ export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderC
     void api<{ picks: DevicePicks[] }>('/community/picks').then(body => { if (!cancelled) setLoaded(body.picks) }).catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true }
   }, [given, attempt])
-  const own = new Set(maintainedDevices(developer?.user?.login).map(device => device.id))
+  // A device may have several maintainers: each edits only their own row.
+  const me = developer?.user?.login?.toLowerCase(), mine = (pick: DevicePicks) => !!me && pick.login.toLowerCase() === me
   // `hidden` are picks this visitor cannot add right now (a paused module, beta access): a maintainer's save keeps them.
   const rows = (loaded ?? []).map(pick => ({ ...pick, moduleIds: pick.moduleIds.filter(id => pickShown(pick.device, id, octatrackIds)), hidden: pick.moduleIds.filter(id => !pickShown(pick.device, id, octatrackIds)) }))
-    .filter(pick => pick.moduleIds.length || own.has(pick.device) && pickOptions(pick.device, octatrackIds).length)
+    .filter(pick => pick.moduleIds.length || mine(pick) && pickOptions(pick.device, octatrackIds).length)
     .sort((a, b) => Number(b.device === firstDevice) - Number(a.device === firstDevice))
-  const saved = (next: DevicePicks) => { setLoaded(current => current?.map(pick => pick.device === next.device ? next : pick) ?? null); onSaved?.() }
+  // Back from a module page: the row, then the card in its carousel, once the rows exist.
+  useEffect(() => {
+    if (!returnTo || !loaded) return
+    const [row, moduleId] = returnTo.split(':')
+    document.getElementById('picks-' + row)?.closest('section')?.scrollIntoView({ block: 'start' })
+    document.querySelector('[data-pick-row="' + row + '"] [data-pick="' + moduleId + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    onReturned?.()
+  }, [returnTo, loaded, onReturned])
+  const saved = (next: DevicePicks) => { setLoaded(current => current?.map(pick => pickRowId(pick) === pickRowId(next) ? next : pick) ?? null); onSaved?.() }
   return <div className="picks-page module-library">
     <header className="page-heading picks-intro">
       <div><h1>Picks</h1><p>The modules each machine’s maintainer would install first.</p><p className="picks-apply">Want to see your picks here? <a href="#support/maintainers">Apply as a maintainer</a></p></div>
     </header>
-    {rows.map(pick => <PickRow key={pick.device} pick={pick} editable={own.has(pick.device)} octatrackIds={octatrackIds} renderCard={renderCard} copyLabel={'Copy to my ' + w.sets} onCopy={() => onCopy(pick.device, pickSetName(pick), pick.moduleIds)} onSaved={saved} />)}
+    {rows.map(pick => <PickRow key={pickRowId(pick)} onBrowse={moduleId => onBrowse?.(pick, moduleId)} pick={pick} editable={mine(pick)} octatrackIds={octatrackIds} renderCard={renderCard} copyLabel={'Copy to my ' + w.sets} onCopy={() => onCopy(pick.device, pickSetName(pick), pick.moduleIds)} onSaved={saved} />)}
     {loaded && !rows.length && <p className="picks-note">No maintainer has picked modules yet. <a href={deviceHref(ALL_MACHINES)}>Browse the library</a></p>}
     {!loaded && (failed
       ? <p className="file-error" role="alert">Picks could not be loaded. <button type="button" className="text-button" onClick={() => { setFailed(false); setAttempt(count => count + 1) }}>Try again</button></p>
@@ -62,11 +75,13 @@ export function MaintainerPicksPage({ octatrackIds, firstDevice, onCopy, renderC
 /** What to do once an edited list has rendered again: focus one of a card's buttons, or bring an added card into view. */
 type After = { id: string; act: 'earlier' | 'later' | 'remove' | 'show' }
 
-function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, onSaved }: { pick: DevicePicks & { hidden: string[] }; editable: boolean; octatrackIds?: ReadonlySet<string>; renderCard: Props['renderCard']; copyLabel: string; onCopy: () => void; onSaved: (pick: DevicePicks) => void }) {
+function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, onSaved, onBrowse }: { onBrowse: (moduleId: string) => void; pick: DevicePicks & { hidden: string[] }; editable: boolean; octatrackIds?: ReadonlySet<string>; renderCard: Props['renderCard']; copyLabel: string; onCopy: () => void; onSaved: (pick: DevicePicks) => void }) {
   const [draft, setDraft] = useState<string[] | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [said, setSaid] = useState('')
   const ids = draft ?? pick.moduleIds, editing = !!draft
   const track = useRef<HTMLOListElement>(null), adder = useRef<HTMLSelectElement>(null), opener = useRef<HTMLButtonElement>(null)
   const after = useRef<After | null>(null), wasEditing = useRef(false)
+  const glide = useRef(0), glideTarget = useRef<number | null>(null)
+  useEffect(() => () => cancelAnimationFrame(glide.current), [])
   const [edges, setEdges] = useState({ start: true, end: true })
   // Measured again when the row changes size, and when editing ends: while editing the list is a grid that never scrolls.
   useEffect(() => {
@@ -97,7 +112,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
     else card?.querySelector<HTMLElement>('[data-act="' + target.act + '"]')?.focus()
   }, [draft])
 
-  const title = pickSetName(pick), id = 'picks-' + pick.device, device = DEVICES_BY_ID[pick.device]
+  const title = pickSetName(pick), id = 'picks-' + pickRowId(pick), device = DEVICES_BY_ID[pick.device]
   // The title carries the variant: the Analog Rytm MKI and MKII share one name.
   const machine = device ? deviceTitle(device) : pick.device
   const all = draft ? pickOptions(pick.device, octatrackIds) : []
@@ -107,13 +122,31 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
   const profile = pick.username ? profileHref(pick.username) : 'https://github.com/' + pick.login
   const external = pick.username ? {} : { target: '_blank', rel: 'noreferrer' }
 
-  /** One page of whole cards. An explicit `behavior` overrides the stylesheet, so reduced motion is asked for here. */
+  /** One page of whole cards, landing exactly on a card's edge so nothing nudges the row after the glide (the row snaps
+   *  only under a finger, see the CSS). The glide is animated here, not by the browser, so it shows even where the system
+   *  asks for reduced motion and the browser would jump: the owner chose that for this short slide the visitor starts. */
   function scroll(direction: 1 | -1) {
-    const list = track.current, card = list?.firstElementChild
-    if (!list || !(card instanceof HTMLElement)) return
-    const gap = parseFloat(getComputedStyle(list).columnGap) || 0, step = card.offsetWidth + gap
-    const fit = Math.max(1, Math.floor((list.clientWidth + gap) / step))
-    list.scrollBy({ left: direction * fit * step, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const list = track.current
+    if (!list) return
+    cancelAnimationFrame(glide.current)
+    const box = list.getBoundingClientRect(), inset = parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0
+    const cards = Array.from(list.children, card => card.getBoundingClientRect())
+    if (!cards.length) return
+    // Measured from where the row is heading if a glide is under way, so quick clicks page on instead of stalling.
+    const from = list.scrollLeft, base = glideTarget.current ?? from
+    const first = Math.max(0, cards.findIndex(card => card.left - from + base >= box.left - 1))
+    const page = Math.max(1, cards.filter(card => card.left >= box.left - 1 && card.right <= box.right + 1).length)
+    const index = Math.min(cards.length - 1, Math.max(0, first + direction * page))
+    const to = Math.min(list.scrollWidth - list.clientWidth, Math.max(0, cards[index].left - box.left + from - inset))
+    const started = performance.now(), duration = 420
+    glideTarget.current = to
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / duration), eased = 1 - Math.pow(1 - t, 3)
+      list.scrollLeft = from + (to - from) * eased
+      if (t < 1) glide.current = requestAnimationFrame(step)
+      else glideTarget.current = null
+    }
+    glide.current = requestAnimationFrame(step)
   }
   function move(index: number, by: 1 | -1) {
     if (!draft || busy || index + by < 0 || index + by >= draft.length) return
@@ -146,7 +179,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
     finally { setBusy(false) }
   }
 
-  return <section className="picks-row" aria-labelledby={id}>
+  return <section className="picks-row" aria-labelledby={id} data-pick-row={pickRowId(pick)}>
     <div className="picks-head">
       <div className="picks-who">
         {/* The picture repeats the heading's link for the pointer; keyboard and screen readers use the heading. */}
@@ -191,7 +224,7 @@ function PickRow({ pick, editable, octatrackIds, renderCard, copyLabel, onCopy, 
     {ids.length ? <ol ref={track} role="list" className={'picks-list ' + (draft ? 'module-grid' : 'picks-track')}>
       {ids.map((moduleId, index) => <li key={moduleId} className="picks-card" data-pick={moduleId}>
         {/* The library's own card, untouched. Inert while editing: a stray click on it would leave the page and drop the draft. */}
-        <div className="picks-card-body" inert={editing}>{renderCard(pick.device, moduleId)}</div>
+        <div className="picks-card-body" inert={editing}>{renderCard(pick.device, moduleId, () => onBrowse(moduleId))}</div>
         {draft && <div className="picks-card-tools" role="group" aria-label={'Arrange ' + name(moduleId)}>
           <span className="picks-place" aria-hidden="true">{index + 1}</span>
           <button type="button" className="icon-button" data-act="earlier" aria-label={'Move ' + name(moduleId) + ' earlier'} aria-disabled={busy || index === 0} onClick={() => move(index, -1)}><Icon name="back" size={15} /></button>

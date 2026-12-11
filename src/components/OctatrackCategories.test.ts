@@ -17,6 +17,8 @@ describe('Octatrack categories page', () => {
     expect(html).not.toContain('href="#octatrack/machines"')
     expect(html).toContain('category-sleeves/effects.svg')
     expect(html).toContain('href="#library"')
+    // The title names the machine and both models, as the library's machine name does.
+    expect(html).toContain('<h1>Octatrack MKI / MKII</h1>')
     // The set's picks show on their category and on no other.
     expect(html.match(/1 selected/g)).toHaveLength(1)
     expect(html.indexOf('1 selected')).toBeLessThan(html.indexOf('href="#octatrack/sequencing"'))
