@@ -1,7 +1,7 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "changes": [
       "First Modwerk release: every knob an LFO modulates shows an LFO dial on the parameter pages, with its range and the value you hear.",
       "Hold UP and turn a knob for its LFOs' speed, DOWN for their depth; trigs 11-13 pick LFOs 1-3.",

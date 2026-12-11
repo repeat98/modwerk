@@ -47,6 +47,10 @@ Steps 7 to 9 ran with the setting as the base applied it: OFF (the twin had no L
 - LFO VIEW set back to OFF; the trial rolled back with no crash, stall, freeze or skipped track logged; Part 1 reloaded (working = saved), inventory empty.
 - Not read by the agent: the trig LEDs (no LED read-back) and the drawing while a pattern plays.
 
+### Procedure, run again
+
+WSL's `/tmp` was cleared after the first run, with its record. `test:procedure` ran again on the same package `d7ce0cb7` (rebuilt byte for byte), 11 December 2026, twin `a726d533` RAM-booted again: steps 1, 3, 4, 6-10 passed (selftest passed, longest frame 376 µs; soak passed; Part 1 on H01 put back). Its record wrote `tests.qualification` (`npm run module:qualify -- lfo-view --procedure DIR --base "development twin a726d533 of base 0.8.6, MKII, OS 1.40C" --write`).
+
 ### Release run with Keeps
 
 `npm run device:qualify -- --keeps-ok --testing-entry qualify.md lfo-view.mwrm`, run by the developer in their own terminal, 11 December 2026, on twin `a726d533` RAM-booted again after a power cycle (the flashed base `ddb56b72` kept Slice Mem `8729fd82` alone; noted first). Package `d7ce0cb7`: installed and kept, then removed and kept (active set back to empty, generation 2, card set 7 with 0 modules); all at once, playing: CPU 481, T1-4 peak 357, T5-8 peak 428 per mille; Part switches 12 of 12; crash test not run. Result: passed. Part 1 on H01 reloaded after. Not covered: the power cycle with it kept and what survives it.
@@ -93,7 +97,27 @@ Not done: a Keep, a power cycle, project save and reload with it ON.
 
 ## Emulator
 
-Not tested.
+Not hardware evidence. `ot_emu` (octabam `f7d72906`, Modwerk's adapted build from `scripts/octatrack-emulator/build.py`), `--interactive --dsp --dsp-rt --frame`, `pace on`, MKII panel, no card, on twin `a726d533` (MAIN SHA-256 `00b8e72d…`), 11 December 2026. A USB session beside it (`device.mjs serve --emulator`); package `d7ce0cb7` in 120 s trials, each rolled back with nothing logged. Instructions counted with `watch`/`hits` between the base's call sites and their returns: key `0x40061dc8`, encoder `0x40061e00`, UI tick `0x40061e94`, screen draw `0x40013cae`. Each count includes the stock code and interrupts inside the call. LFO VIEW ON, T1 with all three LFOs on PTCH (the dial reads 1.2.3).
+
+| Call | Without the module | With LFO View |
+| --- | --- | --- |
+| DOWN or UP held (key) | 386 | about 3,000 |
+| DOWN + knob A, depth written (encoder) | 26,413 | 68,957 |
+| YES in LFO SETUP, the jump (key) | not measured | 148,413 to 149,155 |
+| A page key while latched | not measured | up to 86,894 |
+| Screen draw with the dials | 407 | 15,609 to 20,904 stopped, 33,003 playing |
+| UI tick | median 1,840, at most 119,441 | median about 2,000, at most 122,987 stopped, 175,400 playing |
+
+**Stress run:** with Part 1 playing, the YES jump ten times; STOP, PLAY, Part 2 (PART held, RIGHT); ten more; STOP. The trial's tick count rose throughout (34,334 to 35,914), the slot stayed running, the trial rolled back with no crash, stall, freeze or skipped track logged.
+
+`npm run perf:audit -- check sdk/octatrack/modules/lfo-view/evidence/performance.json`:
+
+| Check | Result |
+| --- | --- |
+| record | key-press coldfire record for lfo-view@0.1.0-experimental |
+| cycles | worst event 175400 of 26600000 cycles (1%) |
+| stock benchmark | none: a key-press module adds nothing to the frame interrupt |
+| stress | 20 presses of the dearest event while playing, no hang |
 
 ## Stock flows
 

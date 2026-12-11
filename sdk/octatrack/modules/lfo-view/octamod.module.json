@@ -4,7 +4,7 @@
   "key": "LFO VIEW",
   "name": "LFO View",
   "version": "0.1.0-experimental",
-  "category": "machines",
+  "category": "system",
   "author": {
     "github": "obbiie",
     "name": "Mikemo",
@@ -15,7 +15,7 @@
   "nativeManifest": "manifest.py",
   "presentation": {
     "label": "LFO VIEW",
-    "family": "Modulation",
+    "family": "LFO",
     "summary": "See what the LFOs do to each knob, right on the parameter pages, and set their speed and depth from the knob they move.",
     "overview": "On the stock Octatrack you can't see which knobs an LFO moves, or by how much, without opening LFO SETUP. LFO View draws an LFO dial on every knob an LFO modulates, on the SRC, LFO, AMP, FX1 and FX2 pages: the LFO numbers under the knob's name, an outer ring for the range the LFOs reach, the knob value and a pixel for what you hear now. Hold UP or DOWN and turn that knob to change the speed or depth of its LFOs, without leaving the page.",
     "highlights": [
@@ -76,40 +76,61 @@
     ]
   },
   "resources": {
-    "recorded": "Not measured",
+    "recorded": "2026-12-11",
     "storage": {
       "label": "ColdFire code",
-      "display": "Not measured",
+      "display": "4824 bytes",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "Not built with the pinned toolchain yet.",
+      "unit": "see display",
+      "method": "static",
+      "conditions": "The USB package d7ce0cb7: 4,728 bytes of ColdFire code and data, 96 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
       "source": "TESTING.md"
     },
     "processing": {
-      "label": "CPU / DSP load",
-      "display": "Not measured",
+      "label": "ColdFire worst event",
+      "display": "175400 cycles/event",
       "value": null,
-      "unit": "unknown",
-      "method": "unmeasured",
-      "conditions": "Not measured. It runs in the UI task only (each composed frame on the Track Parameter pages, a key press, a knob turn and each UI tick), never in the frame interrupt, MIDI or on the DSP; with the setting OFF each entry returns at once.",
-      "source": "TESTING.md"
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "perf:audit key-press record: the dearest call 175,400 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
+      "source": "evidence/performance.json"
     },
     "cpuPrice": {
-      "value": 0.1,
+      "value": 0.2,
       "unit": "percent-of-frame",
       "measure": "frame-interrupt",
       "tool": "npm run device:price -- --write",
       "date": "2026-12-11",
-      "conditions": "H01, Part 1, stopped; base a726d533fc8493b3 (development twin of base 0.8.6 on the developer's MKII, 11 Dec 2026); 3 readings of 8 s a state. Frame interrupt 35.4 % before, 35.5 % installed and used nowhere; CPU meter 51.5 % before, 52.1 % at rest.",
+      "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.4 % before, 35.6 % installed and used nowhere; CPU meter 51.5 % before, 52.5 % at rest.",
       "source": "evidence/cpu-price.json"
+    },
+    "impact": {
+      "conditions": "One instance (a module has one); on the unit, the frame-interrupt price with H01, Part 1 stopped, then playing; in ot_emu, every key, knob, tick and draw call with LFO VIEW ON.",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "On the unit the frame interrupt rose at most 0.2 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
+        "source": "evidence/cpu-price.json"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "No DSP code: the package carries no DSP words and picks no effect.",
+        "source": "evidence/performance.json"
+      },
+      "memory": {
+        "level": "low",
+        "basis": "source-estimate",
+        "rationale": "4,824 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
+        "source": "TESTING.md"
+      }
     }
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 49 checks). On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): test procedure steps 6-10 passed with the setting OFF (device:test, 120 s soak, at rest frame +0, CPU +0.2); by hand with it ON: the dial, DOWN + knob depth, UP latch and speed, YES jump, OFF / ON; the developer's three trials: dials while playing, trig LEDs, another trig mode, stock gestures and the sound as expected. Not covered: Keep, power cycle, project reload, removal while latched, MIDI tracks on the unit.",
-    "hardwareStatus": "untested",
-    "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
+    "summary": "On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): the test procedure's unit steps passed; by hand with it ON, the dial, DOWN + knob depth, UP latch and speed, YES jump and OFF/ON; the developer's three trials as expected; install, Keep and removal kept on the unit passed. ot_emu: the dearest call 175,400 instructions, 20 YES jumps while playing without a hang. Not covered: a power cycle with it kept, project reload, MIDI tracks on the unit.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
     "gates": [
       "modules/lfo-view/verify.py"
     ],
@@ -130,6 +151,93 @@
         "media/ot-yes-jump.png"
       ],
       "screenshotStyle": "black-and-white"
+    },
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "7abb09e9447b43e58edd0d5a58527b7f6a54e19a3099e141e6f7802a9e2c1a0c",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 175400,
+          "maxConfiguration": 175400,
+          "maxInstances": 1,
+          "budget": 26600000,
+          "unit": "cycles/event",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,413 to 149,155 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957; stock's own turn there 26,413), a page key while latched (up to 86,894), the screen draw with the dials (up to 33,003 while playing), and the UI tick while playing (175,400, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package d7ce0cb7, 11 December 2026. Instructions, not cycles.",
+            "parameterModulation": "Not applicable as a cost: LFO View only reads the LFOs' speeds, depths and destinations and writes them on a key or knob; the dial's live pixel is redrawn in the screen draw already counted.",
+            "modeSwitching": "Latched and unlatched (UP tapped), page changes SRC, AMP, FX1, FX2, LFO while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, 12 Part switches in device:test and the soak's 285 pattern changes.",
+            "maxLoad": "One instance only (ColdFire UI handlers); the widest dial (three LFOs on one knob) drawn on every frame while the sequencer plays.",
+            "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob and a page with an LFO on every knob."
+          },
+          "report": "evidence/performance.json"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "ColdFire code and data of the USB package",
+            "space": "cpu-ram",
+            "words": 4728,
+            "wordBits": 8,
+            "bytes": 4728,
+            "scope": "shared"
+          },
+          {
+            "name": "ColdFire bss of the USB package",
+            "space": "cpu-ram",
+            "words": 96,
+            "wordBits": 8,
+            "bytes": 96,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 4824,
+        "maxInstances": 1,
+        "totalBytes": 4824,
+        "conditions": "From the header of the USB package d7ce0cb7 (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-11",
+        "tester": "obbiie",
+        "sourceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
+        "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+        "summary": "On the developer's Octatrack MKII, OS 1.40C, development twin a726d533 of base 0.8.6, 11 December 2026, package d7ce0cb7: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 285 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the PTCH dial, DOWN + knob depth, UP latch and speed, the YES jump to FX2 SEND; the developer's three trials: the dials and live pixel while playing, trig LEDs 11-13, another trig mode while UP is held, stock gestures and the sound of speed and depth changes, all as expected; device:qualify --keeps-ok: install and removal each kept, passed.",
+        "limitations": [
+          "Not run on the unit: a power cycle with it kept, and a project save and reload with it ON.",
+          "Not run on the unit: MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
+          "Not run: three LFOs on one knob, the limit flash and a Part change while latched on the unit (three LFOs on one knob ran in ot_emu).",
+          "Not run: removal or a sync while latched.",
+          "Not run beside other modules on the unit; module:doctor's compatibility line checks it beside every active module.",
+          "No audio recording over USB: LFO View draws and edits, it makes no sound of its own."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Turn LFO VIEW ON in PROJ > MODWERK > SETTINGS, and pick an audio track playing a sample.",
+            "Press FUNC + LFO for LFO SETUP, set LFO 1's PMTR to FILTER FREQ (FX1 with a filter) and close it with NO.",
+            "Open the FX1 page: the FREQ knob shows a dotted dial and \"1\" under its name. Hold DOWN and turn FREQ to the right: LFO 1's depth goes up, and the dial's outer ring opens over the range it sweeps.",
+            "Hold UP and turn FREQ to change the LFO's speed. Watch the inner pixel follow what you hear.",
+            "To get back to where you started, hold DOWN and turn FREQ fully left (depth 0), or set LFO VIEW to OFF."
+          ]
+        },
+        "screenshots": [
+          "media/ot-setting-on.png",
+          "media/ot-src-dial.png",
+          "media/ot-yes-jump.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
     }
   },
   "license": {

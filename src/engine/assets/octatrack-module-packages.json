@@ -1432,6 +1432,26 @@
       "module": "4ed99a86",
       "bytes": 3092,
       "sha256": "bd8bdfa3c0b00cf32395228b36c6c945a4580af57e8eee42016c1da0ac8a4517"
+    },
+    {
+      "id": "lfo-view",
+      "sources": [
+        "sdk/octabam/modules/lfo-view/package.c"
+      ],
+      "subscribe": [
+        "ot_settings:lv_setting:50"
+      ],
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/lfo-view/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "lfo-view",
+      "module": "a5dbfbb6",
+      "bytes": 5464,
+      "sha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3"
     }
   ],
   "usbAudio": {
