@@ -34,6 +34,15 @@ describe('cardWriteVerdict', () => {
     expect(cardWriteVerdict(record(8), { saving: true, failed: true })).toBe('failed')
     expect(cardWriteVerdict(record(9), undefined)).toBe('too-big')
   })
+  it('ignores a TOO_BIG left from an earlier Keep of the same start', () => {
+    expect(cardWriteVerdict(record(9), { saving: true, failed: false }, 9)).toBe('pending')
+    expect(cardWriteVerdict(record(9), { saving: false, failed: false }, 9)).toBe('unknown')
+    expect(cardWriteVerdict(record(9), { saving: false, failed: false }, 7)).toBe('too-big')
+  })
+  it('does not wait for a save the base says is not pending', () => {
+    expect(cardWriteVerdict(record(1), { saving: false, failed: false })).toBe('unknown')
+    expect(cardWriteVerdict(record(7, 25, 26), { saving: false, failed: false })).toBe('unknown')
+  })
   it('does not claim what it cannot see', () => {
     expect(cardWriteVerdict(undefined, undefined)).toBe('unknown') // no SELFTEST
     expect(cardWriteVerdict(record(7), undefined)).toBe('unknown') // 7 without the pending bit proves nothing

@@ -717,16 +717,18 @@ async function trial(session, pkg, rows = 1) {
 }
 /** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
  * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after its Keep, and say what it saw. */
-async function keptOnCard() {
+async function keptOnCard(before) {
   const mwvs = async () => {
     const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: MWVS_STATUS_REQUEST, value: 0, index }, MWVS_STATUS_BYTES)
     return reply.status === 'ok' && reply.data ? mwvsPending(new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)) : undefined
   }
   let verdict = 'unknown'
+  // Keep watching through a read error or a failed write: the base retries a failed write within ten seconds.
   for (const start = Date.now(); Date.now() - start < 20_000 && !interrupt.signal.aborted; await wait(500)) {
     const record = await transport.selftest(false).catch(() => undefined)
-    verdict = cardWriteVerdict(record, record && await mwvs().catch(() => undefined))
-    if (verdict !== 'pending') break
+    if (!record) continue
+    verdict = cardWriteVerdict(record, await mwvs().catch(() => undefined), before)
+    if (verdict === 'saved' || verdict === 'too-big' || verdict === 'unknown') break
   }
   console.log(cardWriteNote(interrupt.signal.aborted ? 'unknown' : verdict))
 }
@@ -753,7 +755,10 @@ async function trialOn(session, pkg, rows = 1) {
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
   if (missed) { console.log(missed); process.exitCode = 1 }
-  if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted'); await keptOnCard() }
+  if (values.accept && !interrupt.signal.aborted && !verdict.failed) {
+    const before = (await transport.selftest(false).catch(() => undefined))?.saved
+    await session.accept(); console.log('accepted'); await keptOnCard(before)
+  }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
     try { await stopping(() => session.rollback(), Math.max(20000, setBudget(rows))) }
@@ -867,7 +872,7 @@ if (command === 'serve') {
   requestServer((request, reply) => {
     const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
     // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
-    const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
+    const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 60000 : 0) // 20 s of it watch the card write
     serial(() => {
       const work = capture(request, Date.now() + limit)
       Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply)

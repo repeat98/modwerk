@@ -24,14 +24,19 @@ export function mwvsPending(bytes) {
 }
 
 /** One look after a Keep: 'saved', 'pending', 'failed', 'too-big', or 'unknown' when the unit cannot say. `record` is the
- * self-test record (upload-usb.ts selftest(false): saved, savedCount, live), `pending` mwvsPending's answer. */
-export function cardWriteVerdict(record, pending) {
+ * self-test record (upload-usb.ts selftest(false): saved, savedCount, live), `pending` mwvsPending's answer, `before` the
+ * card set read before the Keep: TOO_BIG (modset.c) leaves `pending` alone and stays until a later save, so a 9 read
+ * before the Keep is an earlier package's and says nothing about this one. */
+export function cardWriteVerdict(record, pending, before) {
   if (!record) return 'unknown'
-  if (record.saved === CARD_SET.tooBig) return 'too-big'
-  if (pending?.failed || record.saved === CARD_SET.saveFailed) return 'failed'
-  if (pending?.saving) return 'pending'
-  if (record.saved === CARD_SET.saved && record.savedCount === record.live) return pending ? 'saved' : 'unknown'
-  return 'pending'
+  if (record.saved === CARD_SET.tooBig && before !== CARD_SET.tooBig) return 'too-big'
+  if (pending?.saving) return pending.failed || record.saved === CARD_SET.saveFailed ? 'failed' : 'pending'
+  const matches = record.saved === CARD_SET.saved && record.savedCount === record.live
+  // The base says nothing waits: saved if the card set matches, else this Keep changed nothing modset.c saves.
+  if (pending) return matches ? 'saved' : 'unknown'
+  // No pending bit to read (an older base, the service not started): a 7 may be an earlier save's.
+  if (record.saved === CARD_SET.saveFailed) return 'failed'
+  return matches || record.saved === CARD_SET.tooBig ? 'unknown' : 'pending'
 }
 
 /** What to print for a verdict. */
