@@ -3,8 +3,7 @@
     "version": "0.1.0",
     "date": "2026-12-09",
     "changes": [
-      "Add VEL REL and VEL ABS to MIDI LFO destinations: scale each trig's velocity or let the LFO set it directly.",
-      "Documentation only: explain TRIG > LFO.T setup and how to hear and bypass velocity modulation."
+      "Add VEL REL and VEL ABS to MIDI LFO destinations: scale each trig's velocity or let the LFO set it directly."
     ]
   }
 ]
