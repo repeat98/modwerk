@@ -507,6 +507,9 @@
       "../base/link-dev.s",
       "../base/fx-fixture.c"
     ],
+    "effects": [
+      "sdk/effects"
+    ],
     "sites": [
       {
         "addr": "0x4011e150",
