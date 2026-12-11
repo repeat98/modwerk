@@ -4,7 +4,7 @@
 
 Choose a stock cut, FX tails, trig suppression or amp-envelope completion for muted and soloed-out audio tracks.
 
-Version `0.2.4-experimental`. While MUTE MODE is OT, the default, Mute Modes rests: the Octatrack runs its own mute code untouched and the module costs nothing. Choosing OTFX, OTFX-T or DT-T wakes it within one screen refresh. It needs Modwerk base 0.8.2 or newer. In OTFX-T and DT-T it also tells machines that start their own notes, such as FM Synth, which trigs it drops (`ev_trig_muted`, since 0.2.3). The owner measured the resting and the wake on an MKII; nobody has yet listened on a unit that a muted track stays silent right after a mode change (TESTING.md). The author's earlier reports remain there.
+Version `0.2.5-experimental`. A NEIGHBOR chain mutes as on a stock Octatrack: mute its last track and the whole chain follows MUTE MODE, while muting an earlier track of the chain does nothing. THRU and PICKUP tracks, which never stop by themselves, get OTFX's cut in OTFX-T and DT-T too, and come back at once when unmuted. In OTFX-T and DT-T a muted track's trigs are ignored completely, parameter locks included, so a DT-T tail keeps the pitch of the step it played. While MUTE MODE is OT, the default, Mute Modes rests and costs nothing (since 0.2.4); it needs Modwerk base 0.8.2 or newer. In OTFX-T and DT-T it also tells machines that start their own notes, such as FM Synth, which trigs it drops (`ev_trig_muted`, since 0.2.3). The measurements are in TESTING.md.
 
 ## Controls
 
@@ -19,7 +19,7 @@ In PERSONALIZE, RIGHT/LEFT clamp at the ends and YES cycles with wraparound. The
 
 ## Usage
 
-The setting affects muted and soloed-out audio tracks globally. Existing stock track mute gestures are retained. It does not add a MIDI mute mode or an FX slot.
+The setting affects muted and soloed-out audio tracks globally. With Sidechain Compressor, a muted KEY track, or a NEIGHBOR chain with a KEY track in it, mutes with OT's cut in every mode, so the compressor keeps its key. Existing stock track mute gestures are retained. It does not add a MIDI mute mode or an FX slot.
 
 ### Quick tutorial: keep FX tails when muting
 
