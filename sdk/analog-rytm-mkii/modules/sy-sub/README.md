@@ -26,11 +26,11 @@ The SYNTH page:
 
 - **TUN** (A), Tune: centred at 64, one semitone a step, held at ±24. Note 60 at 64 plays C2 (65.4 Hz), its subs at C0. Play an octave up (note 72) to feel the subs at 33 Hz.
 - **COR** (B), Core: 0 is a pure sine; turning up blends it towards a triangle, nearly reached at 127.
-- **PCH** (C), Punch: how far the pitch starts above the note at each trig, from a clear punch at 0 to four octaves at 127.
+- **PCH** (C), Punch: how far the pitch starts above the note at each trig, from about half an octave at 0 through two octaves at the default 64 to four octaves at 127.
 - **SWP** (D), Sweep: how fast the punch comes back, from 5 ms (a click) to 400 ms (a dive).
 - **GRT** (E), Grit: the drive and the blend of the band above 90 Hz. Tap E to step the type: TUBE (asymmetric, even harmonics), FUZZ (symmetric clipping), FOLD (a wavefolder). The label follows the type, and the type saves with the sound.
 - **MOD** (F): 64 is clean. Below 64 is FM 2:1, deeper towards 0. Above 64 is REESE, louder and wider towards 127.
-- **DRP** (G), Drop: how long the one-octave fall after the trig takes, from about 110 ms at 0 to 1.5 s at 127. The fall is always exactly one octave.
+- **DRP** (G), Drop: how long the one-octave fall after the trig takes, from about 75 ms at 0 through 330 ms at the default 64 to 1.5 s at 127. The fall is always exactly one octave.
 - **LEV** (H): the machine's level, as on every Rytm machine.
 
 ## Usage
@@ -47,13 +47,21 @@ The machine lists of the BD, SD, RS, BT, LT and MT tracks: SY SUB, in the SY sec
 
 ### Starting points
 
-- **Gut punch**: COR 0, PCH 0, SWP 40, GRT 0, MOD 64, DRP 0. The filter low-pass, mostly closed, with a fast filter-envelope decay; AMP attack 0 and a long decay.
+- **Gut punch** (the defaults): COR 0, PCH 64, SWP 100, GRT 50 on TUBE, MOD 64, DRP 64, LEV 100. The filter low-pass, mostly closed, with a fast filter-envelope decay; AMP attack 0 and a long decay.
 - **Boom**: PCH 60, SWP 50, GRT 60 on TUBE or FUZZ, DRP 40, a long AMP decay.
 - **Rolling**: MOD 20 (FM) or 110 (REESE), GRT 70 on FOLD, AMP hold up. Lock TUN 52 on the steps an octave down.
 
 ### Changes to stock flows
 
 None. SY SUB is a machine of its own: choosing another machine, kits, sound locks and saving work as they do for a stock machine.
+
+## Screens and audio
+
+- [The machine list](media/machine-list.png): SY SUB in the SY section of BT's list.
+- [The SYNTH page](media/synth-tube.png) with GRIT on TUBE.
+- [After a tap of E](media/synth-fuzz.png): GRIT's type on FUZZ.
+
+No audio recordings yet.
 
 ## Compatibility and limitations
 

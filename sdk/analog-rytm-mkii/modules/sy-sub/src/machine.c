@@ -85,11 +85,11 @@ const struct core_machine sy_sub_machine = {
     {
         { "Level", "LEV", 0, 127, 100, 0 },          // sound index 9: H
         { "Tune", "TUN", 0, 127, 64, 1 },            // 10: A, a semitone a step, 64 = C2 on note 60
-        { "Sweep Time", "SWP", 0, 127, 40, 0 },      // 11: D
+        { "Sweep Time", "SWP", 0, 127, 100, 0 },      // 11: D
         { "Mod", "MOD", 0, 127, 64, 1 },             // 12: F, left FM 2:1, right REESE
         { "Core Shape", "COR", 0, 127, 0, 0 },       // 13: B
-        { "Punch", "PCH", 0, 127, 0, 0 },            // 14: C, 0 = the engine's 50
-        { "Grit", "GRT", 0, 127, 0, 0 },             // 15: E (relabelled by type)
-        { "Drop", "DRP", 0, 127, 0, 0 },             // 16: G, the octave fall's time; 0 = the engine's 40
+        { "Punch", "PCH", 0, 127, 64, 0 },            // 14: C, 0 = the engine's 50; defaults: the author's sound
+        { "Grit", "GRT", 0, 127, 50, 0 },             // 15: E (relabelled by type)
+        { "Drop", "DRP", 0, 127, 64, 0 },             // 16: G, the octave fall's time; 0 = the engine's 40
     },
 };
