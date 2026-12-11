@@ -335,3 +335,7 @@ To check on the unit: at MIX 127 and PTCH +12 the MAIN is an octave up; MIX, PTC
 ### Test procedure on package e7ffc63b (pb6, 2026-12-10, twin)
 
 `npm run test:procedure -- pitchbox --package pitchbox.mwrm --share … --no-emulator --soak-pc-channel 11 --soak-auto-channel 11` on the author's MKII, OS 1.40C, development twin 117eb07f of base ddb56b72 RAM-booted, Part 1 on A01 (scene locks cleared and saved by the author first): steps 1, 3, 4 and 6-10 passed (610 s); 2 judged by module:doctor --draft, 5 not run, 11 and 12 to do. All at once: six Pitchbox placed (CPU 728, core 1 616 / peak 645, core 0 766 / peak 814). Admission: empty admitted, longest frame 36.5 %, medium admitted, longest frame 87 %, 0 dropped, 0 stalls. Recorded on MAIN over the UR44 before the run, crossfader on scene B's side: MIX 0 centroid 1939 Hz, MIX 127 2867 Hz, PTCH turned down 2081 Hz: the shift and MIX follow the knobs. Earlier "passes dry" readings on 6a28f3c6 and bcab56a8 were partly scene A's locks on T1 FX2 with the crossfader on A.
+
+### Author's listen, package e7ffc63b (pb6, 2026-12-10)
+
+Twin 117eb07f, T1 FX2, crossfader on scene B's side, two 120 s trials, rolled back and Part 1 reloaded after each. Reported: "mix worked". GLID's glide and dive not yet commented on.
