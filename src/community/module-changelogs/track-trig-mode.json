@@ -7,5 +7,15 @@
       "Modwerk change: it saves and reads its project line through the base, so it is meant to work beside Scale Quantizer without a special build.",
       "Modwerk change: the line is now written among the project's settings lines; old projects read back the same."
     ]
+  },
+  {
+    "version": "0.1.1-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "All six trig modes are now kept per track: TRACKS, QUICK MUTE and DELAY CONTROL too, not only CHROMATIC, SLOTS and SLICES.",
+      "Fixes a track falling back to an older mode after TRACKS was picked on it (#2842).",
+      "Projects saved with 0.1.0 read back the same.",
+      "Known issue: a project saved with this version and opened with 0.1.0 can lose some tracks' modes."
+    ]
   }
 ]

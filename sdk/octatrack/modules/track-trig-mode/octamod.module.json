@@ -3,7 +3,7 @@
   "id": "track-trig-mode",
   "key": "TRACK TRIG MODE",
   "name": "Track Trig Mode",
-  "version": "0.1.0-experimental",
+  "version": "0.1.1-experimental",
   "category": "machines",
   "author": {
     "github": "Hteah",
@@ -15,7 +15,7 @@
       }
     ],
     "credits": [
-      "Hteah: the module, from Hteah/ot-mods (MIT, (c) 2026 Hteah): per-track trig modes, the project line, the battery-RAM table and its MKI tests.",
+      "Hteah: the module, from Hteah/ot-mods (MIT, (c) 2026 Hteah): per-track trig modes, the project line, the battery-RAM table and its MKI tests; all six modes per track (0.1.1, from ot-mods 7935568).",
       "8thmyth: octabam PR preparation, test remix and the octabam gate (verify_track_trig_mode.py).",
       "Modwerk: port to the Modwerk base's project and bank-load hooks; the SCALE QUANTIZER shim dropped."
     ]
@@ -24,17 +24,17 @@
   "presentation": {
     "label": "Trig mode per track",
     "family": "Trig modes",
-    "summary": "Each audio track keeps its own CHROMATIC, SLOTS or SLICES trig mode, saved with the project.",
-    "overview": "Pick CHROMATIC, SLOTS or SLICES on a track and that track keeps it: change track and the trig keys switch to that track's own mode. TRACKS, QUICK MUTE and DELAY CONTROL stay global. The modes are saved with the project as a comment line stock skips, and survive a power cycle.",
+    "summary": "Each audio track keeps its own trig mode, any of the six, saved with the project.",
+    "overview": "Pick a trig mode on a track and that track keeps it: change track and the trig keys switch to that track's own mode. All six modes are kept per track: TRACKS, CHROMATIC, SLOTS, SLICES, QUICK MUTE and DELAY CONTROL. The modes are saved with the project as a comment line stock skips, and survive a power cycle.",
     "highlights": [
-      "Per-track CHROMATIC, SLOTS or SLICES, picked with the stock FUNC + UP / DOWN.",
-      "TRACKS, QUICK MUTE and DELAY CONTROL stay global, as on stock.",
+      "A trig mode for each audio track, picked with the stock FUNC + UP / DOWN.",
+      "All six modes are kept per track, TRACKS, QUICK MUTE and DELAY CONTROL included.",
       "Saved with the project; a saved project still loads on the stock OS."
     ],
     "usage": [
-      "On an audio track, hold FUNC and press UP or DOWN to pick CHROMATIC, SLOTS or SLICES: that track keeps it.",
+      "On an audio track, hold FUNC and press UP or DOWN to pick a trig mode: that track keeps it.",
       "Change track: the trig keys switch to the new track's own mode. A track you never set takes whatever mode is showing.",
-      "TRACKS, QUICK MUTE and DELAY CONTROL stay global; stepping out of one lands on the track's own mode.",
+      "QUICK MUTE or DELAY CONTROL picked on one track does not follow you to the next; come back and it is there again.",
       "SAVE PROJECT keeps the modes; they also come back after a power cycle."
     ]
   },
@@ -46,8 +46,9 @@
     "uiClaims": [],
     "limitations": [
       "Audio tracks only: MIDI trig modes are untouched.",
-      "OS 1.40C. This Modwerk build has not been run in the emulator or on a unit yet.",
-      "The #TRIG_MODES= line now sits among the settings lines instead of right before [/SETTINGS]; stock skips it either way."
+      "OS 1.40C.",
+      "The #TRIG_MODES= line now sits among the settings lines instead of right before [/SETTINGS]; stock skips it either way.",
+      "A project saved with 0.1.1 and opened with 0.1.0 loses the modes from the first track on TRACKS, QUICK MUTE or DELAY CONTROL onwards."
     ],
     "effectId": null
   },
@@ -177,7 +178,7 @@
           "steps": [
             "On T1 hold FUNC and press DOWN until SLOTS shows. On T2 pick SLICES the same way.",
             "Press T1, then T2: the trig keys switch between SLOTS and SLICES.",
-            "Pick QUICK MUTE on T1, change to T2: QUICK MUTE stays. Step out of it with FUNC + UP / DOWN: T2's own SLICES comes back.",
+            "Pick QUICK MUTE on T1, change to T2: T2 shows its own SLICES. Back on T1, QUICK MUTE is there again.",
             "SAVE PROJECT, power-cycle, and the modes are still there. To go back to stock, remove the module: the saved line is a comment stock skips."
           ]
         },
