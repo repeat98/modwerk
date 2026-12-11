@@ -10,7 +10,10 @@ import { context } from '../test-procedure.mjs'
 it('starts ot_emu on its line protocol, so pace on can tie emulated time to the wall clock', () => {
   expect(emulatorArgs({ image: '/i/MAIN.raw', bench: '/s/bench.sock' })).toEqual(['--interactive', '--image', '/i/MAIN.raw', '--usb-host', '/s/bench.sock', '--max', '400000000000', '--mkii'])
   // The DSPs need the real-time cores (which need the line protocol) and the frame interrupt.
-  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true }).slice(-3)).toEqual(['--dsp', '--dsp-rt', '--frame'])
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true, lockstep: false }).slice(-3)).toEqual(['--dsp', '--dsp-rt', '--frame'])
+  // Lockstep (the macOS default): the cores step with the ColdFire, as --dsp-rt cannot run there.
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true, lockstep: true }).slice(-2)).toEqual(['--dsp', '--frame'])
+  expect(emulatorArgs({ image: 'M', bench: 'B', dsp: true }).includes('--dsp-rt')).toBe(process.platform !== 'darwin')
   // --mki: the port boots as an MKI when it is not told it is an MKII (its Part gestures differ, #2099).
   expect(emulatorArgs({ image: 'M', bench: 'B', mki: true })).not.toContain('--mkii')
 })
