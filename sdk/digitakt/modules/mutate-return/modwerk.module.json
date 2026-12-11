@@ -17,13 +17,13 @@
   ],
   "presentation": {
     "label": "MUTATE",
-    "family": "Pattern mutation",
+    "family": "Pattern editing",
     "summary": "Lets a pattern drift away from a snapshot while it plays, with eight chaos controls, and ORDER pulls it back.",
     "overview": "Take a snapshot of a pattern with YES. While it plays, each step that has just played may change a little on every pass: its trig, note, velocity, length and micro timing. ORDER pulls changed steps back to the snapshot, and STOP returns the pattern to it. Everything is written as ordinary trigs, two steps behind the playhead, so it follows tempo, track speed, length and swing.",
     "highlights": [
       "Eight chaos controls: how often, which fields and how far a step may wander",
       "ORDER pulls the pattern back towards the snapshot; LEFT returns at once, STOP too",
-      "VIEW shows the chaos: steps float off the snapshot line, eight rows show every pair's trigs, or eight wire-frame solids float with it; FUNC + TRK + REC opens it anywhere",
+      "VIEW shows the chaos: steps float off the snapshot line, eight rows show every pair's trigs, or eight wire-frame solids float with it; TRK + PTN opens it anywhere",
       "DRIFT lets changes build up; WOBBLE varies around the snapshot each pass",
       "Notes stay in a chosen root and scale; KEEP protects the downbeats or empty steps",
       "Hand edits become part of the snapshot and are never overwritten"
@@ -36,13 +36,13 @@
     ]
   },
   "access": {
-    "location": "SETTINGS > MUTATE opens its page; FUNC + TRK + REC opens its VIEW page from any screen. The mutation keeps running after the page is closed.",
+    "location": "SETTINGS > MUTATE opens its page; TRK + PTN opens its VIEW page from any screen. The mutation keeps running after the page is closed.",
     "steps": [
       "Press SETTINGS, choose MUTATE and press YES.",
       "Press YES to take a snapshot of the pattern; the active track starts mutating.",
       "Press trig keys 1–16 to choose which tracks mutate, then PLAY.",
       "Turn knobs A–H on the CHAOS page; DOWN shows SHAPE, then VIEW, UP goes back.",
-      "From any screen, hold FUNC and TRK and press REC to open or close VIEW; PAGE there switches between steps, the eight track pairs' trigs and eight floating solids.",
+      "From any screen, hold TRK and press PTN to open or close VIEW; PAGE there switches between steps, the eight track pairs' trigs and eight floating solids.",
       "LEFT returns to the snapshot, RIGHT freezes, NO closes the page."
     ],
     "screenshots": [
@@ -193,11 +193,11 @@
     ],
     "claims": [
       "settings:MUTATE",
-      "ui:any screen:FUNC + TRK + RECORD (stock Copy Pattern not run)"
+      "ui:any screen:TRK + PTN (no stock function)"
     ]
   },
   "resources": {
-    "memoryBytes": 24124,
+    "memoryBytes": 24888,
     "fastBytes": 0,
     "load": {
       "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 64.4% with VIEW drawing (emulator)",
@@ -280,7 +280,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -296,7 +296,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -304,7 +304,7 @@
       "path": "media/mutate-shape-page.png",
       "kind": "screenshot",
       "caption": "Press DOWN for SHAPE: pick a SCALE and try WOBBLE so a bassline wanders in key without straying.",
-      "alt": "The MUTATE SHAPE page, READY: ROOT C, SCALE MINOR, MODE WOBBL, KEEP BEAT, and the track boxes with track 1 filled.",
+      "alt": "The MUTATE SHAPE page, READY: ROOT C, SCALE MAJOR, MODE WOBBL, KEEP BEAT, and the track boxes with track 1 filled.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
@@ -312,14 +312,14 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
     {
       "path": "media/mutate-view-page.png",
       "kind": "screenshot",
-      "caption": "Hold FUNC and TRK and press REC on any screen: VIEW shows the active track's steps against the snapshot line.",
+      "caption": "Hold TRK and press PTN on any screen: VIEW shows the active track's steps against the snapshot line.",
       "alt": "The MUTATE VIEW page, READY: T1, window 1/1, A127 O96, sixteen steps on a line with track 1's trigs as blocks, and an empty drift bar at the bottom.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -328,7 +328,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -344,7 +344,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -360,7 +360,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+        "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     }

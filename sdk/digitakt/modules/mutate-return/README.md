@@ -8,7 +8,7 @@ Let a pattern drift away from a snapshot while it plays, and pull it back into o
 - **Chaos:** while the pattern plays, each step that has just played may change a little on every pass: its trig, NOTE, VEL, LEN and micro timing. Eight controls set how often, which fields and how far.
 - **Order:** ORDER pulls changed steps back to the snapshot, field by field; at 127 it holds the chaos off and the whole pattern is back within a loop. LEFT returns at once, and so does STOP.
 - **In key:** a wandering note stays in the chosen root and scale.
-- **See the chaos:** the VIEW page shows a track's steps floating off the snapshot line as they change. Hold FUNC + TRK and press REC on any screen to open it.
+- **See the chaos:** the VIEW page shows a track's steps floating off the snapshot line as they change. Hold TRK and press PTN on any screen to open it.
 - **Your edits win:** a step you change by hand becomes part of the snapshot and is never overwritten.
 - **Timing is the Digitakt's own.** Mutate Return writes ordinary trigs two steps behind the playhead and keeps no clock, so it follows the tempo, each track's speed and length, and swing ([sequencing](../../../../docs/module-guides/sequencing.md)).
 
@@ -43,17 +43,19 @@ The page has three pages: CHAOS and SHAPE hold the knobs, VIEW shows what the ch
 | YES | Takes a snapshot of the pattern, or keeps the pattern as it is now as the new snapshot |
 | LEFT | Returns the pattern to the snapshot now |
 | RIGHT | Freezes: nothing changes until you press it again |
-| UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW |
+| UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW; on the track pairs they choose the track before or after |
 | TRIG 1–16 | Turns mutation on or off for that track; on VIEW it chooses the track to watch, and on the track pairs it freezes that track |
 | TRK + TRIG 1–16 | On VIEW: chooses the track; its row or solid is drawn in negative |
 | LEVEL/DATA | On VIEW: the chosen track's share of AMOUNT, 0–100 % |
+| Press knob A | Rolls the dice: every step of every mutating track gets one chaos pass at once, with the settings as they are; LEFT or STOP brings the snapshot back |
+| REC | On VIEW's steps: place and clear trigs with the trig keys |
 | NO | Closes the page; the mutation keeps running |
 | PAGE | On VIEW: the steps, the track pairs and the solids in turn |
 | PLAY, STOP, FUNC combinations | As usual |
 
 Defaults: AMOUNT 40, TRIG 0, NOTE 2, VEL 32, LEN 0, TIME 0, EVERY 1, ORDER 16, ROOT C, SCALE CHROM, MODE DRIFT, KEEP OFF.
 
-**VIEW** (DOWN from SHAPE, or FUNC + TRK + REC from any screen)
+**VIEW** (DOWN from SHAPE, or TRK + PTN from any screen)
 
 It shows sixteen steps of one track, the sixteen the playhead is in, against the snapshot:
 
@@ -93,7 +95,7 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 - **The chosen pair's place** (TRK + trig) is drawn in negative. The bar at the bottom is still that track's drift.
 - **Back on the snapshot** every object stops, turns back and settles where it started.
 
-On VIEW the knobs are the CHAOS knobs, so you can play AMOUNT and ORDER while you watch. Trig keys 1–16 choose the track to watch instead of switching mutation; YES, LEFT, RIGHT and NO work as on the other pages. FUNC + TRK + REC again closes it.
+On VIEW the knobs are the CHAOS knobs, so you can play AMOUNT and ORDER while you watch. Trig keys 1–16 choose the track to watch instead of switching mutation; YES, LEFT, RIGHT and NO work as on the other pages. TRK + PTN again closes it. On the steps, **REC** turns on placing: trig keys 1–16 then place or clear trigs on the chosen track's sixteen steps, as in grid recording, and the title reads MUTATE REC; your trigs become part of the snapshot. REC again turns it off.
 
 ## Usage
 
@@ -112,7 +114,7 @@ Open the page from SETTINGS, take a snapshot, play, and move between chaos and o
 - Let a bassline wander in key: NOTE 2, SCALE MINOR, MODE WOBBLE, so it never strays far.
 - Build chaos for a breakdown, then turn ORDER to 127 and hear it fall back into place.
 - Freeze a mutation you like with RIGHT and keep it as the new snapshot with YES.
-- Open VIEW with FUNC + TRK + REC during a set, watch the steps scatter, and turn ORDER until they settle back on the line.
+- Open VIEW with TRK + PTN during a set, watch the steps scatter, and turn ORDER until they settle back on the line.
 
 ## Screens and audio
 
@@ -124,7 +126,7 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 
 ![The SHAPE page](media/mutate-shape-page.png)
 
-![The VIEW page opened with FUNC + TRK + REC](media/mutate-view-page.png)
+![The VIEW page opened with TRK + PTN](media/mutate-view-page.png)
 
 ![VIEW as the track pairs after PAGE](media/mutate-view-pairs.png)
 
@@ -142,13 +144,13 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 ## Compatibility and limitations
 
 - **OS 1.54 only.** It calls the OS's own step setters at OS 1.54's addresses ([research](../../research/pattern-write.md), [playhead](../../research/playhead.md)).
-- **SETTINGS row and one gesture.** It adds the row MUTATE (`settings:MUTATE`). It takes FUNC + TRK + REC on every screen: that REC press opens VIEW and does not reach the OS, so stock's FUNC + REC (Copy Pattern) does not run then, and FUNC + TRK's keyboard toggle does not run either, because another key came between its press and release (digiemu, OS 1.54). FUNC + REC and FUNC + TRK alone work as usual. While its page is open every key but PLAY, STOP and FUNC combinations is the page's.
+- **SETTINGS row and one gesture.** It adds the row MUTATE (`settings:MUTATE`) and takes TRK + PTN on every screen to open and close VIEW. Stock OS 1.54 gives TRK + PTN no job: in digiemu the screen and the pattern stay exactly as with TRK alone, on the TRIG and SRC pages and in grid recording, and no manual or guide names it. TRK held stays the OS's, so TRK + trig, TRK + COPY (FUNC + REC, copy the track's sound) and the other TRK combinations work as usual. Only one module can hold a gesture on every screen. While its page is open every key but PLAY, STOP and FUNC combinations is the page's.
 - **Trigs and parameter locks.** Removing a trig clears that step's parameter locks, as clearing it on the grid does. Returning brings back the trig, NOTE, VEL, LEN and micro timing, not the locks. Keep TRIG at 0 on tracks with locks you want to keep.
 - **Steps it leaves alone:** trigless locks and any step whose flags hold more than a plain trig.
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
 - **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
-- **Memory.** 24,124 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
+- **Memory.** 24,888 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 

@@ -84,13 +84,10 @@ tap NO
 wait 300
 tap TRIG
 wait 300
-press FUNC
-wait 100
 press TRK
 wait 100
-tap RECORD
+tap PTN
 release TRK
-release FUNC
 wait 500
 snap view-page
 tap PAGE

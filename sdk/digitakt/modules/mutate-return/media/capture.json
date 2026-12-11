@@ -5,7 +5,7 @@
  "moduleVersion": "0.1.0-experimental",
  "capturedAt": "2026-12-10",
  "firmware": "1.54",
- "imageSha256": "b847ae4a91db5747dff9c4d9858c750a569c406d57af61730a57a3481cdd32e9",
+ "imageSha256": "6c5cfaf38c59fde607e1ae4f4afcff1b2da59e6e0e29637444fb842482c4d066",
  "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
  "source": {
   "repository": "https://github.com/repeat98/modwerk",
@@ -36,7 +36,7 @@
    }
   ],
   "linker": "Modwerk engine linkMods (scripts/link-image.mjs)",
-  "outputVersion": "MR13",
+  "outputVersion": "MR14",
   "verified": true
  },
  "emulator": {
@@ -166,7 +166,7 @@
    "release 12"
   ],
   [
-   6814.392,
+   6814.391,
    "turn 1 -4"
   ],
   [
@@ -174,91 +174,91 @@
    "turn 1 +4"
   ],
   [
-   6914.394,
+   6900.0,
    "turn 1 +4"
   ],
   [
-   6960.0,
+   6940.0,
    "turn 1 +4"
   ],
   [
-   7000.0,
+   6980.0,
    "turn 1 +4"
   ],
   [
-   7047.731,
+   7027.231,
    "turn 1 +4"
   ],
   [
-   7093.898,
+   7080.0,
    "turn 1 +4"
   ],
   [
-   7140.0,
+   7120.0,
    "turn 1 +4"
   ],
   [
-   7180.0,
+   7160.0,
    "turn 1 +4"
   ],
   [
-   7227.231,
+   7200.0,
    "turn 1 +4"
   ],
   [
-   7280.0,
+   7247.737,
    "turn 1 +4"
   ],
   [
-   7320.0,
+   7293.899,
    "turn 1 +4"
   ],
   [
-   7360.565,
+   7340.0,
    "turn 1 +4"
   ],
   [
-   7414.409,
+   7381.075,
    "turn 1 +4"
   ],
   [
-   7460.0,
+   7427.232,
    "turn 1 +4"
   ],
   [
-   7500.0,
+   7480.0,
    "turn 1 +4"
   ],
   [
-   7540.0,
+   7520.0,
    "turn 1 +4"
   ],
   [
-   7580.0,
+   7560.566,
    "turn 1 +4"
   ],
   [
-   7620.0,
+   7614.415,
    "turn 1 +4"
   ],
   [
-   7660.567,
+   7660.0,
    "turn 1 +4"
   ],
   [
-   7714.418,
+   7700.0,
    "turn 1 +4"
   ],
   [
-   7760.0,
+   7740.0,
    "turn 1 +4"
   ],
   [
-   7800.0,
+   7781.086,
    "turn 1 +4"
   ],
   [
-   7840.0,
+   7827.234,
    "turn 1 +4"
   ],
   [
@@ -286,15 +286,15 @@
    "turn 1 +4"
   ],
   [
-   8120.0,
+   8127.235,
    "turn 1 +4"
   ],
   [
-   8160.569,
+   8180.0,
    "turn 3 +4"
   ],
   [
-   8214.432,
+   8220.0,
    "turn 3 +4"
   ],
   [
@@ -306,67 +306,63 @@
    "turn 8 +4"
   ],
   [
-   8340.0,
+   8347.769,
    "turn 8 +4"
   ],
   [
-   8380.0,
+   8393.903,
    "turn 8 +4"
   ],
   [
-   8420.0,
+   8440.0,
    "turn 8 +4"
   ],
   [
-   8460.569,
+   8481.107,
    "turn 8 +4"
   ],
   [
-   8514.441,
+   8527.236,
    "turn 8 +4"
   ],
   [
-   8560.0,
+   8580.0,
    "turn 8 +4"
   ],
   [
-   8600.0,
+   8620.0,
    "turn 8 +4"
   ],
   [
-   8640.0,
+   8660.57,
    "turn 8 +4"
   ],
   [
-   8681.113,
+   8714.447,
    "turn 8 +4"
   ],
   [
-   8727.237,
+   8760.0,
    "turn 8 +4"
   ],
   [
-   8780.0,
+   8800.0,
    "turn 8 +4"
   ],
   [
-   8820.0,
+   8840.0,
    "turn 8 +4"
   ],
   [
-   8860.0,
+   8881.119,
    "turn 8 +4"
   ],
   [
-   8900.0,
+   8927.238,
    "turn 8 +4"
   ],
   [
-   8940.0,
-   "turn 8 +4"
-  ],
-  [
-   8981.121,
+   8980.0,
    "turn 8 +4"
   ],
   [
@@ -378,95 +374,91 @@
    "turn 8 +4"
   ],
   [
-   9627.24,
+   9120.0,
+   "turn 8 +4"
+  ],
+  [
+   9660.574,
    "press 15"
   ],
   [
-   9727.241,
+   9760.575,
    "release 15"
   ],
   [
-   10327.243,
+   10360.576,
    "turn 2 -4"
   ],
   [
-   10380.0,
-   "turn 2 +4"
-  ],
-  [
-   10420.0,
+   10414.496,
    "turn 2 +4"
   ],
   [
    10460.0,
-   "turn 3 +4"
+   "turn 2 +4"
   ],
   [
    10500.0,
+   "turn 3 +4"
+  ],
+  [
+   10540.0,
    "turn 4 +4"
   ],
   [
-   11047.848,
+   11081.182,
    "press 13"
   ],
   [
-   11147.851,
+   11181.185,
    "release 13"
   ],
   [
-   11747.868,
+   11781.202,
    "press 13"
   ],
   [
-   11847.872,
+   11881.205,
    "release 13"
   ],
   [
-   12447.889,
+   12481.223,
    "press 19"
   ],
   [
-   12547.892,
+   12581.226,
    "release 19"
   ],
   [
-   13147.909,
-   "press 1"
-  ],
-  [
-   13347.915,
+   13181.243,
    "press 2"
   ],
   [
-   13547.921,
-   "press 9"
+   13381.249,
+   "press 3"
   ],
   [
-   13647.923,
-   "release 9"
+   13481.252,
+   "release 3"
   ],
   [
-   13947.932,
+   13781.26,
    "release 2"
   ],
   [
-   14047.935,
-   "release 1"
-  ],
-  [
-   14647.953,
+   14381.278,
    "press 18"
   ],
   [
-   14747.956,
+   14481.281,
    "release 18"
   ],
   [
-   15547.979,
+   15281.305,
    "press 18"
   ],
   [
-   15647.982,
+   15381.307,
    "release 18"
   ]
  ],
@@ -474,44 +466,44 @@
   {
    "path": "media/mutate-settings-row.png",
    "sha256": "b3e3a3a2861ba1a5cbb0370716190e7a2ed44361628de4a6f3cfe6ba832384fb",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
    "atMs": 5014.3395299145295,
    "requestedAtMs": 5014.3395299145295
   },
   {
    "path": "media/mutate-chaos-page.png",
    "sha256": "a420d3d71ecfc22c06edf688b07b7ba4cb8c08504f6e9360f7c5c59ef8821a94",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
-   "atMs": 9400.0,
-   "requestedAtMs": 9627.240170940171
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "atMs": 9431.133974358974,
+   "requestedAtMs": 9660.573717948719
   },
   {
    "path": "media/mutate-shape-page.png",
-   "sha256": "467339d747ffb6c85f14bca95c134a4191b3d15873744dd12b37446cf12571aa",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
-   "atMs": 10799.999786324786,
-   "requestedAtMs": 11047.84764957265
+   "sha256": "d0df7bfa7ba1d1b8673add1dfc896ffb064b7f155d2f9c0fe31e688118dd4322",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "atMs": 10840.000213675214,
+   "requestedAtMs": 11081.182264957264
   },
   {
    "path": "media/mutate-view-page.png",
    "sha256": "809a289d0ce4533da4105b308821c243dc3c5b44f6fa17836a359e63442b6ccf",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
-   "atMs": 14427.257478632479,
-   "requestedAtMs": 14647.952564102565
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "atMs": 14139.999786324786,
+   "requestedAtMs": 14381.278205128205
   },
   {
    "path": "media/mutate-view-pairs.png",
    "sha256": "916ec6c7bab431f29e5e5b035768c1598be331b8d43b336dcf206ed1eddd79b1",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
-   "atMs": 15327.260897435897,
-   "requestedAtMs": 15547.978632478633
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "atMs": 15040.000213675214,
+   "requestedAtMs": 15281.3047008547
   },
   {
    "path": "media/mutate-view-objects.png",
-   "sha256": "a6e9f19c2a37612b7d3e56477d84de55aaf463f6c6e7385e54ba194a52606336",
-   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress FUNC\nwait 100\npress TRK\nwait 100\ntap RECORD\nrelease TRK\nrelease FUNC\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
-   "atMs": 16227.26452991453,
-   "requestedAtMs": 16448.005128205128
+   "sha256": "94a8c831fd76b49aad0657af3ddbec92dc74cf246ca0c2abcf3c31cb1de5bde6",
+   "plan": "wait 1000\ntap GLOBAL\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\ntap DOWN\nsnap settings-row\ntap YES\nwait 500\ntap YES\nwait 500\nturn A -1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn A 1 40\nturn C 1 40\nturn C 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nturn H 1 40\nwait 500\nsnap chaos-page\ntap DOWN\nwait 300\nturn B -1 40\nturn B 1 40\nturn B 1 40\nturn C 1 40\nturn D 1 40\nwait 500\nsnap shape-page\ntap NO\nwait 300\ntap NO\nwait 300\ntap TRIG\nwait 300\npress TRK\nwait 100\ntap PTN\nrelease TRK\nwait 500\nsnap view-page\ntap PAGE\nwait 500\nsnap view-pairs\ntap PAGE\nwait 500\nsnap view-objects\n",
+   "atMs": 15960.596367521368,
+   "requestedAtMs": 16181.330341880343
   }
  ]
 }

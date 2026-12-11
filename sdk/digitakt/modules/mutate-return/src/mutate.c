@@ -64,6 +64,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 
 #define K_FUNC   1
 #define K_TRK    2
+#define K_PTN    3
 #define K_REC    9
 #define K_PLAY   10
 #define K_STOP   11
@@ -75,6 +76,7 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define K_RIGHT  17
 #define K_PAGE   18
 #define K_TRIG1  24
+#define K_PUSH_A 40                     /* pressing knob A (AMOUNT): roll the dice */
 #define ENC_LEVEL 9                     /* LEVEL/DATA's turn in ev_enc (digiemu, OS 1.54) */
 #define F_PRESS  1
 #define F_FUNC   2
@@ -90,6 +92,8 @@ static mr_step snap[MR_TRACKS][MR_STEPS];
 static u16 written[MR_TRACKS][MR_STEPS];   /* a check of what we last wrote; 0 = the step is the snapshot's */
 static u32 snap_pattern;                /* the pattern the snapshot belongs to; 0 = no snapshot */
 static u32 mask;                        /* bit t: track t mutates */
+static s32 setting;                     /* VIEW's steps: trig keys place and clear trigs (REC) */
+static s32 dice;                        /* a dice roll is visiting the steps: every one is a chaos pass */
 static u32 hold;                        /* bit t: track t is frozen as it is (the pairs page) */
 static u8 pct[MR_TRACKS];               /* each track's share of AMOUNT, 0-100 % (LEVEL/DATA on VIEW) */
 static s32 frozen;
@@ -289,7 +293,7 @@ static void visit(s32 t, u32 trk, const u8 *d, s32 s)
     def.note = (s8)d[D_TNOTE];
     def.vel = (s8)d[D_TVEL];
     def.len = (s8)d[D_TLEN];
-    chaos = pass[t] % mr_every_loops[set.every < MR_EVERIES ? set.every : 0] == 0;
+    chaos = dice || pass[t] % mr_every_loops[set.every < MR_EVERIES ? set.every : 0] == 0;
     {
         u8 amount = set.amount;         /* this track's share of AMOUNT, for this step only */
         int changed;
@@ -882,7 +886,7 @@ static void page_draw(void *bmp)
     s32 i, k, act = active_track();
     static const char *const title[3] = { "MUTATE CHAOS", "MUTATE SHAPE", "MUTATE VIEW" };
     FILLRECT(bmp, 0, 0, 127, 63, 0);
-    TEXTF(bmp, FONT5, 2, 56, -1, "%s", title[page]);
+    TEXTF(bmp, FONT5, 2, 56, -1, "%s", page == 2 && style == 0 && setting ? "MUTATE REC" : title[page]);
     TEXTF(bmp, FONT5, 80, 56, -1, "%s", status());
     FILLRECT(bmp, 0, 54, 127, 63, -1);
     if (page == 2) {
@@ -931,6 +935,71 @@ static void init_once(void)
     }
 }
 
+/* The track VIEW shows and LEVEL/DATA sets: the one chosen, or else the active track. */
+static s32 chosen(void)
+{
+    s32 t = watch >= 0 ? watch : active_track();
+    return t < 0 ? 0 : t;
+}
+
+/* The sixteen steps VIEW shows for track t: the ones its playhead is in. */
+static s32 view_base(s32 t, u32 trk)
+{
+    s32 len = track_length(trk), now = SEQ_PLAYING && SEQ_RUNNING[t] ? SEQ_NOW[t] : -1;
+    return now >= 0 && now < len ? now / 16 * 16 : 0;
+}
+
+/* REC on VIEW's steps: trig key k places a trig on, or clears one from, that step of the chosen track, as
+ * grid recording does. It is the musician's edit, so it becomes part of the snapshot. Steps with more than
+ * a plain trig (a trigless lock) are left alone. */
+static void place(s32 k)
+{
+    s32 t = chosen(), s;
+    u32 trk = track_handle(t);
+    const u8 *d = tdata(trk);
+    s = view_base(t, trk) + k;
+    if (s >= track_length(trk) || !plain(d, s))
+        return;
+    TRIGSET(trk, s, (((const u16 *)(d + D_FLAGS))[s] & F_TRIG) ? 0 : 1);
+    if (snap_pattern && PATTERN(APP()) == snap_pattern) {
+        read_step(d, s, &snap[t][s]);
+        written[t][s] = 0;
+    }
+    flash[t][s] = FLASH_TICKS;
+}
+
+/* Pressing knob A: every step of every mutating track has one chaos pass at once, with the settings as
+ * they are; a frozen track and the steps around a playhead are left to their own pass. */
+static void roll_dice(void)
+{
+    s32 t, s;
+    if (!snap_pattern)
+        take_snapshot();
+    if (restoring || frozen)
+        return;
+    dice = 1;
+    for (t = 0; t < MR_TRACKS; t++) {
+        u32 trk;
+        const u8 *d;
+        s32 len, now;
+        if (!((mask >> t) & 1) || ((hold >> t) & 1))
+            continue;
+        trk = track_handle(t);
+        if (!ours(t, trk))
+            continue;
+        d = tdata(trk);
+        len = track_length(trk);
+        now = SEQ_PLAYING && SEQ_RUNNING[t] ? SEQ_NOW[t] : -1;
+        for (s = 0; s < len; s++) {
+            if (now >= 0 && (s == now || s == (now + 1) % len || s == (now + len - 1) % len
+                             || s == (now + len - 2) % len))
+                continue;               /* the step playing, the next, and the two the pass is on */
+            visit(t, trk, d, s);
+        }
+    }
+    dice = 0;
+}
+
 int mr_key(void *brain, void *ev)       /* ev_key */
 {
     s32 key = *(s32 *)((u8 *)ev + 12), fl = *(s32 *)((u8 *)ev + 16);
@@ -939,10 +1008,10 @@ int mr_key(void *brain, void *ev)       /* ev_key */
     (void)brain;
     if (key == K_TRK)
         trk_held = (fl & F_PRESS) ? 1 : 0;
-    if (key == K_REC && (fl & F_PRESS) && (fl & F_FUNC) && trk_held) {
-        /* FUNC + TRK + REC, from any screen: VIEW opens, or closes when it is showing. Taking REC keeps
-         * stock's FUNC + REC (Copy Pattern) from running, and a key between FUNC + TRK's press and release
-         * keeps its keyboard toggle from running (digiemu, OS 1.54). */
+    if (key == K_PTN && (fl & F_PRESS) && !(fl & F_FUNC) && trk_held) {
+        /* TRK + PTN, from any screen: VIEW opens, or closes when it is showing. Stock OS 1.54 does nothing
+         * with TRK + PTN (digiemu: screen and pattern as with TRK alone, on the TRIG and SRC pages and in
+         * grid recording), and no manual or guide gives it a job. */
         *word |= bit;
         if (mr_open && page == 2)
             close_page();
@@ -970,6 +1039,8 @@ int mr_key(void *brain, void *ev)       /* ev_key */
     if (key >= K_TRIG1 && key < K_TRIG1 + MR_TRACKS) {
         if (page == 2 && trk_held)      /* VIEW, TRK held: choose the track */
             watch = key - K_TRIG1;
+        else if (page == 2 && style == 0 && setting)    /* REC on the steps: place or clear a trig */
+            place(key - K_TRIG1);
         else if (page == 2 && style == 1)   /* the pairs: freeze that track as it is, or let it go */
             hold ^= 1u << (key - K_TRIG1);
         else if (page == 2)             /* VIEW: watch that track */
@@ -982,10 +1053,22 @@ int mr_key(void *brain, void *ev)       /* ev_key */
     case K_YES: take_snapshot(); frozen = 0; break;
     case K_LEFT: start_restore(); break;
     case K_RIGHT: frozen = !frozen; break;
-    case K_UP: if (page > 0) page--; break;
-    case K_DOWN: if (page < 2) page++; break;
+    case K_UP:
+        if (page == 2 && style == 1)    /* the pairs: the track before */
+            watch = (chosen() + MR_TRACKS - 1) % MR_TRACKS;
+        else if (page > 0)
+            page--;
+        break;
+    case K_DOWN:
+        if (page == 2 && style == 1)    /* the pairs: the next track */
+            watch = (chosen() + 1) % MR_TRACKS;
+        else if (page < 2)
+            page++;
+        break;
+    case K_REC: if (page == 2 && style == 0) setting = !setting; break;
+    case K_PUSH_A: roll_dice(); break;
     case K_NO: close_page(); break;
-    case K_PAGE: if (page == 2) style = (style + 1) % 3; break;
+    case K_PAGE: if (page == 2) style = (style + 1) % 3, setting = 0; break;
     default: break;
     }
     return 1;
