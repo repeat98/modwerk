@@ -1,14 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Insert and send effects: FX Setup (a double tap on FX) and Send FX (FUNC+FX) (OS 1.17). Development bases only
- * until the proofs in docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
+/* Insert and send effects: FX Setup (a double tap on FX) and the send slots on stock's send pages (OS 1.17).
+ * Development bases only until the proofs in docs/verification/2026-12-10-digitakt-ii-insert-fx.md have passed.
  *
  * FX SETUP, as the Octatrack's FX SETUP page and with its mechanics: the effect list on the left, where the loaded
  * effect is a solid bar and the cursor, when elsewhere, a one-pixel outline; the cursor starts on the track's effect;
  * UP, DOWN and LEVEL move the cursor and load nothing, YES loads the effect under it (with its initial setup values)
- * and the page stays. On the right a grid of the loaded effect's six setup values, three over three, on knobs B, C, D
- * and F, G, H, drawn as stock draws a page's knobs (a knob turned shows its value under it and Name=value in the header
- * for a second). An effect with fewer setup values shows stock's empty-slot mark; Default has none. FX or NO goes back
- * to the FX page; FUNC+FX goes to Send FX; another page key goes to its page. The page is drawn over the composed frame
+ * and the page stays. The list's first entry, a track without an insert, is named after what then runs: stock's bit
+ * reduction, overdrive and sample rate reduction (BR OD SRR, as stock's FX page labels them). On the right a grid of
+ * the loaded effect's six setup values, three over three, on knobs B, C, D and F, G, H, drawn as stock draws a page's
+ * knobs (a knob turned shows its value under it and Name=value in the header for a second). An effect with fewer
+ * setup values shows stock's empty-slot mark; the first entry has none. FX or NO goes back to the FX page; FUNC+FX
+ * goes on to stock's send pages; another page key goes to its page. The page is drawn over the composed frame
  * (ev_draw) while it is open; the FX page stays the view underneath, so the LEVEL knob, the trig keys and TRK work as
  * there.
  *
@@ -23,40 +25,48 @@
  * closed it does not reopen it. The setup page closes when the lookup is asked for another page or another view comes
  * on top.
  *
- * SEND FX: FUNC+FX, from any page, opens the send slots; the base takes it from stock, whose send pages (Delay (1/3),
- * Reverb, Chorus) it opened. On the left the three sends in stock's page order, Delay, Reverb and Chorus, each with its
- * effect's name (STOCK: stock's own effect); UP, DOWN and LEVEL move the highlight (the list's cursor), the header
- * names the highlighted send, and the right side shows its effect's six main values on B, C, D and F, G, H, live on
- * the knobs (MIX is fully wet on a send and shows as an empty slot; a STOCK send shows six). YES opens the effect list
- * for the send, the cursor on its effect and its setup values on the right, as FX Setup is a track's; YES there loads
- * the effect and goes back to the slots, NO goes back without loading. YES on STOCK puts the send back on stock's
- * effect and opens stock's page for it: once YES is let go, the base posts FX with FUNC's flag (stock's FUNC+FX) and
- * then DOWN once for Reverb, twice for Chorus on stock's UI queue, as the development link posts a host's keys. The
- * link counts them as a person's presses: with REMOTE CTRL on, it refuses the host for about three seconds after.
- * NO or FX on the slots closes them.
+ * THE SENDS: stock's own send pages, Delay (1/3), Reverb (2/3) and Chorus (3/3), which FUNC+FX opens and cycles
+ * (Delay, Reverb, Chorus, Delay) and UP and DOWN step, stay stock's. The base changes one thing on them: the icon box
+ * at the left (DEL, REV or CHO) becomes the slot selector, three rows naming what each send holds, stock's own effect
+ * as stock's icon names it (DEL, REV, CHO), a module effect by its four-character tag (FLNG); the send whose page
+ * shows is the inverted row. The box is four columns wider than stock's, into the blank gap before knob A, so a tag
+ * fits; its frame, height and place are stock's. UP on Delay and DOWN on Chorus, where stock's stop, wrap round as
+ * FUNC+FX does: the base sets stock's page index one past the far end and stock's own step does the rest.
+ * Which send page shows is stock's: the parameter pages' object (PARAM_PAGES_AT) holds the page group showing, and
+ * the send group is the one whose pages are 13, 14 and 15, its index the page. It shows when the main view is on top,
+ * or right under the view FUNC or TRK puts there while held (stock's views for them, read in the emulator).
+ * A send holding a module effect: its page shows the effect's main values in stock's knob drawing on A, B and C and on
+ * E, F and G (MIX, fully wet on a send, as an empty slot), the knobs turn them and stock never sees those turns. D, a
+ * stock effect's own value on the Delay and Reverb pages, is an empty slot and does nothing; stock's VOL (LEVEL) and
+ * its send routings stay stock's and drawn: H on Delay (REV), G and H on Chorus (DEL, REV), so on Chorus the effect's
+ * sixth value goes on D. The header: stock shows the page's title for a moment when the page opens, then the
+ * pattern's name; while the title shows, the effect's name joins it (Delay: FLANGER (1/3)); a value turned here shows
+ * as stock shows one (Speed=50); a routing turned leaves the header to stock for a second, its Name=value.
+ * YES on a send page (stock's does nothing with it) opens that send's effect list, Delay Setup (1/3) and so on, the
+ * cursor on its effect and its setup values on the knobs, as FX Setup is a track's; the first entry is stock's
+ * effect, named as stock names the send (DELAY, REVERB, CHORUS). YES there loads the effect under the cursor and goes
+ * back to the send page; NO goes back without loading. FUNC+FX, FX or another page key closes the list and goes on to
+ * stock.
  *
  * Saved per kit (proof 4): the base's kit-data block FXI1, 72 bytes of the 143 every module shares (Euclidean Scale
  * takes 64). Its first byte 0xf1 marks this format: the tags of up to four effects the kit uses (16 bytes), each
- * track's and each send's choice as a nibble (0 Default or STOCK, 1-4 a tag; tracks 1-16, then Delay, Reverb, Chorus:
- * 10 bytes) and up to eight records of six values, seven bits each (42 bytes), in that order: a track with an effect
- * takes one record (its setup values), a send with an effect two (its main values, then its setup values). A track's
- * six main values are its stock FX parameters, saved by stock with the sound. The first format (10 December 2026: four
- * tags, sixteen track nibbles, eight records of six bytes, no mark) still loads, every send on STOCK. A kit with no
- * block, as every kit saved before either, reads Default and STOCK; a tag no installed effect has reads Default too. A
- * choice past four effects or eight records is refused with a header message. The block keeps its tag and size, so
- * the core's layout id, and with it every other linked module's saved data, stays as it was. */
+ * track's and each send's choice as a nibble (0 the track's own or the send's stock effect, 1-4 a tag; tracks 1-16,
+ * then Delay, Reverb, Chorus: 10 bytes) and up to eight records of six values, seven bits each (42 bytes), in that
+ * order: a track with an effect takes one record (its setup values), a send with an effect two (its main values, then
+ * its setup values). A track's six main values are its stock FX parameters, saved by stock with the sound. The first
+ * format (10 December 2026: four tags, sixteen track nibbles, eight records of six bytes, no mark) still loads, every
+ * send on stock's effect. A kit with no block, as every kit saved before either, reads no insert and stock's sends; a
+ * tag no installed effect has reads no insert too. A choice past four effects or eight records is refused with a
+ * header message. The block keeps its tag and size, so the core's layout id, and with it every other linked module's
+ * saved data, stays as it was. */
 #include <stdint.h>
 #include "mk2/core.h"
 #include "digitakt-mk2/core.h"
 #include "mk2/fx.h"
 
 void core_fx_load_main(unsigned int track, unsigned int number); /* insert-fx.c */
-extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 Default, else the sound chip's insert */
+extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 no insert, else the sound chip's insert */
 extern volatile uint32_t core_fx_asked_page, core_fx_asked; /* insert-fx.c: the lookup's last page, and its count */
-/* Stock's UI task queue (OS 1.17, development bases' cflags, as link.c posts the host's keys): a key message posted
- * there plays through ev_key and stock as the panel's. */
-#define UI_QUEUE ((void *(*)(void))UI_QUEUE_AT)
-#define QUEUE_POST ((void (*)(void *, const void *))QUEUE_POST_AT)
 
 enum {
     FXK_TRIG_PAGE = 1, FXK_FX = 5, FXK_MOD = 6, FXK_YES = 0x0a, FXK_UP = 0x0b, FXK_NO = 0x0c, FXK_DOWN = 0x0e, FXK_TRK = 0x10, FXK_FUNC = 0x11,
@@ -68,8 +78,24 @@ enum {
     TEXT_LEFT = 0, TEXT_CENTER = 2, SET = 1, CLEAR = 0, INVERT = -1,
 };
 
-/* The list: Default, then the effects of core_fx (digitakt-ii/tables/6) in its order, up to its first null entry. A
- * track's choice is its place here, which is also its insert number on the sound chip. */
+/* Stock's parameter pages (OS 1.17, read in the emulator): the object at PARAM_PAGES_AT (development bases' cflags)
+ * holds the page group showing at +0xbc. A group lists its page ids from +0x7c to +0x80 (words) and its index at
+ * +0x90 (the header's "(2/3)"). UP and DOWN on a group's page set the index one less or one more through the group's
+ * own method, which keeps it within the list, then name the page in the header and redraw. The send group lists 13,
+ * 14 and 15. The host test lays its stand-ins out with its own offsets. */
+#ifndef PAGES_GROUP
+#define PAGES_GROUP 0xbcu
+#define GROUP_LIST 0x7cu
+#define GROUP_LIST_END 0x80u
+#define GROUP_INDEX 0x90u
+#define NODE_PREV 4u                                   /* a view stack node: next, prev, the object */
+#endif
+#define AT(object, offset) (*(uint8_t *const volatile *)((const uint8_t *)(object) + (offset)))
+#define SEND_PAGE_FIRST 13u
+
+/* The list: no insert (a track) or stock's effect (a send), then the effects of core_fx (digitakt-ii/tables/6) in
+ * its order, up to its first null entry. A track's choice is its place here, which is also its insert number on the
+ * sound chip. */
 extern const struct dt2_fx *const core_fx[DT2_FX_COUNT];
 static unsigned int effect_count(void)
 {
@@ -77,19 +103,24 @@ static unsigned int effect_count(void)
     while (n < DT2_FX_COUNT && core_fx[n]) ++n;
     return n + 1u;
 }
-/* The record of list entry i; 0 for Default and for a record without the magic (it acts as Default). */
+/* The record of list entry i; 0 for entry 0 and for a record without the magic (it acts as entry 0). */
 static const struct dt2_fx *effect(unsigned int i)
 {
     const struct dt2_fx *fx = i && i < effect_count() ? core_fx[i - 1u] : 0;
     return fx && fx->magic == DT2_FX_MAGIC ? fx : 0;
 }
+/* A track's list names entry 0 after what a track without an insert runs: stock's bit reduction, overdrive and sample
+ * rate reduction, under the labels of stock's FX page. */
+#define TRACK_OWN_NAME "BR OD SRR"
 static const char *effect_name(unsigned int i)
 {
     const struct dt2_fx *fx = effect(i);
-    return !i ? "DEFAULT" : fx && fx->name ? fx->name : "?";
+    return !i ? TRACK_OWN_NAME : fx && fx->name ? fx->name : "?";
 }
-/* A send's list names entry 0 STOCK: the send runs stock's own effect. */
-static const char *send_effect_name(unsigned int i) { return i ? effect_name(i) : "STOCK"; }
+static const char *const SEND_NAMES[SENDS] = { "Delay", "Reverb", "Chorus" };    /* stock's page titles */
+static const char *const SEND_EFFECTS[SENDS] = { "DELAY", "REVERB", "CHORUS" };  /* a send's list: its stock effect */
+static const char *const SEND_ICONS[SENDS] = { "DEL", "REV", "CHO" };            /* stock's send page icons */
+static const char *const SEND_LABELS[SENDS] = { "DEL", "REV", "CHR" };           /* stock's FX page labels */
 static const struct dt2_fx_value *setup_value(unsigned int choice, unsigned int i)
 {
     const struct dt2_fx *fx = effect(choice);
@@ -131,13 +162,13 @@ static uint8_t initial_of(const struct dt2_fx_value *v)
 #define TURN_TICKS 30u                                 /* a second: how long a turned knob shows its value */
 
 static uint8_t open, dirty, top_row, shown_track = 0xff, turned, turned_ticks, refused_ticks;
-static uint8_t cursor;                                 /* the list's cursor; the track's effect changes only on YES */
+static uint8_t cursor;                                 /* the list's cursor; the choice changes only on YES */
 /* The kit on's state: each track's entry in the list and its setup values, unpacked from the kit's block. */
 uint8_t core_fx_choice[TRACKS];
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
-/* And each send's, in stock's page order (0 delay, 1 reverb, 2 chorus): its list place (0 STOCK) and its twelve
- * values, 0-127 (a choice at its zone's middle): the six main values, then the six setup values. insert-fx.c sends
- * them to the sound chip, which runs the effect in stock's place. */
+/* And each send's, in stock's page order (0 delay, 1 reverb, 2 chorus): its list place (0 stock's effect) and its
+ * twelve values, 0-127 (a choice at its zone's middle): the six main values, then the six setup values. insert-fx.c
+ * sends them to the sound chip, which runs the effect in stock's place. */
 uint8_t core_fx_send[SENDS];
 uint8_t core_fx_send_values[SENDS][2 * SETUP_VALUES];
 
@@ -159,7 +190,7 @@ static volatile uint8_t reload;                        /* the live kit's block w
 /* The guard, as the Octatrack's admission (docs/MODULE_PERFORMANCE.md) on the sound chip's own block time (load.c):
  * a pick is judged by the dearest block of the last four seconds plus picks not yet measured, never under stock's busy
  * floor plus the effects' prices, with what it adds on top and what it replaces taken off, and refused past LINE. A
- * pick adding ALWAYS or less, Default, STOCK and every stock parameter are never refused. Past CEILING two windows
+ * pick adding ALWAYS or less, a track's own effects, a send's stock effect and every stock parameter are never refused. Past CEILING two windows
  * running (a second of crackle), the brake takes off the dearest effect running (a track's price for each further
  * track, a send's first; ties: the last, the sends after the tracks): a track goes dry, a send back to stock's effect,
  * until STOP, a kit change or a new pick there. Figures from the owner's MKII, 10 December 2026: 16 busy stock tracks
@@ -167,8 +198,8 @@ static volatile uint8_t reload;                        /* the live kit's block w
  * stalled). */
 extern uint32_t mw_dsp_wmax, mw_load_windows;          /* load.c: the last window's dearest block, windows so far */
 int modwerk_machine_stopped(void);                     /* runtime.c */
-uint16_t core_fx_braked;                               /* insert-fx.c sends Default for these, still clearing their knobs */
-uint8_t core_fx_send_braked;                           /* insert-fx.c sends STOCK for these sends */
+uint16_t core_fx_braked;                               /* insert-fx.c sends no insert for these, still clearing their knobs */
+uint8_t core_fx_send_braked;                           /* insert-fx.c sends stock's effect for these sends */
 #define BLOCK 666667u                                  /* sound chip cycles a block */
 #define LINE (BLOCK / 100u * 95u)
 #define FLOOR (BLOCK / 100u * 68u)
@@ -180,8 +211,6 @@ static uint8_t hot, brake_ticks, braked_track, refusal; /* braked_track: a track
                                                        * kit's block, 1 the sound chip, 2 a send effect on a track, 3
                                                        * one already on another send */
 static uint8_t was_stopped = 1;
-static const char *const SEND_NAMES[SENDS] = { "Delay", "Reverb", "Chorus" };
-static const char *const SEND_LABELS[SENDS] = { "DEL", "REV", "CHR" };   /* stock's short names of the sends */
 
 static int same_tag(const char *a, const char *b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]; }
 
@@ -299,18 +328,11 @@ static uint32_t taken;                                 /* keys whose press this 
  * panel's presses carry (the link's posted keys have none). */
 #define DOUBLE_TICKS 9u                                /* 0.3 s at the UI's 30 ticks a second */
 static uint32_t ticks, fx_pressed_at = 0x80000000u;
-/* SEND FX: 0 closed (FX Setup when the page is open), 1 the send slots, 2 a send's effect list. */
+/* What open shows: 0 FX Setup (a track's list), 1 a send's effect list (the send in slot). */
 static uint8_t sends;
-static uint8_t slot;                                   /* the highlighted send: 0 delay, 1 reverb, 2 chorus */
-static const void *sends_top;                          /* the screen on top once it settled: another one closes it */
-static uint32_t sends_at;                              /* when it opened, or FUNC or TRK was last held */
-#define SETTLE_TICKS 4u
-/* YES on STOCK: stock's send page, as FUNC+FX and DOWN reach it (post_stock_page). */
-static uint8_t stock_step, stock_downs, stock_first, own_func_fx; /* own_func_fx: the next FUNC+FX is the base's */
-static uint32_t stock_at, stock_wait, own_at;
-#define STOCK_TICKS 3u                                 /* a tenth of a second between posted keys */
-#define STOCK_PAGE_TICKS 9u                            /* stock's send page coming up before the first DOWN */
-#define STOCK_GIVE_UP 90u                              /* YES held three seconds: no stock page */
+static uint8_t slot;                                   /* the send whose list is open: 0 delay, 1 reverb, 2 chorus */
+static uint8_t turned_send;                            /* the send page whose knob turned (turned, turned_ticks) */
+static uint8_t stock_turned_ticks;                     /* a knob stock keeps turned: the header is stock's a while */
 
 /* OS 1.17's encoder listener (chord-arp's): object header, then 11 five-word states. */
 static struct { uint32_t header[8]; uint32_t states[11][5]; } encoders;
@@ -337,13 +359,60 @@ static const void *top_object(const uint8_t *brain)
     return node && node != ctrl + 0x14 ? *(const void *const *)(node + 8) : 0;
 }
 
-static int main_view_on_top(const uint8_t *brain)
+/* The object under the top one, 0 when there is none. */
+static const void *object_below_top(const uint8_t *brain)
 {
-    const void *top = top_object(brain);
-    return top && *(const void *const *)top == (const void *)fw_vt_main;
+    const uint8_t *ctrl = brain + BRAIN_CONTROLLER;
+    const uint8_t *node = *(const uint8_t *const *)(ctrl + 0x18);
+    const uint8_t *below = node && node != ctrl + 0x14 ? AT(node, NODE_PREV) : 0;
+    return below && below != ctrl + 0x14 ? *(const void *const *)(below + 8) : 0;
 }
 
-/* Keys the FX page keeps: it stays while they are pressed, with the setup page or Send FX open or not. */
+static int is_main_view(const void *object) { return object && *(const void *const *)object == (const void *)fw_vt_main; }
+static int main_view_on_top(const uint8_t *brain) { return is_main_view(top_object(brain)); }
+/* The views stock puts over the main view while FUNC or TRK is held (TRACK_VIEW_VT: development bases' cflags); the
+ * page under them stays in sight. */
+static int is_hold_view(const void *object)
+{
+    const void *const table = object ? *(const void *const *)object : 0;
+    return table && (table == (const void *)fw_vt_func || table == (const void *)TRACK_VIEW_VT);
+}
+
+/* Stock's send page group, when it is the group the parameter pages show; 0 otherwise. */
+static uint8_t *send_group(void)
+{
+    const uint8_t *pages = *(const uint8_t *const volatile *)PARAM_PAGES_AT;
+    uint8_t *group = pages ? AT(pages, PAGES_GROUP) : 0;
+    if (!group) return 0;
+    const uint32_t *list = (const uint32_t *)AT(group, GROUP_LIST);
+    const uint8_t *end = AT(group, GROUP_LIST_END);
+    if (!list || end != (const uint8_t *)(list + SENDS)) return 0;
+    for (unsigned int k = 0; k < SENDS; ++k)
+        if (list[k] != SEND_PAGE_FIRST + k) return 0;
+    return group;
+}
+
+/* The send page showing on the screen, 1 Delay to 3 Chorus; 0 for none: the parameter pages show the send group and
+ * the main view is on top, or right under the view FUNC or TRK puts on top while held. */
+static unsigned int send_page(const uint8_t *brain)
+{
+    uint8_t *const group = send_group();
+    if (!group) return 0;
+    const void *const top = top_object(brain);
+    if (!is_main_view(top) && !(is_hold_view(top) && is_main_view(object_below_top(brain)))) return 0;
+    const uint32_t index = *(const volatile uint32_t *)(group + GROUP_INDEX);
+    return index < SENDS ? index + 1u : 0u;
+}
+
+/* UP on Delay or DOWN on Chorus: stock's index set one past the far end, so stock's own step (the index plus or minus
+ * one, the header and the page redrawn) lands on Chorus or Delay. */
+static void wrap_index(uint32_t before)
+{
+    uint8_t *const group = send_group();
+    if (group) *(volatile uint32_t *)(group + GROUP_INDEX) = before;
+}
+
+/* Keys the FX page keeps: it stays while they are pressed, with the setup page or a send's list open or not. */
 static int fx_page_key(uint32_t key)
 {
     return key == FXK_TRK || key == FXK_FUNC || key == FXK_PLAY || key == FXK_STOP || (key >= TRIG_1 && key <= TRIG_16);
@@ -367,22 +436,15 @@ static void keep_in_view(unsigned int choice)
     if (choice >= top_row + LIST_ROWS) top_row = (uint8_t)(choice - LIST_ROWS + 1u);
 }
 
-/* UP, DOWN or LEVEL: the cursor moves; nothing is loaded. On the send slots it is the highlight, and the knobs then
- * turn the highlighted send's values. */
+/* UP, DOWN or LEVEL in a list: the cursor moves; nothing is loaded. */
 static void move_cursor(int step)
 {
-    const int count = sends == 1 ? (int)SENDS : (int)effect_count();
-    const int at = sends == 1 ? (int)slot : (int)cursor;
+    const int count = (int)effect_count(), at = (int)cursor;
     int next = at + step;
     next = next < 0 ? 0 : next >= count ? count - 1 : next;
     if (next == at) return;
-    if (sends == 1) {
-        slot = (uint8_t)next, turned_ticks = 0;
-        reset_encoders();
-    } else {
-        cursor = (uint8_t)next;
-        keep_in_view(cursor);
-    }
+    cursor = (uint8_t)next;
+    keep_in_view(cursor);
     dirty = 1;
 }
 
@@ -457,7 +519,7 @@ static void refuse(uint8_t why)
 static void choose(unsigned int track, unsigned int next)
 {
     if (next >= effect_count() || next == core_fx_choice[track] || (next && !effect(next))) return;
-    if (next && effect(next)->flags & DT2_FX_SEND_ONLY) { /* a send effect: Send FX offers it */
+    if (next && effect(next)->flags & DT2_FX_SEND_ONLY) { /* a send effect: a send's list offers it */
         refuse(2);
         return;
     }
@@ -534,10 +596,12 @@ static void open_page(void)
     reset_encoders();
 }
 
-static void open_sends(void)
+/* YES on a send page: the send's effect list, the cursor on its effect, its setup values on the knobs. */
+static void open_list(unsigned int s)
 {
-    open = 1, sends = 1, dirty = 1, turned_ticks = 0, refused_ticks = 0;
-    sends_top = 0, sends_at = ticks;
+    open = 1, sends = 1, slot = (uint8_t)s, dirty = 1, turned_ticks = 0, refused_ticks = 0;
+    cursor = core_fx_send[s], top_row = 0;
+    keep_in_view(cursor);
     reset_encoders();
 }
 
@@ -546,11 +610,12 @@ static void close_page(void)
     open = 0, sends = 0, dirty = 1;
 }
 
-/* Send FX's keys; 1 takes the key. NO backs out of the effect list; FX, or NO on the slots, closes; the FX page's own
- * keys (FUNC, TRK, PLAY, STOP, the trigs) stay stock's and the page stays; any other key closes it and goes on. */
-static int sends_key(const uint8_t *brain, uint32_t key)
+/* A send's list's keys; 1 takes the key. YES loads and goes back to the send page, NO goes back; the FX page's own
+ * keys (FUNC, TRK, PLAY, STOP, the trigs) stay stock's and the list stays; any other key (FX, FUNC+FX, a page key, a
+ * menu) closes it and goes on to stock. */
+static int list_key(uint32_t key, int func)
 {
-    if (sends_top && top_object(brain) != sends_top) { /* a prompt or menu on top: its keys are stock's */
+    if (func && key != FXK_FUNC) {
         close_page();
         return 0;
     }
@@ -559,31 +624,10 @@ static int sends_key(const uint8_t *brain, uint32_t key)
         move_cursor(key == FXK_UP ? -1 : 1);
         return 1;
     case FXK_YES:
-        if (sends == 1) {                              /* the send's effect list, the cursor on its effect */
-            sends = 2, cursor = core_fx_send[slot], top_row = 0, turned_ticks = 0, refused_ticks = 0, dirty = 1;
-            keep_in_view(cursor);
-            reset_encoders();
-        } else if (choose_send(slot, cursor)) {
-            if (!cursor) {                             /* STOCK: stock's own page for the send */
-                close_page();
-                stock_step = 1, stock_downs = slot, stock_first = 1, stock_at = ticks, stock_wait = 0;
-            } else {
-                sends = 1, turned_ticks = 0, dirty = 1;
-                reset_encoders();
-            }
-        } else {
-            dirty = 1;                                 /* refused: the header says why */
-        }
+        if (choose_send(slot, cursor)) close_page();
+        else dirty = 1;                                /* refused: the header says why */
         return 1;
     case FXK_NO:
-        if (sends == 2) {
-            sends = 1, turned_ticks = 0, refused_ticks = 0, dirty = 1;
-            reset_encoders();
-            return 1;
-        }
-        close_page();
-        return 1;
-    case FXK_FX:
         close_page();
         return 1;
     default:
@@ -591,6 +635,21 @@ static int sends_key(const uint8_t *brain, uint32_t key)
         close_page();
         return 0;
     }
+}
+
+/* Stock's send page: YES opens the send's list (taken: stock does nothing with it there); UP on Delay and DOWN on
+ * Chorus wrap round, as FUNC+FX does, where stock's stop, and go on to stock. Everything else is stock's alone,
+ * FUNC+FX (it cycles the pages) and UP and DOWN in between among it. */
+static int send_page_key(unsigned int page, uint32_t key, int func)
+{
+    if (func) return 0;
+    if (key == FXK_YES) {
+        open_list(page - 1u);
+        return 1;
+    }
+    if (key == FXK_UP && page == 1u) wrap_index(SENDS);
+    if (key == FXK_DOWN && page == SENDS) wrap_index(UINT32_MAX);
+    return 0;
 }
 
 /* ev_key: (brain, event); the key at event[3], its flags at event[4]. */
@@ -606,21 +665,25 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
         return 0;
     }
     const int func = (flags & FXK_WITH_FUNC) || (fw_key_down(FXK_FUNC) & 1);
+    if (open && sends) {
+        const int took = list_key(key, func);
+        if (took) taken |= bit;
+        return took;
+    }
     if (!open) {
+        const unsigned int page = send_page(brain);
+        if (page && send_page_key(page, key, func)) {
+            taken |= bit;
+            return 1;
+        }
         if (key != FXK_FX) {
             if (page_key(key)) on_fx = 0;
             closed_by_fx = 0;
             return 0;
         }
-        if (func) {                                    /* FUNC+FX: Send FX, from any page */
-            if (own_func_fx) {                         /* the base's own, for stock's send page */
-                own_func_fx = 0;
-                return 0;
-            }
-            closed_by_fx = 0, stock_step = 0;          /* a person's FUNC+FX ends a stock page still being opened */
-            taken |= bit;
-            open_sends();
-            return 1;
+        if (func) {                                    /* FUNC+FX: stock's send pages */
+            closed_by_fx = 0, on_fx = 0;
+            return 0;
         }
         const int second = closed_by_fx;
         const int quick = ticks - fx_pressed_at <= DOUBLE_TICKS;
@@ -634,17 +697,13 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
         taken |= bit;
         return 1;
     }
-    if (sends) {
-        const int took = sends_key(brain, key);
-        if (took) taken |= bit;
-        return took;
-    }
     const unsigned int track = active_track();
     switch (key) {
     case FXK_FX: case FXK_NO:
-        if (key == FXK_FX && func) {                   /* FUNC+FX: Send FX */
-            open_sends();
-            break;
+        if (key == FXK_FX && func) {                   /* FUNC+FX: on to stock's send pages */
+            close_page();
+            on_fx = 0;
+            return 0;
         }
         open = 0, dirty = 1;
         closed_by_fx = key == FXK_FX;
@@ -666,34 +725,26 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
     return 1;
 }
 
-/* ev_enc: knobs B, C, D, F, G and H set the values drawn in their places (the list takes A's column): on FX Setup the
- * track's setup values, on the send slots the highlighted send's main values, in a send's effect list its setup
- * values. A and E do nothing here; LEVEL moves the cursor or the highlight, as on the Octatrack. */
-int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
+/* A send page's knob places, A to H (0-7), for an effect's six main values: A, B, C over E, F, G; on Chorus, whose G
+ * is stock's DEL routing, the sixth on D. TAKEN: the places the effect's page takes from stock (the rest, stock's
+ * routings, stays stock's), D among them where it is a stock effect's own value. */
+static const uint8_t MAIN_PLACE[SENDS][SETUP_VALUES] = { { 0, 1, 2, 4, 5, 6 }, { 0, 1, 2, 4, 5, 6 }, { 0, 1, 2, 4, 5, 3 } };
+static const uint8_t TAKEN[SENDS] = { 0x7f, 0x7f, 0x3f };
+static int main_at(unsigned int s, unsigned int place)
 {
-    static const int8_t SETUP_OF[9] = { -1, -1, 0, 1, 2, -1, 3, 4, 5 };
-    (void)brain;
-    const int32_t encoder = event[3];
-    if (!open) return 0;
-    if (encoder == FXK_LEVEL) {                        /* one row a detent: the raw count */
-        const int32_t detents = event[4];
-        const int32_t most = (int32_t)effect_count();
-        move_cursor(detents < -most ? -(int)most : detents > most ? (int)most : (int)detents);
-        return 1;
-    }
-    if (encoder < 1 || encoder > 8) return 0;
-    const unsigned int track = active_track();
-    const int i = SETUP_OF[encoder];
-    uint8_t *values = sends == 1 ? core_fx_send_values[slot]
-                    : sends ? core_fx_send_values[slot] + SETUP_VALUES : core_fx_setup[track];
-    const struct dt2_fx_value *value = i < 0 ? 0 : sends == 1 ? send_value(core_fx_send[slot], (unsigned int)i)
-                                     : sends ? setup_value(core_fx_send[slot], (unsigned int)i)
-                                     : setup_value(core_fx_choice[track], (unsigned int)i);
-    if (!value) return 1;
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i)
+        if (MAIN_PLACE[s][i] == place) return (int)i;
+    return -1;
+}
+
+/* A knob turned on a value: a number by the encoder's scaled count, a choice one detent a step (each at its zone's
+ * middle). */
+static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value, int32_t *event)
+{
     const int delta = fw_enc_list(&encoders, event, fw_enc_param) / 256;
     const int steps = (int)words_in(value);
     int v;
-    if (steps) {                                       /* a choice: one detent a step, each at its zone's middle */
+    if (steps) {
         const int32_t detents = event[4];              /* the raw count, as LEVEL reads it: a slow detent scales to 0 */
         int zone = (int)values[i] * steps / 128 + (detents > 0) - (detents < 0);
         zone = zone < 0 ? 0 : zone >= steps ? steps - 1 : zone;
@@ -704,56 +755,46 @@ int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
     v = v < 0 ? 0 : v > 127 ? 127 : v;
     values[i] = (uint8_t)v;
     save();
-    turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, dirty = 1;
-    return 1;
+    turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, stock_turned_ticks = 0, dirty = 1;
 }
 
-/* A key message on stock's UI queue, as the panel's: {kind 0 << 24, key, flags, time}. The queue keeps a pointer, so
- * each message has its own slot until the queue has long played it. */
-static int32_t posted[8][4];
-static uint8_t posted_next;
-static void post_key(uint32_t key, uint32_t flags)
+/* ev_enc. In a list, knobs B, C, D, F, G and H set the values drawn in their places (the list takes A's column): on FX
+ * Setup the track's setup values, in a send's list its setup values; A and E do nothing; LEVEL moves the cursor, as on
+ * the Octatrack. On a send page with a module effect, the knobs in the effect's places set its main values; the rest
+ * (LEVEL for VOL, the routings) stay stock's. */
+int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
 {
-    int32_t *m = posted[posted_next++ % 8u];
-    m[0] = 0, m[1] = (int32_t)key, m[2] = (int32_t)flags, m[3] = 0;
-    QUEUE_POST(UI_QUEUE(), m);
-}
-
-/* YES on STOCK, from the tick: once YES and FUNC are let go, FX with FUNC's flag, which stock reads as FUNC+FX (it
- * opens Delay (1/3)), then DOWN for each send past the delay, a key every STOCK_TICKS (the first DOWN once the page is
- * up). Steps: 1 wait for the keys, 2 FX down, 3 FX up, 4 DOWN down, 5 DOWN up. */
-static void post_stock_page(void)
-{
-    if (!stock_step || ticks - stock_at < stock_wait) return;
-    switch (stock_step) {
-    case 1:
-        if (fw_key_down(FXK_YES) & 1 || fw_key_down(FXK_FUNC) & 1) {
-            if (ticks - stock_at > STOCK_GIVE_UP) stock_step = 0;   /* YES held on: stock's page stays shut */
-            return;
+    static const int8_t SETUP_OF[9] = { -1, -1, 0, 1, 2, -1, 3, 4, 5 };
+    const int32_t encoder = event[3];
+    if (!open) {
+        const unsigned int page = send_page(brain);
+        const unsigned int s = page - 1u;
+        if (!page || !effect(core_fx_send[s]) || encoder < 1 || encoder > 8 || !(TAKEN[s] >> (encoder - 1) & 1u)) {
+            if (page && effect(core_fx_send[s]) && encoder >= 1 && encoder <= 8)   /* a routing: stock's Name=value */
+                stock_turned_ticks = TURN_TICKS, turned_ticks = 0, dirty = 1;
+            return 0;
         }
-        break;
-    case 2:
-        own_func_fx = 1, own_at = ticks;
-        post_key(FXK_FX, FXK_PRESS | FXK_WITH_FUNC);
-        break;
-    case 3:
-        post_key(FXK_FX, FXK_RELEASE);
-        break;
-    case 4:
-        if (!stock_downs) {
-            stock_step = 0;
-            return;
+        const int i = main_at(s, (unsigned int)encoder - 1u);
+        const struct dt2_fx_value *value = i < 0 ? 0 : send_value(core_fx_send[s], (unsigned int)i);
+        if (value) {
+            turn_value(core_fx_send_values[s], i, value, event);
+            turned_send = (uint8_t)s;
         }
-        post_key(FXK_DOWN, FXK_PRESS);
-        stock_first = 0;
-        break;
-    default:
-        post_key(FXK_DOWN, FXK_RELEASE);
-        --stock_downs, stock_step = 3;                 /* the next DOWN, or the end */
-        break;
+        return 1;
     }
-    ++stock_step, stock_at = ticks;
-    stock_wait = stock_step == 4 && stock_first ? STOCK_PAGE_TICKS : STOCK_TICKS;
+    if (encoder == FXK_LEVEL) {                        /* one row a detent: the raw count */
+        const int32_t detents = event[4];
+        const int32_t most = (int32_t)effect_count();
+        move_cursor(detents < -most ? -(int)most : detents > most ? (int)most : (int)detents);
+        return 1;
+    }
+    if (encoder < 1 || encoder > 8) return 0;
+    const unsigned int track = active_track();
+    const int i = SETUP_OF[encoder];
+    uint8_t *values = sends ? core_fx_send_values[slot] + SETUP_VALUES : core_fx_setup[track];
+    const struct dt2_fx_value *value = i < 0 ? 0 : setup_value(sends ? core_fx_send[slot] : core_fx_choice[track], (unsigned int)i);
+    if (value) turn_value(values, i, value, event);
+    return 1;
 }
 
 /* ev_tick: redraw when something changed or the active track did. */
@@ -762,8 +803,6 @@ void core_fx_setup_tick(uint8_t *ctrl)
     ++ticks;
     follow_kit();
     watch();
-    post_stock_page();
-    if (own_func_fx && ticks - own_at > 2u * TURN_TICKS) own_func_fx = 0;   /* never seen: a person's again */
     if (brake_ticks && !--brake_ticks) dirty = 1;
     const uint32_t asked = core_fx_asked;
     if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
@@ -771,11 +810,8 @@ void core_fx_setup_tick(uint8_t *ctrl)
     /* Not the main view on top: holding TRK puts stock's track chooser there, and the page stays open over it.
      * Menus close the page through their keys. */
     if (open && !sends && !on_fx) open = 0, dirty = 1;
-    /* Send FX stays over any screen; another coming on top (a prompt) closes it. Stock swaps screens while FUNC or
-     * TRK is held: the screen on top is read again once they are let go. */
-    if (open && sends && ((fw_key_down(FXK_FUNC) & 1) || (fw_key_down(FXK_TRK) & 1))) sends_top = 0, sends_at = ticks;
-    if (open && sends && !sends_top && ticks - sends_at >= SETTLE_TICKS) sends_top = top_object((const uint8_t *)fw_brain());
-    if (open && sends && sends_top && top_object((const uint8_t *)fw_brain()) != sends_top) close_page();
+    /* A send's list stays while its send page is in sight under it; a menu or prompt on top closes it. */
+    if (open && sends && send_page((const uint8_t *)fw_brain()) != slot + 1u) close_page();
     if (open && !sends) {
         const unsigned int track = active_track();
         if (track != shown_track) {
@@ -787,10 +823,9 @@ void core_fx_setup_tick(uint8_t *ctrl)
             dirty = 1;
         }
     }
-    if (open) {
-        if (turned_ticks && !--turned_ticks) dirty = 1;
-        if (refused_ticks && !--refused_ticks) dirty = 1;
-    }
+    if (turned_ticks && !--turned_ticks) dirty = 1;
+    if (refused_ticks && !--refused_ticks) dirty = 1;
+    if (stock_turned_ticks && !--stock_turned_ticks) dirty = 1;
     if (dirty) {
         ctrl[0x20] = 1;
         dirty = 0;
@@ -853,8 +888,28 @@ static void shown_value(char *text, const struct dt2_fx_value *v, unsigned int v
     text[k] = 0;
 }
 
+/* A value in a knob's place: a choice as its word where the knob would be (as stock draws its routings and modes),
+ * the label below; an amount as stock's knob, its value in the label's place while turned; none as stock's empty
+ * slot. */
+static void draw_value(void *bmp, int cx, int cy, const struct dt2_fx_value *v, unsigned int value, int show)
+{
+    if (!v) {
+        empty_slot(bmp, cx, cy);
+        return;
+    }
+    if (words_in(v)) {
+        fw_textf(bmp, fw_font, cx, cy - 3, TEXT_CENTER, "%s", v->words[value * words_in(v) / 128u]);
+        fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", v->label);
+        return;
+    }
+    char text[8];
+    knob(bmp, cx, cy, value);
+    if (show) shown_value(text, v, value);
+    fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", show ? text : v->label);
+}
+
 /* The list column, six rows of 8 from the top: entry `loaded` a solid bar, as the Octatrack's, the cursor elsewhere
- * an outline (loaded past count: none, the cursor an outline wherever it is), marks for more above and below. */
+ * an outline, marks for more above and below. */
 static void draw_list(void *bmp, unsigned int count, unsigned int top, unsigned int at, unsigned int loaded,
                       const char *(*name)(unsigned int))
 {
@@ -882,32 +937,101 @@ static void draw_list(void *bmp, unsigned int count, unsigned int top, unsigned 
     }
 }
 
-/* The knob grid: the six values value_of gives for choice, in B, C, D and F, G, H's places. */
+/* The knob grid of a list: the six values value_of gives for choice, in B, C, D and F, G, H's places. */
 static void draw_values(void *bmp, unsigned int choice, const uint8_t *values,
                         const struct dt2_fx_value *(*value_of)(unsigned int, unsigned int))
 {
-    for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
-        const int cx = 59 + 26 * (int)(i % 3u);
-        const int cy = i < 3u ? 42 : 15;
-        const struct dt2_fx_value *v = value_of(choice, i);
-        if (!v) {
-            empty_slot(bmp, cx, cy);
-            continue;
-        }
-        char text[8];
-        if (words_in(v)) {
-            /* a choice: its word where the knob would be, as stock draws its routings and modes, the label below */
-            fw_textf(bmp, fw_font, cx, cy - 3, TEXT_CENTER, "%s", v->words[values[i] * words_in(v) / 128u]);
-            fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", v->label);
-            continue;
-        }
-        knob(bmp, cx, cy, values[i]);
-        if (turned_ticks && turned == i) shown_value(text, v, values[i]);
-        fw_textf(bmp, fw_font, cx, cy - 15, TEXT_CENTER, "%s", turned_ticks && turned == i ? text : v->label);
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i)
+        draw_value(bmp, 59 + 26 * (int)(i % 3u), i < 3u ? 42 : 15, value_of(choice, i), values[i],
+                   turned_ticks && turned == i);
+}
+
+/* A track's list names its entries; a send's names entry 0 after the send's stock effect. */
+static const char *send_effect_name(unsigned int i) { return i ? effect_name(i) : SEND_EFFECTS[slot]; }
+
+/* The slot selector, in the place of stock's icon box (measured on its send pages: x 0-14, y 27-50, the corners
+ * open), four columns wider: a row a send, the send showing inverted. A row names stock's effect as its icon does, a
+ * module effect by its tag, in the list's font. */
+#define BOX_RIGHT 18
+#define BOX_BOTTOM 27
+#define BOX_TOP 50
+/* A row's name's lowest line; its bar a line past each side: the first and last bars meet the frame, as a tab. */
+static const int8_t SELECTOR_Y[SENDS] = { 44, 37, 29 };
+static void draw_selector(void *bmp, unsigned int showing)
+{
+    fw_fillrect(bmp, 0, BOX_BOTTOM, BOX_RIGHT, BOX_TOP, CLEAR);
+    fw_fillrect(bmp, 1, BOX_TOP, BOX_RIGHT - 1, BOX_TOP, SET);
+    fw_fillrect(bmp, 1, BOX_BOTTOM, BOX_RIGHT - 1, BOX_BOTTOM, SET);
+    fw_fillrect(bmp, 0, BOX_BOTTOM + 1, 0, BOX_TOP - 1, SET);
+    fw_fillrect(bmp, BOX_RIGHT, BOX_BOTTOM + 1, BOX_RIGHT, BOX_TOP - 1, SET);
+    for (unsigned int k = 0; k < SENDS; ++k) {
+        const struct dt2_fx *fx = effect(core_fx_send[k]);
+        char name[5];
+        unsigned int n = 0;
+        const char *from = fx ? fx->tag : SEND_ICONS[k];
+        while (n < 4u && from[n] > ' ' && from[n] < 127) name[n] = from[n], ++n;
+        name[n] = 0;
+        const int y = SELECTOR_Y[k];
+        const int width = n ? 4 * (int)n - 1 : 0;      /* three columns a glyph and one between */
+        fw_textf(bmp, fw_font_narrow, 1 + (BOX_RIGHT - 1 - width + 1) / 2, y, TEXT_LEFT, "%s", name);
+        if (k == showing) fw_fillrect(bmp, 1, y - 1, BOX_RIGHT - 1, y + 5, INVERT);
     }
 }
 
-static const char *slot_name(unsigned int k) { return send_effect_name(core_fx_send[k]); }
+/* The composed frame (OS 1.17's bitmap, read from its fill routine): its width, height, words a column and the words,
+ * a column of 64 pixels in two words, the lowest y the top bit of the first. */
+struct fw_bitmap { uint32_t head, width, height, stride; const uint32_t *data; };
+static int pixel(const void *bmp, int x, int y)
+{
+    const struct fw_bitmap *b = bmp;
+    if (x < 0 || y < 0 || (uint32_t)x >= b->width || (uint32_t)y >= b->height) return 0;
+    return (int)(b->data[(uint32_t)x * b->stride + ((uint32_t)y >> 5)] >> (31u - ((uint32_t)y & 31u)) & 1u);
+}
+/* Stock's page title (or a Name=value) in the header: a solid bar whose lowest line is unbroken from x 19 to 126, at
+ * y 54 once in place and higher while it slides in over the pattern's name. The line's y, or -1 for none: the
+ * pattern's name, which stock shows otherwise, has no unbroken line. */
+static int title_bottom(const void *bmp)
+{
+    for (int y = 54; y <= 63; ++y) {
+        int x = 19;
+        while (x <= 126 && pixel(bmp, x, y)) ++x;
+        if (x > 126) return y;
+    }
+    return -1;
+}
+
+/* Stock's send page for send s: the selector; with a module effect, its main values in their places over stock's
+ * knobs, and its name in the header. */
+static void draw_send_page(void *bmp, unsigned int s)
+{
+    draw_selector(bmp, s);
+    const unsigned int choice = core_fx_send[s];
+    const struct dt2_fx *fx = effect(choice);
+    if (!fx) return;                                   /* stock's effect: the rest is stock's page */
+    for (unsigned int place = 0; place < 8u; ++place) {
+        if (!(TAKEN[s] >> place & 1u)) continue;
+        const int x0 = 20 + 26 * (int)(place % 4u), y0 = place < 4u ? 27 : 0;
+        fw_fillrect(bmp, x0, y0, x0 + 25, y0 + 26, CLEAR);
+        const int i = main_at(s, place);
+        draw_value(bmp, 33 + 26 * (int)(place % 4u), place < 4u ? 42 : 15,
+                   i < 0 ? 0 : send_value(choice, (unsigned int)i), i < 0 ? 0u : core_fx_send_values[s][i],
+                   i >= 0 && turned_ticks && turned_send == s && turned == (unsigned int)i);
+    }
+    /* The header: a value turned here, as stock names a turned value; else stock's page title, while stock shows it
+     * (it does for a moment after the page opens, then the pattern's name), with the effect's name in it. */
+    const struct dt2_fx_value *v = turned_ticks && turned_send == s ? send_value(choice, turned) : 0;
+    const int bottom = v ? 54 : title_bottom(bmp);     /* the bar's lowest line: its text 2 lines up */
+    if (brake_ticks || (!v && (stock_turned_ticks || bottom < 0))) return;
+    fw_fillrect(bmp, 18, bottom, 127, 63, CLEAR);
+    if (v) {
+        char text[8];
+        shown_value(text, v, core_fx_send_values[s][turned]);
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%s", v->name, text);
+    } else if (bottom <= 56) {                         /* the text's rows are on the screen: the line slides with it */
+        fw_textf(bmp, FONT_HEADER, 19, bottom + 2, TEXT_LEFT, "%s: %s (%u/3)", SEND_NAMES[s], effect_name(choice), s + 1u);
+    }
+    fw_fillrect(bmp, 18, bottom, 127, 63, INVERT);
+}
 
 static void brake_header(void *bmp)
 {
@@ -920,28 +1044,31 @@ static void brake_header(void *bmp)
 }
 
 /* ev_draw: (bitmap, controller), y counted from the bottom. Stock's geometry, measured on its FX page: knob columns
- * centred at x 33, 59, 85 and 111 (here B, C and D's places, the list taking the left column and A's), rings centred
- * at y 42 and 15, labels in fw_font with their last row at y 27 and 0. */
+ * centred at x 33, 59, 85 and 111 (A to D; in a list B, C and D's places, the list taking the left column and A's),
+ * rings centred at y 42 and 15, labels in fw_font with their last row at y 27 and 0. */
 void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
 {
     (void)ctrl;
     const unsigned int track = active_track();
     if (!open) {
-        /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
-        if (on_fx && core_fx_insert[track] && main_view_on_top((const uint8_t *)fw_brain()))
+        const uint8_t *const brain = (const uint8_t *)fw_brain();
+        const unsigned int page = send_page(brain);
+        if (page) {
+            draw_send_page(bmp, page - 1u);
+        } else if (on_fx && core_fx_insert[track] && main_view_on_top(brain)) {
+            /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
             for (int y = 5; y <= 45; y += 4) dot(bmp, DIVIDER_X, y); /* light, clear of the header and labels */
-        if (brake_ticks && main_view_on_top((const uint8_t *)fw_brain())) {   /* the brake names what went, on any page */
+        }
+        if (brake_ticks && (page || main_view_on_top(brain))) {   /* the brake names what went, on any page */
             fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
             brake_header(bmp);
             fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
         }
         return;
     }
-    /* FX Setup: the track's; the send slots: the highlighted send's main values; its effect list: its setup values */
+    /* FX Setup: the track's list and setup values; a send's list: its setup values */
     const unsigned int choice = sends ? core_fx_send[slot] : core_fx_choice[track];
-    const uint8_t *values = sends == 1 ? core_fx_send_values[slot]
-                          : sends ? core_fx_send_values[slot] + SETUP_VALUES : core_fx_setup[track];
-    const struct dt2_fx_value *(*const value_of)(unsigned int, unsigned int) = sends == 1 ? send_value : setup_value;
+    const uint8_t *values = sends ? core_fx_send_values[slot] + SETUP_VALUES : core_fx_setup[track];
 
     /* stock's header stays (the pattern in its box); the bar names the page, or the value a knob turns */
     fw_fillrect(bmp, 0, 0, 127, 53, CLEAR);
@@ -956,23 +1083,18 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "On another send");
     else if (refused_ticks)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX, 8 slots");
-    else if (turned_ticks && value_of(choice, turned)) {
-        const struct dt2_fx_value *v = value_of(choice, turned);
+    else if (turned_ticks && setup_value(choice, turned)) {
+        const struct dt2_fx_value *v = setup_value(choice, turned);
         char text[8];
         shown_value(text, v, values[turned]);
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%s", v->name, text);
     }
-    else if (sends == 1)
-        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Send FX: %s", SEND_NAMES[slot]);
     else if (sends)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s Setup (%u/3)", SEND_NAMES[slot], slot + 1u);
     else
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX Setup");
     fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
 
-    if (sends == 1)                                    /* the three sends, the highlight the list's cursor */
-        draw_list(bmp, SENDS, 0, slot, SENDS, slot_name);
-    else
-        draw_list(bmp, effect_count(), top_row, cursor, choice, sends ? send_effect_name : effect_name);
-    draw_values(bmp, choice, values, value_of);
+    draw_list(bmp, effect_count(), top_row, cursor, choice, sends ? send_effect_name : effect_name);
+    draw_values(bmp, choice, values, setup_value);
 }

@@ -344,7 +344,7 @@ class Dt2InsertFxOnTheHost(unittest.TestCase):
 
 
 class Dt2EffectPagesOnTheHost(unittest.TestCase):
-    """base/insert-fx-setup.c on the host: Send FX's keys and knobs, the keys it posts for stock's send pages, the
+    """base/insert-fx-setup.c on the host: the slot selector on stock's send pages, its keys and knobs, the
     refusals, the kit block in both formats and the brake on a send (dt2_insert_fx_setup_host.c)."""
 
     def test_send_fx_the_kit_block_and_the_brake(self):

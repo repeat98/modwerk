@@ -299,7 +299,8 @@ Setup opened. Read on the unit with the development base:
   fx33 (flashed); its price is a provisional 16,000 cycles until measured on the unit. Not yet heard.
 - RAM boots fall back to the flashed OS when sent within about two minutes of a restart; later ones work.
 
-## Send FX (11 December 2026)
+## Send effects on stock's send pages (11 December 2026)
 
-Send Setup became Send FX: FUNC+FX opens a list of the three sends, YES their effect lists, YES on STOCK stock's own
-send page, and the sends are saved per kit. Record: [Send FX](2026-12-11-digitakt-ii-send-fx.md).
+Send Setup became a slot selector on stock's own send pages: FUNC+FX stays stock's, UP and DOWN also select the
+other slots, YES opens the slot's effect list, and the sends are saved per kit. Record:
+[send effects](2026-12-11-digitakt-ii-send-fx.md).
