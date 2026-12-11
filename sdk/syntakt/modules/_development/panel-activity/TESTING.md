@@ -38,5 +38,19 @@ simulated restarts.
 | Keep, then restart | The first reserved slot was written. Generation 1 loaded at restart and drew on the next encoder event. |
 | Clear, then restart | The second reserved slot was written. Generation 2 loaded an empty set and encoder input produced no mark. |
 
-Not tested on a unit: flash, physical panel behaviour, audio, cold boot after
-Keep and Clear, and stock recovery. See the [private test steps](README.md#private-syntakt-test).
+## Syntakt unit report
+
+The submitter ran the [private test](README.md#private-syntakt-test) over
+Windows USB MIDI. Source revision `03bb2e388a914ab62940378b91d938ea6b413d7d`
+reproduces the MWP1 SysEx and package hashes above.
+
+| Case | Result |
+| --- | --- |
+| Initial status | MWP1 reported `phase: normal`, `restore: 1`, generation 0 and zero ticks. |
+| Trial and automatic Undo | Trial ran for 626 UI ticks and reported `draw`, `key` and `encoder` as true. Undo left generation 0 and `keepPending: false`. |
+| Keep and power cycle | Keep saved generation 1. After restart the unit reported `phase: normal`, `restore: 0`, generation 1, 397 ticks and `draw: true`. |
+| Clear and power cycle | Clear saved generation 2. After restart the unit reported `phase: normal`, `restore: 0`, generation 2, zero ticks and all three hook flags false. |
+| Stock recovery | The submitter reported returning to official OS 1.42 without problems. |
+
+The unit report contains the CLI readings. The visual marks, stock control
+response and audio during Trial still need the submitter's observations.
