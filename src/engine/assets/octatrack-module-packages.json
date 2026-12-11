@@ -883,8 +883,8 @@
     {
       "id": "songbook",
       "octabam": true,
-      "version": "0.2.1-experimental",
-      "path": "octatrack-modules/songbook/0.2.1-experimental.mwrm",
+      "version": "0.2.2-experimental",
+      "path": "octatrack-modules/songbook/0.2.2-experimental.mwrm",
       "abi": 8,
       "features": 129,
       "sites": 16,
@@ -892,8 +892,8 @@
       "fills": 0,
       "name": "Songbook",
       "module": "008010d8",
-      "bytes": 34336,
-      "sha256": "47745c2a9a542eff02f9db6f74533cbb861c13aafe446c1138fb71890f81057c"
+      "bytes": 35356,
+      "sha256": "0f04d409f42ce91b91886530fc672e18451c3a3c390f4d7de0e1c71bafe918de"
     },
     {
       "id": "midiverb",
@@ -1166,6 +1166,22 @@
       "sha256": "808a2cdb76fede5d1113f3af82eefa28e24093d8d34614fbaddf8d05f3d1b796"
     },
     {
+      "id": "tempo-lfo",
+      "octabam": true,
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "version": "0.1.0-experimental",
+      "name": "Tempo LFO",
+      "module": "038b0514",
+      "bytes": 712,
+      "sha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+      "path": "octatrack-modules/tempo-lfo/0.1.0-experimental.mwrm",
+      "usbOnly": true
+    },
+    {
       "id": "cassettebox",
       "slots": "both",
       "cycles": 265,
@@ -1317,6 +1333,25 @@
       "module": "70dc6b4b",
       "bytes": 5702,
       "sha256": "522c2947597e504f1378281b05e36470c0f0b8ddeefdee861657c50f93b0b61d"
+    },
+    {
+      "id": "echohall",
+      "slots": "fx2",
+      "cycles": 203,
+      "cyclesKind": "executed",
+      "state": 68,
+      "buffer": 15870,
+      "version": "0.1.0",
+      "path": "octatrack-modules/echohall/0.1.0.mwrm",
+      "abi": 6,
+      "features": 0,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "ECHO HALL",
+      "module": "577d0d15",
+      "bytes": 6176,
+      "sha256": "4887548419aaa2f643e7ca0b721a6fba632a50a33a506f702d46acd440570bc4"
     },
     {
       "id": "trig-mute",
