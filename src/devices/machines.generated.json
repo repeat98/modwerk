@@ -437,7 +437,7 @@
     "name": "Syntakt",
     "family": "elektron",
     "status": "research",
-    "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 development base reserves 64 KiB of MAIN RAM, tested on a unit with all 64 stock sample slots full.",
+    "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 base reserves 64 KiB of MAIN RAM, tested with all 64 stock sample slots full. A private USB probe exercises the MAIN UI hooks.",
     "steps": {
       "format": "done",
       "rebuild": "done",
@@ -449,7 +449,7 @@
       "base": "started",
       "link": "started",
       "flash": "open",
-      "loader": "open",
+      "loader": "started",
       "status": "started",
       "diagnostics": "open",
       "tools": "started"
@@ -524,7 +524,44 @@
         "url": "https://github.com/repeat98/modwerk/blob/main/docs/SYNTAKT_OS_RESEARCH.md",
         "note": "Static analysis of the owner's 1.40 and 1.42 files: boot chain, memory ownership with verdicts, hook sites with guards, cross-release diff, the boot-probe core. Nothing run on a unit."
       }
-    ]
+    ],
+    "sdk": {
+      "platform": "elemod",
+      "modules": "sdk/syntakt/modules",
+      "catalog": null,
+      "guide": "sdk/machines/syntakt/README.md",
+      "core": {
+        "version": "0.2",
+        "path": "sdk/syntakt/core"
+      },
+      "toolchain": "ColdFire m68k-elf GCC and binutils, the guarded ELE3 linker and the MWRM runtime builder. Private development bases use the owner's official OS 1.42 SysEx.",
+      "budgets": [
+        {
+          "name": "Module pool",
+          "unit": "bytes",
+          "value": 2048,
+          "note": "The loader's shared pool inside the 64 KiB MAIN base reservation, including retained trial extents."
+        },
+        {
+          "name": "Module image and BSS",
+          "unit": "bytes",
+          "value": 128,
+          "note": "MWH5 per-module limit. The image alone is also capped at this value."
+        },
+        {
+          "name": "Upload staging",
+          "unit": "bytes",
+          "value": 1024,
+          "note": "Maximum serialised upload staged at once. The package header and framing still need room."
+        },
+        {
+          "name": "Runtime module slots",
+          "unit": "slots",
+          "value": 2,
+          "note": "Internal slot limit. MWH5 admits the bundled probe by its exact package SHA-256."
+        }
+      ]
+    }
   },
   {
     "schemaVersion": 1,

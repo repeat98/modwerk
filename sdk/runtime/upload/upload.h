@@ -43,6 +43,9 @@ struct mu_context {
     enum mu_phase phase;
     unsigned initialized, prepared, publication_started, active_known, outcome;
     unsigned disconnecting; /* engine retries a device-owned rollback until the complete baseline is back */
+    /* Optional on bases with a durable Keep. False leaves the trial intact so
+     * the same ACCEPT can resolve a write with an unknown outcome. */
+    int (*rollback_allowed)(void *user);
 };
 int mu_init(struct mu_context *, uint8_t *, uint32_t, const uint8_t *,
             const uint8_t *, const uint8_t *, uint32_t, const struct mu_backend *);
@@ -59,5 +62,13 @@ enum mu_result mu_leave(struct mu_context *);
  * (a backend may act on the host's request only, e.g. stop playback). */
 extern int mu_disconnecting;
 enum mu_result mu_disconnect(struct mu_context *);
+struct mu_sha256_state {
+    uint32_t words[8], length;
+    uint8_t tail[64];
+};
+/* The combined input length must fit in uint32_t. Finish consumes the state. */
+void mu_sha256_start(struct mu_sha256_state *);
+void mu_sha256_update(struct mu_sha256_state *, const uint8_t *, uint32_t);
+void mu_sha256_finish(struct mu_sha256_state *, uint8_t[MU_DIGEST_BYTES]);
 void mu_sha256(const uint8_t *, uint32_t, uint8_t[MU_DIGEST_BYTES]);
 #endif
