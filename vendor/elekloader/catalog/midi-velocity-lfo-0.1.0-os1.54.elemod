@@ -1,7 +1,7 @@
 {
  "elemod": 2,
  "id": "midi-velocity-lfo",
- "version": "0.1.0-experimental",
+ "version": "0.1.0",
  "title": "MIDI Velocity LFO",
  "description": "Shape MIDI note velocities with the track LFO: scale your sequence or replace its dynamics.",
  "category": "midi-usb",
