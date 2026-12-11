@@ -23,8 +23,9 @@
 ; the trig bit (r6+$12 bit 15, not yet confirmed on a unit); a full call takes
 ; it when 64 full calls have passed since the last one taken: 16 steps of
 ; an LFSR, and under the zone's chance voice 1's ratio is multiplied by an
-; interval of the zone's set (folded an octave back past 25 semitones), else
-; voice 1 returns to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
+; interval of the zone's set (its mirror, entry xor 4, where it would pass 25
+; semitones; a later PTCH change folds an octave back), else voice 1 returns
+; to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
 ; most 0.85) and crossfaded with the dry by MIX (D = m (2 - m), the dry's
@@ -357,81 +358,23 @@ pbj1:
         and     #>$000007,a
         move    a1,y0
         move    y0,a
-        move    x1,b
-        cmp     #>$2b0000,b
-        blt     pbt0
-        cmp     #>$560000,b
-        blt     pbt1
-        move    #>$260dfc,b
-        move    #>$2ab702,x0
-        cmp     #>$000001,a
-        teq     x0,b
-        move    #>$2ff222,x0
-        cmp     #>$000002,a
-        teq     x0,b
-        move    #>$39047c,x0
-        cmp     #>$000003,a
-        teq     x0,b
-        move    #>$1c823e,x0
-        cmp     #>$000004,a
-        teq     x0,b
-        move    #>$17f911,x0
-        cmp     #>$000005,a
-        teq     x0,b
-        move    #>$155b81,x0
-        cmp     #>$000006,a
-        teq     x0,b
-        move    #>$1306fe,x0
-        cmp     #>$000007,a
-        teq     x0,b
-        bra     pbj7
-pbt1:
-        move    #>$200000,b
-        move    #>$2ff222,x0
-        cmp     #>$000001,a
-        teq     x0,b
-        move    #>$400000,x0
-        cmp     #>$000002,a
-        teq     x0,b
-        move    #>$5fe443,x0
-        cmp     #>$000003,a
-        teq     x0,b
-        move    #>$7fffff,x0
-        cmp     #>$000004,a
-        teq     x0,b
-        move    #>$17f911,x0
-        cmp     #>$000005,a
-        teq     x0,b
-        move    #>$100000,x0
-        cmp     #>$000006,a
-        teq     x0,b
-        move    #>$0bfc88,x0
-        cmp     #>$000007,a
-        teq     x0,b
-        bra     pbj7
-pbt0:
-        move    #>$400000,b
-        move    #>$100000,x0
-        cmp     #>$000001,a
-        teq     x0,b
-        move    #>$400000,x0
-        cmp     #>$000002,a
-        teq     x0,b
-        move    #>$100000,x0
-        cmp     #>$000003,a
-        teq     x0,b
-        move    #>$7fffff,x0
-        cmp     #>$000004,a
-        teq     x0,b
-        move    #>$100000,x0
-        cmp     #>$000005,a
-        teq     x0,b
-        move    #>$400000,x0
-        cmp     #>$000006,a
-        teq     x0,b
-        move    #>$080000,x0
-        cmp     #>$000007,a
-        teq     x0,b
+        bsr     pbch
+; past +-25 semitones from voice 1's pitch now (1/4 + q (s' - 1/4) beyond W_UP or W_DN): the mirror, index xor 4
+        move    x:(r7+$61),a
+        sub     #>$200000,a
+        move    a,x0
+        move    b1,y1
+        mpy     x0,y1,a
+        asl     #2,a,a
+        add     #>$200000,a
+        cmp     #>$986383,a
+        blt     pbjm
+        cmp     #>$1872f2,a
+        ble     pbj7
+pbjm:
+        move    y0,a
+        eor     #>$000004,a
+        bsr     pbch
 pbj7:
         move    b1,x:(r7+$08)
 ; JUMP 0 is PTCH
@@ -1406,6 +1349,84 @@ pbvp:
         cmp     #>$080000,a
         tlt     y0,b
         move    b1,x:(r1+15)
+        rts
+; JUMP's sets as q/4: entry a of the zone x1 picks, into b
+pbch:
+        move    x1,b
+        cmp     #>$2b0000,b
+        blt     pbh0
+        cmp     #>$560000,b
+        blt     pbh1
+        move    #>$260dfc,b
+        move    #>$2ab702,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$2ff222,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$39047c,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$1306fe,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$155b81,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$17f911,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$1c823e,x0
+        cmp     #>$000007,a
+        teq     x0,b
+        rts
+pbh1:
+        move    #>$2ff222,b
+        move    #>$400000,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$5fe443,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$7fffff,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$17f911,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$0bfc88,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$080000,x0
+        cmp     #>$000007,a
+        teq     x0,b
+        rts
+pbh0:
+        move    #>$400000,b
+        move    #>$400000,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$400000,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$7fffff,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$080000,x0
+        cmp     #>$000007,a
+        teq     x0,b
         rts
 ; The mode asked for ($27): the crossfade, K, the search's step, the window's limits and the three windows; both
 ; voices on the mode's middle window; offsets and searches clear

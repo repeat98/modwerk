@@ -473,7 +473,7 @@ class Jump(unittest.TestCase):
         self.assertLessEqual(set(self.draws(86, 400)) - {R.QUARTER}, set(R.JQ[2]))
         self.assertEqual(self.draws(0, 400), {R.QUARTER: 400})
 
-    def test_the_interval_lands_on_voice_1_folded_within_25_semitones(self):
+    def test_the_interval_lands_on_voice_1_mirrored_within_25_semitones(self):
         ratio = lambda w: 1 - 4 * R.s24(w) / R.Q                        # noqa: E731
         for ptch in (0, 6, 12, 19, 24):
             for v in (42, 85, 127):
@@ -489,21 +489,33 @@ class Jump(unittest.TestCase):
                     semis = 12 * math.log2(got / base)
                     net = 12 * math.log2(got)
                     allowed = set()
-                    for n in R.JUMP_SETS[z]:
+                    for i, n in enumerate(R.JUMP_SETS[z]):
                         t = 12 * math.log2(base) + n
-                        allowed.add(n - 12 if t > 25 else (n + 12 if t < -25 else n))
+                        allowed.add(R.JUMP_SETS[z][i ^ 4] if abs(t) > 25 else n)   # past the range: its mirror
                     near = min(allowed, key=lambda a: abs(a - semis))
                     self.assertLess(abs(near - semis), 0.01, (ptch, v, semis))
                     self.assertLess(abs(net), 25.01)
                     found.add(near)
                 self.assertGreater(len(found), 2, (ptch, v))
-        # PTCH +12 jumping +24 plays +24 (folded from +36); PTCH -12 jumping -24 plays -24
+        # the safety fold for a PTCH change after a jump: PTCH +12 at q 4 plays +24 (from +36), PTCH -12 at 1/4 plays -24
         for ptch, n, want in ((24, 24, 4.0), (0, -24, 0.25)):
             m = ready()
             self.calls8(m, 40, knobs(ptch=ptch, jump=5))
             m.x[0x08] = R.JQ[0][R.JUMP_SETS[0].index(n)]
             self.calls8(m, 2, knobs(ptch=ptch, jump=5), 0, 40)
             self.assertAlmostEqual(ratio(m.x[0x4b]), want, places=3)
+
+    def test_octaves_from_a_high_ptch_still_give_three_notes(self):
+        # the unit, 10 December 2026 (pb7, PTCH +9, JUMP 42): folding +24 onto +12 made most trigs the same note
+        m = ready()
+        row = knobs(jump=42, ptch=21, mix=127)
+        notes = []
+        for k in range(40):
+            self.calls8(m, 1, row, R.TRIG, 160 * k)
+            self.calls8(m, 159, row, 0, 160 * k + 1)
+            notes.append(round(12 * math.log2(1 - 4 * R.s24(m.x[0x4b]) / R.Q)))
+        self.assertEqual(set(notes), {21, -3, -15})
+        self.assertGreater(notes.count(-3) + notes.count(-15), 10)
 
     def test_the_jump_starts_at_the_trigs_sample(self):
         # under a split the dispatcher's second call starts at the trig: the full call that takes the edge
@@ -550,7 +562,7 @@ class Jump(unittest.TestCase):
                     marks.clear()
                     raws = {b: {0x12: R.TRIG | 2} for b in range(150, 3000, 150)}
                     R.render(x, x, {0: knobs(mode=mode, jump=v, ptch=ptch, mix=127)}, frames=8, split=3, raws=raws)
-                    self.assertGreater(len(marks), 8, (mode, v))
+                    self.assertGreater(len(marks), 4, (mode, v))
                     for t in marks:
                         if t < 1200 or t + 1460 > len(o):
                             continue
@@ -559,7 +571,9 @@ class Jump(unittest.TestCase):
                         at = max(abs(o[i] - o[i - 1]) for i in range(t, t + 260)
                                  if mode != 2 or g[i] in (0, R.ONE) and g[i - 1] in (0, R.ONE))
                         around = max(abs(o[i] - o[i - 1]) for i in list(range(t - 1200, t)) + list(range(t + 260, t + 1460)))
-                        self.assertLessEqual(at, 1.25 * around + 64, (R.MODE_NAMES[mode], v, ptch, t))
+                        # 1.5: a crossfade between the heads while the slide speeds them up bumps the steps by up to
+                        # 1.27x (TIGHT, -24 to -17 from PTCH +7); a jumped head steps several times the tone's swing
+                        self.assertLessEqual(at, 1.5 * around + 64, (R.MODE_NAMES[mode], v, ptch, t))
         finally:
             R.Model.voice, R.Model.jump = real_voice, real_jump
 

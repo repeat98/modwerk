@@ -97,12 +97,14 @@ TRIG = 0x8000               # the track's frame word r6+$12: bit 15 in a frame t
 # at the zone's first value to 1 at its last. On a trig taken at least MINI full calls (about 23 ms) after the last one
 # taken, the LFSR steps LFSR_STEPS times; its low 23 bits under the chance jump voice 1 by JUMP_SETS[zone][its low 3 bits]
 # semitones (its ratio times q = 2^(n/12), as q/4), otherwise voice 1 returns to PTCH; it holds until the next trig taken.
-# The result is folded an octave toward the track when it would pass 25 semitones either way (PTCH +12 jumping +24 plays
-# +24), so every set keeps its notes within the shifter's range. Voice 2 never jumps.
-JUMP_SETS = (
-    (12, -12, 12, -12, 24, -12, 12, -24),       # 1-42 octaves: mostly one octave either way, now and then two
-    (0, 7, 12, 19, 24, -5, -12, -17),           # 43-85 fifths and octaves (C and G around C; 0 stays on PTCH)
-    (3, 5, 7, 10, -2, -5, -7, -9),              # 86-127 minor pentatonic steps within an octave either way
+# Where the drawn interval would take voice 1 past 25 semitones from the track either way (at the trig, from voice 1's
+# pitch then), its mirror is taken instead (entry i xor 4: PTCH +9 jumping +24 plays -15, not a fold onto +21, which
+# made +12 and +24 the same note on the unit, 10 December 2026). A later PTCH change past the range folds an octave back
+# (a safety net). Voice 2 never jumps.
+JUMP_SETS = (                                   # entry i + 4 is entry i's mirror, the same note class the other way
+    (12, 12, 12, 24, -12, -12, -12, -24),       # 1-42 octaves: mostly one octave either way, now and then two
+    (7, 12, 19, 24, -5, -12, -17, -24),         # 43-85 fifths and octaves (C and G around C)
+    (3, 5, 7, 10, -9, -7, -5, -2),              # 86-127 minor pentatonic steps within an octave either way
 )
 JUMP_LO = (1, 43, 86)       # each zone's first value; its last is the next's less one, 127 for the last
 JUMP_HI = (42, 85, 127)
@@ -388,7 +390,14 @@ class Model:
                 x[0x25] = v
                 z = 0 if jv < JUMP_LO[1] << 16 else (1 if jv < JUMP_LO[2] << 16 else 2)
                 c = w56(mpy(jv - (JUMP_LO[z] << 16), K4[z]) << 2) + ld(C0)
-                x[0x08] = JQ[z][v & 7] if ld(v & 0x7fffff) < c else QUARTER
+                if ld(v & 0x7fffff) < c:
+                    i = v & 7
+                    t = w56(mpy(lim(ld(x[0x61]) - ld(QUARTER)), JQ[z][i]) << 2) + ld(QUARTER)
+                    if t < ld(W_UP) or t > ld(W_DN):
+                        i ^= 4                  # past +-25 semitones: the mirror
+                    x[0x08] = JQ[z][i]
+                else:
+                    x[0x08] = QUARTER
         if jv == 0:
             x[0x08] = QUARTER
 

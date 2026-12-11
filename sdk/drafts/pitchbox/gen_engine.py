@@ -68,8 +68,9 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; the trig bit (r6+$12 bit 15, not yet confirmed on a unit); a full call takes
 ; it when {R.MINI} full calls have passed since the last one taken: {R.LFSR_STEPS} steps of
 ; an LFSR, and under the zone's chance voice 1's ratio is multiplied by an
-; interval of the zone's set (folded an octave back past 25 semitones), else
-; voice 1 returns to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
+; interval of the zone's set (its mirror, entry xor 4, where it would pass 25
+; semitones; a later PTCH change folds an octave back), else voice 1 returns
+; to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
 ; most 0.85) and crossfaded with the dry by MIX (D = m (2 - m), the dry's
@@ -238,18 +239,11 @@ def jump():
                       f"move    {X(0x25)},a", "and     #>$7fffff,a", "move    a1,y0", "move    y0,a", "cmp     b,a",
                       f"move    #>{h(R.QUARTER)},b", "bge     pbj7")
     s += "; the interval: the zone's set by the LFSR's low 3 bits, as q/4 (the index re-extended from a1: and keeps a2)\n"
-    s += L(f"move    {X(0x25)},a", "and     #>$000007,a", "move    a1,y0", "move    y0,a", "move    x1,b", f"cmp     #>{h(lo[1])},b", "blt     pbt0",
-           f"cmp     #>{h(lo[2])},b", "blt     pbt1")
-
-    def chain(z):
-        t = R.JQ[z]
-        c = L(f"move    #>{h(t[0])},b")
-        for k in range(1, 8):
-            c += L(f"move    #>{h(t[k])},x0", f"cmp     #>{h(k)},a", "teq     x0,b")
-        return c
-    s += chain(2) + L("bra     pbj7")
-    s += "pbt1:\n" + chain(1) + L("bra     pbj7")
-    s += "pbt0:\n" + chain(0)
+    s += L(f"move    {X(0x25)},a", "and     #>$000007,a", "move    a1,y0", "move    y0,a", "bsr     pbch")
+    s += "; past +-25 semitones from voice 1's pitch now (1/4 + q (s' - 1/4) beyond W_UP or W_DN): the mirror, index xor 4\n"
+    s += L(f"move    {X(0x61)},a", f"sub     #>{h(R.QUARTER)},a", "move    a,x0", "move    b1,y1", "mpy     x0,y1,a", "asl     #2,a,a",
+           f"add     #>{h(R.QUARTER)},a", f"cmp     #>{h(R.W_UP)},a", "blt     pbjm", f"cmp     #>{h(R.W_DN)},a", "ble     pbj7")
+    s += "pbjm:\n" + L("move    y0,a", "eor     #>$000004,a", "bsr     pbch")
     s += "pbj7:\n" + L(f"move    b1,{X(0x08)}")
     s += "; JUMP 0 is PTCH\n"
     s += "pbj8:\n" + L("move    x1,a", "tst     a", "bne     pbj9", f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}")
@@ -262,6 +256,23 @@ def jump():
     s += "pbk1:\n" + L(f"cmp     #>{h(R.W_DN)},a", "ble     pbk2", "asl     a", f"sub     #>{h(R.QUARTER)},a")
     s += "pbk2:\n" + L(f"move    a,{X(0x4b)}")
     s += "pbk9:\n"
+    return s
+
+
+def intervals():
+    """pbch: the q/4 of entry a (0-7, a clean accumulator) of the zone JUMP's word in x1 picks, into b; x0 scratch."""
+    lo = [v << 16 for v in R.JUMP_LO]
+
+    def chain(z):
+        t = R.JQ[z]
+        c = L(f"move    #>{h(t[0])},b")
+        for k in range(1, 8):
+            c += L(f"move    #>{h(t[k])},x0", f"cmp     #>{h(k)},a", "teq     x0,b")
+        return c + L("rts")
+    s = "; JUMP's sets as q/4: entry a of the zone x1 picks, into b\n"
+    s += "pbch:\n" + L("move    x1,b", f"cmp     #>{h(lo[1])},b", "blt     pbh0", f"cmp     #>{h(lo[2])},b", "blt     pbh1") + chain(2)
+    s += "pbh1:\n" + chain(1)
+    s += "pbh0:\n" + chain(0)
     return s
 
 
@@ -540,7 +551,7 @@ def proc():
 
 
 def main():
-    src = (HEADER + init() + proc() + search() + pitch_sub() + modes() + "pbzz:\n" + L("rts"))
+    src = (HEADER + init() + proc() + search() + pitch_sub() + intervals() + modes() + "pbzz:\n" + L("rts"))
     (HERE / "engine.asm").write_text(src)
     print("wrote engine.asm,", src.count("\n"), "lines")
 
