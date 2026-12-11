@@ -31,7 +31,7 @@
 ; out and swaps once nearly silent. A call after a silent one whose wet stayed
 ; faint clears the feedback and TONE's states. The first 61
 ; calls clear the ring, 256 words each, the frames passing dry. A split
-; frame's first call (a1 = 0) only plays.
+; frame's first call (r0 + 2 n7 short of the frame's end) only plays.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -85,7 +85,6 @@ pbi0:
 pbi2:
         rts
 proc:
-        move    a1,x:(r7+$35)
         move    x:(r7+$01),a
         tst     a
         beq     pbzz
@@ -119,13 +118,17 @@ pbc3:
 pbc9:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
-; a full call (a1 nonzero: the call that ends a frame, under a split the one starting at the trig; or the very
-; first) does the work; a split frame's first call (a1 = 0) only holds the runs and plays
+; a full call (one that ends the frame: r0 + 2 n7 a whole frame of 32 words; under a split the one starting at the
+; trig; or the very first) does the work; a split frame's first call only holds the runs and plays. Not the
+; dispatcher's a register: on the unit's FX2 calls it is not the flag (9 December 2026, 6a28f3c6)
         clr     b
         move    #>$1,y0
-        move    x:(r7+$35),a
-        tst     a
-        tne     y0,b
+        move    n7,a
+        asl     a
+        move    r0,x0
+        add     x0,a
+        and     #>$00001f,a
+        teq     y0,b
         move    x:(r7+$22),a
         tst     a
         teq     y0,b

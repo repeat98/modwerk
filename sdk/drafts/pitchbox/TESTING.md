@@ -289,3 +289,22 @@ Not yet on a unit: the test procedure, how the windows, drops, crossfade and fre
 ### Test procedure on package 6a28f3c6 with the pick fix (9 December 2026)
 
 Rerun with the device session started from a local tools branch (fix/device-pick-unreadable-name, 885f3ccea: `pick:` takes the one chooser row whose name lies outside the twin's MEM window and whose descriptor is its own; not part of this module). Steps 1, 3, 4 and 6-10 passed, 2 judged by module:doctor --draft, 5 not run (no emulator). All at once: six copies placed, core peaks 790 and 688; admission empty and medium admitted, 0 dropped, 0 stalls; DSP health after: 0 stalls; Part 1 back as saved. Steps 11-12 to do. Not yet heard by the author.
+
+### 6a28f3c6 passes the track dry on the unit; the full call no longer read from the dispatcher's a register (10 December 2026)
+
+**Seen on the unit** (the author's MKII, twin 117eb07f of base ddb56b72, by the device session): 6a28f3c6 picked on T1 FX2, placed and running ("PITCHBOX @3103 +1705 T1 FX2"), but at PTCH +12 and MIX 127 the recorded MAIN had the spectrum of MIX 0 (peaks 542 and 1221 Hz, centroid about 2050 Hz both): no octave up, and MIX changed nothing. 5c193596 on the same unit, Part and steps shifted at MIX 127 (peaks about 2510 Hz, centroid 5115 Hz). Steps 1-10 had passed, but they do not judge the audio.
+
+**Cause** (found in dsp_host; not yet confirmed on the unit): 6a28f3c6's proc took the dispatcher's a register as "this call ends the frame" (a1 nonzero) and did a frame's control work only then, or on the very first call. dsp_host hands every unsplit call a1 = $010000. 5c193596 never read a. On the unit's FX2 calls a is evidently not that flag. A test build that loads a with 0 at every entry gives what the unit showed: the first call after the ring clear reads the knobs once, and every later call is "light", holding the runs and the targets. MIX, PTCH and every other knob never reach the sound again, and with MIX at 0 (or unset) at that first call the track passes dry for good.
+
+**Fix:** the full call is decided from the dispatcher's r0 and n7, the facts measured under the port: (r0 + 2 n7) mod 32 = 0 when the call ends the frame (unsplit, r0 = 0 and n7 = 16; a split's second call, r0 = 2 x split and n7 = 16 - split). A split's first call (r0 = 0, n7 = split) only plays. Nothing reads a any more. The model is unchanged (its `first` flag was already this). $35 is no longer used.
+
+**Gate added** (verify.py gate 2): test builds that load a with 0, and with garbage ($5a5a5a), at every proc entry, with MIX and PTCH moving, unsplit and split 6, must match the model. On 6a28f3c6's engine the a = 0 builds fail at block 120 (the first knob change), and so does garbage with a split. They pass after the fix.
+
+Results (10 December 2026, same tools, dsp_gate.py 4c33a6ac):
+- `python3 -B verify.py`: 63 [PASS] lines, about 21 s (59 on 6a28f3c6's source, where the record above counted 58; 4 added). Cycle meter at the dearest setting: SMTH 335.8, TIGHT 336.0, GRIT 336.1.
+- `python3 -B test_reference.py`: 44/44.
+- `python3 -B perf.py`: static 330; worst 340.1 (the dive, a trig every frame, split 1; 339.9 before: the test runs once a call). Stress: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,351.2 and 1,345.2 of 3,120. perf:audit check passed and stamped.
+
+Package (not on a unit): `pitchbox.mwrm` SHA-256 `bcab56a8834a3964fb00e101de3addc4e5619f2165fbf2ab0dda381105b850b9`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (1708 DSP words, 3 relocations).
+
+To check on the unit: at MIX 127 and PTCH +12 the recorded MAIN is an octave up (centroid well above MIX 0's), and MIX and PTCH move the sound while it plays. Still unconfirmed on a unit: the trig word r6+$12 bit 15 that GLID's dive reads, which only dsp_host has ever given.

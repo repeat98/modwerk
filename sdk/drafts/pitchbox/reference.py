@@ -170,7 +170,7 @@ def crossfade(phi, m, c):
 # the feedback, $16 voice 1's right gain, $17 voice 2's left gain, $18 the call's input OR'd (nonzero: something came
 # in), $19 its loudest wet; $1a-$1f scratch. Once a full call: $20 the mode in use (index << 16), $21 a change pending,
 # $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 GLID's step, $26 quiet, $27 the mode asked for; $34 a
-# full call, $35 the dispatcher's a1 (0: a split frame's first call); $28-$32 scratch; $36/$37 the
+# full call, $35 unused; $28-$32 scratch; $36/$37 the
 # guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
 # (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample. The mode's windows: $09 long, $0a mid, $23 up; $3a HWM and $3b 2C (a window change's
 # limits); $3c -K, the dive's fall a call; $62 voice 1's head B base; $63 the voice whose pitch the next full call
@@ -218,7 +218,8 @@ class Model:
         return x[0x0a]
 
     def call(self, frames, p, first=False):
-        """first: the dispatcher's first call of a frame split at a trig (a1 = 0); every other call ends a frame."""
+        """first: the dispatcher's first call of a frame split at a trig (r0 + 2 n7 short of the frame's 32 words, never the
+        dispatcher's a register, which on the unit's FX2 calls is not the flag); every other call ends a frame."""
         x = self.x
         if not x[0x01]:
             return list(frames)
@@ -231,7 +232,7 @@ class Model:
             self.y[start:start + CLEAR] = [0] * CLEAR
             return list(frames)
         n = len(frames)
-        # a full call ends a frame (the dispatcher's a1 nonzero: an unsplit frame, or under a trig split the call that
+        # a full call ends a frame (r0 + 2 n7 = 32: an unsplit frame, or under a trig split the call that
         # starts at the trig), or is the very first; a split frame's first call is light: it only plays, every target,
         # step and the splice as the last full call left them and the runs held, so the work is done once a frame
         x[0x35] = 0 if first else 0x010000

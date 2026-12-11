@@ -76,7 +76,7 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; out and swaps once nearly silent. A call after a silent one whose wet stayed
 ; faint clears the feedback and TONE's states. The first {R.R // R.CLEAR + 1}
 ; calls clear the ring, {R.CLEAR} words each, the frames passing dry. A split
-; frame's first call (a1 = 0) only plays.
+; frame's first call (r0 + 2 n7 short of the frame's end) only plays.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -141,9 +141,11 @@ def clear_chunk():
 
 
 def full_call():
-    s = "; a full call (a1 nonzero: the call that ends a frame, under a split the one starting at the trig; or the very\n"
-    s += "; first) does the work; a split frame's first call (a1 = 0) only holds the runs and plays\n"
-    s += L("clr     b", "move    #>$1,y0", f"move    {X(0x35)},a", "tst     a", "tne     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b",
+    s = "; a full call (one that ends the frame: r0 + 2 n7 a whole frame of 32 words; under a split the one starting at the\n"
+    s += "; trig; or the very first) does the work; a split frame's first call only holds the runs and plays. Not the\n"
+    s += "; dispatcher's a register: on the unit's FX2 calls it is not the flag (9 December 2026, 6a28f3c6)\n"
+    s += L("clr     b", "move    #>$1,y0", "move    n7,a", "asl     a", "move    r0,x0", "add     x0,a", "and     #>$00001f,a",
+           "teq     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b",
            f"move    b1,{X(0x34)}", "tst     b", "bne     pbfu", "clr     a", f"move    a,{X(0x10)}", f"move    a,{X(0x07)}",
            "bra     pblp")
     s += "pbfu:\n" + L("move    #>$ffffff,m1", "move    #>$ffffff,m3")
@@ -494,7 +496,7 @@ def phase_steps():
 
 
 def proc():
-    s = "proc:\n" + L(f"move    a1,{X(0x35)}", f"move    {X(0x01)},a", "tst     a", "beq     pbzz")
+    s = "proc:\n" + L(f"move    {X(0x01)},a", "tst     a", "beq     pbzz")
     s += clear_chunk()
     s += L("move    #>$ffffff,m4", "move    #>$ffffff,m5")
     s += full_call() + pitch() + quiet_and_targets() + sample_loop()

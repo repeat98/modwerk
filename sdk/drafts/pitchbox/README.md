@@ -61,7 +61,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 - The freeze keeps the loop's gain at 0.999 at most, so it never grows; each pass through the splice's crossfades, the interpolation and TONE takes a little. A unison or downward freeze holds within about 0.3 dB over 2 seconds (in the model); an upward spiral keeps climbing into the top of the range and settles there as a bright drone; TONE stays in the frozen loop, so a low TONE makes the drone fade darker. A MODE change while frozen lets the frozen sound go: the fade-out records the track again, and the new mode freezes what comes in. Silence detection never cuts a freeze that still sounds.
 - ARP, which stepped voice 1 through a figure at the tempo in the drafts, is left out of this first release: it kept its own clock. It can come back once the base gives DSP effects a step clock. Before installing this build over a draft with ARP, turn MODE off ARP in any saved Part or lock: a stored value past the knob's three settings is outside its count, which the panel can trip over (docs/module-guides/effects.md). The DSP itself plays SMTH for it.
 - Knob changes apply on the next full call (one a 16-frame block, the frame's last call under a trig split); each voice's pitch is worked out every other full call, so PTCH, INTV, FINE and DTUN reach their voice within about 0.7 ms. MIX glides over a call and holds during a split frame's first call.
-- Cost: at most 339.9 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
+- Cost: at most 340.1 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
 - When it is picked (or a Part switch starts it) it passes the track dry for its first 61 calls, about 22 ms, while it clears its buffer a piece a call; then the shift starts. Clearing it all at once would make one long call when several start in the same frame.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox, Cassettebox and Drivebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
@@ -86,5 +86,5 @@ Captured from the author's MKII over USB, package 00d3425a in a RAM trial on the
 - Host test, no tools: `python3 -B test_reference.py`.
 - Render gate (needs Octabam's DSP tools): `python3 -B verify.py`. It holds `engine.asm` to `reference.py` bit for bit. `engine.asm` is written by `python3 -B gen_engine.py`: edit that, not the assembly.
 - Cost: `python3 -B perf.py`, then `npm run perf:audit -- check sdk/drafts/pitchbox/evidence/performance.json --stamp`.
-- Hear it: `npm run module:dev -- pitchbox --cycles 340 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`.
+- Hear it: `npm run module:dev -- pitchbox --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`.
 - Check it: `npm run module:doctor -- --draft pitchbox`.

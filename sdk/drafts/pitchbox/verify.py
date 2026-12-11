@@ -228,6 +228,19 @@ def main():
               600: knob(fdbk=127, mix=110, voc2=40, tone=127, ptch=7, mode=1), 800: knob(fdbk=50, mix=110, mode=1)}
         same("2 the freeze: FDBK into 127 and out, VOC2, DLY2, TONE, a MODE change while frozen", G.Instance(ll, lr, rows=fz))
         same("2 the same with a trig split every block", G.Instance(ll, lr, rows=fz), split=11)
+        # The unit, 9 December 2026 (6a28f3c6): the engine took the dispatcher's a register as "this call ends the
+        # frame"; on the unit's FX2 calls it is not that flag, so every call after the first held the runs and the
+        # targets, and MIX and PTCH never moved (the track passed as it was at the first call). Test builds load a
+        # with 0 and with garbage at every entry: the knobs must still move, the output the model's, split or not.
+        moving = {0: knob(mix=0), 120: knob(mix=127), 240: knob(mix=127, ptch=0), 360: knob(mix=64, ptch=19, glid=30)}
+        for word, load in (("0", "clr     a"), ("garbage", "move    #>$5a5a5a,a")):
+            a_asm = G.assemble(SOURCE, work, replace={"proc:\n": f"proc:\n        {load}\n"}, name=f"a{word}")
+            for split in (None, 6):
+                inst = G.Instance(t, nl, rows=moving)
+                r = G.run(a_asm, [inst], split=split, tag=f"a{word}")
+                gate.same(f"2 a = {word} at every call (test build), MIX and PTCH moving{', split 6' if split else ''}: "
+                          "the knobs still reach the sound", r.outputs[0],
+                          R.render(inst.left, inst.right, moving, split=split or 0)[:2])
 
         # 3. silence
         z = [0] * n
