@@ -126,7 +126,6 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const confirming = view === 'steps' && stage === 'confirm'
   useEffect(() => {
     if (!confirming) return
-    setLate(false)
     const timer = setTimeout(() => setLate(true), RESTART_MS)
     return () => clearTimeout(timer)
   }, [confirming])
@@ -134,7 +133,8 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const found = confirming && running === expected
   const otherBase = confirming && !!running && running !== 'stock' && running !== expected && running !== previous
   const stillPrevious = confirming && late && !!running && running !== expected && !otherBase
-  useEffect(() => { if (found) { step('confirmed'); setView('done') } }, [found]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (found) setView('done') // while rendering, as React adjusts state to what it shows; Done is reached only here
+  useEffect(() => { if (view === 'done') step('confirmed') }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (otherBase) step('other-base') }, [otherBase]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (stillPrevious) step('still-previous') }, [stillPrevious]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -219,7 +219,7 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
       {stage === 'build' && (failed ? <button type="button" className="button button-primary" onClick={() => { started.current = ''; check() }}>Try again<Icon name="arrow" size={16} /></button>
         : <button type="button" className="button button-primary" disabled={!result} onClick={() => setStage('send')}>{result ? <>Continue<Icon name="arrow" size={16} /></> : !ready ? 'Getting the OS…' : 'Building the base…'}</button>)}
       {stage === 'send' && send.run?.done && <button type="button" className="button button-quiet" onClick={() => void send.send()}>Send again</button>}
-      {stage === 'send' && (send.run?.done ? <button type="button" className="button button-primary" onClick={() => setStage('confirm')}>Pressed YES<Icon name="arrow" size={16} /></button>
+      {stage === 'send' && (send.run?.done ? <button type="button" className="button button-primary" onClick={() => { setLate(false); setStage('confirm') }}>Pressed YES<Icon name="arrow" size={16} /></button>
         : <button type="button" className="button button-primary" disabled={send.sending || !request || !accepted || !result} onClick={() => void send.send()}><Icon name="arrow" size={16} />{send.run?.error ? 'Try again' : send.sending ? 'Sending…' : 'Send to your ' + name}</button>)}
       {stage === 'confirm' && (connected ? <button type="button" className="button button-primary" onClick={() => { setLate(true); void link.retry() }}>Check again</button>
         : state.status !== 'unsupported' && <button type="button" className="button button-primary" disabled={state.status === 'connecting'} onClick={() => void link.connect()}>{state.status === 'connecting' ? 'Connecting…' : 'Connect'}</button>)}
