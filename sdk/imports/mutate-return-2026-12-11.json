@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "module": "digitakt/mutate-return",
+  "version": "0.1.0-experimental",
+  "date": "2026-12-11",
+  "upstream": {
+    "repository": "https://github.com/ThrowingSnow/modwerk",
+    "revision": "e4f490e6fdb0e0cd6dc4ca32a1788582b97881df",
+    "path": "sdk/digitakt/modules/mutate-return",
+    "license": "GPL-3.0-or-later"
+  },
+  "changes": [
+    "First Modwerk release for Digitakt I OS 1.54, on Core 4.4: a pattern drifts away from a snapshot while it plays, ORDER pulls it back, and VIEW (TRK + PTN) shows the chaos.",
+    "Source-only export compiled in the pinned GCC 16.2 Docker toolchain by the isolated elemod build of this revision (verify-elemod-release-exports: 77 reproduced); the emulator checks ran on the locally linked image MR14 (6c5cfaf3…) of the same source."
+  ],
+  "runtimeSourceSha256": "2f107f71d596cac4c8a1fec37885c5472e57de8c41c3ca6eab9f8b7a375872a8",
+  "packages": [
+    {
+      "os": "1.54",
+      "path": "sdk/imports/packages/mutate-return/mutate-return-0.1.0-experimental-os1.54.elemod",
+      "sha256": "6f7064a7cbd2f21a9e84a1a00de280506868b65b89cbfd04256d7ef30d9d3260"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/digitakt/modules/mutate-return/evidence/hardware-testing.json",
+  "requires": []
+}
