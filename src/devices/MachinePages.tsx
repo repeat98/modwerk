@@ -21,7 +21,8 @@ import type { AddBlock } from '../catalog/add-blocks'
 import { moduleStability, STABILITY_NOTE } from '../catalog/module-stability'
 import { AddButton, CardFacts, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
 import { LIMIT_REACHED } from '../catalog/set-limit'
-import { LibraryTools } from '../components/LibraryTools'
+import { BuildButton, LibraryTools } from '../components/LibraryTools'
+import { BETA_JOIN_MACHINES, betaJoinButton, type BetaPlaces } from '../community/beta-join'
 import { LibraryResultsBar } from '../components/LibraryResultsBar'
 import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
@@ -146,11 +147,14 @@ type MachineLibraryProps = AllMachinesLibraryProps & {
   device?: DeviceProfile; children?: ReactNode; categoryNav?: ReactNode; onClearSearch?: () => void; onClearQuery?: () => void
   phone?: boolean; resultsSlot?: HTMLElement | null; octatrackCatalogue?: readonly FirmwareModule[]
   buildHref?: string; buildLabel?: string; buildText?: string; betaUi?: boolean
+  // For a visitor without beta access (App.tsx): the open beta places, null while they load. A beta-only machine's
+  // Build firmware button then invites into the beta. Undefined for testers and while the session loads: Build firmware.
+  betaPlaces?: BetaPlaces | null
   // The Bookmarked page: only these modules (ids as in bookmarks.ts), across all machines.
   bookmarked?: readonly string[]
 }
 
-export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, bookmarked }: MachineLibraryProps) {
+export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, betaPlaces, bookmarked }: MachineLibraryProps) {
   const w = useSetWords()
   const { session } = useCommunity()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -158,7 +162,9 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
   const octatrack = octatrackModules.filter(module => kept(module.id))
   const term = query.toLowerCase().trim()
   const canOpenBuild = (id: string) => betaUi || !isCoreBuildPreview(id)
+  const betaJoin = (target: DeviceProfile) => betaPlaces !== undefined && !betaUi && BETA_JOIN_MACHINES.includes(target.id) ? betaJoinButton(betaPlaces, target.name) : undefined
   const hasMods = !device || device.status === 'available' || device.status === 'preview'
+  const deviceJoin = device && hasMods ? betaJoin(device) : undefined
   const families = Array.from(new Set([
     ...(!device || device.id === 'octatrack' ? octatrackCatalogue.map(module => module.type) : []),
     ...DIGI_MODS.filter(mod => !device || mod.device === device.id).map(mod => mod.category),
@@ -219,7 +225,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     </header>
     {category === 'standalone' && <p className="service-note">{STANDALONE_NOTE}</p>}
     {phone && projectLink}
-    {phone ? resultsSlot && createPortal(<LibraryResultsBar summary={resultsSummary} sort={sort} onSortChange={onSortChange} family={libraryFamily} onFamilyChange={onFamilyChange} liveOnly={liveOnly} onLiveOnlyChange={liveFilter} families={typeCounts} allCount={scopeFamilies.length} disabled={!hasMods} />, resultsSlot) : <LibraryTools family={libraryFamily} families={typeCounts.map(option => option.value)} onFamilyChange={onFamilyChange} liveOnly={liveOnly} onLiveOnlyChange={liveFilter} sort={sort} onSortChange={onSortChange} comparisonCount={comparison.length} onCompare={onOpenComparison} buildHref={hasMods ? buildHref ?? deviceHref(device?.id ?? 'octatrack', 'configuration') : null} buildLabel={hasMods ? buildLabel ?? 'Build firmware for ' + (device?.name ?? 'Octatrack') : 'No modules to build yet'} categoryNav={categoryNav} categoryLabel={category && LIBRARY_CATEGORY_LABELS[category]} machine={typeof machinePicker === 'function' ? machinePicker(countLabel) : machinePicker} disabled={!hasMods} build={(!device || canOpenBuild(device.id)) && (device?.family !== 'zoom' || isZoomSetDevice(device.id))} buildText={buildText ?? (device?.family === 'zoom' ? 'Your ' + device.name : undefined)} />}
+    {phone ? resultsSlot && createPortal(<LibraryResultsBar summary={resultsSummary} sort={sort} onSortChange={onSortChange} family={libraryFamily} onFamilyChange={onFamilyChange} liveOnly={liveOnly} onLiveOnlyChange={liveFilter} families={typeCounts} allCount={scopeFamilies.length} disabled={!hasMods} />, resultsSlot) : <LibraryTools family={libraryFamily} families={typeCounts.map(option => option.value)} onFamilyChange={onFamilyChange} liveOnly={liveOnly} onLiveOnlyChange={liveFilter} sort={sort} onSortChange={onSortChange} comparisonCount={comparison.length} onCompare={onOpenComparison} buildHref={!hasMods ? null : deviceJoin ? deviceJoin.href : buildHref ?? deviceHref(device?.id ?? 'octatrack', 'configuration')} buildLabel={!hasMods ? 'No modules to build yet' : deviceJoin?.label ?? buildLabel ?? 'Build firmware for ' + (device?.name ?? 'Octatrack')} categoryNav={categoryNav} categoryLabel={category && LIBRARY_CATEGORY_LABELS[category]} machine={typeof machinePicker === 'function' ? machinePicker(countLabel) : machinePicker} disabled={!hasMods} build={(!device || canOpenBuild(device.id)) && (device?.family !== 'zoom' || isZoomSetDevice(device.id))} buildText={deviceJoin?.text ?? buildText ?? (device?.family === 'zoom' ? 'Your ' + device.name : undefined)} buildJoin={!!deviceJoin} />}
     {hasMods && (term || libraryFamily !== 'all' || liveOnly) && <div className="library-active-filters" role="group" aria-label="Active filters">
       <span>Filtered by</span>
       {term && onClearQuery && <button type="button" aria-label={'Remove search “' + query.trim() + '”'} onClick={() => clearFilter(onClearQuery)}><span>Search: {query.trim()}</span><Icon name="close" size={14} /></button>}
@@ -229,7 +235,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
     </div>}
     {(!device || device.id === 'octatrack') && Object.values(octatrackBlocks ?? {}).some(block => block.kind === 'limit') && <p className="library-limit-note" role="status"><Icon name="lock" size={16} /><span>{LIMIT_REACHED}</span></p>}
     {shownGroups.map(group => <section key={group.device.id} className={'machine-section' + (onlyGroup ? ' is-only-group' : '')} aria-labelledby={!device ? 'machine-' + group.device.id : undefined}>
-      {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{mobile ? 'Open configuration' : 'Build firmware'}</a>}</div></div>}
+      {!device && <div className="library-subheading"><span id={'machine-' + group.device.id}>{group.device.name} <span className="subtle">· {group.count} {group.count === 1 ? 'module' : 'modules'}{group.device.status === 'preview' ? ' · preview' : ''}</span></span><div className="machine-library-actions"><a className="text-button" href={deviceHref(group.device.id)}>Open {group.device.name} library <Icon name="arrow" size={13} /></a>{group.device.family === 'zoom' && isZoomSetDevice(group.device.id) && <a className="button button-primary" href={zoomHubHref(group.device.id)}><Icon name="sliders" size={16}/>Your {group.device.name}</a>}{group.device.id !== 'octatrack' && group.device.family !== 'zoom' && canOpenBuild(group.device.id) && (betaJoin(group.device) ? <BuildButton join {...betaJoin(group.device)} /> : <a className="button button-primary" href={deviceHref(group.device.id,'configuration')} aria-label={(mobile ? 'Open configuration for ' : 'Build firmware for ') + group.device.name}><Icon name="sliders" size={16}/>{mobile ? 'Open configuration' : 'Build firmware'}</a>)}</div></div>}
       <div className="module-grid">{group.cards}</div>
     </section>)}
     {hasMods ? <>

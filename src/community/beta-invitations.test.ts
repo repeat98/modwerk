@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { COMMUNITY_RULES_VERSION } from '../legal/policy'
-import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
+import { BETA_RISKS_PREVIOUS, BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import betaDraft from '../../docs/news/008-beta-invitation.draft.json'
 import { testServer } from './test-server'
 import { sendNewsMail } from '../../server/news-mail'
@@ -49,7 +49,7 @@ it('keeps the beta mail unsent as a draft, then binds a mailed invitation to its
   expect(mail[0].text).toContain('development Discord')
   expect((await call(path)).status).toBe(401)
   expect((await call(path, 'POST', accept, outsider.session)).status).toBe(403)
-  expect(await (await call(path, 'GET', undefined, invited.session)).json()).toMatchObject({ status: 'pending', limit: 50 })
+  expect(await (await call(path, 'GET', undefined, invited.session)).json()).toMatchObject({ status: 'pending', limit: BETA_TESTER_LIMIT })
   expect(db.prepare('SELECT beta_tester FROM users WHERE id=?').get(invited.id)).toEqual({ beta_tester: 0 })
   for (const body of [{}, { ...accept, acceptRisks: false }, { ...accept, risksVersion: 'old' }]) expect((await call(path, 'POST', body, invited.session)).status).toBe(400)
   expect((await call(path, 'POST', accept, invited.session, '', 'https://evil.example')).status).toBe(403)
@@ -70,7 +70,9 @@ it('keeps the beta mail unsent as a draft, then binds a mailed invitation to its
   expect(db.prepare('SELECT * FROM member_beta_invitations WHERE user_id=?').all(invited.id)).toEqual([])
 }, 120000)
 
-it('admits only one competing member into the final place and caps admin grants and direct writes at the same 50-person pool', async () => {
+// The migrations' pool triggers and BETA_TESTER_LIMIT must hold the same number: filling the pool with direct inserts up to the
+// limit fails if a trigger is lower, and the write after it must fail if a trigger is higher.
+it('admits only one competing member into the final place and caps admin grants, direct writes and inserts at the same pool size as the code', async () => {
   const { db, call, member, admin, accept } = await fixture()
   const first = await member('betafinalone'), second = await member('betafinaltwo')
   const path = '/auth/beta-invitations/public'
@@ -80,18 +82,22 @@ it('admits only one competing member into the final place and caps admin grants 
   expect((await call('/admin/forum/beta-invitation', 'PUT', { publicEnabled: true }, first.session)).status).toBe(403)
   expect((await call('/admin/forum/beta-invitation', 'PUT', { publicEnabled: true }, '', admin)).status).toBe(200)
   expect(await placesLeft()).toBe(BETA_TESTER_LIMIT)
+  expect(await (await call('/auth/beta-join')).json()).toEqual({ placesLeft: BETA_TESTER_LIMIT, limit: BETA_TESTER_LIMIT })
   for (let i = 0; i < BETA_TESTER_LIMIT - 1; i++) db.prepare('INSERT INTO users(id,display_name,username,email_verified,beta_tester) VALUES(?,?,?,1,1)').run('pool-' + i, 'Pool tester', 'pool' + i)
-  expect(await (await call(path, 'GET', undefined, first.session)).json()).toMatchObject({ status: 'pending', testers: 49 })
+  expect(await (await call(path, 'GET', undefined, first.session)).json()).toMatchObject({ status: 'pending', testers: BETA_TESTER_LIMIT - 1, limit: BETA_TESTER_LIMIT })
   expect(await placesLeft()).toBe(1)
   const joins = await Promise.all([call(path, 'POST', accept, first.session), call(path, 'POST', accept, second.session)])
   expect(joins.map(result => result.status).sort()).toEqual([200, 409])
-  expect(db.prepare('SELECT COUNT(*) AS n FROM users WHERE beta_tester=1').get()).toEqual({ n: 50 })
+  expect((await joins.find(result => result.status === 409)!.json()).error).toBe(`The beta tester pool is full (${BETA_TESTER_LIMIT} people).`)
+  expect(db.prepare('SELECT COUNT(*) AS n FROM users WHERE beta_tester=1').get()).toEqual({ n: BETA_TESTER_LIMIT })
   const remaining = joins[0].status === 409 ? first : second
   const winner = remaining === first ? second : first
-  expect(await (await call(path, 'GET', undefined, remaining.session)).json()).toMatchObject({ status: 'full', testers: 50 })
+  expect(await (await call(path, 'GET', undefined, remaining.session)).json()).toMatchObject({ status: 'full', testers: BETA_TESTER_LIMIT })
   expect(await placesLeft()).toBe(0)
+  expect(await (await call('/auth/beta-join')).json()).toEqual({ placesLeft: 0, limit: BETA_TESTER_LIMIT })
   expect((await call('/admin/forum/beta-testers/' + (remaining === first ? 'betafinalone' : 'betafinaltwo'), 'PUT', { betaTester: true, reason: 'Extra beta place' }, '', admin)).status).toBe(409)
   expect(() => db.prepare('UPDATE users SET beta_tester=1 WHERE id=?').run(remaining.id)).toThrow('pool is full')
+  expect(() => db.prepare('INSERT INTO users(id,display_name,username,email_verified,beta_tester) VALUES(?,?,?,1,1)').run('pool-over', 'Pool tester', 'poolover')).toThrow('pool is full')
   expect(await (await call('/auth/beta-discord-invite', 'GET', undefined, winner.session)).json()).toEqual({ show: true })
   expect((await call('/auth/beta-discord-invite', 'POST', {}, winner.session)).status).toBe(200)
   expect(await (await call('/auth/beta-discord-invite', 'GET', undefined, winner.session)).json()).toEqual({ show: false })
@@ -99,6 +105,21 @@ it('admits only one competing member into the final place and caps admin grants 
   expect((await call('/admin/forum/beta-testers/' + (winner === first ? 'betafinalone' : 'betafinaltwo'), 'PUT', { betaTester: false, reason: 'Beta access revoked' }, '', admin)).status).toBe(200)
   expect((await call(path, 'POST', accept, winner.session)).status).toBe(403)
   expect((await call(path, 'POST', accept, remaining.session)).status).toBe(200)
+}, 120000)
+
+it('accepts the previous risk text from a page loaded before a deploy and records the version the member accepted', async () => {
+  const { db, call, member, admin, accept } = await fixture()
+  const early = await member('betaearly'), current = await member('betacurrent')
+  expect((await call('/admin/forum/beta-invitation', 'PUT', { publicEnabled: true }, '', admin)).status).toBe(200)
+  const path = '/auth/beta-invitations/public'
+  expect(await (await call(path, 'GET', undefined, early.session)).json()).toMatchObject({ status: 'pending', risksVersion: BETA_RISKS_VERSION })
+  expect(BETA_RISKS_PREVIOUS).not.toBe(BETA_RISKS_VERSION)
+  expect((await call(path, 'POST', { ...accept, risksVersion: 'modwerk-beta-risks-2026-01-01' }, early.session)).status).toBe(400)
+  expect((await call(path, 'POST', { ...accept, risksVersion: BETA_RISKS_PREVIOUS }, early.session)).status).toBe(200)
+  expect((await call(path, 'POST', accept, current.session)).status).toBe(200)
+  expect(db.prepare("SELECT user_id,risks_version FROM member_beta_invitations WHERE campaign_id='public' ORDER BY risks_version").all())
+    .toEqual([{ user_id: early.id, risks_version: BETA_RISKS_PREVIOUS }, { user_id: current.id, risks_version: BETA_RISKS_VERSION }].sort((a, b) => a.risks_version.localeCompare(b.risks_version)))
+  expect(db.prepare("SELECT target,reason FROM forum_moderation WHERE action='beta-tester:accept' AND target=?").get(early.id)).toEqual({ target: early.id, reason: BETA_RISKS_PREVIOUS + ' · campaign public' })
 }, 120000)
 
 it('lets a tester leave the beta on their own and logs it once', async () => {
@@ -123,9 +144,9 @@ it('admits members beyond the full pool only through the current secret extra li
   const token = (await (await call('/admin/forum/beta-invitation', 'PUT', { extraLink: true }, '', admin)).json()).extraToken as string
   expect(token).toMatch(/^[a-f0-9]{32}$/)
   const path = '/auth/beta-invitations/' + token
-  expect(await (await call(path, 'GET', undefined, late.session)).json()).toMatchObject({ status: 'pending', testers: 50, limit: null })
+  expect(await (await call(path, 'GET', undefined, late.session)).json()).toMatchObject({ status: 'pending', testers: BETA_TESTER_LIMIT, limit: null })
   expect((await call(path, 'POST', accept, late.session)).status).toBe(200)
-  expect(db.prepare('SELECT COUNT(*) AS n FROM users WHERE beta_tester=1').get()).toEqual({ n: 51 })
+  expect(db.prepare('SELECT COUNT(*) AS n FROM users WHERE beta_tester=1').get()).toEqual({ n: BETA_TESTER_LIMIT + 1 })
   // The cap still holds for every other path.
   expect((await call('/admin/forum/beta-testers/betaoutsiderx', 'PUT', { betaTester: true, reason: 'Extra place' }, '', admin)).status).toBe(409)
   expect(() => db.prepare('UPDATE users SET beta_tester=1 WHERE id=?').run(outsider.id)).toThrow('pool is full')

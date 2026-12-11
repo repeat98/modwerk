@@ -4,8 +4,8 @@ import { LinkHero } from './LinkHero'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { accountHref } from '../community/member-access'
-import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
-import { FLASHING_RISKS, INDEPENDENCE_NOTICE } from '../firmware-notices'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute, betaRisksAccepted } from '../config/beta-invitation'
+import { BETA_NEEDS, FLASHING_RISKS, INDEPENDENCE_NOTICE } from '../firmware-notices'
 
 // shortcut: one key per public round, so "Not now" lasts for this round only; a later round needs a new key.
 const KEY = 'modwerk.beta-join:2026-10-24'
@@ -13,10 +13,10 @@ const ROUTE = betaInvitationRoute('public')
 // What a tester signs up for now that loading over USB is for everyone (OCTATRACK_BASE_RELEASED): new modules first and
 // the beta-only pages. Discord is then asked for by the beta note (OwnerNote.tsx); diagnostics are offered, never required.
 const ASKS: [IconName, string, string][] = [
-  ['wave', 'Try new modules first', 'Beta modules go to testers before everyone else, over USB like any other module.'],
+  ['wave', 'Try new modules first', 'Beta modules and the Digitakt II page go to testers before everyone else, over USB like any other module.'],
   ['message', 'Report bugs on Discord', 'In #beta-testers, under the same name as here.'],
   ['shield', 'Share diagnostics if you like', 'They show where a build or sync went wrong. It’s optional; you’re asked after joining.'],
-  ['warn', 'Have a way back', 'A CompactFlash card reader or a MIDI interface, to restore the original OS if USB stops working.'],
+  ['warn', 'Have a way back', 'To restore the original OS if USB stops working: a CompactFlash card reader or a MIDI interface for the Octatrack, a MIDI interface with DIN ports for the Digitakt II, which can’t be recovered over USB.'],
 ]
 
 function betaJoinDismissed() {
@@ -29,15 +29,22 @@ function betaJoinDismissed() {
 export function BetaJoinPrompt() {
   const { session, refresh } = useCommunity()
   const dialog = useRef<HTMLDialogElement>(null)
+  // The pool's size and the risk text's version as the Worker gives them (a Worker from before a deploy may name the previous one).
+  const [pool, setPool] = useState({ limit: BETA_TESTER_LIMIT, risksVersion: BETA_RISKS_VERSION })
   const [places, setPlaces] = useState(0), [open, setOpen] = useState(false), [accepted, setAccepted] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const user = session.user, verified = !!(user?.verified && user.username), usb = typeof navigator !== 'undefined' && 'usb' in navigator
   useEffect(() => {
     if (betaJoinDismissed()) return
     const controller = new AbortController()
-    void api<{ placesLeft: number }>('/auth/beta-join', { signal: controller.signal }).then(async ({ placesLeft }) => {
-      // A member whose earlier invitation was used or revoked can't join this way, so they aren't asked.
-      if (placesLeft && verified) placesLeft = (await api<{ status: string }>('/auth/beta-invitations/public', { signal: controller.signal })).status === 'pending' ? placesLeft : 0
-      if (!controller.signal.aborted) setPlaces(placesLeft)
+    void api<{ placesLeft: number; limit?: number }>('/auth/beta-join', { signal: controller.signal }).then(async ({ placesLeft, limit = BETA_TESTER_LIMIT }) => {
+      let risksVersion = BETA_RISKS_VERSION
+      if (placesLeft && verified) {
+        const invitation = await api<{ status: string; risksVersion?: string }>('/auth/beta-invitations/public', { signal: controller.signal })
+        // A member whose earlier invitation was used or revoked can't join this way, so they aren't asked.
+        if (invitation.status !== 'pending') placesLeft = 0
+        if (betaRisksAccepted(invitation.risksVersion)) risksVersion = invitation.risksVersion!
+      }
+      if (!controller.signal.aborted) { setPlaces(placesLeft); setPool({ limit, risksVersion }) }
     }).catch(() => {})
     return () => controller.abort()
   }, [verified, user?.id])
@@ -60,7 +67,7 @@ export function BetaJoinPrompt() {
     if (!accepted || busy) return
     setBusy(true); setError('')
     try {
-      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
+      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: pool.risksVersion })
       await refresh()
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Couldn’t join the beta. Please try again.') }
     finally { setBusy(false) }
@@ -74,17 +81,17 @@ export function BetaJoinPrompt() {
     {/* Without WebUSB this is all that matters here: said before the cards, not under them. */}
     {!usb && <p className="file-error" role="alert">Beta modules load over USB, which this browser can’t do. Open Modwerk in Chrome or Edge on a computer to join.</p>}
     <ul className="link-promises">{ASKS.map(([icon, lead, rest]) => <li key={lead}><span className="link-feature-icon" aria-hidden="true"><Icon name={icon} size={18} /></span><span><strong>{lead}</strong><span className="link-feature-rest"> {rest}</span></span></li>)}</ul>
-    <p className="link-needs">You need an Octatrack (MKI or MKII), a USB cable and Chrome or Edge on a computer.</p>
+    <p className="link-needs">{BETA_NEEDS}</p>
     {!usb ? null
       : !user ? <p className="base-install-note">Sign in or create an account to join.</p>
       : !verified ? <p className="base-install-note">Verify your email and choose a username in your account first.</p>
       : <>
-        <p className="link-needs">Beta features are experimental: expect bugs. {FLASHING_RISKS} Back up your projects and samples first. {INDEPENDENCE_NOTICE}</p>
+        <p className="link-needs">Beta features are experimental: expect bugs. {FLASHING_RISKS} Back up your projects and samples first (on a Digitakt II with Elektron Transfer). {INDEPENDENCE_NOTICE}</p>
         <label className="risk-accept"><input type="checkbox" checked={accepted} disabled={busy} onChange={event => setAccepted(event.target.checked)} /><span>I’ll try beta modules and report bugs in #beta-testers. I understand the risks.</span></label>
       </>}
     {error && <p className="file-error" role="alert">{error}</p>}
     <footer className="base-install-footer">
-      <p className="link-hint">{places} of {BETA_TESTER_LIMIT} places left</p>
+      <p className="link-hint">{places} of {pool.limit} places left</p>
       <div className="base-install-actions">
         <button type="button" className="button button-quiet" onClick={later}>Not now</button>
         {usb && (!user ? <>
