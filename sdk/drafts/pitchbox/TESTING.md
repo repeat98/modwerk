@@ -415,3 +415,7 @@ Results (10 December 2026, same tools, dsp_gate.py 4c33a6ac):
 Package (not on a unit): `pitchbox.mwrm` SHA-256 `71e61881a2bca65de0f09a03686edaf2655da7ab67f8878a5e9fb0b5bd86dcbe`, same build command, --cycles 341 --state 114 (1909 DSP words, 4 relocations).
 
 To check on the unit: PTCH +12, JUMP 42, a fresh pick (the seed restarts at each pick or Part switch), at least 10 trigs: the model's first notes from a fresh start with no trig taken at JUMP 0 are listed by verify.py's gate (0, +24, +24, 0, -12, 0, 0, +24, 0, 0, ...); each trig taken at JUMP 0 first shifts the sequence by one.
+
+### On the unit: package 71e61881 (pb9, JUMP, 2026-12-11, twin)
+
+JUMP on the unit (T1 FX2, crossfader on scene B's side, PTCH +12, MIX 127, JUMP 42, T1 trigs about 2.527 s apart, 28 s recorded on MAIN over the UR44). The peak in each trig period was 2160, 2180, 1220, 280, 1220, 540, 2180, 540, 1220 and 2180 Hz, so the note changed on most trigs. Test procedure: steps 1, 3, 4 and 6-10 passed (627 s); 2 is judged by module:doctor --draft; 5 was not run; 11 and 12 are still to do. All at once: six Pitchbox placed (CPU 739, core 1 631 / peak 648, core 0 780 / peak 821). Admission: empty admitted, longest frame 36.6 %; medium admitted, longest frame 92.4 %; 0 dropped, 0 stalls. Open for the author: the crossfade roughness after big jumps in TIGHT and SMTH (see the pb9 section).
