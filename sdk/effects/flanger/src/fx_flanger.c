@@ -43,18 +43,20 @@ static int32_t clamp127(int v)
     return v < 0 ? 0 : v > 127 ? 127 : v;
 }
 
-/* The sweep's increment: SPD's cube, or the project's tempo times SYNC's note value. */
+/* The sweep's increment: SPD's cube, or the track's tempo times SYNC's note value. */
 #pragma section("seg_l2_swco")
 static void rate(struct fx_flanger *s)
 {
     float inc;
     if (s->sync) {
-        /* tempo24 = BPM x 24, clamped as the Octatrack reads it: under 30 BPM is 120, over 300 is 300 */
+        /* tempo24 = BPM x 24. The BPM is the tempo the track's steps run at, the project's times the track's speed
+         * (3.75 to 600 on the Digitakt II): not above 0 reads as 120, over 600 as 600. (The Octatrack module clamps
+         * its tempo word to 30-300 BPM, the project's tempo alone.) */
         float t = s->bpm * 24.0f;
-        if (t < 720.0f)
+        if (!(t > 0.0f))
             t = 2880.0f;
-        if (t > 7200.0f)
-            t = 7200.0f;
+        if (t > 14400.0f)
+            t = 14400.0f;
         /* K: 1/16 is 4432412 (8 Hz at 120 BPM), each longer value half the one before */
         int32_t k = 4432412 >> (8 - s->sync);
         inc = t * (float)k * (1.0f / 16384.0f);

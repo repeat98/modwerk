@@ -20,7 +20,7 @@
  *   5      main H         -              unused
  *   6      setup B        STGS  0        0-31: 4 stages, 32-63: 6, 64-95: 8, 96-127: 12; a change clears the chain
  *   7      setup C        -              unused
- *   8      setup D        SYNC  0        0-63: FREE, 64-127: BEAT (the tempo from fx_phaser_tempo, 120 BPM until set)
+ *   8      setup D        SYNC  0        0-63: FREE, 64-127: BEAT (the track's tempo from fx_phaser_tempo, 120 until set)
  *   9-11   setup F, G, H  -              unused
  * The knobs are a track's FX page and its effect list (sdk/effects/README.md).
  *
@@ -40,7 +40,9 @@
  *    end and the track is loud (its README's limitation). On the float bus the chain is left unclipped: with FB at
  *    +-0.8 the ringing peaks reach about 2.5x a full-scale input, and stay bounded (the loop gain is below 1).
  *  - The sweep's phase is 32 bits, not 48: rates differ from engine.asm's by up to about 1e-6.
- *  - SYNC BEAT reads the tempo given to fx_phaser_tempo, not a track record.
+ *  - SYNC BEAT follows the tempo given to fx_phaser_tempo: the tempo the track's steps run at, the project's tempo times
+ *    the track's speed (the base's glue passes it from the timing record, sdk/effects/include/fx_time.h). The
+ *    Octatrack version reads the project's tempo alone.
  *  - Denormals: the SHARC flushes them to zero; a silent input decays to exact zeros (engine.asm's fixed point can
  *    hold a few LSB of limit cycle at low CENT and strong FB instead).
  */
@@ -62,7 +64,7 @@ struct fx_phaser {
     float target[4];                 /* CENT, DEP, FB, MIX: where the glides go */
     uint32_t inc;                    /* the sweep's phase step a sample, 2^32 a cycle */
     int32_t stages;                  /* 4, 6, 8 or 12 */
-    float bpm;                       /* BEAT's tempo, 30..300 (120 when outside) */
+    float bpm;                       /* BEAT's tempo, above 0 to 600 (120 when not above 0) */
     uint8_t value[FX_PHASER_VALUES]; /* the twelve values as last set */
     float tab[16][2];                /* segment k: the all-pass coefficient at x = k / 16, the step to k + 1 */
     /* state */
@@ -77,8 +79,9 @@ void fx_phaser_init(struct fx_phaser *s);
 void fx_phaser_set(struct fx_phaser *s, int index, int value);
 void fx_phaser(float *bus, struct fx_phaser *s);
 
-/* Not one of the twelve values: the project's tempo in BPM for SYNC BEAT. The base's wiring has to call it when the
- * tempo changes (the Octatrack version reads the track's tempo word every block). Under 30 reads 120, over 300 300. */
+/* Not one of the twelve values: the tempo in BPM for SYNC BEAT, the one the track's steps run at (the project's tempo
+ * times the track's speed, 3.75 to 600 on the Digitakt II). The base's glue (FX_INSERT_TEMPO) calls it at init and
+ * whenever the timing record's tempo or step changes. Not above 0 reads 120, over 600 600. */
 void fx_phaser_tempo(struct fx_phaser *s, float bpm);
 
 #endif

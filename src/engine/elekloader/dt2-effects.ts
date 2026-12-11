@@ -77,9 +77,11 @@ export type Dt2InsertPartEffect = { tag: string; c: number; init?: number; state
 
 /** A base package's `build.dt2_inserts`: `effects[k]` runs for choice k + 1 (core_fx's order); null where the entry
  * has no code yet (its tracks pass unchanged). `allocations` are the effects' code and statics, `state` the ranges
- * their state blocks take (not loaded: an init clears them). */
+ * their state blocks take (not loaded: an init clears them). `version` names the mailbox the package's ColdFire code
+ * writes, so the receiver matches it: 1 the first ("FX", six pairs), 2 the one with the timing record ("FY", five
+ * pairs, words 14 and 15; Dt2InsertOptions.timing). */
 export type Dt2InsertPart = {
-  version: 1
+  version: 1 | 2
   sends: boolean
   allocations: { address: number; bytes: Uint8Array; code: boolean }[]
   effects: (Dt2InsertPartEffect | null)[]
@@ -94,7 +96,7 @@ const byteAddress = (pc: number) => 0x20000000 + (pc - 0xb80000) * 2
 export function readDt2InsertPart(name: string, document: unknown): Dt2InsertPart | null {
   const part = (document as { build?: { dt2_inserts?: unknown } } | null)?.build?.dt2_inserts as Record<string, unknown> | undefined
   if (part === undefined) return null
-  if (!part || part.version !== 1 || typeof part.sends !== 'boolean' || !Array.isArray(part.allocations) || !Array.isArray(part.effects) ||
+  if (!part || (part.version !== 1 && part.version !== 2) || typeof part.sends !== 'boolean' || !Array.isArray(part.allocations) || !Array.isArray(part.effects) ||
       !Array.isArray(part.state)) {
     throw new Error(name + ': unsupported insert effects part')
   }
@@ -117,7 +119,7 @@ export function readDt2InsertPart(name: string, document: unknown): Dt2InsertPar
     if (!int(address) || !int(bytes)) throw new Error(name + ': malformed insert effect state range')
     return { address, bytes }
   })
-  return { version: 1, sends: part.sends, allocations, effects, state }
+  return { version: part.version as 1 | 2, sends: part.sends, allocations, effects, state }
 }
 
 const overlaps = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end
@@ -156,7 +158,8 @@ export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart):
     if (!effect.stateBytes || !states.some(r => inside(state, r.start, r.end))) throw new Error(effect.tag + ': its state is not in a declared state range')
     return { c: effect.c, ...(effect.init === undefined ? {} : { init: effect.init }), state: effect.state, stateBytes: effect.sendOnly ? 0 : effect.stateBytes }
   })
-  const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, effects, { stack: { ...S.stack }, sends: part.sends })
+  const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, effects,
+    { stack: { ...S.stack }, sends: part.sends, timing: part.version >= 2 })
   const [dispatcher, data] = plan.allocations
   if (dispatcher.bytes.length > S.dispatcherData - S.dispatcher || data.bytes.length > S.code - S.dispatcherData) {
     throw new Error('The insert dispatcher outgrew its range')

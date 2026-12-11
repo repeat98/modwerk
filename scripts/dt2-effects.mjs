@@ -23,6 +23,9 @@ const RECORDS = 'sdk/machines/digitakt-ii/elekloader/base/fx-fixture.c'
 const FX_COUNT = 15 // mk2/fx.h DT2_FX_COUNT: a choice is four bits
 const KINDS = { plain: 'DT2_FX_PLAIN', bipolar: 'DT2_FX_BIPOLAR', stepped: 'DT2_FX_STEPPED' }
 const GLUE_BYTES = 48 // fx_insert.h: the twelve values the glue last applied
+const TEMPO_GLUE_BYTES = 8 // FX_INSERT_TEMPO: the timing record's tempo and step the glue last saw
+/** The insert part's version (dt2-effects.ts): 2 is the mailbox with the timing record (insert-fx.c, dt2-sharc.ts). */
+export const DT2_INSERT_PART_VERSION = 2
 
 /** The section of base.json that lists "effects" (common, add or dev) and its name. */
 export function effectsSection(config) {
@@ -74,7 +77,7 @@ export function readEffects(base = root) {
         fail(folder, 'price is { first, each (cycles a block), provisional, note }')
       }
       if (doc.sound !== null) {
-        const { sources, api, stateBytes, entry: c, init, ...rest } = doc.sound ?? {}
+        const { sources, api, stateBytes, entry: c, init, tempo, ...rest } = doc.sound ?? {}
         if (Object.keys(rest).length) fail(folder, 'sound has unknown keys ' + Object.keys(rest).join(', '))
         if (!Array.isArray(sources) || !sources.length || sources.some(file => typeof file !== 'string' || !file.startsWith('src/') || !file.endsWith('.c') || !existsSync(join(path, file)))) {
           fail(folder, 'sound.sources lists its C files under src/')
@@ -82,6 +85,9 @@ export function readEffects(base = root) {
         if (api !== 'set' && api !== 'params') fail(folder, 'sound.api is set or params')
         if (api === 'set' && (c !== undefined || init !== undefined)) fail(folder, 'an effect with api set takes the glue\'s entries')
         if ([c, init].some(name => name !== undefined && (typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))) fail(folder, 'sound.entry and sound.init are C names')
+        if (tempo !== undefined && (typeof tempo !== 'boolean' || api !== 'set')) {
+          fail(folder, 'sound.tempo is true or false, for an effect with api set (the glue calls fx_<name>_tempo; with api params read fx_time.h)')
+        }
         if (!Number.isInteger(stateBytes) || stateBytes <= 0) fail(folder, 'sound.stateBytes is sizeof its state struct on the sound chip')
         if (typeof doc.license !== 'string' || typeof doc.credits !== 'string' || !existsSync(join(path, 'LICENSE'))) {
           fail(folder, 'an effect with code names its licence and credits and carries its LICENSE')
@@ -244,14 +250,14 @@ export async function buildEffects(base = root, log = message => process.stderr.
     const objects = [], entries = []
     for (const { folder, symbol, path, doc } of effects) {
       if (!doc.sound) { entries.push(null); continue }
-      const { sources, api, stateBytes } = doc.sound
+      const { sources, api, stateBytes, tempo } = doc.sound
       const flags = ['-proc', 'ADSP-21569', '-I' + join(path, 'src'), ...include]
       const units = sources.map(file => join(path, file))
       const glue = join(work, symbol + '_insert.c')
-      const insertBytes = api === 'set' ? Math.ceil(stateBytes / 4) * 4 + GLUE_BYTES : stateBytes
+      const insertBytes = api === 'set' ? Math.ceil(stateBytes / 4) * 4 + GLUE_BYTES + (tempo ? TEMPO_GLUE_BYTES : 0) : stateBytes
       writeFileSync(glue, `#include "fx_${symbol}.h"\n#include "fx_insert.h"\n` +
         `_Static_assert(sizeof(struct fx_${symbol}) == ${stateBytes}, "sdk/effects/${folder}: sound.stateBytes is not sizeof(struct fx_${symbol})");\n` +
-        (api === 'set' ? `FX_INSERT(${symbol})\n_Static_assert(sizeof(struct fx_${symbol}_insert) == ${insertBytes}, "the glue's state");\n` : ''))
+        (api === 'set' ? `${tempo ? 'FX_INSERT_TEMPO' : 'FX_INSERT'}(${symbol})\n_Static_assert(sizeof(struct fx_${symbol}_insert) == ${insertBytes}, "the glue's state");\n` : ''))
       units.push(glue)
       for (const [k, unit] of units.entries()) {
         const object = join(work, symbol + '-' + k + '.doj')
@@ -284,7 +290,7 @@ export async function buildEffects(base = root, log = message => process.stderr.
       return pc
     }
     const part = {
-      version: 1,
+      version: DT2_INSERT_PART_VERSION,
       sends: true,
       toolchain: { selache: selachePin(base).sha256, selccNo: 'simd_edges' },
       allocations: allocations.map(({ address, bytes, code }) => ({ address, code, data: Buffer.from(bytes).toString('base64') })),

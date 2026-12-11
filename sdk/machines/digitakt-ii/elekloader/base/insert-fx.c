@@ -233,24 +233,29 @@ const void *core_mixer_descriptor(uint32_t id)
     return page;
 }
 
-/* The sound chip's insert mailbox (dt2-sharc.ts, planDt2Inserts), the frame tail's words 0-15, written every frame:
- * word 0 the magic << 16 | a check, word 1 seq << 24 | pairs used << 16 | the tracks cleared here, words 2 and 3 each
- * track's choice (four bits a track, track 1 lowest), words 4-15 six pairs {track << 8 | slot, value << 8}. A track's
- * slots: 0-5 its main values, 6-11 its setup values. The tail's words travel as machine-frame.c's do.
+/* The sound chip's insert mailbox (dt2-sharc.ts, planDt2Inserts with its timing option; insert part version 2), the
+ * frame tail's words 0-15, written every frame: word 0 the magic ("FY") << 16 | a check (the sum of words 1-15),
+ * word 1 seq << 24 | pairs used << 16 | the tracks cleared here, words 2 and 3 each track's choice (four bits a track,
+ * track 1 lowest), words 4-13 five pairs {track << 8 | slot, value << 8}, words 14 and 15 the timing record's NOTE and
+ * CLOCK (insert-fx-time.c), which the sound chip writes into every effect's row. A track's slots: 0-5 its main values,
+ * 6-11 its setup values. The tail's words travel as machine-frame.c's do. The first mailbox ("FX", six pairs, no
+ * timing) is what part version 1 wrote; a sound chip expecting one refuses the other, so a website and a base of
+ * different versions run every track on Default rather than misread the layout.
  *
  * The sound chip clears the six main values of every track it holds an insert for, and keeps them for the effect. So
  * that stock's tone stage never hears them before it holds the choice (a new choice, a sound chip without the
  * receiver, a lost reply), this side clears a track too until the sound chip's echo shows it holding that track's
  * choice: an echo less than ECHO_FRESH frames old that took a mailbox carrying the choice. While it clears a track it
- * sets the track's bit, so the sound chip keeps its last values rather than the zeros, and every other frame one such
- * track, in turn, sends its six as pairs. The other frames' pairs carry setup values: changed ones first, then each
- * live one in turn, so a lost frame heals within eight frames. */
+ * sets the track's bit, so the sound chip keeps its last values rather than the zeros, and one such track, in turn,
+ * sends its six as pairs over two frames, three a frame. The other pairs carry setup values: changed ones first, then
+ * each live one in turn, so a lost frame heals within a few dozen frames. */
 #ifndef DSP_QUEUE
 #define DSP_QUEUE 0x400cd48cu                  /* where stock keeps the transfer's halfword queue */
 #endif
 #define FIRST_TAIL_HALF 0x402u
-#define MAILBOX 0x4658u                        /* "FX" */
-#define PAIRS 6u
+#define MAILBOX 0x4659u                        /* "FY": with the timing record */
+#define PAIRS 5u
+#define MAIN_HALF_VALUES 3u                     /* a cleared track's main values a frame */
 #define SETUP_VALUES 6u
 #define SETUP_SLOT 6u
 #define ECHO_WORD 632u                          /* the reply words where the sound chip echoes what it holds */
@@ -258,6 +263,7 @@ const void *core_mixer_descriptor(uint32_t id)
 #define ECHO_FRESH 16u
 
 extern uint8_t core_fx_setup[TRACKS][SETUP_VALUES]; /* insert-fx-setup.c: 0-127 */
+void core_fx_time_words(uint32_t *note_word, uint32_t *clock_word); /* insert-fx-time.c */
 
 static uint32_t frames;                         /* frames sent; a mailbox's seq is its low byte */
 static uint32_t chosen_at[TRACKS];              /* the frame that first carried a track's current choice */
@@ -267,8 +273,8 @@ static uint32_t echo_frame;                     /* the frame the last good echo'
 static uint32_t echo_held[2];
 static int echo_seen;
 static uint8_t sent_setup[TRACKS][SETUP_VALUES];
-static uint16_t setup_sent;                     /* tracks whose sent_setup holds what went since the choice */
-static uint8_t main_turn, refresh_turn;
+static uint8_t setup_went[TRACKS];              /* bit i: sent_setup[track][i] holds what went since the choice */
+static uint8_t main_turn, main_half, refresh_turn;
 
 static void put_tail(unsigned int word, uint32_t value)
 {
@@ -353,7 +359,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
             sent_choice[track] = (uint8_t)choice;
             chosen_at[track] = now;
             confirmed &= (uint16_t)~bit;
-            setup_sent &= (uint16_t)~bit;
+            setup_went[track] = 0;
         }
         if (!choice) {
             if (core_fx_braked & bit) {                /* braked: Default on the sound chip, its knobs still kept from stock */
@@ -379,18 +385,20 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
             cleared |= (uint16_t)bit;
         }
     }
-    /* Every other frame, the next track cleared here sends its six as they are, before they are cleared. */
-    if (cleared && (now & 1u)) {
+    /* The next track cleared here sends its six as they are, before they are cleared: three a frame, its first three,
+     * then its last three, then the next such track. */
+    if (cleared) {
         unsigned int track = main_turn;
         while (!(cleared >> track & 1u)) {
             track = (track + 1u) & 15u;
         }
         const uint16_t *block = (const uint16_t *)((const uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * track);
-        for (unsigned int i = 0; i < MAIN_VALUES; ++i, ++n) {
+        for (unsigned int i = main_half * MAIN_HALF_VALUES; i < (main_half + 1u) * MAIN_HALF_VALUES; ++i, ++n) {
             pair[2 * n] = track << 8 | i;
             pair[2 * n + 1] = block[MAIN_HALF[i]];
         }
-        main_turn = (uint8_t)((track + 1u) & 15u);
+        main_turn = (uint8_t)(main_half ? (track + 1u) & 15u : track);
+        main_half ^= 1u;
     }
     for (unsigned int track = 0; track < TRACKS; ++track) {
         if (cleared >> track & 1u) {
@@ -405,25 +413,21 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
         if (!sent_choice[track]) {
             continue;
         }
-        unsigned int i = 0;
-        for (; i < SETUP_VALUES; ++i) {
+        for (unsigned int i = 0; i < SETUP_VALUES && n < PAIRS; ++i) {
             const uint8_t value = core_fx_setup[track][i];
-            if (setup_sent >> track & 1u && sent_setup[track][i] == value) {
+            if (setup_went[track] >> i & 1u && sent_setup[track][i] == value) {
                 continue;
             }
-            if (n == PAIRS) {
-                break;
-            }
             sent_setup[track][i] = value;
+            setup_went[track] |= (uint8_t)(1u << i);
             pair[2 * n] = track << 8 | (SETUP_SLOT + i);
             pair[2 * n + 1] = (uint32_t)value << 8;
             ++n;
         }
-        if (i == SETUP_VALUES) {
-            setup_sent |= (uint16_t)(1u << track); /* every value of the track went */
-        }
     }
-    if (n + SEND_PAIRS <= PAIRS) {                     /* the sends, before the setup values' turn */
+    /* The sends, before the setup values' turn; while a track's main values take three pairs, every other frame, so
+     * the setup values' turn still comes. */
+    if (n + SEND_PAIRS <= PAIRS && (!cleared || (now & 1u))) {
         n = send_pairs(pair, n);
     }
     for (unsigned int tries = 0; n < PAIRS && tries < TRACKS * SETUP_VALUES; ++tries) {
@@ -436,7 +440,9 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
         }
     }
     const uint32_t header = (now & 0xffu) << 24 | (uint32_t)n << 16 | cleared;
-    uint32_t sum = header + wire[0] + wire[1];
+    uint32_t note = 0, clock = 0;
+    core_fx_time_words(&note, &clock);
+    uint32_t sum = header + wire[0] + wire[1] + note + clock;
     for (unsigned int k = 0; k < 2 * PAIRS; ++k) {
         sum += pair[k];
     }
@@ -447,4 +453,6 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
     for (unsigned int k = 0; k < 2 * PAIRS; ++k) {
         put_tail(4 + k, pair[k]);
     }
+    put_tail(4 + 2 * PAIRS, note);
+    put_tail(5 + 2 * PAIRS, clock);
 }

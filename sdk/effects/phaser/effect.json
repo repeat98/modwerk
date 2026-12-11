@@ -75,6 +75,7 @@
       "src/fx_phaser.c"
     ],
     "api": "set",
+    "tempo": true,
     "stateBytes": 296
   },
   "license": "MIT",

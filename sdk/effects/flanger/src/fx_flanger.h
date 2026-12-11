@@ -18,8 +18,10 @@
  *   8..11       -     unused
  * (The knobs of a track's FX page and its effect list, sdk/effects/README.md. SYNC and POL are stepped in the record,
  * with the Octatrack's words; the base hands over the middle of the chosen word's zone.)
- * The tempo SYNC follows is not one of the twelve slots: fx_flanger_tempo() sets it (120 BPM after init,
- * clamped to 30-300 BPM, a value under 30 reads as 120, as the Octatrack module reads its tempo word).
+ * The tempo SYNC follows is not one of the twelve slots: fx_flanger_tempo() sets it, the tempo the track's steps run
+ * at (the project's tempo times the track's speed, 3.75 to 600 BPM; the base's glue passes it from the timing record,
+ * sdk/effects/include/fx_time.h). 120 BPM after init; a value not above 0 reads as 120, over 600 as 600. The
+ * Octatrack module reads the project's tempo alone, clamped to 30-300.
  *
  * Memory: the state holds both delay lines, 2 x 1,024 floats; sizeof(struct fx_flanger) is 8,276 bytes
  * on the SHARC (no pointers, plain data: it may be copied or cleared as a whole). */

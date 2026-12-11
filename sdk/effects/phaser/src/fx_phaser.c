@@ -73,10 +73,10 @@ static void phaser_rate(struct fx_phaser *s)
 #pragma section("seg_l2_swco")
 void fx_phaser_tempo(struct fx_phaser *s, float bpm)
 {
-    if (!(bpm >= 30.0f))
+    if (!(bpm > 0.0f))
         bpm = 120.0f;
-    else if (bpm > 300.0f)
-        bpm = 300.0f;
+    else if (bpm > 600.0f)
+        bpm = 600.0f;
     s->bpm = bpm;
     phaser_rate(s);
 }

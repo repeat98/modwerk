@@ -1,8 +1,9 @@
 """The Digitakt II's insert and send effects (sdk/effects): the core_fx records match the effect.json files, and every
 effect with sound code gives the same output bits built for the host and built with the vendored selcc for the sound
 chip, run under selsim, through the dispatcher's calls (sdk/effects/tests/insert_vectors.c), and an init that gives
-the same output whatever the state block held before (effects share blocks). Each effect's own tests
-against its reference model live in its folder's tests/.
+the same output whatever the state block held before (effects share blocks), with and without the timing record
+in slots 12 and 13. The timing record's readers and the tempo glue run on the host with the Flanger and the Phaser
+(sdk/effects/tests/time_host.c). Each effect's own tests against its reference model live in its folder's tests/.
 
 The selsim half needs the vendored Selache tools (node scripts/selache.mjs builds them with cargo once per pin); it is
 skipped when they are not built and cargo is not on PATH."""
@@ -41,7 +42,7 @@ def unit(folder, doc):
     sound = doc["sound"]
     lines = ['#include "fx_%s.h"' % symbol, '#include "fx_insert.h"']
     if sound["api"] == "set":
-        lines.append("FX_INSERT(%s)" % symbol)
+        lines.append("%s(%s)" % ("FX_INSERT_TEMPO" if sound.get("tempo") else "FX_INSERT", symbol))
         entry, init = "fx_%s_insert" % symbol, "fx_%s_insert_init" % symbol
         state = "sizeof(struct fx_%s_insert)" % symbol
     else:
@@ -73,6 +74,27 @@ class Records(unittest.TestCase):
     def test_the_core_fx_records_match_sdk_effects(self):
         check = subprocess.run([NODE, "scripts/dt2-effects.mjs", "records", "--check"], cwd=APP, capture_output=True, text=True)
         self.assertEqual(check.returncode, 0, check.stderr + check.stdout)
+
+
+class TimingRecordOnTheHost(unittest.TestCase):
+    """fx_time.h's readers for every tempo and track speed the base sends, and FX_INSERT_TEMPO driving the Flanger's SYNC
+    and the Phaser's BEAT from the track's tempo (the project's times the track's speed), 120 BPM with no record."""
+
+    @unittest.skipUnless(CC, "no C compiler on PATH")
+    def test_the_readers_and_the_tempo_glue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = pathlib.Path(tmp) / "time_host"
+            sources = [str(EFFECTS / "flanger/src/fx_flanger.c"), str(EFFECTS / "phaser/src/fx_phaser.c")]
+            build = subprocess.run([CC, *HOST_FLAGS, "-I" + str(EFFECTS / "flanger/src"), "-I" + str(EFFECTS / "phaser/src"),
+                                    "-I" + str(INCLUDE), "-o", str(exe), str(TESTS / "time_host.c"), *sources, "-lm"],
+                                   capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=120)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
+    def test_the_effects_that_act_in_time_take_the_tempo_glue(self):
+        timed = sorted(folder for folder, doc in effects() if doc["sound"].get("tempo"))
+        self.assertEqual(timed, ["flanger", "phaser"])
 
 
 class HostAgainstSelsim(unittest.TestCase):

@@ -562,16 +562,30 @@ export async function planDt2Render(
 //   and machine players; every channel has a row in the parameter table.
 // The sound chip echoes what it holds in reply words DT2_INSERT_ECHO.. of both records: DT2_INSERT_ECHO_MAGIC, the held
 // numbers of tracks 1-8 and 9-16, then (frames with a bad or stale mailbox) << 8 | the last seq it took.
+// With the timing record (Dt2InsertOptions.timing, insert part version 2) the mailbox is DT2_INSERT_MAILBOX_TIMED ("FY")
+// with five pairs in words 4-13, and two more words the check covers:
+// - word 14 NOTE: bit t, a note-on reached track t + 1 since the last mailbox (the sequencer's, the trig keys' or MIDI's;
+//   not a muted track's); bits 16-31 kept, 0;
+// - word 15 CLOCK: bits 0-15 the tempo, BPM x 120; bit 16 playing; bits 17-23 the PLAY count mod 128; bits 24-31 kept, 0.
+// The receiver then writes the timing record into rows 0-18 (sdk/effects/include/fx_time.h): slot 12 CLOCK as it came;
+// slot 13 STEP, bits 0-23 the samples per 1/16 at the track's speed from the machine wire (its 1X step on a send; 0 when
+// the frame carries no wire) and bits 24-31 a NOTE count, one more for every mailbox whose NOTE bit is set for the
+// track (always 0 on a send). A bad or stale mailbox leaves the record as it was.
 export const DT2_INSERT_MAILBOX = 0x4658 // "FX"
 export const DT2_INSERT_ECHO = 632, DT2_INSERT_ECHO_MAGIC = 0x46585231 // "FXR1"
 export const DT2_INSERT_PAIRS = 6
+export const DT2_INSERT_MAILBOX_TIMED = 0x4659 // "FY"
+export const DT2_INSERT_PAIRS_TIMED = 5
+/** The timing record's slots in a track's or send's row (sdk/effects/include/fx_time.h). */
+export const DT2_INSERT_CLOCK_SLOT = 12, DT2_INSERT_STEP_SLOT = 13
 export const DT2_INSERT_EFFECTS = 15
 const TRACK_BUSES = 0x252df8, TRACK_BUS_BYTES = 0x100, BUS_TRACKS = 16
 // A track's six main values in its 24-word block of the frame (from frame word 55), in knob order A, B, C, E, F, G:
 // [word, upper half] for halfwords 42, 45, 43, 44, 37 and 46.
 const MAIN_HALVES: readonly (readonly [number, boolean])[] = [[21, false], [22, true], [21, true], [22, false], [18, true], [23, false]]
 const FRAME_TRACKS_WORD = 55, FRAME_TRACK_WORDS = 24
-/** Words a track's row has in the parameter table: 0-5 the main values, 6-11 the setup values, 12-15 kept. */
+/** Words a track's row has in the parameter table: 0-5 the main values, 6-11 the setup values, 12 and 13 the timing
+ * record (with the timing option; else kept), 14 and 15 kept (a send's: below). */
 export const DT2_INSERT_PARAM_WORDS = 16
 /** Rows in the parameter table: one for each pair channel, 0-31. */
 const PARAM_ROWS = 32
@@ -591,6 +605,7 @@ const ROW_BYTES = 4 * DT2_INSERT_PARAM_WORDS
 // dispatcher's register save area.
 const SEEN = 2, LAST_SEQ = 4, GOOD = 5, BAD = 6, RECEIVER_SAVE = 7
 const RECEIVER_KEPT = ['R2', 'R3', 'R4', 'R5', 'R6', 'R7']
+const TIME_KEPT = ['R8', 'R9', 'R10'] // the timing record's loop, saved after the dispatcher's data
 const NUMBERS = RECEIVER_SAVE + RECEIVER_KEPT.length
 /** The parameter table's place in the dispatcher's data, in words: a row of DT2_INSERT_PARAM_WORDS words a track. */
 export const DT2_INSERT_PARAMS_AT = NUMBERS + BUS_TRACKS
@@ -673,6 +688,9 @@ export type Dt2InsertOptions = {
    * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
    * need entries for channels 16-18 too: `state + stateBytes * (16 + send)`. */
   sends?: boolean
+  /** The mailbox with the timing record ("FY", insert part version 2): the receiver writes every track's and send's
+   * slot 12 CLOCK and slot 13 STEP (above). Without it the first mailbox ("FX", six pairs), as part version 1 writes. */
+  timing?: boolean
 }
 
 /** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) and a dispatcher at the
@@ -685,7 +703,7 @@ export type Dt2InsertOptions = {
  * number is not Default it clears the six main values in the frame, before stock reads them, so stock's bit
  * reduction, overdrive, sample rate reduction and chorus never hear an insert's values; unless the ColdFire cleared
  * them itself (its mask, or any bad or stale mailbox), it first copies them into the track's row, slots 0-5. Last it
- * writes the echo.
+ * writes the echo. With `options.timing` a good mailbox also writes the timing record into rows 0-18 (slots 12 and 13).
  * The site is the entry of stock's send driver, which compiled code
  * calls, so the C calling convention holds there: the stack, and the modifier and length registers it fixes.
  *
@@ -746,7 +764,10 @@ export function dt2InsertDispatcher(
   const kept = [...INSERT_REGISTERS, ...(stack ? STACK_REGISTERS : [])]
   // After the register save: the send in progress's output pair, then its bus (32 left floats, 32 right; 8-byte aligned).
   const sendOut = SAVE_AT + kept.length, sendBus = (sendOut + 2) & ~1, sendScratch = sendBus + 64
-  const dataWords = options.sends ? sendScratch + 2 : sendOut
+  // With the timing record: where the receiver keeps the registers its record loop takes beyond RECEIVER_KEPT.
+  const timeSave = options.sends ? sendScratch + 2 : sendOut
+  const timing = !!options.timing
+  const dataWords = timeSave + (timing ? TIME_KEPT.length : 0)
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`
@@ -991,7 +1012,7 @@ ${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).j
   I0 = R0                  // the mailbox
   R1 = DM(M0, I0)
   R0 = LSHIFT R1 BY R7
-  R2 = ${DT2_INSERT_MAILBOX}
+  R2 = ${timing ? DT2_INSERT_MAILBOX_TIMED : DT2_INSERT_MAILBOX}
   COMP(R0, R2)
   IF NE JUMP bad
   R0 = I0
@@ -1042,8 +1063,8 @@ good:
   R4 = LSHIFT R5 BY R7
   R0 = 7
   R4 = R4 AND R0
-  IF EQ JUMP lanea
-  R0 = ${DT2_INSERT_PAIRS}
+  IF EQ JUMP ${timing ? 'timing' : 'lanea'}
+  R0 = ${timing ? DT2_INSERT_PAIRS_TIMED : DT2_INSERT_PAIRS}
   COMP(R4, R0)
   IF GT R4 = PASS R0
   R0 = I0
@@ -1071,7 +1092,51 @@ pair:
 paired:
   R4 = R4 - 1
   IF NE JUMP pair
-  JUMP lanea
+${timing ? `timing:                    // the timing record: every row's slot 12 CLOCK and 13 STEP (fx_time.h)
+${TIME_KEPT.map((reg, k) => `  DM(${words + timeSave + k}) = ${reg}`).join('\n')}
+  M0 = 15
+  R5 = DM(M0, I0)          // word 15: CLOCK
+  M0 = 14
+  R4 = DM(M0, I0)          // word 14: NOTE, bit t a note-on on track t + 1
+  M0 = ${DT2_MACHINE_WIRE}
+  R1 = DM(M0, I0)          // the machine wire's magic
+  R0 = ${DT2_MACHINE_WIRE_MAGIC}
+  R2 = 0xffffff
+  COMP(R0, R1)
+  IF NE R2 = R2 XOR R2     // no wire in this frame: STEP 0
+  R8 = 0xff000000
+  R9 = 0x1000000
+  R10 = 1                  // track 1's NOTE bit
+  R0 = I0
+  R1 = ${4 * (DT2_MACHINE_WIRE + 2)}
+  R0 = R0 + R1
+  I2 = R0                  // track 1's step on the wire
+  I1 = ${table + 4 * DT2_INSERT_CLOCK_SLOT}
+timed:
+  M0 = 1
+  DM(I1, M0) = R5          // slot 12: CLOCK
+  R0 = DM(I2, M0)          // the track's step on the wire
+  R0 = R0 AND R2
+  M0 = 0
+  R1 = DM(M0, I1)          // slot 13 as it was
+  R1 = R1 AND R8           // its NOTE count
+  R1 = R1 OR R0
+  R0 = R4 AND R10
+  IF NE R1 = R1 + R9       // a note-on on the track: the count steps (mod 256)
+  M0 = ${DT2_INSERT_PARAM_WORDS - 1}
+  DM(I1, M0) = R1          // slot 13: STEP; on to the next row's slot 12
+  R10 = R10 + R10
+  R0 = R10 AND R6
+  IF NE JUMP timed
+  M0 = ${DT2_MACHINE_WIRE + 1}
+  R0 = DM(M0, I0)
+  R0 = R0 AND R2           // the sends: the 1X step, no NOTE count
+${Array.from({ length: DT2_SENDS }, () => `  M0 = 1
+  DM(I1, M0) = R5
+  M0 = ${DT2_INSERT_PARAM_WORDS - 1}
+  DM(I1, M0) = R0`).join('\n')}
+${TIME_KEPT.map((reg, k) => `  ${reg} = DM(${words + timeSave + k})`).join('\n')}
+` : ''}  JUMP lanea
 bad:
   R0 = DM(${words + BAD})
   R0 = R0 + 1

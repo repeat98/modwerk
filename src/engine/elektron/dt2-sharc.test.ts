@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  combineDt2Plans, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
-  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT,
+  combineDt2Plans, DT2_INSERT_CLOCK_SLOT, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX,
+  DT2_INSERT_MAILBOX_TIMED, DT2_INSERT_MODE1_CLEAR, DT2_INSERT_MODE1_SET, DT2_INSERT_PAIRS_TIMED, DT2_INSERT_PARAMS_AT,
+  DT2_INSERT_STEP_SLOT, DT2_MACHINE_WIRE, DT2_MACHINE_WIRE_MAGIC, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT,
   DT2_INSERT_STACK_BYTES, DT2_L1_FREE, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
@@ -467,6 +468,119 @@ describe('Digitakt II insert dispatcher', () => {
       receive(mailbox({ seq: 2, numbers: Object.fromEntries(Array.from({ length: 8 }, (_, t) => [t, 1])), pairs: [[0, 6, 1]] }))
       expect(none).toBeLessThan(160)
       expect(m.steps).toBeLessThan(900) // eight insert tracks, the kit's limit (the round 3 prototype: about 780)
+    })
+  })
+
+  describe('its frame receiver with the timing record (insert part version 2)', () => {
+    const FRAME = 0x264000, TAIL = FRAME + 0x804
+    const TIMED: Dt2InsertOptions = { stack: { address: STACK }, timing: true }
+    type Mail = { seq?: number; numbers?: Record<number, number>; pairs?: [number, number, number][]; n?: number; note?: number; clock?: number; magic?: number }
+    const mailbox = ({ seq = 1, numbers = {}, pairs = [], n = pairs.length, note = 0, clock = 0, magic = DT2_INSERT_MAILBOX_TIMED }: Mail) => {
+      const w = new Array<number>(16).fill(0)
+      w[1] = (seq << 24 | n << 16) >>> 0;
+      [w[2], w[3]] = nibbles(numbers)
+      pairs.forEach(([channel, index, value], k) => { w[4 + 2 * k] = channel << 8 | index; w[5 + 2 * k] = value })
+      w[14] = note >>> 0
+      w[15] = clock >>> 0
+      let sum = 0
+      for (let k = 1; k < 16; k++) sum = (sum + w[k]) >>> 0
+      w[0] = (magic << 16 | ((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0
+      return w
+    }
+    // The machine wire after the mailbox: its magic, the 1X step, then each track's step (machine-frame.c).
+    const wire = (oneX: number, steps: readonly number[]) => [DT2_MACHINE_WIRE_MAGIC, oneX, ...steps]
+    const CLOCK = (tempo120: number, playing: number, plays: number) => (tempo120 | playing << 16 | plays << 17) >>> 0
+    const setup = (options = TIMED) => {
+      const { m, plan: p } = machine([0, 0], effects, options)
+      const receiver = sharcProgramCounter(p.frameReceivers![0])
+      const receive = (words: readonly number[], tail: readonly number[] | null = null) => {
+        m.mem.set(FRAME, 0x12340003)
+        words.forEach((word, k) => m.mem.set(TAIL + 4 * k, word))
+        for (let k = 0; k < 18; k++) m.mem.set(TAIL + 4 * (DT2_MACHINE_WIRE + k), tail ? tail[k] ?? 0 : 0)
+        m.reg.set(U.I(3), FRAME)
+        m.steps = 0
+        return m.run(receiver)
+      }
+      return { m, receive }
+    }
+    const slot = (m: Machine, row: number, s: number) => m.word(ROW(row, s))
+    const STEPS = Array.from({ length: 16 }, (_, t) => [3000, 4000, 6000, 8000, 12000, 24000, 48000][t % 7])
+
+    it('writes CLOCK into slot 12 and the step at each track\'s speed into slot 13 of rows 0-18, the sends the 1X step', () => {
+      const { m, receive } = setup()
+      const clock = CLOCK(14400, 1, 5)
+      receive(mailbox({ clock }), wire(6000, STEPS))
+      for (let row = 0; row < 16; row++) expect([row, slot(m, row, DT2_INSERT_CLOCK_SLOT), slot(m, row, DT2_INSERT_STEP_SLOT)]).toEqual([row, clock, STEPS[row]])
+      for (let row = 16; row < 19; row++) expect([row, slot(m, row, DT2_INSERT_CLOCK_SLOT), slot(m, row, DT2_INSERT_STEP_SLOT)]).toEqual([row, clock, 6000])
+      expect(slot(m, 19, DT2_INSERT_CLOCK_SLOT)).toBe(0)
+      expect(slot(m, 19, DT2_INSERT_STEP_SLOT)).toBe(0)
+    })
+
+    it('steps a track\'s NOTE count once for each mailbox with its bit set, wrapping at 256; never a send\'s', () => {
+      const { m, receive } = setup()
+      const count = (row: number) => slot(m, row, DT2_INSERT_STEP_SLOT) >>> 24
+      receive(mailbox({ seq: 1, note: 1 << 0 | 1 << 5 | 1 << 15, clock: CLOCK(14400, 1, 0) }), wire(6000, STEPS))
+      expect(Array.from({ length: 19 }, (_, r) => count(r))).toEqual(Array.from({ length: 19 }, (_, r) => [0, 5, 15].includes(r) ? 1 : 0))
+      for (let k = 0; k < 300; k++) receive(mailbox({ seq: (2 + k) & 0xff, note: 0xffff | 0xffff0000, clock: CLOCK(14400, 1, 0) }), wire(6000, STEPS))
+      expect(count(0)).toBe((1 + 300) % 256)
+      expect(count(1)).toBe(300 % 256)
+      expect([count(16), count(17), count(18)]).toEqual([0, 0, 0])
+      expect(slot(m, 1, DT2_INSERT_STEP_SLOT) & 0xffffff).toBe(STEPS[1]) // the count never spills into the step
+    })
+
+    it('writes STEP 0 (the count kept) when the frame carries no machine wire', () => {
+      const { m, receive } = setup()
+      receive(mailbox({ seq: 1, note: 1 << 2, clock: CLOCK(9000, 0, 1) }), wire(6000, STEPS))
+      receive(mailbox({ seq: 2, note: 1 << 2, clock: CLOCK(9000, 0, 1) }), null)
+      expect(slot(m, 2, DT2_INSERT_STEP_SLOT)).toBe((2 << 24) >>> 0)
+      expect(slot(m, 17, DT2_INSERT_STEP_SLOT)).toBe(0)
+      expect(slot(m, 2, DT2_INSERT_CLOCK_SLOT)).toBe(CLOCK(9000, 0, 1))
+    })
+
+    it('leaves the record as it was on a bad, repeated or older mailbox, and refuses the first mailbox\'s magic', () => {
+      const { m, receive } = setup()
+      receive(mailbox({ seq: 10, note: 1, clock: CLOCK(14400, 1, 3) }), wire(6000, STEPS))
+      const before = Array.from({ length: 19 }, (_, r) => [slot(m, r, 12), slot(m, r, 13)])
+      const broken = mailbox({ seq: 11, note: 1, clock: CLOCK(18000, 0, 4) })
+      broken[15] ^= 1
+      for (const words of [broken, mailbox({ seq: 10, note: 1, clock: CLOCK(18000, 0, 4) }), mailbox({ seq: 9, note: 1 }),
+        mailbox({ seq: 11, note: 1, clock: CLOCK(18000, 0, 4), magic: DT2_INSERT_MAILBOX })]) {
+        receive(words, wire(3000, STEPS.map(s => s / 2)))
+        expect(Array.from({ length: 19 }, (_, r) => [slot(m, r, 12), slot(m, r, 13)])).toEqual(before)
+      }
+      // and a receiver without the record refuses the timed magic
+      const old = setup({ stack: { address: STACK } })
+      old.receive(mailbox({ seq: 1, numbers: { 0: 1 } }), wire(6000, STEPS))
+      expect(old.m.word(DATA)).toBe(0)
+    })
+
+    it('takes five pairs at most, keeps slots 0-11 and a send\'s 14 and 15, and keeps every register it may not change', () => {
+      const { m, receive } = setup()
+      m.mem.set(ROW(16, 14), 0x5).set(ROW(16, DT2_SEND_NUMBER_SLOT), 0x200)
+      const before = regsOf(m)
+      const pairs: [number, number, number][] = [[0, 0, 1], [1, 6, 2], [2, 11, 3], [16, 3, 4], [18, 0, 5], [3, 1, 6]]
+      receive(mailbox({ pairs, n: 6, note: 0xffff, clock: CLOCK(14400, 1, 1) }), wire(6000, STEPS))
+      expect(DT2_INSERT_PAIRS_TIMED).toBe(5)
+      expect([m.word(ROW(0, 0)), m.word(ROW(1, 6)), m.word(ROW(2, 11)), m.word(ROW(16, 3)), m.word(ROW(18, 0)), m.word(ROW(3, 1))]).toEqual([1, 2, 3, 4, 5, 0])
+      expect([m.word(ROW(16, 14)), m.word(ROW(16, DT2_SEND_NUMBER_SLOT))]).toEqual([0x5, 0x200])
+      const free = new Set([U.R(0), U.R(1), U.I(0), U.I(1), U.I(2), U.M(0), U.ASTATX, U.STKYX])
+      for (const [u, value] of before) if (!free.has(u) && u !== U.I(3)) expect([u, m.r(u)]).toEqual([u, value])
+    })
+
+    it('costs under 300 instructions a frame more than the receiver without it, with no NOTE bit or all sixteen', () => {
+      const timed = setup(), plain = setup({ stack: { address: STACK } })
+      const insert = Object.fromEntries(Array.from({ length: 8 }, (_, t) => [t, 1]))
+      timed.receive(mailbox({ seq: 1, numbers: insert, pairs: [[0, 6, 1]], clock: CLOCK(14400, 1, 0) }), wire(6000, STEPS))
+      const none = timed.m.steps
+      timed.receive(mailbox({ seq: 2, numbers: insert, pairs: [[0, 6, 1]], note: 0xffff, clock: CLOCK(14400, 1, 0) }), wire(6000, STEPS))
+      const all = timed.m.steps
+      const w = mailbox({ seq: 1, numbers: insert, pairs: [[0, 6, 1]] })
+      w[0] = (DT2_INSERT_MAILBOX << 16 | (w[0] & 0xffff)) >>> 0
+      plain.receive(w, wire(6000, STEPS))
+      const before = plain.m.steps
+      expect(before).toBeGreaterThan(300)
+      expect(none - before).toBeLessThan(300)
+      expect(all - before).toBeLessThan(300)
     })
   })
 

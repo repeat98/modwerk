@@ -49,7 +49,7 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
 | `main`, `setup` | Six values each, in knob order (below), `null` for an unused one: `name`, `label` (≤ 4), `kind` (`plain`, `bipolar`, `stepped`), `initial` (0-127), and for `stepped` its `words` (2-128 words of ≤ 5 characters) |
 | `sendOnly` | `true` for an effect that only runs on the send buses (one state block instead of 19) |
 | `price` | Sound-chip cycles a block: `first` for the first track running it, `each` for every further one. `provisional: true` with a `note` until it is measured on a unit at its dearest settings |
-| `sound` | `null`, or `{ sources, api, stateBytes }` (below) |
+| `sound` | `null`, or `{ sources, api, stateBytes }` and, for an effect that acts in time, `tempo` (below) |
 | `license`, `credits`, `reference` | Licence name, the credit line, and the path of the reference model it was checked against |
 
 `sound`:
@@ -60,6 +60,9 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
   - `"set"`: the port has `fx_<name>_init(s)`, `fx_<name>_set(s, index, 0..127)` and `fx_<name>(bus, s)`. The
     build wraps it in `include/fx_insert.h`, which calls `_set` for every knob whose value changed since the last
     block. The knobs' fraction bits are dropped. The state grows by 48 bytes.
+  - With `"tempo": true` the glue is `FX_INSERT_TEMPO`: it also calls `fx_<name>_tempo(s, bpm)` at init and whenever
+    the timing record's tempo or step changes (below), with the tempo the track's steps run at. The state grows by 8
+    bytes more. The Flanger's SYNC and the Phaser's BEAT use it.
   - `"params"`: the port has `fx_<name>_init(s, params)` and `fx_<name>(bus, s, params)` and reads the knob words
     itself. `entry` and `init` name other functions if the port uses other names.
 
@@ -68,7 +71,8 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
 The dispatcher calls `c(bus, state, params)` once a block for every track (and send) set to the effect, and
 `init(state, params)` when the effect is chosen. `bus` is 64 floats, 32 left then 32 right, processed in place.
 `params` is the track's 16 words: slots 0-5 are the main values, slots 6-11 the setup values, each value 0..127
-shifted left by 8 (the low 8 bits carry a modulated fraction). `state` is the track's (or send's) block.
+shifted left by 8 (the low 8 bits carry a modulated fraction), slots 12 and 13 the timing record (below). `state` is
+the track's (or send's) block.
 
 Where the knobs sit: on a track's FX page the six main values are on knobs B, C, D and F, G, H (the delay and reverb
 sends stay on A and E). On a send page they are on A, B, C and E, F, G, except on the chorus send, where G is stock's
@@ -87,6 +91,30 @@ the send-only blocks is 0x20055000-0x200c0000 (438,272 bytes); `build` prints ea
 The code runs with the C runtime's registers as selcc leaves them, on a 4 KB stack shared by all effects. Use no
 heap, no libsel helpers that need setup, and no SIMD (`SELCC_NO=simd_edges` is set). File statics are allowed
 and live in L2; the dispatcher runs tracks one after another, so scratch arrays may be shared between instances.
+
+### Timing
+
+An effect that acts in time (a tempo-synced sweep, a repeat on the grid) follows the instrument's tempo and its
+track's speed and never runs a clock of its own ([sequencing.md](../../docs/module-guides/sequencing.md)). The base
+writes a timing record into every track's and send's row each frame; `include/fx_time.h` reads it:
+
+| Slot | Bits | What |
+|---|---|---|
+| 12 CLOCK | 0-15 | the tempo, BPM × 120 (`fx_tempo120`); 0 means no record (an older base) |
+| | 16 | playing (`fx_playing`): 0 while stopped or RECORD armed |
+| | 17-23 | PLAY count mod 128 (`fx_play_count`): one more for every PLAY, a restart included |
+| 13 STEP | 0-23 | samples per 1/16 at the track's speed (`fx_step_samples`); 0 means 86,400,000 / tempo120 |
+| | 24-31 | NOTE count mod 256 (`fx_note_count`): one more for every frame with a note-on on the track, a muted track's not |
+
+`fx_time_speed` gives the track's speed (2X to 1/8X as 2 to 0.125) and `fx_time_bpm` the tempo its steps run at,
+both without a division. Keep the last counts you saw and compare (`init` starts from the row's), rather than
+waiting for a flag. Sends get the project's tempo at 1X (their STEP is the 1X step) and no NOTE count. The tempo is
+the pattern's; in song mode the last one stays. Swing and the pattern's own step are not in the record yet.
+
+With no record (tempo120 0) an effect either runs at `FX_TIME_FALLBACK_BPM` (120), as the Flanger and the Phaser do
+so their sweeps still move, or passes the track dry, as an effect does whose whole point is the grid. The record
+costs the sound chip's receiver about 280 instructions a frame, and the tempo glue about 75 cycles a block in the
+simulator while the record holds still.
 
 ## Adding an effect
 

@@ -71,7 +71,10 @@ describe('a base package\'s insert part', () => {
     expect(read.allocations[0].bytes).toEqual(new Uint8Array(8))
     expect(read.effects).toEqual([{ tag: 'FUZZ', c: pc(S.code), init: pc(S.code), state: S.l1State, stateBytes: 240 }, null])
     expect(readDt2InsertPart('base', { build: {} })).toBeNull()
-    expect(() => readDt2InsertPart('base', { build: { dt2_inserts: { ...doc.build.dt2_inserts, version: 2 } } })).toThrow('unsupported insert effects part')
+    // Version 2 is the mailbox with the timing record; the version names the receiver the package's ColdFire code needs.
+    expect(readDt2InsertPart('base', { build: { dt2_inserts: { ...doc.build.dt2_inserts, version: 2 } } })!.version).toBe(2)
+    expect(read.version).toBe(1)
+    expect(() => readDt2InsertPart('base', { build: { dt2_inserts: { ...doc.build.dt2_inserts, version: 3 } } })).toThrow('unsupported insert effects part')
     expect(() => readDt2InsertPart('base', { build: { dt2_inserts: { ...doc.build.dt2_inserts, effects: [{ tag: 'FUZZY', c: 1, state: 1, stateBytes: 1 }] } } }))
       .toThrow('malformed insert effect')
   })
@@ -114,5 +117,13 @@ describe.runIf(STOCK)('the insert part with the owner\'s OS', () => {
     ], { stack: { ...S.stack }, sends: true })
     expect(plan.allocations.slice(0, 2)).toEqual(direct.allocations)
     expect({ ...plan, allocations: [] }).toEqual({ ...direct, allocations: [] })
+    // A version 2 part gets the receiver with the timing record.
+    const timed = await planDt2InsertPart(stock, part({ version: 2 }))
+    const directTimed = await planDt2Inserts(stock, S.dispatcher, S.dispatcherData, [
+      { c: pc(S.code), init: pc(S.code + 8), state: S.l1State, stateBytes: 240 }, null,
+      { c: pc(S.code + 16), init: pc(S.code + 24), state: S.l2State, stateBytes: 0 },
+    ], { stack: { ...S.stack }, sends: true, timing: true })
+    expect(timed.allocations.slice(0, 2)).toEqual(directTimed.allocations)
+    expect(timed.allocations[0]).not.toEqual(plan.allocations[0])
   })
 })

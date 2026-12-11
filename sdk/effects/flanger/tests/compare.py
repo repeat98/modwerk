@@ -189,10 +189,13 @@ for s in range(1, 9):
     k = list(DEF)
     k[6] = s
     cases.append((f"SYNC {R.SYNC_LABELS[s]} at 133 BPM / noise", "noise", {0: tuple(k)}, 133.0))
-for bpm in (20.0, 300.0, 400.0):
+# The port takes the track's tempo (the project's times the track's speed, 3.75-600 BPM) where the Octatrack module
+# clamps its tempo word to 30-300, so the two agree at the Octatrack's bounds (sdk/effects/tests/time_host.c checks the
+# rest of the range).
+for bpm in (30.0, 300.0):
     k = list(DEF)
     k[6] = 8
-    cases.append((f"SYNC 1/16 at {bpm:g} BPM (clamps) / noise", "noise", {0: tuple(k)}, bpm))
+    cases.append((f"SYNC 1/16 at {bpm:g} BPM / noise", "noise", {0: tuple(k)}, bpm))
 cases.append(("knob automation (every knob 0/127/64, SYNC, POL) / noise", "noise", automation(), 120.0))
 cases.append(("through zero, POL NEG / sweep", "sweep", {0: TZ_NEG}, None))
 

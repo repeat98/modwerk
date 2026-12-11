@@ -142,6 +142,43 @@ int main(void)
         block(&t, b < 80 ? 0.5f : 0.0f);
     }
     report("moving", &t);
+
+    /* The timing record (sdk/effects/include/fx_time.h): every knob at 127 (a tempo-synced sweep at its shortest note
+     * value), at 90 and 174 BPM, each at 1X and at another track speed (2X, 1/2X), as the base writes slots 12 and 13;
+     * then one run whose record changes while it plays and finally vanishes (an older base: the fallback). An effect
+     * that does not act in time ignores the two slots. */
+    static const int32_t TIMES[4][2] = {
+        { 90 * 120 | 1 << 16 | 3 << 17, 8000 },         /* 90 BPM, 1X: 86,400,000 / 10,800 */
+        { 90 * 120 | 1 << 16 | 3 << 17, 4000 },         /* 90 BPM, 2X: three pulses a step against six */
+        { 174 * 120 | 1 << 16 | 3 << 17, 4137 },        /* 174 BPM, 1X: 86,400,000 / 20,880, rounded down */
+        { 174 * 120 | 1 << 16 | 3 << 17, 8274 },        /* 174 BPM, 1/2X: twelve pulses a step */
+    };
+    static const char *const TIME_NAMES[4] = { "time-90-1x", "time-90-2x", "time-174-1x", "time-174-half" };
+    for (int k = 0; k < 4; ++k) {
+        struct tally tt = { 2166136261u, 0, 0 };
+        set_all(127, 0);
+        params[12] = TIMES[k][0];
+        params[13] = TIMES[k][1];
+        start();
+        for (int b = 0; b < 48; ++b)
+            block(&tt, 0.5f);
+        report(TIME_NAMES[k], &tt);
+    }
+    struct tally tc = { 2166136261u, 0, 0 };
+    set_all(127, 0);
+    params[12] = TIMES[0][0];
+    params[13] = TIMES[0][1];
+    start();
+    for (int b = 0; b < 96; ++b) {
+        if (b == 32) {
+            params[12] = TIMES[3][0];
+            params[13] = TIMES[3][1] | 5 << 24;          /* a NOTE count beside the step changes nothing here */
+        }
+        if (b == 64)
+            params[12] = params[13] = 0;
+        block(&tc, 0.5f);
+    }
+    report("time-change", &tc);
     put_text("done\n");
     return 0;
 }

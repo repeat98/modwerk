@@ -80,6 +80,7 @@
       "src/fx_flanger.c"
     ],
     "api": "set",
+    "tempo": true,
     "stateBytes": 8276
   },
   "license": "MIT",
