@@ -104,5 +104,6 @@ and live in L2; the dispatcher runs tracks one after another, so scratch arrays 
 | `transient` | Octatrack module TRANSIENT by Ignorato, from octabam | MIT |
 | `resonator` | Octatrack module Resonator by Jannik Aßfalg (repeat98); the Colundi frequencies are Aleksi Perälä's (colundi.net), used with permission | MIT |
 | `tuned-comb` | Octatrack module TUNED COMB by Bryan T, contributed to octabam (Sam Banks' SDK) | MIT |
+| `lofi2` | Octatrack module LOFI2 by Bryan T, contributed to octabam (Sam Banks' SDK) | MIT |
 
 Each folder's `LICENSE` holds the full text.

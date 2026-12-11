@@ -74,13 +74,19 @@
   ],
   "sendOnly": false,
   "price": {
-    "first": 23679,
-    "each": 17157,
+    "first": 32325,
+    "each": 17434,
     "provisional": true,
-    "note": "Carried from the development base's list of 10 December 2026. The stress run on the owner's unit the same day measured about 17,000 cycles a track in DOWN (docs/verification/2026-12-10-digitakt-ii-insert-fx.md); first is not measured."
+    "note": "Provisional, not yet measured on a unit. Raised on 11 December 2026 from the hand-assembled version's 23,679 / 17,157 (its unit stress run of 10 December measured about 17,000 a track in DOWN) to the C port's dearest calls in selsim: 32,325 cycles with code in L2 and the cache off (first), 17,434 with code in L1 (each)."
   },
-  "sound": null,
-  "license": null,
-  "credits": null,
-  "reference": null
+  "sound": {
+    "sources": [
+      "src/fx_lofi2.c"
+    ],
+    "api": "params",
+    "stateBytes": 236
+  },
+  "license": "MIT",
+  "credits": "LOFI2 by Bryan T, from the Octatrack module sdk/octatrack/modules/lofi2 (octabam, Sam Banks' SDK); C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/effects/lofi2/tests/lofi2_model.py"
 }

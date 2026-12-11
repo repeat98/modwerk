@@ -212,7 +212,7 @@ const struct dt2_fx dt2_fx_lofi2 = {
       { 0 },
       { "Ring phase L/R", "AMPH", DT2_FX_BIPOLAR, 64, { 0 }, 0 },
       { 0 } },
-    23679u, 17157u,
+    32325u, 17434u,
     0u,
 };
 
