@@ -9,13 +9,15 @@
  *                      bits 17-23 PLAY count, mod 128: steps once for every PLAY (a restart included)
  *                      bits 24-31 STEP count (kept for a later base step clock; 0 for now)
  * Row slot 13, STEP:   bits 0-23  samples per 1/16 at the track's own speed; 0 = not known, use 86,400,000 / tempo120
- *                                 (the 1/16 at 1X). A send gets the 1X step: sends follow the project tempo.
+ *                                 (the 1/16 at 1X); also while no machine is registered, as the step comes from the
+ *                                 machine wire, which the base sends only then. A send gets the 1X step: sends follow
+ *                                 the project tempo.
  *                      bits 24-31 NOTE count, mod 256: steps once for every block's mailbox that carried a note-on on
  *                                 the track (the sequencer's, the trig keys' or MIDI's, a muted track's not); always
  *                                 0 on sends
  * Counts, not flags: an effect keeps the last counts it saw (init starts from the row's), so a block that takes no new
  * mailbox, or two mailboxes between two blocks, cannot double or lose an edge. A bad or stale mailbox leaves the row as
- * it was. The tempo is the pattern's (song mode holds the last one).
+ * it was. The tempo is the pattern's (song mode holds the last one and reports every track at 1X).
  *
  * An effect that acts in time follows this record and never runs a clock of its own (docs/module-guides/sequencing.md).
  * With no record (tempo120 0) it either runs at FX_TIME_FALLBACK_BPM, as the Flanger's SYNC and the Phaser's BEAT do

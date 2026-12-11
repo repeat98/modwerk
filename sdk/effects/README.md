@@ -103,13 +103,14 @@ writes a timing record into every track's and send's row each frame; `include/fx
 | 12 CLOCK | 0-15 | the tempo, BPM × 120 (`fx_tempo120`); 0 means no record (an older base) |
 | | 16 | playing (`fx_playing`): 0 while stopped or RECORD armed |
 | | 17-23 | PLAY count mod 128 (`fx_play_count`): one more for every PLAY, a restart included |
-| 13 STEP | 0-23 | samples per 1/16 at the track's speed (`fx_step_samples`); 0 means 86,400,000 / tempo120 |
+| 13 STEP | 0-23 | samples per 1/16 at the track's speed (`fx_step_samples`); 0 means 86,400,000 / tempo120 (also while no machine is registered: the step comes from the machine wire) |
 | | 24-31 | NOTE count mod 256 (`fx_note_count`): one more for every frame with a note-on on the track, a muted track's not |
 
 `fx_time_speed` gives the track's speed (2X to 1/8X as 2 to 0.125) and `fx_time_bpm` the tempo its steps run at,
 both without a division. Keep the last counts you saw and compare (`init` starts from the row's), rather than
 waiting for a flag. Sends get the project's tempo at 1X (their STEP is the 1X step) and no NOTE count. The tempo is
-the pattern's; in song mode the last one stays. Swing and the pattern's own step are not in the record yet.
+the pattern's; in song mode the last one stays and every track reads as 1X. Swing and the pattern's own step are not
+in the record yet.
 
 With no record (tempo120 0) an effect either runs at `FX_TIME_FALLBACK_BPM` (120), as the Flanger and the Phaser do
 so their sweeps still move, or passes the track dry, as an effect does whose whole point is the grid. The record

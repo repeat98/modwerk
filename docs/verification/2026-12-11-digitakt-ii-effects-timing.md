@@ -26,8 +26,9 @@ An effect that acts in time follows the instrument's tempo and its track's speed
   `core_fx_insert_frame` takes and clears those bits and the CLOCK word: the tempo while the pattern is the tempo's
   source (the last one otherwise, as in song mode), the playing word and the transport's PLAY count. The sound chip's
   receiver, after a good mailbox only, writes CLOCK into slot 12 of rows 0-18, the machine wire's step for the track
-  (words 18-33; 0 without the wire) into slot 13's low 24 bits, and adds one to slot 13's top byte for each NOTE bit.
-  The three sends get the 1X step (word 17) and no NOTE count.
+  (words 18-33; 0 without the wire, which `machine-frame.c` sends only while a machine is registered) into slot 13's
+  low 24 bits, and adds one to slot 13's top byte for each NOTE bit. The three sends get the 1X step (word 17) and no
+  NOTE count.
 - **Readers.** `sdk/effects/include/fx_time.h` has the word readers (`fx_tempo120`, `fx_playing`, `fx_play_count`,
   `fx_step_samples`, `fx_note_count`), `fx_time_speed` (2X to 1/8X) and `fx_time_bpm`, all without a division, and is
   meant for Scat Johnson too. An effect flagged `"sound": { "tempo": true }` gets glue (`FX_INSERT_TEMPO`) that calls
@@ -47,9 +48,9 @@ An effect that acts in time follows the instrument's tempo and its track's speed
   seven speeds, the Phaser's BEAT rate at 90 and 174 BPM at 1X, 2X and 1/2X, a change reaching the next block, no
   call while the record holds, 120 BPM when it vanishes, and the Flanger's SYNC 1/16 proportional to the tempo.
 - vitest, `dt2-sharc.test.ts` and `dt2-effects.test.ts` with the stock image: rows 0-18 written and sends at 1X, NOTE
-  counts wrapping at 256 and never on sends, STEP 0 without the wire, a bad, stale or old-magic mailbox leaving the
-  record alone (and the old receiver refusing `FY`), five pairs at most, slots and registers kept; version 2 parts
-  read, version 3 refused, a version 2 part planned with the timed receiver.
+  counts wrapping at 256 and never on sends, STEP 0 without the wire (no machine registered), a bad, stale or
+  old-magic mailbox leaving the record alone (and the old receiver refusing `FY`), five pairs at most, slots and
+  registers kept; version 2 parts read, version 3 refused, a version 2 part planned with the timed receiver.
   `Test Files  2 passed (2)  Tests  43 passed (43)`.
 - Selsim (`sdk/effects/tests/insert_vectors.c`): Flanger and Phaser at 90 and 174 BPM, each at two track speeds, and a
   tempo change mid-run; their outputs differ by scenario, Fuzzbox's (no tempo) do not.
@@ -73,7 +74,12 @@ An effect that acts in time follows the instrument's tempo and its track's speed
 - Not run in the emulator or on a unit: whether a NOTE bit lands in the block the note starts in (the order of the
   note loop against the transfer), and that the PLAY count moves once a PLAY.
 - A muted track gets no NOTE count, so keys or MIDI played on a muted track that still sounds would be missed.
-- Song mode keeps the last pattern tempo; swing and the pattern's own step (Tier 2) are not in the record.
+- Song mode keeps the last pattern tempo, and the machine wire reports every track at 1X there (`machine-frame.c`);
+  swing and the pattern's own step (Tier 2) are not in the record.
 - The record is written only after a good mailbox; a lost mailbox loses that frame's NOTE bits.
 - With five pairs, setup values and sends move more slowly while tracks are cleared.
-- Releasing it needs the hook folded into the release base and the pin moved, in a release step of its own.
+- Releasing it needs the hook folded into the release base and the pin moved, in a release step of its own. STEP needs
+  the machine wire. `machine-frame.c` sends it only while `core_machines[0]` is set, which the development base's test
+  machine always does. The release step must widen that condition (`core_machines[0]` or any insert or send effect
+  chosen), or every track reads as 1X and the Flanger's SYNC, the Phaser's BEAT and later Scat Johnson ignore the
+  track's speed. `machine-frame.c` is a release source, so this cannot change before that step.
