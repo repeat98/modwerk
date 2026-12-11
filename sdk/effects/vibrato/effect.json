@@ -56,13 +56,21 @@
   ],
   "sendOnly": false,
   "price": {
-    "first": 10470,
-    "each": 6340,
+    "first": 15095,
+    "each": 9584,
     "provisional": true,
-    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+    "note": "Provisional, not yet measured on a unit. Raised on 11 December 2026 from the development base's hand-kept 10,470 / 6,340 to the C port's dearest call in selsim: 15,095 cycles with code and state in L2 and the cache off (first), 9,584 with code in L1 (each)."
   },
-  "sound": null,
-  "license": null,
-  "credits": null,
-  "reference": null
+  "sound": {
+    "sources": [
+      "src/fx_vibrato.c"
+    ],
+    "api": "params",
+    "stateBytes": 9012,
+    "entry": "fx_vibrato_run",
+    "init": "fx_vibrato_start"
+  },
+  "license": "MIT",
+  "credits": "VIBRATO by Bryan T, contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/vibrato; C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/vibrato/vibrato_ref.py"
 }

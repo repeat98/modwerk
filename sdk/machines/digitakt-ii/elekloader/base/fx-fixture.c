@@ -192,7 +192,7 @@ const struct dt2_fx dt2_fx_vibrato = {
       { 0 },
       { 0 },
       { 0 } },
-    10470u, 6340u,
+    15095u, 9584u,
     0u,
 };
 
