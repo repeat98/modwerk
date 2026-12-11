@@ -411,6 +411,11 @@
       "id": "pattern-mute",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "pickup-free-loop",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-07T02:25:00Z"
     }
   ]
 }

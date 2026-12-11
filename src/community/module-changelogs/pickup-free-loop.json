@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "TMPO on PICKUP SRC SETUP: set OFF and a Pickup recording leaves the project tempo alone.",
+      "TSTR can be set to OFF, so a Pickup loop plays unstretched; AUTO stays as stock.",
+      "With TSTR on OFF you can overdub a Pickup loop after changing the tempo; PTCH still has to be at 0."
+    ]
+  }
+]
