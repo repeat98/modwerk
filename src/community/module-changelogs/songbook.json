@@ -1,0 +1,41 @@
+[
+  {
+    "version": "0.2.2-experimental",
+    "date": "2026-12-09",
+    "changes": [
+      "Fixed: with per-pattern tempo on, a pattern could keep a setlist song's tempo (D02 saved at 140 instead of 70).",
+      "It happened after leaving arranger mode in a setlist and pressing CUE + YES on the main screen. In pattern mode CUE + YES is stock's again.",
+      "Pattern mode now only pauses a setlist, and FUNC + PATTERN waits for STOP while one plays. Arranger mode on again comes back to the same song.",
+      "Added a check at start-up: if book 1 shows another book's arrangements, Songbook keeps them as that book, so a save cannot write them over book 1."
+    ]
+  },
+  {
+    "version": "0.2.1-experimental",
+    "date": "2026-12-07",
+    "changes": [
+      "Fixed: after LOAD or RELOAD, a project saved in pattern mode with a book other than 1 open could come back with tracks muted and the tempo changed.",
+      "Both came from that book's arrangement. Arranger mode off and on cleared the mutes but not the tempo; a power cycle cleared both. The project now comes back as saved."
+    ]
+  },
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "16 setlists of up to 16 songs from any book, played one after the other without a gap, each counting its trig conditions from its start.",
+      "SETLSTS in the arranger menu: start, reorder, copy, paste and name setlists; CUE + YES in BOOKS (was CHANGE) adds a song.",
+      "Trig keys pick the book in BOOKS and the setlist in SETLSTS; in a setlist, the main screen shows it, and CUE + YES picks the next song (stopped: the song to start from).",
+      "LOAD and RELOAD start a project's setlist from its first song, a power cut returns to the song playing, and pattern mode stays if you left for it.",
+      "Book 1 is no longer overwritten after USB DISK MODE or a power cycle (an unsaved rename included), and SAVE TO NEW copies every book and setlist."
+    ]
+  },
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-11-18",
+    "changes": [
+      "128 arrangements per project: 16 books of 8, book 1 being the Octatrack's own 8.",
+      "In ARR > CHANGE, stopped, LEFT and RIGHT step between books; BOOK 2 and so on shows at the top right.",
+      "Every arrangement is an ordinary arrangement file, arr01 to arr128, saved and reloaded with the project.",
+      "A project reopens on the book, arrangement and arranger mode it was left on."
+    ]
+  }
+]

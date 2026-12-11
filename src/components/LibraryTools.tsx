@@ -1,4 +1,8 @@
 import { useMobileWorkspace } from '../hooks/useMobileWorkspace'
+import { AVAILABLE_MODULES } from '../catalog/availability'
+import { LIBRARY_CATEGORY_LABELS, type ModuleCategory } from '../catalog/modules'
+import { DIGI_MODS } from '../devices/digi-mods'
+import { ZOOM_EFFECTS } from '../devices/zoom-effects'
 import type { ReactNode } from 'react'
 import { useActionsMenu } from '../hooks/useActionsMenu'
 import { Icon } from './Icon'
@@ -10,6 +14,8 @@ export type LibraryToolsProps = {
   family: string
   families: string[]
   onFamilyChange: (value: string) => void
+  liveOnly?: boolean
+  onLiveOnlyChange?: (value: boolean) => void
   sort: string
   onSortChange: (value: string) => void
   comparisonCount: number
@@ -26,17 +32,35 @@ export type LibraryToolsProps = {
   buildText?: string
 }
 
-export function LibraryTools({ family, families, onFamilyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#configuration', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
+// A long Type menu lists its types under the library category they belong to, so it can be scanned.
+const TYPE_CATEGORY = new Map<string, ModuleCategory>([
+  ...ZOOM_EFFECTS.map(effect => [effect.type, effect.category] as const),
+  ...DIGI_MODS.map(mod => [mod.category, mod.libraryCategory] as const),
+  ...AVAILABLE_MODULES.map(module => [module.type, module.category] as const),
+])
+
+// The library's way to the set: the firmware build, the Octatrack page on the base path, or the phone's configuration.
+// On the Octatrack base path, loading happens from the Octatrack hub's guided load, not a .bin; #octatrack/set opens it.
+export function BuildButton({ href = '#octatrack/set', label, text }: { href?: string | null; label?: string; text?: string }) {
+  const usb = useOctatrackBase() && href === '#octatrack/set', mobile = useMobileWorkspace()
+  return <a className="button button-primary" href={href ?? undefined} aria-disabled={!href || undefined} tabIndex={href ? undefined : -1} aria-label={mobile || usb ? undefined : label} title={mobile || usb ? undefined : label}><Icon name="sliders" size={16}/>{text ?? (mobile ? 'Open configuration' : usb ? 'Your Octatrack' : 'Build firmware')}</a>
+}
+
+export function LibraryTools({ family, families, onFamilyChange, liveOnly = false, onLiveOnlyChange, sort, onSortChange, comparisonCount, onCompare, buildHref = '#octatrack/set', buildLabel, machine, categoryNav, categoryLabel, disabled = false, build = true, buildText }: LibraryToolsProps) {
   // On the Octatrack base path, loading happens from the Octatrack hub's guided load, not a .bin;
-  // #configuration opens it on the set you edit.
-  const usb = useOctatrackBase() && buildHref === '#configuration', mobile = useMobileWorkspace()
+  // #octatrack/set opens it on the set you edit.
   const days = downloadPeriod(sort)
   const { open, setOpen, buttonRef, panelRef, panelId, moveFocus } = useActionsMenu()
+  const sorted = [...families].sort((a, b) => a.localeCompare(b))
+  const grouped = new Map<string, string[]>()
+  if (sorted.length > 12) for (const value of sorted) { const category = TYPE_CATEGORY.get(value), label = category ? LIBRARY_CATEGORY_LABELS[category] : 'Other'; grouped.set(label, [...grouped.get(label) ?? [], value]) }
+  const typeGroups = grouped.size > 1 ? [...grouped] : undefined
   return <div className="discovery-tools">
     {machine}
     <div className="catalog-commands">
       {categoryNav && <div className="catalog-filter" onBlur={event => {
-        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        // Safari does not focus a clicked link or button, so focus drops to nothing on mousedown: close only when focus moves to another element (useActionsMenu closes on a click outside).
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}>
         <button type="button" ref={buttonRef} className="catalog-command" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen(!open)}>
           <Icon name="filter" size={16} /><span>{categoryLabel || 'Category'}</span>
@@ -47,16 +71,17 @@ export function LibraryTools({ family, families, onFamilyChange, sort, onSortCha
         </div>
       </div>}
       <div className="catalog-sort-group">
+        {onLiveOnlyChange && <button type="button" className="live-filter" aria-pressed={liveOnly} disabled={disabled} title="Show only modules marked Stable" onClick={() => onLiveOnlyChange(!liveOnly)}>Stable</button>}
         <label><span className="sr-only">Type</span><select value={family} disabled={disabled} onChange={event => onFamilyChange(event.target.value)}>
           <option value="all">All types</option>
-          {[...families].sort((a, b) => a.localeCompare(b)).map(value => <option key={value}>{value}</option>)}
+          {typeGroups ? typeGroups.map(([label, values]) => <optgroup key={label} label={label}>{values.map(value => <option key={value}>{value}</option>)}</optgroup>) : sorted.map(value => <option key={value}>{value}</option>)}
         </select></label>
         <label className="catalog-sort"><Icon name="sort" size={16} /><span className="sr-only">Sort</span><select value={sortOption(sort).value} disabled={disabled} onChange={event => onSortChange(event.target.value)}>{MODULE_SORTS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         {days !== undefined && <label className="discovery-period"><span className="sr-only">Period</span><select value={sort} disabled={disabled} onChange={event => onSortChange(event.target.value)}>{DOWNLOAD_PERIODS.map(period => <option key={period.value} value={period.value}>{period.label}</option>)}</select></label>}
       </div>
       <div className="discovery-actions">
         {MODULE_COMPARE_ENABLED && <button className="button button-quiet" disabled={comparisonCount<2} onClick={onCompare}>Compare{comparisonCount?' ('+comparisonCount+')':''}</button>}
-        {build && <a className="button button-primary" href={buildHref ?? undefined} aria-disabled={!buildHref || undefined} tabIndex={buildHref ? undefined : -1} aria-label={mobile || usb ? undefined : buildLabel} title={mobile || usb ? undefined : buildLabel}><Icon name="sliders" size={16}/>{buildText ?? (mobile ? 'Open configuration' : usb ? 'Your Octatrack' : 'Build firmware')}</a>}
+        {build && <BuildButton href={buildHref} label={buildLabel} text={buildText} />}
       </div>
     </div>
   </div>

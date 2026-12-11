@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/sambanks/octabam",
+  "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+  "moduleVersion": "0.1.0-experimental",
+  "root": "sdk/octatrack/modules/void",
+  "modules": [
+    "void"
+  ],
+  "author": {
+    "github": "ilia-murzinov",
+    "pullRequests": [
+      "https://github.com/sambanks/octabam/pull/1324"
+    ]
+  },
+  "files": [
+    {
+      "path": "upstream/LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "LICENSE",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/void/README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "modules/void/README.md",
+      "sourceSha256": "4af6edad04ef1cd781f97e041e79b639e97503fc79c3eda357590e329fd8734d",
+      "vendoredSha256": "4af6edad04ef1cd781f97e041e79b639e97503fc79c3eda357590e329fd8734d",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/void/manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "modules/void/manifest.py",
+      "sourceSha256": "fe69b254bb4cd32644e6ec34e6d4be9f620892e95242da57dce174f241922c32",
+      "vendoredSha256": "fe69b254bb4cd32644e6ec34e6d4be9f620892e95242da57dce174f241922c32",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/void/void.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "modules/void/void.asm",
+      "sourceSha256": "5c4c9ced0970508456368b214f69fdc7934d5a1ecc943f3d97eb208782b78ac6",
+      "vendoredSha256": "5c4c9ced0970508456368b214f69fdc7934d5a1ecc943f3d97eb208782b78ac6",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/modules/void/void_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "modules/void/void_ref.py",
+      "sourceSha256": "c10710048bef6395afec706a8072c239a3380d531402db56bb02a4ec13b80943",
+      "vendoredSha256": "c10710048bef6395afec706a8072c239a3380d531402db56bb02a4ec13b80943",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_void.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "tools/verify/verify_void.py",
+      "sourceSha256": "211f1512a839f021b01dce215ec9974e7e972df92126de2b132938b2f7cf850c",
+      "vendoredSha256": "211f1512a839f021b01dce215ec9974e7e972df92126de2b132938b2f7cf850c",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_void_reson_stack.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "tools/verify/verify_void_reson_stack.py",
+      "sourceSha256": "51afe7bb70805d9b236eb32532d46cc3d998ff054aa39b470db3f2972e872435",
+      "vendoredSha256": "51afe7bb70805d9b236eb32532d46cc3d998ff054aa39b470db3f2972e872435",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_void_stockcut.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "tools/verify/verify_void_stockcut.py",
+      "sourceSha256": "7d90bfb57e8b897d4bb4c4954a3f9e745399fc264f90eb5d1c442f61530a0f5a",
+      "vendoredSha256": "7d90bfb57e8b897d4bb4c4954a3f9e745399fc264f90eb5d1c442f61530a0f5a",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "upstream/tools/verify/verify_void_stockcut_playback.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourcePath": "tools/verify/verify_void_stockcut_playback.py",
+      "sourceSha256": "31dbea10a36ba9ce13a9ca933771c2bf1f5f4d2669425663f1c7285b97ada58e",
+      "vendoredSha256": "31dbea10a36ba9ce13a9ca933771c2bf1f5f4d2669425663f1c7285b97ada58e",
+      "note": "Imported unchanged; native source oracle."
+    },
+    {
+      "path": "manifest.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": "4bb71f71cdc1706f7c6659328315a3a3035958df4f2c36748c3cb3d66ffaf15d",
+      "vendoredSha256": "4bb71f71cdc1706f7c6659328315a3a3035958df4f2c36748c3cb3d66ffaf15d",
+      "note": "Modwerk catalogue pin.",
+      "transforms": [
+        "fx2_id 0x0f -> 0x21 (Tape Echo owns 0x0f; 0x0c is stock EQUALIZER).",
+        "SRC count 4 -> 2 (LFO/TRCK); EXT blanked.",
+        "Dropped DspHook, input DspRanges, void_mute, detours, ui Linked.",
+        "Kind.HYBRID -> DSP_EFFECT; Proof.UNTESTED -> RENDER.",
+        "priority 18 -> 20.",
+        "Gate path modules/void/verify.py only."
+      ]
+    },
+    {
+      "path": "void.asm",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": "5c4c9ced0970508456368b214f69fdc7934d5a1ecc943f3d97eb208782b78ac6",
+      "vendoredSha256": "5c4c9ced0970508456368b214f69fdc7934d5a1ecc943f3d97eb208782b78ac6",
+      "note": "Imported unchanged",
+      "sourcePath": "modules/void/void.asm"
+    },
+    {
+      "path": "void_ref.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": "c10710048bef6395afec706a8072c239a3380d531402db56bb02a4ec13b80943",
+      "vendoredSha256": "c10710048bef6395afec706a8072c239a3380d531402db56bb02a4ec13b80943",
+      "note": "Imported unchanged",
+      "sourcePath": "modules/void/void_ref.py"
+    },
+    {
+      "path": "verify.py",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": "dc12075bdacc64b075115609a699544339c25cef4dc1b42dc47caa14ff47e8a2",
+      "vendoredSha256": "dc12075bdacc64b075115609a699544339c25cef4dc1b42dc47caa14ff47e8a2",
+      "note": "Modwerk LFO/TRCK gate; SEND audition scratch like Shatter.",
+      "transforms": [
+        "Moved from tools/verify/verify_void.py.",
+        "Scratch remix fallback NONE static_stock=True.",
+        "Dropped AB/CD/EXT gates; SRC labels LFO/TRCK."
+      ]
+    },
+    {
+      "path": "LICENSE",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "vendoredSha256": "f91a43799d9e31ccc3540f385f68c4d6ff5a096f93ae933be2ce98f6b3f7f113",
+      "note": "MIT including Sam Banks / octamax notices.",
+      "sourcePath": "LICENSE"
+    },
+    {
+      "path": "README.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": null,
+      "vendoredSha256": "33d5a3f61b833b2e21a6c7b02745ee6f04dbf7750999137bc324126ffd0b8771",
+      "note": "Modwerk catalogue README."
+    },
+    {
+      "path": "TESTING.md",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": null,
+      "vendoredSha256": "8f74f11fec82f196a2981d35eeb05d3376ecc0c73b5c66adcee65e5a34f5c173",
+      "note": "Modwerk testing record."
+    },
+    {
+      "path": "octamod.module.json",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": null,
+      "vendoredSha256": "2e5f55a5e35c7d5fd04fc5ef2e9a1fa6078626eab328f73099fa40ee6ff6fd02",
+      "note": "Modwerk module contract."
+    },
+    {
+      "path": "presentation/thumbnail.svg",
+      "repository": "https://github.com/sambanks/octabam",
+      "revision": "8302560f08625bcf2d86f9cb3c4fd38d11e45cf5",
+      "sourceSha256": null,
+      "vendoredSha256": "47f4a88295d5cf9f057567ddc4efa189259ea35b84cf90b3cfe4b7db5eac42dd",
+      "note": "Original 320x192 thumbnail."
+    }
+  ],
+  "notes": "First Modwerk catalogue listing of VOID from PR 1324 tip 8302560f. LFO/TRCK only; AB/CD EXT and mute cut deferred (no base change)."
+}

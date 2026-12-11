@@ -107,7 +107,7 @@
     "uiClaims": [],
     "limitations": [
       "Needs the Modwerk base's key bus, which only the USB base has (loader ABI 9, `requires keybus`), so it is USB-only: the configurator refuses card firmware with it (the site's rule for a package that requires a base feature). A card image built with it anyway has no key bus, and there the effect keeps its depth at 0 and passes the audio untouched.",
-      "While a Part in the bank uses RINGMOD SC the base's tap copies every track's audio on every block, on both cores, and its price counts toward RINGMOD SC: 51 chip cycles a sample a core, timed on an MKII (charged at 72 before). Installed but used in no Part of the bank, it costs nothing.",
+      "While a Part in the bank uses RINGMOD SC the base's tap copies every track's audio on every block, on both cores, and its price counts toward RINGMOD SC: 43 chip cycles a sample a core (the one-pass tap, timed on an MKII on 23 November 2026; 51 before it, 72 before that). Installed but used in no Part of the bank, it costs nothing.",
       "The key is taken before the key track's own effects.",
       "The key is exact when its track is dispatched before this one on the same DSP core (T1-T4, T5-T8), 16 samples late when after, and 32 samples late across the cores (the key bus's latency, measured on an MKII for Sidechain Compressor; not yet with this module).",
       "A MODE or KEY change fades the effect out, clears the key's state and fades back in over about 1 ms, so a KEY parameter lock shorter than that is not heard.",
@@ -289,7 +289,7 @@
     {
       "path": "media/ot-setup-chooser.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX1 on the track you want ducked, turn LEVEL to RINGMOD SC and press YES. This page holds MODE; leave it on DUCK to start.",
+      "caption": "Hold FUNC and press FX1 on the track to duck, turn LEVEL to RINGMOD SC and press YES.",
       "alt": "FX1 SETUP with RINGMOD SC highlighted in the effect list and MODE reading DUCK.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -323,7 +323,7 @@
     {
       "path": "media/ot-main-key-t1.png",
       "captureType": "emulator",
-      "caption": "Turn encoder A until KEY reads the kick's track, here T1. The track dips with each kick; DPTH (encoder B) sets how deep.",
+      "caption": "Press FX1 and turn A until KEY reads the kick's track; DPTH sets how deep it ducks.",
       "alt": "The main page with KEY reading T1.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -340,7 +340,7 @@
     {
       "path": "media/ot-setup-ring.png",
       "captureType": "emulator",
-      "caption": "MODE on the SETUP page reads like a stock select: its name stays MODE and the value, DUCK or RING, shows below it. Here it has been turned to RING.",
+      "caption": "On the SETUP page, turn MODE to RING to switch from ducking to ring modulation.",
       "alt": "FX1 SETUP with RINGMOD SC chosen and the MODE knob reading RING below its name.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -357,7 +357,7 @@
     {
       "path": "media/ot-main-ring.png",
       "captureType": "emulator",
-      "caption": "Hold FUNC and press FX1, set MODE to RING and press FX1 again: the key track multiplies the audio. ATK, HOLD and REL become SLEW, S&H and RECT; at 0 they leave the plain ring modulator.",
+      "caption": "In RING mode the key track multiplies the audio; SLEW, S&H and RECT at 0 give a plain ring modulator.",
       "alt": "The main page in RING mode: KEY, DPTH and KLPF over SLEW, S&H and RECT.",
       "credit": "Nathaniel Pavel",
       "license": "LicenseRef-OT-UI-Documentation",

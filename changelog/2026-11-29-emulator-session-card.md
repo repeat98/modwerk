@@ -1,0 +1,1 @@
+Octatrack emulator: a test session can boot on a copy of a CF card image (`npm run device:emulator -- … --card CARD.img --set SET --project NAME`), so the base restores a saved set there as it does on a unit. Undo after a trial still needs the unit.

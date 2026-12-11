@@ -18,7 +18,7 @@ brought back the baseline exactly. Not yet: another project and back, a real pow
 | # | Case | Today | Status |
 |---|---|---|---|
 | 1 | A project names modules that are not installed | The unit opens MISSING MODULES (status.c, owner: a list to close, not a popup): every module the project names in any bank or Part that is not installed, UP and DOWN to scroll, YES or NO to close (12 October 2026: modules that went missing while the page showed reopened it at once after NO, which looked like NO doing nothing; now what the open page shows counts as told, `test_status.c`; on the unit, the tester image `dc1d7a39…`: one NO closed it for good); it opens when the list gains one and has held still for half a second, once the boot's restore is over, and closes itself when nothing is missing. Selecting a track running one still says `MISSING <NAME>` briefly. A module switched off on MODULES is listed (OFF), YES switches every such one on at once, and its track says `<NAME> IS OFF`; the page opens for one only after a project load, not right after the player switched it off (base 0.7.2). Machines too since base 0.7.3: the project's machine map (`#MODWERK_MC=` lines, `machine_registry.c`) names each machine its tracks are signed for, so MISSING lists an absent or switched-off machine with where, YES switches it on, and its track says `MISSING POLY8` or `POLY8 IS OFF`; before, such a track (POLY8, VECTOR) just played as FLEX without a word. Those slots play dry and keep their knobs. The site reads the same list every 3 s while the unit is idle and offers Add to set, or says a load brings them back. | unit: done (S45); site: built, not seen in a browser with the unit |
-| 2 | A new base build: the saved set belongs to another build and is not restored | The page lists every module the project names (S45: E-Verb, Euclid, TapeHead); reinstalling them brought back every assignment, knob and both Part copies | done (unit) |
+| 2 | A new base build: the saved set belongs to another build | Base 0.8.4 on: the set restores but for the modules linked to one base (Analog BD, Sidechain Compressor, Output Matrix, CC Map, Recorder Loop, USB Audio); the unit says `SYNC FOR ALL MODULES`, MISSING lists those the project names, and a sync puts them back (`test_modset.c`). Before 0.8.4 nothing restored: the page listed every module the project names (S45: E-Verb, Euclid, TapeHead), and reinstalling them brought back every assignment, knob and both Part copies | built (host); the old behaviour done (unit) |
 | 3 | The restore installs only some modules (`SOME MODULES FAILED`) | The ones the project names show as missing on the site (1); the unit's popup does not name them | built (as 1) |
 | 4 | Another project gives a handle to a different module | Two-step rebind: the old module lets go, then the new one takes the handle. On the unit: MODWERK-TEST, then a second scratch project with E-Verb on another track, then back: identical to the baseline (both projects used the catalogue handles, so no handle actually moved) | built (host test, emulator); switch and back done |
 | 5 | More than 13 different modules in one project | 13 free handles; the 14th is refused as FULL (host test `test_dsp.c`) and the site says the Octatrack has no room for another module. Too few for configurations of ~90 modules: see 21 | superseded by 21: 128 ids, 109 for modules (S63 ran 14 module effects at once) |
@@ -60,6 +60,7 @@ A module that takes a stock key gesture (FUNC + YES, a SCENE chord) decides wher
 - The FUNCTION key's layer sits over every window, so a hook on a FUNCTION-layer handler sees the keys in menus, SETUP pages and dialogs too; only windows with a layer of their own (TEMPO, SRC SETUP's sample preview) keep them away.
 - Every window, and the message box (`0x4005a2b8`), is the same popup record (`0x460d175c`, flags `0x21` while open). Test the message by its handle (`0x460d1e70`): a "window open" check that does not, sends a quick second press to stock while the message still shows.
 - Stock's window table (`0x460d1188` close routine, `0x460d119c` kind, entry 0) names the open window, but entries stay after a close: read it only while the popup is open. A yes/no dialog is `0x460e5cd0` (its window, cleared on close), wherever it opens.
+- Hold each modifier (FUNC, SCENE A, SCENE B, a held trig) before the module's window opens, then press keys and turn encoders once it is open. Check nothing was written outside the window: start on a Part whose working copy equals its saved one and compare the two again after (`node scripts/octatrack-part-state.mjs read`, or the Part's lock bytes read before and after). A screen check misses a lock written silently ([why](OCTATRACK_HARDWARE_TRAPS.md#patching-stock-code)).
 
 ## The effect list
 
@@ -145,6 +146,17 @@ A module that takes a stock key gesture (FUNC + YES, a SCENE chord) decides wher
       known one, a remove meeting a move refused as busy (refusal 5), which the site retries and `device.mjs remove`
       does not. The self-test afterwards: 5/5 modules intact, all ran together, longest frame 426 us, and no hole
       left. Not run: movelisten (needs a recorder on Windows; its E-Verb setup still assumes E-Verb moves).
+    - **Under the engines' words first (#2189, 26 November 2026).** With Sidechain installed but no track on
+      COMPRESSOR, its engine and the key bus (710 words a core on an MKII) are not placed, so big blocks went into the
+      top words they take. Picking COMPRESSOR then needed that code moved below them, and with two big effects on a
+      core (E-Verb @3110 and Resonator @1599 of 4,712 on core 0) no free run held the copy: the claim was refused for
+      memory, Sidechain stayed off and COMPRESSOR showed its stock page, with no message, until an effect came off.
+      Big blocks now go as high as they fit under the soft ceiling first (`modwerk_dsp_soft_ceiling`,
+      resident_engines.c: the capacity less the words held controllers' engines will still claim), and a core that
+      does not fit that way is placed as before, whole. Packing keeps to the same ceiling while all of a core's code
+      is under it. When there is still no room, the refusal shows SIDECHAIN PAUSED / DSP MEMORY. On the unit (dev
+      twins of the 0.8.2 head, 26 November 2026): before, E-Verb @3110, Resonator @1599, claim refused (why 2), stock
+      page; after, E-Verb @2400, Resonator @889, Sidechain ACTIVE at once, KEY page shown.
   - **A RAM boot after heavy churn (S54, 12 October 2026).** After a 60-step movestress (49 picks, 11 refused by the
     ledger, no failure), a RAM boot into the same base restored the card's set by itself (5 modules, the same 25,984
     pool bytes, nothing missing, no loader error or stall). The self-test then passed (5/5 intact, longest frame

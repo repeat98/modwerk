@@ -35,10 +35,19 @@ class UsbAudioPackage(unittest.TestCase):
                             OT / 'elekloader/test_usb_audio_settings.c', '-o', exe], check=True)
             subprocess.run([exe], check=True)
 
+    def test_packet_runs_skipped_track_stores_and_the_silent_lap(self):
+        with tempfile.TemporaryDirectory() as temp:
+            exe = Path(temp) / 'runs'
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', OT / 'include',
+                            Path(__file__).with_name('usb_audio_runs_test.c'), '-o', exe], check=True)
+            subprocess.run([exe], check=True)
+
     @unittest.skipUnless(shutil.which('m68k-elf-gcc'), 'no ColdFire toolchain')
     def test_one_configurable_package_describes_every_output_width(self):
         data, facts = builder.build(None)
         self.assertEqual(struct.unpack_from('>H', data, 66)[0], 7)
+        # The duplex package is the published one: its own kind, so the site replaces 0.3.0, 0.4.0, 0.4.1 and 0.4.2 with it.
+        self.assertEqual(struct.unpack_from('>H', builder.build(None, usb_input=True)[0], 66)[0], 11)
         self.assertLess(facts['image'] + facts['bss'], 128 * 1024)
         hook_count = struct.unpack_from('>I', data, 20)[0]
         hook_index = next(e['index'] for e in events.load()['events'] if e['event'] == 'ot_usb_functions')
@@ -84,6 +93,41 @@ class UsbAudioPackage(unittest.TestCase):
         self.assertIn('.set UAC2_AC_IFACE,  4 ', text)
         with self.assertRaisesRegex(ValueError, 'Not built as a package yet'):
             builder.build('USB AUDIO IN')
+
+    def test_the_configurable_producer_skips_what_its_layout_does_not_send(self):
+        configurable = load('modwerk_usb_configurable', OT / 'module-adapters/usb_audio_configurable.py')
+        text = configurable.source(builder.ROOT, builder.MODULE, builder.SUPPORTED[0], functions, builder.load,
+                                   builder.sine_curve, builder.package_hooks,
+                                   usb_input=builder.load('modwerk_usb_input', OT / 'module-adapters/usb_audio_input.py'))
+        # Every gain-history pass and its EMAC restore sit behind the POST tap, and the frame's two calls test
+        # the same flag, so the EMAC is restored exactly when it was saved. The single-layout TRACKS POST
+        # producer is not assembled here (the twenty-channel layout is).
+        start = text.index('.elseif USB_LAYOUT == LAYOUT_TRACKS_POST\n')
+        text = text[:start] + text[text.index('\n.else\naudio_frame_shim_body:', start):]
+        for call in ('    bsr     post_frame\n', '    bsr post_emac_leave\n', '    bsr     post_emac_leave\n'):
+            for at in [i for i in range(len(text)) if text.startswith(call, i)]:
+                self.assertIn('tstb    mwua_post', text[max(0, at - 160):at], call)
+        # The bus-only layouts do the built-in's work: mwua_begin_frame (C) sets mwua_no_tracks and mwua_run_words
+        # once a frame; the track stores and the routed copy test them, and the copy moves Main or Main and Cue.
+        self.assertNotIn('mwua_main_cue', text)
+        skip = text.split('.Lpre_words:\n', 1)[1].split('.Lstems_store:\n', 1)[0]
+        for test in ('tstb    mwua_no_tracks', 'lea     %a3@(64),%a3'):
+            self.assertIn(test, skip)
+        route = text.split('mwua_route:', 1)[1].split('    bsr mwua_copy\n', 1)[0]
+        self.assertLess(route.index('tstb aud_hs'), route.index('bne mwua_copy_run'))
+        self.assertLess(route.index('tstb mwua_tracks_stale'), route.index('tstb aud_hs'))
+        self.assertIn('bsr mwua_copy_fresh', text.split('mwua_route:', 1)[1].split('mwua_copy_run:', 1)[0])
+        self.assertLess(route.index('bne audio_copy80'), route.index('bne mwua_copy_run'))
+        # At rest the frame hook returns before its register save, and only then.
+        frame = text.split('mwua_frame:', 1)[1].split('    moveml  %d2-%d7/%a2-%a6,%sp@\n', 1)[0]
+        for test in ('tstb    usbaudio_alt', 'tstb    aud_running', 'tstb    mwua_post', 'tstb    aud_force',
+                     'tstb    aud_closed\n    beqs    .Lmwua_frame_work\n    moveq   #0,%d0                  | at rest\n    rts'):
+            self.assertIn(test, frame)
+        copy = text.split('mwua_copy_run:', 1)[1].split('    .bss', 1)[0]
+        for test in ('mvzb mwua_run_off,%d1', 'addal %d1,%a2', 'moveml %a2@,%d1-%d2', 'moveml %d1-%d2,%a1@',
+                     'addql #8,%a1', 'moveml %a2@(48),%d1-%d4', 'moveml %d1-%d4,%a1@(48)', 'lea %a1@(64),%a1',
+                     'moveml %a2@,%d1-%d4', 'moveml %d1-%d4,%a1@', 'lea %a2@(80),%a2', 'lea %a1@(16),%a1'):
+            self.assertIn(test, copy)
 
     def test_the_setting_offers_main_and_cue_only_in_the_twenty_channel_layout(self):
         twenty, tracks = builder.source(functions, usb, LAYOUT), builder.source(functions, usb, 'USB AUDIO OUT TRACKS')

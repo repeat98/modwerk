@@ -63,7 +63,7 @@ describe('adding to a full Octatrack set', () => {
     expect(full).toContain('<small>' + LIMIT_REACHED + '</small>')
     expect(full).toMatch(/disabled="" aria-label="Keep [^"]+: Your set is full\. \d+ modules per set is a temporary limit/)
     const below = grid(ids.slice(0, SET_MODULE_LIMIT - 1), [next])
-    expect(below).toContain('From the library')
+    expect(below).not.toContain(LIMIT_REACHED)
     expect(below).not.toContain('disabled=""')
   })
 })

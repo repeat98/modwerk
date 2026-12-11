@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 2,
+  "id": "tempo-lfo",
+  "key": "TEMPO",
+  "name": "Tempo LFO",
+  "version": "0.1.0-experimental",
+  "category": "machines",
+  "author": {
+    "github": "jonathanwardle1992-beep",
+    "credits": [
+      "jonathanwardle1992-beep: design, ColdFire code, documentation and thumbnail."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "TEMPO",
+    "family": "Sequencer",
+    "summary": "Adds TMPO and TSND as LFO destinations, so an LFO can swing the project's tempo.",
+    "overview": "Tempo LFO adds two destinations to the PMTR list of LFO SETUP on audio tracks. TMPO swings the tempo setting itself, the one the TEMPO page shows and the project saves, and leaves it where the LFO stops. TSND swings the running tempo around the setting you see, which stays put. Full depth swings half the tempo either way, within 30 to 300 BPM, with the stock LFO's wave, speed, depth, locks and scenes. The TEMPO key still sets the tempo by hand.",
+    "highlights": [
+      "TMPO: an LFO swings the shown and saved tempo setting",
+      "TSND: an LFO swings the running tempo, the setting stays",
+      "Full depth swings half the tempo either way, within 30 to 300 BPM",
+      "No effect slot, page or key gesture"
+    ],
+    "usage": [
+      "Set a tempo you know so the changes are easy to hear.",
+      "In LFO SETUP set PMTR to TMPO (or TSND), then raise DEP on the LFO page."
+    ]
+  },
+  "access": {
+    "location": "LFO SETUP (FUNC+LFO) on an audio track: PMTR = TMPO or TSND",
+    "steps": [
+      "Play a pattern with a steady beat at a tempo you know, for example 120 BPM.",
+      "On an audio track press FUNC+LFO and turn knob A (PMTR) to its end: TSND, then TMPO.",
+      "Press LFO and raise DEP a little: the tempo starts to swing."
+    ],
+    "screenshots": [
+      "media/ot-setup-pmtr-tempo.png",
+      "media/ot-pmtr-tempo.png",
+      "media/ot-lfo-page-tempo.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "TSND",
+      "default": 42,
+      "count": 128,
+      "doc": "The running tempo as an LFO destination (index 39). It swings around the tempo setting, which stays as you set it. Full depth swings half the tempo either way, within 30 to 300 BPM.",
+      "labels": null
+    },
+    {
+      "name": "TMPO",
+      "default": 42,
+      "count": 128,
+      "doc": "The tempo setting as an LFO destination (index 40): the TEMPO page shows it moving and the project saves where it stops. It swings around the tempo it found, or the one you last set by hand. Full depth swings half the tempo either way, within 30 to 300 BPM. Does nothing while the TEMPO page is on PTN.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "The PMTR dial reaches TMPO and TSND only on base 0.8.6 or later, which carries the LFO destination reach fix (pull request #2751). Before it, the dial ends one entry after stock's last, which reads \u2039A\u203a and does nothing.",
+      "TMPO leaves the tempo setting where the LFO stops, and the project saves it. Set the tempo again with the TEMPO key if you want the old one back.",
+      "TMPO does nothing while the TEMPO page is on PTN (pattern tempo).",
+      "Without Tempo LFO, an LFO left on TMPO or TSND drives DEL SEND until PMTR is turned back to another destination. Turn PMTR back to a stock destination before removing the module.",
+      "Turning PMTR away from TSND, or removing the module while TSND holds the tempo off, puts the running tempo back to the tempo you set.",
+      "When LFOs on several tracks write the tempo, the track that wrote last sets it.",
+      "Audio-track LFOs only: MIDI-track LFOs do not offer TMPO or TSND.",
+      "Does not change track speed, swing or step order."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-07",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "340 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "Authored .data tm_bpm_w[8] + tm_set_w[8] halfwords = 32, .bss tm_center + tm_last = 8. Package/flash totals unmeasured. No DSP memory.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "ColdFire worst event",
+      "display": "768 cycles/event",
+      "value": null,
+      "unit": "see display",
+      "method": "emulator",
+      "conditions": "Re-measured 2026-12-07 on the current source: TMPO 48 instructions x16 = 768 (static 49 = 784), TSND 32 = 512, out-of-range 9 = 144. Budget 4790 = 10% of a frame. Emulator \u2260 chip.",
+      "source": "evidence/performance.json"
+    },
+    "impact": {
+      "conditions": "Eight audio tracks; up to three LFOs per track on TEMPO (global publish).",
+      "cpu": {
+        "level": "minimal",
+        "basis": "measured-comparison",
+        "rationale": "after_store only, per LFO store to TSND or TMPO: at most 768 cycles measured (16% of the 4790 budget). No per-sample DSP work.",
+        "source": "TESTING.md"
+      },
+      "dsp": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "ColdFire-only contribute package: no DSP words, no FX slot, no DSP pool use.",
+        "source": "manifest.py"
+      },
+      "memory": {
+        "level": "minimal",
+        "basis": "source-estimate",
+        "rationale": "Authored 40 bytes (two LFO words per track, centre and last tempo) plus two contribute records and labels; package totals unmeasured.",
+        "source": "TESTING.md"
+      }
+    },
+    "cpuPrice": {
+      "value": 0,
+      "unit": "percent-of-frame",
+      "measure": "frame-interrupt",
+      "tool": "npm run device:price -- --write",
+      "date": "2026-12-07",
+      "conditions": "Octatrack MKII, OS 1.40C, Part 1 on A01 with stock LFOs on DEL SEND, transport playing; base development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8); 3 readings of 8 s a state. Frame interrupt 36.5 % before, 36.5 % installed and used nowhere; CPU meter 53.2 % before, 52.9 % at rest.",
+      "source": "evidence/cpu-price.json"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Unit (MKII, OS 1.40C): test:procedure steps 6-10 on package ae4f5465 on a development twin with #2751 (7 December 2026); listening trial; Keep, power cycle and project save and reload on the flashed base 0.8.6 (9 December 2026); TSND turned away and module removed mid-swing (10 December 2026). Cycles re-measured in ot_emu on the current source. Details in TESTING.md.",
+    "hardwareStatus": "reported",
+    "evidenceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
+    "gates": [
+      "modules/tempo-lfo/verify.py"
+    ],
+    "qualification": {
+      "moduleVersion": "0.1.0-experimental",
+      "sourceSha256": "7525720de0f878732ef75d7c416f368e33efc88f04d4f6d8bd1ec36f851c2e0a",
+      "cycles": [
+        {
+          "processor": "coldfire",
+          "worstCase": 624,
+          "maxConfiguration": 624,
+          "maxInstances": 1,
+          "budget": 4790,
+          "unit": "cycles/event",
+          "method": "emulator",
+          "conditions": {
+            "parameterExtremes": "High byte 0 / 64 / 127 on the LFO word; out-of-range after_store pointer early exit. The single-destination build (November 2026, ot_emu PC watch): 39 instructions, 624 cycles; out of range 9, 144. Re-measured on the current source in evidence/performance.json (TMPO 768, TSND 512).",
+            "parameterModulation": "LFO DEP / WAVE / MULT / TRIG into TEMPO; p-locks and scenes that move DEP; MIDI CC unused this place \u2014 justified unused.",
+            "modeSwitching": "Undo with TMPO in use (unit, 7 December 2026); Keep and power cycle on base 0.8.6 (9 December 2026); PMTR away from TSND and removal mid-swing (10 December 2026); depth 0 and PTN.",
+            "maxLoad": "Emulator flood ~3000 three-byte messages a second with clock at 240 BPM; 62 s stress run reached (no hang, 0 dropped). Longest frame interrupt 287.8 us with and without the module under the same flood.",
+            "inputConditions": "ot_emu card-backed project; DRAM trampoline into the after_store routines. Emulator instruction counts are not chip wall-clock. Budget 4790 = 10% of a 362.8 us frame at 132 MHz."
+          },
+          "report": "TESTING.md"
+        }
+      ],
+      "memory": {
+        "regions": [
+          {
+            "name": "cpu-ram tm_bpm_w[8] + tm_dirty[8] (.bss authored 24 B)",
+            "space": "cpu-ram",
+            "words": 12,
+            "wordBits": 16,
+            "bytes": 24,
+            "scope": "shared"
+          }
+        ],
+        "perInstanceBytes": 0,
+        "sharedBytes": 24,
+        "maxInstances": 1,
+        "totalBytes": 24,
+        "conditions": "Single-destination build at qualification: authored .bss 24 bytes. The current unit.s authors 32 bytes of LFO words (.data) and 8 bytes of .bss; package flash size unmeasured. No DSP.",
+        "report": "TESTING.md"
+      },
+      "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+      "hardware": {
+        "kind": "functional",
+        "status": "reported",
+        "model": "MKII",
+        "testedOn": "2026-12-07",
+        "tester": "jonathanwardle1992-beep",
+        "sourceRevision": "8b8daa368f1576e41af64c1e635b5721d11aa12a",
+        "imageSha256": "ae4f5465d5f369fae39a862f56712cac8ce8cc6039e7802d4bac60e9e942b83d",
+        "summary": "On an Octatrack MKII, OS 1.40C, development twin 215a01e9 (#2699 a22e0bbf8 + #2751 a88e9d9f8), 7 December 2026: npm run test:procedure ran on package ae4f5465 built from 8b8daa36. Software checks, beside every other module, DSP cost model, reading the unit, the scripted unit pass, the soak, the cost on the unit and putting the Part back passed. By hand on the unit (agent): with an LFO on TMPO the tempo setting and the running tempo swing together, 30.00-89.46 BPM around 59.96; depth 0 puts it back at 59.96; Undo with TMPO in use leaves it there and the unit runs on. The developer listened to TMPO and TSND in a 10-minute trial: all as expected; the trial logged no crash, stall, freeze or skipped track. Cost at rest: +0 points of the frame interrupt in three readings with the Part's LFOs on stock destinations. On the flashed base 0.8.6 (e05aee5b), 9 December 2026: Keep of ae4f5465 beside 23 other modules, power cycle with Tempo LFO and TMPO back, and a project saved while TMPO swung and reloaded at the tempo set before the swing (140 BPM). 10 December 2026, same base, trial: turning PMTR away from TSND, or removing the module while TSND held the tempo off, put the running tempo back to the set tempo (by ear). A Part saved with an LFO on TSND and reloaded without the module shows DEL SEND and drives the delay send, as TMPO does.",
+        "limitations": [
+          "Not run: the emulator rehearsal (left out with --no-emulator).",
+          "TSND was not reached by the agent's script (the SETUP knob step from TMPO did not register); the developer confirmed TSND by ear on this run and by hand on twin bbd2db24 earlier the same day, with the same unit.s.",
+          "Keep, power cycle and project save and reload ran on the flashed base 0.8.6 (e05aee5b) on 9 December 2026, reported by the developer. One save and reload cannot tell whether the save caught the swing passing 140 BPM or kept the tempo set before it.",
+          "Observed, not set up: a Part saved with an LFO on TMPO, opened without the module, shows that LFO on DEL SEND (29) in its working copy; reloaded with the module present, the LFO drives TMPO again. The README and release notes say so. The procedure's first price reading (+1.3) was taken in that state.",
+          "Not recorded: MAIN and CUE over USB for dropouts, and screenshots of every control against the README. The module has no screen of its own beyond the two SETUP labels.",
+          "MIDI, scenes and recording with it, and other modules installed beside it, were not tried by hand; step 2 (modules:compat) passed against every active module."
+        ],
+        "report": "TESTING.md"
+      },
+      "documentation": {
+        "tutorial": {
+          "title": "Quick tutorial",
+          "steps": [
+            "Set a tempo you know (for example 120 BPM) and play a pattern with a steady beat.",
+            "On an audio track press FUNC+LFO for LFO SETUP. Turn knob A (PMTR) to TMPO and choose a slow wave.",
+            "Press LFO and raise DEP a little: the tempo on the TEMPO page starts to swing. Raise SPD for faster swings.",
+            "To stop, set DEP to 0 or turn PMTR away. The tempo stays where the LFO left it; set it again with the TEMPO key.",
+            "For a swing that leaves the setting alone, pick TSND instead of TMPO."
+          ]
+        },
+        "screenshots": [
+          "media/ot-setup-pmtr-tempo.png",
+          "media/ot-pmtr-tempo.png",
+          "media/ot-lfo-page-tempo.png"
+        ],
+        "screenshotStyle": "black-and-white"
+      }
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original work by jonathanwardle1992-beep, MIT (LICENSE). Site plan uses published addresses and SHA-256 guards only. No Elektron firmware, extracted routines or tables."
+  },
+  "media": [
+    {
+      "path": "media/ot-setup-pmtr-tempo.png",
+      "captureType": "hardware",
+      "caption": "LFO SETUP with PMTR on TEMPO (shown as TEMP), on an MKII with an earlier build.",
+      "alt": "Octatrack LFO SETUP page with PMTR set to TEMPO.",
+      "credit": "Modwerk contributors; Elektron Octatrack UI",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LFO SETUP",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+        "setup": "Earlier single-destination build (package 643b46c3..., entry TEMPO at index 39) on a development twin, 25 November 2026: LFO SETUP with PMTR on TEMPO, monochrome LCD capture."
+      }
+    },
+    {
+      "path": "media/ot-pmtr-tempo.png",
+      "captureType": "hardware",
+      "caption": "PMTR on TEMPO, on an MKII with an earlier build.",
+      "alt": "Octatrack LFO page with PMTR TEMPO selected.",
+      "credit": "Modwerk contributors; Elektron Octatrack UI",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LFO",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+        "setup": "Earlier single-destination build on a development twin, 25 November 2026, mid-trial: PMTR on TEMPO; rolled back with Undo."
+      }
+    },
+    {
+      "path": "media/ot-lfo-page-tempo.png",
+      "captureType": "hardware",
+      "caption": "The LFO page while an LFO writes TEMPO at high depth, on an MKII with an earlier build.",
+      "alt": "Octatrack LFO page showing TEMPO destination settings.",
+      "credit": "Modwerk contributors; Elektron Octatrack UI",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "LFO",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "643b46c3e1b694b4c8d290d240762a1f415005e059f986a3ba790be8326c893c",
+        "setup": "Earlier single-destination build on a development twin, 25 November 2026: the LFO page at high depth while it writes TEMPO; rolled back with Undo."
+      }
+    }
+  ]
+}

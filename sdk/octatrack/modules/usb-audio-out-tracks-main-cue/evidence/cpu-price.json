@@ -1,0 +1,68 @@
+{
+  "module": "usb-audio-out-tracks-main-cue",
+  "version": "0.4.3-experimental",
+  "base": "development twin 5ac74d69 of base 0.8.5 (ceaddfa04, the beta flags without the sample editor and the stream channel), MKII",
+  "scene": "the owner's project Dev17 bank C pattern C04 playing, Part 1, an empty module set; a Mac connected, INPUTS AB (the unit's saved choice), no stream",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-11-30T19:14:05.184Z",
+  "result": {
+    "id": "usb-audio-out-tracks-main-cue",
+    "version": "0.4.3-experimental",
+    "packageSha256": "3c3c996d2789f4aa96526628c5e794c4b52c056b19615499307b42092a87fb79",
+    "before": {
+      "frame": 36.6,
+      "frameMax": 85.3,
+      "frames": 67046,
+      "skipped": 0,
+      "cpu": 58.9,
+      "dsp1to4": 32.7,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.7,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.3,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.2,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRest": {
+      "frame": 36.7,
+      "frameMax": 86.3,
+      "frames": 67029,
+      "skipped": 0,
+      "cpu": 59,
+      "dsp1to4": 32.7,
+      "dsp5to8": 41.9,
+      "dsp1to4Peak": 33.8,
+      "dsp5to8Peak": 42.9,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.2,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.7,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.9
+      }
+    },
+    "atRestAdds": {
+      "frame": 0.1,
+      "cpu": 0.1,
+      "dsp1to4": 0,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0.1,
+      "dsp5to8Peak": 0
+    },
+    "rolledBack": true
+  }
+}

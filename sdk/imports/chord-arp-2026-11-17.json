@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "module": "digitakt-ii/chord-arp",
-  "version": "0.1.0-experimental",
-  "date": "2026-11-17",
+  "version": "0.1.1-experimental",
+  "date": "2026-12-01",
   "changes": [
-    "First release on Digitakt II OS 1.17 with the Modwerk core 1.1 base."
+    "Chord Arp can be installed together with Mute Latch: its draw function has its own name (#2487)."
   ],
-  "runtimeSourceSha256": "37293d76a4fc676eaa1940f4cae7d01bf886eb937424e2ec56dfad06ddf64169",
+  "runtimeSourceSha256": "53b43704858c3167774fb3dc8413b8b3cfb751d1ac8fa524ff79714f2ddab848",
   "packages": [
     {
       "os": "1.17",
-      "path": "sdk/imports/packages/chord-arp/chord-arp-0.1.0-experimental-os1.17.elemod",
-      "sha256": "376ef286e47c7c2ad4402321b235913d6ad8a08898a7b8ec2d2519857b4d9e81"
+      "path": "sdk/imports/packages/chord-arp/chord-arp-0.1.1-experimental-os1.17.elemod",
+      "sha256": "5fc070fd0653f754462814aa89bd53b8637b1a4b44587d73f64e3946df789298"
     }
   ],
   "stockPolicy": "The package contains authored module code and needs the owner’s stock OS 1.17 to build a firmware image.",

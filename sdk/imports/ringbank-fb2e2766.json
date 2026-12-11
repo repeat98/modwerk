@@ -1,0 +1,28 @@
+{
+  "kind": "octatrack-module-import",
+  "module": "ringbank",
+  "sourceRepository": "https://github.com/sambanks/octabam",
+  "sourceRevision": "fb2e276616b2cebef5a38e9b0281566166b82b2c",
+  "root": "sdk/octatrack/modules/ringbank",
+  "modules": [
+    "ringbank"
+  ],
+  "files": [
+    {
+      "path": "ringbank.asm",
+      "sourceSha256": "3c25fdb01a1b690a7dffd3cd3b5377c036863a47eaf3d143ab1d865a9d63b2f4",
+      "note": "Octabam resonator DSP; Modwerk patch clears FX2 dry pass and applies LIM subst."
+    },
+    {
+      "path": "manifest.py",
+      "sourceSha256": "6d531916c16177b8c57abe6fd5910feda3a76dbce7292b52ae6604c55d4138d7",
+      "note": "Modwerk id ringbank, RNGB, fx2_id 0x20, peak_limiter subst, SCAL_TAB."
+    },
+    {
+      "path": "peak_limiter.py",
+      "sourceSha256": "80188b9073be022dc291ab778e9f5196fcb54a0bf48228f047e99dca83a5690f",
+      "note": "Limiter helper moved unchanged into the module from the same octabam source pin."
+    }
+  ],
+  "notes": "Re-pin from stale 4c97bd3 (Nov 2026). LIM uses the module-local peak_limiter.py; its gate is peak_limiter_gate.py. The upstream manifest snapshot retains its original shared-helper import as provenance."
+}

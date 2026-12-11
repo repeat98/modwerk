@@ -50,11 +50,12 @@ class SynthRelease(unittest.TestCase):
             self.assertEqual(set(guard), {'path', 'address', 'length', 'sha256'})
             self.assertRegex(guard['sha256'], r'^[a-f0-9]{64}$')
 
-    def test_experimental_release_does_not_claim_hardware_or_timing(self):
+    def test_experimental_release_keeps_scoped_hardware_and_unmeasured_timing(self):
         doc = json.loads((FOLDER/'octamod.module.json').read_text())
         self.assertEqual(doc['version'], RECORD['version'])
         self.assertNotIn('build', doc)
-        self.assertEqual(doc['tests']['hardwareStatus'], 'untested')
+        # The catalogue test binds a reported USB trial to this exact package's bytes and report.
+        self.assertIn(doc['tests']['hardwareStatus'], ('untested', 'reported'))
         self.assertNotIn('qualification', doc['tests'])
         self.assertTrue((APP/'sdk/octabam/modules/synth').exists())
         for name in ['sdk/catalog.json','src/catalog/module-documents.json']:
@@ -67,7 +68,9 @@ class SynthRelease(unittest.TestCase):
         # release documentation (docs/MODULE_UI_CAPTURES.md).
         required = {'current-build-hardware', 'chip-worst-case-cycles', 'complete-memory-bounds'}
         retained = approval.get('retainedUiVersion')
-        self.assertEqual(set(approval['waived']), required | ({'release-documentation'} if retained else set()))
+        # release-cost is the owner's to waive too (module-qualification.mjs UPDATE_WAIVABLE): 0.1.6's first track takes a
+        # medium pattern past 100 % of a frame.
+        self.assertEqual(set(approval['waived']) - {'release-cost'}, required | ({'release-documentation'} if retained else set()))
         self.assertIsNone(doc['resources']['processing']['value'])
         # The card composer and module:verify left main on 12 November 2026 (ef5f86e2c), so the regression run on a
         # composed card image, the native card image the captures came from and the native comparison cannot be made

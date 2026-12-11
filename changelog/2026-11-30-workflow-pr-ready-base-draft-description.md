@@ -1,0 +1,1 @@
+Development: pr:ready reminds a cumulative base draft to check its description the way CI's describe check does, Edge cases table included (`npm run pr:body -- FILE.md --draft`), instead of leaving the first sign of a missing table to CI.

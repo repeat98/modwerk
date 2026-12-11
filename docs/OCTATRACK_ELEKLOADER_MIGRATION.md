@@ -17,11 +17,10 @@ a runtime dependency for browser users, and stock firmware stays local.
 
 [`machine-build.ts`](../src/engine/elekloader/machine-build.ts) is the shared
 Modwerk entry point. Digitakt and Digitone use it today, with their existing
-catalogue and download behaviour. The private Octatrack verifier uses the same
-kit service and format-2 linker. The public Octatrack build still uses the
-approved Octabam-derived composer until its replacement preserves all current
-features and passes qualification. Octabam remains useful as a source library,
-emulator and independent reference after its production composer is retired.
+catalogue and download behaviour. The public Octatrack base is built in the
+browser with the same kit (`elekloader/octatrack-base.ts`) and loads modules as
+packages; the OS composer was removed on 12 November 2026. Octabam still
+compiles the packages and remains a source library, emulator and reference.
 Catalogues and release authority remain separate; see
 [the developer workflow](DEVELOPER_WORKFLOW.md#separate-catalogues-and-current-builders).
 
@@ -119,34 +118,6 @@ emulator output; both the original failure and adapted success are retained.
 This is source-specific emulator evidence with synthetic taps, no card/project
 or DSP execution. Real USB timing, audio, storage, cache behaviour and hardware
 remain unqualified, and this image has no module-update transport.
-
-### Reproduce locally
-
-Use Node 24, GNU `m68k-elf` tools and a clean Elekloader checkout at the kit's
-exact commit; `npm run upstream:tools` keeps one in
-`~/.cache/modwerk-upstream/elekloader`. Supply your own original firmware. Convert selected source with
-upstream `python3 -B -m elekloader.sdk.octabam --octabam /path/to/modwerk/sdk/octabam
---stock /private/stock-1.40C.syx --module NAME --out /private/source-ports`.
-The converter also emits core 0.3. Read its check results: a file emitted before
-a failed check is not a successfully qualified port.
-
-```sh
-npm run octatrack:elekloader:verify -- \
-  /private/stock-1.40C.bin /private/NEW-proof-directory \
-  /path/to/pinned-elekloader \
-  /private/source-ports/core/core-0.3.elemod \
-  /private/source-ports/octabam-previewvol-SOURCE.elemod \
-  /private/source-ports/octabam-repitch-SOURCE.elemod --pairs
-```
-
-The output directory must be new and outside every Git checkout. `proofs.json`
-records package pins, complete output hashes, saved-file verification,
-refusals and explicit limitations. Keep it and the images private; the report
-does not confer release approval. The helper refuses format-1 wrappers,
-changed package pins, a mismatched protocol or stock identity, colliding file
-names and automatically selected files outside the supplied pins.
-`--combined` additionally compares the complete explicitly supplied selection;
-`--pairs` compares each pair. Neither admits unpinned dependencies.
 
 ### Runtime recipe identity and lifetime
 
@@ -872,7 +843,7 @@ change only flips dispatch at a frame boundary; placement by track (tracks
 
 | Resource | Capacity and evidence | Admission rule |
 | --- | --- | --- |
-| ColdFire pool | 768 KiB in the base's `.bss` since S58 (12 October 2026, 128 modules; 256 KiB, 43 of the arena's 14,602 pages, before), a static reservation: growing it at run time needs the OS page allocator audited | One extent per module (record, sites, code, data, bss); first fit; reclaimed when no position, transaction or paused task reaches it. Built (milestone 1). |
+| ColdFire pool | 2 MiB in the base's `.bss` from base 0.8.4 (768 KiB from 12 October, 256 KiB before), 1.5 MiB taken from samples; a static reservation: growing it at run time needs the OS page allocator audited | One extent per module (record, sites, code, data, bss); first fit; reclaimed when no position, transaction or paused task reaches it. Built (milestone 1). |
 | DSP P | Stock's effect block is 6,158 words per core. With every stock effect on demand, 414 shared words stay resident and the receiver takes 349, leaving an arena of 5,395 words (build sizes, Octabam). Payload A's P is otherwise full: Elekloader frees only SPATIALIZER's 261 words. | First fit in the core's arena; one copy of a package's code and tables per core, shared by its instances. |
 | DSP X | One 256-word r7 block per instance, of which `$00`–`$83` (132 words) are usable; `$84+` hung the unit (Octabam `AGENTS.md`). X:0x20–0xff is stock scratch. | A package declares its state words; more than 132 is refused. |
 | DSP Y | Stock gives every slot its own block through X:0x255: FX1 3K words at 0x1000/0x1c00/0x2800/0x3400, FX2 16K at 0x4000 and 0x8000, then the shared half (A: T7/T8 at 0x30000/0x34000, B: T3/T4 at 0x38000/0x3c000). Stock owns 0x30000–0x30047 and 0x38000–0x3800f inside T7's and T3's blocks (the Air Chorus collision). | The declared buffer, alignment and modulo needs must fit the slot's block, minus stock's owned words on T3/T7. A dynamic Y allocator gains nothing until the 16K program map is measured (Octabam). |
@@ -1799,8 +1770,8 @@ The plan it follows:
 
 The base already builds on the Elekloader core. The site and CI do not: `scripts/build-module-packages.py`
 (run by `pages.yml` and `module-pr.yml`) compiles every module through Octabam's remix registry,
-`tools/build` and `platform/*`, and the browser composer (`src/engine/compose-os.ts`) builds a whole OS image
-from that output. One source hash covers `sdk/octabam/{modules,platform,tools,dsp,licenses}`, and about 30
+`tools/build` and `platform/*`, and a browser composer (removed 12 November) built
+OS images from it. One source hash covers `sdk/octabam/{modules,platform,tools,dsp,licenses}`, and about 30
 Octabam files are byte-pinned by tests. So nothing under `sdk/octabam/` can go until the site no longer
 needs it. The order (owner: yes to all three):
 

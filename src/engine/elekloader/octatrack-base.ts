@@ -8,16 +8,18 @@ import { BASE_FIRMWARE } from '../base.ts'
 import { usbAudioPostCurve } from '../usb-audio-curve.ts'
 import { recoverStockDsp, type StockDspCore } from '../stock-dsp.ts'
 import { packRun, RUN_UNPACK } from './run-pack.ts'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import * as formats from '../../../vendor/elekloader/kit/src/formats.ts'
-import { build } from '../../../vendor/elekloader/kit/src/patch.ts'
+import { sha } from '../elektron/bytes.ts'
+import * as formats from '../elektron/firmware-formats.ts'
+import { build } from '../elektron/firmware-build.ts'
 
 /** A gap in the package: `count` words of a stock recipe from word `first`, at `offset` (bytes, in the filled
  * layout) of a section (24-bit code or the named 32-bit POST data recipe), or a DSP payload site (24-bit little-endian). */
 export type BaseFill = { tag: string; first: number; count: number; offset: number } &
   ({ fx: number; section: string } | { shared: number; site: string } | { curve: 'usb-post-xlv'; section: string })
-/** What build_core.py names its version field: the base's own. */
-const VERSION = 'ELEKLOADER'
+/** The ten-cell name the unit shows at boot and while flashing (build_core.py UPDATE_NAME), in the file's header,
+ * outside the base's identity. Never the version (owner, 8 December 2026): a USB base update writes only the image, so
+ * the name stays at the last card install's; PROJ > MODWERK > STATUS shows the running base's version. */
+export const BOOT_NAME = 'MODWERK'
 
 type Part = ['hex', string] | ['stock', string, number]
 const hex = (words: Uint32Array, big: boolean) => Array.from(words, w => (big ? [w >>> 16, w >>> 8, w] : [w, w >>> 8, w >>> 16])
@@ -76,15 +78,15 @@ export async function buildBase(stock: Uint8Array, packageText: string, fills: r
   if (sha(stock) !== BASE_FIRMWARE.sha256) throw new Error('The base builds only from the original Octatrack OS 1.40C file. Choose an unmodified ' + BASE_FIRMWARE.filename + '.')
   const [parsed, device] = await formats.load(stock)
   const cores = await recoverStockDsp(formats.mainImage(parsed, device))
-  const text = fillBase(packageText, fills, cores), base = baseIdentity(text)
+  const text = fillBase(packageText, fills, cores), base = baseIdentity(text), name = BOOT_NAME
   const filled = new TextEncoder().encode(text)
-  const [outputs, manifest] = await build({ path: '/' + BASE_FIRMWARE.filename, data: stock }, [{ path: '/octatrack-base.elemod', data: filled }], VERSION)
+  const [outputs, manifest] = await build({ path: '/' + BASE_FIRMWARE.filename, data: stock }, [{ path: '/octatrack-base.elemod', data: filled }], name)
   if (!outputs?.bin) throw new Error('The builder did not write a .bin.')
   if (!manifest._map?.has(RUN_UNPACK)) return { bin: outputs.bin, sha256: sha(outputs.bin), base }
   // Its boot decodes .run packed (run-pack.ts): MAIN again with it packed, repacked and verified as build() does.
   const main = packRun(formats.mainImage(formats.parse(outputs.bin, device), device), manifest.link.layout, device.mainLoad)
-  const packed = formats.write(parsed, formats.packMain(main, device), device, VERSION)
-  formats.verify(packed, parsed, main, device, VERSION)
+  const packed = formats.write(parsed, formats.packMain(main, device), device, name)
+  formats.verify(packed, parsed, main, device, name)
   if (!packed.bin) throw new Error('The builder did not write a .bin.')
   return { bin: packed.bin, sha256: sha(packed.bin), base }
 }

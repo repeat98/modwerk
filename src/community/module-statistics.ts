@@ -11,7 +11,7 @@ export const MODULE_SORTS = [
   { value: 'name', label: 'Name A–Z', short: 'A–Z' },
   { value: 'author', label: 'Author', short: 'Author' },
   { value: 'working', label: 'Most reported working', short: 'Working' },
-  { value: 'liked', label: 'Most liked', short: 'Likes' },
+  { value: 'liked', label: 'Most bookmarked', short: 'Bookmarks' },
   { value: 'downloaded', label: 'Most downloaded', short: 'Downloads' },
 ] as const
 // Most downloaded is one sort with a period beside it: 'downloaded' counts all time, 'downloaded-30' the last 30 days.
@@ -61,16 +61,24 @@ export function compareModules(a: SortableModule, b: SortableModule, sort: strin
   return 0
 }
 const shortDate = (date: string) => new Date(date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
+const moduleCoverage = 'Each included module counts once. Octatrack also counts modules in downloaded card sets and modules added or updated by a kept USB sync.'
 /** What a period's download count covers; daily counts began later than some windows reach back. */
 export function periodCoverage(days: Exclude<DownloadDays, 0>, dailyStarted: string | null | undefined, now = Date.now()) {
   const started = Date.parse(dailyStarted ?? '')
   const partial = Number.isFinite(started) && started > now - days * 86400000
-  return 'Counts firmware download requests in the last ' + days + ' days' + (partial ? ' (daily counts began ' + shortDate(dailyStarted!) + ')' : '') + '. Each included module counts once per request.'
+  return 'Counts firmware download requests in the last ' + days + ' days' + (partial ? ' (daily counts began ' + shortDate(dailyStarted!) + ')' : '') + '. ' + moduleCoverage
 }
 export function downloadCoverage(started: string | null | undefined) {
-  return started ? 'Counts firmware download requests since ' + shortDate(started) + '. Each included module counts once per request.' : 'Counts firmware download requests since tracking began. Each included module counts once per request.'
+  return 'Counts firmware download requests since ' + (started ? shortDate(started) : 'tracking began') + '. ' + moduleCoverage
 }
 /** The coverage note for the download count a period shows. */
+/** A download count as people read it at a glance: 950, 1.7k (1,7k in a German browser), 12k, 1.2M. Rounds down, so a
+ * count never reads higher than it is. */
+export function compactCount(count: number, locale?: string) {
+  const [value, unit] = count >= 1_000_000 ? [Math.floor(count / 100_000) / 10, 'M'] : count >= 1000 ? [Math.floor(count / 100) / 10, 'k'] : [count, '']
+  return value.toLocaleString(locale, { maximumFractionDigits: 1 }) + unit
+}
+
 export function downloadNote(days: DownloadDays, statistics: ModuleStatistics | undefined) {
   return days ? periodCoverage(days, statistics?.dailyStarted) : downloadCoverage(statistics?.downloadsStarted)
 }

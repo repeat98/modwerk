@@ -12,7 +12,10 @@ import { isModuleAvailable } from '../catalog/availability'
 import { asBeta } from '../catalog/beta-fixture'
 import { CommunityContext, emptySession } from '../community/context'
 import type { Session } from '../community/api'
+import { MODULES } from '../catalog/modules'
+import { moduleCaution } from '../catalog/module-cautions'
 import { LoadDialog } from './LoadDialog'
+import type { Inventory } from '../config/inventory'
 
 vi.mock('../engine/elekloader/module-set', async original => ({ ...await original<typeof import('../engine/elekloader/module-set')>(), moduleSetReview: vi.fn() }))
 const review = vi.mocked(moduleSetReview)
@@ -36,10 +39,10 @@ beforeEach(async () => {
   link = { getState: () => state, subscribe: () => () => {}, start: () => () => {}, update: vi.fn(async () => {}), health: async () => undefined } as unknown as OctatrackLink
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); stop(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = []) {
+async function open(set: ReturnType<typeof newConfiguration>, session: Session = emptySession, onEdit = vi.fn(), putBack = false, comesBackOn: string[] = [], unit: Inventory = inventory) {
   const prepareUpdate = vi.fn(async () => ({ name: set.name, changes: [] }))
   await act(() => root.render(createElement(CommunityContext.Provider, { value: { session, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} } },
-    createElement(LoadDialog, { link, set, inventory, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
+    createElement(LoadDialog, { link, set, inventory: unit, putBack, comesBackOn, prepareUpdate, onInstallBase() {}, onClose() {}, onEdit, onReport() {} }))))
   return { prepareUpdate, onEdit }
 }
 
@@ -126,6 +129,21 @@ describe('a sync that removes or updates modules', () => {
     expect(hint).toMatch(/Tape ?Echo/i); expect(hint).toMatch(/E-?Verb/i)
     expect(hint).toContain('check the bank’s other Parts too')
   })
+  it('names the modules kept from a computer that the sync removes, by the name the unit gives them (#2850)', async () => {
+    review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho', '1a2b3c4d'] }, updates: [], needsSync: true, problem: undefined })
+    await open(newConfiguration('Mine', ['everb']), emptySession, vi.fn(), false, [], { moduleIds: ['everb', 'tapeecho', '1a2b3c4d'], removedStockFx: [], localNames: { '1a2b3c4d': 'Play Start' } })
+    const note = container.querySelector('.load-local')?.textContent ?? ''
+    expect(note).toContain('This sync removes Play Start, kept from a computer.')
+    expect(note).toContain('Keep it again from that computer after the sync.')
+    expect(note).not.toMatch(/Tape ?Echo/i)
+    expect(container.querySelector('.load-changes')?.textContent).toContain('Play StartNot on the site: kept from a computer.')
+    expect(container.textContent).not.toContain('1a2b3c4d')
+  })
+  it('says nothing of local modules when every removed one is on the site', async () => {
+    review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: [], needsSync: true, problem: undefined })
+    await open(newConfiguration('Less', ['everb']))
+    expect(container.querySelector('.load-local')).toBeNull()
+  })
   it('says nothing of tracks when the sync only adds', async () => {
     review.mockReturnValue({ changes: { ...noChanges, add: ['everb'] }, updates: [], needsSync: true, problem: undefined })
     await open(newConfiguration('More', ['everb']))
@@ -143,5 +161,29 @@ describe('a sync that removes or updates modules', () => {
     expect(button('Sync to Octatrack')?.disabled).toBe(false)
     await act(async () => button('Sync to Octatrack')!.click())
     expect(prepareUpdate).toHaveBeenCalledTimes(2); expect(link.update).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('after a sync with a Studio module', () => {
+  it('says the flagged modules are for the studio, not for live', async () => {
+    const flagged = ids.find(id => moduleCaution(id))!, light = ids.find(id => !moduleCaution(id))!
+    review.mockImplementation(target => ({ changes: { ...noChanges, add: target.moduleIds }, updates: [], needsSync: true, problem: undefined }))
+    await open(newConfiguration('Live', [flagged, light]))
+    expect(container.textContent).not.toContain('Studio only')
+    await act(async () => button('Sync to Octatrack')!.click())
+    const note = container.querySelector('.module-caution[role="note"]')!
+    expect(note.querySelector('strong')?.textContent).toBe('Studio only, not for live')
+    expect([...note.querySelectorAll('li')].map(item => item.firstChild?.textContent)).toEqual([MODULES.find(module => module.id === flagged)!.name])
+    expect(note.querySelector('p')?.textContent).toBe('It puts a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch it off on the Octatrack in PROJECT › MODWERK › MODULES, or sync a set without it.')
+    expect(container.querySelector('.success-note')).toBeNull()
+    await act(() => root.unmount()); root = createRoot(container)
+    await open(newConfiguration('Light', [light]))
+    await act(async () => button('Sync to Octatrack')!.click())
+    expect(container.querySelector('.success-note')?.textContent).toBe('Done.')
+    expect(container.textContent).not.toContain('Studio only')
+    await act(() => root.unmount()); root = createRoot(container)
+    await open(newConfiguration('Streaming', [light, USB_AUDIO_MODULE]), tester)
+    await act(async () => button('Sync to Octatrack')!.click())
+    expect([...container.querySelectorAll('.module-caution li')].map(item => item.textContent)).toEqual([MODULES.find(module => module.id === USB_AUDIO_MODULE)!.name])
   })
 })

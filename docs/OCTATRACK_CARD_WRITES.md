@@ -1,0 +1,37 @@
+# Octatrack card writes
+
+What fails when the unit writes its card, and every path that writes it. Moved from [OCTATRACK_HARDWARE_TRAPS.md](OCTATRACK_HARDWARE_TRAPS.md#cold-starts-and-card-writes), which links here.
+
+**A cold start can stall at the logo where a quick restart does not.** An
+early-startup change passed emulator boots and quick power cycles on a
+tester's MKII, then stalled at the logo after several minutes powered off
+(reported 18 October 2026). Moving the small activation helper into the
+resident OS image fixed repeated cold starts on that unit; the module itself
+still runs from RAM. Keep startup gates and activation
+helpers resident where you can, publish a callback only once its runtime is
+ready, and qualify a startup change after a sustained power-off as well as
+a quick restart. The emulator models neither cache, reset settling nor RAM
+retention.
+
+**A card-write completion interrupt can run before the bookkeeping it
+reads.** Stock's first-sector PIO write lowers the interrupt mask before it
+sends the 256 data words and advances the buffer pointer and sector count.
+Preempted after the last word, the completion interrupt sees the old count
+and spins for ever. Seen only as emulator hangs (15 October, 1-4 November
+2026); real card timing is not measured. When a hang follows card writes,
+ask what an interrupt handler reads while the producer is mid-update.
+
+## Card writers
+
+One row per path that writes the card. A new writer adds its row; "not known" stays until someone checks it. Filled from the code and the module READMEs on 28 November 2026.
+
+| Writer | Length computed how | Bounded? | Power-cut tested? |
+|---|---|---|---|
+| Stock SAVE PROJECT and bank writes | stock's own record sizes | not known | not known |
+| MODWERK set Keep and shelf (`modset.c`) | the set's sectors, then the shelf's, in one file; a header not whole is never trusted | yes: the shelf takes its room from the set's | yes: `test_modset_card.c` cuts before every stock file call of a save, `sdk/tests/runtime_card_shelf.c` before every sector (simulated card) |
+| `project.work` `#` lines (Play Modes) | one comment line per setting | not known | not known |
+| Kits: `kits.work`, `kits.strd` | not known | not known | not known; a damaged `kits.work` is never overwritten |
+| Songbook: `arrNN.work` | stock's arrangement file, written by stock's own code | as stock | not known |
+| MIDI Scenes: `scenes.work`, `scenes.strd` | not known | 24 locked Parts load; more are kept on the card but not loaded | not known; a damaged `scenes.work` is never overwritten |
+| Recording (stock recorders; STEM REC takes) | STEM REC sets each file's length only at the end | not known | STEM REC: a cut before DONE leaves 0-byte files (README) |
+| USB DISK MODE | the host computer's file system | not known | not known |

@@ -110,7 +110,8 @@ describe('starter prompts', () => {
     expect(create).toContain('#your-development-setup')
     expect(create).toContain('a device reviewer or repository maintainer reviews and merges its first release')
     expect(readFileSync('docs/DEVELOPER_WORKFLOW.md', 'utf8')).toContain('### Who reviews a first release')
-    expect(readFileSync('AGENTS.md', 'utf8')).toContain('[Device reviewers](docs/DEVELOPER_WORKFLOW.md#who-reviews-a-first-release) or repository maintainers approve and merge')
+    // The rule, not its sentence: AGENTS.md sends a first release to its reviewers' section, and someone approves it there.
+    expect(readFileSync('AGENTS.md', 'utf8')).toMatch(/\[Device reviewers\]\(docs\/DEVELOPER_WORKFLOW\.md#who-reviews-a-first-release\)[^.]*\bapprove/)
     expect(readFileSync('docs/DEVELOPER_WORKFLOW.md', 'utf8')).toContain('deviceReviewers')
     expect(create).toContain('verify the live version and a saved download')
     for (const skill of [create, update]) expect(skill).toMatch(/Record only (what was observed|the results they report)/)
@@ -209,6 +210,14 @@ describe('starter prompts', () => {
     expect(zd2).not.toContain('docs/ZDL_MODULE_CONTRACT.md')
     expect(zd2).not.toContain('MIDISTOMP (MIT)')
     expect(zd2).toContain('no stock Zoom code')
+    expect(zd2).toContain('which runs on this pedal')
+    // The clean-room route is shown on the G1 FOUR only; the other ZD2 pedals say it is unproven there.
+    for (const id of ['zoom-ms-200d-plus', 'zoom-g5n'] as const) {
+      const other = starterPrompt(id, startersFor(id)[0])
+      expect(other).toContain('unproven on this pedal')
+      expect(other).not.toContain('which runs on this pedal')
+      expect(starterReading(id, startersFor(id)[0])).toContain('docs/ZOOM_PATCH_PROTOCOL.md')
+    }
     expect(readFileSync('docs/ZOOM_ZD2.md', 'utf8')).toContain('## Next steps')
     expect(starterPrompt('lxr-02', startersFor('lxr-02')[0])).not.toContain('Ziddle')
   })
@@ -298,7 +307,7 @@ describe('start developing page', () => {
     expect(html).not.toContain('Build, test, release')
   })
 
-  it.each(['miniverb', 'digitakt-digihealth', 'digitone-digihealth'])('prefills the correct update path for %s', moduleId => {
+  it.each(['miniverb', 'digitakt-digiperform', 'digitone-kitbank'])('prefills the correct update path for %s', moduleId => {
     const html = renderToStaticMarkup(createElement(SubmissionPage, { moduleId }))
     expect(html).toContain('Describe the change')
     expect(html).toContain('Fix, test, release')

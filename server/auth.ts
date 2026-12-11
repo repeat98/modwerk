@@ -8,6 +8,7 @@ import { profileRoutes } from './profile'
 import { betaInvitationRoutes } from './beta-invitations'
 import { memberBetaAccess, memberOctatrackBase } from './beta-testers'
 import { moduleAvailabilityError } from '../src/catalog/availability'
+import { modulePauses } from './module-pauses'
 import { overLimitMessage } from '../src/catalog/set-limit'
 import { DISCORD_INVITE_CAMPAIGN } from '../src/config/development-discord'
 import { discordInvitationClaim } from './discord-invitations'
@@ -42,6 +43,13 @@ export async function throttle(db:Database,key:string,maximum:number,seconds=360
  const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
  const result=await db.prepare('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(await digest(key+':'+bucket),now+seconds).first<{count:number}>()
  if(!result||result.count>maximum)throw new HttpError(429,'Too many requests. Please try again later.')
+}
+/** Whether `key` has already reached `maximum` in this window (the same buckets as throttle), without counting this
+ * request: a read, so a route can refuse early and count only its failures. */
+export async function throttleReached(db:Database,key:string,maximum:number,seconds=3600){
+ const now=Math.floor(Date.now()/1000),bucket=Math.floor(now/seconds)
+ const result=await db.prepare('SELECT count FROM rate_limits WHERE key=? AND expires>?').bind(await digest(key+':'+bucket),now).first<{count:number}>()
+ return !!result&&result.count>=maximum
 }
 export function needMember(user:User|null):User{
  if(!user?.username)throw new HttpError(401,'Sign in to participate in the community.')
@@ -103,7 +111,8 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   if(body.moduleIds!==undefined){
    if(!Array.isArray(body.moduleIds)||body.moduleIds.length>64||!body.moduleIds.every(id=>typeof id==='string'))throw new HttpError(400,'Choose valid module IDs.')
    let error:string
-   try{error=moduleAvailabilityError(body.moduleIds,betaAccess)}catch{throw new HttpError(400,'Unknown module.')}
+   const pauses=await modulePauses(db)
+   try{error=moduleAvailabilityError(body.moduleIds,betaAccess,pauses)}catch{throw new HttpError(400,'Unknown module.')}
    if(error)throw new HttpError(403,error)
    // A set over the module limit (src/catalog/set-limit.ts) is not built until trimmed, whichever page asks.
    const limit=overLimitMessage(body.moduleIds,'build');if(limit)throw new HttpError(403,limit)

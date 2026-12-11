@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -39 700 250" preserveAspectRatio="xMidYMid slice">
+<style>.k{fill:#1e1c1a}.s{fill:#e0543a;mix-blend-mode:multiply}.p{fill:#cfc6b5}</style>
+<rect class="p" x="-200" y="-39" width="700" height="250"/>
+<defs>
+    <pattern id="sleeve-ht-91" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle class="k" cx="2.5" cy="2.5" r="1.5"/></pattern>
+    <filter id="sleeve-cut-91" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="91"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="sleeve-grain-91" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="101" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.118  0 0 0 0 0.11  0 0 0 0 0.102  0.2 0 0 0 -0.055"/></filter>
+  </defs>
+  <g filter="url(#sleeve-cut-91)">
+    <rect fill="url(#sleeve-ht-91)" x="60" y="40" width="370" height="108"/>
+    <path class="s" d="M60,148C90,146 104,60 140,44L140,148ZM144,148C174,146 188,60 224,44L224,148ZM228,148C258,146 272,60 308,44L308,148ZM312,148C342,146 356,60 392,44L392,148Z"/>
+    <circle class="k" cx="60" cy="24" r="10"/><circle class="k" cx="144" cy="24" r="10"/><circle class="k" cx="228" cy="24" r="10"/><circle class="k" cx="312" cy="24" r="10"/>
+    <rect class="k" x="56" y="148" width="374" height="8" rx="4"/>
+  </g>
+  <rect x="-270" y="-39" width="840" height="250" filter="url(#sleeve-grain-91)"/>
+</svg>

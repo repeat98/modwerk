@@ -364,7 +364,7 @@
     {
       "path": "media/ot-location.png",
       "captureType": "emulator",
-      "caption": "VECTOR is selected in the normal SRC SETUP machine list.",
+      "caption": "Open SRC SETUP, choose VECTOR and press YES, then pick a tuned one-shot for it to play.",
       "alt": "Native SRC SETUP machine list with VECTOR selected beneath PICKUP, beside the secondary controls.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -381,7 +381,7 @@
     {
       "path": "media/ot-generator.png",
       "captureType": "emulator",
-      "caption": "SRC page 1 uses the normal six native cells: TYPE, DENS, ROOT, SCAL, GATE and ACNT.",
+      "caption": "Press SRC and PLAY: DENS sets how many notes the phrase has and SCAL its scale.",
       "alt": "Native VECTOR SRC page with six generator dials and the normal track, sample and Part display.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -398,7 +398,7 @@
     {
       "path": "media/ot-generated.png",
       "captureType": "emulator",
-      "caption": "YES advances SEED and commits a fresh variation; turning a parameter commits with the current seed.",
+      "caption": "Press YES for a new variation, then shape the one you like with the knobs.",
       "alt": "Native VECTOR SRC page after generating a new variation.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -415,7 +415,7 @@
     {
       "path": "media/ot-edit.png",
       "captureType": "emulator",
-      "caption": "Push LEVEL to access native PTCH, STRT, LEN, RATE, RTRG and RTIM.",
+      "caption": "Push LEVEL for the sample controls, then hold a trig in grid recording and turn PTCH to change one note.",
       "alt": "Native SRC sample controls on a track named VECTOR.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -432,7 +432,7 @@
     {
       "path": "media/ot-setup.png",
       "captureType": "emulator",
-      "caption": "SRC page 2 holds SEED, SPAN, OFST, ROT, RPT and DIR in the native SRC SETUP layout.",
+      "caption": "On the second page, SPAN sets the pitch range and RPT repeats a shorter motif.",
       "alt": "Native SRC SETUP with VECTOR selected and six secondary generator controls.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -449,7 +449,7 @@
     {
       "path": "media/ot-pool-choice.png",
       "captureType": "emulator",
-      "caption": "VECTOR uses the stock list modal with visible left and right chevrons. RIGHT enters the highlighted pool.",
+      "caption": "Highlight STATIC or FLEX and press RIGHT for its sample slots; double-tap the track key to return here.",
       "alt": "Native VECTOR backing-pool modal with Static and Flex entries and left/right menu arrows.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -466,7 +466,7 @@
     {
       "path": "media/ot-static-pool.png",
       "captureType": "emulator",
-      "caption": "RIGHT on STATIC opens the existing Static sample-slot tools.",
+      "caption": "Press YES on a loaded Static slot to give it to VECTOR; RIGHT opens the file browser.",
       "alt": "Native Static sample-slot list reached from VECTOR pool choice.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -483,7 +483,7 @@
     {
       "path": "media/ot-flex-pool.png",
       "captureType": "emulator",
-      "caption": "RIGHT on FLEX opens the existing Flex sample and recorder-slot tools.",
+      "caption": "The Flex slots, recorder buffers included, work the same way: YES on a loaded slot assigns it.",
       "alt": "Native Flex sample-slot list with recorder buffers and memory readout reached from VECTOR pool choice.",
       "credit": "Octamod contributors",
       "license": "LicenseRef-OT-UI-Documentation",

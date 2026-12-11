@@ -169,7 +169,7 @@
     {
       "path": "media/crossfader-groups.png",
       "kind": "screenshot",
-      "caption": "SETTINGS > CROSSFADER: TRACK 1 in group A, TRACK 2 in group B",
+      "caption": "Press SETTINGS, open CROSSFADER and put tracks in group A or B with LEFT and RIGHT.",
       "alt": "The CROSSFADER page: SOURCE and GROUP columns, TRACK 1 in A, TRACK 2 in B (selected), TRACK 3 with a dash; POS 0 at the top.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -185,7 +185,7 @@
     {
       "path": "media/crossfader-fader-on.png",
       "kind": "screenshot",
-      "caption": "FADER ON with track 2 ticked",
+      "caption": "Under FADER ON, press a track's trig key so LEVEL works as the fader on that track's pages too.",
       "alt": "The CROSSFADER page further down: INPUT R with a dash, FADER CC OFF, and FADER ON with sixteen boxes, the second ticked; TRIG 1-16 at the top.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -201,7 +201,7 @@
     {
       "path": "media/internal-mixer.png",
       "kind": "screenshot",
-      "caption": "The Internal Mixer with the fader box at the lower left",
+      "caption": "Press FUNC + LFO twice for the Internal Mixer and turn LEVEL to fade from group A to group B.",
       "alt": "Internal Mixer (2/3): eight track level bars, the MIX box, and at the lower left the fader at 14 between A and B.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -217,7 +217,7 @@
     {
       "path": "media/track-fader.png",
       "kind": "screenshot",
-      "caption": "Track 2's AMP page with the fader over the level bar",
+      "caption": "On a FADER ON track's pages LEVEL is the fader too; FUNC + LEVEL jumps to the middle.",
       "alt": "Track 2's Amplitude page: the envelope, DEL, REV, PAN and VOL, and at the lower left the fader at 14 between A and B in place of the level bar.",
       "credit": "Modwerk documentation capture; Elektron interface; draadpiraat module",
       "license": "LicenseRef-Digi-UI-Documentation",

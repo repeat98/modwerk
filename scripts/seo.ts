@@ -42,8 +42,8 @@ export function seo(): Plugin {
       const home = pageMetadataHtml(String(index.source), HOME_TITLE, appUrl.href, {
         description: HOME_DESCRIPTION, 'og:title': HOME_TITLE, 'og:description': HOME_DESCRIPTION, 'og:url': appUrl.href,
         'twitter:title': HOME_TITLE, 'twitter:description': HOME_DESCRIPTION,
-        'og:image': new URL('modwerk-social-preview-v2.jpg', appUrl).href,
-        'twitter:image': new URL('modwerk-social-preview-v2.jpg', appUrl).href,
+        'og:image': new URL('modwerk-social-preview-v3.jpg', appUrl).href,
+        'twitter:image': new URL('modwerk-social-preview-v3.jpg', appUrl).href,
       })
       const pages = Object.values(bundle).flatMap(asset => asset.type === 'asset' && asset.fileName.endsWith('.html') ? [String(asset.source)] : [])
       const threads = pages.filter(html => /<link rel="canonical" href="[^"]*\/forum\/thread\//.test(html))

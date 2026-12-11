@@ -61,6 +61,8 @@ SITE_BYTES, SITE_RELOCATIONS = 32, 8  # loader.h
 DSP_WORDS, DSP_RELOCATIONS, STATE_WORDS, BUFFER_WORDS = 4096, 256, 132, 16384
 CYCLE_KINDS = {'executed': 1, 'modeled': 2, 'hardware': 3}  # loader.h's runtime_cycles
 SLOTS = {'fx1': 1, 'fx2': 2, 'both': 3}
+# The base's effect ids, FX1 and FX2 alike (fxids.h; dsp.c's choose hands out 32 and up from the start): one file sets them.
+FX_IDS = json.loads((Path(__file__).resolve().parents[2] / 'machines/octatrack/elekloader/fx-ids.json').read_text())['ids']
 CFLAGS = ['-mcpu=54455', '-Os', '-std=c99', '-ffreestanding', '-fno-builtin', '-fno-common',
           '-fno-tree-loop-distribute-patterns', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables',
           '-Wall', '-Wextra', '-Werror', '-I', str(HERE)]
@@ -217,10 +219,10 @@ def dsp_section(pkg, slots, cycles, kind, state, buffer=0, name='', layout=1):
         raise ValueError('The DSP package is malformed or does not match its checksum.')
     if len(pkg.get('proofs', [])) < 2 or any(digest(proof['base']) != proof['sha256'] for proof in pkg['proofs']):
         raise ValueError('The DSP package has no placement proofs, or its relocation does not reproduce them.')
-    if not (0 < pkg['fxId'] < 32 and slots in SLOTS and kind in CYCLE_KINDS and 0 < cycles < 65536 and 0 < state <= STATE_WORDS
+    if not (0 < pkg['fxId'] < FX_IDS and slots in SLOTS and kind in CYCLE_KINDS and 0 < cycles < 65536 and 0 < state <= STATE_WORDS
             and 0 <= buffer <= BUFFER_WORDS):
-        raise ValueError('Give the effect its slots, a cycle figure and its kind, its state words (at most %d) and the '
-                         'delay-buffer words it reads (at most %d).' % (STATE_WORDS, BUFFER_WORDS))
+        raise ValueError('Give the effect an id of 1-%d, its slots, a cycle figure and its kind, its state words (at most %d) '
+                         'and the delay-buffer words it reads (at most %d).' % (FX_IDS - 1, STATE_WORDS, BUFFER_WORDS))
     if not (0 < len(name) <= 15 and name.isascii() and name.isprintable() and 0 < layout < 65536):
         raise ValueError('Give the effect a display name of 1-15 printable ASCII characters and a layout number of 1-65535.')
     return dict(words=words, relocations=relocations, effect=pkg['fxId'], slots=SLOTS[slots], init=pkg['init'], proc=pkg['proc'],
@@ -373,7 +375,7 @@ def runtime_declaration(folder, effect=False):
     rests = doc.get('rests', [])
     if (doc.get('schema') != 1 or not {'schema'} < set(doc) <= {'schema', 'subscribe', 'contribute', 'raise', 'rests'}
             or not isinstance(doc.get('subscribe', []), list) or not isinstance(doc.get('contribute', []), list)
-            or not (doc.get('subscribe', []) + doc.get('contribute', []) or (effect and rests))
+            or not (doc.get('subscribe', []) or doc.get('contribute', []) or doc.get('raise', []) or (effect and rests))
             or not all(entry(e) for e in doc.get('subscribe', []))
             or not all(contribution(e) for e in doc.get('contribute', []))
             or not isinstance(doc.get('raise', []), list) or not all(isinstance(e, str) for e in doc.get('raise', []))
@@ -848,14 +850,15 @@ def octabam_machine(args):
     copies = [(symbols[c.symbol], c.span.address, c.span.length, stock_digest(c.span)[0]) for u in units for c in u.stock_copies]
     # Detours that rest with the machine (its port's or runtime.json's "rests"): the base answers ev_in_use for a
     # machine, so while no track of the project is it they hold stock's bytes (HOOKS.md).
-    rest = {int(a, 16) for a in machine_ports.declaration(m.name).get('rests', ())}
+    declared = machine_ports.declaration(m.name)
+    rest = {int(a, 16) for a in declared.get('rests', ())}
     if rest - {d.site for d in m.detours}:
         raise ValueError('%s: "rests" names only its own detours: %s' % (m.name, ', '.join('%#x' % a for a in sorted(rest - {d.site for d in m.detours}))))
     sites = [s + (True,) if s[0] in rest else s for s in sites]
     unevented(sites, copies)
     if args.stock:
         check_stock(sites + [(address, digest, b'', [], 0, n) for _, address, n, digest in copies], args.stock, args.upstream)
-    hooks = subscribe([NONE] * len(HANDLERS), entries, symbols)
+    hooks = subscribe([NONE] * len(HANDLERS), entries, symbols, raises=declared.get('raise', ()))
     # Authored runs that coincide with stock are reconstructed from the user's OS (a reviewed recipe), so the package
     # passes the unchanged strict stock-free scans: module-adapters/machine-recipes.json, or a private capture.
     import stock_recipe
@@ -932,13 +935,17 @@ def octabam_tables(args):
 def machine_inputs(name, adapters):
     """The exact inputs a machine package's image comes from: its port's reviewed sources and the builders."""
     import machine_ports
-    entry = machine_ports.port(name) or {}
+    port_file = adapters / 'machine-ports.json'
+    entry = machine_ports.port(name, port_file) or {}
     root = Path(__file__).resolve().parents[3]
     ports = {'vector': ('vector_runtime.py',), 'synth': ('fm_runtime.py',), 'quantizer': ('quantizer_runtime.py',),
              'analog-bassdrum': ('analog_bd_runtime.py', 'analog_bd_write_lease.py', 'stock_hook_write_lease.h')}
-    files = [Path(__file__).resolve(), adapters / 'machine_ports.py', adapters / 'machine-ports.json'] + [
+    files = [Path(__file__).resolve(), adapters / 'machine_ports.py'] + [
         adapters / n for n in ports.get(name, ()) if (adapters / n).is_file()]
-    out = {str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    out = {f.relative_to(root).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    # Only this machine's row feeds its package and controller policy.
+    port_input = json.dumps(entry, sort_keys=True, separators=(',', ':')).encode()
+    out[port_file.relative_to(root).as_posix()] = hashlib.sha256(port_input).hexdigest()
     out.update(entry.get('sources', {}))
     return dict(sorted(out.items()))
 

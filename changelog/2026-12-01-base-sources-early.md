@@ -1,0 +1,1 @@
+npm run check names, in its first stage, a committed base that was not built from this tree's sources: an edit to a file the Octatrack base or an elemod base is built from (the shared `sdk/runtime` loader among them, a licence line included) is a new Octatrack base version or a new elemod identity, which the base tests found only at the end of the run.

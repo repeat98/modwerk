@@ -15,7 +15,6 @@ export const STABILITY_GRADES = [
   { level: 'in-use', label: 'In regular use', downloads: 100, days: 14, quietDays: 14 },
 ] as const
 const LIMITED = 'Limited real-world testing'
-export const STABILITY_NOTE = 'The grade at the foot of each card rises with downloads and time without confirmed bugs; every module starts at ' + LIMITED.toLowerCase() + '. Confirmed bugs affecting the current version, or with unknown applicability, replace the grade. Unconfirmed reports are listed separately. Downloads and quiet time do not prove hardware reliability.'
 
 const DAY = 86400000
 const since = (value: string | null | undefined, now: number) => { const time = Date.parse(value ?? ''); return Number.isFinite(time) ? Math.max(0, (now - time) / DAY) : null }
@@ -35,4 +34,18 @@ export function moduleStability(statistics: ModuleStatistics | undefined, { buil
   const reached = STABILITY_GRADES[index], next = STABILITY_GRADES[(index < 0 ? STABILITY_GRADES.length : index) - 1]
   const step = next ? 'Moves to “' + next.label + '” after ' + next.downloads + ' downloads, ' + next.days + ' days in use and ' + next.quietDays + ' days without a newly confirmed bug.' : ''
   return { level: reached?.level ?? 'limited', label: reached?.label ?? LIMITED, detail: join(facts, step) }
+}
+
+/** What a module still lacks for a grade, as short phrases with its figures so far; empty once it holds. Unavailable figures
+ * and an open confirmed bug count as lacking, so whatever rests on a grade (the Live badge) fails closed. */
+export function gradeShortfall(statistics: ModuleStatistics | undefined, level: 'in-use' | 'proven', now = Date.now()): string[] {
+  const grade = STABILITY_GRADES.find(item => item.level === level)!
+  if (!statistics || statistics.confirmedIssues === undefined) return ['usage figures, which are unavailable right now']
+  if (statistics.confirmedIssues) return ['no open confirmed bug (' + plural(statistics.confirmedIssues, 'confirmed bug') + ' now)']
+  const inUse = since(statistics.firstDownloadAt, now) ?? 0, quiet = since(statistics.lastConfirmedIssueAt, now)
+  return [
+    statistics.downloads < grade.downloads ? grade.downloads + ' downloads (' + statistics.downloads.toLocaleString() + ' so far)' : '',
+    inUse < grade.days ? grade.days + ' days since its first download (' + Math.floor(inUse) + ' so far)' : '',
+    quiet !== null && quiet < grade.quietDays ? grade.quietDays + ' days without a newly confirmed bug (' + Math.floor(quiet) + ' so far)' : '',
+  ].filter(Boolean)
 }

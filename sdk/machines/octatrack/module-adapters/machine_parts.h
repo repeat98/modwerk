@@ -19,4 +19,9 @@ int machine_part_lifetime(machine_part_read, void *, uint32_t bank, unsigned dro
 /* Any machine by its Part signature (sig[0], sig[1], version lo..hi) on a FLEX or STATIC track of the same copies:
  * CLEAR, RETAINED or UNKNOWN. The removal check for a contributed machine without its own retirement. */
 int machine_part_signature(machine_part_read, void *, uint32_t bank, const uint8_t sig[2], uint8_t lo, uint8_t hi);
+/* The same check, reading every copy: where[copy * 4 + part] gets the track bits of each copy that holds it (copy 0
+ * working, 1 saved; RAM and SRAM mirror alike). RETAINED with any, else UNKNOWN when a read failed, else CLEAR: never
+ * CLEAR where machine_part_signature is not. where 0 is machine_part_signature. */
+int machine_part_signature_where(machine_part_read, void *, uint32_t bank, const uint8_t sig[2], uint8_t lo, uint8_t hi,
+                                 uint8_t where[8]);
 #endif

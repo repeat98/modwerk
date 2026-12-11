@@ -18,10 +18,9 @@ export async function readFirmwareBuildManifest(root) {
   }
   for (const path of ['src/engine', 'src/catalog', 'src/config', 'vendor/elekloader']) await walk(path)
   for (const path of ['sdk/catalog.json', 'src/community/modules.ts', 'src/community/module-changelogs.json', 'package-lock.json']) files[path] = sha256(await readFile(resolve(root, path)))
-  const kit = JSON.parse(await readFile(resolve(root, 'vendor/elekloader/kit/kit.json'), 'utf8'))
   return {
     format: 'modwerk-firmware-builder-v1',
     inputsSha256: sha256(JSON.stringify(Object.fromEntries(Object.entries(files).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)))),
-    elekloader: { version: kit.version, commit: kit.commit, protocol: kit.protocol, catalogSha256: files['vendor/elekloader/catalog/catalog.json'] },
+    elekloader: { catalogSha256: files['vendor/elekloader/catalog/catalog.json'] },
   }
 }

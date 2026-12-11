@@ -1,25 +1,8 @@
 import type { InventoryTarget } from './inventory'
 
-const INSTALL = 'modwerk.octatrack.pending-base', SYNC = 'modwerk.octatrack.last-sync'
-export interface PendingBase { sha256: string; expectedBase: string; previousBase?: string; returnSetId?: string }
+const SYNC = 'modwerk.octatrack.last-sync'
 export interface SuccessfulSync extends InventoryTarget { base: string; active: string; at: string }
 const hash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
-
-/** Keep the installer resumable within this tab without treating a download as an installation. */
-export function pendingBaseInstall(): PendingBase | undefined {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(INSTALL) ?? 'null')
-    return value && hash(value.sha256) && hash(value.expectedBase) && (value.previousBase === undefined || hash(value.previousBase))
-      && (value.returnSetId === undefined || typeof value.returnSetId === 'string' && value.returnSetId.length > 0 && value.returnSetId.length <= 128) ? value : undefined
-  } catch { return undefined }
-}
-/** The download SHA and IDENTIFY configuration digest are separate identities. */
-export function waitForBaseInstall(sha256: string, expectedBase: string, previousBase?: string, returnSetId?: string) {
-  try { sessionStorage.setItem(INSTALL, JSON.stringify({ sha256, expectedBase, previousBase, returnSetId })) } catch { /* this visit still waits */ }
-}
-export function finishBaseInstall() {
-  try { sessionStorage.removeItem(INSTALL) } catch { /* storage is optional */ }
-}
 
 /** The guide's Reload page (Modwerk was deployed since the page opened): the reloaded page opens the guide again, with the
  * USB Audio layout and the set it was opened for, instead of leaving the musician to find it. Only for a reload within

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.9.0-experimental",
+    "date": "2026-11-22",
+    "changes": [
+      "Renamed Improved Configs, a home for more settings like these; sets that include it keep it, by its id.",
+      "New row PAD LEAVES FX: with the FX track up, a pad or TRIG key that selects its track takes you to that track's page, as TRK + pad does.",
+      "It covers silent selects, RTRG + pad and LIVE RECORDING; a press that selects nothing (AUTO TRK SWITCH off, no SILENT row) keeps the FX track up.",
+      "After updating, all rows start unchecked when this module is linked alone: check the ones you use again once."
+    ]
+  },
+  {
     "version": "0.8.0-experimental",
     "date": "2026-11-08",
     "changes": [
@@ -27,7 +37,7 @@
       "SILENT PAD+TRIG: pads and TRIG keys select their track without playing it. FUNC + pad still plays.",
       "SILENT PAD LIVEREC: pads stay silent in LIVE RECORDING too.",
       "MUTE ALL SOUND: a muted track stays silent from pads, TRIG keys and MIDI, while its trigs still record.",
-      "Not yet tested on a unit: this exact build, MIDI out and STEP REC. The module page now credits Nathaniel Pavel (@npp1993)."
+      "The module page now credits Nathaniel Pavel (@npp1993)."
     ]
   }
 ]

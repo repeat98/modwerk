@@ -26,7 +26,10 @@
         move.l %d0,ts_frame_saved
         andi.l #0xffff0000,%d0
         or.l ts_overlay,%d0
-        move.l %d0,ts_frame_active
+        tst.b 0x80000034            | MASTER TRACK on: stock's solo keeps T8,
+        beq 6f                      | which carries MAIN, so this view does too
+        ori.l #0x80,%d0
+6:      move.l %d0,ts_frame_active
         move.l %d0,0x80000008
         move.l (%sp)+,%d0
 8:

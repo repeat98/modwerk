@@ -4,7 +4,7 @@ import { checkRequestedStockCopies } from './stock-copy-policy.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
-import { dirname, resolve } from 'node:path'
+import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fetchReleaseApproval } from './release-approval.mjs'
 import { parseModuleDocument } from '../src/catalog/module-contract.ts'
@@ -17,7 +17,7 @@ if (!folder) throw new Error('Usage: node scripts/import-module-build.mjs artifa
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const json = async path => JSON.parse(await readFile(path, 'utf8'))
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
-async function regular(path, parent) { const info = await lstat(path); if (!info.isFile() || info.isSymbolicLink() || info.size > 8*1024*1024 || !(await realpath(path)).startsWith(await realpath(parent) + '/')) throw new Error('Invalid artifact/source file: ' + path) }
+async function regular(path, parent) { const info = await lstat(path); if (!info.isFile() || info.isSymbolicLink() || info.size > 8*1024*1024 || !(await realpath(path)).startsWith(await realpath(parent) + sep)) throw new Error('Invalid artifact/source file: ' + path) }
 await regular(resolve(folder,'module-build.json'),folder)
 const report = await json(resolve(folder, 'module-build.json')), catalog = await json(resolve(root, 'sdk/catalog.json'))
 if (report.schemaVersion !== 1 || report.kind !== 'source-packages' || report.stockRead !== false || report.nativeRevision !== catalog.sourceRevision || !hash(report.sourceTreeSha256) || !hash(report.compilerSha256)) throw new Error('Invalid stock-free source build record')
@@ -57,7 +57,8 @@ for (const name of expected) {
   const file = resolve(folder,name); await regular(file,folder); const bytes = await readFile(file), entry = report.files[name]
   if (!entry || entry.bytes !== bytes.length || entry.sha256 !== sha(bytes)) throw new Error('Corrupt compiled artifact: ' + name)
   const doc = JSON.parse(bytes)
-  if (doc.schema !== 1 || doc.revision !== catalog.sourceRevision || doc.sourceCommit !== report.sourceCommit || JSON.stringify(doc.moduleVersions) !== JSON.stringify(report.moduleVersions)) throw new Error('Compiled artifact provenance differs: ' + name)
+  // Build provenance lives only in module-build.json, bound to each file by its hash above, so releases of different modules never touch the same lines.
+  if (doc.schema !== 1 || doc.revision !== catalog.sourceRevision || 'sourceCommit' in doc || 'moduleVersions' in doc) throw new Error('Compiled artifact provenance differs: ' + name)
   packages.set(name,doc)
 }
 for (const variant of packages.get('resident-dsp.json').variants) {
@@ -127,10 +128,9 @@ for(const pkg of utility.packages) {
   for(const [path,fingerprint] of Object.entries(pkg.sources)) if(report.sources['modules/'+pkg.id+'/'+path]!==fingerprint) throw new Error('Utility source provenance differs from the complete source inventory')
 }
 // Release automation never sees firmware, so it cannot prove native parity. Publish only packages that
-// reproduce the committed, locally parity-verified ones; provenance is the only permitted difference.
+// reproduce the committed, locally parity-verified ones exactly.
 if (!development || verifyExisting) for (const [name, doc] of packages) {
-  const withoutProvenance = doc => ({ ...doc, sourceCommit: null })
-  if (!isDeepStrictEqual(withoutProvenance(doc), withoutProvenance(await json(resolve(root,'src/engine/assets',name))))) throw new Error('Compiled ' + name + ' does not reproduce the committed, parity-verified package. Rebuild locally, verify native parity and commit the result.')
+  if (!isDeepStrictEqual(doc, await json(resolve(root,'src/engine/assets',name)))) throw new Error('Compiled ' + name + ' does not reproduce the committed, parity-verified package. Rebuild locally, verify native parity and commit the result.')
 }
 if(checkOnly){console.log('All source-package artifacts, complete source inventory and version pins validated ('+(development?'development':'owner-approved')+').');process.exit(0)}
 // Validate the complete artifact before touching any frontend file.

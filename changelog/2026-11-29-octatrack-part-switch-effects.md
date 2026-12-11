@@ -1,0 +1,1 @@
+Fix: on the Octatrack, a Part or Kit change while playing now hands every track its new effects at once. Before, a track with no trig in the new pattern kept the old effect, driven by the new Part's knobs, scenes and crossfader, so a Dark Reverb setting could come out as bitcrush or pitch-shifted noise until NONE and back.

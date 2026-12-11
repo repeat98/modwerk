@@ -85,6 +85,11 @@ describe('compliance access boundaries',()=>{
   db.prepare('DELETE FROM account_policy_acceptances WHERE user_id=?').run(owner.id)
   expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Push data still present'},'',admin)).status).toBe(409)
   db.prepare('DELETE FROM signup_events WHERE user_id=?').run(owner.id)
+  // A developer identity still linked to the member would hand its notifications to a tombstone (#2546).
+  db.prepare("INSERT INTO users(id,display_name,github_id) VALUES('erasure-github','GitHub','4242')").run()
+  db.prepare("INSERT INTO developer_member_links(developer_id,member_id) VALUES('erasure-github',?)").run(owner.id)
+  expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Developer link still present'},'',admin)).status).toBe(409)
+  db.prepare('DELETE FROM developer_member_links WHERE member_id=?').run(owner.id)
   expect((await call('/admin/account-requests/'+request.id,'PATCH',{status:'completed',note:'Verified private removal'},'',admin)).status).toBe(200)
  })
  it('rejects absent/stale count consent before storing anything and allows its trusted-origin preflight',async()=>{
@@ -119,10 +124,27 @@ describe('public legal information',()=>{
   for(const value of [OPERATOR.name,OPERATOR.street,OPERATOR.locality])expect(imprint).toContain(value)
   expect(report).toContain('No account required');expect(report).toContain('2011/93/EU');expect(CONTENT_REPORT_MAILTO).toContain('mailto:support@modwerk.app')
   expect(privacy).toContain('off by default');expect(privacy).toContain(OPERATOR.complaintsUrl);expect(privacy).toContain('Deutsch');expect(privacy).not.toMatch(/type="checkbox"[^>]*checked/)
+  // The stability working data kept under the keyed sharer hash: seen records, each start's base and the open day's sums (server/stability.ts).
+  for(const kept of ['each record’s start and sequence number','the base version each start ran','the sharer’s sums for the day'])expect(privacy).toContain(kept)
+  // Share links show the same totals to people the site picks (server/stability-shares.ts).
+  for(const kept of ['private links to people Modwerk chooses','no account, name, report or count of sharers'])expect(privacy).toContain(kept)
+  expect(privacy).toMatch(/Storage on your device<\/h2><p>[^<]*the piece size that worked until you clear the site data/) // octatrack-link STAGE_CHUNK_KEY
  })
  it('renders the modding guidelines from the one repository file, with links that work on GitHub and the site',()=>{
   const source=readFileSync(new URL('../../MODDING_GUIDELINES.md',import.meta.url),'utf8'),page=renderToStaticMarkup(createElement(LegalPage,{route:'modding-guidelines'}))
-  expect(page).toContain('<h2>Never share firmware</h2>');expect(page.match(/<h1>/g)).toHaveLength(1)
-  for(const [,href] of source.matchAll(/\]\(([^)]+)\)/g))expect(href).toMatch(/^(https:\/\/|mailto:)/)
+  expect(page.match(/<h1>/g)).toHaveLength(1)
+  const sections = [...page.matchAll(/<section aria-labelledby="([^"]+)">([\s\S]*?)<\/section>/g)]
+  expect(sections).toHaveLength([...source.matchAll(/^## /gm)].length)
+  for (const [, id, body] of sections) {
+    expect(page).toContain(`href="#${id}"`)
+    expect(body).toContain(`<h2 id="${id}"`)
+    expect(body).toContain('<ul>')
+  }
+  const makerRules = sections.find(([, id]) => id.endsWith('/respect-the-makers'))
+  expect(makerRules?.[2].match(/<li>/g)).toHaveLength(6)
+  for (const [, href] of source.matchAll(/\]\(([^)]+)\)/g)) {
+    expect(href).toMatch(/^(https:\/\/|mailto:)/)
+    expect(page).toContain(`href="${href}"`)
+  }
  })
 })

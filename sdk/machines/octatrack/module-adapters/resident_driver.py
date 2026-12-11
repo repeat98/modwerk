@@ -4,6 +4,14 @@
 This does not alter the preserved upstream sources or admit runtime modules.
 Apply transport() only after build_core's existing DSP/width substitutions.
 """
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import resident_dsp  # noqa: E402
+
+# The features each core carries, from the ledger (dsp-sites.json): core 0 runs payload A, core 1 payload B.
+CORE_MASK = '(c ? %du:%du)' % (resident_dsp.ALLOWED['B'], resident_dsp.ALLOWED['A'])
 
 
 def controller_c(prepared):
@@ -36,7 +44,7 @@ def transport(text):
         text = text.replace(old, new)
     change('op!=DL_BASE && op!=DL_PEEK)) return 0;',
            'op!=DL_BASE && op!=DL_PEEK && op!=10u)) return 0;\n'
-           '    if(op==10u && (id&~(c ? 13u:15u) || init&~(c ? 13u:15u) || proc)) return 0;')
+           '    if(op==10u && (id&~%s || init&~%s || proc)) return 0;' % (CORE_MASK, CORE_MASK))
     change('opcode==DL_BASE || opcode==DL_PEEK || opcode==DL_SUM) {',
            'opcode==DL_BASE || opcode==DL_PEEK || opcode==DL_SUM || opcode==10u) {')
     change('        if(opcode==DL_WRITE) {', '        if(opcode==DL_WRITE || opcode==11u) {')
@@ -49,7 +57,7 @@ def transport(text):
 int dl_hook_reset_start(unsigned c,unsigned feature,unsigned offset,unsigned count,const uint32_t *words) {
     unsigned total=@TOTAL@;
     unsigned end=@END@; /* the end of the owned range offset is in: one range per chunk */
-    if(c>1 || jobs[c].state || !total || (c && feature==2u) || !words || !count || count>DL_RESET_DATA ||
+    if(c>1 || jobs[c].state || !total || (c && feature&~@CORE1@) || !words || !count || count>DL_RESET_DATA ||
        offset>=total || count>total-offset || end<=offset || count>end-offset) return 0;
     for(unsigned i=0;i<count;++i) if(words[i]>0xffffffu) return 0;
     jobs[c].upload.words=words; jobs[c].upload.relocations=0; jobs[c].upload.relocation_count=0;
@@ -63,6 +71,8 @@ int dl_job_status(unsigned c) {''')
     totals, _ = sites.reset_words(reg)
     text = text.replace('@TOTAL@', ' : '.join('feature==%du ? %du' % (f, n) for f, n in totals.items()) + ' : 0u', 1)
     text = text.replace('@END@', sites.reset_end_expression(reg, 'feature', 'offset'), 1)
+    # A feature payload B does not carry (Output Matrix today) has no reset on core 1.
+    text = text.replace('@CORE1@', '%du' % resident_dsp.ALLOWED['B'], 1)
     return owned_transport(text)
 
 
@@ -191,7 +201,10 @@ static void owned_close(unsigned c,unsigned why) {
     change('    if(++sequence[c]==0) ++sequence[c];',
            '    uint16_t wire_sequence;\n'
            '    if(owned_jobs[c].ticket) wire_sequence=owned_jobs[c].first_sequence+owned_sent[c]++;\n'
-           '    else { if(++sequence[c]==0) { ++sequence[c]; owned_close(c,OWNED_WHY_WRAP); } wire_sequence=sequence[c]; }')
+           '    else { if(++sequence[c]==0) ++sequence[c]; wire_sequence=sequence[c]; }')
+    # A legacy wrap leaves the owned channel open (owner's MKII, 22 Nov 2026: the meter's PEEKs, 24 a second a core,
+    # wrapped it 45 minutes after every boot and closed both cores, so Analog BD read as a conflict until a restart).
+    # Nothing is uncertain there: owned_reserve never lets a job span the wrap, and the legacy ACK carries no sequence.
     change('t[1]=sequence[c];', 't[1]=wire_sequence;')
     change('+sequence[c]+c)&0xffffffu;', '+wire_sequence+c)&0xffffffu;')
     change('    pending[c]=sequence[c]; age[c]=0;', '    pending[c]=wire_sequence; age[c]=0;')

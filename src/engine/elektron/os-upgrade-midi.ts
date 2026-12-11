@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The Web MIDI line for the Modwerk link: the unit's USB MIDI input and output, found by the port name the
+// The Web MIDI line os-upgrade.ts talks through: the unit's USB MIDI input and output, found by the port name the
 // unit gives (e.g. "Digitone II"), and every SysEx message it sends, queued until asked for. The page asks for
 // MIDI access with SysEx; the browser asks the person first.
-import type { LinkLine } from './link-wire'
+import type { UpgradeLine } from './os-upgrade'
 import type { MidiAccessLike as ZoomAccess, MidiIn, MidiOut, MidiPort } from '../zoom/zoom-link'
 
 export type { MidiIn, MidiOut, MidiPort }
@@ -27,7 +27,7 @@ export function findUnit(access: MidiAccessLike, name: string): { input: MidiIn;
 }
 
 /** A line over the unit's ports. close() gives the input back. SysEx split across events is joined. */
-export function midiLine(input: MidiIn, output: MidiOut): LinkLine & { close(): void } {
+export function midiLine(input: MidiIn, output: MidiOut): UpgradeLine & { close(): void } {
   const queue: Uint8Array[] = []
   let waiting: ((m: Uint8Array | null) => void) | null = null, partial: number[] | null = null
   const deliver = (m: Uint8Array) => { if (waiting) { const w = waiting; waiting = null; w(m) } else queue.push(m) }

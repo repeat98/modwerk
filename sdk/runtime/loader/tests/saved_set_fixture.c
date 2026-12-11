@@ -30,7 +30,8 @@ int olog_stock_open(struct file_object *f, const char *path, const char *mode, v
     int which = !strcmp(path, "/MODWERK0.SET") ? 0 : !strcmp(path, "/MODWERK1.SET") ? 1 : -1, write = !strcmp(mode, "w");
     CHECK(which >= 0 && (write || !strcmp(mode, "r")) && n == 512u &&
           (io == modwerk_test_card_io || (!write && io == modwerk_test_export_io)));
-    if (which < 0 || (!write && !card_present[which])) return -1;
+    if (which < 0) return -1;
+    if (!write && !card_present[which]) return -12; /* stock: no such file */
     if (write) { card_present[which] = 1; if (!card_keeps) card_length[which] = 0; } /* card_keeps: overwrite in place */
     f->word[0] = (uint32_t)which; f->word[1] = 0; f->word[2] = (uint32_t)write; f->word[3] = 0x5e7u;
     return 0;
@@ -56,6 +57,7 @@ int olog_stock_write(struct file_object *f, const void *data, unsigned n)
 }
 int olog_stock_close(struct file_object *f) { CHECK(f->word[3] == 0x5e7u); f->word[3] = 0; return card_fail_close ? -1 : 0; }
 int modwerk_test_export_size(struct file_object *f) { return (int)card_length[f->word[0]]; }
+int modwerk_test_card_size(struct file_object *f) { return (int)card_length[f->word[0]]; }
 
 /* The legacy baseline 111/112 as boot.c records its installs, saved: the RAM set is the live set. */
 static void seed_saved_set(void)

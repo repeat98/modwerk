@@ -1,16 +1,27 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { sha } from '../../../vendor/elekloader/kit/src/bytes.ts'
-import { loadAny } from '../../../vendor/elekloader/kit/src/patch.ts'
+import { sha } from '../elektron/bytes.ts'
+import { loadAny } from '../elektron/firmware-build.ts'
 import metadata from '../assets/stock-dsp-metadata.json' with { type: 'json' }
 import type { StockDspCore } from '../stock-dsp.ts'
-import { baseIdentity, buildBase, fillBase, type BaseFill } from './octatrack-base.ts'
+import { baseIdentity, BOOT_NAME, buildBase, fillBase, type BaseFill } from './octatrack-base.ts'
+import { execFileSync } from 'node:child_process'
 
 const cores = [{ tag: 'A', shared: [{ destination: 0x7d1, words: Uint32Array.of(0x0a0b0c, 0x0d0e0f) }],
   packages: [{ fxId: 4, words: Uint32Array.of(0x123456, 0xabcdef, 0x000001) }] }] as unknown as StockDspCore[]
 const stripped = JSON.stringify({
   sections: { '.run': { len: 14, parts: [['hex', 'aa'], ['stock', '0x40000400', 2], ['hex', 'bbcc']] } },
   sites: [{ addr: '0x400f0ee3', len: 6, new: '1122' + '33' }],
+})
+
+describe('the name the Octatrack shows at boot', () => {
+  it('is MODWERK for every base, the same in build_core.py (a USB update never rewrites it)', () => {
+    const python = execFileSync('python3', ['-B', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import build_core; print(build_core.UPDATE_NAME)',
+      fileURLToPath(new URL('../../../sdk/machines/octatrack/elekloader', import.meta.url))], { encoding: 'utf8' }).trim()
+    expect(BOOT_NAME).toBe('MODWERK')
+    expect(python).toBe(BOOT_NAME)
+  })
 })
 
 describe('the Octatrack base from the stock file', () => {
@@ -69,11 +80,11 @@ describe('the Octatrack base from the stock file', () => {
     const root = new URL('../../../', import.meta.url)
     const { folders, sources } = JSON.parse(readFileSync(new URL('../assets/octatrack-base-sources.json', import.meta.url), 'utf8')) as
       { folders: string[]; sources: Record<string, string> }
-    // build_core.py's folder scan, as it hashes them; `elekloader/` is the upstream core, pinned by kit.json's commit.
+    // build_core.py's folder scan, as it hashes them.
     const scanned = folders.flatMap(folder => readdirSync(new URL(folder + '/', root), { withFileTypes: true })
       .filter(file => file.isFile() && /\.(c|h|s|asm|py|json)$/.test(file.name)).map(file => folder + '/' + file.name))
     const stale = [
-      ...Object.keys(sources).filter(path => !path.startsWith('elekloader/') &&
+      ...Object.keys(sources).filter(path =>
         (!existsSync(new URL(path, root)) || sha(readFileSync(new URL(path, root))) !== sources[path])),
       ...scanned.filter(path => !(path in sources)),
     ]

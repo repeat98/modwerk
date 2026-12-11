@@ -3,29 +3,22 @@
   "components": [
     {
       "id": "elekloader",
-      "name": "elekloader's kit (vendored Digitakt/Digitone builder)",
+      "name": "elekloader kit (the formats Modwerk's firmware builder reads and writes)",
       "spdx": "GPL-3.0-or-later",
       "noticeFile": "elekloader.txt",
       "sources": [
-        {
-          "path": "vendor/elekloader/kit/NOTICE"
-        },
-        {
-          "path": "vendor/elekloader/kit/LICENSE"
-        },
         {
           "url": "https://github.com/irpina/elekloader/tree/3b31ef3c0e43c810e3acd0be6257e2484b20fc40/js",
           "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40"
         }
       ],
       "usedIn": [
-        "vendor/elekloader/kit",
-        "Digitakt/Digitone browser builder"
+        "src/engine/elektron (Modwerk's firmware builder)"
       ]
     },
     {
       "id": "digi-mods",
-      "name": "Digitakt/Digitone mod releases (DIGISLICER, NEIGHBOR, digihealth, digitables, elekloader cores)",
+      "name": "Third-party cores, packages and base sources for Elektron machines (irpina, toonst, Iced-Cream, drumkilla, sumedho, Dracyr)",
       "spdx": "GPL-2.0-or-later",
       "noticeFile": "digi-mods.txt",
       "sources": [
@@ -33,54 +26,47 @@
           "path": "vendor/elekloader/upstream-catalog.json"
         },
         {
-          "path": "sdk/digitakt/modules/digislicer/LICENSE"
-        }
-      ],
-      "usedIn": [
-        "vendor/elekloader/catalog"
-      ]
-    },
-    {
-      "id": "digisophie",
-      "name": "SOPHIE (digisophie) release",
-      "spdx": "MIT",
-      "noticeFile": "digisophie.txt",
-      "sources": [
+          "path": "sdk/imports/elekloader-digitakt2-perform-v1.0.json"
+        },
         {
-          "path": "sdk/digitakt/modules/digisophie/LICENSE"
-        }
-      ],
-      "usedIn": [
-        "vendor/elekloader/catalog/digisophie-1.1.13.elemod"
-      ]
-    },
-    {
-      "id": "digi1-mods",
-      "name": "digi1_mods releases (digichain, Digi EQ, Digi Matrix, Digi Mono, Digi Poly, Digi utilities)",
-      "spdx": "MIT",
-      "noticeFile": "digi1-mods.txt",
-      "sources": [
+          "path": "sdk/imports/elekloader-core-ar2-v0.3.json"
+        },
         {
-          "path": "sdk/digitakt/modules/digichain/LICENSE"
+          "path": "sdk/imports/elekloader-core-ar2-v0.7.json"
+        },
+        {
+          "path": "sdk/imports/elekloader-core-mc-v0.3.json"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/NOTICE"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/dt-support/provenance.json"
+        },
+        {
+          "path": "sdk/imports/core-dt2-source-0df8409.json"
+        },
+        {
+          "path": "sdk/imports/core-a4-source-0f990f2.json"
+        },
+        {
+          "path": "sdk/imports/core-ar2-source-fb58292.json"
+        },
+        {
+          "path": "sdk/imports/core-mc-source-f20ffda.json"
+        },
+        {
+          "url": "https://github.com/irpina/elekloader/tree/3b31ef3c0e43c810e3acd0be6257e2484b20fc40/mods/core-ot",
+          "revision": "3b31ef3c0e43c810e3acd0be6257e2484b20fc40"
+        },
+        {
+          "path": "sdk/digitakt/dependencies/machine-pages/LICENSE"
         }
       ],
       "usedIn": [
-        "vendor/elekloader/catalog/digichain-1.6.elemod",
-        "vendor/elekloader/catalog/digichain-1.6-os1.54.elemod",
-        "vendor/elekloader/catalog/digieq-1.0.2-experimental-os1.53.elemod",
-        "vendor/elekloader/catalog/digieq-1.0.2-experimental-os1.54.elemod",
-        "vendor/elekloader/catalog/digimatrix-1.0b.elemod",
-        "vendor/elekloader/catalog/digimatrix-1.0b-os1.54.elemod",
-        "vendor/elekloader/catalog/digimono-0.13.3-experimental-os1.53.elemod",
-        "vendor/elekloader/catalog/digimono-0.13.3-experimental-os1.54.elemod",
-        "vendor/elekloader/catalog/digipoly-2.0.elemod",
-        "vendor/elekloader/catalog/digipoly-2.0-os1.54.elemod",
-        "vendor/elekloader/catalog/digiutils-1.9a.elemod",
-        "vendor/elekloader/catalog/digiutils-1.9a-os1.54.elemod",
-        "sdk/imports/packages/digimono/digimono-0.13.2-experimental-os1.53.elemod",
-        "sdk/imports/packages/digimono/digimono-0.13.2-experimental-os1.54.elemod",
-        "sdk/imports/packages/digimono/digimono-0.13.3-experimental-os1.53.elemod",
-        "sdk/imports/packages/digimono/digimono-0.13.3-experimental-os1.54.elemod"
+        "vendor/elekloader/catalog (served under elekloader/)",
+        "src/engine/assets/octatrack-base-step.elemod",
+        "src/engine/assets/linked-audio-0.7.11/octatrack-base.elemod"
       ]
     },
     {
@@ -121,17 +107,22 @@
     },
     {
       "id": "zoom-effect-previews",
-      "name": "MultiStomp Editor effect animations by Roman Rusinov",
+      "name": "MultiStomp Editor effect animations and controls by Roman Rusinov",
       "spdx": "MIT",
       "noticeFile": "zoom-effect-previews.txt",
       "sources": [
         {
           "url": "https://github.com/themanro/ZoomMultistompZDL/tree/aee98c53d7b568cbb55bb927aefbdc9b4e739f3e/graphics/fx",
           "revision": "aee98c53d7b568cbb55bb927aefbdc9b4e739f3e"
+        },
+        {
+          "url": "https://github.com/themanro/ZoomMultistompZDL/blob/aee98c53d7b568cbb55bb927aefbdc9b4e739f3e/build/selector_metadata.py",
+          "revision": "aee98c53d7b568cbb55bb927aefbdc9b4e739f3e"
         }
       ],
       "usedIn": [
-        "Zoom effect library previews (src/devices/zoom-previews)"
+        "Zoom effect library previews (src/devices/zoom-previews)",
+        "MS-70CDR Editor controls (src/devices/zoom-control-choices.ts)"
       ]
     }
   ]
