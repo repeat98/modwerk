@@ -113,8 +113,12 @@ JQ = tuple(tuple(q23(2 ** (n / 12) / 4) for n in s) for s in JUMP_SETS)   # q/4;
 C0 = 0x100000
 K4 = tuple(-(-round(7 / 8 / (hi - lo) * 32 * (1 << 46)) // (1 << 23)) for lo, hi in zip(JUMP_LO, JUMP_HI))
 MINI = 64                   # full calls (16 frames each) from one trig taken to the next: about 23 ms
-TAPS, SEED, LFSR_STEPS = 0xe10000, 0x9e3779, 16   # x^24 + x^23 + x^22 + x^17 + 1, Galois, shifting right
-W_UP = q23((1 - 2 ** (25 / 12)) / 4)          # step words past these (+-25 semitones) fold an octave back
+# The seed: pb8 started from 0x9e3779, whose draws from a fresh start ran -12, -12, ... seven times in a row (the unit,
+# 10 December 2026, JUMP 42 from PTCH +12: +24 three times, -12, then 0 for five trigs). 0x021867 was picked among 4,000
+# random seeds as one whose first 24 draws (after 0-3 taken at JUMP 0) never play one note more than twice in a row in
+# any zone at chance 1 from PTCH 0, +-5, +-9 or +-12; later draws are the LFSR's, with the runs chance gives.
+TAPS, SEED, LFSR_STEPS = 0xe10000, 0x021867, 16   # x^24 + x^23 + x^22 + x^17 + 1, Galois, shifting right
+W_UP = q23((1 - 2 ** (25 / 12)) / 4)          # step words past these (+-25 semitones): the mirror (a fold later)
 W_DN = q23((1 - 2 ** (-25 / 12)) / 4)
 SLEW = 0x200000             # each voice's step moves 1/4 of the way to its target a full call: 95 % in about 4 ms
 # FDBK 127 freezes: the input fades out of the ring and the feedback rises to FZ x (1 - v + v^2 / 2) (v = VOC2), whose

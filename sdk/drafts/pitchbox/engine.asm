@@ -56,7 +56,7 @@ init:
         move    a,x:(r5)+
 pbi0:
         nop
-        move    #>$9e3779,x0
+        move    #>$021867,x0
         move    x0,x:(r7+$25)
         move    #>$200000,x0
         move    x0,x:(r7+$08)

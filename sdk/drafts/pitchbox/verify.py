@@ -136,6 +136,19 @@ def rows_musical(seconds=12, every=0.5, ptch=21):
     return rows, raws
 
 
+def rows_unit(trigs=22, every=2.527, ptch=24):
+    """The unit's check: a trig (VOC2 64 for one 8-frame block) every 2.527 s, PTCH +12, JUMP 42, MIX 127."""
+    step = int(every * R.FS) // 8
+    blocks = step * trigs + 200
+    rows, raws = {}, {}
+    for b in range(blocks):
+        trig = b % step == 100
+        rows[b] = knob(jump=42, ptch=ptch, voc2=64 if trig else 30, mix=127)
+        if trig:
+            raws[b] = {0x12: R.TRIG}
+    return rows, raws
+
+
 def notes_taken(render, *args, **kw):
     """Runs render with a spy on the model's full calls: voice 1's target in semitones after every trig taken."""
     import math
@@ -304,6 +317,22 @@ def main():
         gate("2 JUMP at a musical spacing: every trig taken (24), voice 1's note changing on most of them, octaves from "
              "PTCH +9 giving +21, -3 and -15", len(notes) == 24 and moves >= 14 and {21.0, -3.0, -15.0} <= set(notes[:8]),
              str(notes))
+
+        # The unit, 10 December 2026 (pb8, c0195352, PTCH +12, JUMP 42, a trig every 2.527 s): +24 three times, -12, then
+        # 0 for five trigs, exactly the draws of the old seed 0x9e3779 (test_reference.py). 23 trigs at that spacing
+        # (56 s) from a fresh instance whose state and buffer are garbage (init, then the ring cleared a chunk a call),
+        # 8-frame calls split 3 and a = 0 at every entry: the output the model's, every trig taken, and the new seed's
+        # notes never the same more than twice in a row.
+        rowsu, rawsu = rows_unit()
+        un = 8 * len(rowsu)
+        inst = G.Instance(G.tone(220, 0.9, un), G.noise(un, 0.5, 7), rows=rowsu)
+        r = G.run(trig_a0, [inst], frames=8, split=3, image=trig_a0.image(x={0x20d: 8}, name="f8"), dirty=0x5a5a5a, tag="unit")
+        want, notes = notes_taken(R.render, inst.left, inst.right, rowsu, frames=8, split=3, raws=rawsu)
+        gate.same("2 JUMP 42 from PTCH +12, a trig every 2.527 s for 23 trigs, garbage state and buffer, 8-frame calls split 3, "
+                  "a = 0 (test build)", r.outputs[0], want[:2])
+        run = max(len(list(g)) for _k, g in __import__("itertools").groupby(notes))
+        gate(f"2 the unit's spacing: all {len(rawsu)} trigs taken, +24, 0 and -12 all played, no note more than twice in a row",
+             len(notes) == len(rawsu) and {24.0, 0.0, -12.0} <= set(notes) and run <= 2, str(notes))
 
         # The unit again, 10 December 2026 (bcab56a8, which took a call ending at r0 + 2 n7 = 32 as the frame's full call):
         # its calls are mostly 8 frames, with splits, so no call was full after the first and the knobs never reached the

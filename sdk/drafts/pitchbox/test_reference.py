@@ -517,6 +517,25 @@ class Jump(unittest.TestCase):
         self.assertEqual(set(notes), {21, -3, -15})
         self.assertGreater(notes.count(-3) + notes.count(-15), 10)
 
+    def test_the_old_seed_gives_what_the_unit_played_and_the_new_one_varies(self):
+        # pb8 on the unit (PTCH +12, JUMP 42, one trig taken at JUMP 0 first): +24, +24, +24, -12, then 0 five times
+        def notes(seed, before=1, n=9):
+            m = R.Model()
+            m.x[0x25] = seed
+            out = []
+            for k in range(before + n):
+                m.x[0x33], m.x[0x3c] = 0, 0
+                m.jump((42 if k >= before else 0) << 16, R.TRIG)
+                i = R.JQ[0].index(m.x[0x08]) if m.x[0x08] != R.QUARTER else None
+                if k >= before:
+                    n_ = R.JUMP_SETS[0][i]
+                    out.append(12 + (R.JUMP_SETS[0][i ^ 4] if 12 + n_ > 25 else n_))
+            return out
+        self.assertEqual(notes(0x9e3779), [24, 24, 24, -12, 0, 0, 0, 0, 0])
+        for before in range(4):
+            got = notes(R.SEED, before, 24)
+            self.assertLessEqual(max(len(list(g)) for _k, g in __import__("itertools").groupby(got)), 2, (before, got))
+
     def test_the_jump_starts_at_the_trigs_sample(self):
         # under a split the dispatcher's second call starts at the trig: the full call that takes the edge
         x = tone(220, 0.5, 16 * 260)
@@ -571,9 +590,7 @@ class Jump(unittest.TestCase):
                         at = max(abs(o[i] - o[i - 1]) for i in range(t, t + 260)
                                  if mode != 2 or g[i] in (0, R.ONE) and g[i - 1] in (0, R.ONE))
                         around = max(abs(o[i] - o[i - 1]) for i in list(range(t - 1200, t)) + list(range(t + 260, t + 1460)))
-                        # 1.5: a crossfade between the heads while the slide speeds them up bumps the steps by up to
-                        # 1.27x (TIGHT, -24 to -17 from PTCH +7); a jumped head steps several times the tone's swing
-                        self.assertLessEqual(at, 1.5 * around + 64, (R.MODE_NAMES[mode], v, ptch, t))
+                        self.assertLessEqual(at, 1.25 * around + 64, (R.MODE_NAMES[mode], v, ptch, t))
         finally:
             R.Model.voice, R.Model.jump = real_voice, real_jump
 
