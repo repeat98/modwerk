@@ -170,7 +170,7 @@ def crossfade(phi, m, c):
 # the feedback, $16 voice 1's right gain, $17 voice 2's left gain, $18 the call's input OR'd (nonzero: something came
 # in), $19 its loudest wet; $1a-$1f scratch. Once a full call: $20 the mode in use (index << 16), $21 a change pending,
 # $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 GLID's step, $26 quiet, $27 the mode asked for; $34 a
-# full call, $35 unused; $28-$32 scratch; $36/$37 the
+# full call, $35 the last call was light; $28-$32 scratch; $36/$37 the
 # guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
 # (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample. The mode's windows: $09 long, $0a mid, $23 up; $3a HWM and $3b 2C (a window change's
 # limits); $3c -K, the dive's fall a call; $62 voice 1's head B base; $63 the voice whose pitch the next full call
@@ -217,9 +217,9 @@ class Model:
             return x[0x09]
         return x[0x0a]
 
-    def call(self, frames, p, first=False):
-        """first: the dispatcher's first call of a frame split at a trig (r0 + 2 n7 short of the frame's 32 words, never the
-        dispatcher's a register, which on the unit's FX2 calls is not the flag); every other call ends a frame."""
+    def call(self, frames, p, first=False, ends=None):
+        """first: the dispatcher's first call of a frame split at a trig; ends: whether the call ends a 16-frame block (r0 + 2 n7
+        a multiple of 32; by default every call but a first). Never the dispatcher's a register."""
         x = self.x
         if not x[0x01]:
             return list(frames)
@@ -232,14 +232,19 @@ class Model:
             self.y[start:start + CLEAR] = [0] * CLEAR
             return list(frames)
         n = len(frames)
-        # a full call ends a frame (r0 + 2 n7 = 32: an unsplit frame, or under a trig split the call that
-        # starts at the trig), or is the very first; a split frame's first call is light: it only plays, every target,
-        # step and the splice as the last full call left them and the runs held, so the work is done once a frame
-        x[0x35] = 0 if first else 0x010000
-        x[0x34] = 1 if (x[0x35] or x[0x22] == 0) else 0
+        # a full call ends a 16-frame block (an unsplit frame, or under a trig split the call that starts at the trig), is
+        # the very first, or follows a light call; a call ending short of the block is light: it only plays, every target,
+        # step and the splice as the last full call left them and the runs held, so the work is done about once a frame.
+        # Never two light calls in a row: the unit's calls are mostly 8 frames, split anywhere (10 December 2026), and a
+        # rule on the call's shape alone latched the knobs there
+        if ends is None:
+            ends = not first
+        x[0x34] = 1 if (ends or x[0x22] == 0 or x[0x35]) else 0
         if not x[0x34]:
+            x[0x35] = 1
             x[0x10] = x[0x07] = 0
             return [self.sample(l, r) for l, r in frames]
+        x[0x35] = 0
         k = [p.get(i, 0) & 0x7fffff for i in range(6)]
         m = min((p.get(0xc, 0) & 0x7f0000) >> 16, 3)
         tone = (p.get(0xc, 0) & 0x00ff00) << 8
@@ -523,10 +528,13 @@ def render(left, right, knob_rows, frames=16, split=0, raw=None, live=True, raws
         p = pblock(cur, rw)
         lo = blk * frames
         fr = list(zip(left[lo:lo + frames], right[lo:lo + frames]))
+        at = 0
         for k, part in enumerate([fr[:split], fr[split:]] if split else [fr]):
             if not part:
                 continue
-            for l, r in m.call(part, p, first=bool(split) and k == 0):
+            at += len(part)
+            ends = at % 16 == 0       # where the call's frames end in the dispatcher's buffer: r0 + 2 n7
+            for l, r in m.call(part, p, first=bool(split) and k == 0, ends=ends):
                 out_l.append(l)
                 out_r.append(r)
     return out_l, out_r, m

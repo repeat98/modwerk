@@ -30,8 +30,8 @@
 ; the feedback rises to 0.999 (1 - v + v^2 / 2). A MODE change fades the wet
 ; out and swaps once nearly silent. A call after a silent one whose wet stayed
 ; faint clears the feedback and TONE's states. The first 61
-; calls clear the ring, 256 words each, the frames passing dry. A split
-; frame's first call (r0 + 2 n7 short of the frame's end) only plays.
+; calls clear the ring, 256 words each, the frames passing dry. A call
+; ending short of the block only plays, but never two in a row.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -118,9 +118,10 @@ pbc3:
 pbc9:
         move    #>$ffffff,m4
         move    #>$ffffff,m5
-; a full call (one that ends the frame: r0 + 2 n7 a whole frame of 32 words; under a split the one starting at the
-; trig; or the very first) does the work; a split frame's first call only holds the runs and plays. Not the
-; dispatcher's a register: on the unit's FX2 calls it is not the flag (9 December 2026, 6a28f3c6)
+; a full call does the frame's work: one that ends a 16-frame block (r0 + 2 n7 a multiple of 32), the very first,
+; or one after a light call ($35): a call that ends short of the block (a split's first) is light, holding the runs,
+; but never two in a row, so the knobs reach the sound whatever the calls' shape (the unit's are mostly 8 frames,
+; split anywhere: 10 December 2026, bcab56a8 latched them). Not the dispatcher's a register (6a28f3c6)
         clr     b
         move    #>$1,y0
         move    n7,a
@@ -132,14 +133,20 @@ pbc9:
         move    x:(r7+$22),a
         tst     a
         teq     y0,b
+        move    x:(r7+$35),a
+        tst     a
+        tne     y0,b
         move    b1,x:(r7+$34)
         tst     b
         bne     pbfu
+        move    y0,x:(r7+$35)
         clr     a
         move    a,x:(r7+$10)
         move    a,x:(r7+$07)
         bra     pblp
 pbfu:
+        clr     a
+        move    a,x:(r7+$35)
         move    #>$ffffff,m1
         move    #>$ffffff,m3
 ; MODE: at once on the first call; a change fades the wet out and swaps once it is nearly silent

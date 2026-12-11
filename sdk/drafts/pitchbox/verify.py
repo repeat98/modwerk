@@ -241,6 +241,19 @@ def main():
                 gate.same(f"2 a = {word} at every call (test build), MIX and PTCH moving{', split 6' if split else ''}: "
                           "the knobs still reach the sound", r.outputs[0],
                           R.render(inst.left, inst.right, moving, split=split or 0)[:2])
+        # The unit again, 10 December 2026 (bcab56a8, which took a call ending at r0 + 2 n7 = 32 as the frame's full call):
+        # its calls are mostly 8 frames, with splits, so no call was full after the first and the knobs never reached the
+        # sound. 8-frame calls from the very first, unsplit and split at 3 and 5, and 16-frame calls split at 1 and 15,
+        # with MIX and PTCH moving, and with a = 0 at every entry: the output the model's.
+        a0_asm = G.assemble(SOURCE, work, replace={"proc:\n": "proc:\n        clr     a\n"}, name="a0f")
+        for frames, split in ((8, None), (8, 3), (8, 5), (16, 1), (16, 15)):
+            rows8 = {b * 16 // frames: v for b, v in moving.items()}
+            for which, build in (("", asm), (", a = 0", a0_asm)):
+                inst = G.Instance(t, nl, rows=rows8)
+                img = build.image(x={0x20d: frames}, name=f"f{frames}") if frames != 16 else None   # x:$20d, the call's count
+                r = G.run(build, [inst], frames=frames, split=split, image=img, tag=f"f{frames}")
+                gate.same(f"2 {frames}-frame calls{f', split {split}' if split else ''}{which}, MIX and PTCH moving: the knobs reach "
+                          "the sound", r.outputs[0], R.render(inst.left, inst.right, rows8, frames=frames, split=split or 0)[:2])
 
         # 3. silence
         z = [0] * n

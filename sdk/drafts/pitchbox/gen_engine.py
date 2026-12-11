@@ -75,8 +75,8 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; the feedback rises to 0.999 (1 - v + v^2 / 2). A MODE change fades the wet
 ; out and swaps once nearly silent. A call after a silent one whose wet stayed
 ; faint clears the feedback and TONE's states. The first {R.R // R.CLEAR + 1}
-; calls clear the ring, {R.CLEAR} words each, the frames passing dry. A split
-; frame's first call (r0 + 2 n7 short of the frame's end) only plays.
+; calls clear the ring, {R.CLEAR} words each, the frames passing dry. A call
+; ending short of the block only plays, but never two in a row.
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
@@ -141,14 +141,15 @@ def clear_chunk():
 
 
 def full_call():
-    s = "; a full call (one that ends the frame: r0 + 2 n7 a whole frame of 32 words; under a split the one starting at the\n"
-    s += "; trig; or the very first) does the work; a split frame's first call only holds the runs and plays. Not the\n"
-    s += "; dispatcher's a register: on the unit's FX2 calls it is not the flag (9 December 2026, 6a28f3c6)\n"
+    s = "; a full call does the frame's work: one that ends a 16-frame block (r0 + 2 n7 a multiple of 32), the very first,\n"
+    s += "; or one after a light call ($35): a call that ends short of the block (a split's first) is light, holding the runs,\n"
+    s += "; but never two in a row, so the knobs reach the sound whatever the calls' shape (the unit's are mostly 8 frames,\n"
+    s += "; split anywhere: 10 December 2026, bcab56a8 latched them). Not the dispatcher's a register (6a28f3c6)\n"
     s += L("clr     b", "move    #>$1,y0", "move    n7,a", "asl     a", "move    r0,x0", "add     x0,a", "and     #>$00001f,a",
-           "teq     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b",
-           f"move    b1,{X(0x34)}", "tst     b", "bne     pbfu", "clr     a", f"move    a,{X(0x10)}", f"move    a,{X(0x07)}",
-           "bra     pblp")
-    s += "pbfu:\n" + L("move    #>$ffffff,m1", "move    #>$ffffff,m3")
+           "teq     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b", f"move    {X(0x35)},a", "tst     a", "tne     y0,b",
+           f"move    b1,{X(0x34)}", "tst     b", "bne     pbfu", f"move    y0,{X(0x35)}", "clr     a", f"move    a,{X(0x10)}",
+           f"move    a,{X(0x07)}", "bra     pblp")
+    s += "pbfu:\n" + L("clr     a", f"move    a,{X(0x35)}", "move    #>$ffffff,m1", "move    #>$ffffff,m3")
     s += mode_logic()
     s += "; the drift's phase, a full call's worth\n"
     s += L(f"move    {X(0x3d)},a", f"add     #>{h(R.THETA16)},a", f"move    a1,{X(0x3d)}")

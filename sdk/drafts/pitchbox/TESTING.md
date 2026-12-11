@@ -294,7 +294,7 @@ Rerun with the device session started from a local tools branch (fix/device-pick
 
 **Seen on the unit** (the author's MKII, twin 117eb07f of base ddb56b72, by the device session): 6a28f3c6 picked on T1 FX2, placed and running ("PITCHBOX @3103 +1705 T1 FX2"), but at PTCH +12 and MIX 127 the recorded MAIN had the spectrum of MIX 0 (peaks 542 and 1221 Hz, centroid about 2050 Hz both): no octave up, and MIX changed nothing. 5c193596 on the same unit, Part and steps shifted at MIX 127 (peaks about 2510 Hz, centroid 5115 Hz). Steps 1-10 had passed, but they do not judge the audio.
 
-**Cause** (found in dsp_host; not yet confirmed on the unit): 6a28f3c6's proc took the dispatcher's a register as "this call ends the frame" (a1 nonzero) and did a frame's control work only then, or on the very first call. dsp_host hands every unsplit call a1 = $010000. 5c193596 never read a. On the unit's FX2 calls a is evidently not that flag. A test build that loads a with 0 at every entry gives what the unit showed: the first call after the ring clear reads the knobs once, and every later call is "light", holding the runs and the targets. MIX, PTCH and every other knob never reach the sound again, and with MIX at 0 (or unset) at that first call the track passes dry for good.
+**Cause** (found in dsp_host; on the unit only part of it, see the next section): 6a28f3c6's proc took the dispatcher's a register as "this call ends the frame" (a1 nonzero) and did a frame's control work only then, or on the very first call. dsp_host hands every unsplit call a1 = $010000. 5c193596 never read a. On the unit's FX2 calls a is evidently not that flag. A test build that loads a with 0 at every entry gives what the unit showed: the first call after the ring clear reads the knobs once, and every later call is "light", holding the runs and the targets. MIX, PTCH and every other knob never reach the sound again, and with MIX at 0 (or unset) at that first call the track passes dry for good.
 
 **Fix:** the full call is decided from the dispatcher's r0 and n7, the facts measured under the port: (r0 + 2 n7) mod 32 = 0 when the call ends the frame (unsplit, r0 = 0 and n7 = 16; a split's second call, r0 = 2 x split and n7 = 16 - split). A split's first call (r0 = 0, n7 = split) only plays. Nothing reads a any more. The model is unchanged (its `first` flag was already this). $35 is no longer used.
 
@@ -308,3 +308,26 @@ Results (10 December 2026, same tools, dsp_gate.py 4c33a6ac):
 Package (not on a unit): `pitchbox.mwrm` SHA-256 `bcab56a8834a3964fb00e101de3addc4e5619f2165fbf2ab0dda381105b850b9`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (1708 DSP words, 3 relocations).
 
 To check on the unit: at MIX 127 and PTCH +12 the recorded MAIN is an octave up (centroid well above MIX 0's), and MIX and PTCH move the sound while it plays. Still unconfirmed on a unit: the trig word r6+$12 bit 15 that GLID's dive reads, which only dsp_host has ever given.
+
+### bcab56a8 still dry on the unit: a light call never follows a light call (10 December 2026)
+
+**Seen on the unit** (the same twin, T1 FX2, T1 the only source; by the device session). bcab56a8 was still dry at MIX 64, 127 and 0, at PTCH -12 and at GLID 100: every recording had the same spectrum (peaks 542 and 1221 Hz, centroid 2050-2100 Hz). Diagnostic packages built from scratchpad copies of the engine (none committed) narrowed it down:
+- 5c193596's engine with 600 unreachable nops (1755 words, @3053) and with 245 (1400 words, @3408) both shifted as 5c193596 does, so size and placement are not the cause.
+- bcab56a8's engine with its output replaced by the raw wet (TONE's states) was silent: TONE's coefficient is set only in a full call.
+- The Loopbox session's probe measured the unit's call shape: mostly 8-frame calls, with n7 between 8 and 16 and r0 not always 0 (splits).
+
+**Cause:** bcab56a8 took a call as full only when r0 + 2 n7 is a multiple of 32, i.e. it ends a 16-frame block. On the unit's 8-frame calls that is almost never true, so after the very first call every call was light: the runs and targets held, MIX, PTCH and TONE never reached the sound, and the output stayed the track dry. 6a28f3c6's a-register rule failed the same way.
+
+**Fix:** a call that ends short of the block is light only when the call before it was full ($35 records a light call), so there are never two light calls in a row. The very first call is full, as before. Under dsp_host's 16-frame blocks and trig splits this is exactly the previous behaviour (a split's first call light, its second full), so every existing test and gate stands unchanged. On 8-frame calls every second call is full. The model (reference.py) takes the same rule, told where each call ends in the dispatcher's buffer.
+
+**Gates added** (verify.py gate 2): 8-frame calls from the very first call, unsplit and split at 3 and 5, and 16-frame calls split at 1 and 15, with MIX and PTCH moving, each also with a = 0 at every entry: the output must match the model. On bcab56a8's engine the 8-frame cases stay frozen from block 120, the first knob change.
+
+Results (10 December 2026, same tools, dsp_gate.py 4c33a6ac):
+- `python3 -B verify.py`: 73 [PASS] lines, none failed. Cycle meter at the dearest setting: SMTH 336.1, TIGHT 336.3, GRIT 336.4.
+- `python3 -B test_reference.py`: 44/44, unchanged.
+- `python3 -B perf.py`: static 330; worst 340.7 (the dive, a trig every frame, split 1; 340.1 before). Stress: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,353.5 and 1,347.0 of 3,120. perf:audit check passed and stamped.
+- With 8-frame calls (x:$20d = 8 in dsp_host, the dearest setting) the worst block is 378.6 unsplit and 383.1 with a split: a full call's work falls on 8 samples. Per 16 samples it is one frame's work, as before.
+
+Package (not on a unit): `pitchbox.mwrm` SHA-256 `e7ffc63b300e36be610c1c1e501e327731ca0ce23e0a0dd2e02a7bf0e3f66262`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (1714 DSP words, 3 relocations).
+
+To check on the unit: at MIX 127 and PTCH +12 the MAIN is an octave up; MIX, PTCH and TONE move the sound while it plays. Still unconfirmed on a unit: the trig word r6+$12 bit 15 that GLID's dive reads, and where a dive starts on the unit's call shape (it starts in the first full call that sees the trig word).
