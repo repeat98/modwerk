@@ -18,11 +18,13 @@
 ; stays exact (its offset takes the whole frames), the silent head starts again.
 ; Crossfade S: SMTH and TIGHT 8, GRIT 64 (hard); K 256, 128, 128. A MODE word
 ; of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order
-; polynomial, one voice a full call in turn; the step glides to it at GLID's
-; rate on GLID's lower half; on the upper half a trig (r6+$12 bit 15, in the
-; frame's last call, which under a split starts at the trig) multiplies the
-; ratio by q = 4 GLID and q falls back to 1. DTUN detunes the voices apart,
-; drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
+; polynomial, one voice a full call in turn; each step moves 1/4 of the way to
+; its target a full call (about 4 ms). JUMP: every call keeps a rising edge of
+; the trig bit (r6+$12 bit 15, not yet confirmed on a unit); a full call takes
+; it when 64 full calls have passed since the last one taken: 16 steps of
+; an LFSR, and under the zone's chance voice 1's ratio is multiplied by an
+; interval of the zone's set (folded an octave back past 25 semitones), else
+; voice 1 returns to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
 ; most 0.85) and crossfaded with the dry by MIX (D = m (2 - m), the dry's
@@ -35,7 +37,7 @@
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
-; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
+; WIDE slot 8 (r6+$d bits 16-23), JUMP slot 9, DTUN slot 10 (r6+$e bits
 ; 16-23), DLY2 slot 11 (bits 8-15).
 ;
 ; State (X, offsets from r7; init clears $00..$71): see reference.py,
@@ -53,6 +55,10 @@ init:
         move    a,x:(r5)+
 pbi0:
         nop
+        move    #>$9e3779,x0
+        move    x0,x:(r7+$25)
+        move    #>$200000,x0
+        move    x0,x:(r7+$08)
         move    x:>$213,r4
         move    #>$ffffff,m4
         nop
@@ -143,6 +149,12 @@ pbc9:
         clr     a
         move    a,x:(r7+$10)
         move    a,x:(r7+$07)
+; a light call keeps the trig bit (r6+$12 bit 15; dsp_host's, not yet confirmed on a unit) for the next full call
+        move    x:(r7+$64),x0
+        move    x:(r6+$12),a
+        and     #>$008000,a
+        or      x0,a
+        move    a1,x:(r7+$64)
         bra     pblp
 pbfu:
         clr     a
@@ -269,78 +281,177 @@ pbv2:
         move    x0,a
         bsr     pbvp
 pbv9:
-; GLID: the lower half glides, (1 - 2t)^3 a call (at least 1/4096); the upper half is at once, and a trig
-; (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at q/4 = GLID
+; JUMP: its word in x1 for the call; the count to the next trig allowed falls
         move    x:(r6+$d),a
-        and     #>$00ff00,a
+        and     #>$007f00,a
         asl     #8,a,a
-        move    a1,x0
-        move    x0,a
-        cmp     #>$400000,a
-        bge     pbg1
-        asl     a
-        move    #>$7fffff,b
-        sub     a,b
-        move    b,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    #>$000800,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$25)
-        move    #>$200000,x0
-        move    x0,x:(r7+$08)
-        bra     pbg9
-pbg1:
-        move    #>$7fffff,x1
-        move    x1,x:(r7+$25)
-        move    x:(r6+$12),b
-        and     #>$008000,b
+        move    a1,x1
+        move    x:(r7+$3c),a
+        tst     a
+        beq     pbj0
+        sub     #>$000001,a
+        move    a1,x:(r7+$3c)
+; the trig's rising edge: the bit now or in a light call since ($64), where the last full call ($33) had it clear;
+; taken when the count is 0 (else dropped); logical ops on a1 only (their Z is a1's), so a2 never matters
+pbj0:
+        move    x:(r7+$33),x0
+        move    x:(r7+$64),y0
+        clr     b
+        move    b1,x:(r7+$64)
+        move    x:(r6+$12),a
+        and     #>$008000,a
+        move    a1,x:(r7+$33)
+        or      y0,a
+        or      x0,a
+        eor     x0,a
+        beq     pbj8
+        move    x:(r7+$3c),a
+        tst     a
+        bne     pbj8
+        move    #>64,x0
+        move    x0,x:(r7+$3c)
+        move    x:(r7+$22),a
+        tst     a
+        beq     pbj2
+        move    #>$2,x0
+        move    x0,x:(r7+$22)
+pbj2:
+; the LFSR (Galois, shifting right)
+        move    x:(r7+$25),a
+        move    #>$e10000,x0
+        do      #16,>pbjl
+        clr     b
+        lsr     a
+        tcs     x0,b
         move    b1,y0
-        move    y0,b
-        tst     b
-        beq     pbg2
-        move    x0,x:(r7+$08)
-        move    #>$7fffff,a
-        sub     x0,a
-        asl     a
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    #>$043958,y1
-        mpy     x0,y1,a
-        add     #>$001ecd,a
-        neg     a
-        move    a,x:(r7+$3c)
-        bra     pbg9
-; the dive falls: q/4 - K (q/4 - 1/4 + C), no lower than 1/4
-pbg2:
-        move    x:(r7+$08),b
-        move    x:(r7+$08),a
-        sub     #>$1e0000,a
-        move    a,x0
-        move    x:(r7+$3c),y1
-        mac     x0,y1,b
+        eor     y0,a
+pbjl:
+        move    a1,x:(r7+$25)
+; the zone's chance, 1/8 + (v - lo) x 4 K4; jump when the LFSR's low 23 bits are under it
+        move    x1,b
+        move    #>$010000,x0
+        move    #>$576a26,y1
+        cmp     #>$2b0000,b
+        blt     pbj1
+        move    #>$2b0000,x0
+        move    #>$555556,y1
+        cmp     #>$560000,b
+        blt     pbj1
+        move    #>$560000,x0
+        move    #>$576a26,y1
+pbj1:
+        sub     x0,b
+        move    b,x0
+        mpy     x0,y1,b
+        asl     #2,b,b
+        add     #>$100000,b
+        move    x:(r7+$25),a
+        and     #>$7fffff,a
+        move    a1,y0
+        move    y0,a
+        cmp     b,a
+        move    #>$200000,b
+        bge     pbj7
+; the interval: the zone's set by the LFSR's low 3 bits, as q/4 (the index re-extended from a1: and keeps a2)
+        move    x:(r7+$25),a
+        and     #>$000007,a
+        move    a1,y0
+        move    y0,a
+        move    x1,b
+        cmp     #>$2b0000,b
+        blt     pbt0
+        cmp     #>$560000,b
+        blt     pbt1
+        move    #>$260dfc,b
+        move    #>$2ab702,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$2ff222,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$39047c,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$1c823e,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$17f911,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$155b81,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$1306fe,x0
+        cmp     #>$000007,a
+        teq     x0,b
+        bra     pbj7
+pbt1:
+        move    #>$200000,b
+        move    #>$2ff222,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$400000,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$5fe443,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$7fffff,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$17f911,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$0bfc88,x0
+        cmp     #>$000007,a
+        teq     x0,b
+        bra     pbj7
+pbt0:
+        move    #>$400000,b
+        move    #>$100000,x0
+        cmp     #>$000001,a
+        teq     x0,b
+        move    #>$400000,x0
+        cmp     #>$000002,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000003,a
+        teq     x0,b
+        move    #>$7fffff,x0
+        cmp     #>$000004,a
+        teq     x0,b
+        move    #>$100000,x0
+        cmp     #>$000005,a
+        teq     x0,b
+        move    #>$400000,x0
+        cmp     #>$000006,a
+        teq     x0,b
+        move    #>$080000,x0
+        cmp     #>$000007,a
+        teq     x0,b
+pbj7:
+        move    b1,x:(r7+$08)
+; JUMP 0 is PTCH
+pbj8:
+        move    x1,a
+        tst     a
+        bne     pbj9
         move    #>$200000,x0
-        cmp     x0,b
-        tlt     x0,b
-        move    b,x:(r7+$08)
-pbg9:
-; the steps' targets: s' = 1/4 + q (s' - 1/4) while the dive lasts, else s' as it is
-        move    x:(r7+$08),a
-        cmp     #>$200000,a
-        bne     pbdw
-        move    x:(r7+$61),x0
-        move    x0,x:(r7+$4b)
+        move    x0,x:(r7+$08)
+; the steps' targets: voice 2's as it is; voice 1's s' = 1/4 + q (s' - 1/4), folded an octave back past +-25
+pbj9:
         move    x:(r7+$71),x0
         move    x0,x:(r7+$5b)
-        bra     pbdv
-pbdw:
+        move    x:(r7+$08),a
+        cmp     #>$200000,a
+        bne     pbk0
+        move    x:(r7+$61),x0
+        move    x0,x:(r7+$4b)
+        bra     pbk9
+pbk0:
         move    x:(r7+$61),a
         sub     #>$200000,a
         move    a,x0
@@ -348,16 +459,19 @@ pbdw:
         mpy     x0,y1,a
         asl     #2,a,a
         add     #>$200000,a
-        move    a,x:(r7+$4b)
-        move    x:(r7+$71),a
-        sub     #>$200000,a
-        move    a,x0
-        move    x:(r7+$08),y1
-        mpy     x0,y1,a
-        asl     #2,a,a
+        cmp     #>$986383,a
+        bge     pbk1
         add     #>$200000,a
-        move    a,x:(r7+$5b)
-pbdv:
+        asr     a
+        bra     pbk2
+pbk1:
+        cmp     #>$1872f2,a
+        ble     pbk2
+        asl     a
+        sub     #>$200000,a
+pbk2:
+        move    a,x:(r7+$4b)
+pbk9:
 ; quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared
         clr     b
         move    x:(r7+$18),a
@@ -511,8 +625,8 @@ pbz3:
         move    b1,x0
         add     x0,a
         move    a1,x:(r7+$3e)
-; the first call starts the steps, the wet's level and voice 2's delay on their targets; later the steps glide at
-; GLID's rate and the level a 16th of the way a call
+; the first call starts the steps, the wet's level and voice 2's delay on their targets; later the steps move a
+; quarter of the way a call (about 4 ms) and the level a 16th
         move    x:(r7+$22),a
         tst     a
         bne     pbs1
@@ -530,14 +644,14 @@ pbs1:
         move    x:(r7+$4b),b
         sub     a,b
         move    b,x0
-        move    x:(r7+$25),y1
+        move    #>$200000,y1
         mac     x0,y1,a
         move    a,x:(r7+$42)
         move    x:(r7+$52),a
         move    x:(r7+$5b),b
         sub     a,b
         move    b,x0
-        move    x:(r7+$25),y1
+        move    #>$200000,y1
         mac     x0,y1,a
         move    a,x:(r7+$52)
         move    x:(r7+$1f),a
@@ -573,10 +687,11 @@ pbr2:
         move    x:(r7+$38),a
         add     #>$000004,a
         move    a1,x:(r7+$4c)
-; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call
+; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call,
+; nor on one that took a trig ($22 2: it did the draw instead)
         move    x:(r7+$22),a
-        tst     a
-        beq     pbsy
+        cmp     #>$000001,a
+        bne     pbsy
         move    r7,r1
         move    #>$40,n1
         move    #>$10,n3
@@ -982,9 +1097,6 @@ pbw1:
         move    x:(r1+1),x0
         cmp     x0,a
         ble     pbw2
-        move    x:(r1+2),b
-        tst     b
-        bge     pbw3
         move    x:(r7+$2b),a
         move    x:(r7+$3b),x0
         cmp     x0,a

@@ -63,11 +63,13 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; stays exact (its offset takes the whole frames), the silent head starts again.
 ; Crossfade S: SMTH and TIGHT 8, GRIT 64 (hard); K 256, 128, 128. A MODE word
 ; of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order
-; polynomial, one voice a full call in turn; the step glides to it at GLID's
-; rate on GLID's lower half; on the upper half a trig (r6+$12 bit 15, in the
-; frame's last call, which under a split starts at the trig) multiplies the
-; ratio by q = 4 GLID and q falls back to 1. DTUN detunes the voices apart,
-; drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
+; polynomial, one voice a full call in turn; each step moves 1/4 of the way to
+; its target a full call (about 4 ms). JUMP: every call keeps a rising edge of
+; the trig bit (r6+$12 bit 15, not yet confirmed on a unit); a full call takes
+; it when {R.MINI} full calls have passed since the last one taken: {R.LFSR_STEPS} steps of
+; an LFSR, and under the zone's chance voice 1's ratio is multiplied by an
+; interval of the zone's set (folded an octave back past 25 semitones), else
+; voice 1 returns to PTCH. DTUN detunes the voices apart, drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
 ; most 0.85) and crossfaded with the dry by MIX (D = m (2 - m), the dry's
@@ -80,7 +82,7 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ;
 ; Knobs (value<<16): PTCH r6+0 (0-24), FINE r6+1, INTV r6+2 (0-24), VOC2 r6+3,
 ; FDBK r6+4, MIX r6+5; MODE slot 6 (r6+$c bits 16-23), TONE slot 7 (bits 8-15),
-; WIDE slot 8 (r6+$d bits 16-23), GLID slot 9, DTUN slot 10 (r6+$e bits
+; WIDE slot 8 (r6+$d bits 16-23), JUMP slot 9, DTUN slot 10 (r6+$e bits
 ; 16-23), DLY2 slot 11 (bits 8-15).
 ;
 ; State (X, offsets from r7; init clears $00..${R.STATE - 1:02x}): see reference.py,
@@ -95,7 +97,8 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 
 def init():
     s = "init:\n" + L("clr     a", "move    r7,r5", "move    #>$ffffff,m5", f"do      #{R.STATE},>pbi0", "move    a,x:(r5)+")
-    s += "pbi0:\n" + L("nop", "move    x:>$213,r4", "move    #>$ffffff,m4", "nop", "move    x:(r4),x0",
+    s += "pbi0:\n" + L("nop", f"move    #>{h(R.SEED)},x0", f"move    x0,{X(0x25)}", f"move    #>{h(R.QUARTER)},x0",
+                      f"move    x0,{X(0x08)}", "move    x:>$213,r4", "move    #>$ffffff,m4", "nop", "move    x:(r4),x0",
                       f"move    x0,{X(0x00)}", "move    x0,a", "move    #>$4000,x0", "sub     x0,a", "clr     b",
                       "move    #>$1,x0", "tst     a", "tpl     x0,b", f"move    b,{X(0x01)}", f"move    {X(0x00)},a",
                       f"move    #>{R.GUARD},x0", "add     x0,a", f"move    a1,{X(0x36)}", f"move    #>{R.DUMMY - R.GUARD},x0",
@@ -148,7 +151,10 @@ def full_call():
     s += L("clr     b", "move    #>$1,y0", "move    n7,a", "asl     a", "move    r0,x0", "add     x0,a", "and     #>$00001f,a",
            "teq     y0,b", f"move    {X(0x22)},a", "tst     a", "teq     y0,b", f"move    {X(0x35)},a", "tst     a", "tne     y0,b",
            f"move    b1,{X(0x34)}", "tst     b", "bne     pbfu", f"move    y0,{X(0x35)}", "clr     a", f"move    a,{X(0x10)}",
-           f"move    a,{X(0x07)}", "bra     pblp")
+           f"move    a,{X(0x07)}")
+    s += "; a light call keeps the trig bit (r6+$12 bit 15; dsp_host's, not yet confirmed on a unit) for the next full call\n"
+    s += L(f"move    {X(0x64)},x0", "move    x:(r6+$12),a", f"and     #>{h(R.TRIG)},a", "or      x0,a", f"move    a1,{X(0x64)}",
+           "bra     pblp")
     s += "pbfu:\n" + L("clr     a", f"move    a,{X(0x35)}", "move    #>$ffffff,m1", "move    #>$ffffff,m3")
     s += mode_logic()
     s += "; the drift's phase, a full call's worth\n"
@@ -202,32 +208,60 @@ def pitch():
     s += "pbv1:\n" + L(f"move    {X(0x63)},a", "tst     a", "bne     pbv2", "move    #>$1,x0", f"move    x0,{X(0x63)}") + v1 + L("bra     pbv9")
     s += "pbv2:\n" + L("clr     a", f"move    a,{X(0x63)}") + v2
     s += "pbv9:\n"
-    s += "; GLID: the lower half glides, (1 - 2t)^3 a call (at least 1/4096); the upper half is at once, and a trig\n"
-    s += "; (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at q/4 = GLID\n"
-    s += knob_low(0xd, "x0") + L("move    x0,a", "cmp     #>$400000,a", "bge     pbg1", "asl     a", "move    #>$7fffff,b",
-                                 "sub     a,b", "move    b,x0", "move    x0,y1", "mpy     x0,y1,a", "move    a,y1", "mpy     x0,y1,a",
-                                 f"move    #>{h(R.GMIN)},x0", "cmp     x0,a", "tlt     x0,a", f"move    a,{X(0x25)}",
-                                 f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}", "bra     pbg9")
-    s += "pbg1:\n" + L("move    #>$7fffff,x1", f"move    x1,{X(0x25)}", "move    x:(r6+$12),b", f"and     #>{h(R.TRIG)},b",
-                      "move    b1,y0", "move    y0,b", "tst     b", "beq     pbg2", f"move    x0,{X(0x08)}", "move    #>$7fffff,a", "sub     x0,a", "asl     a",
-                      "move    a,x0", "move    x0,y1", "mpy     x0,y1,a", "move    a,y1", "mpy     x0,y1,a", "move    a,x0",
-                      f"move    #>{h(R.KR)},y1", "mpy     x0,y1,a", f"add     #>{h(R.KMIN)},a", "neg     a", f"move    a,{X(0x3c)}",
-                      "bra     pbg9")
-    s += "; the dive falls: q/4 - K (q/4 - 1/4 + C), no lower than 1/4\n"
-    s += "pbg2:\n" + L(f"move    {X(0x08)},b", f"move    {X(0x08)},a", f"sub     #>{h(R.QUARTER - R.DIVE_C)},a", "move    a,x0",
-                      f"move    {X(0x3c)},y1", "mac     x0,y1,b", f"move    #>{h(R.QUARTER)},x0", "cmp     x0,b", "tlt     x0,b",
-                      f"move    b,{X(0x08)}")
-    s += "pbg9:\n"
-    s += "; the steps' targets: s' = 1/4 + q (s' - 1/4) while the dive lasts, else s' as it is\n"
-    s += L(f"move    {X(0x08)},a", f"cmp     #>{h(R.QUARTER)},a", "bne     pbdw")
-    for v in (0x40, 0x50):
-        s += L(f"move    {X(v + 0x21)},x0", f"move    x0,{X(v + 11)}")
-    s += L("bra     pbdv")
-    s += "pbdw:\n"
-    for v in (0x40, 0x50):
-        s += L(f"move    {X(v + 0x21)},a", f"sub     #>{h(R.QUARTER)},a", "move    a,x0", f"move    {X(0x08)},y1", "mpy     x0,y1,a",
-               "asl     #2,a,a", f"add     #>{h(R.QUARTER)},a", f"move    a,{X(v + 11)}")
-    s += "pbdv:\n"
+    s += jump()
+    return s
+
+
+def jump():
+    """JUMP, a full call (reference.Model.jump), then the steps' targets: voice 2's as it is, voice 1's times the jump's q
+    (q/4 in $08), folded an octave back past +-25 semitones."""
+    lo = [v << 16 for v in R.JUMP_LO]
+    s = "; JUMP: its word in x1 for the call; the count to the next trig allowed falls\n"
+    s += L("move    x:(r6+$d),a", "and     #>$007f00,a", "asl     #8,a,a", "move    a1,x1",
+           f"move    {X(0x3c)},a", "tst     a", "beq     pbj0", "sub     #>$000001,a", f"move    a1,{X(0x3c)}")
+    s += "; the trig's rising edge: the bit now or in a light call since ($64), where the last full call ($33) had it clear;\n"
+    s += "; taken when the count is 0 (else dropped); logical ops on a1 only (their Z is a1's), so a2 never matters\n"
+    s += "pbj0:\n" + L(f"move    {X(0x33)},x0", f"move    {X(0x64)},y0", "clr     b", f"move    b1,{X(0x64)}", "move    x:(r6+$12),a",
+                      f"and     #>{h(R.TRIG)},a", f"move    a1,{X(0x33)}", "or      y0,a", "or      x0,a", "eor     x0,a", "beq     pbj8",
+                      f"move    {X(0x3c)},a", "tst     a", "bne     pbj8", f"move    #>{R.MINI},x0", f"move    x0,{X(0x3c)}",
+                      f"move    {X(0x22)},a", "tst     a", "beq     pbj2", "move    #>$2,x0", f"move    x0,{X(0x22)}")
+    s += "pbj2:\n"
+    s += "; the LFSR (Galois, shifting right)\n"
+    s += L(f"move    {X(0x25)},a", f"move    #>{h(R.TAPS)},x0", f"do      #{R.LFSR_STEPS},>pbjl", "clr     b", "lsr     a", "tcs     x0,b",
+           "move    b1,y0", "eor     y0,a")
+    s += "pbjl:\n" + L(f"move    a1,{X(0x25)}")
+    s += "; the zone's chance, 1/8 + (v - lo) x 4 K4; jump when the LFSR's low 23 bits are under it\n"
+    s += L("move    x1,b", f"move    #>{h(lo[0])},x0", f"move    #>{h(R.K4[0])},y1", f"cmp     #>{h(lo[1])},b", "blt     pbj1",
+           f"move    #>{h(lo[1])},x0", f"move    #>{h(R.K4[1])},y1", f"cmp     #>{h(lo[2])},b", "blt     pbj1",
+           f"move    #>{h(lo[2])},x0", f"move    #>{h(R.K4[2])},y1")
+    s += "pbj1:\n" + L("sub     x0,b", "move    b,x0", "mpy     x0,y1,b", "asl     #2,b,b", f"add     #>{h(R.C0)},b",
+                      f"move    {X(0x25)},a", "and     #>$7fffff,a", "move    a1,y0", "move    y0,a", "cmp     b,a",
+                      f"move    #>{h(R.QUARTER)},b", "bge     pbj7")
+    s += "; the interval: the zone's set by the LFSR's low 3 bits, as q/4 (the index re-extended from a1: and keeps a2)\n"
+    s += L(f"move    {X(0x25)},a", "and     #>$000007,a", "move    a1,y0", "move    y0,a", "move    x1,b", f"cmp     #>{h(lo[1])},b", "blt     pbt0",
+           f"cmp     #>{h(lo[2])},b", "blt     pbt1")
+
+    def chain(z):
+        t = R.JQ[z]
+        c = L(f"move    #>{h(t[0])},b")
+        for k in range(1, 8):
+            c += L(f"move    #>{h(t[k])},x0", f"cmp     #>{h(k)},a", "teq     x0,b")
+        return c
+    s += chain(2) + L("bra     pbj7")
+    s += "pbt1:\n" + chain(1) + L("bra     pbj7")
+    s += "pbt0:\n" + chain(0)
+    s += "pbj7:\n" + L(f"move    b1,{X(0x08)}")
+    s += "; JUMP 0 is PTCH\n"
+    s += "pbj8:\n" + L("move    x1,a", "tst     a", "bne     pbj9", f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}")
+    s += "; the steps' targets: voice 2's as it is; voice 1's s' = 1/4 + q (s' - 1/4), folded an octave back past +-25\n"
+    s += "pbj9:\n" + L(f"move    {X(0x71)},x0", f"move    x0,{X(0x5b)}", f"move    {X(0x08)},a", f"cmp     #>{h(R.QUARTER)},a",
+                      "bne     pbk0", f"move    {X(0x61)},x0", f"move    x0,{X(0x4b)}", "bra     pbk9")
+    s += "pbk0:\n" + L(f"move    {X(0x61)},a", f"sub     #>{h(R.QUARTER)},a", "move    a,x0", f"move    {X(0x08)},y1", "mpy     x0,y1,a",
+                      "asl     #2,a,a", f"add     #>{h(R.QUARTER)},a", f"cmp     #>{h(R.W_UP)},a", "bge     pbk1",
+                      f"add     #>{h(R.QUARTER)},a", "asr     a", "bra     pbk2")
+    s += "pbk1:\n" + L(f"cmp     #>{h(R.W_DN)},a", "ble     pbk2", "asl     a", f"sub     #>{h(R.QUARTER)},a")
+    s += "pbk2:\n" + L(f"move    a,{X(0x4b)}")
+    s += "pbk9:\n"
     return s
 
 
@@ -266,15 +300,15 @@ def quiet_and_targets():
     s += knob_low(0xe, "x0") + L(f"move    #>{h(R.DLY_K)},y1", "mpy     x0,y1,a", "asr     #2,a,a", "move    a1,b", "asr     #8,b,b",
                                  f"move    {X(0x38)},a", f"add     #>{h(R.DMIN)},a", "move    b1,x0", "add     x0,a",
                                  f"move    a1,{X(0x3e)}")
-    s += "; the first call starts the steps, the wet's level and voice 2's delay on their targets; later the steps glide at\n"
-    s += "; GLID's rate and the level a 16th of the way a call\n"
+    s += "; the first call starts the steps, the wet's level and voice 2's delay on their targets; later the steps move a\n"
+    s += "; quarter of the way a call (about 4 ms) and the level a 16th\n"
     s += L(f"move    {X(0x22)},a", "tst     a", "bne     pbs1")
     for src, dst in ((0x4b, 0x42), (0x5b, 0x52), (0x1f, 0x11), (0x3e, 0x5c)):
         s += L(f"move    {X(src)},x0", f"move    x0,{X(dst)}")
     s += L("bra     pbs2")
     s += "pbs1:\n"
     for run, tgt in ((0x42, 0x4b), (0x52, 0x5b)):
-        s += L(f"move    {X(run)},a", f"move    {X(tgt)},b", "sub     a,b", "move    b,x0", f"move    {X(0x25)},y1",
+        s += L(f"move    {X(run)},a", f"move    {X(tgt)},b", "sub     a,b", "move    b,x0", f"move    #>{h(R.SLEW)},y1",
                "mac     x0,y1,a", f"move    a,{X(run)}")
     s += L(f"move    {X(0x1f)},a", f"move    {X(0x11)},x0", "sub     x0,a", "asr     #4,a,a", "add     x0,a", f"move    a,{X(0x11)}")
     s += "pbs2:\n"
@@ -286,8 +320,9 @@ def quiet_and_targets():
     s += "pbr2:\n"
     s += "; voice 1's delay base: DMIN + K (voice 2's slides to its target a sample a sample in the loop)\n"
     s += L(f"move    {X(0x38)},a", f"add     #>{h(R.DMIN)},a", f"move    a1,{X(0x4c)}")
-    s += "; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call\n"
-    s += L(f"move    {X(0x22)},a", "tst     a", "beq     pbsy", "move    r7,r1", "move    #>$40,n1", "move    #>$10,n3",
+    s += "; the splice: each voice's silent head tries one more offset (or the window changes); not on the first call,\n"
+    s += "; nor on one that took a trig ($22 2: it did the draw instead)\n"
+    s += L(f"move    {X(0x22)},a", "cmp     #>$000001,a", "bne     pbsy", "move    r7,r1", "move    #>$40,n1", "move    #>$10,n3",
            "move    (r1)+n1", "move    #>$10,n1", "move    #>$10,n5", "bsr     pbss", "move    (r1)+n1", "bsr     pbss",
            "move    (r1)-n1")
     s += "pbsy:\n" + L("move    #>$1,x0", f"move    x0,{X(0x22)}", "bsr     pbpp")
@@ -371,8 +406,8 @@ def rewindow():
     """Inline in pbss (r1 = the voice): while one head plays alone (with a margin) and the other is silent, the window
     halves or doubles toward the one the pitch asks for ($v+f). The phase keeps its high bits and its low bits are
     doubled (half the window) or halved (double), so the playing head's fraction stays exact; its whole frames change by
-    whole - whole', which its offset takes; the silent head's offset is 0 and its search starts again. An upward voice
-    doubles only once its playing head is past 2C. $2a the playing head (1 A, 2 B), $2b its phase, $2c its offset, $2d
+    whole - whole', which its offset takes; the silent head's offset is 0 and its search starts again. A voice doubles
+    only while its playing head is under 2C, whichever way it moves (a jump or the step's slew can turn it upward later). $2a the playing head (1 A, 2 B), $2b its phase, $2c its offset, $2d
     the new phase, $2e the new window, $31 1 when doubling."""
     s = "; the window: toward the one the pitch asks for, while one head plays alone\n"
     s += L("move    x:(r1+15),a", "move    x:(r1+1),x0", "cmp     x0,a", "beq     pbwz", f"move    {X(0x28)},a",
@@ -381,7 +416,7 @@ def rewindow():
     s += "pbw1:\n" + L(f"move    b1,{X(0x2a)}", f"move    y0,{X(0x2b)}", "cmp     #>$000001,b", "move    x:(r1+3),a",
                       "move    x:(r1+4),x0", "tne     x0,a", f"move    a1,{X(0x2c)}", "abs     a", f"move    {X(0x38)},x0", "cmp     x0,a",
                       "bgt     pbwz", "move    x:(r1+15),a", "move    x:(r1+1),x0", "cmp     x0,a", "ble     pbw2",
-                      "move    x:(r1+2),b", "tst     b", "bge     pbw3", f"move    {X(0x2b)},a", f"move    {X(0x3b)},x0", "cmp     x0,a",
+                      f"move    {X(0x2b)},a", f"move    {X(0x3b)},x0", "cmp     x0,a",
                       "bgt     pbwz")
     s += "; double: the low bits (under 2^23 / L) halved\n"
     s += "pbw3:\n" + L("move    #>$1,x0", f"move    x0,{X(0x31)}", "move    x:(r1+$20),a", "asr     #2,a,a", "sub     #>$000001,a",

@@ -14,15 +14,17 @@ Gates:
      of another, the state stays inside X:(r7+$00..$71).
   2. Bit for bit the model: each mode at the defaults and the dearest setting, every knob swept in each mode,
      PTCH and INTV through every semitone, MODE changed while playing (with and without trig splits), FDBK high
-     with GLID moving, a knob word with an LFO's fraction bits, a MODE word with companion bits, a saved MODE 3 (the drafts' ARP)
+     with JUMP set (no trigs), a knob word with an LFO's fraction bits, a MODE word with companion bits, a saved MODE 3 (the drafts' ARP)
      playing exactly SMTH, garbage state
      before init, two seeds, two instances started in the same frame on their own garbage-filled buffers (the
      first calls clear each ring a chunk a call, the frames passing dry), and an FX1-sized slot (dry). Not a
      re-init in the middle of play: dsp_host calls init once (the unit's step 7 switches Parts).
      The windows per pitch: PTCH and INTV moving across every window boundary in each mode (and split), unison.
-     The dive: a trig every frame at sample 0, 1, 7 and 13 (split there) on GLID's upper half; the sample bits
-     without bit 15 (no trig); and its fall, on a test build that reads the trig from VOC2's bit 22 so the rows can
-     place single trigs (dsp_host's trig word is the same every frame). MIX swept over the knob, and with an LFO's
+     JUMP: the trig bit held in every frame at sample 0, 1, 7 and 13 (split there) in each zone (one rising edge:
+     one jump); the sample bits without bit 15 (no trig); and single trigs on a test build that reads the trig from
+     VOC2's bit 22 so the rows can place them (dsp_host's trig word is the same every frame): every zone, the chance
+     low and full, trigs closer than the minimum interval, 16-frame calls unsplit and split 5, 8-frame calls unsplit
+     and split 3, and with a = 0 at every entry. MIX swept over the knob, and with an LFO's
      fraction bits. The freeze: FDBK into 127 and out with VOC2, DLY2 and TONE, a MODE change while frozen (split too).
   3. Silence in is exact silence out; a burst's tail ends in exact silence at FDBK 126 (127 freezes) and DLY2
      full, and after a freeze once FDBK comes down.
@@ -100,17 +102,20 @@ def knob(**kw):
 def rows_windows(mode):
     """PTCH and INTV through values on both sides of every window boundary (-7, -6, -1, 0, +1, +2, +6, +7, +12)."""
     seq = (5, 6, 11, 12, 13, 14, 18, 19, 24, 0, 19, 12)
-    return {b: knob(mode=mode, ptch=seq[(b // 40) % len(seq)], intv=seq[(b // 55 + 3) % len(seq)], voc2=127, mix=127, glid=40,
+    return {b: knob(mode=mode, ptch=seq[(b // 40) % len(seq)], intv=seq[(b // 55 + 3) % len(seq)], voc2=127, mix=127, jump=40,
                     fine=64 + (b // 13) % 9 - 4) for b in range(0, 16 * 25 * 4, 10)}
 
 
-def rows_dives():
-    """Single trigs (VOC2 64 for one block) every 37 blocks at GLID 64-127 and PTCH moving; the model's trig words."""
+def rows_jumps(blocks=1100, scale=1):
+    """Single trigs (VOC2 64 for one block of `scale` blocks a 16-frame one) at JUMP across its zones (the chance low and
+    full, 0 between) and PTCH moving, a trig every 37 blocks and now and then two 9 apart (closer than the minimum
+    interval: the second dropped); the model's trig words."""
     rows, raws = {}, {}
-    for b in range(0, 1100):
-        glid = (64, 127, 96, 110, 70, 40)[(b // 180) % 6]
-        trig = b % 37 == 5
-        rows[b] = knob(glid=glid, voc2=64 if trig else 30, mix=127, ptch=(12, 19, 7, 24)[(b // 260) % 4], intv=19)
+    for b in range(0, blocks):
+        u = b // scale
+        jump = (127, 42, 1, 85, 43, 100, 0, 64)[(u // 140) % 8]
+        trig = u % 37 == 5 or u % 111 == 14
+        rows[b] = knob(jump=jump, voc2=64 if trig else 30, mix=127, ptch=(12, 19, 7, 24, 0)[(u // 260) % 5], intv=19)
         if trig:
             raws[b] = {0x12: R.TRIG}
     return rows, raws
@@ -163,11 +168,11 @@ def main():
         same("2 MODE changed with a trig split every block", G.Instance(ll, lr, rows=rows_mode_changes()), split=5)
         fb = {0: tuple(127 if s == 4 else (100 if s == 9 else v) for s, v in enumerate(R.DEFAULTS)),
               200: tuple(127 if s == 4 else (100 if s == 9 else (0 if s == 0 else v)) for s, v in enumerate(R.DEFAULTS))}
-        same("2 FDBK full with GLID sweeping PTCH an octave down", G.Instance(t, t, rows=fb))
+        same("2 FDBK full with JUMP 100 (no trigs) and PTCH an octave down", G.Instance(t, t, rows=fb))
         rows = rows_over_ranges(0)
         same("2 a trig split every block", G.Instance(nl, nr, rows=rows), split=5)
         # A MODE word of 3 (the drafts' ARP, removed) plays SMTH, whatever the tempo and trig words say (the trig
-        # dives both: GLID is 127 at the dearest setting).
+        # jumps both: JUMP is 127 at the dearest setting).
         saved = with_mode(R.DEAREST, 3)
         words = {0x13: 0xb40 << 8, 0x12: 0x8003}
         pw = [(0, k, v) for k, v in words.items()]
@@ -196,29 +201,38 @@ def main():
         same("2 an FX1-sized slot passes the track dry", G.Instance(nl, nr, knobs=R.DEFAULTS), live=False,
              image=asm.image(x={G.ALLOC_AT: 0x2000}, name="fx1"), base=0x2000)
 
-        # 2. 0.2: the windows per pitch, the dive, MIX's crossfade, the freeze
+        # 2. 0.2: the windows per pitch, JUMP, MIX's crossfade, the freeze
         for mode, word in enumerate(R.MODE_NAMES):
             mv = rows_windows(mode)
-            same(f"2 {word}: PTCH and INTV across every window boundary, GLID 40", G.Instance(t, nr, rows=mv))
+            same(f"2 {word}: PTCH and INTV across every window boundary, JUMP 40", G.Instance(t, nr, rows=mv))
             same(f"2 {word}: the same with a trig split every block", G.Instance(nl, t, rows=mv), split=7)
         same("2 unison in both voices (the phase barely moves)", G.Instance(t, nl, knobs=knob(ptch=12, intv=12, voc2=127, mix=127)))
-        for at, glid in ((0, 64), (1, 100), (7, 127), (13, 90)):
+        for at, jump in ((0, 42), (1, 85), (7, 127), (13, 20)):
             tw = {0x12: R.TRIG | at}
-            same(f"2 a trig every frame at sample {at} (split there), GLID {glid}: every frame starts the dive",
-                 G.Instance(t, nl, knobs=knob(glid=glid, voc2=127, mix=127, ptch=10)), split=at or None,
+            same(f"2 the trig bit held in every frame at sample {at} (split there), JUMP {jump}: one rising edge, one jump",
+                 G.Instance(t, nl, knobs=knob(jump=jump, voc2=127, mix=127, ptch=10)), split=at or None,
                  pwords=[(0, 0x12, tw[0x12])], raw=tw)
         nt = {0x12: 0x7f05}
-        same("2 the trig word's sample bits without bit 15: no dive", G.Instance(t, nl, knobs=knob(glid=127, mix=127)),
+        same("2 the trig word's sample bits without bit 15: no jump", G.Instance(t, nl, knobs=knob(jump=127, mix=127)),
              pwords=[(0, 0x12, nt[0x12])], raw=nt)
-        # the fall: a test build reads the trig from VOC2's bit 22 (VOC2 64 and up), so the rows place single trigs
-        trig_asm = G.assemble(SOURCE, work, replace={"move    x:(r6+$12),b": "move    x:(r6+$3),b",
-                                                                f"and     #>${R.TRIG:06x},b": "and     #>$400000,b"}, name="t")
-        rows, raws = rows_dives()
+        # single trigs: a test build reads the trig from VOC2's bit 22 (VOC2 64 and up), so the rows place them
+        tsub = {"move    x:(r6+$12),a": "move    x:(r6+$3),a", f"and     #>${R.TRIG:06x},a": "and     #>$400000,a"}
+        trig_asm = G.assemble(SOURCE, work, replace=tsub, name="t")
+        rows, raws = rows_jumps()
         for split in (None, 5):
             inst = G.Instance(t, nl, rows=rows)
             r = G.run(trig_asm, [inst], split=split, tag="trig")
-            gate.same(f"2 the dive's fall, single trigs at GLID 64-127 (test build: the trig from VOC2's bit 22){', split 5' if split else ''}",
+            gate.same(f"2 JUMP's single trigs in every zone, some too close (test build: the trig from VOC2's bit 22){', split 5' if split else ''}",
                       r.outputs[0], R.render(inst.left, inst.right, rows, split=split or 0, raws=raws)[:2])
+        # the same on the unit's 8-frame calls, unsplit and split 3, and with a = 0 at every entry
+        trig_a0 = G.assemble(SOURCE, work, replace={**tsub, "proc:\n": "proc:\n        clr     a\n"}, name="ta0")
+        rows8, raws8 = rows_jumps(2200, 2)
+        for build, which in ((trig_asm, ""), (trig_a0, ", a = 0")):
+            for split in (None, 3):
+                inst = G.Instance(t, nl, rows=rows8)
+                r = G.run(build, [inst], frames=8, split=split, image=build.image(x={0x20d: 8}, name="f8"), tag="trig8")
+                gate.same(f"2 JUMP's single trigs on 8-frame calls{f', split {split}' if split else ''}{which} (test build)", r.outputs[0],
+                          R.render(inst.left, inst.right, rows8, frames=8, split=split or 0, raws=raws8)[:2])
         mixes = {b: knob(mix=min(127, b // 2) if b < 260 else max(0, 127 - (b - 260)), ptch=19) for b in range(0, 520, 4)}
         same("2 MIX swept 0-127 and back (the crossfade)", G.Instance(t, nl, rows=mixes))
         mword = (100 << 16) | 0xc300
@@ -232,7 +246,7 @@ def main():
         # frame"; on the unit's FX2 calls it is not that flag, so every call after the first held the runs and the
         # targets, and MIX and PTCH never moved (the track passed as it was at the first call). Test builds load a
         # with 0 and with garbage at every entry: the knobs must still move, the output the model's, split or not.
-        moving = {0: knob(mix=0), 120: knob(mix=127), 240: knob(mix=127, ptch=0), 360: knob(mix=64, ptch=19, glid=30)}
+        moving = {0: knob(mix=0), 120: knob(mix=127), 240: knob(mix=127, ptch=0), 360: knob(mix=64, ptch=19, jump=30)}
         for word, load in (("0", "clr     a"), ("garbage", "move    #>$5a5a5a,a")):
             a_asm = G.assemble(SOURCE, work, replace={"proc:\n": f"proc:\n        {load}\n"}, name=f"a{word}")
             for split in (None, 6):

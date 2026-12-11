@@ -3,8 +3,8 @@
 The track goes, at half scale, into a stereo ring in the FX2 slot's buffer. Two voices read it, each with two
 crossfading heads whose delay sweeps at (1 - ratio) a sample (a delay-line pitch shifter): PTCH sets voice 1 from
 -12 to +12 semitones and INTV voice 2, which VOC2 brings in for harmonies. FINE tunes both, DTUN detunes them apart,
-GLID glides pitch changes on its lower half and drops the voices from above onto their pitch at each trig on its upper
-half, FDBK feeds the shifted sound back for rising or falling spirals (127 freezes them into a drone), TONE darkens it,
+JUMP makes voice 1 jump at random on the track's trigs (octaves, fifths and octaves, or minor pentatonic steps, more
+often toward the top of each third of the knob), FDBK feeds the shifted sound back for rising or falling spirals (127 freezes them into a drone), TONE darkens it,
 WIDE spreads the voices left and right, DLY2 delays voice 2 and MIX crossfades it with the dry track. MODE picks the
 windows: SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums) or GRIT (12 ms, hard-switched, lo-fi), each
 voice's window following its pitch within the mode (longer for small shifts and big drops, shorter for big upward
@@ -32,7 +32,7 @@ MODULE = Module(
     name="pitchbox",
     key="PITCHBOX",
     kind=Kind.DSP_EFFECT,
-    doc="Pitch shifter and harmonizer on FX2: two voices, -12 to +12 semitones, feedback, glide and three windows.",
+    doc="Pitch shifter and harmonizer on FX2: two voices, -12 to +12 semitones, feedback, random trig jumps and three windows.",
     category=Category.TRACK, author="jrs1717", author_url="https://github.com/jrs1717",
     proof=Proof.RENDER,
     proof_note="verify.py bit-exact against reference.py in dsp_host; heard in RAM trials, not yet through the test procedure",
@@ -64,8 +64,8 @@ MODULE = Module(
               doc="darkens the shifted sound: a low-pass from 1 kHz at 0 to 18 kHz at 127"),
         Param(b"WIDE", D["WIDE"], 128, active=True, formatter=P,
               doc="spreads voice 1 left and voice 2 right; 0 both centred"),
-        Param(b"GLID", D["GLID"], 128, active=True, formatter=P,
-              doc="0-63 glides pitch changes (0 at once, 63 about 1.5 s); 64-127 each trig drops the voices from above onto their pitch, longer and deeper toward 127"),
+        Param(b"JUMP", D["JUMP"], 128, active=True, formatter=P,
+              doc="random pitch jumps for voice 1 on the track's trigs: 0 off; 1-42 octaves, 43-85 fifths and octaves, 86-127 minor pentatonic steps, each third from 1 trig in 8 to every trig"),
         Param(b"DTUN", D["DTUN"], 128, active=True, formatter=P,
               doc="detunes the voices apart, up to 30 cents each way, drifting slowly, for a doubler that breathes"),
         Param(b"DLY2", D["DLY2"], 128, active=True, formatter=P,
@@ -90,5 +90,5 @@ MODULE = Module(
     gates=(Gate("modules/pitchbox/verify.py", remix_arg=False),),
     # No branch in the sample loop: every setting costs the same; these are the most audible extremes.
     dear={"PTCH": 24, "FINE": 127, "INTV": 0, "VOC2": 127, "FDBK": 127, "MIX": 127, "MODE": 0, "TONE": 127,
-          "WIDE": 127, "GLID": 127, "DTUN": 127, "DLY2": 127},
+          "WIDE": 127, "JUMP": 127, "DTUN": 127, "DLY2": 127},
 )

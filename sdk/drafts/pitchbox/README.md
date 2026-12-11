@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". Package 5c193596 (ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card; they saved it in a Part, reloaded and power-cycled: "everything survived" (TESTING.md). The source here adds windows that follow the pitch, GLID's trig dive, MIX as a crossfade and the FDBK 127 freeze: checked in dsp_host and the model only, not yet on a unit.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". Package 5c193596 (ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card; they saved it in a Part, reloaded and power-cycled: "everything survived" (TESTING.md). Package e7ffc63b (windows that follow the pitch, GLID's trig dive, MIX as a crossfade and the FDBK 127 freeze) passed the test procedure's steps 1-10 on the author's MKII and the author heard MIX work. The source here replaces GLID with JUMP, random pitch jumps on the track's trigs: checked in dsp_host and the model only, not yet on a unit.
 
 ## Overview
 
@@ -8,7 +8,8 @@ Pitchbox is a pitch shifter and harmonizer for an audio track's FX2 slot. It wor
 
 - **Voice 1 (PTCH)** moves the track up to an octave either way.
 - **Voice 2 (INTV)**, brought in by VOC2, adds a second interval for harmonies: PTCH +4 with INTV +7 turns a note into a major triad.
-- **FINE** tunes both voices, **DTUN** detunes them apart with a slow drift (a doubler that breathes), and **GLID** turns pitch changes into slides on its lower half; on its upper half every trig of the track drops the voices from above onto their pitch.
+- **FINE** tunes both voices and **DTUN** detunes them apart with a slow drift (a doubler that breathes).
+- **JUMP** makes voice 1 jump at random on the track's trigs, for rhythmic, glitchy pitch: by octaves, by fifths and octaves, or by minor pentatonic steps, from one trig in eight to every trig.
 - **FDBK** feeds the shifted sound back so it climbs (pitch up) or falls (pitch down) in spirals; at 127 it freezes the spiral into a drone. **DLY2** delays voice 2 for a slapback or echoed harmony.
 - **TONE** darkens the shifted voices, **WIDE** spreads them left and right, and **MIX** crossfades them with the dry track.
 
@@ -34,22 +35,22 @@ While one of a voice's two read heads is silent, it searches for the spot where 
 | Setup | A | MODE | SMTH, TIGHT, GRIT | SMTH | How it works and the windows it uses (above). A change fades the shifted sound out and back in. |
 | Setup | B | TONE | 0-127 | 100 | A low-pass on the shifted sound, 1 kHz at 0 to 18 kHz at 127. |
 | Setup | C | WIDE | 0-127 | 0 | Spreads voice 1 left and voice 2 right. 0 is both centred. |
-| Setup | D | GLID | 0-127 | 0 | Two halves. 0-63 glides pitch changes: 0 is at once, 63 about a second and a half. 64-127 is the dive: pitch changes are at once, and every trig of the track starts both voices above their pitch and drops them onto it: from an octave above over about 30 ms at 64 (a percussive drop), to nearly two octaves above over about 250 ms at 96 and 1.5 s at 127 (a power-down swoop). Without trigs (Thru, live input) the voices hold their pitch. |
+| Setup | D | JUMP | 0-127 | 0 | Random pitch jumps for voice 1 on the track's trigs. 0 is off: voice 1 plays PTCH. Three sets, and in each the chance a trig jumps rises evenly from 1 in 8 at its first value to every trig at its last: 1-42 octaves (+12 or -12, now and then +24 or -24), 43-85 fifths and octaves (-17, -12, -5, 0, +7, +12, +19, +24), 86-127 minor pentatonic steps (-9, -7, -5, -2, +3, +5, +7, +10), all from PTCH. A trig that does not jump returns voice 1 to PTCH; the pitch then holds until the next trig. Voice 2 never jumps. Without trigs (Thru, live input) voice 1 stays on PTCH. |
 | Setup | E | DTUN | 0-127 | 0 | Detunes the voices apart, up to 30 cents each way, the depth drifting slowly. |
 | Setup | F | DLY2 | 0-127 | 0 | Delays voice 2 up to 100 ms. Turning it slides the delay, a short pitch bend on voice 2. |
 
 ## Usage
 
-Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the end of the list and press YES. Press FX2 for the main page (PTCH, FINE, INTV, VOC2, FDBK, MIX); hold FUNC and press FX2 for the setup page (MODE, TONE, WIDE, GLID, DTUN, DLY2).
+Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the end of the list and press YES. Press FX2 for the main page (PTCH, FINE, INTV, VOC2, FDBK, MIX); hold FUNC and press FX2 for the setup page (MODE, TONE, WIDE, JUMP, DTUN, DLY2).
 
 ## Quick tutorial
 
 1. Put Pitchbox on FX2 of a track playing a lead, a vocal or a bass line: select the track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. At the defaults it adds the octave above at MIX 64.
 2. Turn PTCH to -12 for the octave below, or to +7 for a fifth. Turn MIX to 127 to hear only the shifted voice.
 3. For a chord, set PTCH to +4, INTV to +7 and VOC2 to 127. Hold FUNC and press FX2, and raise DLY2 to make the fifth arrive late.
-4. On the setup page, turn MODE to TIGHT on a drum loop, or GRIT for a rougher, lo-fi shift. Raise GLID and change PTCH for slides between pitches.
+4. On the setup page, turn MODE to TIGHT on a drum loop, or GRIT for a rougher, lo-fi shift.
 5. Back on the main page, raise FDBK to about 80 with PTCH at +12 for rising spirals, then turn MIX back to 64.
-6. For drops on a drum or synth track with trigs: on the setup page turn GLID to 64 and play the pattern: each trig falls an octave onto its pitch. Turn GLID toward 127 for longer, deeper swoops.
+6. For a glitchy riff on a track with trigs on many steps (a drum loop or a synth line): set PTCH to 0 and MIX to 127, then on the setup page turn JUMP to about 20 and play the pattern: now and then a trig leaps an octave. Turn JUMP to 42 for an octave on every trig, to about 70 for fifths and octaves, or to 100-127 for pentatonic melodies drawn from the note.
 7. For a drone: set PTCH to 0 or -12, FDBK to 127 while a chord plays, then stop the input: the frozen spiral keeps sounding. Turn FDBK down to let it go.
 
 ## Compatibility and limitations
@@ -57,11 +58,12 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 - FX2 of any audio track; on an FX1-sized slot it passes the track dry. It uses 15,426 words of the slot's buffer, ending before Sidechain Compressor's key window.
 - Silence in gives exact silence out, and a tail ends in exact silence once the input is silent and the shifted sound has faded (with FDBK and DLY2 at full, a spiral can last about 8 seconds).
 - A shifter that reads a delay line has a latency of about half its window plus up to the splice's reach, and the window now follows the pitch: in SMTH about 29 ms at most shifts and 17 ms from +7 up; in TIGHT about 26 ms for small shifts and big drops, 15 ms between and 9 ms from +7 up; in GRIT 15 ms for small shifts and big drops, 9 ms otherwise. Long notes keep a slight grain; the waveform-matched splice keeps the pitch steady, and the lowest notes shifted up in the shorter windows stay rougher.
-- The dive multiplies each voice's ratio, and stops at 5 times the track's pitch (about 28 semitones up): from PTCH +12, a dive past an octave above is capped there. A trig on a light call is taken by the frame's last call, which is where the Octatrack splits the frame at the trig, so the drop starts on the trig's sample.
+- JUMP multiplies voice 1's ratio by the interval. Where the result would pass 25 semitones from the track either way, it is folded an octave back (PTCH +12 jumping +24 plays +24, PTCH -12 jumping -24 plays -24), so every set stays within the shifter's range. The window follows PTCH, not the jump. A jump lands at the trig (under a trig split, on the trig's sample; on the Octatrack's 8-frame calls within 16 frames) and slides there over about 4 ms, which keeps it free of clicks.
+- JUMP takes a trig on its rising edge: a trig signal held over many calls jumps once, and a trig within about 23 ms of the last one taken is ignored, so a stuck signal can never make it jump every call. The random choices come from the module's own LFSR, seeded the same at every start, so a pattern played from a fresh start (a pick or Part switch) jumps the same way each time. The trig signal it reads (bit 15 of the track's frame word) is what dsp_host gives; it has not yet been confirmed on a unit.
 - The freeze keeps the loop's gain at 0.999 at most, so it never grows; each pass through the splice's crossfades, the interpolation and TONE takes a little. A unison or downward freeze holds within about 0.3 dB over 2 seconds (in the model); an upward spiral keeps climbing into the top of the range and settles there as a bright drone; TONE stays in the frozen loop, so a low TONE makes the drone fade darker. A MODE change while frozen lets the frozen sound go: the fade-out records the track again, and the new mode freezes what comes in. Silence detection never cuts a freeze that still sounds.
 - ARP, which stepped voice 1 through a figure at the tempo in the drafts, is left out of this first release: it kept its own clock. It can come back once the base gives DSP effects a step clock. Before installing this build over a draft with ARP, turn MODE off ARP in any saved Part or lock: a stored value past the knob's three settings is outside its count, which the panel can trip over (docs/module-guides/effects.md). The DSP itself plays SMTH for it.
-- Knob changes apply on the next full call (one a 16-frame block, the frame's last call under a trig split); each voice's pitch is worked out every other full call, so PTCH, INTV, FINE and DTUN reach their voice within about 0.7 ms. MIX glides over a call and holds during a split frame's first call.
-- Cost: at most 340.7 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
+- Knob changes apply on the next full call (one a 16-frame block, the frame's last call under a trig split); each voice's pitch is worked out every other full call and slides to it over about 4 ms, so PTCH, INTV, FINE and DTUN reach their voice within about 5 ms. MIX glides over a call and holds during a split frame's first call.
+- Cost: at most 340.2 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
 - When it is picked (or a Part switch starts it) it passes the track dry for its first 61 calls, about 22 ms, while it clears its buffer a piece a call; then the shift starts. Clearing it all at once would make one long call when several start in the same frame.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox, Cassettebox and Drivebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
@@ -77,7 +79,7 @@ Original code by @jrs1717 under the MIT licence in [LICENSE](LICENSE). A delay-l
 
 Captured from the author's MKII over USB, package 00d3425a in a RAM trial on the development twin:
 
-![FX2 SETUP page with an effect list ending in Pitchbox, selected; knobs labelled SMTH (MODE), TONE, WIDE, GLID, DTUN and DLY2.](media/ot-location.png)
+![FX2 SETUP page with an effect list ending in Pitchbox, selected; knobs labelled SMTH (MODE), TONE, WIDE, GLID, DTUN and DLY2 (an earlier package: GLID is JUMP now).](media/ot-location.png)
 
 ![FX2 main page titled PITCHBOX with knobs PTCH, FINE, INTV, VOC2, FDBK and MIX.](media/ot-controls.png)
 
