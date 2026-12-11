@@ -41,14 +41,14 @@
       "testedOn": "2026-12-10",
       "tester": "grav",
       "durationMinutes": 10,
-      "summary": "The author reports listening tests of VEL REL and VEL ABS on standalone MV04 and of velocity modulation and repeated notes with MIDI Retrig in combined VR01. See TESTING.md for both exact image hashes.",
-      "limitations": ["Duration is approximately ten minutes across both configurations.", "The distinct browser-built VD01 and VD02 images were not tested on hardware.", "This report does not establish hardware load, timing, physical persistence or recovery."]
+      "summary": "On December 10 the author reported listening tests of VEL REL and VEL ABS on standalone MV04 and repeated notes with MIDI Retrig in combined VR01. On December 11 the author reported that browser-built VD01 and VD02 worked on the unit and MIDI Retrig continued to work in VD02. See TESTING.md for all four image hashes.",
+      "limitations": ["The December 10 MV04/VR01 session was approximately ten minutes total; browser-build test duration was not reported.", "The browser-build report is a functional check, not a separately itemized bypass, transport or persistence test.", "This report does not establish hardware load, timing, physical persistence or recovery."]
     },
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. VD01 emulator load counts cover stopped, one-track and eight-track playback. Full LFO, cycle timing, runtime companions and physical qualification remain pending.",
+    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. VD01 emulator load counts cover stopped, one-track and eight-track playback. The author reports both browser builds working on a Digitakt mk1 and MIDI Retrig still working in VD02. Full timing, persistence and companion qualification remain pending.",
     "documentation": {
       "tutorial": {
         "title": "Make a moving velocity phrase",

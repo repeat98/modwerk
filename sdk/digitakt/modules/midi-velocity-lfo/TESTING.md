@@ -145,9 +145,13 @@ The single-track run prepared seven notes at velocities 57–64. In the busy run
 
 VEL REL and VEL ABS were checked by ear; repeat was checked in the combined build. The author reported that the combined build seemed to work. This was not an assistant-observed run or a device firmware readback. Tested on **2026-12-10**, approximately **10 minutes total**. The report binds the tested module source with SHA-256 `0b116640b122df08a11f4d1b6a519d486bee12cb58637d5c67b76d9cd974dab9` (canonical sorted compact UTF-8 JSON `{build,sources}`, with SHA-256 values for files under `src/`). These results do not qualify the distinct browser images VD01/VD02, hardware load, timing, physical persistence or recovery.
 
+### Browser-built images on hardware
+
+Reported by **grav** on **2026-12-11**, on the physical Digitakt mk1, OS 1.54. The author reports that both browser-built images worked and that MIDI Retrig continued to work in VD02. Image identities are listed in the browser-build section above. Duration and individual results for NONE bypass, Stop/Play, save/reload and power-cycle persistence were not separately reported. No device firmware readback or assistant-observed hardware result is claimed.
+
 ## Not tested / release blockers
 
-The author report above establishes limited listening coverage on MV04/VR01. The full qualification procedure and hardware coverage for VD01/VD02 are incomplete. The assistant's automated preparation performed no flash or hardware write.
+The author reports initial hardware coverage of both browser builds in addition to the earlier MV04/VR01 tests. The full qualification procedure remains incomplete. The assistant's automated preparation performed no flash or hardware write.
 
 - **Complete panel qualification remains pending.** MV02 chooser, push-to-close, compact redraw and MIDI A/B/audio track changes pass in the emulator. FUNC acceleration, lock editing, all tracks and physical panel behavior remain unverified. Slots 41/42 are not a released persistence contract.
 - Complete stock LFO output/depth interpretation, every waveform/polarity, fade, phase and trigger mode. The tested varying-wave cases above do not cover the complete matrix.
