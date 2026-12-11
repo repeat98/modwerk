@@ -149,6 +149,23 @@ VEL REL and VEL ABS were checked by ear; repeat was checked in the combined buil
 
 Reported by **grav** on **2026-12-11**, on the physical Digitakt mk1, OS 1.54. The author reports that both browser-built images worked and that MIDI Retrig continued to work in VD02. Image identities are listed in the browser-build section above. The author also reported passes for **NONE bypass**, **Stop → Play**, and **save → power-cycle → reload** in the browser-build test session. The author confirmed all three passed on **both VD01 and VD02**; the session duration was not reported. No device firmware readback or assistant-observed hardware result is claimed.
 
+## Common procedure — VD01 and VD02
+
+Reran `npm run test:procedure -- midi-velocity-lfo --no-unit --no-emulator --package /private/browser-VD01.syx --out /private/qualification-VD01` and the same command with VD02. Both runs exited zero. The runner identifies VD01 (`018ad88f`) and VD02 (`8eccc755`) by their full image hashes above; it did not send anything to a unit. A successful runner exit does not turn its unsupported steps into passes.
+
+| Step | Recorded result |
+| --- | --- |
+| 1. Software checks | Pass on both: `module:doctor`, including the contract, load and author-hardware record. |
+| 2. Beside every other module | Not run by the Digitakt runner. Separate 16-case static link matrix; exact VD02 also includes MIDI Retrig and passed the author's functional test. |
+| 3. Name the build | Pass on both: exact standalone and combined browser SysEx files verified and named. |
+| 4. DSP cost model | Not run: common cycle scan targets Octatrack. |
+| 5. Emulator rehearsal | Not run by the common runner: no Digitakt mk1 adapter. Separate digiemu boot/UI probes pass on both; VD01 instruction load is recorded above. |
+| 6–7. Read and script the unit | Not run: common runner has no Digitakt mk1 test link. |
+| 8–9. Soak and unit cost | Not run: no Digitakt mk1 runner or unit-cost tool. Emulator instruction load is not hardware cost. |
+| 10. Put back | Not run: no common test link or reported physical stock restore. |
+| 11. Agent by hand | Not run on the unit. Agent performed the separate emulator checks only. |
+| 12. Submitter's own stage | Author reports both builds work, including NONE bypass, Stop → Play and save/power-cycle/reload on both, plus MIDI Retrig repeats on VD02. |
+
 ## Not tested / release blockers
 
 The author reports initial hardware coverage of both browser builds in addition to the earlier MV04/VR01 tests. The full qualification procedure remains incomplete. The assistant's automated preparation performed no flash or hardware write.
