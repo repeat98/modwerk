@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-10-record-mark",
+  "about": "Modwerk's Model:Cycles OS 1.13 base (2e62c60f): b97f3fa4 with stock's end mark put at +96 where stock leaves it unset, after it converts an older record and after it reads a preset file shorter than a record, so a stock machine's track never takes a sample's id from memory stock did not clear; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-2e62c60f.elemod",
+      "sha256": "2e62c60fe7a35f4e9fe9bc45d63d0cb9000502f873a07bd27f76ef2c790c37bf",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "a3dc75d444b143c41cec8fd5093187c0698e654c",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-2e62c60f.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

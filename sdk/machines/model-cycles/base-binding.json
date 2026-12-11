@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "identity": "6ecdd4b993c85ab89569c9205fc14bb49e8cd8426466ba9b50c27ffe0f4a1599",
+  "identity": "2e62c60fe7a35f4e9fe9bc45d63d0cb9000502f873a07bd27f76ef2c790c37bf",
   "package": "core-0.3.elemod",
   "sections": {
     ".boot": 94,
-    ".run": 55161,
-    ".bss": 125356
+    ".run": 58978,
+    ".bss": 136672
   },
-  "sites": 136,
+  "sites": 138,
   "built": {
     "builder": "0.7.0",
     "toolchain": {

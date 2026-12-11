@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-08-sample-pool-passes",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (ec235d95): 6417185c with the sample pool looking at its sounds in passes (all after a choice or a loaded record, otherwise one kit per UI tick) and reading 64 KB per tick; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-ec235d95.elemod",
+      "sha256": "ec235d9577c2ff34353c22b92802b39398398c54032dcb8f36f6e08538b6b152",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "b4a8837549ecf5aae1a7ad2c898e6f8f046cb43d",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-ec235d95.elemod"
+      }
+    }
+  ],
+  "mods": []
+}

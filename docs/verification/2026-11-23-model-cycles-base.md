@@ -268,3 +268,143 @@ linked in) boots, MACHINES held + DECAY shows the Amp Attack popup, and an attac
 another project and this one are loaded. The full file itself is not run on a unit: it needs locks on all 80 rows of a
 pattern.
 
+
+## The sample pool (base 6417185c, 7 December 2026)
+
+Sample machines (`MW_MACHINE_SAMPLES`, `mc/sample.h`): the base loads the samples their sounds name into its pool at
+`0x43000000–0x46000000`. A sound names its sample by a number in k 27, and its saved record keeps the file's id at
++96, where stock writes an end mark it never reads; P1 to P4 stay every machine's own. `test_sample.c` covers loading
+mono and stereo files, take and keep, retiring, a moved or missing file, a busy drive, a full pool, the record and the
+numbers; `sdk/tests/test_model_cycles_sample_pool.py` refuses any other address in the pool. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps "passt"):
+- Image `717a38dd…` (`--version SP03`, the base alone): it boots, and an existing project saved, power-cycled and
+  loaded again looks and sounds as before.
+- Image `27da2f66…` (`--version SM03`, the base with a test machine that is not in this repository: a sample machine on
+  slot 13 whose P1 picks a file of the +Drive's index): a sample plays from its start on each trig, PITCH +12 plays it
+  an octave up and half as long, the project plays the same sample after a save, a power cycle and a load without
+  choosing it again, a track changed to TONE and back keeps it, and P1 at 0 leaves it silent. Track 1 copied with
+  TRACK + REC and pasted onto track 2 (which had a trig) plays the same sample there, and the pattern copied into an
+  empty one plays it on both tracks.
+- Not run on a unit: a stereo file, a full pool, a file moved on the +Drive, more than one sample machine.
+
+## The sample pool in passes (base ec235d95, 8 December 2026)
+
+The base no longer looks at every sound in every UI tick. It looks at all of them in the tick after a choice
+(`mw_sample_choose`), a loaded record (`mw_sample_loaded`) or a change of the machine table. Otherwise it looks at one
+part per tick: a kit, the working kit or the live sounds, 98 ticks (about 3.3 s) for a pass, which catches a copy, a
+paste or an undo that does not pass the base. A slot goes back after a whole pass, or two passes in parts, that found no
+sound naming it. A RETIRING slot still gives its memory back as soon as no voice played from it for two blocks, now
+checked every tick. It reads 64 KB per tick instead of 128 KB. `test_sample.c` adds the passes: no more than 70 sounds
+looked at per tick without an event and all after one, a copy the base never saw keeps its sample, a cleared copy
+keeps it for one pass and loses it within three, a choice of no sample frees it the next tick, and a change of the
+machine table looks at everything. Host tests pass.
+
+Measured on the submitter's Model:Cycles, as reported, with DMA timer 0 stamps around the tick's parts. The images
+were development bases with those stamps and a test machine that is not in this repository: `TM01` is the pool of
+6417185c, `TM02` (`31a7864a…`) this change. Elapsed time, so the audio interrupt's blocks (about 0.5 ms) fall into it;
+medians unless stated. Pattern stopped, one 48 MB sample loading:
+
+| | before (TM01) | after (TM02) |
+| --- | --- | --- |
+| looking at sounds, per tick | 3420 µs | 14 µs (a whole look 3454 µs, once, in the tick of the choice) |
+| the pool's tick without loading | 3463 µs | 69 µs |
+| the pool's tick while loading, median / max | 25.3 / 26.5 ms | 11.3 / 12.0 ms |
+| the 48 MB file | 12.6 s | 25.4 s |
+| gap between UI ticks while loading, max | 1.07 s | 33.4 ms |
+| audio interrupt's share of the CPU, session mean / busiest block (idle: 66.4 / 72.1–73.1 %) | 71.1 / 75.9 % | 68.9 / 77.0 % |
+
+With the pattern playing: looking at sounds 14 µs per tick (before 3.43–3.94 ms), the tick while loading 11.4 ms
+(before 25.3), the longest gap between UI ticks 34.0 ms (before 1.05 s), the audio interrupt 69.2 / 78.4 % (idle
+67.3 / 73.6–74.4 %, before 71.8 / 77.0). The two stalls of about 1 s before came from the test machine's file lookup,
+not from the pool. The submitter found TM02 much smoother than TM01 (turning the file knob, the screen, the timing
+while a sample loads) and noticed nothing wrong.
+
+- Not run on a unit: the package `ec235d95…` itself (only the development image with the same pool code), a stereo
+  file, a full pool, a file moved on the +Drive, more than one sample machine, the stock Model:Samples for comparison.
+
+## A full number table (base 5ebaf238, 8 December 2026)
+
+The owner's review of the sample pool found that a full number table lost a choice without a word: after 1,023
+different ids `mw_sample_loaded` gave a sound no number, and the next save wrote stock's end mark at +96. The table
+still never gives a number back, but a new id that finds it full now raises a message: the pool's tick shows "Too many
+samples!" for 90 ticks (about 3 s) through an `ev_draw` handler (order 251, over the modules' screens) and asks for a
+redraw until it is gone. A load still leaves the sound without a sample; `mw_sample_choose` leaves the sound as it was.
+`test_sample.c` adds it: nothing drawn while numbers are left, the message after the table fills, one redraw more that
+clears it, a choice of a new id that leaves the sound's number alone and shows the message again. Removing the message
+or the early return in `mw_sample_choose` makes the test fail. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `efb1d228…` (`--version SM5V`): the
+browser's base from #2808 with this code and the table cut to three numbers (`MW_SAMPLE_NUMBERS 3`), with the test
+machine. Not the bytes of `5ebaf238` or `b8a0e534`.
+- With an empty project active at power-on, three different sample files opened on three tracks of the test machine
+  play, and a fourth file opened on a fourth track shows "Too many samples!" in a box in the middle of the screen for
+  about 3 s. That track stays silent.
+- With the table full, holding MACHINES and turning COLOR (the test machine's FILE) on a track with a sample shows the
+  message, and the track keeps playing its sample.
+- A project loaded at power-on takes numbers for its samples: with the last test project active at power-on, the
+  message came at the third file opened.
+- Not run on a unit: the package `5ebaf238…`, a table of 1,023 numbers filling up, a record loaded with the table full.
+
+## The record's id on a load (base b97f3fa4, 8 December 2026)
+
+Testing the full table, the submitter saw "Too many samples!" when loading stock sound presets. Stock reads a preset's
+record into a 112-byte buffer (0x400a2a28) and converts an older version (0x4005d600); the converter from version 1
+(0x4005cbec) builds the new record in fresh memory and writes +4 .. +95, never +96. A preset shorter than a record
+leaves the rest of its read buffer there. `mw_sample_loaded` took that word as an id whenever bit 0 was set: on a full
+table it showed the message; otherwise it gave a number to no file, and the sound saved that word where stock writes
+its mark. The browser loads a preset to preview it, so browsing presets used up numbers. Now the word is an id only on
+an added machine's record (only the base writes those, every byte), or when the id has a number already or is in the
++Drive's index: read under the file system's lock, or as it is inside the file system's work (a project load), where
+the lock is the loading task's and an inner unlock would free it. `test_sample.c` adds it: an unknown id on a stock
+machine's record takes no number, one in the index does, an added machine's record takes its id without the drive, a
+known id stays without the drive, no drive gives no number, and inside the file system's work no lock is taken.
+Dropping the check, or its machine, known-id or mounted part, or taking the lock inside the file system's work, makes
+the test fail. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps as expected):
+- Image `64c5246e…` (`--version SM06`, #2808's base `2560ecee` with this code and the test machine): a track on the
+  test machine with a sample opened, switched to TONE, the project saved and the unit power cycled, then switched back,
+  plays the same sample. The id came back from a stock machine's record through the +Drive's index while the project
+  loaded.
+- Image `0d38fd05…` (`--version SM6V`, the same code with the table cut to three numbers, from an empty project at
+  power-on): two samples opened on two tracks, then about five stock sound presets opened on another track and more
+  browsed; a third sample still opens without the message, and a stock preset opened with the table full shows none.
+- Not run on a unit: the package `b97f3fa4…` itself.
+
+## Stock's mark where stock leaves +96 unset (base 2e62c60f, 10 December 2026)
+
+The review asked whether a stock preset read after one that names a sample could still carry that sample's id at +96,
+which `known` (and `on_drive`, since the id is a real file) would accept on a stock machine's track. It could. Stock's
+reader (0x400a2a28, called from 0x400a3052 only) reads the record after the file's 48-byte header into a buffer on its
+stack that it never clears, then copies all 112 bytes, so a file shorter than 48 + 100 bytes leaves +96 with what that
+stack held, often the last preset read. The converter from version 1 (0x4005cbec; from 0x4005d600 and from the two
+loops that convert a kit, 100 bytes a record) writes +4 .. +95 of memory it did not clear. Only the base writes an id,
+and only into a whole record of version 2, which neither path touches. So the base now hooks both functions at their
+start (8 bytes each, their two first instructions replayed): when the converter did its work it puts stock's end mark
+0xbacef00c at the new record's +96 (`mw_sample_converted`), and when the reader did its work on a file shorter than a
+whole record it puts the mark there too (`mw_sample_read`). The check from b97f3fa4 stays as a second guard.
+`test_sample.c` adds it: every file size from 48 to 160 bytes after a buffer that held a known id (the mark below 148,
+the file's word from 148), a stock machine's track loading the short record takes no number, and a converted record gets
+the mark; taking out either write makes the test fail. Host tests pass.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `edd01c84…` (`--version SM07`, #2808's base
+`ea108c48` with this code and the test machine):
+- A sample opened on a test-machine track and its sound saved as a preset; on a KICK track the browser's cursor rested
+  on that preset, then on several factory presets, and one of them opened: it plays as on stock, with no message. The
+  track switched to the test machine stays silent.
+- The saved preset opened on another test-machine track plays its sample.
+- Not run on a unit: the package `2e62c60f…` itself. Whether any preset opened was of version 0 or 1, or shorter than
+  a record, was not checked, so neither hook is shown to have run there; the host test covers both.
+
+## Back to the official OS over USB (base ea108c48, 10 December 2026)
+
+The review asked for the way back to the official OS without a MIDI interface. On the submitter's Model:Cycles, as
+reported (all steps as expected), from image `edd01c84…` (`--version SM07`, #2808's base `ea108c48`, which contains
+`2e62c60f`, with the test machine):
+- A new project: a trig on track 1 (a stock machine) on step 1, track 2 on the test machine with a sample opened and a
+  trig on step 5, saved.
+- The official OS 1.13 file sent with Transfer over USB, as a normal OS update: the unit starts on stock, version 1.13.
+- That project loaded on stock without a message: track 1 plays its trig, track 2 plays CHORD on step 5, as the base
+  saves an added machine where stock reads one; MACHINES on track 2 shows CHORD and nothing freezes.
+- Not run: the stock file over MIDI IN (no MIDI interface here).

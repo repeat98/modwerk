@@ -45,6 +45,37 @@ npm run machine:base -- model-cycles --stock /private/model-cycles_OS1.13.syx --
 
 ## Results
 
+- Built 2026-12-10 with stock's end mark where stock leaves +96 unset: after stock converts a record from version 1
+  (0x4005cbec) and after it reads a preset file shorter than a record (0x400a2a28), the base writes 0xbacef00c there,
+  so a stock machine's track never takes a sample's id from what the converter's memory or the reader's stack held
+  before. Package `2e62c60f…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58978 `.run`, 136672 `.bss`,
+  138 sites. Host test `test_sample.c`; on a unit inside #2808's `ea108c48` as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#stocks-mark-where-stock-leaves-96-unset-base-2e62c60f-10-december-2026)).
+- Built 2026-12-08 with the record's id checked on a load: stock leaves +96 unset when it converts an older record
+  (older presets and projects), and that word took a number, or showed "Too many samples!" on a full table. It is now
+  an id only on an added machine's record or when it has a number already or is in the +Drive's index. Package
+  `b97f3fa4…` ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58810 `.run`, 136672 `.bss`, 136 sites.
+  Host test `test_sample.c`; on a unit inside #2808's `2560ecee` as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-records-id-on-a-load-base-b97f3fa4-8-december-2026)).
+- Built 2026-12-08 with a message for a full number table: once all 1,023 numbers are given, a new id gets none (a load
+  leaves the sound without a sample, `mw_sample_choose` leaves it as it was) and an `ev_draw` handler shows "Too many
+  samples!" for about 3 s, where before the sample was lost without a word. Package `5ebaf238…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 58622 `.run`, 136672 `.bss`, 136 sites. Host test
+  `test_sample.c`; not run on a unit
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#a-full-number-table-base-5ebaf238-8-december-2026)).
+- Built 2026-12-08 with the sample pool looking at its sounds in passes: every sound in the tick after a choice, a
+  loaded record or a change of the machine table, otherwise one kit, the working kit or the live sounds per tick (98
+  ticks, about 3.3 s); a slot goes back after a whole pass, or two passes kit by kit, that found no sound naming it.
+  64 KB read per tick instead of 128 KB. Package `ec235d95…` ([base-binding.json](../base-binding.json)), 94 bytes
+  `.boot`, 58221 `.run`, 136668 `.bss`, 136 sites. Host test `test_sample.c`; on a unit as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-sample-pool-in-passes-base-ec235d95-8-december-2026)).
+- Built 2026-12-07 with the sample pool for sample machines (`mc/sample.h`, `base/sample.c`): a sound names its
+  sample by a number in k 27, its id saved at the record's +96 (`switches.s` calls `mw_sample_saved` and
+  `mw_sample_loaded`), and the ids that sounds on a machine with `MW_MACHINE_SAMPLES` name load from the +Drive into
+  `0x43000000–0x46000000`; P1 to P4 stay every machine's own: package `6417185c…`
+  ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 57901 `.run`, 136644 `.bss`, 136 sites. Host test
+  `test_sample.c`; on a unit with a test machine as recorded
+  ([record](../../../../docs/verification/2026-11-23-model-cycles-base.md#the-sample-pool-base-6417185c-7-december-2026)).
 - Built 2026-12-01 with a p-lock of an added machine saved as CHORD even when the pattern's file has no room for its
   row of index 33 (before, that row of k 9 kept the added machine, which stock reads): package `6ecdd4b9…`
   ([base-binding.json](../base-binding.json)), 94 bytes `.boot`, 55161 `.run`, 125356 `.bss`, 136 sites. Host test

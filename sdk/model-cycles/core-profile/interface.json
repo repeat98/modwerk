@@ -224,10 +224,43 @@
       "prototype": "extern void fw_led_set(void *mgr, int32_t led, int32_t state);",
       "purpose": "set a key LED in an ev_key_leds handler: state 2 on, 1 off; the first setter wins (Modwerk's mc/core.h)"
     }
+,
+    {
+      "name": "mw_sample_take",
+      "since": "0.3",
+      "prototype": "const struct mw_sample *mw_sample_take(const char *voice);",
+      "purpose": "audio side, in a sample machine's update: the loaded sample the voice's note names (its number in k 27), marked in use, or 0 (Modwerk's mc/sample.h)"
+    },
+    {
+      "name": "mw_sample_keep",
+      "since": "0.3",
+      "prototype": "void mw_sample_keep(const struct mw_sample *sample);",
+      "purpose": "audio side, every block a voice plays from the sample: the base keeps its memory (Modwerk's mc/sample.h)"
+    },
+    {
+      "name": "mw_sample_state",
+      "since": "0.3",
+      "prototype": "int32_t mw_sample_state(uint32_t id);",
+      "purpose": "UI side: none, loading, ready or missing for a sample's id (Modwerk's mc/sample.h)"
+    },
+    {
+      "name": "mw_sample_of",
+      "since": "0.3",
+      "prototype": "uint32_t mw_sample_of(const uint8_t *sound);",
+      "purpose": "UI side: the id of the sample a sound names, 0 for none (Modwerk's mc/sample.h)"
+    },
+    {
+      "name": "mw_sample_choose",
+      "since": "0.3",
+      "prototype": "void mw_sample_choose(uint8_t *sound, uint32_t id);",
+      "purpose": "UI side: the sound names this sample from now on, 0 for none (Modwerk's mc/sample.h)"
+    }
   ],
   "claims": [],
   "memory": {
     "area": "0x47e00000-0x47e40000",
+    "samplePool": "0x43000000-0x46000000",
+    "samplePoolNote": "the base's sample pool (mc/sample.h): the base alone addresses it; sdk/tests/test_model_cycles_sample_pool.py refuses any other claim on it",
     "note": "DMA timer 0 stays as the stock OS has it (NO_DTIM0): a mod cannot use it as a time base."
   }
 }
