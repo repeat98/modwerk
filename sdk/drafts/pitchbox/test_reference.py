@@ -383,11 +383,16 @@ class Dive(unittest.TestCase):
         return m, qs
 
     def test_a_trig_starts_the_dive_and_it_lands_on_the_pitch(self):
-        m, qs = self.run_dive(96, blocks=1200)
+        m, qs = self.run_dive(96, blocks=1400)
         self.assertEqual(qs[9], R.QUARTER)                      # no dive before the trig
-        self.assertEqual(qs[10], 96 << 16)                      # q/4 = GLID: q = 3, about 19 semitones above
+        self.assertEqual(qs[10], R.QMAX)                        # q/4 = 2 GLID - 1/2, at most QMAX: two octaves above
         falling = qs[10:]
         self.assertTrue(all(b <= a for a, b in zip(falling, falling[1:])))
+        land = falling.index(R.QUARTER)
+        octs = [math.log2(q / R.QUARTER) for q in falling[:land]]
+        rate = [a - b for a, b in zip(octs, octs[1:])]
+        self.assertLess(max(rate) - min(rate), 0.02 * max(rate) + 1e-5)   # a constant fall in octaves: a swoop
+        self.assertTrue(all(q > R.QUARTER for q in falling[:land]))     # never under the pitch: no overshoot
         self.assertEqual(qs[-1], R.QUARTER)                     # landed exactly
         self.assertEqual((m.x[0x4b], m.x[0x5b]), (m.x[0x61], m.x[0x71]))   # the targets are the set pitch again
 
@@ -399,12 +404,17 @@ class Dive(unittest.TestCase):
     def test_the_fall_grows_with_glid(self):
         calls = {}
         for g in (64, 96, 127):
-            _m, qs = self.run_dive(g, blocks=4600)
+            _m, qs = self.run_dive(g, blocks=8800)
             calls[g] = next(i for i, q in enumerate(qs[10:]) if q == R.QUARTER)
         ms = {g: c * 16 / R.FS * 1000 for g, c in calls.items()}
-        self.assertTrue(20 < ms[64] < 45, ms)                  # a short percussive drop
-        self.assertTrue(150 < ms[96] < 400, ms)
-        self.assertTrue(1000 < ms[127] < 2000, ms)             # a long power-down swoop
+        self.assertTrue(30 < ms[64] < 50, ms)                  # a short percussive drop
+        self.assertTrue(250 < ms[96] < 700, ms)
+        self.assertTrue(2500 < ms[127] < 3500, ms)             # a long power-down swoop
+
+    def test_the_dive_starts_an_octave_to_two_above(self):
+        for g, q in ((64, 2.0), (80, 3.0), (96, 3.97), (127, 3.97)):
+            _m, qs = self.run_dive(g, blocks=11)
+            self.assertAlmostEqual(qs[10] / R.QUARTER, q, places=2)
 
     def test_without_a_trig_it_holds_the_set_pitch(self):
         x = tone(220, 0.5, 16 * 400)
@@ -412,13 +422,27 @@ class Dive(unittest.TestCase):
         self.assertEqual(out(x, knobs(glid=127, mix=127, ptch=19)), base)   # the upper half: no glide, no dive
         self.assertEqual(out(x, knobs(glid=0, mix=127, ptch=19)), base)     # and the same as GLID 0 (at once)
 
-    def test_the_lower_half_glides_over_the_old_range(self):
-        # GLID 63 reaches the slowest step (0.1.0's knob near 126); GLID 0 is at once
-        m, _ = self.run_dive(63, blocks=12)
-        self.assertEqual(m.x[0x25], R.GMIN)
-        m, _ = self.run_dive(32, blocks=12)
-        u = R.lim(R.ld(R.ONE) - (R.ld(32 << 16) << 1))
-        self.assertEqual(m.x[0x25], R.lim(R.mpy(u, R.lim(R.mpy(u, u)))))
+    def test_the_lower_half_spreads_its_glide_times(self):
+        # GLID 0 is at once; 1-63 log-spaced: a +12 jump covers 95 % of its cents in about 10 ms at 1 and 4 s at 63
+        m, _ = self.run_dive(0, blocks=12)
+        self.assertEqual(m.x[0x25], R.ONE)
+        gs = []
+        for g in range(1, 64):
+            m, _ = self.run_dive(g, blocks=12)
+            gs.append(m.x[0x25])
+        self.assertTrue(all(b < a for a, b in zip(gs, gs[1:])))
+        steps = [math.log(a / b) for a, b in zip(gs, gs[1:])]
+        self.assertLess(max(steps) / min(steps), 2.5)           # roughly logarithmic: no stretch of near-equal values
+
+        def t95(g):
+            tgt, run = -R.QUARTER, 0                            # +12: the step's target is -1/4 (ratio 2)
+            for i in range(20000):
+                run = R.lim(R.mac(R.ld(run), R.lim(R.ld(tgt) - R.ld(run)), g))
+                if 1200 * math.log2(1 - 4 * R.s24(run) / R.Q) >= 1140:
+                    return (i + 1) * 16 / R.FS
+        self.assertTrue(0.007 < t95(gs[0]) < 0.014, t95(gs[0]))
+        self.assertTrue(0.12 < t95(gs[31]) < 0.4, t95(gs[31]))
+        self.assertTrue(3.0 < t95(gs[62]) < 4.5, t95(gs[62]))
 
     def test_the_dive_starts_at_the_trigs_sample(self):
         # the dispatcher splits the frame at the trig; the frame's last call (the full one) starts there
@@ -435,7 +459,7 @@ class Dive(unittest.TestCase):
         m = ready()
         for _ in range(60):
             m.call([(0, 0)] * 16, R.pblock(knobs(glid=80), {0x12: R.TRIG}))
-        self.assertEqual(m.x[0x08], 80 << 16)
+        self.assertEqual(m.x[0x08], 0x600000)                    # q/4 = 2 GLID - 1/2: q 3
 
 
 class Mix(unittest.TestCase):

@@ -64,9 +64,10 @@ HEADER = f"""; PITCHBOX -- an original pitch shifter and harmonizer for FX2 of a
 ; Crossfade S: SMTH and TIGHT 8, GRIT 64 (hard); K 256, 128, 128. A MODE word
 ; of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order
 ; polynomial, one voice a full call in turn; the step glides to it at GLID's
-; rate on GLID's lower half; on the upper half a trig (r6+$12 bit 15, in the
-; frame's last call, which under a split starts at the trig) multiplies the
-; ratio by q = 4 GLID and q falls back to 1. DTUN detunes the voices apart,
+; rate on GLID's lower half (log-spaced, about 10 ms to 4 s); on the upper half
+; a trig (r6+$12 bit 15, in the frame's last call, which under a split starts
+; at the trig) multiplies the ratio by q (2 at 64, 3.97 from 96) and q falls
+; back to 1 at a constant rate in octaves (40 ms at 64 to 3 s at 127). DTUN detunes the voices apart,
 ; drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
@@ -202,24 +203,26 @@ def pitch():
     s += "pbv1:\n" + L(f"move    {X(0x63)},a", "tst     a", "bne     pbv2", "move    #>$1,x0", f"move    x0,{X(0x63)}") + v1 + L("bra     pbv9")
     s += "pbv2:\n" + L("clr     a", f"move    a,{X(0x63)}") + v2
     s += "pbv9:\n"
-    s += "; GLID: the lower half glides, (1 - 2t)^3 a call (at least 1/4096); the upper half is at once, and a trig\n"
-    s += "; (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at q/4 = GLID\n"
-    s += knob_low(0xd, "x0") + L("move    x0,a", "cmp     #>$400000,a", "bge     pbg1", "asl     a", "move    #>$7fffff,b",
-                                 "sub     a,b", "move    b,x0", "move    x0,y1", "mpy     x0,y1,a", "move    a,y1", "mpy     x0,y1,a",
-                                 f"move    #>{h(R.GMIN)},x0", "cmp     x0,a", "tlt     x0,a", f"move    a,{X(0x25)}",
-                                 f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}", "bra     pbg9")
+    s += "; GLID: the lower half glides by g = (c0 - GLID c1)^32 a call (1 at 0: at once); the upper half is at once, and a\n"
+    s += "; trig (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at\n"
+    s += "; q/4 = min(2 GLID - 1/2, QMAX), falling by k = (c0' - GLID c1')^4 a call; squared as mpy x0,y1\n"
+    s += knob_low(0xd, "x0") + L("move    x0,a", "cmp     #>$400000,a", "bge     pbg1", f"move    #>{h(R.GL_C1)},y1",
+                                 f"move    #>{h(R.GL_C0)},b", "mac     -x0,y1,b")
+    s += L("move    b,x0", "move    b,y1", "mpy     x0,y1,b") * R.GL_M
+    s += L("move    #>$7fffff,x0", "tst     a", "teq     x0,b", f"move    b,{X(0x25)}",
+           f"move    #>{h(R.QUARTER)},x0", f"move    x0,{X(0x08)}", "bra     pbdq")
     s += "pbg1:\n" + L("move    #>$7fffff,x1", f"move    x1,{X(0x25)}", "move    x:(r6+$12),b", f"and     #>{h(R.TRIG)},b",
-                      "move    b1,y0", "move    y0,b", "tst     b", "beq     pbg2", f"move    x0,{X(0x08)}", "move    #>$7fffff,a", "sub     x0,a", "asl     a",
-                      "move    a,x0", "move    x0,y1", "mpy     x0,y1,a", "move    a,y1", "mpy     x0,y1,a", "move    a,x0",
-                      f"move    #>{h(R.KR)},y1", "mpy     x0,y1,a", f"add     #>{h(R.KMIN)},a", "neg     a", f"move    a,{X(0x3c)}",
-                      "bra     pbg9")
-    s += "; the dive falls: q/4 - K (q/4 - 1/4 + C), no lower than 1/4\n"
-    s += "pbg2:\n" + L(f"move    {X(0x08)},b", f"move    {X(0x08)},a", f"sub     #>{h(R.QUARTER - R.DIVE_C)},a", "move    a,x0",
-                      f"move    {X(0x3c)},y1", "mac     x0,y1,b", f"move    #>{h(R.QUARTER)},x0", "cmp     x0,b", "tlt     x0,b",
-                      f"move    b,{X(0x08)}")
+                      "beq     pbg2", f"move    #>{h(R.DV_C1)},y1", f"move    #>{h(R.DV_C0)},b", "mac     -x0,y1,b")
+    s += L("move    b,x0", "move    b,y1", "mpy     x0,y1,b") * R.DV_M
+    s += L(f"move    b,{X(0x3c)}", "asl     a", "sub     #>$400000,a", f"move    #>{h(R.QMAX)},y0", "cmp     y0,a", "tgt     y0,a",
+           f"move    a,{X(0x08)}", "bra     pbdw")
+    s += "; the dive falls: q/4 - k q/4, no lower than 1/4 (QUARTER, where it lands exactly)\n"
+    s += "pbg2:\n" + L(f"move    {X(0x08)},x0", f"move    {X(0x3c)},y1", "move    x0,b", "mac     -x0,y1,b",
+                      f"move    #>{h(R.QUARTER)},x0", "cmp     x0,b", "tlt     x0,b", f"move    b,{X(0x08)}")
     s += "pbg9:\n"
     s += "; the steps' targets: s' = 1/4 + q (s' - 1/4) while the dive lasts, else s' as it is\n"
     s += L(f"move    {X(0x08)},a", f"cmp     #>{h(R.QUARTER)},a", "bne     pbdw")
+    s += "pbdq:\n"
     for v in (0x40, 0x50):
         s += L(f"move    {X(v + 0x21)},x0", f"move    x0,{X(v + 11)}")
     s += L("bra     pbdv")

@@ -19,9 +19,10 @@
 ; Crossfade S: SMTH and TIGHT 8, GRIT 64 (hard); K 256, 128, 128. A MODE word
 ; of 3 (the drafts' ARP, removed) plays SMTH. The ratio is 2^x from a 4th-order
 ; polynomial, one voice a full call in turn; the step glides to it at GLID's
-; rate on GLID's lower half; on the upper half a trig (r6+$12 bit 15, in the
-; frame's last call, which under a split starts at the trig) multiplies the
-; ratio by q = 4 GLID and q falls back to 1. DTUN detunes the voices apart,
+; rate on GLID's lower half (log-spaced, about 10 ms to 4 s); on the upper half
+; a trig (r6+$12 bit 15, in the frame's last call, which under a split starts
+; at the trig) multiplies the ratio by q (2 at 64, 3.97 from 96) and q falls
+; back to 1 at a constant rate in octaves (40 ms at 64 to 3 s at 127). DTUN detunes the voices apart,
 ; drifting. DLY2 delays voice 2 up to 100 ms (sliding a sample a sample).
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
@@ -269,8 +270,9 @@ pbv2:
         move    x0,a
         bsr     pbvp
 pbv9:
-; GLID: the lower half glides, (1 - 2t)^3 a call (at least 1/4096); the upper half is at once, and a trig
-; (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at q/4 = GLID
+; GLID: the lower half glides by g = (c0 - GLID c1)^32 a call (1 at 0: at once); the upper half is at once, and a
+; trig (this full call is the frame's last: under a split, the one starting at the trig) starts the dive at
+; q/4 = min(2 GLID - 1/2, QMAX), falling by k = (c0' - GLID c1')^4 a call; squared as mpy x0,y1
         move    x:(r6+$d),a
         and     #>$00ff00,a
         asl     #8,a,a
@@ -278,54 +280,60 @@ pbv9:
         move    x0,a
         cmp     #>$400000,a
         bge     pbg1
-        asl     a
-        move    #>$7fffff,b
-        sub     a,b
+        move    #>$299635,y1
+        move    #>$772aee,b
+        mac     -x0,y1,b
         move    b,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    #>$000800,x0
-        cmp     x0,a
-        tlt     x0,a
-        move    a,x:(r7+$25)
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    #>$7fffff,x0
+        tst     a
+        teq     x0,b
+        move    b,x:(r7+$25)
         move    #>$200000,x0
         move    x0,x:(r7+$08)
-        bra     pbg9
+        bra     pbdq
 pbg1:
         move    #>$7fffff,x1
         move    x1,x:(r7+$25)
         move    x:(r6+$12),b
         and     #>$008000,b
-        move    b1,y0
-        move    y0,b
-        tst     b
         beq     pbg2
-        move    x0,x:(r7+$08)
-        move    #>$7fffff,a
-        sub     x0,a
+        move    #>$2b9f70,y1
+        move    #>$39d37f,b
+        mac     -x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x0
+        move    b,y1
+        mpy     x0,y1,b
+        move    b,x:(r7+$3c)
         asl     a
-        move    a,x0
-        move    x0,y1
-        mpy     x0,y1,a
-        move    a,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    #>$043958,y1
-        mpy     x0,y1,a
-        add     #>$001ecd,a
-        neg     a
-        move    a,x:(r7+$3c)
-        bra     pbg9
-; the dive falls: q/4 - K (q/4 - 1/4 + C), no lower than 1/4
+        sub     #>$400000,a
+        move    #>$7f0000,y0
+        cmp     y0,a
+        tgt     y0,a
+        move    a,x:(r7+$08)
+        bra     pbdw
+; the dive falls: q/4 - k q/4, no lower than 1/4 (QUARTER, where it lands exactly)
 pbg2:
-        move    x:(r7+$08),b
-        move    x:(r7+$08),a
-        sub     #>$1e0000,a
-        move    a,x0
+        move    x:(r7+$08),x0
         move    x:(r7+$3c),y1
-        mac     x0,y1,b
+        move    x0,b
+        mac     -x0,y1,b
         move    #>$200000,x0
         cmp     x0,b
         tlt     x0,b
@@ -335,6 +343,7 @@ pbg9:
         move    x:(r7+$08),a
         cmp     #>$200000,a
         bne     pbdw
+pbdq:
         move    x:(r7+$61),x0
         move    x0,x:(r7+$4b)
         move    x:(r7+$71),x0

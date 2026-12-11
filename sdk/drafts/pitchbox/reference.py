@@ -9,7 +9,8 @@ a sample and wraps by the window. One head plays at a time, crossfading near the
 it searches nearby offsets for the one whose waveform best matches the playing head (a waveform-matched splice), so
 long notes warble less. A second voice at its own interval, optionally delayed, makes it a harmonizer. Each voice's
 window follows its pitch within the mode, changing while one head plays alone so the playing head keeps its place.
-GLID's upper half multiplies the ratio at each trig of the track and lets it fall back (a dive from above); MIX is a
+GLID's upper half multiplies the ratio at each trig of the track and lets it fall back at a constant rate in octaves
+(a swoop from above); MIX is a
 crossfade; FDBK 127 fades the input out of the ring and holds the feedback just under unity (a frozen spiral). No
 product's code, tables or names.
 """
@@ -80,7 +81,6 @@ K_SEMI = q23(2 / 3)         # (index / 128) x 2/3 x 8 = index / 24
 K_FINE = q23(1 / 24)        # (FINE - 0.5) / 24: +-50 cents in units of 2400 cents
 K_DTUN = q23(30 / 2400)     # DTUN: up to +-30 cents, voice 1 up, voice 2 down
 FB_MAX = q23(0.75)         # x (1 - VOC2 / 2): the loop gain stays under 0.85 with both voices fed back
-GMIN = 0x000800             # GLID's slowest step a call, 1/4096 (about 1.5 s)
 TONE_K0 = q23(onepole(1000))
 TONE_KD = q23(onepole(18000) - onepole(1000))
 HALF, ONE = 0x400000, 0x7fffff
@@ -89,11 +89,17 @@ THETA16 = 16 * 0x00001c     # the drift's phase a full call: about 0.15 Hz (a cy
 DRIFT0, DRIFTA = q23(0.6), q23(0.4)   # DTUN's depth swings 0.2-1.0, voice 1 on a sine, voice 2 on a cosine
 TOP = 2                     # MIX: m^2 + 2m below an LSB, so the dry's gain less one is -1 exactly at MIX 127
 TRIG = 0x8000               # the track's frame word r6+$12: bit 15 in a frame that carries a trig, bits 0-3 its sample
-# GLID's upper half, the dive: a trig starts the voices q times their pitch, q/4 = GLID's word (q 2 at 64, nearly 4 at
-# 127: an octave to two above), and q - 1 falls toward -DIVE_C at K = KMIN + KR (2 (1 - GLID))^3 a call, so it lands on
-# the pitch in a finite time: about 30 ms at 64, 250 ms at 96 and 1.5 s at 127.
-DIVE_C = 0x020000           # in units of q/4: q falls toward 1 - 1/16
-KMIN, KR = q23(0.00094), q23(0.033)
+# GLID's lower half, 1-63, glides pitch changes by g a call, g = (GL_C0 - GLID x GL_C1)^32 (five squarings): roughly
+# log-spaced, a +12 jump 95 % of the way (in cents) in about 10 ms at 1, 180 ms at 32, 0.85 s at 48 and 4 s at 63 (g
+# 2046/2^23 there: the slowest step stalls within 4096 LSB of its target, as 0.1.0's 1/4096 did). GLID 0: g = 1, at once.
+GL_C0, GL_C1, GL_M = 0x772aee, 0x299635, 5
+# GLID's upper half, 64-127, the dive: a trig starts the voices q times their pitch, q/4 = 2 GLID - 1/2 up to QMAX (q 2
+# at 64, an octave above, to q 3.97 from 96 on, two octaves less an eighth of a semitone: q/4's limit is 1), and q falls by
+# k a call, q' = q (1 - k), so the pitch falls a constant number of octaves a second, then lands exactly on 1 (QUARTER).
+# k = (DV_C0 - GLID x DV_C1)^4 (two squarings), set at the trig: the fall takes about 40 ms at 64, 120 ms at 80,
+# 340 ms at 96, 0.9 s at 112 and 3 s at 127.
+QMAX = 0x7f0000
+DV_C0, DV_C1, DV_M = 0x39d37f, 0x2b9f70, 2
 # FDBK 127 freezes: the input fades out of the ring and the feedback rises to FZ x (1 - v + v^2 / 2) (v = VOC2), whose
 # loop gain stays at most FZ with both voices in phase (it never grows; the crossfades, the interpolation and TONE take a
 # little each pass); F (0..1/2) moves 1/256 a call (about 46 ms either way). In the model, FZ 0.999 holds a unison or an
@@ -138,6 +144,15 @@ def run_add(v, step):
     return lim(ld(v) + ld(step))
 
 
+def powered(c0, c1, glid, m):
+    """(c0 - glid c1)^(2^m) by m squarings: GLID's glide step and the dive's fall, roughly exponential in GLID."""
+    a = w56(ld(c0) - 2 * s24(glid) * s24(c1))
+    for _ in range(m):
+        v = lim(a)
+        a = mpy(v, v)
+    return lim(a)
+
+
 def shift_word(xh):
     """The phase step's target s = (1 - 2^x) / 2 from xh = x / 2: 2^x from the polynomial, by halves."""
     f = HALF if s24(xh) >= 0 else 0
@@ -173,7 +188,7 @@ def crossfade(phi, m, c):
 # full call, $35 the last call was light; $28-$32 scratch; $36/$37 the
 # guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
 # (DMIN + K + DLY2), which +c of voice 2 slides to a sample a sample. The mode's windows: $09 long, $0a mid, $23 up; $3a HWM and $3b 2C (a window change's
-# limits); $3c -K, the dive's fall a call; $62 voice 1's head B base; $63 the voice whose pitch the next full call
+# limits); $3c k, the dive's fall a call (q' = q (1 - k)); $62 voice 1's head B base; $63 the voice whose pitch the next full call
 # works out (0 voice 1, 1 voice 2).
 # Voice 1 at $40, voice 2 at $50: +0 phase, +1 its window L, +2 its step (s / 2), +3/+4 heads A/B's offsets, +5 the
 # phase last call, +6 the head searching (0 none, 1 A, 2 B), +7 the next offset tried, +8 the best so far, +9 its
@@ -275,21 +290,19 @@ class Model:
             self.pitch(0x50, k[2], (x[0x3d] + HALF) & 0xffffff, lim(-ld(dt)), fine)
         if not both:
             x[0x63] ^= 1
-        # GLID: the lower half glides pitch changes ((1 - 2 GLID)^3 a call, at least 1/4096; 0 at once); the upper half
-        # changes at once, and a trig (in this full call: the frame's last) starts the dive
+        # GLID: the lower half glides pitch changes (g a call, log-spaced by GLID; 0 at once); the upper half changes at
+        # once, and a trig (in this full call: the frame's last) starts the dive
         if glid < HALF:
-            u = lim(ld(ONE) - (ld(glid) << 1))
-            g = lim(mpy(u, lim(mpy(u, u))))
-            x[0x25] = GMIN if g < GMIN else g
+            g = powered(GL_C0, GL_C1, glid, GL_M)
+            x[0x25] = ONE if glid == 0 else g
             x[0x08] = QUARTER
         else:
             x[0x25] = ONE
             if p.get(0x12, 0) & TRIG:
-                x[0x08] = glid
-                w = lim(w56((ld(ONE) - ld(glid)) << 1))
-                x[0x3c] = lim(-(ld(KMIN) + mpy(lim(mpy(w, lim(mpy(w, w)))), KR)))
+                x[0x3c] = powered(DV_C0, DV_C1, glid, DV_M)
+                x[0x08] = min(lim(w56((ld(glid) << 1) - ld(HALF))), QMAX)
             else:
-                qq = lim(mac(ld(x[0x08]), lim(ld(x[0x08]) - ld(QUARTER) + ld(DIVE_C)), x[0x3c]))
+                qq = lim(w56(ld(x[0x08]) - 2 * s24(x[0x08]) * s24(x[0x3c])))
                 x[0x08] = QUARTER if qq < QUARTER else qq
         for v in VOICES:                # the dive: the ratio times q, s' = 1/4 + q (s' - 1/4)
             if x[0x08] != QUARTER:

@@ -65,7 +65,7 @@ MODULE = Module(
         Param(b"WIDE", D["WIDE"], 128, active=True, formatter=P,
               doc="spreads voice 1 left and voice 2 right; 0 both centred"),
         Param(b"GLID", D["GLID"], 128, active=True, formatter=P,
-              doc="0-63 glides pitch changes (0 at once, 63 about 1.5 s); 64-127 each trig drops the voices from above onto their pitch, longer and deeper toward 127"),
+              doc="0-63 glides pitch changes (0 at once, 1 about 10 ms, 63 about 4 s); 64-127 each trig swoops the voices down onto their pitch, an octave over 40 ms at 64 to two octaves over 3 s at 127"),
         Param(b"DTUN", D["DTUN"], 128, active=True, formatter=P,
               doc="detunes the voices apart, up to 30 cents each way, drifting slowly, for a doubler that breathes"),
         Param(b"DLY2", D["DLY2"], 128, active=True, formatter=P,

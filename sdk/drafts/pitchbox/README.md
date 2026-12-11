@@ -8,7 +8,7 @@ Pitchbox is a pitch shifter and harmonizer for an audio track's FX2 slot. It wor
 
 - **Voice 1 (PTCH)** moves the track up to an octave either way.
 - **Voice 2 (INTV)**, brought in by VOC2, adds a second interval for harmonies: PTCH +4 with INTV +7 turns a note into a major triad.
-- **FINE** tunes both voices, **DTUN** detunes them apart with a slow drift (a doubler that breathes), and **GLID** turns pitch changes into slides on its lower half; on its upper half every trig of the track drops the voices from above onto their pitch.
+- **FINE** tunes both voices, **DTUN** detunes them apart with a slow drift (a doubler that breathes), and **GLID** turns pitch changes into slides on its lower half, from 10 ms to 4 s; on its upper half every trig of the track swoops the voices down onto their pitch from an octave or two above, over 40 ms to 3 s.
 - **FDBK** feeds the shifted sound back so it climbs (pitch up) or falls (pitch down) in spirals; at 127 it freezes the spiral into a drone. **DLY2** delays voice 2 for a slapback or echoed harmony.
 - **TONE** darkens the shifted voices, **WIDE** spreads them left and right, and **MIX** crossfades them with the dry track.
 
@@ -34,7 +34,7 @@ While one of a voice's two read heads is silent, it searches for the spot where 
 | Setup | A | MODE | SMTH, TIGHT, GRIT | SMTH | How it works and the windows it uses (above). A change fades the shifted sound out and back in. |
 | Setup | B | TONE | 0-127 | 100 | A low-pass on the shifted sound, 1 kHz at 0 to 18 kHz at 127. |
 | Setup | C | WIDE | 0-127 | 0 | Spreads voice 1 left and voice 2 right. 0 is both centred. |
-| Setup | D | GLID | 0-127 | 0 | Two halves. 0-63 glides pitch changes: 0 is at once, 63 about a second and a half. 64-127 is the dive: pitch changes are at once, and every trig of the track starts both voices above their pitch and drops them onto it: from an octave above over about 30 ms at 64 (a percussive drop), to nearly two octaves above over about 250 ms at 96 and 1.5 s at 127 (a power-down swoop). Without trigs (Thru, live input) the voices hold their pitch. |
+| Setup | D | GLID | 0-127 | 0 | Two halves. 0-63 glides pitch changes (PTCH, INTV, FINE, a lock): 0 is at once; the time grows evenly along the knob, an octave jump taking about 10 ms at 1, 40 ms at 16, 180 ms at 32, 0.85 s at 48 and 4 s at 63 to arrive (95 % of the way). 64-127 is the dive: pitch changes are at once, and every trig of the track starts both voices above their pitch and swoops them down onto it at a steady rate, landing exactly: an octave over about 40 ms at 64 (a percussive drop), two octaves from 96 on, over about 340 ms at 96, 0.9 s at 112 and 3 s at 127 (a power-down swoop). Without trigs (Thru, live input) the voices hold their pitch. |
 | Setup | E | DTUN | 0-127 | 0 | Detunes the voices apart, up to 30 cents each way, the depth drifting slowly. |
 | Setup | F | DLY2 | 0-127 | 0 | Delays voice 2 up to 100 ms. Turning it slides the delay, a short pitch bend on voice 2. |
 
@@ -47,9 +47,9 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 1. Put Pitchbox on FX2 of a track playing a lead, a vocal or a bass line: select the track, hold FUNC and press FX2, turn LEVEL to PITCHBOX and press YES. At the defaults it adds the octave above at MIX 64.
 2. Turn PTCH to -12 for the octave below, or to +7 for a fifth. Turn MIX to 127 to hear only the shifted voice.
 3. For a chord, set PTCH to +4, INTV to +7 and VOC2 to 127. Hold FUNC and press FX2, and raise DLY2 to make the fifth arrive late.
-4. On the setup page, turn MODE to TIGHT on a drum loop, or GRIT for a rougher, lo-fi shift. Raise GLID and change PTCH for slides between pitches.
+4. On the setup page, turn MODE to TIGHT on a drum loop, or GRIT for a rougher, lo-fi shift. Turn GLID to about 32 and change PTCH for slides between pitches; toward 63 a slide takes seconds.
 5. Back on the main page, raise FDBK to about 80 with PTCH at +12 for rising spirals, then turn MIX back to 64.
-6. For drops on a drum or synth track with trigs: on the setup page turn GLID to 64 and play the pattern: each trig falls an octave onto its pitch. Turn GLID toward 127 for longer, deeper swoops.
+6. For drops on a drum or synth track with trigs: on the setup page turn GLID to 64 and play the pattern: each trig falls an octave onto its pitch in about 40 ms. Turn GLID up for deeper, longer swoops: two octaves from 96, about a third of a second there and 3 seconds at 127.
 7. For a drone: set PTCH to 0 or -12, FDBK to 127 while a chord plays, then stop the input: the frozen spiral keeps sounding. Turn FDBK down to let it go.
 
 ## Compatibility and limitations

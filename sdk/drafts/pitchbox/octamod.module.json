@@ -152,7 +152,7 @@
       "name": "GLID",
       "default": 0,
       "count": 128,
-      "doc": "0-63 glides pitch changes (0 at once, 63 about 1.5 s). 64-127: every trig of the track drops the voices from above onto their pitch, an octave over about 30 ms at 64 to nearly two octaves over 1.5 s at 127; without trigs they hold their pitch.",
+      "doc": "0-63 glides pitch changes: 0 at once, then longer along the knob, from about 10 ms at 1 and 180 ms at 32 to 4 s at 63. 64-127: every trig of the track swoops the voices down onto their pitch at a steady rate, an octave over about 40 ms at 64, two octaves from 96 on (about 340 ms there) to 3 s at 127; without trigs they hold their pitch.",
       "labels": null
     },
     {

@@ -339,3 +339,49 @@ To check on the unit: at MIX 127 and PTCH +12 the MAIN is an octave up; MIX, PTC
 ### Author's listen, package e7ffc63b (pb6, 2026-12-10)
 
 Twin 117eb07f, T1 FX2, crossfader on scene B's side, two 120 s trials, rolled back and Part 1 reloaded after each. Reported: "mix worked". GLID's glide and dive not yet commented on.
+
+## GLID glides further and swoops at a steady rate (11 December 2026): not yet on a unit
+
+The author heard GLID on e7ffc63b and found it "isn't doing much": almost all of the lower half was instant (the step a call was (1 - 2t)^3, 1/8 at GLID 32, a 3 ms time constant), and the dive fell exponentially, so most of it went at once and the rest crawled. The approved spec, as built:
+
+1. **GLID 0** as before: pitch changes at once (the step a call is now exactly 1), no dive.
+2. **GLID 1-63** glides pitch changes by g a full call, g = (c0 - GLID c1)^32: five squarings of a line in GLID, about exponential in GLID, so the times are spread roughly evenly on a log scale. Chosen over a table (64 words would not fit: the state may not pass X:(r7+$83)) and over the 2^x polynomial (longer). c0 $772aee, c1 $299635 put a +12 jump 95 % of the way (in cents) at 10 ms at 1 and 4 s at 63. GLID 63's g (2046 / 2^23) is 0.1.0's slowest step, so a long downward glide still stalls within 4096 LSB of its target as before (a -12 slide at 63 ends about 7 cents sharp; at 32, 0.3).
+3. **GLID 64-127, the dive:** a trig sets q/4 = min(2 GLID - 1/2, $7f0000): q 2 (an octave above) at 64, 3 at 80, 3.97 (two octaves less 14 cents, q/4's limit) from 96 on. Each later full call multiplies q by 1 - k, k = (c0' - GLID c1')^4 (two squarings, c0' $39d37f, c1' $2b9f70), set at the trig, until q falls under 1, where it is set exactly to 1 (QUARTER): a constant fall in octaves, no overshoot, no crawl. A new trig restarts it.
+4. **Cost:** the squarings run once a full call. The trig test now branches on the AND's own Z flag (the reload through y0 and the tst are gone), the trig path goes straight to the targets' dive branch and the lower half straight to the plain copy. Static 330 as before; worst 340.6 against 340.7 before, inside the declared 341. Nothing in the sample loop changed, nor the light and full call rule, the mode fade or the freeze.
+
+Offline evidence, `reference.py` (bit for bit with `engine.asm` in dsp_host, verify.py), voice 1's ratio each full call (16 frames, 0.363 ms), PTCH 0, MIX 127; the CSVs are outside the repository:
+
+| GLID | Dive starts | Half way | Lands exactly on the pitch | Fall rate, first 40 % / last 40 % |
+| --- | --- | --- | --- | --- |
+| 64 | +1200 cents | 20.3 ms | 40.3 ms | 30,000 / 29,488 cents a second |
+| 96 | +2386 cents | 169.1 ms | 337.8 ms | 7,071 / 7,056 |
+| 127 | +2386 cents | 1,499.9 ms | 2,998.6 ms | 796 / 796 |
+
+Never under the pitch at any point (lowest 0.00 cents). Along the knob: about 81 ms at 72, 120 ms at 80, 200 ms at 88, 0.53 s at 104, 0.9 s at 112, 1.6 s at 120.
+
+| GLID | PTCH 0 to +12: 50 % (600 cents) | 90 % | 95 % | within 10 cents |
+| --- | --- | --- | --- | --- |
+| 1 | | | 10.2 ms | |
+| 16 | 8 ms | 30 ms | 40 ms | 66 ms |
+| 32 | 36 ms | 133 ms | 178 ms | 295 ms |
+| 48 | 170 ms | 639 ms | 853 ms | 1,414 ms |
+| 63 | 795 ms | 2,981 ms | 3,976 ms | 6,519 ms |
+
+The glide is exponential in the ratio (as before), so it moves fastest at first and the last few cents take longest.
+
+Tests restated, and why (the old expectations described the old curves):
+- test_reference.py `test_a_trig_starts_the_dive_and_it_lands_on_the_pitch`: the start at GLID 96 is QMAX (was 96 << 16, q/4 = GLID), run for 1400 blocks (was 1200: the fall is now 338 ms); added: the fall in octaves a call is constant within 2 % and stays above the pitch until it lands.
+- `test_the_fall_grows_with_glid`: 30-50 ms at 64, 250-700 ms at 96, 2.5-3.5 s at 127 (were 20-45 ms, 150-400 ms and 1-2 s).
+- `test_the_lower_half_glides_over_the_old_range`, now `test_the_lower_half_spreads_its_glide_times`: GLID 0's step is exactly 1, the steps fall with every GLID value, no stretch of near-equal values, a +12 jump's 95 % at 7-14 ms at 1, 120-400 ms at 32 and 3-4.5 s at 63 (was: GLID 63 is GMIN and 32 is (1 - 2t)^3).
+- `test_a_trig_every_frame_holds_the_top`: GLID 80's top is q/4 = $600000 (was 80 << 16).
+- Added `test_the_dive_starts_an_octave_to_two_above`: q 2 at 64, 3 at 80, 3.97 at 96 and 127.
+- verify.py unchanged: its trig test build still swaps the same two lines.
+
+Results (11 December 2026, macOS, Python 3.12, same tools, dsp_gate.py 4c33a6ac):
+- `python3 -B verify.py`: 73 [PASS] lines, none failed. Cycle meter at the dearest setting: SMTH 335.8, TIGHT 336.0, GRIT 336.1.
+- `python3 -B test_reference.py`: 45/45.
+- `python3 -B perf.py`: static 330; defaults 336.3 / 338.5 with a split; moving 337.1 / 339.6; dearest 336.1-336.5 / 338.8; the dive with a trig every frame 338.2 / 340.4; windows TIGHT 337.7 / 340.6; windows GRIT 337.1 / 339.2; freeze 336.6 / 338.8. Worst 340.6 (windows TIGHT, split 5). Stress: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,355.5 and 1,348.8 of 3,120. perf:audit check passed and stamped.
+
+Package (not on a unit): `pitchbox.mwrm` SHA-256 `46665a4c854effd04220bea618d9742b38d7292f49071958b78d4e0193c5ab80`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (1721 DSP words, 3 relocations).
+
+To check on the unit (not tested): GLID 1, 16, 32, 48 and 63 with PTCH turned between 0 and +12 (the slide grows from a blip to seconds); GLID 64, 96 and 127 on a track with trigs (each trig swoops down an octave in about 40 ms, two octaves in a third of a second, two octaves over 3 seconds, landing in tune); test:procedure steps 1-11 on this package.
