@@ -122,8 +122,15 @@ static void format_4(int32_t value, char *out) { format_word(4, value, out); }
 static void format_5(int32_t value, char *out) { format_word(5, value, out); }
 static formatter_fn *const WORD_FORMATTERS[MAIN_VALUES] = { format_0, format_1, format_2, format_3, format_4, format_5 };
 
+/* insert-fx-setup.c names the sends after the effects they run, row 67 (the chorus send, G here) among them: it keeps
+ * stock's words from before any change, and gives the words that row shows now when an insert gives it back. */
+void core_fx_send_rows_capture(void);
+void core_fx_send_row_words(uint32_t code, uint32_t *name, uint32_t *label);
+int core_fx_insert_showing(void) { return shown != 0; }
+
 static void show(const struct dt2_fx *insert)
 {
+    core_fx_send_rows_capture();
     for (uint32_t i = 0; i < MAIN_VALUES; ++i) {
         /* the donor's look and formatter: stock's, as nothing is ever written to the donors */
         const struct dt2_fx_value *v = insert && insert->main[i].name ? &insert->main[i] : 0;
@@ -155,6 +162,8 @@ static void show(const struct dt2_fx *insert)
             row[ROW_MAX] = stock[i].max;
             row[ROW_NAME] = stock[i].name;
             row[ROW_SHORT] = stock[i].shortname;
+            if (MAIN_CODE[i] == CHORUS_SEND)            /* the chorus send's words: stock's, or its effect's */
+                core_fx_send_row_words(CHORUS_SEND, &row[ROW_NAME], &row[ROW_SHORT]);
             row[ROW_FORMATTER] = stock[i].formatter;
         }
     }

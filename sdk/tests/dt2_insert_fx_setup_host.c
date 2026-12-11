@@ -29,6 +29,10 @@ static struct pages *param_pages;
 #define NODE_PREV 0u
 static const char track_view_vt[1];
 #define TRACK_VIEW_VT ((uintptr_t)track_view_vt)
+// Stock's parameter table, its rows of fifteen words with the host's pointers.
+typedef uintptr_t param_word;
+static param_word param_rows[275 * 15];
+#define PARAM_ROWS param_rows
 
 #include "../machines/digitakt-ii/elekloader/base/insert-fx-setup.c"
 
@@ -128,6 +132,34 @@ volatile uint32_t core_fx_asked_page, core_fx_asked;
 uint32_t mw_dsp_wmax, mw_load_windows;
 static int stopped;
 int modwerk_machine_stopped(void) { return stopped; }
+static int insert_showing;                      // insert-fx.c: row 67 carries an insert's value
+int core_fx_insert_showing(void) { return insert_showing; }
+// Stock's words on the rows that name a send, as OS 1.17's table holds them.
+static const struct { uint16_t code; const char *name, *label; } STOCK_ROWS[] = {
+    { 68, "Delay Send", "DEL" }, { 69, "Reverb Send", "REV" }, { 67, "Chorus Send", "CHR" },
+    { 119, "Reverb Send", "REV" }, { 109, "Delay Send", "DEL" }, { 110, "Reverb Send", "REV" },
+    { 120, "Delay Mix Vol.", "DEL" }, { 129, "Reverb Mix Vol.", "REV" }, { 111, "Chorus Mix Vol.", "CHR" },
+    { 122, "Delay FX Routing", "DEL" }, { 131, "Reverb FX Routing", "REV" },
+    { 142, "In Delay Send", "DEL" }, { 143, "In Delay Send L", "LDEL" }, { 144, "In Delay Send R", "RDEL" },
+    { 145, "In Reverb Send", "REV" }, { 146, "In Reverb Send L", "LREV" }, { 147, "In Reverb Send R", "RREV" },
+    { 139, "In Chorus Send", "CHR" }, { 140, "In Chorus Send L", "LCHR" }, { 141, "In Chorus Send R", "RCHR" },
+};
+#define STOCK_ROW_COUNT (sizeof STOCK_ROWS / sizeof STOCK_ROWS[0])
+static const char *row_name(unsigned int code) { return (const char *)param_rows[code * 15 + 10]; }
+static const char *row_label(unsigned int code) { return (const char *)param_rows[code * 15 + 12]; }
+// Every row of send s holds stock's own words (the same pointers), or the other sends' rows do.
+static int send_rows_stock(int s, int others)
+{
+    static const int8_t SEND_OF[STOCK_ROW_COUNT] = { 0, 1, 2, 1, 0, 1, 0, 1, 2, 0, 1, 0, 0, 0, 1, 1, 1, 2, 2, 2 };
+    for (unsigned int k = 0; k < STOCK_ROW_COUNT; ++k)
+        if ((SEND_OF[k] == s) != others && (row_name(STOCK_ROWS[k].code) != STOCK_ROWS[k].name ||
+                                            row_label(STOCK_ROWS[k].code) != STOCK_ROWS[k].label)) return 0;
+    return 1;
+}
+static int row_is(unsigned int code, const char *name, const char *label)
+{
+    return !strcmp(row_name(code), name) && !strcmp(row_label(code), label);
+}
 
 // ---- the effects -------------------------------------------------------------------------------------------------
 static const char *const MODES[] = { "LO", "MID", "HI", 0 };
@@ -254,9 +286,23 @@ static int label_y(const char *label)
 int main(void)
 {
     param_pages = &pages_stub;
+    for (unsigned int k = 0; k < STOCK_ROW_COUNT; ++k) {
+        param_rows[STOCK_ROWS[k].code * 15 + 10] = (param_word)STOCK_ROWS[k].name;
+        param_rows[STOCK_ROWS[k].code * 15 + 12] = (param_word)STOCK_ROWS[k].label;
+    }
     on_top(main_view);
     tick(1);                                    // kit 0, blank: no insert and stock's sends everywhere
     CHECK(live_kit == 0 && !core_fx_send[0] && !core_fx_send[1] && !core_fx_send[2]);
+    CHECK(send_rows_stock(0, 0) && send_rows_stock(1, 0) && send_rows_stock(2, 0));   // stock's own words
+
+    // The names in stock's readout style: a word of letters a capital and small letters, a word with a digit as is.
+    static const char *const NAMED[][2] = { { "FLANGER", "Flanger" }, { "AIR CHORUS", "Air Chorus" }, { "LOFI2", "LOFI2" },
+                                           { "VCA160", "VCA160" }, { "TUNED COMB", "Tuned Comb" }, { "FET76", "FET76" } };
+    for (unsigned int k = 0; k < sizeof NAMED / sizeof NAMED[0]; ++k) {
+        char out[12];
+        readout_name(out, sizeof out, NAMED[k][0]);
+        CHECK(!strcmp(out, NAMED[k][1]));
+    }
 
     // Not on a send page (SRC's group): nothing drawn, YES and the arrows stock's.
     draw();
@@ -350,18 +396,26 @@ int main(void)
     CHECK(tap(FXK_YES) == 1 && !open && core_fx_send[1] == E_ALPHA);
     CHECK(core_fx_send_values[1][0] == 40 && core_fx_send_values[1][1] == 127 && core_fx_send_values[1][5] == 64);
     CHECK(core_fx_send_values[1][6] == 21 && core_fx_send_values[1][7] == 99);   // MODE at its first zone's middle
+    // Wherever stock names the reverb send, the rows now name ALPHA, from the next tick: the FX page's REV, the Delay
+    // page's and the Chorus page's routing, the FX Mixer's return, the hidden FX routing and the External Mixer's
+    // sends with their L and R halves. The delay's and the chorus's rows keep stock's words.
+    tick(1);
+    CHECK(row_is(69, "Alpha Send", "AAAA") && row_is(119, "Alpha Send", "AAAA") && row_is(110, "Alpha Send", "AAAA"));
+    CHECK(row_is(129, "Alpha Mix Vol.", "AAAA") && row_is(131, "Alpha FX Routing", "AAAA"));
+    CHECK(row_is(145, "In Alpha Send", "AAAA") && row_is(146, "In Alpha Send L", "LAAA") && row_is(147, "In Alpha Send R", "RAAA"));
+    CHECK(send_rows_stock(1, 1));
     draw();
     CHECK(!strcmp(selector(0), "DEL") && !strcmp(selector(1), "AAAA") && !strcmp(selector(2), "CHO") && inverted() == 1);
     CHECK(!header_drawn());                     // stock's message is not this page's title: the header is stock's
     stock_says(0, "Reverb (2/3)");              // stock names the page (as it does when the page opens)
     draw();
-    CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
+    CHECK(!strcmp(header(), "ALPHA (2/3)"));
     stock_says(0, "Delay (1/3)");               // another page's title is not this page's
     draw();
     CHECK(!header_drawn());
     stock_says(0, "Reverb (2/3)");
     draw();
-    CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
+    CHECK(!strcmp(header(), "ALPHA (2/3)"));
     // Once stock shows the pattern's name in place of the title, the header is stock's.
     stock_title = 0;
     draw();
@@ -370,7 +424,7 @@ int main(void)
     // a bar while the text would not fit.
     stock_title = 55;
     draw();
-    CHECK(!strcmp(header_at(57), "Reverb: ALPHA (2/3)") && !strcmp(header(), ""));
+    CHECK(!strcmp(header_at(57), "ALPHA (2/3)") && !strcmp(header(), ""));
     stock_title = 60;
     draw();
     CHECK(!strcmp(header_at(62), "") && !strcmp(header(), ""));
@@ -390,7 +444,7 @@ int main(void)
     stock_title = 54;
     tick(TURN_TICKS + 1);
     draw();
-    CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
+    CHECK(!strcmp(header(), "ALPHA (2/3)"));
     // VOL (LEVEL) and the routings are stock's, and so is the Name=value stock shows for them: the base draws nothing
     // in the header for exactly as long as stock counts its message, then stock's pattern name, and the bar sliding.
     CHECK(turn(FXK_LEVEL, 3) == 0 && turn(8, 3) == 0);
@@ -437,7 +491,7 @@ int main(void)
     CHECK(!strcmp(header(), "Rate=45"));
     tick(TURN_TICKS + 1);
     draw();
-    CHECK(!strcmp(header(), "Reverb: ALPHA (2/3)"));
+    CHECK(!strcmp(header(), "ALPHA (2/3)"));
     // The kit's block holds it at once: this format's mark, the tag, the reverb's nibble.
     CHECK(kit_blocks[0][0] == KIT_MARK && !memcmp(kit_blocks[0] + KIT_TAGS, "AAAA", 4));
     CHECK(nibble(kit_blocks[0] + KIT_CHOICES, TRACKS + 1) == 1 && nibble(kit_blocks[0] + KIT_CHOICES, TRACKS) == 0);
@@ -460,16 +514,38 @@ int main(void)
     // On the Chorus page an effect's sixth value goes on D: G and H are stock's routings (DEL, REV).
     send_group_stub.index = 2;
     CHECK(tap(FXK_YES) == 1 && slot == 2);
+    // While an insert track shows its page, row 67 is the insert's value (G there): a change leaves it, and insert-fx.c
+    // asks for the chorus send's words when it gives the row back.
+    insert_showing = 1;
+    param_rows[67 * 15 + 10] = (param_word)"Test Depth", param_rows[67 * 15 + 12] = (param_word)"TDEP";
     CHECK(tap(FXK_DOWN) == 1 && tap(FXK_YES) == 1 && core_fx_send[2] == E_ALPHA);
+    tick(1);
+    CHECK(row_is(67, "Test Depth", "TDEP") && row_is(111, "Alpha Mix Vol.", "AAAA") && row_is(139, "In Alpha Send", "AAAA"));
+    CHECK(row_is(140, "In Alpha Send L", "LAAA") && row_is(141, "In Alpha Send R", "RAAA"));
+    {
+        param_word name = 0, label = 0;
+        core_fx_send_row_words(67, &name, &label);
+        CHECK(!strcmp((const char *)name, "Alpha Send") && !strcmp((const char *)label, "AAAA"));
+        param_rows[67 * 15 + 10] = name, param_rows[67 * 15 + 12] = label;
+    }
+    insert_showing = 0;
+    CHECK(send_rows_stock(0, 0) && row_is(69, "Alpha Send", "AAAA"));   // the delay's stock, the reverb's still ALPHA
     stock_says(0, "Chorus (3/3)");
     draw();
-    CHECK(label_x("TONE") == 111 && label_y("TONE") == 27 && !strcmp(header(), "Chorus: ALPHA (3/3)"));
+    CHECK(label_x("TONE") == 111 && label_y("TONE") == 27 && !strcmp(header(), "ALPHA (3/3)"));
     CHECK(turn(4, -4) == 1 && core_fx_send_values[2][5] == 60);
     CHECK(turn(7, 1) == 0 && turn(8, 1) == 0);
     // Back on stock's effect: YES on the first entry, CHORUS; the page is stock's again.
     CHECK(tap(FXK_YES) == 1 && cursor == E_ALPHA && tap(FXK_UP) == 1 && tap(FXK_YES) == 1 && !open && core_fx_send[2] == 0);
     draw();
     CHECK(!strcmp(selector(2), "CHO") && !strcmp(header(), "") && label_count("TONE") == 0);
+    tick(1);
+    CHECK(send_rows_stock(2, 0));               // the chorus's rows: stock's own words again
+    {
+        param_word name = 0, label = 0;
+        core_fx_send_row_words(67, &name, &label);
+        CHECK(name == (param_word)STOCK_ROWS[2].name && label == (param_word)STOCK_ROWS[2].label);
+    }
 
     // A send-only effect: on one send at a time, never on a track.
     send_group_stub.index = 0;
@@ -550,9 +626,11 @@ int main(void)
     kit_on = 1;
     tick(1);
     CHECK(core_fx_send[1] == 0 && core_fx_send_values[1][0] == 0);
+    CHECK(send_rows_stock(1, 0));               // another kit: its sends' words, stock's
     kit_on = 0;
     tick(1);
     CHECK(core_fx_send[1] == E_ALPHA && !memcmp(core_fx_send_values[1], reverb, 12) && !core_fx_send[0] && !core_fx_send[2]);
+    CHECK(row_is(69, "Alpha Send", "AAAA"));
     // A project load replaces the block (changed): the tick unpacks it again.
     core_fx_send[1] = 0;
     kit_changed(0, 1);
@@ -632,6 +710,8 @@ int main(void)
     CHECK(choose_send(2, E_BETA) && core_fx_send[2] == E_BETA && old[0] == KIT_MARK);
     unpack(5);
     CHECK(core_fx_choice[0] == E_ALPHA && core_fx_choice[4] == E_BETA && core_fx_setup[4][5] == 27 && core_fx_send[2] == E_BETA);
+    tick(1);
+    CHECK(row_is(67, "Beta Send", "BBBB") && row_is(111, "Beta Mix Vol.", "BBBB"));
 
     // The brake: past the ceiling two windows running it takes off the dearest effect running, here the chorus send's
     // BETA (first 800) over the tracks' (each 500 and 300): the send goes back to stock's effect and the header says
@@ -639,6 +719,8 @@ int main(void)
     stopped = 0, was_stopped = 0;
     for (int k = 0; k < 2; ++k) { mw_dsp_wmax = BLOCK; ++mw_load_windows; tick(1); }
     CHECK(core_fx_send_braked == 1u << 2 && !core_fx_braked && braked_track == TRACKS + 2);
+    // The braked send runs stock's chorus again until STOP: its rows read stock's words, and the header names it so.
+    CHECK(send_rows_stock(2, 0));
     open = 1, sends = 1;
     draw();
     CHECK(!strcmp(header(), "BUSY: BETA CHR OFF"));
@@ -654,6 +736,8 @@ int main(void)
     ++mw_load_windows;
     tick(1);
     CHECK(!core_fx_send_braked && !core_fx_braked);
+    tick(1);
+    CHECK(row_is(67, "Beta Send", "BBBB") && row_is(141, "In Beta Send R", "RBBB"));   // STOP: BETA's words again
     // A new pick on a braked send lets go of it.
     stopped = 0;
     for (int k = 0; k < 2; ++k) { mw_dsp_wmax = BLOCK; ++mw_load_windows; tick(1); }

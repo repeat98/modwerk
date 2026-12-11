@@ -21,6 +21,8 @@ const void *core_mixer_pages_descriptor(uint32_t page) { (void)page; return 0; }
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
 uint16_t core_fx_braked;                        // insert-fx-setup.c's guard
 uint8_t core_fx_send[3], core_fx_send_values[3][12], core_fx_send_braked; // insert-fx-setup.c's sends
+void core_fx_send_rows_capture(void) {}         // insert-fx-setup.c's send names (its own host test)
+void core_fx_send_row_words(uint32_t code, uint32_t *name, uint32_t *label) { (void)code; (void)name; (void)label; }
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)

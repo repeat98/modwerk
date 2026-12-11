@@ -43,8 +43,9 @@
  * its send routings stay stock's and drawn: H on Delay (REV), G and H on Chorus (DEL, REV), so on Chorus the effect's
  * sixth value goes on D. The header: stock shows a message in it (the page's title when the page opens, a knob's
  * Name=value, any other) for as long as its header object counts, then the pattern's name. While stock's message is
- * the page's own title, the effect's name joins it (Delay: FLANGER (1/3)); any other message (VOL's or a routing's
- * Name=value among them) is stock's alone, for as long as stock shows it. A value turned here, which stock never sees,
+ * the page's own title, the base names the effect and the slot in its place (FLANGER (1/3), the owner's words: "just
+ * the FX name please and the slot number behind it"); any other message (VOL's or a routing's Name=value among them)
+ * is stock's alone, for as long as stock shows it. A value turned here, which stock never sees,
  * shows as stock shows one (Speed=50) until stock puts up a message of its own.
  * YES on a send page (stock's does nothing with it) opens that send's effect list, Delay Setup (1/3) and so on, the
  * cursor on its effect and its setup values on the knobs, as FX Setup is a track's; the first entry is stock's
@@ -331,6 +332,170 @@ static void follow_kit(void)
         core_fx_braked = 0, core_fx_send_braked = 0;
         unpack(kit);
         dirty = 1;
+    }
+}
+
+/* THE SENDS' NAMES. Wherever stock names a send, a send running a module effect is named after it, and a send running
+ * stock's effect keeps stock's words. Stock takes those words from its parameter table (PARAM_ROWS, 0x3c bytes a row,
+ * the name at +0x28 and the label at +0x30, read by every page, readout and list when it draws), so the base points
+ * the rows below at its own words and back at stock's, as insert-fx.c names an insert's values; no stock string is
+ * written (stock shares their tails: DEL is the end of Fn+N:DEL, REV of LREV). The rows, OS 1.17's codes (stock's
+ * page descriptors list them): the FX page's sends (68 DEL, 69 REV, 67 CHR, also the LFO destinations and a trig
+ * lock's readout), the Delay page's routing (119 REV), the Chorus page's (109 DEL, 110 REV), the FX Mixer's send
+ * returns (120 DEL, 129 REV, 111 CHR: Delay Mix Vol. and so on), the External Mixer's sends (142-147, 139-141: In
+ * Delay Send, its L and R halves LDEL and RDEL, and the same for REV and CHR) and two switches no page shows (122,
+ * 131: Delay FX Routing, Reverb FX Routing). Row 67 is the insert's while insert-fx.c shows one (G on its page), and
+ * insert-fx.c asks here for its words when it gives the row back. A send runs stock's effect while braked, so its rows
+ * read stock's words until STOP; the send page, its selector and its title show the send's choice, as before.
+ *
+ * Words: a label is the effect's tag (FLNG for DEL); stock's L and R labels put L or R before the send's three
+ * letters (LDEL), so a module effect's put it before the tag's first three (LFLN). A name follows stock's readouts,
+ * where words start with a capital and abbreviations stay capitals (Delay Send, SRR Routing, BW Routing): the list
+ * name's words of letters only start with a capital (FLANGER: Flanger Send, AIR CHORUS: Air Chorus Mix Vol.), and a
+ * word with a digit, a model name as LOFI2, FET76 or VCA160, stays as written, as stock's abbreviations do. */
+#ifndef PARAM_ROWS
+#define PARAM_ROWS ((uint32_t *)0x4020f59cu)
+typedef uint32_t param_word;
+#endif
+#define ROW_WORDS 15u
+#define ROW_NAME 10u
+#define ROW_LABEL 12u
+#define CHORUS_SEND_ROW 67u
+enum { NAME_SEND, NAME_MIX, NAME_ROUTING, NAME_IN, NAME_IN_L, NAME_IN_R, NAME_FORMS };
+enum { LABEL_TAG, LABEL_L, LABEL_R, LABEL_FORMS };
+static const char *const NAME_FORMAT[NAME_FORMS] = { "%s Send", "%s Mix Vol.", "%s FX Routing", "In %s Send",
+                                                     "In %s Send L", "In %s Send R" };
+static const struct { uint16_t code; uint8_t send, name, label; } SEND_ROWS[] = {
+    { 68, 0, NAME_SEND, LABEL_TAG }, { 69, 1, NAME_SEND, LABEL_TAG }, { 67, 2, NAME_SEND, LABEL_TAG },
+    { 119, 1, NAME_SEND, LABEL_TAG }, { 109, 0, NAME_SEND, LABEL_TAG }, { 110, 1, NAME_SEND, LABEL_TAG },
+    { 120, 0, NAME_MIX, LABEL_TAG }, { 129, 1, NAME_MIX, LABEL_TAG }, { 111, 2, NAME_MIX, LABEL_TAG },
+    { 122, 0, NAME_ROUTING, LABEL_TAG }, { 131, 1, NAME_ROUTING, LABEL_TAG },
+    { 142, 0, NAME_IN, LABEL_TAG }, { 143, 0, NAME_IN_L, LABEL_L }, { 144, 0, NAME_IN_R, LABEL_R },
+    { 145, 1, NAME_IN, LABEL_TAG }, { 146, 1, NAME_IN_L, LABEL_L }, { 147, 1, NAME_IN_R, LABEL_R },
+    { 139, 2, NAME_IN, LABEL_TAG }, { 140, 2, NAME_IN_L, LABEL_L }, { 141, 2, NAME_IN_R, LABEL_R },
+};
+#define SEND_ROW_COUNT (sizeof SEND_ROWS / sizeof SEND_ROWS[0])
+static param_word stock_words[SEND_ROW_COUNT][2];      /* each row's name and label as stock set them */
+static uint8_t rows_captured;
+static const struct dt2_fx *named[SENDS];              /* the effect each send's words are made for, 0 stock's */
+static uint8_t names_made;
+static char send_names[SENDS][NAME_FORMS][24];         /* "In " + ten letters + " Send L", or + " FX Routing" */
+static char send_labels[SENDS][LABEL_FORMS][5];
+int core_fx_insert_showing(void);                      /* insert-fx.c: row 67 carries an insert's value */
+
+/* The module effect send s runs, 0 for stock's (none chosen, or braked). */
+static const struct dt2_fx *send_runs(unsigned int s)
+{
+    return s < SENDS && !(core_fx_send_braked >> s & 1u) ? effect(core_fx_send[s]) : 0;
+}
+
+/* The list name in stock's readout style: a word of letters a capital and small letters, a word with a digit as is. */
+static void readout_name(char *out, unsigned int room, const char *name)
+{
+    unsigned int n = 0;
+    for (const char *word = name; *word && n + 1u < room;) {
+        const char *end = word;
+        int digit = 0;
+        while (*end && *end != ' ') digit |= *end >= '0' && *end <= '9', ++end;
+        for (const char *c = word; c < end && n + 1u < room; ++c)
+            out[n++] = !digit && c != word && *c >= 'A' && *c <= 'Z' ? (char)(*c - 'A' + 'a') : *c;
+        while (*end == ' ' && n + 1u < room) out[n++] = *end++;
+        word = end;
+    }
+    out[n] = 0;
+}
+
+/* The words for send s's rows, made when the effect it runs changes. */
+static void make_names(unsigned int s, const struct dt2_fx *fx)
+{
+    char name[12];
+    readout_name(name, sizeof name, fx->name ? fx->name : "?");
+    for (unsigned int f = 0; f < NAME_FORMS; ++f) {
+        const char *format = NAME_FORMAT[f];
+        char *out = send_names[s][f];
+        unsigned int n = 0;
+        for (; *format && n + 1u < sizeof send_names[s][f]; ++format)
+            if (format[0] == '%' && format[1] == 's') {
+                for (const char *c = name; *c && n + 1u < sizeof send_names[s][f]; ++c) out[n++] = *c;
+                ++format;
+            } else {
+                out[n++] = *format;
+            }
+        out[n] = 0;
+    }
+    unsigned int t = 0;
+    while (t < 4u && fx->tag[t] > ' ' && fx->tag[t] < 127) ++t;
+    for (unsigned int k = 0; k < 4u; ++k) send_labels[s][LABEL_TAG][k] = k < t ? fx->tag[k] : 0;
+    send_labels[s][LABEL_TAG][4] = 0;
+    for (unsigned int side = LABEL_L; side <= LABEL_R; ++side) {
+        send_labels[s][side][0] = side == LABEL_L ? 'L' : 'R';
+        for (unsigned int k = 0; k < 3u; ++k) send_labels[s][side][1u + k] = k < t ? fx->tag[k] : 0;
+        send_labels[s][side][4] = 0;
+    }
+}
+
+/* The shared helper: a send's word in a form (NAME_* or, with label set, LABEL_*), 0 while it runs stock's effect. */
+static const char *send_word(unsigned int s, int label, unsigned int form)
+{
+    if (!send_runs(s)) return 0;
+    return label ? send_labels[s][form] : send_names[s][form];
+}
+
+/* A send's label as the FX page shows it now: the tag of the module effect it runs, or stock's (DEL, REV, CHR). */
+static const char *send_label(unsigned int s)
+{
+    const char *const tag = send_word(s, 1, LABEL_TAG);
+    return tag ? tag : SEND_LABELS[s];
+}
+
+/* Stock's words of every row, once, before the base names any (insert-fx.c calls it before it names row 67). */
+void core_fx_send_rows_capture(void)
+{
+    if (rows_captured) return;
+    for (unsigned int k = 0; k < SEND_ROW_COUNT; ++k) {
+        const param_word *row = &PARAM_ROWS[SEND_ROWS[k].code * ROW_WORDS];
+        stock_words[k][0] = row[ROW_NAME], stock_words[k][1] = row[ROW_LABEL];
+    }
+    rows_captured = 1;
+}
+
+/* Row k's words now: the module effect's its send runs, or stock's. */
+static void row_words(unsigned int k, param_word *name, param_word *label)
+{
+    const unsigned int s = SEND_ROWS[k].send;
+    const char *const n = send_word(s, 0, SEND_ROWS[k].name), *const l = send_word(s, 1, SEND_ROWS[k].label);
+    *name = n ? (param_word)(uintptr_t)n : stock_words[k][0];
+    *label = l ? (param_word)(uintptr_t)l : stock_words[k][1];
+}
+
+/* For insert-fx.c, giving row `code` back from an insert's names: the words it shows now. */
+void core_fx_send_row_words(uint32_t code, param_word *name, param_word *label)
+{
+    core_fx_send_rows_capture();
+    for (unsigned int k = 0; k < SEND_ROW_COUNT; ++k)
+        if (SEND_ROWS[k].code == code) {
+            row_words(k, name, label);
+            return;
+        }
+}
+
+/* Each tick: when the effect a send runs changes (a pick, a kit, the brake), its rows get its words. */
+static void follow_send_names(void)
+{
+    core_fx_send_rows_capture();
+    int changed = !names_made;
+    for (unsigned int s = 0; s < SENDS; ++s) {
+        const struct dt2_fx *const fx = send_runs(s);
+        if (fx == named[s] && names_made) continue;
+        if (fx) make_names(s, fx);
+        named[s] = fx, changed = 1;
+    }
+    names_made = 1;
+    if (!changed) return;
+    for (unsigned int k = 0; k < SEND_ROW_COUNT; ++k) {
+        if (SEND_ROWS[k].code == CHORUS_SEND_ROW && core_fx_insert_showing()) continue;
+        param_word *const row = &PARAM_ROWS[SEND_ROWS[k].code * ROW_WORDS];
+        row_words(k, &row[ROW_NAME], &row[ROW_LABEL]);
     }
 }
 
@@ -893,6 +1058,7 @@ void core_fx_setup_tick(uint8_t *ctrl)
     ++ticks;
     follow_kit();
     watch();
+    follow_send_names();
     if (brake_ticks && !--brake_ticks) dirty = 1;
     const uint32_t asked = core_fx_asked;
     if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
@@ -1093,7 +1259,7 @@ static int title_bottom(const void *bmp)
 }
 
 /* Stock's send page for send s: the selector; with a module effect, its main values in their places over stock's
- * knobs, and its name in the header. */
+ * knobs, and its name and slot in the header. */
 static void draw_send_page(void *bmp, unsigned int s)
 {
     draw_selector(bmp, s);
@@ -1110,9 +1276,9 @@ static void draw_send_page(void *bmp, unsigned int s)
                    i >= 0 && turned_ticks && turned_send == s && turned == (unsigned int)i);
     }
     /* The header: a value turned here, as stock names a turned value, until stock puts up a message of its own; else,
-     * while stock's message is this page's title, the title with the effect's name in it, in stock's bar wherever it
-     * has slid to. Any other message of stock's (a Name=value of VOL or a routing, any other) is left as stock draws
-     * it, for as long as stock shows it. */
+     * while stock's message is this page's title, the effect's list name and the slot (FLANGER (1/3)), in stock's bar
+     * wherever it has slid to. Any other message of stock's (a Name=value of VOL or a routing, any other) is left as
+     * stock draws it, for as long as stock shows it. */
     follow_stock_message();
     const struct dt2_fx_value *v = turned_ticks && turned_send == s ? send_value(choice, turned) : 0;
     int32_t left;
@@ -1125,7 +1291,7 @@ static void draw_send_page(void *bmp, unsigned int s)
         shown_value(text, v, core_fx_send_values[s][turned]);
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%s", v->name, text);
     } else if (bottom <= 56) {                         /* the text's rows are on the screen: the line slides with it */
-        fw_textf(bmp, FONT_HEADER, 19, bottom + 2, TEXT_LEFT, "%s: %s (%u/3)", SEND_NAMES[s], effect_name(choice), s + 1u);
+        fw_textf(bmp, FONT_HEADER, 19, bottom + 2, TEXT_LEFT, "%s (%u/3)", effect_name(choice), s + 1u);
     }
     fw_fillrect(bmp, 18, bottom, 127, 63, INVERT);
 }
@@ -1137,7 +1303,7 @@ static void brake_header(void *bmp)
                  braked_track + 1u);
     else
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "BUSY: %s %s OFF",
-                 effect_name(core_fx_send[braked_track - TRACKS]), SEND_LABELS[braked_track - TRACKS]);
+                 effect_name(core_fx_send[braked_track - TRACKS]), send_label(braked_track - TRACKS));
 }
 
 /* ev_draw: (bitmap, controller), y counted from the bottom. Stock's geometry, measured on its FX page: knob columns
