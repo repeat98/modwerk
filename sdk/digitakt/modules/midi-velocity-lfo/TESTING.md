@@ -147,7 +147,7 @@ VEL REL and VEL ABS were checked by ear; repeat was checked in the combined buil
 
 ### Browser-built images on hardware
 
-Reported by **grav** on **2026-12-11**, on the physical Digitakt mk1, OS 1.54. The author reports that both browser-built images worked and that MIDI Retrig continued to work in VD02. Image identities are listed in the browser-build section above. Duration and individual results for NONE bypass, Stop/Play, save/reload and power-cycle persistence were not separately reported. No device firmware readback or assistant-observed hardware result is claimed.
+Reported by **grav** on **2026-12-11**, on the physical Digitakt mk1, OS 1.54. The author reports that both browser-built images worked and that MIDI Retrig continued to work in VD02. Image identities are listed in the browser-build section above. The author also reported passes for **NONE bypass**, **Stop → Play**, and **save → power-cycle → reload** in the browser-build test session. The author confirmed all three passed on **both VD01 and VD02**; the session duration was not reported. No device firmware readback or assistant-observed hardware result is claimed.
 
 ## Not tested / release blockers
 

@@ -42,7 +42,7 @@
       "tester": "grav",
       "durationMinutes": 10,
       "summary": "On December 10 the author reported listening tests of VEL REL and VEL ABS on standalone MV04 and repeated notes with MIDI Retrig in combined VR01. On December 11 the author reported that browser-built VD01 and VD02 worked on the unit and MIDI Retrig continued to work in VD02. See TESTING.md for all four image hashes.",
-      "limitations": ["The December 10 MV04/VR01 session was approximately ten minutes total; browser-build test duration was not reported.", "The browser-build report is a functional check, not a separately itemized bypass, transport or persistence test.", "This report does not establish hardware load, timing, physical persistence or recovery."]
+      "limitations": ["The December 10 MV04/VR01 session was approximately ten minutes total; browser-build test duration was not reported.", "The author reported passes for NONE bypass, Stop/Play and save/power-cycle/reload on both VD01 and VD02.", "This report does not establish hardware load, timing, stock recovery or a full persistence matrix."]
     },
     "verifiedBy": null
   },
