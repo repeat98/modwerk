@@ -11,7 +11,7 @@ import { FLASHING_RISKS, INDEPENDENCE_NOTICE } from '../firmware-notices'
 const KEY = 'modwerk.beta-join:2026-10-24'
 const ROUTE = betaInvitationRoute('public')
 // What a tester signs up for now that loading over USB is for everyone (OCTATRACK_BASE_RELEASED): new modules first and
-// the beta-only pages. Discord is then asked for by the beta note (OwnerNote.tsx); diagnostics are offered, never required.
+// the beta-only pages. Diagnostics are then offered once (LapsedDiagnostics.tsx), never required.
 const ASKS: [IconName, string, string][] = [
   ['wave', 'Try new modules first', 'Beta modules go to testers before everyone else, over USB like any other module.'],
   ['message', 'Report bugs on Discord', 'In #beta-testers, under the same name as here.'],
@@ -25,7 +25,7 @@ function betaJoinDismissed() {
 
 /** Members and visitors without beta access, on a computer (App.tsx), while an administrator keeps the public round open
  * and places are left. It waits until the tab is visible and no other dialog is open. Once someone joins, the session
- * gives them beta access, App drops this prompt and the beta note takes over. */
+ * gives them beta access and App drops this prompt. */
 export function BetaJoinPrompt() {
   const { session, refresh } = useCommunity()
   const dialog = useRef<HTMLDialogElement>(null)
