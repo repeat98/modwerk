@@ -8,43 +8,56 @@ import struct
 import sys
 
 from unicorn import UC_HOOK_CODE
-from unicorn.m68k_const import UC_M68K_REG_A7, UC_M68K_REG_D0, UC_M68K_REG_PC
+from unicorn.m68k_const import UC_M68K_REG_A2, UC_M68K_REG_A6, UC_M68K_REG_A7, UC_M68K_REG_D0, UC_M68K_REG_PC
 
 module = import_module('verify-syntakt-usb-modules')
 stock, linked = module.stock, module.linked
 
 
 class PanelProbe(module.ModuleProbe):
-    DRAW, KEY, ENC, TICK = 0x4000a286, 0x4000b420, 0x4000b468, 0x4000a220
-    BITMAP, PIXELS, CTRL = (stock.STACK + at for at in (0x600, 0x800, 0x200))
-    FRAME = bytes([0xa5]) * 1024
+    KEY, ENC, TICK = 0x4000b420, 0x4000b468, 0x4000a220
+    BITMAP, PIXELS, PREVIOUS, CTRL = (stock.STACK + at for at in (0x600, 0x800, 0xc00, 0x200))
+    LCD_BACK, LCD_FRONT = 0x402d7110, 0x402d7114
+    FRAME_BYTES = 1024
+    BACKGROUND = (109, 2, 125, 12)
+    KEY_MARK = (114, 4, 120, 10)
+    ENCODER_MARK = (111, 6, 123, 8)
 
     def __init__(self, image, card):
         super().__init__(image, card)
         cpu = self.cpu
         self.calls = Counter()
         self.rectangles = []
-        cpu.mem_write(self.BITMAP, struct.pack('>5I', 0, 128, 64, 2, self.PIXELS))
+        self.display = bytearray(self.FRAME_BYTES)
+        stock.write_word(cpu, self.CTRL + 0x1c, self.CTRL + 0x14)  # empty stock view list
+        stock.write_word(cpu, self.LCD_BACK, self.PIXELS)
+        stock.write_word(cpu, self.LCD_FRONT, self.PREVIOUS)
+        stock.write_word(cpu, 0x405d4a18, self.PIXELS)
+        cpu.mem_write(0x405d4a20, b'\1')  # one-time LCD initialization has run
 
         def native(machine, pc, _size, _context):
             if pc == 0x400f7fb6:
                 sp = machine.reg_read(UC_M68K_REG_A7)
-                self.rectangles.append(struct.unpack('>6I', machine.mem_read(sp + 4, 24)))
-            if pc not in (0x40100992, 0x4000839e, 0x400083f0):
+                args = struct.unpack('>6I', machine.mem_read(sp + 4, 24))
+                assert args[0] == self.BITMAP, f'rectangle received {args[0]:#x} instead of bitmap {self.BITMAP:#x}'
+                self.rectangles.append(args)
+            if pc not in (0x4000839e, 0x400083f0, 0x4016e92e, 0x4016e954, 0x4011384c, 0x40113834):
                 return
             self.calls[pc] += 1
             sp = machine.reg_read(UC_M68K_REG_A7)
-            end, first, second = struct.unpack('>3I', machine.mem_read(sp, 12))
-            if pc == 0x40100992:
-                assert (first, second) == (self.BITMAP, self.CTRL)
-                machine.mem_write(self.PIXELS, self.FRAME)
-            else:
+            end, first, second, third = struct.unpack('>4I', machine.mem_read(sp, 16))
+            if pc in (0x4000839e, 0x400083f0):
                 assert (first, second) == (0x40012340, 0x40012342)
+            elif pc == 0x4011384c:
+                assert first % 8 == 0 and first < 128 and second < 8
+                for i, value in enumerate(machine.mem_read(third, 8)):
+                    self.display[(first + i) * 8 + second] = value
             machine.reg_write(UC_M68K_REG_A7, sp + 4)
             machine.reg_write(UC_M68K_REG_D0, 0x1234)
             machine.reg_write(UC_M68K_REG_PC, end)
 
-        cpu.hook_add(UC_HOOK_CODE, native, begin=0x4000839e, end=0x40100992)
+        for address in (0x400f7fb6, 0x4000839e, 0x400083f0, 0x4016e92e, 0x4016e954, 0x4011384c, 0x40113834):
+            cpu.hook_add(UC_HOOK_CODE, native, begin=address, end=address)
 
     def tick(self):
         return linked.tick(self.cpu, 6_000_000, redraw_values=(0x35, 1))
@@ -62,27 +75,31 @@ class PanelProbe(module.ModuleProbe):
         return self.site(self.TICK, 0, self.CTRL) & 0xff
 
     def draw(self, marked=None):
+        # Enter the native redraw path before tick and run through bitmap
+        # construction, registered views, the display update and buffer swap.
+        cpu = self.cpu
         self.rectangles.clear()
-        self.site(self.DRAW, self.CTRL, self.BITMAP)
-        assert self.rectangles == ([(self.BITMAP, 118, 56, 126, 62, 0),
-                                    (self.BITMAP, marked[0], 58, marked[1], 60, 1)] if marked else [])
-        expected = bytearray(self.FRAME)
+        cpu.mem_write(self.CTRL + 0x20, b'\1')
+        cpu.reg_write(UC_M68K_REG_A2, self.CTRL)
+        cpu.reg_write(UC_M68K_REG_A6, self.BITMAP + 28)
+        assert linked.run(cpu, 0x4000a21e, [], Counter(), stop_at=0x4000a2a0,
+                          limit=200000) == 0x4000a2a0
+        assert self.rectangles == ([(self.BITMAP, *self.BACKGROUND, 0),
+                                    (self.BITMAP, *marked, 1)] if marked else [])
+        expected = bytearray(self.FRAME_BYTES)
         if marked:
-            for x in range(118, 127):
-                for y in range(56, 63):
-                    byte, bit = x * 8 + y // 8, 0x80 >> (y % 8)
-                    expected[byte] &= ~bit
-                    if marked[0] <= x <= marked[1] and 58 <= y <= 60:
-                        expected[byte] |= bit
-        pixels = bytes(self.cpu.mem_read(self.PIXELS, len(expected)))
-        assert pixels == expected, (self.rectangles, [(i, f'{a:02x}', f'{b:02x}') for i, (a, b) in
-                                                      enumerate(zip(pixels, expected)) if a != b][:16])
+            x1, y1, x2, y2 = marked
+            for x in range(x1, x2 + 1):
+                for y in range(y1, y2 + 1):
+                    expected[x * 8 + y // 8] |= 0x80 >> (y % 8)
+        front = stock.read_word(cpu, self.LCD_FRONT)
+        assert bytes(cpu.mem_read(front, len(expected))) == self.display == expected, self.rectangles
 
 
-def verify(image, package, base_sha):
+def verify(image, package, base_sha, build):
     card = {}
     probe = PanelProbe(image, card)
-    assert probe.request(1) == (0, b'\x16\x01\x2aMWP1')
+    assert probe.request(1) == (0, b'\x16\x01\x2a' + build.encode('ascii'))
     assert probe.command(0)[48:80].hex() == base_sha
     assert probe.diag() == (1, 0, 0, 0)
     probe.draw()
@@ -95,12 +112,12 @@ def verify(image, package, base_sha):
     probe.draw()
     probe.press(probe.KEY)
     assert probe.redraw() == 1
-    probe.draw((121, 123))
+    probe.draw(probe.KEY_MARK)
     assert probe.redraw() == 0
     probe.press(probe.ENC)
     assert probe.redraw() == 1
-    probe.draw((119, 125))
-    assert [probe.redraw() for _ in range(17)] == [0] * 16 + [1]
+    probe.draw(probe.ENCODER_MARK)
+    assert [probe.redraw() for _ in range(58)] == [0] * 57 + [1]
     probe.draw()
     value = probe.diag()[2]
     assert (value & 0x70000) == 0x70000 and value & 0xffff
@@ -108,7 +125,7 @@ def verify(image, package, base_sha):
 
     probe.press(probe.KEY)
     probe.redraw()
-    probe.draw((121, 123))
+    probe.draw(probe.KEY_MARK)
     probe.command(1, session=session)
     probe.command(7, tx, session)
     assert probe.cpu.mem_read(probe.CTRL + 0x20, 1) == b'\1'
@@ -127,7 +144,7 @@ def verify(image, package, base_sha):
     boot.draw()
     boot.press(boot.ENC)
     boot.redraw()
-    boot.draw((119, 125))
+    boot.draw(boot.ENCODER_MARK)
 
     removal = package[:8] + bytes(20) + package[28:32]
     tx, session = boot.trial(removal)
@@ -139,7 +156,7 @@ def verify(image, package, base_sha):
     clear.press(clear.ENC)
     clear.draw()
     return ['Alternate package refused; USB Trial and Undo write no sectors',
-            'Native stock drawing produces different key and encoder marks with clean stock pixels on expiry',
+            'The native LCD update sends different key and encoder marks and clears them on expiry',
             'Key and encoder events still reach stock; Undo requests a redraw while the mark is still visible',
             'Keep, simulated reboot, Clear and a second simulated reboot preserve the expected set and generations']
 
@@ -147,4 +164,4 @@ def verify(image, package, base_sha):
 if __name__ == '__main__':
     if not __debug__:
         raise RuntimeError('Run the linked Panel Activity verification without Python optimization.')
-    print(json.dumps(verify(sys.stdin.buffer.read(), Path(sys.argv[1]).read_bytes(), sys.argv[2])))
+    print(json.dumps(verify(sys.stdin.buffer.read(), Path(sys.argv[1]).read_bytes(), sys.argv[2], sys.argv[3])))

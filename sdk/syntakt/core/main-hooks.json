@@ -4,8 +4,8 @@
   "legacy": { "version": "0.1.5-main-hooks-dev", "label": "MWH3", "imageBudget": 128 },
   "imageBudget": 128,
   "panelActivity": {
-    "version": "0.1.6-panel-activity-dev",
-    "label": "MWP1",
+    "version": "0.1.7-panel-activity-dev",
+    "label": "MWP2",
     "rectangle": {
       "addr": "0x400f7fb6",
       "len": 12,

@@ -10,7 +10,7 @@ modwerk_ev_enc panel_encoder __asm__("module_enc");
 /* Bound against the official OS image by the private Syntakt builder. */
 typedef void fill_rectangle(void *, int, int, int, int, unsigned);
 static fill_rectangle *const rectangle = (fill_rectangle *)0x400f7fb6u;
-enum { PULSE_TICKS = 18, REDRAW_OFFSET = 0x20, DRAW_SEEN = 1u << 16, KEY_SEEN = 1u << 17, ENCODER_SEEN = 1u << 18 };
+enum { PULSE_TICKS = 60, REDRAW_OFFSET = 0x20, DRAW_SEEN = 1u << 16, KEY_SEEN = 1u << 17, ENCODER_SEEN = 1u << 18 };
 static uint8_t remaining, encoder;
 
 void panel_tick(struct modwerk_runtime_api *api, void *controller)
@@ -28,8 +28,10 @@ void panel_draw(void *bitmap, void *controller, struct modwerk_runtime_api *api)
     (void)controller;
     api->value |= DRAW_SEEN;
     if (bitmap && remaining) {
-        rectangle(bitmap, 118, 56, 126, 62, 0);
-        rectangle(bitmap, encoder ? 119 : 121, 58, encoder ? 125 : 123, 60, 1);
+        /* Native bitmap coordinates count up from the bottom. */
+        rectangle(bitmap, 109, 2, 125, 12, 0);
+        if (encoder) rectangle(bitmap, 111, 6, 123, 8, 1);
+        else rectangle(bitmap, 114, 4, 120, 10, 1);
     }
 }
 

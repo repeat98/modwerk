@@ -79,7 +79,7 @@ try {
   }
   if (ui) {
     const sites = resolve(work, 'main-sites.o'), dispatch = resolve(work, 'main-dispatch.o')
-    run('as', ['-mcpu=54455', ...(legacy ? ['--defsym=MW_REPRODUCE_MWH3=1'] : []), '-o', sites, resolve(source, 'main-hooks.s')])
+    run('as', ['-mcpu=54455', ...(!legacy && !panel ? ['--defsym=MW_REPRODUCE_MWH4=1'] : []), '-o', sites, resolve(source, 'main-hooks.s')])
     compile('main-hooks.c', dispatch, moduleFlags)
     objects.push(sites, dispatch)
   }
@@ -161,7 +161,7 @@ try {
     if (usb) {
       const harness = moduleProbe
         ? [import.meta.dirname + (panel ? '/verify-syntakt-panel-activity.py' : ui ? '/verify-syntakt-main-hooks.py' : '/verify-syntakt-usb-modules.py'),
-          packageFile, moduleBaseSha256, ...(ui && !panel ? [variant.label] : [])]
+          packageFile, moduleBaseSha256, ...(ui ? [variant.label] : [])]
         : [import.meta.dirname + '/verify-syntakt-usb-identity.py']
       const regression = execFileSync(python, ['-B', ...harness],
         { input: linked.image, encoding: 'utf8' })

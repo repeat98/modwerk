@@ -111,6 +111,7 @@ const mainHooksLabels: ReadonlyMap<unknown, string> = new Map([
   ['0.1.4-main-hooks-dev', 'MWH2'],
   [mainHooks.legacy.version, mainHooks.legacy.label],
   [mainHooks.version, mainHooks.label],
+  ['0.1.6-panel-activity-dev', 'MWP1'],
   [mainHooks.panelActivity.version, mainHooks.panelActivity.label],
 ])
 const mainHooksLabel = (compiled: Record<string, unknown>) => mainHooksLabels.get(compiled.version)

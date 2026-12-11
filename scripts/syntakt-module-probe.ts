@@ -22,7 +22,7 @@ async function main() {
     JSON.parse(await readFile(join(folder, 'syntakt-base.json'), 'utf8'))
   const expectedBase = report.moduleBaseSha256
   const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
-  const isPanelActivity = expectedBuild === 'MWP1'
+  const isPanelActivity = ['MWP1', 'MWP2'].includes(expectedBuild)
   const isUiProbe = ['MWH1', 'MWH2', 'MWH3', 'MWH4'].includes(expectedBuild) || isPanelActivity
   const requiredHooks = isPanelActivity ? uiFlags.slice(0, 3) : uiFlags
   if ((!isUiProbe && expectedBuild !== 'MWT1') || (action === 'try-ui' && !isUiProbe))
