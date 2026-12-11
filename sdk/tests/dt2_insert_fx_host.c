@@ -20,7 +20,9 @@ unsigned int fw_track_at(const void *view) { (void)view; return 0; }
 const void *core_mixer_pages_descriptor(uint32_t page) { (void)page; return 0; }
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
 uint16_t core_fx_braked;                        // insert-fx-setup.c's guard
-uint8_t core_fx_send[3], core_fx_send_values[3][12]; // insert-fx-setup.c's sends
+uint8_t core_fx_send[3], core_fx_send_values[3][12], core_fx_send_braked; // insert-fx-setup.c's sends
+void core_fx_send_rows_capture(void) {}         // insert-fx-setup.c's send names (its own host test)
+void core_fx_send_row_words(uint32_t code, uint32_t *name, uint32_t *label) { (void)code; (void)name; (void)label; }
 
 static int failed;
 #define CHECK(c) do { if (!(c)) { printf("failed at line %d: %s\n", __LINE__, #c); failed = 1; } } while (0)
@@ -193,6 +195,28 @@ int main(void)
         if (k == 30) CHECK(seen == (0xfffu | 1u << 15));  // changed ones first: within 20 ms even beside main values
     }
     CHECK(numbers == 7u);
+
+    // The brake took the reverb's effect off: its number goes as 0 (stock's own effect) at once, its values as before;
+    // let go, the effect's number again.
+    core_fx_send_braked = 1u << 1;
+    uint32_t zero = 0, two = 0;
+    for (int k = 0; k < 60; ++k) {
+        frame();
+        for (unsigned int p = 0; p < pairs(); ++p) {
+            const uint32_t key = word(4 + 2 * p);
+            if (key == (18u << 8 | 15u)) { zero += word(5 + 2 * p) == 0; two += word(5 + 2 * p) == 2u << 8; }
+        }
+        if (k == 2) CHECK(zero >= 1 && !two);       // a changed value: first
+    }
+    CHECK(zero >= 2 && !two);
+    core_fx_send_braked = 0;
+    zero = two = 0;
+    for (int k = 0; k < 3; ++k) {
+        frame();
+        for (unsigned int p = 0; p < pairs(); ++p)
+            if (word(4 + 2 * p) == (18u << 8 | 15u)) { zero += word(5 + 2 * p) == 0; two += word(5 + 2 * p) == 2u << 8; }
+    }
+    CHECK(two >= 1 && !zero);
 
     if (!failed) printf("ok\n");
     return failed;

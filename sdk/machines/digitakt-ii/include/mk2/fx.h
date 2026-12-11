@@ -10,12 +10,17 @@
  * its twelve values are called. The base draws everything a musician sees: the list and six setup values on the
  * setup page (a double tap on FX), the six main values on the FX page in the Octatrack's knob places (the delay
  * send on A and the reverb send on E, the main values on B, C, D and F, G, H). The main values are the track's stock
- * FX parameters under the effect's names, so trig locks, LFOs, MIDI and saved kits treat them as stock's.
+ * FX parameters under the effect's names, so trig locks, LFOs, MIDI and saved kits treat them as stock's. On stock's
+ * send pages (FUNC+FX) the delay, reverb and chorus sends each run an effect in stock's place, fully wet, its main and
+ * setup values on the knobs and saved with the kit; the slot selector there names it by its tag, its title by its
+ * name (FLANGER (1/3)), and wherever stock names the send (its knobs, readouts, mixers, LFO destinations) the base
+ * names it after the effect: the tag as a label (FLNG), the name in stock's readout style (Flanger Send).
  *
- * A track's choice is the effect's place in core_fx plus one (0 is Default), so the table holds at most
- * DT2_FX_COUNT records; kits save the tag, so a set in another order still finds its effect. The record's sound-chip
- * code comes with the module's package (build.dt2_sharc, an insert): the builder links the effects in core_fx's
- * order, so a choice reaches the same effect on both chips.
+ * A track's choice is the effect's place in core_fx plus one (0 is the track's own effects, listed as BR OD SRR:
+ * stock's FX page labels BR, OVER and SRR, with OD for OVER so the entry fits the list's column), so the table holds
+ * at most DT2_FX_COUNT records; kits save the tag, so a set in another order still finds its effect. The record's
+ * sound-chip code comes with the module's package (build.dt2_sharc, an insert): the builder links the effects in
+ * core_fx's order, so a choice reaches the same effect on both chips.
  *
  * The values reach the effect as numbers 0-127, at the Octatrack's slot numbers: main[i] is index i, setup[i] is
  * index 6 + i. */
