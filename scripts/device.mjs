@@ -68,8 +68,7 @@ import { trialVerdict } from '../src/dev/trial-verdict.ts'
 import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
-import { cardWriteNote } from './octatrack-card-write.mjs'
-import { waitUntilSaved } from '../src/engine/elekloader/selftest.ts'
+import { cardWriteNote, cardWriteVerdict, MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST, mwvsPending } from './octatrack-card-write.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
@@ -716,11 +715,20 @@ async function trial(session, pkg, rows = 1) {
     throw error
   }
 }
-/** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): wait up to
- * ten seconds for the base to say it saved the set, as the site does after its Keep, and say plainly when it has not. */
+/** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
+ * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after its Keep, and say what it saw. */
 async function keptOnCard() {
-  const note = cardWriteNote(await waitUntilSaved(transport, { signal: interrupt.signal, timeoutMs: 10_000 }).catch(() => 'pending'))
-  console.log(note ? 'not on the card yet: ' + note : 'kept on the card')
+  const mwvs = async () => {
+    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: MWVS_STATUS_REQUEST, value: 0, index }, MWVS_STATUS_BYTES)
+    return reply.status === 'ok' && reply.data ? mwvsPending(new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)) : undefined
+  }
+  let verdict = 'unknown'
+  for (const start = Date.now(); Date.now() - start < 20_000 && !interrupt.signal.aborted; await wait(500)) {
+    const record = await transport.selftest(false).catch(() => undefined)
+    verdict = cardWriteVerdict(record, record && await mwvs().catch(() => undefined))
+    if (verdict !== 'pending') break
+  }
+  console.log(cardWriteNote(interrupt.signal.aborted ? 'unknown' : verdict))
 }
 async function trialOn(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
