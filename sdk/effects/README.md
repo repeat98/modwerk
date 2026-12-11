@@ -102,5 +102,6 @@ and live in L2; the dispatcher runs tracks one after another, so scratch arrays 
 | `phaser` | Octatrack module Phaser by repeat98 | MIT |
 | `flanger` | Octatrack module Flanger by repeat98 | MIT |
 | `transient` | Octatrack module TRANSIENT by Ignorato, from octabam | MIT |
+| `resonator` | Octatrack module Resonator by Jannik Aßfalg (repeat98); the Colundi frequencies are Aleksi Perälä's (colundi.net), used with permission | MIT |
 
 Each folder's `LICENSE` holds the full text.

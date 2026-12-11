@@ -228,13 +228,19 @@
   ],
   "sendOnly": false,
   "price": {
-    "first": 16050,
+    "first": 18622,
     "each": 10510,
     "provisional": true,
-    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+    "note": "Provisional, not yet measured on a unit. each is the development base's hand-kept figure of 10 December 2026; first was raised to 18,622 on 11 December 2026, the C port's dearest call in selsim with code in L2 and the cache off (18,621.5; 10,350.1 with code in L1)."
   },
-  "sound": null,
-  "license": null,
-  "credits": null,
-  "reference": null
+  "sound": {
+    "sources": [
+      "src/fx_resonator.c"
+    ],
+    "api": "params",
+    "stateBytes": 168
+  },
+  "license": "MIT",
+  "credits": "Resonator by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/resonator; the Colundi frequencies are Aleksi Perälä's (colundi.net), used with permission.",
+  "reference": "sdk/effects/resonator/tests/model48.py"
 }

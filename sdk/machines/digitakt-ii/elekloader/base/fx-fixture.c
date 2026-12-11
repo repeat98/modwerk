@@ -154,7 +154,7 @@ const struct dt2_fx dt2_fx_resonator = {
       { "Scale", "SCAL", DT2_FX_STEPPED, 0, { 0 }, resonator_w9 },
       { 0 },
       { 0 } },
-    16050u, 10510u,
+    18622u, 10510u,
     0u,
 };
 
