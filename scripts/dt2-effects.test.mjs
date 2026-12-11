@@ -70,9 +70,9 @@ describe('the Digitakt II effects list from sdk/effects', () => {
   })
 })
 
-// Effects whose library page (listing.json) is still being written on the Digitakt II beta branch. The fold that lists
-// them all empties this list; any other effect with sound, Scat Johnson among them, needs its page to pass.
-const PAGES_PENDING = ['fuzzbox', 'mackity', 'phaser', 'transient', 'vca160', 'fet76', 'resonator', 'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus']
+// Effects whose library page (listing.json) may still be pending: empty since all twelve ported effects have their page.
+// Any other effect with sound, Scat Johnson among them, needs its page (sdk/effects/README.md#library-page) to pass.
+const PAGES_PENDING = []
 
 describe('the Digitakt II effects\' library pages (listing.json)', () => {
   /** copy() plus what readListings looks beside: each effect's Octatrack module folder. */

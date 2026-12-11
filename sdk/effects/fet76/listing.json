@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A feedback FET peak limiter built into the base: drive into a fixed threshold, pick a ratio button or all four, and the release follows the music, on any track or send.",
+  "screens": []
+}

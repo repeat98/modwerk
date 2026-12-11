@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A phaser built into the base with 4, 6, 8 or 12 all-pass stages, feedback of either sign and a sweep that runs free or follows the tempo, on any track or send.",
+  "screens": []
+}

@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A transient shaper built into the base with no threshold: it punches up or softens each onset and lengthens or tightens each tail, alike at any level, on any track or send.",
+  "screens": []
+}

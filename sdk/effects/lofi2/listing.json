@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A lo-fi effect built into the base: a ring modulator or a stereo frequency shifter with feedback, then sample-rate and bit reduction and a high-shelf cut, on any track or send.",
+  "screens": []
+}

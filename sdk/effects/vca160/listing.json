@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A VCA compressor after a 1976 true-RMS unit built into the base: one RMS detector sets attack and release, ratios run past limiting into negative compression, on any track or send.",
+  "screens": []
+}

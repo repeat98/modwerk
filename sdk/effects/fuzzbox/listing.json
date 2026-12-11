@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "summary": "A fuzz pedal built into the base: four voicings of one fuzz, one of them ringing an octave up, a level that follows the track and sputtering decays, on any track or send.",
+  "screens": []
+}
