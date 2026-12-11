@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DEVICES_BY_ID } from '../devices/registry'
+import { assetUrl } from '../hosting'
+import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
-import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
+import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
 import { browserMidi, usbUpgradePort } from '../engine/elektron/usb-upgrade'
 import type { MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
 import type { Dt2BaseGuideStep } from '../community/octatrack-diagnostics-contract'
@@ -12,8 +14,10 @@ import { BaseDialogFrame, BaseIntro, StageProgress, type BasePromise } from './B
 import { RiskCheckbox, RiskNotice } from './ConfigurationLayout'
 import { Icon } from './Icon'
 import { LinkHero } from './LinkHero'
+import { DeviceText } from './DeviceText'
 import { DigiFirmwarePanel } from './DigiFirmwarePanel'
 import { ElektronSendStage, useElektronSend } from './ElektronSendDialog'
+import './dt2-fx-guide.css'
 
 const NO_MODULES: readonly string[] = []
 const NO_FILE = new ArrayBuffer(0)
@@ -35,14 +39,43 @@ export const DT2_BACK_TO_STOCK = 'Back to Elektron’s OS: install its OS 1.17 u
 /** Recovery when the unit won't start: the startup menu takes an OS over MIDI DIN only (machine.json's recovery). */
 const DT2_RECOVERY_STEPS = 'connect a MIDI interface to its MIDI DIN ports, hold FUNC while switching it on, choose OS UPGRADE (TRIG 4), then send Elektron’s OS 1.17 .syx with Elektron Transfer. The startup menu doesn’t use USB.'
 
+/** The insert and send effects, as base/insert-fx-setup.c and docs/verification/2026-12-11-digitakt-ii-send-fx.md
+ * describe them. */
+const DT2_FX_PARTS = [
+  { key: 'insert', title: 'Insert effects', text: 'Double-tap FX on a track, pick an effect, YES.' },
+  { key: 'send', title: 'Send effects', text: 'FUNC + FX, pick a send with UP or DOWN, YES.' },
+] as const
+
+/** The Done view's "Effects", on a base that has them (dt2BaseHasFx): one line each on how to pick an insert and a send
+ * effect, as the caption of a screen in the module page's gallery style (`screens`, DT2_FX_SCREENS unless a preview or a
+ * test gives others); without a screen the line stands alone. One region; its parts are divs under their h4s. On a
+ * phone each screen waits behind Show the screen, so the diagnostics ask after it starts near the top. */
+export function Dt2FxGuide({ screens = DT2_FX_SCREENS }: { screens?: Record<'insert' | 'send', Dt2Screen> }) {
+  const [phone] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 600px)').matches)
+  return <section className="dt2-fx-guide" aria-labelledby="dt2-fx-guide-title">
+    <h3 id="dt2-fx-guide-title">Effects</h3>
+    <div className="media-gallery">{DT2_FX_PARTS.map(part => {
+      const screen = screens[part.key], url = screen.file && assetUrl('base/' + screen.file)
+      const text = <DeviceText text={part.text} />
+      const img = url && <a href={url} target="_blank" rel="noreferrer"><img className="ot-ui-capture" src={url} alt={screen.alt} loading="lazy" /></a>
+      return <div key={part.key}>
+        <h4>{part.title}</h4>
+        {!img ? <p>{text}</p>
+          : phone ? <><p>{text}</p><details className="dt2-fx-screen"><summary>Show the screen</summary><figure>{img}</figure></details></>
+          : <figure>{img}<figcaption>{text}</figcaption></figure>}
+      </div>
+    })}</div>
+  </section>
+}
+
 /**
  * Installs or updates the Digitakt II's base from its page, as a guide like the Octatrack's (BaseInstallDialog): a first
  * view, then Before you start (the backup, OS 1.17, the way back, and the risks ticked), Build (the base alone, built in
  * this browser from the musician's OS file or Modwerk's copy), Send (over USB as an OS update that YES on the unit
- * installs) and Confirm (the unit's identity names the base this page sent). It ends on Done with `diagnosticsStep`.
- * Modules come after, by sync. The page's link stops reading while the base is built and sent, so the send has the
- * line, and reads again to confirm. `onStep` hears each step a run reaches, at most once per run (DT2_BASE_GUIDE_STEPS).
- * `request` is the MIDI seam for tests.
+ * installs) and Confirm (the unit's identity names the base this page sent). It ends on Done: the insert and send
+ * effects on a base that has them (Dt2FxGuide), then `diagnosticsStep`. Modules come after, by sync. The page's link
+ * stops reading while the base is built and sent, so the send has the line, and reads again to confirm. `onStep` hears
+ * each step a run reaches, at most once per run (DT2_BASE_GUIDE_STEPS). `request` is the MIDI seam for tests.
  */
 export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, request = browserMidi() }: {
   link: Dt2Link
@@ -123,6 +156,7 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     footer={<button type="button" className="button button-primary" onClick={close}>Done<Icon name="arrow" size={16} /></button>}>
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>The Modwerk base is installed</h2></header>
     <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. Sync a module set from Your Digitakt II; the modules you keep come back after a power cycle.</span></p>
+    {dt2BaseHasFx() && <Dt2FxGuide />}
     {diagnosticsStep && <section className="base-install-stage">{diagnosticsStep}</section>}
   </BaseDialogFrame>
 

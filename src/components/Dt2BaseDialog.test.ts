@@ -6,12 +6,19 @@ import { encode8in7 } from '../engine/elektron/codec/transport'
 import { HEADER, unpack7 } from '../engine/elektron/os-upgrade'
 import type { MidiAccessLike, MidiIn, MidiOut } from '../engine/elektron/os-upgrade-midi'
 import { usbUpgradePort } from '../engine/elektron/usb-upgrade'
-import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
+import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
 import type { LinkState } from '../engine/elekloader/octatrack-link'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+import { DT2_FX_SCREENS } from './dt2-fx-screens'
 
 // The OS file and the build are the hooks' (useDigiFirmware.test, useDigiBuild's); here they are ready and built.
 const built = vi.hoisted(() => ({ phase: 'built' as string, check: () => {}, build: async () => {} }))
+// Whether the installed base has the insert and send effects: the real answer (dt2BaseHasFx) unless a test sets `fx`.
+const base = vi.hoisted(() => ({ fx: undefined as boolean | undefined }))
+vi.mock('../engine/elektron/dt2-base', async importOriginal => {
+  const actual = await importOriginal<typeof import('../engine/elektron/dt2-base')>()
+  return { ...actual, dt2BaseHasFx: (version?: string) => base.fx ?? actual.dt2BaseHasFx(version) }
+})
 vi.mock('../hooks/useDigiFirmware', () => ({ useDigiFirmware: () => ({
   state: 'ready', file: new File([new Uint8Array(4)], 'Digitakt_II_OS1.17.syx'), firmware: { release: '1.17', name: 'Digitakt_II_OS1.17.syx', bytes: 4096 },
   hostedReleases: [], hostedLoading: false, hostedError: undefined, hosted: undefined, inspect: async () => {}, chooseHosted: () => {},
@@ -21,7 +28,7 @@ vi.mock('../hooks/useDigiBuild', () => ({ useDigiBuild: () => ({
     : { phase: 'failed', key: 'k', enabled: [], device: {}, error: 'The OS file is not 1.17.' },
   check: built.check, build: built.build,
 }) }))
-const { Dt2BaseDialog, RESTART_MS } = await import('./Dt2BaseDialog')
+const { Dt2BaseDialog, Dt2FxGuide, RESTART_MS } = await import('./Dt2BaseDialog')
 
 let root: Root, container: HTMLDivElement
 beforeEach(() => {
@@ -30,6 +37,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   HTMLElement.prototype.scrollTo = () => {}
   built.phase = 'built'
+  base.fx = undefined
   container = document.createElement('div'); document.body.append(container); root = createRoot(container)
 })
 afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.unstubAllGlobals(); vi.useRealTimers() })
@@ -115,6 +123,26 @@ describe('the Digitakt II’s first base install guide', () => {
     expect(text()).toContain('The diagnostics ask')
     expect(steps).toEqual(['opened', 'built', 'risk-accepted', 'sent', 'confirmed'])
   })
+  it('leaves the effects out on base 0.2.1, which has neither the insert nor the send effects', async () => {
+    const link = fakeLink({ status: 'stock' })
+    await toConfirm(link, [], 'Pressed YES')
+    await link.set(ready(expected))
+    expect(container.querySelector('h2')?.textContent).toBe('The Modwerk base is installed')
+    if (DT2_BASE_VERSION === '0.2.1') expect(container.querySelector('.dt2-fx-guide')).toBeNull()
+    expect(!!container.querySelector('#dt2-fx-guide-title')).toBe(dt2BaseHasFx())
+  })
+  it('explains the effects before the diagnostics ask on a base that has them', async () => {
+    base.fx = true
+    const link = fakeLink({ status: 'stock' })
+    await toConfirm(link, [], 'Pressed YES')
+    await link.set(ready(expected))
+    // One region for the effects, its two parts under h4s, the headings in order under the dialog's h2.
+    expect([...container.querySelectorAll('h2, h3, h4')].map(h => h.tagName + ' ' + h.textContent)).toEqual(['H2 The Modwerk base is installed', 'H3 Effects', 'H4 Insert effects', 'H4 Send effects'])
+    expect(container.querySelectorAll('.dt2-fx-guide section, .dt2-fx-guide [aria-labelledby]')).toHaveLength(0)
+    expect(text()).toContain('Double-tap FX on a track, pick an effect, YES.')
+    expect(text()).toContain('FUNC + FX, pick a send with UP or DOWN, YES.')
+    expect(text().indexOf('Send effects')).toBeLessThan(text().indexOf('The diagnostics ask'))
+  })
   it('says when the unit still runs Elektron’s OS after the restart time, and only then', async () => {
     const link = fakeLink({ status: 'stock' }), steps: string[] = []
     await toConfirm(link, steps)
@@ -145,5 +173,37 @@ describe('the Digitakt II’s first base install guide', () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toBe('The OS file is not 1.17.')
     expect(button('Try again')).toBeTruthy()
     expect(steps).toContain('build-failed')
+  })
+})
+
+describe('the guide’s Effects', () => {
+  it('shows each part’s screen in the module gallery’s style, with its alt text and its one line as the caption', async () => {
+    const screens = { insert: { ...DT2_FX_SCREENS.insert, file: 'dt2-insert-fx.png' }, send: { ...DT2_FX_SCREENS.send, file: 'dt2-send-fx.png' } }
+    await act(() => root.render(createElement(Dt2FxGuide, { screens })))
+    const figures = [...container.querySelectorAll('.media-gallery figure')]
+    expect(container.querySelector('details')).toBeNull() // wider than a phone: the screens show at once
+    expect(figures.map(figure => figure.parentElement?.querySelector('h4')?.textContent)).toEqual(['Insert effects', 'Send effects'])
+    const images = figures.map(figure => figure.querySelector<HTMLImageElement>('img.ot-ui-capture')!)
+    expect(images.map(image => image.getAttribute('src'))).toEqual(['/base/dt2-insert-fx.png', '/base/dt2-send-fx.png'])
+    expect(images[0].alt).toBe('Digitakt II FX Setup list: BR OD SRR, FUZZBOX, MACKITY, PHASER, FLANGER and TRANSIENT, with FLANGER highlighted and its setup knobs SYNC and POL beside the list.')
+    expect(images[1].alt).toBe('Digitakt II Delay send page titled FLANGER (1/3), the box on the left listing FLNG, REV and CHO with FLNG highlighted.')
+    expect(figures.map(figure => figure.querySelector('figcaption')?.textContent)).toEqual([
+      'Double-tap FX on a track, pick an effect, YES.',
+      'FUNC + FX, pick a send with UP or DOWN, YES.',
+    ])
+  })
+  it('keeps each screen behind Show the screen on a phone, so the ask after it starts near the top', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 600px)' }))
+    const screens = { insert: { ...DT2_FX_SCREENS.insert, file: 'dt2-insert-fx.png' }, send: { ...DT2_FX_SCREENS.send, file: 'dt2-send-fx.png' } }
+    await act(() => root.render(createElement(Dt2FxGuide, { screens })))
+    const details = [...container.querySelectorAll('details')]
+    expect(details.map(d => [d.open, d.querySelector('summary')?.textContent, !!d.querySelector('figure img.ot-ui-capture')])).toEqual([[false, 'Show the screen', true], [false, 'Show the screen', true]])
+    expect(text()).toContain('Double-tap FX on a track, pick an effect, YES.')
+  })
+  it('shows only unit captures, and the text alone until there is one', async () => {
+    expect(Object.values(DT2_FX_SCREENS).every(screen => screen.captureType === 'hardware')).toBe(true)
+    await act(() => root.render(createElement(Dt2FxGuide)))
+    expect(container.querySelectorAll('h4')).toHaveLength(2)
+    expect(container.querySelectorAll('img')).toHaveLength(Object.values(DT2_FX_SCREENS).filter(screen => screen.file).length)
   })
 })
