@@ -6,7 +6,7 @@ What the Syntakt's contributors are building, in what order, and how to take a p
 
 A Syntakt owner opens the machine page, builds the Modwerk base in the browser from their own OS 1.42 file and installs it once. After that, they add, try and remove modules over USB without a reflash. A trial runs from RAM and a power cycle ends it. Keep saves the set. Base updates also come over USB. Any set of modules runs side by side, and the stock OS and the maker's recovery always restore the unit.
 
-This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MACHINE_RECIPE.md)). GGSM’s [Synfact core](README.md#synfact-base-integration) provides a reference for shared hooks and optional engine banks. Modwerk’s own boot probe establishes the local build and recovery path. Extend the Octatrack's, the Digitakt's and the Rytm's pieces rather than designing a second set.
+This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MACHINE_RECIPE.md)). The ELE3 core and UI interface follow [Digitakt II](../digitakt-ii/elekloader/README.md). The USB MIDI link follows Model:Cycles and the Analog Rytm MKII. GGSM’s [Synfact core](README.md#synfact-base-integration) documents Syntakt-specific stock behavior, and Modwerk’s boot probe establishes the local build and recovery path.
 
 ## Where it stands (3 December 2026)
 
@@ -18,6 +18,7 @@ This is the Octatrack's stack on the Syntakt ([machine recipe](../../../docs/MAC
 | USB link | Development identity prototype over stock USB MIDI. Offline checks cover deferred sends and stock router passthrough. Unit verification and diagnostics are pending | [USB link](LINK.md) |
 | Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
 | Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
+| Diagnostics | The MWD1 development build exposes a bounded Octatrack-format boot log over USB MIDI. Linked-image checks passed. Unit verification and CPU2 audio load are pending | [USB diagnostics](LINK.md#development-diagnostics) |
 | MCP device tools | Modwerk development identity over `device_status`. The Synfact CLI status read has unit reports for experimental Synfact 2.6.1 and stock OS 1.42 | [USB link](LINK.md), [Synfact results](README.md#synfact-base-integration) |
 | Machine page | The beta Status page reads the development build marker and stock OS | [USB link](LINK.md) |
 | Modules | None. The linker refuses every module until a memory area and an interface exist | — |

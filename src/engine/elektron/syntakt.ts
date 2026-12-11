@@ -106,7 +106,8 @@ const basePlacements = [
   ...base.sites,
 ]
 const placementsFor = (compiled: Record<string, unknown>) =>
-  compiled.version === usbLink.version ? [...basePlacements, ...usbLink.sites] : basePlacements
+  compiled.version === usbLink.version || compiled.version === usbLink.diagnostics.version
+    ? [...basePlacements, ...usbLink.sites] : basePlacements
 
 /** Give the compiled resident base its guarded stock sites. The package carries no stock bytes. */
 export function syntaktBasePackage(compiled: Record<string, unknown>): Record<string, unknown> {
@@ -120,7 +121,8 @@ export function syntaktBasePackage(compiled: Record<string, unknown>): Record<st
 
 /** Link the source-built RAM base and stock sample sender as one guarded build. */
 export async function buildSyntaktBase(stockSyx: Uint8Array, compiled: Record<string, unknown>,
-  label = compiled.version === usbLink.version ? usbLink.label : 'MWB1',
+  label = compiled.version === usbLink.diagnostics.version ? usbLink.diagnostics.label
+    : compiled.version === usbLink.version ? usbLink.label : 'MWB1',
   verifyLinked?: (linked: Linked) => Promise<void>): Promise<SyntaktProbeBuild> {
   const release = SYNTAKT_BASE_OS, stock = stockMap.releases[release], device = ELE3_DEVICES.syntakt
   if (await sha256Hex(stockSyx) !== stock.syxSha256) throw new Error('The Syntakt base requires the official OS 1.42 file.')

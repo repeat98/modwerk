@@ -451,7 +451,7 @@
       "flash": "open",
       "loader": "open",
       "status": "started",
-      "diagnostics": "open",
+      "diagnostics": "started",
       "tools": "started"
     },
     "art": {
