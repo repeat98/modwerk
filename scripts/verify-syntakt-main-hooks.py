@@ -8,7 +8,7 @@ import struct
 import sys
 
 from unicorn import UC_HOOK_CODE, UcError
-from unicorn.m68k_const import UC_M68K_REG_A0, UC_M68K_REG_A2, UC_M68K_REG_A7, UC_M68K_REG_D0
+from unicorn.m68k_const import UC_M68K_REG_A0, UC_M68K_REG_A2, UC_M68K_REG_A3, UC_M68K_REG_A7, UC_M68K_REG_D0
 
 module = import_module('verify-syntakt-usb-modules')
 stock, linked = module.stock, module.linked
@@ -37,6 +37,7 @@ def verify(image, package, base_sha, build):
     string, string_rep = (stock.STACK + offset for offset in (0xb00, 0xc00))
     stock.write_word(cpu, menu, 0x40077a10)
     label, select = item + 12, item + 28
+    controller, bitmap = stock.STACK + 0x200, stock.STACK + 0x400
     draw_calls = []
 
     def native(machine, pc, _size, _context):
@@ -47,7 +48,7 @@ def verify(image, package, base_sha, build):
         ret, first, second = struct.unpack('>3I', machine.mem_read(sp, 12))
         result = 0x1234
         if pc == 0x40100992:
-            assert (first, second) == (0x40012340, 0x40012342)
+            assert (first, second) == (controller, bitmap)
         elif pc in (0x4000839e, 0x400083f0):
             assert (first, second) == (0x40012340, 0x40012342)
         elif pc == 0x4010394c:
@@ -68,6 +69,14 @@ def verify(image, package, base_sha, build):
     cpu.hook_add(UC_HOOK_CODE, native, begin=0x4000839e, end=0x401bd6aa)
 
     def site(address, arg=0x40012342, result=0x1234):
+        if address == 0x4000a286:
+            # Execute the stock pushes that precede drawAll. A2 holds the
+            # controller and A3 holds the bitmap built by the frame code.
+            cpu.reg_write(UC_M68K_REG_A2, controller)
+            cpu.reg_write(UC_M68K_REG_A3, bitmap)
+            assert linked.run(cpu, 0x4000a282, [], Counter(), stop_at=address + 6) == address + 6
+            assert cpu.reg_read(UC_M68K_REG_D0) == result
+            return
         assert linked.run(cpu, address, [arg], Counter(), stop_at=address + 6,
                           return_word=0x40012340) == address + 6
         assert cpu.reg_read(UC_M68K_REG_D0) == result
@@ -134,7 +143,7 @@ def verify(image, package, base_sha, build):
     for address, flag in ((0x4000a286, 0x10000), (0x4000b420, 0x20000), (0x4000b468, 0x40000)):
         site(address)
         assert probe.diag()[2] & flag
-    expected_draw = (0x40012342, 0x40012340) if legacy else (0x40012340, 0x40012342)
+    expected_draw = (controller, bitmap) if build == 'MWH4' else (bitmap, controller)
     assert draw_calls == [expected_draw], draw_calls
     for address in (0x4000b420, 0x4000b468):
         site(address, arg=0, result=1)
@@ -161,7 +170,7 @@ def verify(image, package, base_sha, build):
     assert probe.diag()[2] == value and calls[0x400fa082] == 1 and not probe.writes
     assert draw_calls == [expected_draw]
     cases = ['USB Trial dispatches MAIN tick, draw, key and encoder',
-            'Draw callback receives the historical swapped arguments' if legacy else 'Draw callback receives bitmap, then controller',
+            'MWH4 reproduction sends swapped draw arguments' if build == 'MWH4' else 'Draw callback receives bitmap, then controller from the stock call site',
             'Stock draw runs first, unclaimed input reaches stock, and consumed input stops',
             'SETTINGS constructs a native menu item and renders its label through the stock string constructor',
             'Undo stops all callbacks and leaves an already built SETTINGS row safe']

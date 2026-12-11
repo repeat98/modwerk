@@ -23,7 +23,7 @@ async function main() {
   const expectedBase = report.moduleBaseSha256
   const expectedBuild = report.moduleProbeBuild ?? 'MWT1'
   const isPanelActivity = ['MWP1', 'MWP2'].includes(expectedBuild)
-  const isUiProbe = ['MWH1', 'MWH2', 'MWH3', 'MWH4'].includes(expectedBuild) || isPanelActivity
+  const isUiProbe = ['MWH1', 'MWH2', 'MWH3', 'MWH4', 'MWH5'].includes(expectedBuild) || isPanelActivity
   const requiredHooks = isPanelActivity ? uiFlags.slice(0, 3) : uiFlags
   if ((!isUiProbe && expectedBuild !== 'MWT1') || (action === 'try-ui' && !isUiProbe))
     throw new Error('Use a MAIN hooks build directory for try-ui.')

@@ -68,3 +68,27 @@ The MWH2 label callback jumped into a stock string routine at `0x401bf082` witho
 | Physical UI and SETTINGS after Undo | Run `node scripts/syntakt-module-probe.ts try-ui .local/mwh3-final`, select MODWERK, and check SETTINGS after the automatic Undo | Pass on a Syntakt. The trial ran for 624 UI ticks. Draw, key, encoder, SETTINGS construction and SETTINGS selection all reported true. After Undo, MWH3 reported `restore: 1`, `keptGeneration: 0`, `ticks: 629` and `keepPending: false`. SETTINGS still responded. |
 | Physical audio after Undo | Play a pattern on MWH3 after the UI trial | Pass on a Syntakt. The developer confirmed that the pattern sounded normal after Undo. |
 | Stock recovery from MWH3 | Reinstall the official OS 1.42 SysEx and verify startup and playback | Pass on a Syntakt. The developer restored official OS 1.42 and confirmed normal startup and playback. |
+
+## MWH4
+
+MWH4 requests a stock redraw when the last tick subscriber leaves the live
+set. The Panel Activity investigation found that MWH4 passes the controller
+first to the draw callback. The MWH4 probe only reads the API argument, so
+its hardware dispatch flags did not detect the swapped pointers.
+
+| Item | Exact build |
+| --- | --- |
+| Firmware source revision | `b49080afa319b5bf9a512dc6ced580e9ed33ad20` |
+| MWH4 SysEx SHA-256 | `918126da4bfccc15f56ea18dff2e2d27557aec1da1428a28954f332d8e16ebad` |
+| UI probe MWRM SHA-256 | `d3c45f81e4017361b9c7af04e1f4d28734eb0e625ffc9d6e3b1f5cd98c728c9a` |
+
+The submitter ran the private MWH4 build on a Syntakt over Windows USB MIDI on
+11 December 2026.
+
+| Case | Result |
+| --- | --- |
+| Before Trial | `status` reported MWH4, phase `normal`, generation 0 and zero ticks. The MODWERK row was already built. |
+| MAIN Trial and Undo | Pass on the unit. Trial ran for 623 UI ticks. Draw, key, encoder, SETTINGS construction and SETTINGS selection all reported `true`. After automatic Undo, the probe reported `restore: 1`, `keptGeneration: 0`, `ticks: 628` and `keepPending: false`. |
+| UI and audio after Undo | The submitter reported no issues during the post-Undo check. |
+| Stock recovery from MWH4 | The submitter reported returning to official OS 1.42 without problems. |
+| Draw argument order and redraw request | The linked harness verified the redraw request on Undo and Clear. The original fixture supplied the stock arguments in reverse order. A replay from the actual stock call site confirmed that MWH4 swaps the callback pointers and MWH3 passes the bitmap first. The physical probe leaves the stock pixels untouched. |
