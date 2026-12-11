@@ -639,10 +639,16 @@ export const DT2_INSERT_MODE1_CLEAR = DT2_INSERT_SIMD_BITS | 0xe003
 /** MODE1 bits set while they run: RND32 (floats rounded at 32 bits) and CBUFEN (circular buffers), as Selache's start-up
  * code sets them and stock had them at the site. */
 export const DT2_INSERT_MODE1_SET = 0x1010000
+/** The tail of the sound chip's L1 block 1 that stock neither loads nor writes (byte addresses; read in the emulator on
+ * 10 December 2026, docs/verification/2026-12-10-digitakt-ii-insert-fx.md): a C stack or small per-track state may live
+ * here. Nothing is loaded there, so it starts with whatever the boot left: an effect's init clears its state. */
+export const DT2_L1_FREE = [0x2d7800, 0x2ec000] as const
+const dt2InL1Free = (address: number) => address >= DT2_L1_FREE[0] && address < DT2_L1_FREE[1]
 /** A C effect stack's size when Dt2InsertOptions.stack gives none. */
 export const DT2_INSERT_STACK_BYTES = 2048
 
-/** An insert effect: assembly at a short-word program counter (number), or a C function (`c`, its program counter)
+/** An insert effect (null in a list of them: a number with no code, whose tracks and sends pass unchanged): assembly at
+ * a short-word program counter (number), or a C function (`c`, its program counter)
  * called as C code calls, `c(bus, state, params)`: the track's bus, its state (`state + stateBytes * track`, or 0) and
  * its parameters: without `params`, the track's row of the receiver's parameter table (DT2_INSERT_PARAM_WORDS words,
  * each a value as stock's, the knob's value << 8, with fractions under an LFO), else `params + paramBytes * track`
@@ -658,9 +664,9 @@ export type Dt2InsertEffect = number | {
   paramBytes?: number
 }
 
-/** Placement for planDt2Inserts. `stack`: the C effects' stack, a new allocation of `bytes` (default
- * DT2_INSERT_STACK_BYTES; a multiple of 8, at least 64) at `address` (8-byte aligned, free L2). Without it C effects
- * run on stock's stack. */
+/** Placement for planDt2Inserts. `stack`: the C effects' stack, `bytes` (default DT2_INSERT_STACK_BYTES; a multiple of 8,
+ * at least 64) at `address` (8-byte aligned): a new allocation in free L2, or wholly inside DT2_L1_FREE, where it takes
+ * no allocation. Without it C effects run on stock's stack. */
 export type Dt2InsertOptions = {
   stack?: { address: number; bytes?: number }
   /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
@@ -694,7 +700,7 @@ export type Dt2InsertOptions = {
  * (R4 the bus, R8 its state, R12 its parameters) and returns as C returns. Then the dispatcher restores, replays the
  * displaced instruction and resumes. */
 export async function planDt2Inserts(
-  stock: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly Dt2InsertEffect[], options: Dt2InsertOptions = {},
+  stock: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
 ): Promise<Dt2RenderPlan> {
   if (await sha256Hex(stock) !== STOCK_SECTION) throw new Error('Unsupported Digitakt II SHARC image')
   checkInsertEffects(effects)
@@ -711,9 +717,9 @@ const word = (value: number) => Number.isInteger(value) && value >= 0 && value <
 const tableOk = (base: number | undefined, stride = 0, entries = BUS_TRACKS) =>
   base === undefined || (word(base) && word(stride) && word(base + stride * (entries - 1)))
 
-function checkInsertEffects(effects: readonly Dt2InsertEffect[]): void {
+function checkInsertEffects(effects: readonly (Dt2InsertEffect | null)[]): void {
   const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
-  if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => typeof effect === 'number' ? !inL2(effect)
+  if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => effect === null ? false : typeof effect === 'number' ? !inL2(effect)
     : !inL2(effect.c) || (effect.init !== undefined && !inL2(effect.init)) ||
       !tableOk(effect.state, effect.stateBytes) || !tableOk(effect.params, effect.paramBytes))) {
     throw new Error('Invalid SHARC insert entry')
@@ -722,18 +728,18 @@ function checkInsertEffects(effects: readonly Dt2InsertEffect[]): void {
 
 /** planDt2Inserts without the stock image: the dispatcher around `displaced`, the render site's six stock bytes. */
 export function dt2InsertDispatcher(
-  displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly Dt2InsertEffect[], options: Dt2InsertOptions = {},
+  displaced: Uint8Array, codeAddress: number, dataAddress: number, effects: readonly (Dt2InsertEffect | null)[], options: Dt2InsertOptions = {},
   sendGuards: readonly string[] = [],
 ): Dt2RenderPlan {
   checkInsertEffects(effects)
-  if (options.sends && effects.some(effect => typeof effect !== 'number' &&
+  if (options.sends && effects.some(effect => effect !== null && typeof effect !== 'number' &&
       (!tableOk(effect.state, effect.stateBytes, DT2_SEND_CHANNEL + DT2_SENDS) || !tableOk(effect.params, effect.paramBytes, DT2_SEND_CHANNEL + DT2_SENDS)))) {
     throw new Error('Invalid SHARC insert entry')
   }
   if (displaced.length !== 6) throw new Error('Invalid SHARC displaced instruction')
   const stack = options.stack && { address: options.stack.address, bytes: options.stack.bytes ?? DT2_INSERT_STACK_BYTES }
   if (stack && (!Number.isInteger(stack.address) || stack.address % 8 || !Number.isInteger(stack.bytes) ||
-      stack.bytes % 8 || stack.bytes < 64)) {
+      stack.bytes % 8 || stack.bytes < 64 || (dt2InL1Free(stack.address) !== dt2InL1Free(stack.address + stack.bytes - 1)))) {
     throw new Error('Invalid SHARC insert stack')
   }
   const words = dataAddress / 4, save = words + SAVE_AT, table = dataAddress + 4 * DT2_INSERT_PARAMS_AT
@@ -752,7 +758,7 @@ export function dt2InsertDispatcher(
   R1 = ${base + stride * BUS_TRACKS}
   ${reg} = ${reg} + R1`
   const bus = (reg: string) => entry(reg, TRACK_BUSES, TRACK_BUS_BYTES)
-  const run = (effect: Dt2InsertEffect, e: number) => typeof effect === 'number' ? `run${e}:
+  const run = (effect: Dt2InsertEffect | null, e: number) => effect === null ? '' : typeof effect === 'number' ? `run${e}:
 ${bus('R0')}
   I0 = R0
   CALL ${effect}
@@ -770,7 +776,7 @@ ${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : 
   R2 = I6
   CCALL ${effect.init}
   JUMP run${e}`}`
-  const inits = effects.flatMap((effect, e) => typeof effect !== 'number' && effect.init !== undefined ? [e] : [])
+  const inits = effects.flatMap((effect, e) => effect !== null && typeof effect !== 'number' && effect.init !== undefined ? [e] : [])
   // Copy 32 words from I1 to I2 (R0, R5 scratch).
   const copy = (label: string) => `  R5 = 32
 ${label}:
@@ -842,14 +848,14 @@ ${entry('R0', table + 4 * DT2_SEND_NUMBER_SLOT, ROW_BYTES)}
   R1 = ${DT2_INSERT_INIT_DUE}
   R0 = R0 OR R1            // its init is due
 sendchoose:
-${effects.map((effect, e) => typeof effect === 'number' ? '' : `  R1 = ${e + 1}
+${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : `  R1 = ${e + 1}
   COMP(R0, R1)
   IF EQ JUMP srun${e}
   R1 = ${e + 1 + DT2_INSERT_INIT_DUE}
   COMP(R0, R1)
   IF EQ JUMP ${effect.init === undefined ? 'srun' : 'sinit'}${e}`).join('\n')}
   JUMP sent                // a number no effect has: the input goes on
-${effects.map((effect, e) => typeof effect === 'number' ? '' : `srun${e}:
+${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : `srun${e}:
   R4 = ${busAt}
 ${entry('R8', effect.state, effect.stateBytes)}
 ${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
@@ -945,7 +951,7 @@ track:
   R0 = PASS R0
   IF EQ JUMP next
 choose:
-${effects.map((_, e) => `  R1 = ${e + 1}
+${effects.map((effect, e) => effect === null ? '' : `  R1 = ${e + 1}
   COMP(R0, R1)
   IF EQ JUMP run${e}`).join('\n')}
   R1 = ${DT2_INSERT_INIT_DUE}
@@ -1160,7 +1166,7 @@ ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).j
   const allocations = [
     { address: codeAddress, bytes: code },
     { address: dataAddress, bytes: new Uint8Array(4 * dataWords) },
-    ...(stack ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
+    ...(stack && !dt2InL1Free(stack.address) ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
   ]
   checkAllocations(allocations)
   const receiver = 0x20000000 + (symbols.get('receive')! - 0xb80000) * 2

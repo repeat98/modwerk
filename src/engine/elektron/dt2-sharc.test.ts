@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   combineDt2Plans, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
   DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT,
-  DT2_INSERT_STACK_BYTES, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
+  DT2_INSERT_STACK_BYTES, DT2_L1_FREE, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
 import { assembleSharc, sharcProgramCounter } from './sharc-asm'
@@ -244,13 +244,13 @@ describe('Digitakt II insert dispatcher', () => {
   const C_SCRATCH = [0, 1, 3, 4, 5, 6, 7, ...Array.from({ length: 16 }, (_, n) => U.S(n)), U.I(4), U.I(12), U.M(12),
     U.ASTATX, U.ASTATY, U.STKYX, U.STKYY]
   const ASM_SCRATCH = [0, 1, 3, 12, U.I(1), U.I(2), U.M(5), U.ASTATX, U.STKYX]
-  const machine = (insertWords: readonly [number, number], list = effects, options: Dt2InsertOptions = { stack: { address: STACK } },
+  const machine = (insertWords: readonly [number, number], list: readonly (Dt2InsertEffect | null)[] = effects, options: Dt2InsertOptions = { stack: { address: STACK } },
     act?: (pc: number) => Effect['act']) => {
     const p = dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, list, options)
     const stubs = new Map<number, Effect>()
     for (const effect of list) {
       if (typeof effect === 'number') stubs.set(effect, { kind: 'asm', clobber: ASM_SCRATCH, act: act?.(effect) })
-      else for (const pc of [effect.c, effect.init]) if (pc !== undefined) stubs.set(pc, { kind: 'c', clobber: C_SCRATCH, act: act?.(pc) })
+      else if (effect) for (const pc of [effect.c, effect.init]) if (pc !== undefined) stubs.set(pc, { kind: 'c', clobber: C_SCRATCH, act: act?.(pc) })
     }
     const m = new Machine(p.allocations, [CODE], stubs)
     m.mem.set(DATA, insertWords[0]).set(DATA + 4, insertWords[1])
@@ -282,6 +282,30 @@ describe('Digitakt II insert dispatcher', () => {
     for (const stack of [{ address: STACK + 4 }, { address: STACK, bytes: 2044 }, { address: STACK, bytes: 56 }]) {
       expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack })).toThrow('Invalid SHARC insert stack')
     }
+  })
+
+  it('passes a number with no code (a gap in the list) unchanged: its tracks call nothing, the others run', () => {
+    const list = [null, { c: C2 }, null]
+    const { m } = machine(nibbles({ 0: 1, 1: 2, 2: 3, 3: 2 }), list)
+    const before = regsOf(m)
+    block(m)
+    expect(m.calls.map(({ pc, reg }) => [pc, reg.get(U.R(4))])).toEqual([[C2, 0x252df8 + 0x100], [C2, 0x252df8 + 0x300]])
+    expect(m.reg).toEqual(before)
+    expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, list, { sends: true })).not.toThrow()
+    expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, [null, null, ...effects])).not.toThrow()
+  })
+
+  it('keeps a stack in the free tail of L1 block 1 without an allocation, and refuses one that leaves it', () => {
+    const top = DT2_L1_FREE[1] - 4096
+    const p = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: top, bytes: 4096 } })
+    expect(p.allocations.map(({ address }) => address)).toEqual([CODE, DATA])
+    const { m } = machine(nibbles({ 0: 2 }), effects, { stack: { address: top, bytes: 4096 } })
+    block(m)
+    expect(m.calls.map(({ reg }) => [reg.get(U.I(6)), reg.get(U.L(7))])).toEqual([[DT2_L1_FREE[1] - 8, 0], [DT2_L1_FREE[1] - 8, 0]])
+    expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: DT2_L1_FREE[1] - 2048, bytes: 4096 } }))
+      .toThrow('Invalid SHARC insert stack')
+    expect(() => dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: DT2_L1_FREE[0] - 8, bytes: 64 } }))
+      .toThrow('Invalid SHARC insert stack')
   })
 
   it('places the dispatcher, its data and the stack at the given addresses, inside free L2', () => {
