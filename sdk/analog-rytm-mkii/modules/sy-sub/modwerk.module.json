@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 3,
+  "id": "sy-sub",
+  "name": "SY SUB",
+  "version": "0.1.0-experimental",
+  "machine": "analog-rytm-mkii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "chevyone",
+    "credits": [
+      "chevyone"
+    ]
+  },
+  "maintainers": [
+    "chevyone"
+  ],
+  "presentation": {
+    "label": "SY SUB",
+    "family": "Machine",
+    "summary": "SY SUB: a digital sub-bass voice with two subs two octaves down, pitch punch, a one-octave drop after each hit, split-band drive and FM or REESE, through the Rytm's own analog filter and AMP.",
+    "overview": "An original sub-bass oscillator computed on the Rytm's ColdFire at 48 kHz. CORE rounds a sine towards a triangle, and a triangle and a darkened square two octaves below play with it from the same phase. PCH and SWP throw the pitch up at each trig, then DRP ramps every oscillator down exactly one octave and holds it there. GRIT drives only the band above 90 Hz so the fundamental stays clean, and MOD adds a 2:1 phase modulation one way and a high-passed REESE layer the other. Every trig starts at the zero crossing with a 0.7 ms crossfade, and a rumble cut and a DC blocker protect the analog filter after it.",
+    "highlights": [
+      "A sine-to-triangle core and two subs two octaves down, restarted together at every trig.",
+      "Pitch punch from a 5 ms click to a 400 ms dive.",
+      "GRIT on the band above 90 Hz only: TUBE, FUZZ or FOLD, tapped, at matched levels.",
+      "MOD: FM 2:1 left of centre, a REESE beat right, the sub below 100 Hz always mono.",
+      "A one-octave drop after every hit, exact and held, and a clickless retrig."
+    ],
+    "usage": [
+      "Select the BD track, press FUNC + SRC, choose SY SUB (in the SY section) and press YES.",
+      "Play notes in CHROMATIC mode: note 60 is C2, a pure sine. Shorten AMP decay for a pluck or lengthen it for a long tail.",
+      "Turn PCH up and SWP down for a click at each trig, SWP up for a slow pitch dive.",
+      "Turn GRT up for harmonics that carry on small speakers, and tap its encoder for TUBE, FUZZ or FOLD.",
+      "Turn DRP for how fast the octave falls after each hit; MOD left of centre for a hollow FM tone, right for a REESE beat above a steady sub."
+    ]
+  },
+  "access": {
+    "location": "The machine list of the BD, SD, RS, BT, LT or MT track (pads 1, 2, 3, 5, 6 and 7): SY SUB. Its SYNTH page.",
+    "steps": [
+      "Select a track and press FUNC + SRC.",
+      "Choose SY SUB and press YES.",
+      "On the SYNTH page, tap the encoder that shows GRIT to step TUBE, FUZZ and FOLD."
+    ],
+    "screenshots": []
+  },
+  "controls": [],
+  "compatibility": {
+    "releases": [
+      "1.74"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Built for OS 1.74 only, on the Modwerk base's digital voices.",
+      "Offered on the BD, SD, RS, BT, LT and MT tracks; not on CP, HT, the hi-hats or the cymbal.",
+      "GRIT's type is the sound's type field: a tap steps it, and it cannot be p-locked.",
+      "No oversampling: FOLD at full GRIT on high notes adds some aliasing.",
+      "One analog AMP per track: each trig retriggers it."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "0.7",
+    "build": "build.json",
+    "events": [
+      "ev_amp_record"
+    ],
+    "claims": [
+      "machine:35",
+      "ui:SYNTH page of the SY SUB machine"
+    ]
+  },
+  "resources": {
+    "memoryBytes": 0,
+    "fastBytes": 0,
+    "load": {
+      "display": "Not measured yet",
+      "method": "hardware",
+      "conditions": "To be measured with mw_voice_meter on the author's MKII."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host: tools/host_test.c (pitch, punch, drop, phase lock, bounds and DC, FM pitch, REESE mono, GRIT levels, locks, glide). Unit: RAM boots of builds SB01 to SB10 on the author's unit, listened to by the author."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original work by chevyone: no code, samples or tables from any instrument."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "SY SUB",
+      "alt": "A sine whose pitch drops after the trig, then a slow sub wave.",
+      "credit": "chevyone",
+      "license": "GPL-3.0-or-later",
+      "source": "Original conceptual illustration in the shared signal-art style; not a device screenshot."
+    }
+  ]
+}

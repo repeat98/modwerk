@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/machine.c",
+    "src/ss_dsp.c",
+    "src/ss_tables.c",
+    "src/ss_gate.c",
+    "src/amp_follow.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_amp_record",
+      "fn": "ss_amp_follow",
+      "order": 80
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sy_sub_machine",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "mw_voices",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sy_sub_voice",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "mw_machine_sections",
+      "order": 50,
+      "data": "230b0000",
+      "relocs": []
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:35",
+    "ui:SYNTH page of the SY SUB machine"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [],
+      "sites": []
+    }
+  }
+}

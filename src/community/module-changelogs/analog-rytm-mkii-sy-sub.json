@@ -1,0 +1,13 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: SY SUB, a digital sub-bass voice through the track's own analog filter and AMP.",
+      "A sine-to-triangle core with a triangle and a dark square two octaves below, all restarting together at every trig.",
+      "PCH and SWP punch the pitch at each hit, then DRP drops every oscillator exactly one octave and holds it.",
+      "GRIT drives only the band above 90 Hz; tap its encoder for TUBE, FUZZ or FOLD.",
+      "MOD: FM 2:1 left of centre, a REESE beat right, the subs kept steady."
+    ]
+  }
+]
