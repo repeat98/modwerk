@@ -350,9 +350,34 @@ development image with the effect list builds from a clean checkout with no loca
 
 Moving the effects to the release base takes: the `effects` key, `base/fx-fixture.c`, the insert-fx sources, their
 subscriptions and the core_fx contributions moved from base.json's `dev` to `add`; `records` rerun; the L2 range
-claimed in the release base's sound-chip layout; the effects' prices measured; then a new base version and pin. With
-all twelve effects, the per-track state does not fit the L2 range. By the sizes the ports report, Flanger (158,232
-bytes for 19 blocks), Tuned Comb (268,128), Vibrato (171,304) and Air Chorus (131,160, one block) need 728,824 bytes
-against 438,272; Flanger, Vibrato and Air Chorus alone need 460,696. So state for every track and send, as now, will
-not hold once those ports land: state has to be placed for the tracks that use an effect (a kit uses at most four
-effects on eight tracks) or the L2 range has to grow.
+claimed in the release base's sound-chip layout; the effects' prices measured; then a new base version and pin.
+
+### All twelve effects with code (11 December 2026, afternoon)
+
+- **The seven new ports** (VCA160, FET76, Resonator, Tuned Comb, Vibrato, LOFI2, Air Chorus) each passed a review
+  and are in their folders, all with `"api": "params"` (they read the knob words themselves). `test_effects.py`
+  runs all twelve on the host and under selsim through the dispatcher's calls: identical bits, `Ran 2 tests`, `OK`.
+- **Shared state.** With a block of its own for every effect the state needed about 729 KB against L2's 438 KB. A
+  track or a send runs one effect at a time, and the dispatcher calls the effect's init before its first block
+  whenever the number it last ran there changes: for a track the unpacked number carries an init-due mark, for a
+  send slot 15 is compared with slot 14, a brake sends 0 and a kit change sends the new numbers, so every change
+  passes the init (read in `dt2-sharc.ts`, `insert-fx.c` and `insert-fx-setup.c`, here and on the send page
+  branch). So `placeDt2EffectState` now puts every effect whose block is at most 1 KB in one L1 pool and every
+  bigger one in one L2 pool, 19 blocks of the largest member's size each; a send-only effect keeps one block of its
+  own. `planDt2InsertPart` refuses effects that share blocks without an init, and `test_effects.py` runs each init
+  over two different fills and requires the same output, so an init that read another effect's leftovers fails.
+- **Placement** (`node scripts/dt2-effects.mjs build`): the L1 pool 344 bytes a block (Phaser the largest) at
+  `0x2d7800`, 6,536 bytes, 73,336 of L1's free tail left; the L2 pool 14,112 bytes a block (Tuned Comb) at
+  `0x20055000`-`0x20096760`, 268,128 bytes; Air Chorus 71,524 bytes at `0x20096780`-`0x200a7ee8`. L2 state 339,688
+  of 438,272 bytes used, 98,584 left. Code 51,016 of 131,072 bytes, statics 11,224 of 65,536.
+- **Prices**, still provisional. Where a port's dearest call in selsim was above the list's figure, the list now
+  carries it (`first` from code in L2 with the cache off, `each` from code in L1): Resonator 16,050 -> 18,622 first;
+  Tuned Comb 16,297 / 11,901 -> 24,394 / 13,439; LOFI2 23,679 / 17,157 -> 32,325 / 17,434; Vibrato 10,470 / 6,340 ->
+  15,095 / 9,584; FET76 10,519 -> 11,552 first; Air Chorus 16,000 -> 16,761 first. VCA160 (9,292 / 5,734) already
+  covered its figures. None is measured on a unit.
+- **From a clean clone** of the branch at `806e1412b` (the shared Selache tools by pin): the development base
+  `modwerk-base-digitakt-ii-dev-916c2fe2.elemod` and the image
+  `eb055539de2100986b44e12066bd40e10aeadaad3288f9c72b2f2445269af46a`. The release base still builds as its pin
+  (`af1dd2ab`, "Matches sdk/machines/digitakt-ii/base-binding.json").
+- **Not done.** Nothing of this ran on a unit: no effect of the seven heard, no price measured, no params-api effect
+  run on hardware.
