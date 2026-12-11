@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "source-packages",
-  "sourceCommit": "8d2754f2951a964689abb073b16f73f76b0f605c",
+  "sourceCommit": "8f25f79f2f27508bcc3d79cf5ca6bc4cebba1990",
   "nativeRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
-  "sourceTreeSha256": "df5ec17081343d1837b2ebae974a7c0359872b15ff9fac1d78268facac417afa",
+  "sourceTreeSha256": "2f3e6be80e51841e83a411ab5b51320916f99100e7992762b358d8ae76f567f1",
   "compilerSha256": "0f17be9f6775416213199131c22c96a63b44117dc09a766362cd097520963c28",
   "moduleVersions": {
     "miniverb": "0.2.3-experimental",
@@ -47,7 +47,7 @@
     "sidechain-compressor": "0.2.2-experimental",
     "vector": "0.3.2-experimental",
     "playmodes": "0.2.1-experimental",
-    "mute-modes": "0.2.4-experimental",
+    "mute-modes": "0.2.5-experimental",
     "recorder-loop-fix": "0.1.0-experimental",
     "poly8": "0.3.3-experimental",
     "output-matrix": "0.2.0-experimental",
@@ -103,8 +103,8 @@
       "sha256": "6f4823e51ae30e79f387f2e83dc684c74c7547be223f2e4246c7d51096aa6df5"
     },
     "requested-packages.json": {
-      "bytes": 1613843,
-      "sha256": "b4fc30c104ae5e6e3331f1b9fd051d124286ad1cb0f1f7c2e80d2f0ea70efb96"
+      "bytes": 1620640,
+      "sha256": "7b94284803ca913a641f0841f17c2bdb298864080efe15520989a6f89e148d17"
     },
     "utility-packages.json": {
       "bytes": 11735,
