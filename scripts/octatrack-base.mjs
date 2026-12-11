@@ -25,6 +25,7 @@
 // (module-adapters/machine-recipes.json) against the new base's symbols first (docs/OCTATRACK_BETA_TEST_PLAN.md, finding 17).
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { pythonCommand } from './python.mjs'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -81,7 +82,7 @@ const committed = { package: join(root, 'src/engine/assets/octatrack-base.elemod
   releases: join(root, 'sdk/machines/octatrack/base-releases.json'),
   policies: join(adapters, 'controller-policies.json') }
 const asm = process.env.ELEKLOADER_DSP_ASM ?? join(homedir(), '.cache/modwerk-upstream/octabam/vendor/dsp56300/build/source/dsp_host/dsp_asm')
-const python = (script, ...rest) => execFileSync('python3', ['-B', script.includes('/') ? script : join(here, script), ...rest], { stdio: 'inherit', env: { ...process.env, ELEKLOADER_DSP_ASM: asm } })
+const python = (script, ...rest) => execFileSync(pythonCommand(), ['-B', script.includes('/') ? script : join(here, script), ...rest], { stdio: 'inherit', env: { ...process.env, ELEKLOADER_DSP_ASM: asm } })
 const same = (fresh, path) => {
   if (args.write) writeFileSync(path, fresh)
   else assert(existsSync(path) && fresh.equals(readFileSync(path)), path + ' is not what this source builds: run with --write and commit it.')
@@ -148,7 +149,7 @@ if (args['usb-audio-variants']) {
     assert.deepEqual({ ...own, identity: '' }, { ...binding, identity: '' }, layout + ': the base-bound packages would link differently on this layout.')
     const text = readFileSync(join(dir, 'base.elemod'), 'utf8'), extra = JSON.parse(text).sites.filter(site => !defaultSites.has(site.addr + '+' + site.len))
     assert.equal(extra.length, 0, layout + ': patches stock sites the default layout leaves alone: ' + extra.map(site => site.addr).join(', '))
-    const patch = JSON.parse(execFileSync('python3', ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString())
+    const patch = JSON.parse(execFileSync(pythonCommand(), ['-B', join(root, 'scripts/octatrack-base-variant-patch.py'), join(core, 'base.elemod'), join(dir, 'base.elemod')], { maxBuffer: 1 << 28 }).toString())
     const fills = JSON.parse(readFileSync(join(dir, 'base-fills.json'), 'utf8'))
     const built = await buildBase(stock, applyVariantPatch(defaultText, patch, sha(Buffer.from(text))), fills)
     assert.equal(built.sha256, sha(readFileSync(join(dir, 'NOT_FLASH_CANDIDATE.bin'))), layout + ': the browser-built .bin differs from build_core.py\'s.')

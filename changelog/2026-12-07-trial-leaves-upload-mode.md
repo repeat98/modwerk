@@ -1,0 +1,1 @@
+Development: `device.mjs` trials no longer leave the unit in upload mode when it does not confirm a command, such as a trial's stop. The script recovers on a fresh connection, as `device.mjs recover` does, and prints the phase it found and the phase the unit is now in.

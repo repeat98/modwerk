@@ -57,7 +57,7 @@ around the check does not help then.
 ## Setup
 
 - Node 24 (see `.nvmrc`), then `npm ci`. This is all you need for documentation, metadata and the website.
-- Octatrack native work also needs Python 3.12+, Docker and your own Octatrack OS 1.40C update file, kept outside the repository. Build the pinned toolchain image once: `docker build --file sdk/build/Dockerfile --tag modwerk-source-tools .`
+- Octatrack native work also needs Python 3.12+, Docker and your own Octatrack OS 1.40C update file, kept outside the repository. Build the pinned toolchain image once: `docker build --file sdk/build/Dockerfile --tag modwerk-source-tools .` In WSL, Docker Desktop's `credsStore` (rewritten on reconnect) fails it with "error getting credentials": set `DOCKER_CONFIG` to your own folder whose `config.json` is `{}`. After `usermod -aG docker`, restart running agent sessions.
 
 ## The fast loop
 
@@ -74,15 +74,21 @@ evidence; marking it ready requires it.
 tries it on your unit over USB: a trial in RAM, undone when it ends or on
 Ctrl-C (`npm run device -- try FILE --accept` keeps it). `--watch` undoes,
 rebuilds and tries again on every save; `--build-only` stops at the package,
-written outside the checkout. It stages a draft where the builders look, as the
-doctor does, and uses the package builder the site's packages come from: a
-listed effect builds byte for byte as published. A draft effect gets its page
+written outside the checkout. `--pick T1:FX2` picks the effect there once each
+trial runs (a rollback takes the pick away) and fails the trial if it does
+not take. It stages a draft where the builders look and uses the site's
+package builder: a
+listed effect builds byte for byte as published once `modules:generate` has run (the package takes its name from it). A draft effect gets its page
 from its manifest (stepped knobs show numbers until it is listed) and generous
 DSP figures; give `--cycles` and `--state` once measured. It needs the unit on
 a Modwerk base with the USB bridge ([driving the Octatrack](OCTATRACK_DRIVING.md)),
 `m68k-elf` binutils for ColdFire code and Octabam's `dsp_asm` for DSP code
-(`npm run upstream:tools`, then `make setup` in that octabam checkout), and
+(`npm run upstream:tools`, then `make setup-mac` or `make setup-linux` in
+that octabam checkout), and
 no firmware. Hooks, entry points and state: [OCTATRACK_API.md](OCTATRACK_API.md).
+A draft of C alone (`package.c` and `runtime.json`, no DSP code or ColdFire units)
+has "nothing to build" here: build it with `python3 -B sdk/runtime/loader/build.py
+<draft>/package.c --subscribe EVENT:FN:ORDER -o <id>.mwrm`, then `npm run device -- try`.
 A crash, DSP stall, frozen UI or skipped track in the unit's log fails the
 trial (exit 1) and rolls it back even with `--accept`;
 `npm run device -- do diaglog` shows it, each incident with its boot and
@@ -103,7 +109,7 @@ A test that needs no firmware, unit or emulator goes in the module's folder as
 `module:doctor -- <id>` runs them (a draft's as a release line), and
 `npm run sdk:check` runs every listed module's on each pull request. Name an
 emulator or hardware script otherwise, such as `emulator_test.py`.
-Run this after every edit: about 15 seconds, no firmware, no module code run.
+Run this after every edit: no firmware, no module code run.
 
 ```sh
 npm run modules:generate                      # regenerate the catalog from the module folders
@@ -123,7 +129,7 @@ npm run modules:compat -- <id>                # Octatrack: installs beside every
 
 ## Optional creator support
 
-Once your module is in the reviewed catalog, you can link your own Ko-fi page without changing its source or publishing a new module version. On Modwerk, open **Your account → Developer account**, verify the author/maintainer GitHub identity, claim the module, and save its HTTPS Ko-fi profile URL in **Developer workspace → Your Ko-fi page**. Visitors can then click the small cup beside your name to open an embedded tip dialog. You can replace or remove the link at any time. Support links are stored per module, including separate Digitakt and Digitone IDs. See [the developer workspace](DEVELOPER_WORKSPACE.md) for ownership rules.
+Once your module is in the reviewed catalog, you can link your own Ko-fi page without changing its source or publishing a new module version. On Modwerk, open **Your account → Developer account**, verify the author/maintainer GitHub identity, claim the module, and save its HTTPS Ko-fi profile URL in **Developer workspace → Your Ko-fi page**. Visitors can then click the small cup beside your name to open an embedded tip dialog. Support links are stored per module ID. See [the developer workspace](DEVELOPER_WORKSPACE.md) for ownership rules.
 
 ## Release notes (required for every fix and module version)
 
@@ -151,9 +157,9 @@ Use the exact catalog/manifest version and the source-update date (`YYYY-MM-DD`)
 }
 ```
 
-`npm run check -- --base origin/main` and `npm run build` reject missing current-version notes, duplicate/invalid versions, malformed dates, unknown module IDs and entries over five lines or with a line over 200 characters. Notes live outside module source folders so adding them does not invalidate retained qualification records or trigger native compilation.
+`npm run check -- --base origin/main` and `npm run build` reject missing, duplicate or malformed notes, unknown module IDs and entries past five lines or 200 characters a line. Notes live outside module source folders so adding them does not invalidate retained qualification records or trigger native compilation.
 
-The published release inventory includes these notes. A published version notifies the module's followers, eligible prior downloaders included, through the daily module digest, on by default; members can unfollow a module or opt out of update email. Legacy `announce` flags do not suppress it. Equal-version media or documentation edits and superseded inventories announce nothing. Before pushing a module update, the coding agent tells the maintainer in chat that publication will email followers as their preferences say; a push alone sends no mail. The email carries the change list and limitations, in HTML and plain text, and links the Changelog tab.
+The published release inventory includes these notes. A published version emails the module's followers, eligible prior downloaders included, in the daily module digest (on by default; members can unfollow or opt out), whatever a legacy `announce` flag says. Equal-version media or documentation edits and superseded inventories announce nothing. Before pushing a module update, the coding agent tells the maintainer in chat that publication will email followers as their preferences say; a push alone sends no mail.
 
 Documentation/media-only fixes add a clearly marked documentation-only or media-only note to the current entry in the same PR. Every new version, a deliberately published metadata-only one included, has its own entry.
 
@@ -161,7 +167,7 @@ Documentation/media-only fixes add a clearly marked documentation-only or media-
 
 Local module `README.md`, `TESTING.md` and `CPU.md` can be edited without updating import checksums. Their recorded hashes remain import history. Code, licences, archived snapshots and preserved `upstream/` documentation retain exact checksums. `npm run sdk:imports:check` applies this on documentation PRs, as the SDK check does at publication.
 
-Fixing the README, tutorial, captions or screenshots of a module that has its qualification record needs none of the heavy steps: no version bump, rebuilt packages, fresh approval or Docker compile in CI when only README, Markdown, `media/`, `presentation/` or `evidence/` files change. Compiled packages bind to the module’s code fingerprint (`moduleSourceFingerprint` in `scripts/module-source.mjs`), which ignores those files and the manifest’s prose (`presentation`, `access`, `controls`, `tests`, `media`, and on Digitakt, Digitone, Rytm and Four the credited names and `compatibility.conflicts`). Any other manifest field, the `evidence` block included, still needs a greater version, so record a new hardware run in `TESTING.md`, `evidence/*.json` and `tests.summary`; older native evidence can also bind the thumbnail, so replace it through the [shared preview artwork path](#module-thumbnail-style). Open a normal pull request and run `npm run check -- --base origin/main`. In PR checks and deployment, prose and media skip native compilation; source, build inputs and compiler changes keep it. The frozen baseline modules, `cc-map` and `previewvol` keep their older exact-folder rules (see [retained evidence](MODULE_QUALIFICATION.md#risk-based-update-checks--3-october-2026)).
+Fixing the README, tutorial, captions or screenshots of a module that has its qualification record needs none of the heavy steps: no version bump, rebuilt packages, fresh approval or Docker compile in CI when only README, Markdown, `media/`, `presentation/` or `evidence/` files change. Compiled packages bind to the module’s code fingerprint (`moduleSourceFingerprint` in `scripts/module-source.mjs`), which ignores those files and the manifest’s prose (`presentation`, `access`, `controls`, `tests`, `media`, and on Digitakt, Digitone, Rytm and Four the credited names and `compatibility.conflicts`). Any other manifest field, the `evidence` block included, still needs a greater version, so record a new hardware run in `TESTING.md`, `evidence/*.json` and `tests.summary`; older native evidence can also bind the thumbnail, so replace it through the [shared preview artwork path](#module-thumbnail-style). Open a normal pull request and run `npm run check -- --base origin/main`. The frozen baseline modules, `cc-map` and `previewvol` keep their older exact-folder rules (see [retained evidence](MODULE_QUALIFICATION.md#risk-based-update-checks--3-october-2026)).
 
 For imported files outside the three editable local guides, refresh affected `vendoredSha256` records in `sdk/imports/` after reviewed media or attribution edits, and record the local update while preserving upstream source fingerprints. Instrument capture checks must select `otUi` media; audio previews share the media list.
 
@@ -181,10 +187,8 @@ The checks reject missing sections, coloured screenshots and a version that did 
 
 ## Module thumbnail style
 
-Always use the library's shared signal-art style for new or replacement module
-thumbnails. Reuse the SVG classes and drawing conventions in
-`src/components/ModulePreview.tsx` and `src/devices/DigiModPreview.tsx`; keep saved
-SVG thumbnails consistent with the displayed illustration.
+The library shows the module's [sleeve](MODULE_SLEEVES.md), not this thumbnail;
+draw both to that recipe so they stay consistent.
 
 - Use a `320×192` viewBox, the shared dark preview surface (or transparency in
   the preview component), and the faint grid at y=52/97/142 and x=64/128/192/256.
@@ -202,16 +206,18 @@ SVG thumbnails consistent with the displayed illustration.
 Native qualification fingerprints and owner-approved updates' `sourceSha256`
 include `presentation/thumbnail.svg`; the package fingerprint and performance
 stamp do not. Changing it makes `modules:generate` fail with "does not cover
-this exact native source": replace the displayed art through an `ART` entry
-in `ModulePreview.tsx` and keep the bound file; never rewrite evidence hashes
+this exact native source": change the displayed art in its sleeve
+and keep the bound file; never rewrite evidence hashes
 for art. They read text with Git's LF endings, so CRLF on Windows matches CI.
 
 ## Screenshot walkthroughs
 
 Make the gallery a short usage tutorial for every machine: two to five
 essential images in find/enable → control example → expected result and
-stop/reset/bypass order. Captions explain the actual buttons or encoders and
-what they do; label inventories and fixture descriptions are insufficient.
+stop/reset/bypass order. Each caption is one short sentence (about 20 words)
+naming the one or two buttons or encoders that matter and what they do, with
+one thing to try. Controls & defaults below the gallery lists every control, so
+label inventories and fixture descriptions do not belong in a caption.
 Keep alt text about the visible screen and reserve extra pages for supplementary
 screenshots. Read the complete gallery as a first-time user and follow the
 [screenshot caption standard](MODULE_UI_CAPTURES.md#write-a-short-screenshot-walkthrough).
@@ -278,8 +284,8 @@ coincide with the stock OS. A stock copy's source must pass the machine glue's
 storage is refused even for copying ([source-bound reconstruction](OCTATRACK_RECONSTRUCTION.md)).
 
 A new module version rebuilds its USB package in the same pull request:
-`npm run octatrack:module-packages` with the m68k-elf toolchain and the
-Elekloader checkout (`npm run upstream:tools`), then `-- --check` until every
+`npm run octatrack:module-packages` with the m68k-elf toolchain on PATH,
+then `-- --check` until every
 package says identical. Without a toolchain (CI) `--check` still fails on a
 package older than the catalogue. A deliberate lag names the catalogue version
 in `lagsBehind` and the reason with its issue in `lagReason`, which the module
@@ -305,11 +311,9 @@ exceptions. A module back after removal counts as new: one changelog entry. Taki
 moves `src/catalog/modules.ts`, which Tape Echo's and Euclid's standalone recipes pin.
 
 A newly developed module selectable in beta module sets must have a working
-USB path, not a card-only fallback; existing card-only modules need a reviewed
-migration before USB rollout. An unavoidable compatibility limit needs its
-actual resource/ownership reason and explicit owner review; the owner's
-card-only OK for one exact version goes in `sdk/approvals/usb-card-only.json` with its
-reason and the issue that ends it, and `module:doctor` accepts only that version. This does not
+USB path: the card composer and its card-only approvals were removed on
+12 November 2026. An unavoidable compatibility limit needs its actual
+resource/ownership reason and explicit owner review. This does not
 assert that pending loader ABI work (ABI 7), shared machine registration,
 table support or hooked DSP work is released: those adapters and new bases
 remain private staging until their checks and qualification are complete. See
@@ -329,7 +333,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
    - Run [the test procedure](TEST_PROCEDURE.md) on a real unit, then write the record from its evidence, never by hand: `npm run module:qualify -- <id> --procedure DIR --base TEXT --write` ([how](MODULE_QUALIFICATION.md#write-the-record-from-the-evidence)). The hardware report states the model, what was tested and the limitations; there is no minimum duration or track count.
    - A fix for a stock bug can be regressed in the emulator: `ot_emu`'s `call <address> [args]` runs a stock routine on a booted image, after `poke` has set up the state (Direct Jump Kyoti's `verify.py`, part 6, runs the MIDI Plays-Free stall on the original OS and on the module image).
    - If you could not test on hardware, say so in the pull request. Only the owner can waive this, for one exact version.
-4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. From then on, `modules:check` also requires the complete qualification record, documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
+4. **List it and compile the packages without firmware.** The build compiles every module in `sdk/catalog.json`, so list yours first: for a DSP effect or a hybrid FX2 effect (ColdFire code beside it, as BBD), `npm run module:list -- <id>` moves the draft into place and writes its listing (`--dry-run` shows what; it prints what stays by hand); for any other, add `id`, `version` and `addedAt` (UTC) to the catalogue. Qualify the draft first: `module:list` refuses one without step 3's record (or the owner's approval above), since a listed module's `modules:check` requires it, its documentation and screenshots. Commit, then run this from the clean checkout. The output folder must not exist yet.
    ```sh
    image=$(docker image inspect modwerk-source-tools --format '{{.Id}}')
    bash scripts/build-modules-isolated.sh . ../module-packages "$image"
@@ -341,7 +345,7 @@ the [loader compatibility guide](../sdk/machines/octatrack/elekloader/README.md#
 5. **Build its package for the Modwerk base** and test it on a unit ([Octatrack base and USB lifecycle](#octatrack-base-and-usb-lifecycle)). The package is the only way a module reaches an Octatrack, over USB or in the module file for the card; `module:doctor` fails without one at the module's version. No firmware with modules in it is built any more, so there is no comparison with a native octabam build.
 6. **Capture the screenshots** in the headless emulator with `scripts/capture-module-ui.py` ([how](MODULE_UI_CAPTURES.md)). Open every image before keeping it.
 7. **Check how it shows on the site.** The catalog entry puts the module in the library and the configurator; `npm run dev` shows it.
-   - The library card draws `presentation/thumbnail.svg` (320×192). Hand-drawn art in `src/components/ModulePreview.tsx` is optional.
+   - The library card and the module's page show its [sleeve](MODULE_SLEEVES.md).
    - Analog BD admits only the custom DSP effects named in `analogBdCompanions` in `src/catalog/selection-conflicts.ts` and refuses every other module with an `effectId`. Add yours there only after native/browser placement evidence on both cores. If your effect builds beside the stock FX2 effects, add it to `FITS_BESIDE_STOCK_FX2` in the same file. Both lists describe baked card placement, not the USB arena; see the [USB lifecycle](#octatrack-base-and-usb-lifecycle).
 8. **Open the pull request.** Say what you tested, what you did not test and why.
 

@@ -11,7 +11,8 @@
 // if it was stopped at the start, goes back to that bank, pattern and Part, RELOADs the Part when it was clean at the start and
 // differs now, and checks both copies against the saved copy read first. A Part that differed at the start is left as found:
 // its edits are not the run's to discard. It prints one JSON line ({"part": …}) and, for each thing it could not put back,
-// a line "not put back: …" with the fix; then it exits 1. OS 1.40C's addresses (docs/OCTATRACK_DRIVING.md#where-the-state-is-os-140c).
+// a line "not put back: …" with the fix; then it exits 1. It also notes the tracks' mutes and the focused track, and `restore`
+// puts them back: a soak's mute CCs left behind are kept by a later project save, so RELOAD brings them back (6 December 2026). OS 1.40C's addresses (docs/OCTATRACK_DRIVING.md#where-the-state-is-os-140c).
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -21,6 +22,8 @@ import { parseArgs } from 'node:util'
 import { parsePrograms } from './octatrack-soak.mjs'
 
 export const PART = 0x80000003, BANK_POINTER = 0x46c82456, NOW = 0x800065bd, PART_BYTES = 6322
+/** The focused track (byte) and the tracks' long: bits 0-7 solo, 8-15 mute, 16-23 cue, T1 lowest (Mute Modes, Bounce). */
+export const TRACK = 0x80000000, MUTES = 0x80000008
 export const bankBase = bank => 0x400e21e0 + bank * 0x9b340
 export const copyAt = (bank, part, saved) => bankBase(bank) + (saved ? 0x9504a : 0x8ed80) + part * PART_BYTES
 export const where = (bank, pattern) => 'ABCDEFGHIJKLMNOP'[bank] + String(pattern + 1).padStart(2, '0')
@@ -45,6 +48,15 @@ async function position(send) {
   return position
 }
 
+/** The focused track (0-7) and each track's solo, mute and cue bits (one byte each, T1 lowest). */
+async function tracks(send) {
+  const hex = hexLines(await send([mem(TRACK, 1), mem(MUTES, 4)].join(' ')))
+  if (hex.length !== 2 || hex[1].length !== 8) throw new Error('The unit did not answer the tracks read: ' + hex.join(' / '))
+  const word = parseInt(hex[1], 16)
+  return { track: parseInt(hex[0], 16), solo: word & 0xff, mute: (word >> 8) & 0xff, cue: (word >> 16) & 0xff }
+}
+export const trackNames = bits => Array.from({ length: 8 }, (_, t) => t).filter(t => bits >> t & 1).map(t => 'T' + (t + 1)).join(', ')
+
 /** Each listed Part of a bank: its working and saved copies' digests, and whether they are equal. */
 async function copies(send, bank, parts = [0, 1, 2, 3]) {
   const hex = hexLines(await send(parts.flatMap(part => [mem(copyAt(bank, part, false), PART_BYTES), mem(copyAt(bank, part, true), PART_BYTES)]).join(' ')))
@@ -54,18 +66,22 @@ async function copies(send, bank, parts = [0, 1, 2, 3]) {
 
 /** Step 6: the start, and the clean current Part SAVEd once (stopped) so that its RELOAD works at the end. */
 export async function readStart(send, { banks = [] } = {}) {
-  const at = await position(send), state = { ...at, saved: false, banks: {} }
+  const at = await position(send), state = { ...at, saved: false, banks: {}, tracks: await tracks(send) }
   for (const bank of [...new Set([at.bank, ...banks])]) state.banks[bank] = await copies(send, bank)
   const start = state.banks[at.bank][at.part], name = `Part ${at.part + 1} on ${where(at.bank, at.pattern)}`
   if (!start.clean) state.summary = `${name} differs from its saved copy, so the run leaves it as found and does not reload it: start on a test bank whose Part is saved (docs/TEST_PROCEDURE.md#a-test-bank)`
   else if (!at.stopped) state.summary = `${name}: working = saved; not saved once, as the transport was playing, so after a RAM boot its RELOAD at the end can be refused`
   else {
     await send('NO w200 savepart')
-    const [now] = await copies(send, at.bank, [at.part])
+    const after = await copies(send, at.bank), now = after[at.part]
     if (now.working !== start.saved || now.saved !== start.saved) throw new Error(`Saving ${name}, so that RELOAD works at the end, changed it: check the unit before going on`)
+    // SAVE ALL is the row below SAVE: the other Parts' saved copies must be as they were too
+    const other = after.find((part, i) => i !== at.part && part.saved !== state.banks[at.bank][i].saved)
+    if (other) throw new Error(`Saving ${name} changed the saved copy of Part ${other.part} too (SAVE ALL instead of SAVE?): check the unit before going on`)
     state.saved = true
     state.summary = `${name}: working = saved, saved once so that RELOAD works at the end`
   }
+  if (state.tracks.mute) state.summary += `; ${trackNames(state.tracks.mute)} muted at the start, as step 10 leaves them`
   return state
 }
 
@@ -106,6 +122,7 @@ export async function restore(send, start) {
       }
     }
   }
+  if (start.tracks) await tracksBack(send, start.tracks, actions, problems)
   // Every other Part read at the start that was saved then and differs now: the run changed it, and only its own Part is reloaded.
   for (const [bank, parts] of Object.entries(start.banks)) {
     const was = parts.filter(part => part.clean && !(Number(bank) === start.bank && part.part === start.part + 1))
@@ -118,6 +135,27 @@ export async function restore(send, start) {
     : !first.clean ? `${name} differed from its saved copy at the start, so it was left as found${actions.length ? '; ' + actions.join(', ') : ''}`
     : `${name}: ${actions.join(', ') || 'nothing to put back'}; working = saved`
   return { ok, summary, actions, problems }
+}
+
+/** The mutes and the focused track as step 6 found them: FUNC + a track key toggles its mute, a track key focuses it.
+ * Solo and cue (the soak sends neither) are only checked. */
+async function tracksBack(send, was, actions, problems) {
+  let now = await tracks(send)
+  const toggle = now.mute ^ was.mute
+  if (toggle) {
+    await send(Array.from({ length: 8 }, (_, t) => t).filter(t => toggle >> t & 1).map(t => `FUNC+T${t + 1} w150`).join(' '))
+    now = await tracks(send)
+    if (now.mute !== was.mute) problems.push(`the mutes are not back (${trackNames(now.mute) || 'none'} muted, at the start ${trackNames(was.mute) || 'none'}): set them by hand with FUNC + the track key, before a project save keeps them`)
+    else actions.push(`mutes back to ${trackNames(was.mute) || 'none'}`)
+  }
+  if (now.track !== was.track) {
+    await send(`T${was.track + 1} w150`)
+    now = await tracks(send)
+    if (now.track !== was.track) problems.push(`T${was.track + 1} is not focused again (T${now.track + 1} is): press its track key`)
+    else actions.push(`T${was.track + 1} focused again`)
+  }
+  for (const what of ['solo', 'cue'])
+    if (now[what] !== was[what]) problems.push(`the ${what} tracks differ from the start (${trackNames(was[what]) || 'none'}, now ${trackNames(now[what]) || 'none'}): set them back by hand`)
 }
 
 /** One `device.mjs do` line on the session, its output; a failed command throws. */

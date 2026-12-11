@@ -143,7 +143,7 @@
   {
    "path": "media/browse.png",
    "kind": "screenshot",
-   "caption": "Machine list after DOWN twice: the outline on BD SHARP and Confirm? Y/N, while BD PLASTIC stays loaded and its SRC page shows behind.",
+   "caption": "Press SRC twice for the machine list and press DOWN: the outline moves, but the loaded machine stays until YES.",
    "alt": "Machine list; BD PLASTIC filled as the loaded machine, BD SHARP outlined; header CONFIRM? Y/N.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -159,7 +159,7 @@
   {
    "path": "media/section-jump.png",
    "kind": "screenshot",
-   "caption": "FUNC + DOWN from BD PLASTIC: the outline jumps past the dotted line to SY DUAL VCO, the first machine of the next section.",
+   "caption": "Hold FUNC and press DOWN to jump to the first machine of the next section; FUNC + UP goes back.",
    "alt": "Machine list; a dotted line under BD ACOUSTIC, then SY DUAL VCO outlined beside a keyboard icon.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",
@@ -175,7 +175,7 @@
   {
    "path": "media/confirmed.png",
    "kind": "screenshot",
-   "caption": "DOWN, then YES: BD SILKY loads, the list closes and stock shows Confirmed!.",
+   "caption": "Press YES to load the outlined machine and close the list; NO leaves the track as it was.",
    "alt": "SRC page of BD SILKY (TUN SWT SWD DEC, HLD DUS CLK LEV); header CONFIRMED!.",
    "credit": "Nathaniel Pavel documentation capture; Elektron interface",
    "license": "LicenseRef-Rytm-UI-Documentation",

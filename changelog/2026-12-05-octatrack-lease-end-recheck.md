@@ -1,0 +1,1 @@
+- Octatrack base: a controller's write lease no longer repeats the slot's full write check at its End when nothing has moved since its Begin (same owner epoch, registry and binding, lock held throughout). The owner and its header are still checked at every Begin and End. A leased render costs less of each frame.

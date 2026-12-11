@@ -439,7 +439,7 @@
     {
       "path": "media/ot-compressor-selection.png",
       "captureType": "emulator",
-      "caption": "COMPRESSOR selected in FX1 SETUP with RMS and the default side-chain controls: MON OFF, KEY OFF, KGN, KBAS and KWID.",
+      "caption": "Select the track to duck, hold FUNC and press FX1, turn LEVEL to COMPRESSOR and press YES.",
       "alt": "Actual Octatrack FX1 SETUP chooser with COMPRESSOR selected: RMS, MON OFF, the KEY switch, KGN, KBAS and KWID with its link clip.",
       "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -456,7 +456,7 @@
     {
       "path": "media/ot-compressor-main.png",
       "captureType": "emulator",
-      "caption": "Stock main compression page: ATK, REL, THRS, RAT, GAIN and MIX.",
+      "caption": "Press FX1, then raise RAT and lower THRS for more compression. MIX 0 is dry.",
       "alt": "Actual Octatrack COMPRESSOR FX1 main page showing the six retained stock compression controls.",
       "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
       "license": "LicenseRef-OT-UI-Documentation",
@@ -473,7 +473,7 @@
     {
       "path": "media/ot-sidechain-key-selected.png",
       "captureType": "emulator",
-      "caption": "KEY T2 selected through encoder C on the rotary switch; MON remains OFF.",
+      "caption": "Back in SETUP, set KEY with encoder C: T2, shown here, ducks this track whenever T2 plays.",
       "alt": "Actual Octatrack COMPRESSOR FX1 SETUP showing the KEY switch at T2 beside MON, KGN, KBAS and KWID.",
       "credit": "Modwerk contributors (capture plan); actual ot_emu LCD, 24 October 2026.",
       "license": "LicenseRef-OT-UI-Documentation",

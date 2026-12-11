@@ -67,7 +67,7 @@ Status: 0 ok, 1 not armed, 2 bad request, 3 busy, 4 out of range, 5 a person is 
 
 The set identity tells a host which build runs: `mc_link.py runid IMAGE.syx` computes the same two numbers from a built image and the patcher's `IMAGE.syx.json` (the `.run` block sits at the layout's `run_load` in the MAIN OS and is copied unchanged to DDR). The base cannot carry its own package hash; the build that made the image knows it. The developer MCP reads the same identity with `device_status` (`--elektron-midi`, [FRONTEND_MCP.md](../../../docs/FRONTEND_MCP.md#a-modelcycles-over-its-link)) and names the matching image in `--elektron-images`. `mc_link.py rundiff IMAGE.syx` reads the running block and lists every word that differs from the image.
 
-The screen needs no command: stock answers Elektron's own screenshot request over USB.
+The screen needs no command: stock answers Elektron's own screenshot request over USB ([how to take one](../../../docs/MODULE_UI_CAPTURES.md#modelcycles)).
 
 ## Loading modules
 
@@ -97,6 +97,13 @@ or `jmp` to a function of the module, the stock bytes' SHA-256), and the base ch
 patches and puts the stock bytes back at an undo or a removal. [`examples/frames.c`](elekloader/examples/frames.c)
 detours the call that ends each composed frame and shows the frames counted; `frames2.c` is its next version.
 
+A machine module contributes its record to the base's table `mw_machines` instead (`build_sites.py --contribute
+mw_machines=RECORD:ORDER`, [`examples/sine.c`](elekloader/examples/sine.c); the guide's
+[Machines](README.md#machines)). The table is the loader's hook index 6, after core-mc's hooks 0-5, from
+[events.json](events.json) through `events.py`, which generates the loader's header (`elekloader/base/runtime_events.h`):
+the table's room is eight records, and its 112 stock sites are the base's, so the loader refuses a package that patches
+one. Hooks 4 and 5 take no runtime package yet. `ident` and `mods` answer as before.
+
 - `try` loads the package to RAM on trial and pings once a second; at the end it undoes the set, or keeps it with
   `--keep`. Ten seconds without a link request in any phase but the normal one put the previous set back, as an
   unplugged Octatrack does: Ctrl-C ends a trial that way.
@@ -111,7 +118,10 @@ detours the call that ends each composed frame and shows the frames counted; `fr
   creates through `0x400019ec`; caches as the Octatrack's (CACR `0xa50ce100` at boot, data ACR0 `0x4007e020`), so
   DDR's mirror at +0x0800_0000 is uncached, as the OS's own reverb and delay lines use it; the audio interrupt at
   level 5, so the loader's level-4 lock leaves it running; sites only in stock code below its `.data` image
-  (`0x4019b590`).
+  (`0x4019b590`), and never over the base's own: `machine:base` writes the core's and base.json's sites beside the
+  glue (`held-sites.h`) and `patchable` refuses a module site that touches one (`sdk/tests/test_machine_base.py`
+  checks them against the pinned package). The base recorded today was built before this check: it takes effect
+  with the next `machine:base -- model-cycles --write`.
 
 ## RAM boot
 

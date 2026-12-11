@@ -1,0 +1,1 @@
+LFO RND 1.2.1 (Analog Rytm MKII): DS1/DS2 turn like stock LFO DEST and DP1/DP2 like stock LFO MUL, using stock's own encoder settings for those parameters, instead of skipping destination entries (Related to #2499).

@@ -1,0 +1,64 @@
+{
+ "firmware": "1.40C",
+ "moduleVersion": "0.1.0-experimental",
+ "hardware": true,
+ "model": "MKII",
+ "capturedOn": "2026-12-08",
+ "capturedBy": "repeat98",
+ "method": "hardware",
+ "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
+ "baseIdentity": "17abd3e0dc9f9dbb46d0f2e89bdbaaa8239e291c597776fe04b7a44b27bd2037",
+ "packageSha256": "baa3206eb3e3c8d241d12f82dea45f9708c870317cb54be35070375e2fdadd11",
+ "sourceRevision": "8d29d5e3e623b84bac2c8c56386a61af437bd2b5",
+ "sourceDirty": false,
+ "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Page Loop ran alone as a 240-second RAM trial of package baa3206e, the one the test procedure ran, built from 8d29d5e3e; the trial rolled back. Track 4 (a Box Beak 4 sample), 16-step pattern C02, GRID RECORDING, playing. Each message was captured while PAGE was still held. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones.",
+ "palette": {
+  "on": [
+   24,
+   24,
+   24
+  ],
+  "off": [
+   255,
+   255,
+   255
+  ]
+ },
+ "plan": [
+  "T4",
+  "REC",
+  "PLAY",
+  "+PAGE",
+  "TRIG1",
+  "capture page-loop-loop-page.png",
+  "+PAGE",
+  "TRIG1",
+  "capture page-loop-loop-off.png",
+  "+PAGE",
+  "TRIG4",
+  "capture page-loop-no-such-page.png"
+ ],
+ "images": [
+  {
+   "path": "page-loop-loop-page.png",
+   "sha256": "32101b23dbc4f1c686da70274ae441ae154d4eeb72f7c7e3ce7907d7cd669021",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "In GRID RECORDING, hold PAGE and press trig 1: the pattern loops page 1 and the screen says LOOP PAGE 1."
+  },
+  {
+   "path": "page-loop-loop-off.png",
+   "sha256": "58954b2c61b9c7f9878778420879ead1c2fd43586f9cd2805fc44dca3687ebfc",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "Hold PAGE and press the same trig again to end the loop: LOOP OFF."
+  },
+  {
+   "path": "page-loop-no-such-page.png",
+   "sha256": "c6b012eb5bb5d8f37c0c0583edce017030b437c4427de01be2f8f8f89bda183a",
+   "scale": 2,
+   "page": "Pattern screen, GRID RECORDING",
+   "state": "A page past the pattern's end is refused: PAGE + trig 4 on a 16-step pattern says NO SUCH PAGE."
+  }
+ ]
+}

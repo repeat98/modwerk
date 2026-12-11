@@ -2,11 +2,17 @@ import type { ModuleDocument } from './module-contract.ts'
 import type { FirmwareModule } from './modules.ts'
 import { escapeHtml, link, paragraph } from '../../scripts/page-html.ts'
 
-export const OCTABAM_SEQ_USAGE_URL = 'https://ilia-murzinov.github.io/octabam/reference/modules/seq.html'
+function externalGuideHtml(document: ModuleDocument): string {
+  const guide = document.presentation.externalGuide
+  if (!guide) return ''
+  return '<p>' + escapeHtml(guide.note) + ' ' + link(guide.url, guide.label) + ' ' + escapeHtml(guide.detail) + '</p>'
+}
 
 /** Extra static-page copy and screenshots for modules whose README is longer than the SEO summary. */
 export function modulePageGuideHtml(module: FirmwareModule, document: ModuleDocument, appUrl: URL): string {
-  if (module.id !== 'seq') return ''
+  const intro = externalGuideHtml(document)
+  if (module.id !== 'seq') return intro
+
   const mediaUrl = (path: string) => new URL(`module-media/${module.id}/${document.version}/${path}`, appUrl).href
   const figure = (path: string, alt: string, caption: string) =>
     `<figure><img src="${escapeHtml(mediaUrl(path))}" alt="${escapeHtml(alt)}" loading="lazy" width="512" height="256" /><figcaption>${escapeHtml(caption)}</figcaption></figure>`
@@ -16,9 +22,7 @@ export function modulePageGuideHtml(module: FirmwareModule, document: ModuleDocu
     ['PLCK', 'That destination\'s lock rhythm', 'Leaves track trigs alone. Clears the destination on every miss, including on steps with a trig, then writes on PLCK hits.'],
   ]
 
-  return ''
-    + '<p>' + link(OCTABAM_SEQ_USAGE_URL, 'Full SEQ usage guide on octabam')
-    + ' covers lanes, Harmony, phrase types, worked examples and diagrams. This Modwerk build lists page-1 lock destinations only.</p>'
+  return intro
     + '<h2>Find it on your Octatrack</h2>'
     + paragraph(document.access?.location ?? 'Hold [TRACK] and press [PAGE] on any track.')
   + (document.access?.steps?.length ? '<ol>' + document.access.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('') + '</ol>' : '')

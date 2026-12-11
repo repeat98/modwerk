@@ -1,11 +1,13 @@
-// Hosted base images (docs/HOSTED_BASES.md): prebuilt Modwerk bases for makers who agreed, built and uploaded only by
-// the owner (scripts/base-publish.mjs) into the private BASES bucket. The manifest is public; an image needs a member.
+// Hosted base images (docs/HOSTED_BASES.md): prebuilt Modwerk bases, built and uploaded only by
+// the owner (scripts/base-publish.mjs) into the private BASES bucket, with the stock OS files they build from. The
+// manifest is public; a file needs a member.
 import type { Env, User } from './platform'
 import { needMember } from './auth'
 import { HttpError, response } from './security'
 
 export const BASE_MANIFEST_KEY = 'manifest.json'
-export interface HostedBase { machine: string; identity: string; sha256: string; size: number; file: string; step?: boolean; layout?: string }
+/** `stock`: Elektron's unmodified OS file for `os`, whose identity is its own SHA-256; every other entry is a Modwerk base image. */
+export interface HostedBase { machine: string; identity: string; sha256: string; size: number; file: string; step?: boolean; layout?: string; stock?: boolean; os?: string }
 export interface HostedBaseManifest { schema: 1; images: HostedBase[] }
 const IMAGE = /^\/api\/bases\/([a-z0-9-]{1,40})\/([a-f0-9]{64})$/
 export const baseImageKey = (image: Pick<HostedBase, 'machine' | 'identity'>) => image.machine + '/' + image.identity

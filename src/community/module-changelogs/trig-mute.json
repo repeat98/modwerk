@@ -1,0 +1,12 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-06",
+    "changes": [
+      "First Modwerk draft: Hteah's TRIG MUTE, imported from octabam with its author credited.",
+      "In GRID RECORDING hold a step and press FUNC: the trig stays with its locks but does not play, and blinks.",
+      "Modwerk changed how FUNC is read (the base's key event) and keeps the stock patches guarded; the behaviour is Hteah's.",
+      "Known issue: without the module a muted trig plays again, and a project load turns it into an 8:8 trig."
+    ]
+  }
+]
