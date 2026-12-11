@@ -95,6 +95,19 @@ describe('mobile configuration workspaces', () => {
     expect(MOBILE_WORKSPACE).toContain('(hover: none) and (pointer: coarse)')
   })
 
+  it('keeps the beta join words and its label with the open places on phones', async () => {
+    const props = { family: 'all', families: [], onFamilyChange: noop, sort: 'updated', onSortChange: noop, comparisonCount: 0, onCompare: noop, buildHref: '#beta/join/public', buildText: 'Join Beta 48/100', buildLabel: 'Join Beta, 48 of 100 places open, to load modules onto your Digitakt II', buildJoin: true }
+    await act(() => root.render(createElement(LibraryTools, props)))
+    const anchor = container.querySelector('a[href="#beta/join/public"]')!
+    expect(anchor.textContent).toBe('Join Beta 48/100')
+    expect(anchor.getAttribute('aria-label')).toBe('Join Beta, 48 of 100 places open, to load modules onto your Digitakt II')
+    await act(() => root.render(createElement(LibraryTools, { ...props, buildHref: null, buildText: 'Beta full', buildLabel: 'Beta full: no beta places are open right now.' })))
+    const full = container.querySelector('.discovery-actions a')!
+    expect(full.textContent).toBe('Beta full')
+    expect(full.getAttribute('aria-disabled')).toBe('true')
+    expect(full.getAttribute('title')).toBe('Beta full: no beta places are open right now.')
+  })
+
   it('shows library selection details only in desktop layouts', async () => {
     const database = await openDeviceDatabase()
     await deviceStore(database).saveConfiguration(newConfiguration('Live set', ['everb']), { makeActive: true })

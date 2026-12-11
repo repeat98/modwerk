@@ -2,7 +2,7 @@ import type { Database, User } from './platform'
 import { HttpError, jsonBody, response } from './security'
 import { needMember, throttle } from './auth'
 import { memberBetaAccess } from './beta-testers'
-import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../src/config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaRisksAccepted } from '../src/config/beta-invitation'
 
 // The public round must be opened by an administrator. Email rounds belong to the receiving account.
 // The secret extra link is open while its token is current and admits members beyond the pool limit.
@@ -16,10 +16,11 @@ const poolCount = (db: Database) => db.prepare('SELECT COUNT(*) AS total FROM us
 
 export async function betaInvitationRoutes(request: Request, db: Database, path: string, user: User | null): Promise<Response | null> {
   // Anyone may see whether the public round is open, so the site can invite visitors while places are left.
+  // placesLeft is 0 while the round is closed or the pool is full; limit is the pool's size (the library's Join Beta 48/100).
   if (path === '/api/auth/beta-join') {
     if (request.method !== 'GET') throw new HttpError(405, 'Use GET to see whether the beta is open.')
     const row = await db.prepare('SELECT ?-(SELECT COUNT(*) FROM users WHERE beta_tester=1) AS places FROM beta_invitation_settings WHERE id=1 AND public_enabled=1').bind(BETA_TESTER_LIMIT).first<{ places: number }>()
-    return response({ placesLeft: Math.max(0, row?.places ?? 0) })
+    return response({ placesLeft: Math.max(0, row?.places ?? 0), limit: BETA_TESTER_LIMIT })
   }
   if (path === '/api/auth/beta-discord-invite') {
     const member = needMember(user)
@@ -58,7 +59,9 @@ export async function betaInvitationRoutes(request: Request, db: Database, path:
   if (invitation && invitation.state !== 'pending') throw new HttpError(403, 'This invitation can no longer grant beta access. Please contact support if you need help.')
   if (request.method === 'GET') return response({ status: pool.limit !== null && pool.testers >= pool.limit ? 'full' : 'pending', ...pool })
   const body = await jsonBody(request)
-  if (body.acceptRisks !== true || body.risksVersion !== BETA_RISKS_VERSION) throw new HttpError(400, 'Read and accept the current beta risks before joining.')
+  // The previous text is accepted too, for pages loaded before a deploy; the record keeps the version the member accepted.
+  if (body.acceptRisks !== true || !betaRisksAccepted(body.risksVersion)) throw new HttpError(400, 'Read and accept the current beta risks before joining.')
+  const risksVersion = body.risksVersion as string
   await throttle(db, 'beta-invitation:' + member.id, 10, 900)
   const eligible = `EXISTS (${INVITATION} AND i.state='pending')`
   // One transaction binds the current risk acknowledgement, available place and role update.
@@ -66,13 +69,13 @@ export async function betaInvitationRoutes(request: Request, db: Database, path:
     ...(selfServe ? [db.prepare('INSERT OR IGNORE INTO member_beta_invitations(campaign_id,user_id) VALUES(?,?)').bind(campaign, member.id)] : []),
     db.prepare(`UPDATE users SET beta_tester=1 WHERE id=? AND ${eligible} AND (?=1 OR (SELECT COUNT(*) FROM users WHERE beta_tester=1)<?)`).bind(member.id, campaign, member.id, Number(extra), BETA_TESTER_LIMIT),
     db.prepare(`INSERT INTO forum_moderation(id,actor_id,target,action,reason) SELECT ?,?,?, 'beta-tester:accept',? WHERE ${eligible} AND EXISTS(SELECT 1 FROM users WHERE id=? AND beta_tester=1)`)
-      .bind(crypto.randomUUID(), member.id, member.id, BETA_RISKS_VERSION + ' · campaign ' + campaign, campaign, member.id, member.id),
+      .bind(crypto.randomUUID(), member.id, member.id, risksVersion + ' · campaign ' + campaign, campaign, member.id, member.id),
     db.prepare(`UPDATE member_beta_invitations SET state='accepted',risks_version=?,accepted_at=CURRENT_TIMESTAMP WHERE campaign_id=? AND user_id=? AND state='pending' AND ${eligible} AND EXISTS(SELECT 1 FROM users WHERE id=? AND beta_tester=1)`)
-      .bind(BETA_RISKS_VERSION, campaign, member.id, campaign, member.id, member.id),
+      .bind(risksVersion, campaign, member.id, campaign, member.id, member.id),
   ])
   const active = await db.prepare('SELECT beta_tester FROM users WHERE id=? AND suspended=0 AND email_verified=1').bind(member.id).first<{ beta_tester: number }>()
   if (!active?.beta_tester) {
-    if (!extra && ((await poolCount(db))?.total ?? 0) >= BETA_TESTER_LIMIT) throw new HttpError(409, 'The beta tester pool is full (50 people).')
+    if (!extra && ((await poolCount(db))?.total ?? 0) >= BETA_TESTER_LIMIT) throw new HttpError(409, `The beta tester pool is full (${BETA_TESTER_LIMIT} people).`)
     throw new HttpError(403, 'Beta access could not be granted. Refresh the invitation and try again.')
   }
   return response({ status: 'active', ...pool, testers: (await poolCount(db))?.total ?? 0 })

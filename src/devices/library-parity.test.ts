@@ -63,6 +63,59 @@ describe('Digitakt II library', () => {
   })
 })
 
+// Its page is for beta testers only: everyone else gets the way into the beta where the build button was (beta-join.ts).
+describe('Digitakt II library for a visitor without beta access', () => {
+  const dt2 = { device: {...DEVICES_BY_ID['digitakt-ii'], id: 'digitakt-ii' as const}, category: undefined, query: '', selectedIds: [], onToggle: noop, family: 'all', onFamilyChange: noop, sort: 'collection', onSortChange: noop, statistics: props.statistics, comparison: [], onCompare: noop, onOpenComparison: noop, buildHref: '#digitakt-ii/configuration', buildLabel: 'Build firmware for Digitakt II' }
+  const action = (html: string) => html.match(/<div class="discovery-actions">.*?<\/a>/)?.[0] ?? ''
+
+  it('reads Join Beta with the open places of the pool and leads to the beta join page', () => {
+    const button = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 48, limit: 100 }})))
+    expect(button).toContain('href="#beta/join/public"')
+    expect(button).toContain('aria-label="Join Beta, 48 of 100 places open, to load modules onto your Digitakt II"')
+    expect(button).toContain('title="Join Beta, 48 of 100 places open, to load modules onto your Digitakt II"')
+    expect(button).toMatch(/>Join Beta 48\/100<\/a>$/)
+    expect(button).not.toContain('aria-disabled')
+  })
+
+  it('reads Beta full, disabled and explained, when no place is open, and Join Beta without numbers while they load', () => {
+    const full = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 0, limit: 100 }})))
+    expect(full).toMatch(/>Beta full<\/a>$/)
+    expect(full).toContain('aria-disabled="true"')
+    expect(full).toContain('tabindex="-1"')
+    expect(full).not.toContain('href=')
+    expect(full).toContain('title="Beta full: no beta places are open right now. The Digitakt II page is for beta testers; places open again when testers leave or a new round starts."')
+    const loading = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: null})))
+    expect(loading).toMatch(/>Join Beta<\/a>$/)
+    expect(loading).toContain('href="#beta/join/public"')
+    expect(loading).toContain('aria-label="Join Beta to load modules onto your Digitakt II"')
+  })
+
+  it('keeps Build firmware for testers, while the session loads and on other machines', () => {
+    for (const html of [
+      renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaUi: true, betaPlaces: { placesLeft: 48, limit: 100 }})),
+      renderToStaticMarkup(createElement(DigiLibrary, dt2)),
+    ]) {
+      const button = action(html)
+      expect(button).toContain('href="#digitakt-ii/configuration"')
+      expect(button).toContain('aria-label="Build firmware for Digitakt II"')
+      expect(button).toMatch(/>Build firmware<\/a>$/)
+    }
+    const digitakt = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, device: {...DEVICES_BY_ID.digitakt, id: 'digitakt' as const}, buildHref: '#digitakt/configuration', buildLabel: 'Build firmware for Digitakt', betaPlaces: { placesLeft: 48, limit: 100 }})))
+    expect(digitakt).toContain('href="#digitakt/configuration"')
+    expect(digitakt).toMatch(/>Build firmware<\/a>$/)
+  })
+
+  it('offers Join Beta in the Digitakt II row of all mods, and Build firmware in every other machine row', () => {
+    const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics: null, betaPlaces: { placesLeft: 48, limit: 100 }}))
+    const row = html.slice(html.indexOf('id="machine-digitakt-ii"'), html.indexOf('</div></div>', html.indexOf('id="machine-digitakt-ii"')))
+    expect(row).toContain('href="#beta/join/public"')
+    expect(row).toContain('>Join Beta 48/100</a>')
+    expect(html).not.toContain('href="#digitakt-ii/configuration"')
+    expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
+    for (const id of ['digitakt', 'digitone', 'analog-rytm-mkii', 'model-cycles']) expect(html).toContain('href="#' + id + '/configuration"')
+  })
+})
+
 describe('Analog Rytm MKII library', () => {
   // Derived from the module folders, so two Rytm module pull requests never conflict on a hand-kept list.
   it('lists every Rytm module folder at its version for OS 1.74, and leaves the core build preview once a module is in the library', () => {

@@ -3,6 +3,7 @@ import { Icon } from './Icon'
 import { DiagnosticsInvitation } from './DiagnosticsInvitation'
 import { assetUrl } from '../hosting'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
+import { BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { diagnosticPreference, subscribeDiagnosticPreference, type DiagnosticPreference } from '../community/octatrack-diagnostics'
@@ -68,7 +69,7 @@ export function OwnerNote({ username, onJoin, onLeave }: { username: string; onJ
           <li><strong>Use the same name on Discord as here</strong> (<strong>@{username}</strong>) – so I know who's who.</li>
           <li><strong>Share diagnostics if you can</strong> – I'll ask you right after this note. It's optional, and it helps me see where a build or sync went wrong.</li>
         </ul>
-        <p>The beta is limited to 50 people, so if you're not active on Discord, I'll pass your place on to someone else. Beta modules are still <strong>highly experimental</strong>.</p>
+        <p>The beta is limited to {BETA_TESTER_LIMIT} people, so if you're not active on Discord, I'll pass your place on to someone else. Beta modules are still <strong>highly experimental</strong>.</p>
         <p>If this doesn't work for you, you can leave the beta below.</p>
         <p className="owner-note-sign">Thank you,<br /><strong>Jannik</strong></p>
       </div>
