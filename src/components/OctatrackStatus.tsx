@@ -38,8 +38,9 @@ function SidebarStep({ link, onInstall, machine, forceInstall, href }: { link: U
   const title = install ? (status === 'ready' && !ot ? 'Update the base' : 'Install the base') : status === 'connecting' ? 'Connecting…' : status === 'busy' ? 'Try connecting again' : 'Connect ' + machine.name
   const hint = !ot ? (install ? 'Install over USB from your OS file.' : status === 'busy' ? 'Close other MIDI apps, then try again.' : 'Plug in USB, then allow MIDI.')
     : status === 'stock' ? 'Original OS detected. Install once from the card.' : install ? 'Install from the card to get started.' : status === 'busy' ? LINK_BUSY : 'Plug in USB, then choose your Octatrack.'
-  if (href) return <a className="instrument-action" href={href} title={hint}><span>{title}</span><Icon name="arrow" size={14} /></a>
-  return <button type="button" className="instrument-action" title={hint} disabled={status === 'connecting'} onClick={() => { if (install) onInstall(); else void (status === 'busy' ? link.retry() : link.connect()) }}><span>{title}</span><Icon name="arrow" size={14} /></button>
+  const cls = 'instrument-action' + (install ? ' is-update' : '')
+  if (href) return <a className={cls} href={href} title={hint}><span>{title}</span><Icon name="arrow" size={14} /></a>
+  return <button type="button" className={cls} title={hint} disabled={status === 'connecting'} onClick={() => { if (install) onInstall(); else void (status === 'busy' ? link.retry() : link.connect()) }}><span>{title}</span><Icon name="arrow" size={14} /></button>
 }
 
 /** The Octatrack's connection in the status bar; nothing while idle or without WebUSB. */
