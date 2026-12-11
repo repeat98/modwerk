@@ -139,6 +139,7 @@ struct modwerk_machine_setup {
 };
 #define MODWERK_MACHINE_START 256u       /* requires its separate versioned START record */
 #define MODWERK_MACHINE_NATIVE_FLEX 512u /* render consumes the native FLEX voice; requires START and its own translating render */
+#define MODWERK_MACHINE_OWN_RETRIG 1024u /* with NATIVE_FLEX: the machine owns its tracks' RTRG count and interval (render state +4, +24); the base keeps them unless the interval is 0 */
 
 /* ot_sequencer_rows (table, contribute {"to": "ot_sequencer_rows", "order", "data"}): PROJECT > CONTROL > SEQUENCER lists stock's three rows, then one per contributed label. The UI task. Contribute one struct modwerk_sequencer_rows: its rows, in order. The window shows stock's three rows and up to eight more; a row with a label an earlier row has is not shown; the getter and setter follow stock's rows' convention (CHAIN AFTER's 0x400659ec). */
 #define MODWERK_OT_SEQUENCER_ROWS 29

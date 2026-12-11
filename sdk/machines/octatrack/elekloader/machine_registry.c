@@ -1452,6 +1452,7 @@ static void guard_forget(unsigned track)
  * keep the voice, still clear retrigs, and stop both if START or DSP admission refuses it. */
 #define RENDER_STATE 0x80004898u
 #define RENDER_STATE_STRIDE 40u
+#define RENDER_STATE_INTERVAL 24u /* the retrig interval, from RTIM through stock's table 0x400aae0c */
 static void stop_stock(unsigned track)
 {
     U8(VOICE + VOICE_STRIDE * track) = 0;
@@ -1494,9 +1495,13 @@ int mw_source_render_impl(unsigned track, unsigned ping, unsigned start, unsigne
             (who->flags & (MODWERK_MACHINE_NATIVE_FLEX | MODWERK_MACHINE_START)) ==
             (MODWERK_MACHINE_NATIVE_FLEX | MODWERK_MACHINE_START);
         if (who->render) {
-            if (native_flex) /* translated native reader: keep its voice, never stale RTRG */
-                *(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + 4u) = 0;
-            else stop_stock(track); /* independent voices keep the existing stale-voice protection */
+            if (native_flex) { /* translated native reader: keep its voice, never stale RTRG */
+                /* OWN_RETRIG: the machine writes its own count and interval (+24) from its real RTRG and RTIM; keep
+                 * the count, unless the interval is 0, the restart-every-sample overrun of #1051. */
+                if (!(who->flags & MODWERK_MACHINE_OWN_RETRIG) ||
+                    !*(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + RENDER_STATE_INTERVAL))
+                    *(volatile uint32_t *)AT(RENDER_STATE + RENDER_STATE_STRIDE * track + 4u) = 0;
+            } else stop_stock(track); /* independent voices keep the existing stale-voice protection */
         }
         if (start_refused[track] == who) {
             if (native_flex) stop_stock(track);

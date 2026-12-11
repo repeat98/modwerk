@@ -453,6 +453,24 @@ static void check_native_flex_voice(void)
         }
         CHECK(native_pcm == before + 16u);
 
+        /* OWN_RETRIG: the machine's own retrig count survives the render while its interval (+24) is set; an
+         * interval of 0 still clears it (#1051), and the flag means nothing without NATIVE_FLEX. */
+        native.flags |= MODWERK_MACHINE_OWN_RETRIG;
+        fresh(); mw_frame_t0 = host_timer;
+        render_states[10u * t + 1u] = 3; render_states[10u * t + 6u] = 1200;
+        CHECK(mw_source_render_impl(t, 0, 0, 8) == 8);
+        CHECK(stock_voices[168u * t] == 255 && render_states[10u * t + 1u] == 3 && render_states[10u * t + 6u] == 1200);
+        render_states[10u * t + 6u] = 0;
+        CHECK(mw_source_render_impl(t, 0, 8, 16) == 8);
+        CHECK(stock_voices[168u * t] == 255 && !render_states[10u * t + 1u]);
+        start_refused[t] = &native; /* a refused START still stops both, flag or not */
+        stock_voices[168u * t] = 255; render_states[10u * t + 1u] = 3; render_states[10u * t + 6u] = 1200;
+        CHECK(mw_source_render_impl(t, 0, 0, 1) == -9);
+        CHECK(!stock_voices[168u * t] && !render_states[10u * t + 1u]);
+        start_refused[t] = 0; render_states[10u * t + 6u] = 0;
+        stock_voices[168u * t] = 255;
+        native.flags &= ~MODWERK_MACHINE_OWN_RETRIG;
+
         start_refused[t] = &native;
         stock_voices[168u * t] = 255; render_states[10u * t + 1u] = 77;
         before = native_reads;
@@ -470,8 +488,9 @@ static void check_native_flex_voice(void)
         /* Default own-render machines, and malformed direct tables without
          * START, still stop the native voice before their renderer is called. */
         native.flags &= ~MODWERK_MACHINE_NATIVE_FLEX;
+        native.flags |= MODWERK_MACHINE_OWN_RETRIG; /* OWN_RETRIG alone changes nothing */
         for (unsigned invalid = 0; invalid < 2; ++invalid) {
-            stock_voices[168u * t] = 255; render_states[10u * t + 1u] = 77;
+            stock_voices[168u * t] = 255; render_states[10u * t + 1u] = 77; render_states[10u * t + 6u] = 1200;
             fresh(); mw_frame_t0 = host_timer;
             CHECK(mw_source_render_impl(t, 0, 0, 1) == 0);
             CHECK(!stock_voices[168u * t] && !render_states[10u * t + 1u]);
@@ -479,6 +498,7 @@ static void check_native_flex_voice(void)
             native.flags &= ~MODWERK_MACHINE_START;
         }
         native.flags |= MODWERK_MACHINE_START;
+        native.flags &= ~MODWERK_MACHINE_OWN_RETRIG; render_states[10u * t + 6u] = 0;
     }
     start_row[0] = 0; rows(0, 0, 0, 0);
 }
