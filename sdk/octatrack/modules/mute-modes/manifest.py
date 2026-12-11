@@ -56,6 +56,21 @@ unmuted. The byte is inverted (UNHELD) and sits before SHADOW, so OT's `clr.b SH
 970 -> 996 B; the SC_KEY unit is 1106 B at 0x400d6e54. Hardware: the author's MKI, 3 Nov 2026,
 KYOTI V1.7 (this placement), standalone MUTE_MODES, BUG_MUTEDT and the octabam form (OCTABAM39,
 octabam bc144523 + this change): all checks pass.
+
+2026-12-02, 0.2.5: NEIGHBOR chains (Modwerk #2002), THRU / PICKUP (#2537), a silenced step's locks
+(#2502). `pre` reads the current Part's machine types (p1_nb): a track that feeds a NEIGHBOR keeps
+stock's mute, a silenced chain end silences the chain's source voice; it publishes VSIL (the trig
+hooks' silenced set, less SIDE-CHAIN keys), which every trig hook now tests, and CMASK (THRU /
+PICKUP), which get OTFX's dry cut in OTFX-T and DT-T (dry_cut). Hook 16 (`lockflags`, 0x4000c42c)
+sets a silenced track's trig to restore and apply no locks in OTFX-T and DT-T (0.2.5c: the first form
+skipped the step handler 0x4009d1e8, which runs a step early, so a trig right after an unmute kept the
+locks from before the mute). OT's
+clear is one clr.l (UNHELD, SHADOW, VSIL, KEYMASK). The plain unit is 1134 B (mm_menu moves to
+0x400d7880 in the standalone image); the SC_KEY unit is 1266 B, its reference KYOTI V1.8's
+placement, 0x400d6d38. 0.2.5b (the author's MKI, same day): a SIDE-CHAIN KEY anywhere in a
+NEIGHBOR chain keys the whole chain (p1_key spreads KEYMASK over NMASK), so a keyed chain mutes as
+OT mutes: muting its end cut nothing before (the KEY rule handed the source back to stock). Emulator: tools/emu_mm_chains.py, tools/emu_mm_dtt_renders.py. Hardware: the author's MKI,
+KYOTI V1.8BC (this placement): every check passes; the octabam and Modwerk forms not flashed.
 """
 
 import os
@@ -80,9 +95,9 @@ def _sc_key_inc(modules):
 
 def _softmute_ref(modules):
     """The variant the author ratified for this selection."""
-    if SC in modules:       # tools/build_kyoti.py's placement in KYOTI V1.0
-        return (0x400d6e54, "e622ca6bab46462649fac798861b0678438c65231d5a4dfb890c0b47dd079630")
-    return (0x400d7400, "64d876ca3a39f4fb0593f8a5faa36f1b862ba432331c6c1da064408789f0641a")
+    if SC in modules:       # tools/build_kyoti.py's placement in KYOTI V1.8 (0.2.5)
+        return (0x400d6d38, "b4484d1c0cc99eb862b290f91027cc049901178760adc41b45612eb0580226c6")
+    return (0x400d7400, "a855615e18d75b6438161eea3b0f5998d64309e13afc3dbcb68af5dce462ae37")
 
 # The PERSONALIZE pointer arrays (16 u32 each in 1.40C) and the code that names them.
 LABELS, GETTERS, SETTERS = 0x400b2a34, 0x400b2a74, 0x400b2ac0
@@ -101,8 +116,8 @@ MODULE = Module(
         Linked("mm_softmute", os.path.join(_HERE, "patch_softmute.s"),
                include=_sc_key_inc, reference=_softmute_ref),
         Linked("mm_menu", os.path.join(_HERE, "patch_mutemode.s"),
-               reference=(0x400d7800,
-                          "4c6702aaae1840d9a95a274bd97e252b4bd1e39338c0e50c5257e96060bd4220")),
+               reference=(0x400d7880,
+                          "0b11eb9bd2cb1fdfcaa678934c3ca438d0bf355406ee4e81dacd2c491a087a1d")),
     ),
     detours=(
         Detour(0x40004dc6, stock_guard(0x40004dc6, 6, "0759b4a7055beab59cdc9d7b8f51bcc27fc8e6b07d38842260ceef916dc33d53"), "mm_softmute", "pre",
@@ -117,6 +132,8 @@ MODULE = Module(
                "fresh voice bind, gated at its single entry", pad_to=8),
         Detour(0x40004c72, stock_guard(0x40004c72, 6, "6314eb6bf2fc2b8a735ece556af833c4937e3c2added6668f6015e33455866d0"), "mm_softmute", "trigflag",
                "per-trig flag bits in the DSP frame word"),
+        Detour(0x4000c42c, stock_guard(0x4000c42c, 6, "8910cb31bb486466ff97f40b5131ee2c163394a1b347033b695921968b5dc0bb"), "mm_softmute", "lockflags",
+               "a trig's restore / apply flags: a silenced track's trig applies no locks"),
     ),
     tables=(
         TableGrow("PERSONALIZE labels", LABELS, 16, (("mm_menu", "lbl_mutemode"),),
