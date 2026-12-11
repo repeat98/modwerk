@@ -4,7 +4,7 @@ import { LinkHero } from './LinkHero'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { accountHref } from '../community/member-access'
-import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute, betaRisksAccepted } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
 import { BETA_NEEDS, FLASHING_RISKS, INDEPENDENCE_NOTICE } from '../firmware-notices'
 
 // shortcut: one key per public round, so "Not now" lasts for this round only; a later round needs a new key.
@@ -30,22 +30,20 @@ function betaJoinDismissed() {
 export function BetaJoinPrompt({ machine = 'octatrack' }: { machine?: 'octatrack' | 'digitakt-ii' }) {
   const { session, refresh } = useCommunity()
   const dialog = useRef<HTMLDialogElement>(null)
-  // The pool's size and the risk text's version as the Worker gives them (a Worker from before a deploy may name the previous one).
-  const [pool, setPool] = useState({ limit: BETA_TESTER_LIMIT, risksVersion: BETA_RISKS_VERSION })
+  // The pool's size as the Worker gives it. The risks shown here are always the current text, so that is the version sent.
+  const [limit, setLimit] = useState(BETA_TESTER_LIMIT)
   const [places, setPlaces] = useState(0), [open, setOpen] = useState(false), [accepted, setAccepted] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const user = session.user, verified = !!(user?.verified && user.username), usb = typeof navigator !== 'undefined' && 'usb' in navigator
   useEffect(() => {
     if (betaJoinDismissed()) return
     const controller = new AbortController()
     void api<{ placesLeft: number; limit?: number }>('/auth/beta-join', { signal: controller.signal }).then(async ({ placesLeft, limit = BETA_TESTER_LIMIT }) => {
-      let risksVersion = BETA_RISKS_VERSION
       if (placesLeft && verified) {
         const invitation = await api<{ status: string; risksVersion?: string }>('/auth/beta-invitations/public', { signal: controller.signal })
         // A member whose earlier invitation was used or revoked can't join this way, so they aren't asked.
         if (invitation.status !== 'pending') placesLeft = 0
-        if (betaRisksAccepted(invitation.risksVersion)) risksVersion = invitation.risksVersion!
       }
-      if (!controller.signal.aborted) { setPlaces(placesLeft); setPool({ limit, risksVersion }) }
+      if (!controller.signal.aborted) { setPlaces(placesLeft); setLimit(limit) }
     }).catch(() => {})
     return () => controller.abort()
   }, [verified, user?.id])
@@ -68,7 +66,7 @@ export function BetaJoinPrompt({ machine = 'octatrack' }: { machine?: 'octatrack
     if (!accepted || busy) return
     setBusy(true); setError('')
     try {
-      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: pool.risksVersion })
+      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
       await refresh()
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Couldn’t join the beta. Please try again.') }
     finally { setBusy(false) }
@@ -92,7 +90,7 @@ export function BetaJoinPrompt({ machine = 'octatrack' }: { machine?: 'octatrack
       </>}
     {error && <p className="file-error" role="alert">{error}</p>}
     <footer className="base-install-footer">
-      <p className="link-hint">{places} of {pool.limit} places left</p>
+      <p className="link-hint">{places} of {limit} places left</p>
       <div className="base-install-actions">
         <button type="button" className="button button-quiet" onClick={later}>Not now</button>
         {usb && (!user ? <>

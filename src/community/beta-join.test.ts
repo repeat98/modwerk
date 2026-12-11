@@ -16,13 +16,13 @@ beforeEach(() => {
 afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.unstubAllGlobals() })
 
 it('reads the open places and the pool size, and asks nothing for testers', async () => {
-  mocks.api.mockResolvedValue({ placesLeft: 48, limit: 100 })
+  mocks.api.mockResolvedValue({ placesLeft: 100, limit: 140 })
   await act(() => root.render(createElement(Probe, { enabled: false })))
   expect(mocks.api).not.toHaveBeenCalled()
   expect(seen.at(-1)).toBeNull()
   await act(() => root.render(createElement(Probe, { enabled: true })))
   expect(mocks.api).toHaveBeenCalledWith('/auth/beta-join', expect.anything())
-  expect(seen.at(-1)).toEqual({ placesLeft: 48, limit: 100 })
+  expect(seen.at(-1)).toEqual({ placesLeft: 100, limit: 140 })
   await act(() => root.render(createElement(Probe, { enabled: false })))
   expect(seen.at(-1)).toBeNull()
 })

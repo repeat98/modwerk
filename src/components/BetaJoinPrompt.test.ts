@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BetaJoinPrompt } from './BetaJoinPrompt'
 import { CommunityContext, emptySession } from '../community/context'
-import { BETA_RISKS_PREVIOUS, BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import type { Session } from '../community/api'
 
 const mocks = vi.hoisted(() => ({ api: vi.fn(), post: vi.fn(), refresh: vi.fn(async () => {}) }))
@@ -64,13 +64,13 @@ it('joins with the current risk acknowledgement only after the box is ticked, th
   expect(mocks.refresh).toHaveBeenCalled()
 })
 
-it('shows the Worker’s pool size and joins with the risk text the Worker names, the previous one included', async () => {
-  mocks.api.mockImplementation(async (path: string) => path === '/auth/beta-join' ? { placesLeft: 48, limit: 100 } : { status: 'pending', risksVersion: BETA_RISKS_PREVIOUS })
+it('shows the Worker’s pool size and joins with the risk text it shows, even when the Worker names an older one', async () => {
+  mocks.api.mockImplementation(async (path: string) => path === '/auth/beta-join' ? { placesLeft: 100, limit: 140 } : { status: 'pending', risksVersion: 'modwerk-beta-risks-2026-10-16' })
   mocks.post.mockResolvedValue({ status: 'active' }); await render()
-  expect(container.textContent).toContain('48 of 100 places left')
+  expect(container.textContent).toContain('100 of 140 places left')
   await act(() => container.querySelector<HTMLInputElement>('.risk-accept input')!.click())
   await act(() => button('Join the beta')!.click())
-  expect(mocks.post).toHaveBeenCalledWith('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_PREVIOUS })
+  expect(mocks.post).toHaveBeenCalledWith('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
 })
 
 it('offers no way in from a browser without USB', async () => {

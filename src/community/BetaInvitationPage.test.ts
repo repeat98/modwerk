@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BetaInvitationPage } from './BetaInvitationPage'
 import { BrandName } from '../components/BrandName'
 import { CommunityContext, emptySession } from './context'
-import { BETA_RISKS_PREVIOUS, BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
 import type { Session } from './api'
 
@@ -64,17 +64,15 @@ it('prompts for Discord on arrival while risk acceptance remains required before
   expect([...container.querySelectorAll('a')].find(link => link.textContent === 'Set up your Octatrack')?.getAttribute('href')).toBe('#octatrack/setup')
   expect([...container.querySelectorAll('a')].find(link => link.textContent === 'Set up your Digitakt II')?.getAttribute('href')).toBe('#digitakt-ii/setup')
 })
-it('joins with the previous risk text from a Worker not yet deployed, and asks for a reload on a text it doesn’t know', async () => {
-  mocks.api.mockResolvedValue({ ...pending, risksVersion: BETA_RISKS_PREVIOUS })
-  await render()
-  await act(() => container.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
-  await act(() => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
-  expect(mocks.post).toHaveBeenCalledWith('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_PREVIOUS })
-  await act(() => root.unmount()); root = createRoot(container)
-  mocks.api.mockResolvedValue({ ...pending, risksVersion: 'modwerk-beta-risks-2099-01-01' })
-  await render()
-  expect(container.querySelector('form')).toBeNull()
-  expect(container.textContent).toContain('The risk reminder has changed. Reload this page before joining.')
+it('asks for a reload instead of joining when the Worker names another risk text, the previous one included', async () => {
+  for (const risksVersion of ['modwerk-beta-risks-2026-10-16', 'modwerk-beta-risks-2099-01-01']) {
+    mocks.api.mockResolvedValue({ ...pending, risksVersion })
+    await render()
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).toContain('The risk reminder has changed. Reload this page before joining.')
+    expect(mocks.post).not.toHaveBeenCalled()
+    await act(() => root.unmount()); root = createRoot(container)
+  }
 })
 it('shows a full pool with no join action, including when the last place disappears during acceptance', async () => {
   await render()

@@ -69,16 +69,16 @@ describe('Digitakt II library for a visitor without beta access', () => {
   const action = (html: string) => html.match(/<div class="discovery-actions">.*?<\/a>/)?.[0] ?? ''
 
   it('reads Join beta with the places taken in the pool and leads to the beta join page', () => {
-    const button = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 48, limit: 100 }})))
+    const button = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 100, limit: 140 }})))
     expect(button).toContain('href="#beta/join/public"')
-    expect(button).toContain('aria-label="Join beta, 52 of 100 places taken, to load modules onto your Digitakt II"')
-    expect(button).toContain('title="Join beta, 52 of 100 places taken, to load modules onto your Digitakt II"')
-    expect(button).toMatch(/>Join beta 52\/100<\/a>$/)
+    expect(button).toContain('aria-label="Join beta, 40 of 140 places taken, to load modules onto your Digitakt II"')
+    expect(button).toContain('title="Join beta, 40 of 140 places taken, to load modules onto your Digitakt II"')
+    expect(button).toMatch(/>Join beta 40\/140<\/a>$/)
     expect(button).not.toContain('aria-disabled')
   })
 
   it('reads Beta full, disabled and explained, when no place is open, and Join beta without numbers while they load', () => {
-    const full = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 0, limit: 100 }})))
+    const full = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaPlaces: { placesLeft: 0, limit: 140 }})))
     expect(full).toMatch(/>Beta full<\/a>$/)
     expect(full).toContain('aria-disabled="true"')
     expect(full).toContain('tabindex="-1"')
@@ -92,7 +92,7 @@ describe('Digitakt II library for a visitor without beta access', () => {
 
   it('keeps Build firmware for testers, while the session loads and on other machines', () => {
     for (const html of [
-      renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaUi: true, betaPlaces: { placesLeft: 48, limit: 100 }})),
+      renderToStaticMarkup(createElement(DigiLibrary, {...dt2, betaUi: true, betaPlaces: { placesLeft: 100, limit: 140 }})),
       renderToStaticMarkup(createElement(DigiLibrary, dt2)),
     ]) {
       const button = action(html)
@@ -100,16 +100,16 @@ describe('Digitakt II library for a visitor without beta access', () => {
       expect(button).toContain('aria-label="Build firmware for Digitakt II"')
       expect(button).toMatch(/>Build firmware<\/a>$/)
     }
-    const digitakt = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, device: {...DEVICES_BY_ID.digitakt, id: 'digitakt' as const}, buildHref: '#digitakt/configuration', buildLabel: 'Build firmware for Digitakt', betaPlaces: { placesLeft: 48, limit: 100 }})))
+    const digitakt = action(renderToStaticMarkup(createElement(DigiLibrary, {...dt2, device: {...DEVICES_BY_ID.digitakt, id: 'digitakt' as const}, buildHref: '#digitakt/configuration', buildLabel: 'Build firmware for Digitakt', betaPlaces: { placesLeft: 100, limit: 140 }})))
     expect(digitakt).toContain('href="#digitakt/configuration"')
     expect(digitakt).toMatch(/>Build firmware<\/a>$/)
   })
 
   it('offers Join beta in the Digitakt II row of all mods, and Build firmware in every other machine row', () => {
-    const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics: null, betaPlaces: { placesLeft: 48, limit: 100 }}))
+    const html = renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, statistics: null, betaPlaces: { placesLeft: 100, limit: 140 }}))
     const row = html.slice(html.indexOf('id="machine-digitakt-ii"'), html.indexOf('</div></div>', html.indexOf('id="machine-digitakt-ii"')))
     expect(row).toContain('href="#beta/join/public"')
-    expect(row).toContain('>Join beta 52/100</a>')
+    expect(row).toContain('>Join beta 40/140</a>')
     expect(html).not.toContain('href="#digitakt-ii/configuration"')
     expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
     for (const id of ['digitakt', 'digitone', 'analog-rytm-mkii', 'model-cycles']) expect(html).toContain('href="#' + id + '/configuration"')

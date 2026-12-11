@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { COMMUNITY_RULES_VERSION } from '../legal/policy'
-import { BETA_RISKS_PREVIOUS, BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT } from '../config/beta-invitation'
 import betaDraft from '../../docs/news/008-beta-invitation.draft.json'
 import { testServer } from './test-server'
 import { sendNewsMail } from '../../server/news-mail'
@@ -107,19 +107,26 @@ it('admits only one competing member into the final place and caps admin grants,
   expect((await call(path, 'POST', accept, remaining.session)).status).toBe(200)
 }, 120000)
 
-it('accepts the previous risk text from a page loaded before a deploy and records the version the member accepted', async () => {
+// A tab loaded before the Digitakt II recovery notice joined the risks (2026-12-11) showed the old text: it can't join.
+it('refuses the previous risk text from a page loaded before a deploy, and records the version the member accepted', async () => {
   const { db, call, member, admin, accept } = await fixture()
   const early = await member('betaearly'), current = await member('betacurrent')
   expect((await call('/admin/forum/beta-invitation', 'PUT', { publicEnabled: true }, '', admin)).status).toBe(200)
   const path = '/auth/beta-invitations/public'
   expect(await (await call(path, 'GET', undefined, early.session)).json()).toMatchObject({ status: 'pending', risksVersion: BETA_RISKS_VERSION })
-  expect(BETA_RISKS_PREVIOUS).not.toBe(BETA_RISKS_VERSION)
-  expect((await call(path, 'POST', { ...accept, risksVersion: 'modwerk-beta-risks-2026-01-01' }, early.session)).status).toBe(400)
-  expect((await call(path, 'POST', { ...accept, risksVersion: BETA_RISKS_PREVIOUS }, early.session)).status).toBe(200)
+  for (const risksVersion of ['modwerk-beta-risks-2026-10-16', 'modwerk-beta-risks-2026-01-01']) {
+    const refused = await call(path, 'POST', { ...accept, risksVersion }, early.session)
+    expect(refused.status).toBe(400)
+    expect(await refused.text()).toContain('Read and accept the current beta risks before joining.')
+  }
+  expect(db.prepare('SELECT beta_tester FROM users WHERE id=?').get(early.id)).toEqual({ beta_tester: 0 })
+  expect(db.prepare("SELECT COUNT(*) AS n FROM member_beta_invitations WHERE user_id=?").get(early.id)).toEqual({ n: 0 })
+  expect((await call(path, 'POST', accept, early.session)).status).toBe(200)
   expect((await call(path, 'POST', accept, current.session)).status).toBe(200)
-  expect(db.prepare("SELECT user_id,risks_version FROM member_beta_invitations WHERE campaign_id='public' ORDER BY risks_version").all())
-    .toEqual([{ user_id: early.id, risks_version: BETA_RISKS_PREVIOUS }, { user_id: current.id, risks_version: BETA_RISKS_VERSION }].sort((a, b) => a.risks_version.localeCompare(b.risks_version)))
-  expect(db.prepare("SELECT target,reason FROM forum_moderation WHERE action='beta-tester:accept' AND target=?").get(early.id)).toEqual({ target: early.id, reason: BETA_RISKS_PREVIOUS + ' · campaign public' })
+  const records = db.prepare("SELECT user_id,risks_version FROM member_beta_invitations WHERE campaign_id='public'").all()
+  expect(records).toHaveLength(2)
+  expect(records).toEqual(expect.arrayContaining([{ user_id: early.id, risks_version: BETA_RISKS_VERSION }, { user_id: current.id, risks_version: BETA_RISKS_VERSION }]))
+  expect(db.prepare("SELECT target,reason FROM forum_moderation WHERE action='beta-tester:accept' AND target=?").get(early.id)).toEqual({ target: early.id, reason: BETA_RISKS_VERSION + ' · campaign public' })
 }, 120000)
 
 it('lets a tester leave the beta on their own and logs it once', async () => {

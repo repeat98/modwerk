@@ -16,7 +16,7 @@ const poolCount = (db: Database) => db.prepare('SELECT COUNT(*) AS total FROM us
 
 export async function betaInvitationRoutes(request: Request, db: Database, path: string, user: User | null): Promise<Response | null> {
   // Anyone may see whether the public round is open, so the site can invite visitors while places are left.
-  // placesLeft is 0 while the round is closed or the pool is full; limit is the pool's size (the library's Join Beta 48/100).
+  // placesLeft is 0 while the round is closed or the pool is full; limit is the pool's size (the library's Join beta 40/140 shows limit - placesLeft).
   if (path === '/api/auth/beta-join') {
     if (request.method !== 'GET') throw new HttpError(405, 'Use GET to see whether the beta is open.')
     const row = await db.prepare('SELECT ?-(SELECT COUNT(*) FROM users WHERE beta_tester=1) AS places FROM beta_invitation_settings WHERE id=1 AND public_enabled=1').bind(BETA_TESTER_LIMIT).first<{ places: number }>()
@@ -59,7 +59,7 @@ export async function betaInvitationRoutes(request: Request, db: Database, path:
   if (invitation && invitation.state !== 'pending') throw new HttpError(403, 'This invitation can no longer grant beta access. Please contact support if you need help.')
   if (request.method === 'GET') return response({ status: pool.limit !== null && pool.testers >= pool.limit ? 'full' : 'pending', ...pool })
   const body = await jsonBody(request)
-  // The previous text is accepted too, for pages loaded before a deploy; the record keeps the version the member accepted.
+  // Only the current text: a page loaded before it changed showed other risks. The record keeps the version accepted.
   if (body.acceptRisks !== true || !betaRisksAccepted(body.risksVersion)) throw new HttpError(400, 'Read and accept the current beta risks before joining.')
   const risksVersion = body.risksVersion as string
   await throttle(db, 'beta-invitation:' + member.id, 10, 900)
