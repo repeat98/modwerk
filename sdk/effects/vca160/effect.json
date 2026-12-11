@@ -1,0 +1,61 @@
+{
+  "tag": "V160",
+  "name": "VCA160",
+  "order": 15,
+  "main": [
+    {
+      "name": "Threshold",
+      "label": "THRS",
+      "kind": "plain",
+      "initial": 96
+    },
+    {
+      "name": "Ratio",
+      "label": "RATI",
+      "kind": "plain",
+      "initial": 50
+    },
+    {
+      "name": "Output Gain",
+      "label": "OUT",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    null,
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    },
+    null
+  ],
+  "setup": [
+    {
+      "name": "Knee",
+      "label": "KNEE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "HARD",
+        "OVER"
+      ]
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 9292,
+    "each": 5734,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": null,
+  "license": null,
+  "credits": null,
+  "reference": null
+}

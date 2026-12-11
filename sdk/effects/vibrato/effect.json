@@ -1,0 +1,68 @@
+{
+  "tag": "VIBR",
+  "name": "VIBRATO",
+  "order": 19,
+  "main": [
+    {
+      "name": "Speed",
+      "label": "SPD",
+      "kind": "plain",
+      "initial": 80
+    },
+    {
+      "name": "Depth",
+      "label": "DEP",
+      "kind": "plain",
+      "initial": 48
+    },
+    {
+      "name": "Slew",
+      "label": "SLEW",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Width",
+      "label": "WID",
+      "kind": "plain",
+      "initial": 0
+    },
+    null,
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    }
+  ],
+  "setup": [
+    {
+      "name": "Shape",
+      "label": "SHP",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "SINE",
+        "TRI",
+        "SQR",
+        "RND"
+      ]
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 10470,
+    "each": 6340,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": null,
+  "license": null,
+  "credits": null,
+  "reference": null
+}

@@ -1,0 +1,47 @@
+{
+  "tag": "AIRC",
+  "name": "AIR CHORUS",
+  "order": 21,
+  "main": [
+    {
+      "name": "Speed",
+      "label": "SPD",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Range",
+      "label": "RNG",
+      "kind": "plain",
+      "initial": 64
+    },
+    null,
+    null,
+    null,
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 0
+    }
+  ],
+  "setup": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": true,
+  "price": {
+    "first": 16000,
+    "each": 16000,
+    "provisional": true,
+    "note": "Provisional 16,000 cycles until measured on a unit (10 December 2026)."
+  },
+  "sound": null,
+  "license": null,
+  "credits": null,
+  "reference": null
+}

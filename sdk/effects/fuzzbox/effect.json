@@ -1,0 +1,74 @@
+{
+  "tag": "FUZZ",
+  "name": "FUZZBOX",
+  "order": 10,
+  "main": [
+    {
+      "name": "Distortion",
+      "label": "DIST",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Tone",
+      "label": "TONE",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Volume",
+      "label": "VOL",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    },
+    null,
+    null
+  ],
+  "setup": [
+    {
+      "name": "Mode",
+      "label": "MODE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "SUST",
+        "VINT",
+        "CLIP",
+        "OCT"
+      ]
+    },
+    null,
+    {
+      "name": "Sputter",
+      "label": "SPUT",
+      "kind": "plain",
+      "initial": 0
+    },
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 12387,
+    "each": 7723,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_fuzzbox.c"
+    ],
+    "api": "set",
+    "stateBytes": 192
+  },
+  "license": "MIT",
+  "credits": "Design and Octatrack engine by jrs1717 (sdk/octatrack/modules/fuzzbox); C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/fuzzbox/reference.py"
+}

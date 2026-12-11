@@ -1,0 +1,78 @@
+{
+  "tag": "FT76",
+  "name": "FET76",
+  "order": 16,
+  "main": [
+    {
+      "name": "Input",
+      "label": "INPT",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Output",
+      "label": "OUTP",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Attack",
+      "label": "ATK",
+      "kind": "plain",
+      "initial": 100
+    },
+    {
+      "name": "Release",
+      "label": "REL",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Ratio",
+      "label": "RATI",
+      "kind": "stepped",
+      "initial": 77,
+      "words": [
+        "4:1",
+        "8:1",
+        "12:1",
+        "20:1",
+        "ALL"
+      ]
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    }
+  ],
+  "setup": [
+    {
+      "name": "Revision",
+      "label": "REV",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "LN",
+        "BLUE"
+      ]
+    },
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 10519,
+    "each": 6690,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": null,
+  "license": null,
+  "credits": null,
+  "reference": null
+}

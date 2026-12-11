@@ -1,0 +1,48 @@
+{
+  "tag": "MACK",
+  "name": "MACKITY",
+  "order": 11,
+  "main": [
+    {
+      "name": "In Trim",
+      "label": "TRIM",
+      "kind": "plain",
+      "initial": 13
+    },
+    {
+      "name": "Out Pad",
+      "label": "PAD",
+      "kind": "plain",
+      "initial": 127
+    },
+    null,
+    null,
+    null,
+    null
+  ],
+  "setup": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 8822,
+    "each": 5221,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_mackity.c"
+    ],
+    "api": "set",
+    "stateBytes": 112
+  },
+  "license": "MIT",
+  "credits": "Mackity by Chris Johnson (Airwindows); C port for SHARC devices by Modwerk under the same licence.",
+  "reference": "sdk/octatrack/modules/mackity/reference.py"
+}

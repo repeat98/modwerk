@@ -1,0 +1,79 @@
+{
+  "tag": "PHAS",
+  "name": "PHASER",
+  "order": 12,
+  "main": [
+    {
+      "name": "Speed",
+      "label": "SPD",
+      "kind": "plain",
+      "initial": 40
+    },
+    {
+      "name": "Depth",
+      "label": "DEP",
+      "kind": "plain",
+      "initial": 80
+    },
+    {
+      "name": "Feedback",
+      "label": "FB",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    {
+      "name": "Centre",
+      "label": "CENT",
+      "kind": "plain",
+      "initial": 64
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 127
+    },
+    null
+  ],
+  "setup": [
+    {
+      "name": "Stages",
+      "label": "STGS",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "4",
+        "6",
+        "8",
+        "12"
+      ]
+    },
+    null,
+    {
+      "name": "Sync",
+      "label": "SYNC",
+      "kind": "plain",
+      "initial": 0
+    },
+    null,
+    null,
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 11567,
+    "each": 8490,
+    "provisional": true,
+    "note": "Carried from the development base's hand-kept list of 10 December 2026; not yet measured on a unit at the effect's dearest settings."
+  },
+  "sound": {
+    "sources": [
+      "src/fx_phaser.c"
+    ],
+    "api": "set",
+    "stateBytes": 296
+  },
+  "license": "MIT",
+  "credits": "Phaser 4-12 by Jannik Aßfalg (repeat98), from the Octatrack module sdk/octatrack/modules/phaser.",
+  "reference": "sdk/octatrack/modules/phaser/reference.py"
+}

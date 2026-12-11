@@ -1,0 +1,86 @@
+{
+  "tag": "LOF2",
+  "name": "LOFI2",
+  "order": 20,
+  "main": [
+    {
+      "name": "Frequency",
+      "label": "FREQ",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Mix",
+      "label": "MIX",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Feedback / Gain",
+      "label": "FDBK",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Sample rate red.",
+      "label": "SRR",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "Bit reduction",
+      "label": "BRR",
+      "kind": "plain",
+      "initial": 0
+    },
+    {
+      "name": "High shelf cut",
+      "label": "LPF",
+      "kind": "plain",
+      "initial": 127
+    }
+  ],
+  "setup": [
+    {
+      "name": "Range",
+      "label": "RNGE",
+      "kind": "stepped",
+      "initial": 64,
+      "words": [
+        "LOW",
+        "HIGH"
+      ]
+    },
+    null,
+    {
+      "name": "Mode",
+      "label": "MODE",
+      "kind": "stepped",
+      "initial": 0,
+      "words": [
+        "RING",
+        "DOWN",
+        "UP"
+      ]
+    },
+    null,
+    {
+      "name": "Ring phase L/R",
+      "label": "AMPH",
+      "kind": "bipolar",
+      "initial": 64
+    },
+    null
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 23679,
+    "each": 17157,
+    "provisional": true,
+    "note": "Carried from the development base's list of 10 December 2026. The stress run on the owner's unit the same day measured about 17,000 cycles a track in DOWN (docs/verification/2026-12-10-digitakt-ii-insert-fx.md); first is not measured."
+  },
+  "sound": null,
+  "license": null,
+  "credits": null,
+  "reference": null
+}
