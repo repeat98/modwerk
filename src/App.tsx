@@ -16,7 +16,7 @@ import { useBuildGate } from './community/MemberGate'
 import { ForumPage } from './community/ForumPage'
 import { ForumShoutbox } from './community/ForumShoutbox'
 import './community/forum.css'
-import { countBaseGuide, countBaseGuideStep, countVisitSource, trackPageView, trackUsage } from './community/usage'
+import { countBaseGuide, countBaseGuideStep, countDt2BaseGuideStep, countVisitSource, trackPageView, trackUsage } from './community/usage'
 import { useDiagnosticsStepNeeded } from './community/diagnostics-sharing'
 import { DIAGNOSTICS_GUEST } from './community/octatrack-diagnostics-contract'
 import { OCTATRACK_BASE_RELEASED } from './config/octatrack-base'
@@ -285,6 +285,11 @@ export default function App() {
   const guideStepWanted = guideOpen && (guideOffersDiagnostics || diagnosticsStepNeeded)
   if (guideStepWanted !== guideOffersDiagnostics) setGuideOffersDiagnostics(guideStepWanted)
   const baseGuideDiagnosticsStep: ReactNode = guideOffersDiagnostics ? <Suspense fallback={null}><DiagnosticsGuideStep /></Suspense> : undefined
+  // The Digitakt II's install guide ends with the same step under the same rule, naming its machine.
+  const [dt2OffersDiagnostics, setDt2OffersDiagnostics] = useState(false)
+  const dt2StepWanted = !!dt2Link && !!dt2Install && (dt2OffersDiagnostics || diagnosticsStepNeeded)
+  if (dt2StepWanted !== dt2OffersDiagnostics) setDt2OffersDiagnostics(dt2StepWanted)
+  const dt2GuideDiagnosticsStep: ReactNode = dt2OffersDiagnostics ? <Suspense fallback={null}><DiagnosticsGuideStep machine="digitakt-ii" /></Suspense> : undefined
   // Who the diagnostics choice and reports belong to: the verified member, or without one the visitor, under a random
   // ID kept in this browser (DIAGNOSTICS_GUEST). Nobody while the session is unknown or the community service is away.
   const diagnosticsSubject = session.user?.verified ? session.user.id : !sessionLoading && session.available ? DIAGNOSTICS_GUEST : null
@@ -783,7 +788,7 @@ export default function App() {
       {usbLink && guideOpen && <BaseInstallDialog link={usbLink} returnSetId={loadingSet} launch={baseInstall === 'preview'} account={!session.user ? 'visitor' : !session.user.verified ? 'unverified' : undefined} gate={buildGate.passed ? undefined : { next: route, skip: buildGate.skip }} onAccount={leaveGuideForAccount} diagnosticsStep={baseGuideDiagnosticsStep} onStage={onBaseGuideStage} onStep={countBaseGuideStep} firmwareReady={!!firmware || hosted} hostedBase={hosted ? (layout, step) => import('./config/hosted-bases').then(({ hostedOctatrackBase }) => hostedOctatrackBase(layout, step)) : undefined} firmwareError={fileError} modwerkStock={modwerkStock && !!firmware} onChooseFirmware={file => { setModwerkStock(false); void readFile(file) }} layout={baseLayoutWanted} set={loadingTarget ?? active} buildBase={(layout, step) => workspace.firmwareClient.current?.buildBase(layout, step) ?? Promise.reject(new Error('Reload the page.'))} onClose={() => { setBaseLayoutWanted(undefined); setBaseInstall(null) }} onReady={() => { setBaseLayoutWanted(undefined); setBaseInstall(null); openEditedSet('octatrack') }}/>}
       {dt2Link && dt2Sync && (() => { const set = workspace.configurations.find(item => item.id === dt2Sync)
         return set && <Dt2Sync key={set.id} link={dt2Link} set={set} onClose={() => setDt2Sync(undefined)} onEdit={() => { setDt2Sync(undefined); window.location.assign('#digitakt-ii/set') }} onInstallBase={() => { setDt2Sync(undefined); setDt2Install('update') }} onReport={() => setReportingConfiguration({ machine: 'digitakt-ii', id: set.id })} /> })()}
-      {dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} update={dt2Install === 'update'} onClose={() => setDt2Install(undefined)} />}
+      {dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
       {zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
       </Suspense>
       <HardwareFeedbackCheckIn enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0]) && !firmwareFeedbackPreview}/>

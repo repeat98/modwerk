@@ -9,12 +9,14 @@
  * sharing, as 2026-11-19.1 did (Nathaniel Pavel, maintainer, 25 Nov 2026; confirmed by the owner on #1934, 26 Nov 2026).
  * 2026-12-03.1 adds a Model:Cycles' own log, read on its page in the same way; it covers everyone already sharing (owner,
  * 3 Dec 2026).
+ * 2026-12-11.1 adds a Digitakt II's own log, read on its page in the same way; it covers everyone already sharing, as
+ * the earlier additions did (written for the Digitakt II beta, 11 Dec 2026; the owner confirms it on #2566).
  * A consent given under an earlier version keeps sharing (owner, 14 Nov 2026): a new version is what new choices record,
  * never a reason to ask members again. */
-export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-03.1'
+export const OCTATRACK_DIAGNOSTICS_VERSION = '2026-12-11.1'
 /** The versions the server takes reports and choices under: the current one and the one before, so a page still open on
  * the previous text keeps sending after a deploy instead of being refused until it is reloaded. */
-export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-11-25.1']
+export const OCTATRACK_DIAGNOSTICS_ACCEPTED: readonly string[] = [OCTATRACK_DIAGNOSTICS_VERSION, '2026-12-03.1']
 /** The invitation's Not now is remembered under this version, not the current one, so a new text never asks again. */
 export const DIAGNOSTICS_INVITATION_VERSION = '2026-11-11.1'
 export const DIAGNOSTIC_RETENTION_DAYS = 30
@@ -29,8 +31,9 @@ export type BaseInstallStage = typeof BASE_INSTALL_STAGES[number]
 export const BASE_INSTALL_FAILURES = ['no-webusb', 'site-outdated', 'build-failed', 'link-lost', 'update-refused', 'update-failed', 'wrong-base', 'hosted-download-failed', 'other'] as const
 export type BaseInstallFailure = typeof BASE_INSTALL_FAILURES[number]
 /** Where the diagnostics invitation was shown: the install guide's last step, after a failure, on the first connection
- * in the hub or workspace (DiagnosticsInvitationGate), or opened by the member from the Diagnostics settings. */
-export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings'] as const
+ * in the hub or workspace (DiagnosticsInvitationGate), opened by the member from the Diagnostics settings, or the
+ * Digitakt II's install guide's last step (Dt2BaseDialog), counted apart from the Octatrack's. */
+export const DIAGNOSTIC_INVITATION_PLACEMENTS = ['guide', 'after-failure', 'hub', 'settings', 'guide-digitakt-ii'] as const
 export type DiagnosticInvitationPlacement = typeof DIAGNOSTIC_INVITATION_PLACEMENTS[number]
 export const DIAGNOSTIC_INVITATION_OUTCOMES = ['shown', 'shared', 'not-now'] as const
 export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[number]
@@ -41,6 +44,12 @@ export type DiagnosticInvitationOutcome = typeof DIAGNOSTIC_INVITATION_OUTCOMES[
  * accepted, the sign-in prompt asked, Connect pressed, and the USB update shown and started. */
 export const BASE_GUIDE_STEPS = ['card-download', 'os-file-ready', 'hosted-base-ready', 'os-file-refused', 'risk-accepted', 'sign-in-asked', 'card-copy', 'card-install', 'card-connect', 'card-load-from-card', 'connect-pressed', 'usb-update-shown', 'usb-update-started'] as const
 export type BaseGuideStep = typeof BASE_GUIDE_STEPS[number]
+/** How far a run of the Digitakt II's install guide got (Dt2BaseDialog `onStep`), each at most once per run: opened,
+ * the risk accepted, the base built or not, sent or stopped, and what the unit then ran: the expected base
+ * (`confirmed`), still its OS or base from before (`still-previous`), or another base (`other-base`). Its own count,
+ * since the Octatrack's funnel counts above name no machine. */
+export const DT2_BASE_GUIDE_STEPS = ['opened', 'risk-accepted', 'built', 'build-failed', 'sent', 'send-failed', 'confirmed', 'still-previous', 'other-base'] as const
+export type Dt2BaseGuideStep = typeof DT2_BASE_GUIDE_STEPS[number]
 /** Why a USB sync failed (octatrack-link.ts `sync_failed`, or the unit going away mid-sync), as one fixed reason for the
  * identifier-free counts: the base's refusal by its code (sdk/runtime/loader-refusals.json), a refusal without one,
  * playback that would not stop (`unsafe`), a transfer the unit did not confirm by the sync step it stopped in, and the
@@ -65,7 +74,7 @@ export function syncFailureReason(event: { event: string; error?: string; step?:
  * A count whose list ends in `other` stores any other category as `other`; the rest refuse it. */
 export const OCTATRACK_STEP_COUNTS = {
   base_guide_opened: [], base_file_downloaded: [], base_first_connection: [], base_usb_update_done: [], base_install_failed: BASE_INSTALL_FAILURES,
-  base_guide_step: BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
+  base_guide_step: BASE_GUIDE_STEPS, dt2_base_guide_step: DT2_BASE_GUIDE_STEPS, usb_sync_failed_reason: SYNC_FAILURE_REASONS,
   diagnostics_invite_shown: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_shared: DIAGNOSTIC_INVITATION_PLACEMENTS, diagnostics_invite_not_now: DIAGNOSTIC_INVITATION_PLACEMENTS,
 } as const satisfies Record<string, readonly string[]>
 export type OctatrackStepCount = keyof typeof OCTATRACK_STEP_COUNTS
@@ -191,7 +200,7 @@ export interface DeviceIncident {
   machines: number[]; fx: number[]; keys: number[]; screen: number; tempo24: number; playing: boolean
 }
 /** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
- * their link on their page (ModelCyclesUnit.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
+ * their link on their page (ModelCyclesUnit.tsx, Dt2Hub.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
  * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
 export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles', 'digitakt-ii'] as const
 export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]

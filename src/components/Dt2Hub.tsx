@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { deviceLogWanted, reportDeviceLog } from '../community/octatrack-diagnostics'
 import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
 import { DEVICES_BY_ID, DT2_UNIT_ROUTE } from '../devices/registry'
@@ -7,6 +8,7 @@ import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2
 import { DIGI_MODS } from '../devices/digi-mods'
 import { DigiModPreview } from '../devices/DigiModPreview'
 import { deviceHref } from '../devices/registry'
+import { DT2_BACK_TO_STOCK } from './Dt2BaseDialog'
 import { LoadDialog } from './LoadDialog'
 import { ModuleGrid } from './ModuleGrid'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
@@ -37,6 +39,8 @@ const SERIES: { key: 'audio' | 'dsp' | 'dspBlock'; title: string; className: str
   { key: 'audio', title: 'CPU', className: 'load-cpu' }, { key: 'dsp', title: 'DSP', className: 'load-core1' }, { key: 'dspBlock', title: 'DSP busiest block', className: 'load-core0' },
 ]
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
+/** How often the base's own log is read for a member who shares diagnostics, as the other machines' pages do. */
+export const DT2_LOG_MS = 600_000
 
 /**
  * Your Digitakt II: the Octatrack's page (OctatrackHub.tsx) on the Digitakt's own link (dt2-unit-link.ts, USB MIDI).
@@ -55,6 +59,21 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 2000); return () => clearInterval(timer) }, [])
   const reading = link.reading(), history = link.loadHistory()
   const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
+  // For a member who shares diagnostics, the base's own log at the first reading and every ten minutes, as the other
+  // machines' pages send theirs (ModelCyclesUnit.tsx); nothing is read for it otherwise. A failed read waits its turn.
+  const logAt = useRef(0)
+  useEffect(() => {
+    if (!connected) return
+    let live = true
+    const share = async () => {
+      if (!deviceLogWanted() || Date.now() - logAt.current < DT2_LOG_MS) return
+      logAt.current = Date.now()
+      try { const read = await link.readLog(); if (live && read?.log) await reportDeviceLog('digitakt-ii', read.log, link.reading()?.identity.set ?? null) } catch { /* the next round asks again */ }
+    }
+    void share()
+    const timer = setInterval(() => void share(), 60_000)
+    return () => { live = false; clearInterval(timer) }
+  }, [connected, link])
   const busy = ['sending', 'trial', 'finishing', 'connecting'].includes(status)
   const kept = canSync ? link.kept() : undefined, inventory: Inventory | undefined = kept && dt2Inventory(kept)
   const needsBase = connected && (dt2BaseOutdated(identity?.base) || !identity?.canSubmit)
@@ -130,7 +149,7 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
             ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
               <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button></div>}
-          <p className="link-hint">Going back to the original OS: install Elektron’s OS update. Your projects and samples stay.</p>
+          <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
         </section>
         <details className="hub-section hub-help" open={state.noDevice || undefined}>
           <summary>Can’t connect?</summary>

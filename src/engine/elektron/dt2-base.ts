@@ -3,6 +3,19 @@
 // older one is asked to update before a sync. dt2-base.test.ts keeps this in step with version.c.
 export const DT2_BASE_VERSION = '0.2.1'
 
+/** The first base that ships the insert effects' FX Setup (base/insert-fx.c, insert-fx-setup.c) and the send slots on
+ * stock's send pages; the install guide's Done view explains them only from it on (Dt2FxGuide). Null while only the
+ * development variant builds them (base.json "dev"): set it in the pull request of the base that releases both. */
+export const DT2_FX_BASE: string | null = null
+
+/** Whether base `version` (dotted, as DT2_BASE_VERSION) has the insert and send effects (DT2_FX_BASE). */
+export function dt2BaseHasFx(version = DT2_BASE_VERSION) {
+  if (!DT2_FX_BASE) return false
+  const have = version.split('.').map(Number), since = DT2_FX_BASE.split('.').map(Number)
+  const i = since.findIndex((n, k) => (have[k] ?? 0) !== n)
+  return i < 0 || (have[i] ?? 0) > since[i]
+}
+
 /** `digitakt-ii@0.1` and the like (dt2-unit-link.ts dt2BaseName): older than the base the site offers. */
 export function dt2BaseOutdated(base?: string) {
   const version = base?.startsWith('digitakt-ii@') ? base.slice(12).split('.').map(Number) : null

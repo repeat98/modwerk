@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useSyncExternalStore } from 'react'
 import { diagnosticPreference, subscribeDiagnosticPreference, type DiagnosticPreference } from './octatrack-diagnostics'
-import { BASE_GUIDE_STEPS, DIAGNOSTIC_INVITATION_PLACEMENTS, DIAGNOSTICS_INVITATION_VERSION } from './octatrack-diagnostics-contract'
+import { BASE_GUIDE_STEPS, DIAGNOSTIC_INVITATION_PLACEMENTS, DIAGNOSTICS_INVITATION_VERSION, DT2_BASE_GUIDE_STEPS } from './octatrack-diagnostics-contract'
 import { browserRequestsPrivacy } from './usage'
 
 /** Whether the install guide has a diagnostics step to show: a signed-in member who doesn't share under the current
@@ -27,10 +27,11 @@ export function stepTotals(rows: StepRow[]) {
   const failures = byDetail('base_install_failed')
   // The guide's steps in the order a run meets them (BASE_GUIDE_STEPS); a failed sync's reasons, most first.
   const guideSteps = BASE_GUIDE_STEPS.map(step => ({step, count: total('base_guide_step', step)})).filter(row => row.count)
+  const dt2GuideSteps = DT2_BASE_GUIDE_STEPS.map(step => ({step, count: total('dt2_base_guide_step', step)})).filter(row => row.count)
   const syncFailures = byDetail('usb_sync_failed_reason').sort((a, b) => b.count - a.count)
   const invitations = DIAGNOSTIC_INVITATION_PLACEMENTS.map(placement => {
     const shown = total('diagnostics_invite_shown', placement), shared = total('diagnostics_invite_shared', placement)
     return {placement, shown, shared, notNow: total('diagnostics_invite_not_now', placement), rate: shown ? Math.round(shared / shown * 100) : null}
   })
-  return {funnel: (['base_guide_opened','base_file_downloaded','base_first_connection','base_usb_update_done'] as const).map(event => ({event, count: total(event)})), failures, guideSteps, syncFailures, invitations}
+  return {funnel: (['base_guide_opened','base_file_downloaded','base_first_connection','base_usb_update_done'] as const).map(event => ({event, count: total(event)})), failures, guideSteps, dt2GuideSteps, syncFailures, invitations}
 }

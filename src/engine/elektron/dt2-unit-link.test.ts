@@ -81,4 +81,16 @@ describe('the Digitakt II link', () => {
     await link.retry()
     expect(sent.mock.calls.length).toBeGreaterThan(before)
   })
+  it('reads the base’s own log only between syncs and outside an OS update, and none from a base without it', async () => {
+    const access = unit({ 0x01: ident(0x00000200), 0x35: SET }), sent = vi.spyOn((access.outputs as Map<string, MidiOut>).get('o')!, 'send')
+    const link = new Dt2Link(async () => access)
+    expect(await link.readLog()).toBeNull() // not connected
+    await link.connect()
+    const release = await link.hold(), before = sent.mock.calls.length
+    expect(await link.readLog()).toBeNull()
+    expect(sent.mock.calls.length).toBe(before)
+    release()
+    expect(await link.readLog()).toBeNull() // this unit answers DIAG as a bad request: a base without the log
+    expect(sent.mock.calls.length).toBe(before + 1)
+  })
 })
