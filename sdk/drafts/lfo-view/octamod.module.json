@@ -98,7 +98,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Host gate (verify.py, 49 checks). Not yet run on a unit or in the emulator.",
+    "summary": "Host gate (verify.py, 49 checks). On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): test procedure steps 6-10 passed with the setting OFF (device:test, 120 s soak, at rest frame +0, CPU +0.2); by hand with it ON: the dial, DOWN + knob depth, UP latch and speed, YES jump, OFF / ON; the developer's three trials: dials while playing, trig LEDs, another trig mode, stock gestures and the sound as expected. Not covered: Keep, power cycle, project reload, removal while latched, MIDI tracks on the unit.",
     "hardwareStatus": "untested",
     "evidenceRevision": "b8deefc88b2c3e5f3c6158e364eb741df1924e1d",
     "gates": [
