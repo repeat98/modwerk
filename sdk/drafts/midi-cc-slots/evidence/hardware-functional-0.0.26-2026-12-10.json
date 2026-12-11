@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "version": "0.0.26-experimental",
+  "evidenceType": "developer-reported",
+  "candidatePackageSha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+  "candidateBytes": 37524,
+  "report": {
+    "levelControl": "reported successful",
+    "keepInstalled": "reported successful",
+    "powerCycleRestoration": "reported successful",
+    "normalPatternSelection": "reported successful",
+    "normalStepEntry": "reported successful"
+  },
+  "functionalChecklist": "Complete: the developer confirmed all five named hardware items; no remaining items in this agreed functional checklist.",
+  "limits": [
+    "No independent device runtime hash, post-restart base identity or instrument readings were captured during this confirmation.",
+    "CPU/stack/latency measurements and compatibility with newer published bases are not established by this report.",
+    "Ableton and other mixer destinations are examples of CC mapping; no receiver-specific measurement is inferred."
+  ]
+}

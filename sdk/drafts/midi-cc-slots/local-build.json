@@ -1,15 +1,18 @@
 {
-  "version": "0.0.19-experimental",
-  "sha256": "8d971baca19198b9e35d7644c7c8810f917471f980eadc2db03fab8de3668451",
-  "bytes": 33434,
-  "imageBytes": 28964,
+  "version": "0.0.26-experimental",
+  "sha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+  "bytes": 37524,
+  "imageBytes": 32532,
   "abi": 8,
-  "features": 3,
-  "sites": 24,
-  "copies": 25,
+  "features": 131,
+  "sites": 23,
+  "copies": 23,
   "profile": true,
   "projectTemplate": true,
   "fills": 0,
   "currentBase": true,
-  "requiredBase": "462fbd2b2ee95dd71c02778ef3b17aacba945bac9b6206688d8ef8995003826e"
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "sharedBankEvents": true,
+  "canonicalNames": true,
+  "levelCC": true
 }
