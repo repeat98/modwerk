@@ -68,6 +68,8 @@ import { trialVerdict } from '../src/dev/trial-verdict.ts'
 import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
+import { cardWriteNote } from './octatrack-card-write.mjs'
+import { waitUntilSaved } from '../src/engine/elekloader/selftest.ts'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
@@ -714,6 +716,12 @@ async function trial(session, pkg, rows = 1) {
     throw error
   }
 }
+/** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): wait up to
+ * ten seconds for the base to say it saved the set, as the site does after its Keep, and say plainly when it has not. */
+async function keptOnCard() {
+  const note = cardWriteNote(await waitUntilSaved(transport, { signal: interrupt.signal, timeoutMs: 10_000 }).catch(() => 'pending'))
+  console.log(note ? 'not on the card yet: ' + note : 'kept on the card')
+}
 async function trialOn(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
@@ -737,7 +745,7 @@ async function trialOn(session, pkg, rows = 1) {
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
   if (missed) { console.log(missed); process.exitCode = 1 }
-  if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
+  if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted'); await keptOnCard() }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
     try { await stopping(() => session.rollback(), Math.max(20000, setBudget(rows))) }
