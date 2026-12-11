@@ -25,8 +25,9 @@ function betaJoinDismissed() {
 
 /** Members and visitors without beta access, on a computer (App.tsx), while an administrator keeps the public round open
  * and places are left. It waits until the tab is visible and no other dialog is open. Once someone joins, the session
- * gives them beta access, App drops this prompt and the beta note takes over. */
-export function BetaJoinPrompt() {
+ * gives them beta access, App drops this prompt and the beta note takes over. Its drawing shows the machine of the page
+ * it opens on (`machine`): the Digitakt II there, the Octatrack everywhere else. */
+export function BetaJoinPrompt({ machine = 'octatrack' }: { machine?: 'octatrack' | 'digitakt-ii' }) {
   const { session, refresh } = useCommunity()
   const dialog = useRef<HTMLDialogElement>(null)
   // The pool's size and the risk text's version as the Worker gives them (a Worker from before a deploy may name the previous one).
@@ -75,7 +76,7 @@ export function BetaJoinPrompt() {
   if (!open) return null
   return <dialog ref={dialog} className="base-install-dialog beta-join is-intro" aria-labelledby="beta-join-title" aria-describedby="beta-join-intro" onCancel={event => { event.preventDefault(); later() }}>
     <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={later}><Icon name="close" size={18} /></button>
-    <LinkHero />
+    <LinkHero machine={machine} />
     <h2 id="beta-join-title" className="link-title" tabIndex={-1}>The beta is open for new testers</h2>
     <p id="beta-join-intro" className="base-install-intro">Beta testers try new modules before everyone else and tell us what breaks. It’s open to new testers for a short time, while places last.</p>
     {/* Without WebUSB this is all that matters here: said before the cards, not under them. */}
