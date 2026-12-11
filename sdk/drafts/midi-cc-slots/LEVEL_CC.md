@@ -42,3 +42,7 @@ Native captures show OFF/PUSH and then CC074/PUSH on base 0.8.3 after the normal
 Assign LEVEL to the CC that your receiver uses for level, or map a free CC to a track/instrument volume fader in Ableton Live. In Live, enable Remote for the receiving MIDI input and use MIDI Map to assign the volume fader while turning LEVEL. [Ableton documents mapping a volume fader this way](https://help.ableton.com/hc/en-us/articles/360000038859-Making-custom-MIDI-Mappings).
 
 This is a general-purpose CC assignment: the same control can target a hardware MIDI mixer's level, pan or send, an instrument parameter, or another CC destination. CC7 is a useful choice when the receiver implements MIDI channel volume; use the receiver's actual mapping rather than assuming every device uses it. The value is 0–127 on the active Octatrack MIDI track's channel. The display is the last controller value, not an audio meter or receiver feedback.
+
+## Verified base 0.8.6 pairing
+
+On 11 December 2026, read-only USB IDENTIFY/inventory plus a matching 15-package MWS1 digest verified the exact 0.0.26 package running on base 0.8.6. The current local admission pin now names that identity; package bytes and hash are unchanged. The developer reported the functional checks on an MKII using 0.8.6. Earlier native emulator captures remain correctly labelled 0.8.3. See the dated pairing evidence for full hashes, attribution and limits.

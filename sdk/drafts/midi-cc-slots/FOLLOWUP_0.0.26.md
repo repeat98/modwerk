@@ -13,7 +13,7 @@ Assignments and values are saved with the project and copied by Save to New. The
 - Version: 0.0.26-experimental; module id f36a496d.
 - Runtime package: 37,524 bytes; image: 32,532 bytes; ABI 8; 23 sites, 23 stock-copy guards, 660 relocations and 42 hook words.
 - SHA-256: 8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17.
-- Existing target base: 0.8.3, identity 5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829. This follow-up does not rebind the package to a newer base.
+- Current admission target: base 0.8.6, identity e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac, matching the exact read-only verified installed pairing. The package bytes/hash are unchanged. Historical emulator captures remain on their recorded base 0.8.3.
 
 ## Completed checks
 
@@ -39,4 +39,8 @@ On 10 December, the developer confirmed that 0.0.26 successfully controls LEVEL 
 
 All tests run above pass, and the developer's agreed functional hardware checklist is complete. There are no remaining items in that checklist and no outstanding failures in these completed checks.
 
-This remains an upstream review draft, not a claim that every publication qualification is finished. Current-base migration, broad companion combinations, worst-case chip timing/stack and independent device identity measurements are not proved by the functional checklist. Historical measurements retain their original versions. No newer-base compatibility, automatic catalogue publication or firmware delivery is requested here. Undo replaces module code; it does not undo completed project edits or transmitted MIDI.
+This remains an upstream review draft, not a claim that every publication qualification is finished. On 11 December, USB IDENTIFY/inventory and an exact reconstructed 15-package whole-set digest independently verified the current installed 0.0.26 package on base 0.8.6. See evidence/verified-pairing-0.0.26-base-0.8.6-2026-12-11.json. This current readback is separate from the developer’s earlier functional report. Compatibility outside this observed pairing, broader companion combinations and worst-case chip timing/stack are not proved by the functional checklist. Historical measurements retain their original versions. No compatibility beyond the observed 0.8.6 pairing, automatic catalogue publication or firmware delivery is asserted here. Undo replaces module code; it does not undo completed project edits or transmitted MIDI.
+
+## Review corrections — 11 December 2026
+
+Declare LEVEL turns on MIDI NOTE, ARP, LFO, CONTROL 1 and CONTROL 2 as well as the existing NOTE SETUP claim. Update the current limitation and two screenshot captions to reflect the attributed 0.0.26 hardware report; retain each screenshot’s original emulator version/base. Pin the local admission requirement to the exact read-back 0.8.6 base. The candidate package SHA-256, firmware code and historical build/capture records are unchanged.

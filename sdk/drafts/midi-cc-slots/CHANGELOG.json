@@ -3,9 +3,9 @@
     "version": "0.0.26-experimental",
     "date": "2026-12-07",
     "changes": [
-      "Find LEVEL assignment in SRC SETUP: the left pane shows LEVEL CC, OFF or its CC number, and PUSH.",
-      "Press LEVEL to open the existing selector; YES confirms and NO cancels.",
-      "Assignments, level response, trig buttons and project storage are unchanged."
+      "Find LEVEL assignment in SRC SETUP: LEVEL CC, OFF or its CC number, and PUSH.",
+      "Declare LEVEL on all five MIDI pages and correct captions to reflect developer-reported hardware passes.",
+      "Verify the exact unchanged 0.0.26 package installed on base 0.8.6 and align its local admission requirement."
     ]
   },
   {

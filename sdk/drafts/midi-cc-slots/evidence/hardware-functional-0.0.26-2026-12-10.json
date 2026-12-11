@@ -15,7 +15,9 @@
   "functionalChecklist": "Complete: the developer confirmed all five named hardware items; no remaining items in this agreed functional checklist.",
   "limits": [
     "No independent device runtime hash, post-restart base identity or instrument readings were captured during this confirmation.",
-    "CPU/stack/latency measurements and compatibility with newer published bases are not established by this report.",
+    "CPU/stack/latency measurements and compatibility beyond the subsequently verified 0.8.6 pairing are not established by this functional report.",
     "Ableton and other mixer destinations are examples of CC mapping; no receiver-specific measurement is inferred."
-  ]
+  ],
+  "reportedBaseVersion": "0.8.6",
+  "subsequentReadOnlyVerification": "verified-pairing-0.0.26-base-0.8.6-2026-12-11.json"
 }

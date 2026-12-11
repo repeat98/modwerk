@@ -143,7 +143,7 @@
     "location": "MIDI tracks",
     "conflicts": [],
     "limitations": [
-      "Local experimental USB draft for the reviewed current Modwerk base, ABI 8 and shared site events; 23 sites and 23 stock copies. LEVEL has emulator and host coverage; hardware testing is pending.",
+      "Experimental USB draft, ABI 8 and shared site events; 23 sites and 23 stock copies. Exact 0.0.26 installed pairing verified read-only on Modwerk base 0.8.6. Functional LEVEL/Keep/restart/pattern/step checks are developer-reported passed.",
       "Back up and save normally before INIT. Working and stored bank copies may have different channels, but both must have valid checksums and matching non-channel data. The working map must match the native project. Recovery records and restores each disk map separately.",
       "Names and marker use MIDI4_0.DAT / MIDI4_1.DAT; recovery uses MIDI4_J0.DAT / MIDI4_J1.DAT. Keep all sidecars with backups. Existing MIDI3_*.DAT and MIDI2_*.DAT import read-only and remain unchanged.",
       "Apply changes native bank files once; Undo/removal does not reverse completed project edits. Progress yields between bank pairs. NO cancels at a safe boundary; live failure rolls back in place without automatic reload. Boot recovery may reload after restoring files. Loss of both verified peers requires backup recovery.",
@@ -165,7 +165,12 @@
       "key:FUNC+D@MIDI NOTE SETUP",
       "key:YES@MIDI NOTE SETUP",
       "key:NO@MIDI NOTE SETUP",
-      "key:LEVEL@MIDI NOTE SETUP"
+      "key:LEVEL@MIDI NOTE SETUP",
+      "key:LEVEL@MIDI NOTE",
+      "key:LEVEL@MIDI ARP",
+      "key:LEVEL@MIDI LFO",
+      "key:LEVEL@MIDI CONTROL 1",
+      "key:LEVEL@MIDI CONTROL 2"
     ]
   },
   "resources": {
@@ -212,7 +217,7 @@
   },
   "tests": {
     "report": "FOLLOWUP_0.0.26.md",
-    "summary": "0.0.26: 20 module host tests and 11 codec tests pass; source rebuild reproduces the recorded native-emulator package exactly. Stock guards/ownership/stock-free scan and actual host-loader install/Undo/removal/reclamation pass. On 10 December the developer reported successful LEVEL, Keep, power-cycle restoration, pattern selection and step entry. The agreed functional checklist is complete; newer-base compatibility and timing/stack publication qualification are separate.",
+    "summary": "0.0.26: 20 module host tests and 11 codec tests pass; the recorded emulator package reproduces exactly. Guards/ownership/stock-free scan and host-loader lifecycle pass. Read-only IDENTIFY/inventory and a matching reconstructed 15-package digest verify this exact installed package on base 0.8.6. LEVEL, Keep, power-cycle restoration, pattern selection and step entry are developer-reported passed. Historical emulator results remain attributed to base 0.8.3.",
     "hardwareStatus": "reported",
     "evidenceRevision": "910fa41b416d8489c4108733367c715193faa4e8",
     "gates": [
@@ -220,7 +225,8 @@
       "11 firmware codec SDK tests pass.",
       "Exact 37524-byte runtime package reproduces SHA-256 8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17.",
       "Guard/ownership/stock-free checks and actual host C loader lifecycle pass.",
-      "Developer reports all five agreed 0.0.26 functional hardware checks passed; see dated evidence."
+      "Developer reports all five agreed 0.0.26 functional hardware checks passed; see dated evidence.",
+      "Read-only base 0.8.6 identity and exact installed 0.0.26 package verified by matching all 15 package hashes to the device whole-set digest on 11 December 2026."
     ]
   },
   "license": {
@@ -248,7 +254,7 @@
     },
     {
       "path": "media/24-level-cc-selector.png",
-      "caption": "Press LEVEL in MIDI SRC SETUP to assign its independent controller. Turn LEVEL to choose OFF or CC0\u2013127; YES confirms and NO cancels. Emulator prototype; hardware testing pending.",
+      "caption": "Press LEVEL in MIDI SRC SETUP to assign OFF or CC0\u2013127; YES sets, NO cancels. Emulator capture; 0.0.26 functional hardware checks reported passed.",
       "alt": "MIDI NOTE SETUP with a LEVEL CC T1 selector showing CC074 and YES:SET NO:CANCEL.",
       "credit": "Cooper Scobey \u2014 local ot_emu composed framebuffer capture",
       "source": "original",
@@ -265,7 +271,7 @@
     },
     {
       "path": "media/25-level-bar.png",
-      "caption": "The LEVEL CC uses the regular audio-track illustration: a centered value and filled bar with tick marks. Here CC74 is at 64. The display stays visible while idle and follows the selected MIDI track. Emulator capture; hardware testing pending.",
+      "caption": "Turn LEVEL on a MIDI page to send its CC; the value and bar stay visible. Emulator capture; 0.0.26 functional hardware checks reported passed.",
       "alt": "MIDI NOTE page with 64 above the native-style LEVEL tick marks and half-filled vertical bar.",
       "credit": "Cooper Scobey \u2014 local ot_emu composed framebuffer capture",
       "source": "original",
