@@ -43,7 +43,7 @@ export function selacheTools(base = root, log = message => process.stderr.write(
         ...SELACHE_TOOLS.flatMap(tool => ['-p', tool])],
       { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, CARGO_TARGET_DIR: work } })
     } catch (error) {
-      throw new Error('cargo could not build vendor/selache (' + (error.code === 'ENOENT' ? 'no cargo on PATH: install Rust with rustup' : error.message) + ')')
+      throw new Error('cargo could not build vendor/selache (' + (error.code === 'ENOENT' ? 'no cargo on PATH: install Rust with rustup' : error.message) + ')', { cause: error })
     }
     const next = bin + '.new'
     rmSync(next, { recursive: true, force: true })

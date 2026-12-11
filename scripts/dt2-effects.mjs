@@ -258,7 +258,7 @@ export async function buildEffects(base = root, log = message => process.stderr.
         try {
           execFileSync(tools.selcc, [...flags, '-c', '-o', object, unit], { env, stdio: ['ignore', 'pipe', 'pipe'] })
         } catch (error) {
-          throw new Error('selcc refused ' + relative(base, unit).replace(/^.*dt2-effects-[^/]+\//, '(glue) ') + ':\n' + (error.stderr?.toString() ?? error.message))
+          throw new Error('selcc refused ' + relative(base, unit).replace(/^.*dt2-effects-[^/]+\//, '(glue) ') + ':\n' + (error.stderr?.toString() ?? error.message), { cause: error })
         }
         objects.push(object)
       }
@@ -273,7 +273,7 @@ export async function buildEffects(base = root, log = message => process.stderr.
     try {
       execFileSync(tools.seld, ['-proc', 'ADSP-21569', '-T', join(work, 'effects.ldf'), '-o', elfPath, ...objects], { stdio: ['ignore', 'pipe', 'pipe'] })
     } catch (error) {
-      throw new Error('seld could not link the effects:\n' + (error.stderr?.toString() ?? '') + (error.stdout?.toString() ?? ''))
+      throw new Error('seld could not link the effects:\n' + (error.stderr?.toString() ?? '') + (error.stdout?.toString() ?? ''), { cause: error })
     }
     const elf = readElf(new Uint8Array(readFileSync(elfPath)))
     const allocations = elfAllocations(elf)
