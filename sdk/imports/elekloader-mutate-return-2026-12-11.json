@@ -7,7 +7,7 @@
   "mods": [
     {
       "file": "mutate-return-0.1.0-experimental-os1.54.elemod",
-      "sha256": "f258bfa39aaf588955edadff0579c3ac8a537b242815b301c87b2f2fdeebdebf",
+      "sha256": "69ce7e62a5e1437b032c259b1c5b535ccee5f14fb47551570811eff5b6bee2c4",
       "id": "mutate-return",
       "version": "0.1.0-experimental",
       "device": "digitakt-mk1",
@@ -15,7 +15,7 @@
       "license": "GPL-3.0-or-later",
       "source": {
         "repo": "repeat98/modwerk",
-        "commit": "bc539c9dffa94d1f0c19f5a2e3bf1a301d055492",
+        "commit": "9670daec9789e89c794de327b0e5e958a3c35da9",
         "path": "sdk/imports/packages/mutate-return/mutate-return-0.1.0-experimental-os1.54.elemod"
       },
       "title": "Mutate Return",
