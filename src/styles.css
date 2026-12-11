@@ -124,6 +124,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar > * { flex-shrink: 0; }
 .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 24px; }
 .app-brand > span { font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
+/* The mod tile of the logo takes the colour of the category being browsed (BrandMark); brand red elsewhere. */
+.brand-mark { flex: none; }
+.brand-mark-tile { fill: var(--mark-tile, var(--brand)); transition: fill .3s ease; }
 .sidebar-section-label { font-size: var(--text-sm); font-weight: 500; color: var(--faint); padding: 0 12px 7px; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 4px 10px; color: var(--muted); font-size: var(--text-base); border-radius: var(--radius-sm); min-height: var(--control-h); flex-shrink: 0; transition: background .15s; }
@@ -769,7 +772,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .risk-check input { margin-top: 2px; }
 
 .page-heading h1 { overflow-wrap: anywhere; }
-.app-brand img { width: 42px; height: 42px; }
+.app-brand .brand-mark { width: 42px; height: 42px; }
 .app-brand > span { font-size: 22px; letter-spacing: -.7px; }
 .preview-label { font-size: 10px; height: 30px; padding: 15px 18px 0; }
 .preview-controls { font-size: 9px; height: 25px; padding: 0 18px 12px; opacity: .85; }
@@ -881,7 +884,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 820px) {
   .sidebar-nav a { font-size: 12px; gap: 8px; padding-left: 8px; padding-right: 8px; }
   .app-brand > span { font-size: 16px; }
-  .app-brand img { width: 29px; height: 29px; }
+  .app-brand .brand-mark { width: 29px; height: 29px; }
   .workspace-content { padding: 24px 20px; }
   .app-toolbar { padding: 0 var(--gutter); gap: 10px; }
   .preview-badge { display: none; }
@@ -973,7 +976,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Compact surfaces retain a readable type scale. */
 h1 { font-size: 29px; }
 .app-brand { margin-bottom: 20px; }
-.app-brand img { width: 35px; height: 35px; }
+.app-brand .brand-mark { width: 35px; height: 35px; }
 .app-brand > span { font-size: 20px; }
 .workspace-content { padding: 24px 26px; }
 .page-heading { margin-bottom: 23px; }
