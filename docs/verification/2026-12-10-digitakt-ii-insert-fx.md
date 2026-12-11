@@ -224,7 +224,7 @@ Still open in this proof:
 - **A frame without the magic no longer resets every effect (fixed 10 December 2026).** The receiver wrote 0 for every track on such a frame; with init on change, the next good frame re-initialised each effect, which empties a flanger's delay line. The mailbox receiver below keeps what it holds on any bad or stale mailbox.
 - **Not tried on a unit.** A RAM boot replaces only the ColdFire's MAIN OS; the sound chip runs the flashed section 7. So the sound chip's half needs a flash.
 - **Default with three or more voices (settled 10 December 2026, round 3).** The dispatcher with no effect chosen sounds exactly like an image with no render hook at all but the same added bytes in the sound chip's section (same PCM, bit for bit; the same transfer frames and replies). What differed in the earlier takes was one voice's note-on landing one frame (32 samples, 0.67 ms) earlier or later, because a key press fell near a frame boundary in the coupled emulator; every voice is otherwise unchanged. Stock alone moves a note by a frame when the key press moves by 19 ColdFire instructions. Which images land on which side depends on the sound chip section's contents in a way not yet explained (it does not follow the added size), so insert images are compared per voice aligned on its onset, or by the transfer frames, where only the note-on frame should move, never against a reference image of a different size. On a unit the phase between a key and the frame grid changes at every boot, so this is ordinary jitter, not a defect.
-- The C code, the composer and the Selache build used here are local development tools; vendoring Selache into the repository is a separate change.
+- The C code, the composer and the Selache build used here were local development tools then. Since 11 December 2026 they are in the repository: see [In the repository](#in-the-repository-11-december-2026).
 
 ## The parameter transport: in code, checked by tests only (10 December 2026, evening)
 
@@ -304,3 +304,55 @@ Flanger's knobs where TIME, X, WID ... were). Both are open; read on the unit wi
   stack, allowed on one send at a time and refused on tracks ("Send effect only", "On another send"). Built into
   fx33 (flashed); its price is a provisional 16,000 cycles until measured on the unit. Not yet heard.
 - RAM boots fall back to the flashed OS when sent within about two minutes of a restart; later ones work.
+
+## In the repository (11 December 2026)
+
+The effects, their build and the composer are now part of the repository and of the development base's build, so a
+development image with the effect list builds from a clean checkout with no local tools.
+
+- **One folder an effect** under `sdk/effects/` ([README](../../sdk/effects/README.md)): `effect.json` (list entry,
+  knobs, price, sound code), the C port, its tests against the reference model, LICENSE and credits. Fuzzbox,
+  Mackity, Phaser, Flanger and Transient have code; the other seven list entries have none yet and pass their tracks
+  unchanged (a gap in the dispatcher's list keeps every other effect's number).
+- **The list is generated.** `node scripts/dt2-effects.mjs records` writes `base/fx-fixture.c` and base.json's
+  core_fx contributions from the `effect.json` files; `--check` fails on a stale file. The twelve records came out
+  byte for byte as the hand-kept ones. Every price is marked provisional until measured on a unit.
+- **The code is built with the vendored Selache** (`scripts/selache.mjs` builds selcc, seld and selsim with cargo once
+  a pin, about 50 s, cached outside Git). `machine-base.py` compiles every effect on each development base build
+  (about a second; compiled code is not cached), links it at fixed L2 addresses and stores it in the package as
+  `build.dt2_inserts`, which `composeDt2MachineBuild` (website and `link-image.mjs`) composes beside the machines.
+- **Fixed places** (`DT2_INSERT_SHARC`, `src/engine/elekloader/dt2-effects.ts`): dispatcher `0x20020000`, its data
+  `0x20024000`, effect code from `0x20025000`, statics (initialised and zeroed, as Fuzzbox's mode table and scratch)
+  from `0x20045000`, state from `0x20055000` to `0x200c0000` in L2; small state (a block of at most 1 KB) and the
+  4 KB C stack in L1 block 1's free tail. Per-track state has 19 blocks (16 tracks, 3 sends); a send-only effect has
+  one. A set-style port's block holds the glue's last twelve values too (48 bytes). Today: Fuzzbox 240 bytes a
+  block, Mackity 160, Phaser 344, Transient 88 in L1; Flanger 8,328 in L2. Used of each range: code 18,936 of
+  131,072 bytes, statics 432 of 65,536, L1 state 15,808 of 79,872, L2 state 158,232 of 438,272.
+- **Same code as the day before.** The insert test (`insert.c`) built by the vendored tools gives the same code bytes
+  as the local build did; the vendored and local selcc give the same assembly for Fuzzbox.
+- **Tests.** `scripts/dt2-effects.test.mjs` (records), `src/engine/elekloader/dt2-effects.test.ts` (ranges, state
+  placement, the part's checks, the dispatcher with the owner's OS), and `sdk/tests/test_effects.py`: each effect
+  built for the host and with selcc under selsim gives the same output bits through the dispatcher's calls (initial,
+  zero and full knobs, every knob moving with fraction bits, a re-init). All five pass. With `-ffast-math` added to
+  the host build, four of the five differ, so the comparison does catch a changed result. The selsim half links with
+  Selache's own linker file, not the image's.
+- **From a clean clone** of the branch with the tools built from nothing: the development base
+  `modwerk-base-digitakt-ii-dev-37c27400.elemod` and the image
+  `b601c122583cf69ebc94d908707bf5f08335a9f294521110ef5fa5571420d26e`, the same as from the working tree. The
+  release base still matches its pin (`af1dd2ab`).
+- **In the emulator** (that image): FX Setup lists DEFAULT, FUZZBOX, MACKITY, PHASER, FLANGER, TRANSIENT and further;
+  Fuzzbox's setup shows MODE SUST and SPUT, its FX page DIST, TONE, VOL and MIX. In the coupled emulator (track 2, a
+  short pattern, each take aligned on the onset against one with no effect chosen) every take ran without a halt or
+  a missing block and with no non-finite sample. Level and residual: Fuzzbox -0.4 dB / -4.5 dB, Mackity 0.0 / -25.5,
+  Phaser -5.3 / -1.5, Flanger (L2 state) -4.8 / -1.8; Transient at its neutral settings gives the same samples, bit
+  for bit; DEFAULT chosen from the list: 0.0 / -64.4 dB, the emulator's jitter floor. Not run on a unit; the sends
+  with these effects not run in the emulator.
+
+Moving the effects to the release base takes: the `effects` key, `base/fx-fixture.c`, the insert-fx sources, their
+subscriptions and the core_fx contributions moved from base.json's `dev` to `add`; `records` rerun; the L2 range
+claimed in the release base's sound-chip layout; the effects' prices measured; then a new base version and pin. With
+all twelve effects, the per-track state does not fit the L2 range. By the sizes the ports report, Flanger (158,232
+bytes for 19 blocks), Tuned Comb (268,128), Vibrato (171,304) and Air Chorus (131,160, one block) need 728,824 bytes
+against 438,272; Flanger, Vibrato and Air Chorus alone need 460,696. So state for every track and send, as now, will
+not hold once those ports land: state has to be placed for the tracks that use an effect (a kit uses at most four
+effects on eight tracks) or the L2 range has to grow.
