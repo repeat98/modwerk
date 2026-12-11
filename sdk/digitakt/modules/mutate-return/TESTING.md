@@ -81,9 +81,11 @@ On `27332ffe…`, two photos as sent, both while playing (RUN, A48 O47, chosen t
 
 On the emulator recordings of `650cc37b…` they wrote "Die Grafiken gefallen mir immer mehr!" (I like the graphics more and more) and asked, with a chart of numbered solids, that every pair grow from a tetrahedron at 15 % of its particle mass to an icosahedron at 100 %. That is `b847ae4a…` (item 21), not yet on the unit.
 
+On the build they called the new version (the latest they had been given was `6c5cfaf3…`), 2026-12-11, a short GIF of the track pairs on their unit, the top line reading MUTATE VIEW and FROZEN. Their words: "Hier noch ein gif von der neuen version." With it they asked to see on this page which steps have parameter locks and which do not; that is `f8874103…` (item 23), not yet run on their unit.
+
 ## Not tested
 
-- On a unit: everything but the boot, the menu and the quick tutorial (see stage 2), and nothing of VIEW or FUNC + TRK + REC.
+- On a unit: everything stage 2 does not name; on the current build `f8874103…`, everything (the lock marks, and before them TRK + PTN, REC placing, UP/DOWN and the dice of `6c5cfaf3…` were not reported one by one).
 - VIEW on tracks longer than 16 steps (the window follows the playhead) and with another Digitakt mod that uses FUNC + TRK or FUNC + REC.
 - Audio: the played notes were read from the pattern data, not heard or recorded.
 - Track speeds slower than 1x, 64-step tracks, Swing with 1/32 steps, and several tracks at different lengths at once.
