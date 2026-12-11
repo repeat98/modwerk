@@ -1,0 +1,1 @@
+Digitakt II base 0.2.2: a knob turned after a short pause reaches the sound and the screen sooner, about 12 ms on average and up to 25 ms. Fast sweeps, the speed-up of a fast turn and the pause before a knob responds after a long rest are unchanged; a very slow turn of a knob with fine steps may move it a little less far. Not yet run on a unit.

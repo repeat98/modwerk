@@ -317,6 +317,26 @@ class Dt2LoadOnTheHost(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
 
 
+
+class Dt2EncoderLeadOnTheHost(unittest.TestCase):
+    """base/enc-lead.c on the host against stock's encoder flush: the lead after three quiet windows, the reversal rule
+    kept, the remainder at the grid, the clamp and the ring's wrap (dt2_enc_lead_host.c)."""
+
+    def test_a_turn_after_a_pause_leads_and_the_grid_posts_the_rest(self):
+        import shutil
+        import subprocess
+        import tempfile
+        cc = shutil.which("cc")
+        if not cc:
+            self.skipTest("no host C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = pathlib.Path(tmp) / "dt2_enc_lead_host"
+            build = subprocess.run([cc, "-std=c11", "-O1", "-Wall", "-Werror", "-o", str(binary),
+                                    str(APP / "sdk/tests/dt2_enc_lead_host.c")], capture_output=True, text=True)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stdout.strip()), (0, "ok"), run.stdout + run.stderr)
+
 class Dt2DiagSave(unittest.TestCase):
     def setUp(self):
         import tempfile

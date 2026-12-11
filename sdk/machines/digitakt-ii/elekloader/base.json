@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Its core (core-dt2: the kit and project data, the PERSONALIZE, frame and key-LED events, the value rows, and the hook bus in core/) is Modwerk's own, written to the same interface as core-dt2 1.1 so every released mod links unchanged. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation, the project archive and the firmware bindings used by those hooks and module pages. Core's kit data takes 146 bytes from 0x573e of each 0x5800-byte kit record, ending at 0x57d0, where the base's project archive takes the last 48 bytes.",
+  "about": "Modwerk's Digitakt II OS 1.17 base candidate. Its core (core-dt2: the kit and project data, the PERSONALIZE, frame and key-LED events, the value rows, and the hook bus in core/) is Modwerk's own, written to the same interface as core-dt2 1.1 so every released mod links unchanged. Modwerk adds audio sequencer pitch, grid and phrase collections, active project generation, the project archive and the firmware bindings used by those hooks and module pages. A knob turned after a pause reaches the UI on the next 120 Hz input tick instead of at stock's next 33 ms encoder flush (base/enc-lead.c, a site at 0x4011e05c in the 120 Hz input routine); stock's flush, its batches, reversal rule and dead zone are unchanged. Core's kit data takes 146 bytes from 0x573e of each 0x5800-byte kit record, ending at 0x57d0, where the base's project archive takes the last 48 bytes.",
   "core": "core-dt2",
   "include": "sdk/machines/digitakt-ii/include",
   "os": "1.17",
@@ -54,6 +54,8 @@
       "../base/diag.c",
       "../base/load.c",
       "../base/load.s",
+      "../base/enc-lead.c",
+      "../base/enc-lead.s",
       "../base/runtime.c",
       "../base/runtime-rows.c",
       "../base/setstore.c",
@@ -439,6 +441,13 @@
         "stockSha256": "5edc35d6d2237c9ccad9317c537fd0c3618fc5c22eccbf8e50686908b43fd444",
         "op": "jsr",
         "target": "mw_load_exit"
+      },
+      {
+        "addr": "0x4011e05c",
+        "len": 6,
+        "stockSha256": "5a4b83222eee2b4ed6ab5bb44297f658dadf9c6b6f05a1ddd4e2d05ec0ee9e24",
+        "op": "jsr",
+        "target": "mw_enc_lead_site"
       },
       {
         "addr": "0x4000053e",
