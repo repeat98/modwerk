@@ -20,22 +20,16 @@ async function fixture() {
   return { ...server, member }
 }
 
-describe('once-per-account owner note', () => {
-  it('stays due until closed, then never again on any device; other members are unaffected', async () => {
-    const { call, member } = await fixture(), owner = await member('noteowner'), other = await member('noteother')
-    const due = async (token: string) => (await (await call('/auth/owner-note', 'GET', undefined, token)).json()).show
-    expect(await due(owner.token)).toBe(true)
-    expect(await due(owner.token)).toBe(true) // asking does not consume it, so a reload during the countdown shows it again
-    expect((await call('/auth/owner-note', 'POST', {}, owner.token)).status).toBe(200)
-    expect((await call('/auth/owner-note', 'POST', {}, owner.token)).status).toBe(200)
-    expect(await due(await owner.login())).toBe(false)
-    expect(await due(other.token)).toBe(true)
-    expect((await call('/auth/owner-note', 'GET')).status).toBe(401)
-    expect((await call('/auth/owner-note', 'PUT', {}, owner.token)).status).toBe(405)
+// The beta note is gone (11 Dec 2026); the markers members already left stay theirs: exported, and removed with the account.
+describe('stored owner note markers', () => {
+  it('no longer serves the note', async () => {
+    const { call, member } = await fixture(), owner = await member('noteowner')
+    expect((await call('/auth/owner-note', 'GET', undefined, owner.token)).status).toBe(404)
+    expect((await call('/auth/owner-note', 'POST', {}, owner.token)).status).toBe(404)
   })
   it('exports the marker privately and removes it with the account', async () => {
     const { call, member, db } = await fixture(), owner = await member('noteexport')
-    await call('/auth/owner-note', 'POST', {}, owner.token)
+    db.prepare('INSERT INTO member_owner_notes(user_id,note) VALUES(?,?)').run(owner.id, '2026-10-16-beta-3')
     const exported = await call('/auth/data-export', 'POST', { password }, owner.token)
     expect((await exported.json()).data.ownerNotes).toEqual([{ note: '2026-10-16-beta-3', seen_at: expect.any(String) }])
     db.prepare('DELETE FROM account_tokens WHERE user_id=?').run(owner.id)

@@ -20,6 +20,7 @@ import { DeveloperVerification } from './DeveloperVerification'
 import { profileHref } from '../routing'
 import { GetStarted } from './GetStarted'
 import { OctatrackDiagnosticsSettings } from '../components/OctatrackDiagnostics'
+import { leaveBetaQuestion } from './beta-access'
 type DeviceSession = { id:string; current:boolean; expires:number }
 function AccountContent({route}:{route:string}) {
   const {session,refresh,loading}=useCommunity(), [busy,setBusy]=useState(false), [error,setError]=useState(route.startsWith('account/sso-error')?(new URLSearchParams(route.split('?')[1]).get('reason')==='exists'?'An account with this email address already exists. Sign in with the method you used to create it (your email and password, or the social provider you first used).':'Social sign-in was not completed. Use your original sign-in method, or create an account if you are new.'):''), [message,setMessage]=useState(''), [devices,setDevices]=useState<DeviceSession[]|null>(null)
@@ -57,13 +58,15 @@ function AccountContent({route}:{route:string}) {
     try{if(await startSocial(provider,params.get('reauth')==='1'?'account':next)==='browser')setMessage('Finish signing in in your browser. Modwerk comes back here by itself when you are done.')}catch(error){setError(error instanceof Error?error.message:'Unable to start sign-in.')}finally{setBusy(false)}
   }
   async function endSessions(all:boolean){setBusy(true);setError('');try{if(all){await api('/auth/sessions',{method:'DELETE'});setDevices(await api<DeviceSession[]>('/auth/sessions'));setMessage('Other sessions signed out.')}else{await post('/auth/logout',{});await refresh();window.location.assign('#account/login')}}catch(error){setError(error instanceof Error?error.message:'Unable to sign out.')}finally{setBusy(false)}}
+  // A tester can leave on their own; only an administrator can let them back in.
+  async function leaveBeta(){if(!window.confirm(leaveBetaQuestion()))return;setBusy(true);setError('');setMessage('');try{await post('/auth/beta-leave',{});await refresh()}catch(error){setError(error instanceof Error?error.message:'Couldn’t leave the beta. Please try again.')}finally{setBusy(false)}}
   const titles:Record<string,string>={login:'Welcome back',register:'Join the community',resend:'Verify your email',forgot:'Forgot your password?',verify:'Confirm your email',reset:'Choose a new password'}
   const descriptions:Record<string,string>={login:'Join discussions, share configurations and follow your modules.',register:'Create your community profile. Your email stays private.',resend:'Request a new link to confirm your email address.',forgot:'Get a recovery link to reset your password.',verify:'Confirm the email address for your community account.',reset:'Set a new password for your community account.'}
   return <div className={'community-page account-page'+(linkAction?' account-page-recovery':member?' account-page-member':' account-page-auth')}><BackLink href="#forum">Community forum</BackLink><div className="page-heading"><div><h1>{member?'Your account':titles[mode]}</h1>{!member&&<p>{descriptions[mode]}</p>}</div></div>
     {member?<>
       <section className="configuration-section account-member" aria-labelledby="account-identity">
         <div className="account-identity"><ForumAvatar username={session.user!.username??session.user!.displayName} avatar={session.user!.avatar}/><div><h2 id="account-identity">{session.user!.displayName||session.user!.username}</h2>{session.user!.displayName&&session.user!.displayName!==session.user!.username&&<p>@{session.user!.username}</p>}</div></div>
-        <div className="account-member-actions"><a className="text-button" href={profileHref(session.user!.username??'')}>Your public profile</a><a className="text-button" href="#forum?saved=1">Your bookmarks</a><button className="text-button" disabled={busy} onClick={()=>void endSessions(false)}>Sign out</button></div>
+        <div className="account-member-actions"><a className="text-button" href={profileHref(session.user!.username??'')}>Your public profile</a><a className="text-button" href="#forum?saved=1">Your bookmarks</a>{session.user!.betaTester&&<button className="text-button" disabled={busy} onClick={()=>void leaveBeta()}>Leave beta</button>}<button className="text-button" disabled={busy} onClick={()=>void endSessions(false)}>Sign out</button></div>
       </section>
       {section==='profile'&&<GetStarted/>}
       <nav className="account-navigation" aria-label="Account settings">{accountSections.map(item=><a key={item.id} href={item.href} aria-current={section===item.id?'page':undefined}>{item.label}</a>)}</nav>

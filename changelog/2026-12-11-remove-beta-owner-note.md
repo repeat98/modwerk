@@ -1,0 +1,1 @@
+Site: beta testers no longer get the "Hey guys, please read this before you flash" note. A tester without a diagnostics choice is still offered sharing once, and Leave beta now sits among the actions on Your account.

@@ -96,14 +96,6 @@ export async function authentication(request:Request,env:Env,path:string):Promis
   await db.prepare('INSERT OR IGNORE INTO member_base_install_prompts(user_id) VALUES(?)').bind(member.id).run()
   return response({ok:true})
  }
- // Shown until the member closes it, then never again on any browser or device. A new note needs a new id here and in src/components/OwnerNote.tsx.
- if(path==='/api/auth/owner-note'){
-  const OWNER_NOTE='2026-10-16-beta-3',member=needMember(await accountUser(request,env,db))
-  if(request.method==='GET')return response({show:!await db.prepare('SELECT 1 FROM member_owner_notes WHERE user_id=? AND note=?').bind(member.id,OWNER_NOTE).first()})
-  if(request.method!=='POST')throw new HttpError(405,'Use GET or POST for the note.')
-  await db.prepare('INSERT OR IGNORE INTO member_owner_notes(user_id,note) VALUES(?,?)').bind(member.id,OWNER_NOTE).run()
-  return response({ok:true})
- }
  if(path==='/api/auth/build-access'&&request.method==='POST'){
   // Guests can build too; beta-only modules still need a verified beta member.
   const user=await accountUser(request,env,db),body=await jsonBody(request)

@@ -35,7 +35,7 @@ export async function betaInvitationRoutes(request: Request, db: Database, path:
     const member = needMember(user)
     if (request.method !== 'POST') throw new HttpError(405, 'Use POST to leave the beta.')
     await db.batch([
-      db.prepare("INSERT INTO forum_moderation(id,actor_id,target,action,reason) SELECT ?,?,?,'beta-tester:leave','left from the beta tester note' WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND beta_tester=1)").bind(crypto.randomUUID(), member.id, member.id, member.id),
+      db.prepare("INSERT INTO forum_moderation(id,actor_id,target,action,reason) SELECT ?,?,?,'beta-tester:leave','left the beta from their account' WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND beta_tester=1)").bind(crypto.randomUUID(), member.id, member.id, member.id),
       db.prepare('UPDATE users SET beta_tester=0 WHERE id=?').bind(member.id),
     ])
     return response({ ok: true })
