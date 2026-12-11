@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { describe, expect, it } from 'vitest'
-import { hostLeft, members, pullAll, reportsByMember, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
+import { hostLeft, members, pullAll, reportsByMember, saveFailure, shedLines, summary, unitLines, when } from './diagnostics-pull.mjs'
 
 const entry = (n, username = 'tester', data = { event: 'health', phase: 'ready' }) =>
   ({ eventId: 'e' + n, username, createdAt: new Date(Date.UTC(2026, 9, 15, 0, 0, n)).toISOString(), data })
@@ -196,6 +196,16 @@ describe('diagnostics pull', () => {
       machines: Array(24).fill(1), fx: Array(16).fill(2), keys: Array(16).fill(3) }
     expect(unitLines([{ ...set, a: 13 }])[0]).toContain('set 13 installed:')
     expect(unitLines([{ ...set, a: 14 }])[0]).toContain('set at least 14 installed:')
+  })
+  it('says where a failed save stopped, from its set record (#2255)', () => {
+    // A sector write on MODWERK1.SET (check 2) gave 0 at sector 330: 198 KiB to write (12,672 units), the file 30 KiB before.
+    const set = { seq: 9, boot: 3, second: 40, kind: 'set', a: 6, machines: Array(24).fill(0), fx: Array(16).fill(0), keys: Array(16).fill(0),
+      screen: (330 << 16) | 3, tempo24: 0x104, cpu: 12672, dsp5to8: 1920, dsp1to4: 2, playing: false }
+    expect(saveFailure(set)).toBe('save to MODWERK1.SET failed at writing a sector (sector 330); 198 KiB to write, the file 30 KiB before')
+    expect(unitLines([set])[0]).toContain('; save to MODWERK1.SET failed at writing a sector (sector 330)')
+    // Opening the file failed with stock's -5 (its low byte), on MODWERK0.SET: no sector.
+    expect(saveFailure({ ...set, screen: (0xfb << 8) | 1, dsp1to4: 1, dsp5to8: 0 }))
+      .toBe('save to MODWERK0.SET failed at opening the file to write, stock gave -5; 198 KiB to write, the file 0 KiB before')
   })
   it('names a restore’s refused package from its set record', () => {
     const set = { seq: 4, boot: 3, second: 5, kind: 'set', a: 1, cpu: 0, dsp1to4: 0, dsp5to8: 0, machines: [0x3c, 0xbe, 0xdc, 0x9c, ...Array(20).fill(0)],
