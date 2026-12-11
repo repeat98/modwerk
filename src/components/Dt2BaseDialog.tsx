@@ -1,72 +1,194 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DEVICES_BY_ID } from '../devices/registry'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
-import { usbUpgradePort } from '../engine/elektron/usb-upgrade'
+import { browserMidi, usbUpgradePort } from '../engine/elektron/usb-upgrade'
+import type { MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
+import type { Dt2BaseGuideStep } from '../community/octatrack-diagnostics-contract'
 import { useDigiBuild } from '../hooks/useDigiBuild'
 import { useDigiFirmware } from '../hooks/useDigiFirmware'
-import { BaseDialogFrame, BaseIntro, type BasePromise } from './BaseDialogFrame'
+import { useOctatrackLink } from '../hooks/useOctatrackLink'
+import { BaseDialogFrame, BaseIntro, StageProgress, type BasePromise } from './BaseDialogFrame'
+import { RiskCheckbox, RiskNotice } from './ConfigurationLayout'
 import { Icon } from './Icon'
 import { LinkHero } from './LinkHero'
 import { DigiFirmwarePanel } from './DigiFirmwarePanel'
-import { ElektronSendDialog } from './ElektronSendDialog'
+import { ElektronSendStage, useElektronSend } from './ElektronSendDialog'
 
 const NO_MODULES: readonly string[] = []
-/** What the first install brings, as the Octatrack's intro says it (BaseInstallDialog's ALSO_NEW). */
+const NO_FILE = new ArrayBuffer(0)
+/** What the first install brings, as the Octatrack's intro says it (BaseInstallDialog's ALSO_NEW). SETTINGS held at
+ * power-on only skips restoring the kept modules (LINK.md); the way back to stock is Elektron's OS update. */
 const DT2_NEW: BasePromise[] = [
   ['swap', 'Modules over USB', ', without a reflash'],
   ['check', 'Kept after a restart', ', on the +Drive'],
   ['sliders', 'SETTINGS > MODWERK', ' on the unit'],
-  ['shield', 'Stock one step away', ', SETTINGS at power-on'],
+  ['shield', 'Start without modules', ': hold SETTINGS while switching on'],
 ]
+const STAGES = ['prepare', 'build', 'send', 'confirm'] as const
+type Stage = typeof STAGES[number]
+const STAGE_LABELS = ['Before you start', 'Build', 'Send', 'Confirm']
+/** After the send, how long the unit may take to install and restart before the guide says it still runs what it ran. */
+export const RESTART_MS = 90_000
+/** Elektron's own way back, said where the guide warns. */
+export const DT2_BACK_TO_STOCK = 'Back to Elektron’s OS: install its OS 1.17 update with Elektron Transfer. Your projects and samples stay.'
+/** Recovery when the unit won't start: the startup menu takes an OS over MIDI DIN only (machine.json's recovery). */
+const DT2_RECOVERY_STEPS = 'connect a MIDI interface to its MIDI DIN ports, hold FUNC while switching it on, choose OS UPGRADE (TRIG 4), then send Elektron’s OS 1.17 .syx with Elektron Transfer. The startup menu doesn’t use USB.'
 
 /**
- * Installs or updates the Digitakt II's base from its page, as the Octatrack's BaseInstallDialog does: the base alone,
- * built in this browser from the musician's OS file (or Modwerk's copy), then sent over USB as an OS update that YES on
- * the unit installs. Modules come after, by sync. The page's link stops reading meanwhile, so the send has the line.
+ * Installs or updates the Digitakt II's base from its page, as a guide like the Octatrack's (BaseInstallDialog): a first
+ * view, then Before you start (the backup, OS 1.17, the way back, and the risks ticked), Build (the base alone, built in
+ * this browser from the musician's OS file or Modwerk's copy), Send (over USB as an OS update that YES on the unit
+ * installs) and Confirm (the unit's identity names the base this page sent). It ends on Done with `diagnosticsStep`.
+ * Modules come after, by sync. The page's link stops reading while the base is built and sent, so the send has the
+ * line, and reads again to confirm. `onStep` hears each step a run reaches, at most once per run (DT2_BASE_GUIDE_STEPS).
+ * `request` is the MIDI seam for tests.
  */
-export function Dt2BaseDialog({ link, update, onClose }: { link: Dt2Link; update: boolean; onClose: () => void }) {
-  const device = DEVICES_BY_ID['digitakt-ii'], firmware = useDigiFirmware('digitakt-ii')
+export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, request = browserMidi() }: {
+  link: Dt2Link
+  update: boolean
+  diagnosticsStep?: ReactNode
+  onStep?: (step: Dt2BaseGuideStep) => void
+  onClose: () => void
+  request?: (() => Promise<MidiAccessLike>) | null
+}) {
+  const device = DEVICES_BY_ID['digitakt-ii'], firmware = useDigiFirmware('digitakt-ii'), name = device.name
   const ready = firmware.state === 'ready' && !!firmware.file, release = ready ? firmware.firmware?.release : undefined
-  // A first install starts with the intro; the build waits for Continue.
-  const [intro, setIntro] = useState(!update)
-  const { state, check, build } = useDigiBuild('digitakt-ii', ready ? firmware.file : undefined, release, NO_MODULES, undefined, true)
-  useEffect(() => { let release: (() => void) | undefined, gone = false; void link.hold().then(free => { if (gone) free(); else release = free }); return () => { gone = true; release?.() } }, [link])
+  const state = useOctatrackLink(link)
+  // A first install starts with the intro; the build waits for Show me how.
+  const [view, setView] = useState<'intro' | 'steps' | 'done'>(update ? 'steps' : 'intro')
+  const [stage, setStage] = useState<Stage>('prepare'), [accepted, setAccepted] = useState(false)
+  // What the unit ran when the guide opened: its base, the stock OS, or unknown.
+  const [previous] = useState(() => { const now = link.getState(); return now.status === 'ready' ? now.identity?.base : now.status === 'stock' ? 'stock' : undefined })
+  const expected = 'digitakt-ii@' + DT2_BASE_VERSION
+  const { state: buildState, check, build } = useDigiBuild('digitakt-ii', ready ? firmware.file : undefined, release, NO_MODULES, undefined, true)
+  const result = buildState.phase === 'built' ? buildState.result : undefined
+  const buildError = ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined, failed = buildError !== undefined
+  const seen = useRef(new Set<Dt2BaseGuideStep>())
+  const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
+  const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: result?.files[0].data ?? NO_FILE }, request, sent => step(sent ? 'sent' : 'send-failed'))
+  // The line is the send's until the guide confirms: the link reads again from Confirm on.
+  const holding = view !== 'done' && stage !== 'confirm'
+  useEffect(() => {
+    if (!holding) return
+    let release: (() => void) | undefined, gone = false
+    void link.hold().then(free => { if (gone) free(); else release = free })
+    return () => { gone = true; release?.() }
+  }, [link, holding])
   // One check, then one build, as soon as there is a file: the base alone needs no choice.
   const started = useRef('')
   useEffect(() => {
-    if (!release || intro) return
-    if (state.phase === 'idle' && started.current !== release) { started.current = release; check() }
-    else if (state.phase === 'ready') void build(state.device.default_version)
-  }, [release, state.phase, intro]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!release || view === 'intro') return
+    if (buildState.phase === 'idle' && started.current !== release) { started.current = release; check() }
+    else if (buildState.phase === 'ready') void build(buildState.device.default_version)
+  }, [release, buildState.phase, view]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { step('opened') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (accepted) step('risk-accepted') }, [accepted]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (result) step('built') }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (failed) step('build-failed') }, [failed]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Confirm: the unit restarts after YES and comes back on the base. Until RESTART_MS has passed (or Check again), what
+  // it ran before may be the restart still under way, so it isn't called a NO yet.
+  const [late, setLate] = useState(false)
+  const confirming = view === 'steps' && stage === 'confirm'
+  useEffect(() => {
+    if (!confirming) return
+    setLate(false)
+    const timer = setTimeout(() => setLate(true), RESTART_MS)
+    return () => clearTimeout(timer)
+  }, [confirming])
+  const running = state.status === 'ready' ? state.identity?.base : state.status === 'stock' ? 'stock' : undefined
+  const found = confirming && running === expected
+  const otherBase = confirming && !!running && running !== 'stock' && running !== expected && running !== previous
+  const stillPrevious = confirming && late && !!running && running !== expected && !otherBase
+  useEffect(() => { if (found) { step('confirmed'); setView('done') } }, [found]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (otherBase) step('other-base') }, [otherBase]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (stillPrevious) step('still-previous') }, [stillPrevious]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const finished = useRef(false)
-  const result = state.phase === 'built' ? state.result : undefined
-  if (result) return <ElektronSendDialog name={device.name} model={usbUpgradePort('digitakt-ii')!} file={{ name: 'Modwerk-digitakt-ii-' + result.files[0].name, data: result.files[0].data }} recovery={result.recovery || device.firmware?.recovery} onClose={onClose} />
-  if (intro) return <BaseDialogFrame intro canClose busy={false} focus="intro" finishedRef={finished} onClose={onClose}
-    footer={<><button type="button" className="button button-quiet" onClick={onClose}>Not now</button>
-      <button type="button" className="button button-primary" onClick={() => setIntro(false)}>Continue<Icon name="arrow" size={16} /></button></>}>
+  const close = () => { finished.current = true; onClose() }
+  const busy = send.sending || buildState.phase === 'building'
+  const at = STAGES.indexOf(stage)
+  const version = (base: string) => base.replace('digitakt-ii@', '')
+
+  if (view === 'intro') return <BaseDialogFrame intro canClose busy={false} focus="intro" finishedRef={finished} onClose={onClose}
+    footer={<><p className="link-hint">You’ll find this guide again in Your Digitakt II → Setup.</p><div className="base-install-actions"><button type="button" className="button button-quiet" onClick={close}>Not now</button>
+      <button type="button" className="button button-primary" onClick={() => setView('steps')}>Show me how<Icon name="arrow" size={16} /></button></div></>}>
     <BaseIntro hero={<LinkHero label="USB" machine="digitakt-ii" />} title="Install the Modwerk base" promises={DT2_NEW}
-      intro={<>Base {DT2_BASE_VERSION} lets this page sync module sets to your Digitakt II. Nothing is written until you press YES on the unit.</>}
-      needs="Needs OS 1.17 and a USB cable. Modwerk provides the OS file." />
+      intro={<>Base {DT2_BASE_VERSION} lets this page sync module sets to your Digitakt II. It installs over USB as an OS update, and nothing is written until you press YES on the unit.</>}
+      needs="Needs a Digitakt II on OS 1.17, a USB cable, Chrome or Edge on a computer, and a MIDI interface with DIN ports in case it won’t start. Modwerk provides the OS file." />
   </BaseDialogFrame>
-  const failed = ready && (state.phase === 'blocked' || state.phase === 'failed')
-  const busy = state.phase === 'loading' || state.phase === 'checking' || state.phase === 'building'
-  // Modwerk's copy (docs/HOSTED_BASES.md) comes by itself for a verified member; the own file is the fallback.
-  const message = !ready ? firmware.hostedLoading ? 'Getting Modwerk’s copy of the OS…' : firmware.hostedReleases.length && !firmware.hostedError ? 'Checking the OS file…'
+
+  if (view === 'done') return <BaseDialogFrame canClose busy={false} focus="done" finishedRef={finished} onClose={onClose}
+    footer={<button type="button" className="button button-primary" onClick={close}>Done<Icon name="arrow" size={16} /></button>}>
+    <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>The Modwerk base is installed</h2></header>
+    <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. Sync a module set from Your Digitakt II; the modules you keep come back after a power cycle.</span></p>
+    {diagnosticsStep && <section className="base-install-stage">{diagnosticsStep}</section>}
+  </BaseDialogFrame>
+
+  const buildMessage = !ready ? firmware.hostedLoading ? 'Getting Modwerk’s copy of the OS…' : firmware.hostedReleases.length && !firmware.hostedError ? 'Checking the OS file…'
       : 'Add your Digitakt II OS file. The base is built from it in this browser; nothing is uploaded.'
-    : state.phase === 'blocked' || state.phase === 'failed' ? state.error
-    : state.phase === 'building' ? state.log : 'Building the base in this browser…'
-  return <BaseDialogFrame canClose={state.phase !== 'building'} busy={busy} focus={state.phase} finishedRef={finished} onClose={onClose}
-    footer={<><button type="button" className="button button-quiet" onClick={onClose}>Close</button>
-      {/* The flashing step's place: the send dialog takes over once the base is built; a failed build is tried again here. */}
-      {failed ? <button type="button" className="button button-primary" onClick={() => { started.current = ''; check() }}>Try again<Icon name="arrow" size={16} /></button>
-        : <button type="button" className="button button-primary" disabled>{!ready ? 'Getting the OS…' : 'Building the base…'}</button>}</>}>
-    <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the base' : 'Install the base'} <span className="module-beta-badge">Beta</span></h2></header>
-    <p id="base-install-intro" className="base-install-intro">Modwerk base {DT2_BASE_VERSION} for your Digitakt II: it adds the USB link, so the page can sync module sets, and keeps them on the +Drive. {update ? 'The modules it keeps stay.' : 'Your projects and samples stay.'}</p>
+    : buildError ?? (buildState.phase === 'building' ? buildState.log : result ? 'The base is built.' : 'Building the base in this browser…')
+  const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
+    : otherBase ? <>Your Digitakt II runs Modwerk base {version(running!)}, not the {DT2_BASE_VERSION} this page sent. Reload the page and install again. If it still says this, report a problem.</>
+    : stillPrevious && running === 'stock' ? <>Your Digitakt II still runs Elektron’s OS. If you pressed NO, or the install didn’t start, go back and send the base again.</>
+    : stillPrevious ? <>Your Digitakt II still runs base {version(running!)}. If you pressed NO, or the install didn’t start, go back and send the base again.</>
+    : state.status === 'connecting' ? 'Connecting to your Digitakt II…'
+    : state.status === 'busy' ? state.notice?.text ?? 'Your Digitakt II isn’t answering yet.'
+    : 'Waiting for your Digitakt II to restart on the new base…'
+  const connected = state.status === 'ready' || state.status === 'stock' || state.status === 'busy'
+
+  return <BaseDialogFrame canClose={!busy} busy={busy} focus={stage + (send.run?.done ? 'sent' : '')} finishedRef={finished} onClose={onClose} footer={footer()}>
+    <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the Modwerk base' : 'Install the Modwerk base'} <span className="module-beta-badge">Beta</span></h2></header>
+    {stage === 'prepare' && <p id="base-install-intro" className="base-install-intro">Modwerk base {DT2_BASE_VERSION} for your Digitakt II: it adds the USB link, so this page can sync module sets, and keeps them on the +Drive. {update ? 'The modules it keeps stay.' : 'Your projects and samples stay.'}</p>}
+    <StageProgress labels={STAGE_LABELS} at={at} />
     <section className="base-install-stage" aria-labelledby="base-stage-title">
-      <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build' : 'The OS it builds from'}</h3>
-      <DigiFirmwarePanel name={device.name} releases={device.firmware?.releases ?? []} firmware={firmware} />
-      <p role={state.phase === 'blocked' || state.phase === 'failed' ? 'alert' : 'status'}>{message}</p>
+      {stage === 'prepare' && <>
+        <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Before you start</h3>
+        <ul className="base-update-checklist" aria-label="Before you start">
+          <li><Icon name="warn" size={16} /><span><strong>Back up your projects and samples</strong> with Elektron Transfer.</span></li>
+          {!update && <li><Icon name="warn" size={16} /><span><strong>Your Digitakt II must run OS 1.17.</strong> If it runs another version, update it with Elektron Transfer first.</span></li>}
+          <li><Icon name="warn" size={16} /><span><strong>Close Elektron Transfer and Overbridge,</strong> and connect one Digitakt II over USB.</span></li>
+          <li><Icon name="file" size={16} /><span><strong>Keep Elektron’s OS 1.17 .syx</strong> on your computer. {DT2_BACK_TO_STOCK}</span></li>
+        </ul>
+        <div className="base-download-recovery" role="note" aria-labelledby="dt2-recovery-title">
+          <Icon name="warn" size={18} />
+          <div><RiskNotice id="dt2-recovery-title"><p>Recovery needs a MIDI interface with DIN ports. If your Digitakt II won’t start: {DT2_RECOVERY_STEPS} <a href="#faq/digi-recovery" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p></RiskNotice></div>
+        </div>
+        <div className="risk-acceptance"><RiskCheckbox checked={accepted} onChange={setAccepted} /></div>
+      </>}
+      {stage === 'build' && <>
+        <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
+        <DigiFirmwarePanel name={name} releases={device.firmware?.releases ?? []} firmware={firmware} />
+        <p role={failed ? 'alert' : 'status'}>{buildMessage}</p>
+      </>}
+      {stage === 'send' && <>
+        <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{send.run?.done ? 'Press YES on the unit' : 'Send it over USB'}</h3>
+        <ElektronSendStage name={name} run={send.run} request={request} />
+      </>}
+      {stage === 'confirm' && <>
+        <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Confirm the base</h3>
+        <ol className="base-instructions">
+          <li>Wait until your Digitakt II has restarted and shows its normal screen.</li>
+          <li>Keep it connected over USB. This page reads which base it runs.</li>
+        </ol>
+        <p className={'base-install-note' + (otherBase || stillPrevious ? ' file-error' : '')} role="status">{confirmLine}</p>
+        <details className="base-install-recovery"><summary>If it doesn’t start</summary><p>If your Digitakt II doesn’t start after the install, {DT2_RECOVERY_STEPS} <a href="#faq/digi-recovery" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p></details>
+      </>}
     </section>
   </BaseDialogFrame>
+
+  function footer() {
+    return <>
+      <button type="button" className="button button-quiet" disabled={busy} onClick={() => at ? setStage(STAGES[at - 1]) : close()}>{at ? 'Back' : 'Close'}</button>
+      {stage === 'prepare' && <button type="button" className="button button-primary" disabled={!accepted} onClick={() => setStage('build')}>Continue<Icon name="arrow" size={16} /></button>}
+      {stage === 'build' && (failed ? <button type="button" className="button button-primary" onClick={() => { started.current = ''; check() }}>Try again<Icon name="arrow" size={16} /></button>
+        : <button type="button" className="button button-primary" disabled={!result} onClick={() => setStage('send')}>{result ? <>Continue<Icon name="arrow" size={16} /></> : !ready ? 'Getting the OS…' : 'Building the base…'}</button>)}
+      {stage === 'send' && send.run?.done && <button type="button" className="button button-quiet" onClick={() => void send.send()}>Send again</button>}
+      {stage === 'send' && (send.run?.done ? <button type="button" className="button button-primary" onClick={() => setStage('confirm')}>Pressed YES<Icon name="arrow" size={16} /></button>
+        : <button type="button" className="button button-primary" disabled={send.sending || !request || !accepted || !result} onClick={() => void send.send()}><Icon name="arrow" size={16} />{send.run?.error ? 'Try again' : send.sending ? 'Sending…' : 'Send to your ' + name}</button>)}
+      {stage === 'confirm' && (connected ? <button type="button" className="button button-primary" onClick={() => { setLate(true); void link.retry() }}>Check again</button>
+        : state.status !== 'unsupported' && <button type="button" className="button button-primary" disabled={state.status === 'connecting'} onClick={() => void link.connect()}>{state.status === 'connecting' ? 'Connecting…' : 'Connect'}</button>)}
+    </>
+  }
 }

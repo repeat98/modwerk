@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { encode8in7 } from '../engine/elektron/codec/transport'
+import { HEADER, unpack7 } from '../engine/elektron/os-upgrade'
+import type { MidiAccessLike, MidiIn, MidiOut } from '../engine/elektron/os-upgrade-midi'
+import { usbUpgradePort } from '../engine/elektron/usb-upgrade'
+import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
+import type { LinkState } from '../engine/elekloader/octatrack-link'
+import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+
+// The OS file and the build are the hooks' (useDigiFirmware.test, useDigiBuild's); here they are ready and built.
+const built = vi.hoisted(() => ({ phase: 'built' as string, check: () => {}, build: async () => {} }))
+vi.mock('../hooks/useDigiFirmware', () => ({ useDigiFirmware: () => ({
+  state: 'ready', file: new File([new Uint8Array(4)], 'Digitakt_II_OS1.17.syx'), firmware: { release: '1.17', name: 'Digitakt_II_OS1.17.syx', bytes: 4096 },
+  hostedReleases: [], hostedLoading: false, hostedError: undefined, hosted: undefined, inspect: async () => {}, chooseHosted: () => {},
+}) }))
+vi.mock('../hooks/useDigiBuild', () => ({ useDigiBuild: () => ({
+  state: built.phase === 'built' ? { phase: 'built', key: 'k', enabled: [], moduleIds: [], device: {}, result: { ok: true, files: [{ name: 'base.syx', data: new Uint8Array(5000).buffer }] } }
+    : { phase: 'failed', key: 'k', enabled: [], device: {}, error: 'The OS file is not 1.17.' },
+  check: built.check, build: built.build,
+}) }))
+const { Dt2BaseDialog, RESTART_MS } = await import('./Dt2BaseDialog')
+
+let root: Root, container: HTMLDivElement
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+  HTMLElement.prototype.scrollTo = () => {}
+  built.phase = 'built'
+  container = document.createElement('div'); document.body.append(container); root = createRoot(container)
+})
+afterEach(async () => { await act(() => root.unmount()); container.remove(); vi.unstubAllGlobals(); vi.useRealTimers() })
+const click = (element: Element) => act(() => { element.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+const button = (text: string) => [...container.querySelectorAll('button')].find(b => b.textContent?.includes(text))!
+const text = () => container.textContent ?? ''
+const until = (check: () => boolean) => vi.waitFor(() => { if (!check()) throw new Error('not yet') }, { timeout: 4000, interval: 20 })
+
+/** The page's link as the dialog uses it: state, holds and the reads it asks for. */
+function fakeLink(initial: LinkState) {
+  let state = initial
+  const listeners = new Set<() => void>()
+  const link = {
+    holds: 0, released: 0,
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } },
+    getState: () => state, start: () => () => {},
+    hold: async () => { link.holds++; return () => { link.released++ } },
+    retry: vi.fn(async () => {}), connect: vi.fn(async () => {}),
+    set: (next: LinkState) => act(() => { state = next; for (const listener of listeners) listener() }),
+  }
+  return link
+}
+/** A Digitakt II on stock's USB OS upgrade: it takes every block, the last one done. */
+function unit(blocks: number): MidiAccessLike {
+  const name = 'Elektron ' + usbUpgradePort('digitakt-ii')
+  const input: MidiIn = { id: 'i', name, onmidimessage: null }
+  let sent = 0
+  const output: MidiOut = { id: 'o', name, send(data) {
+    const d = unpack7(Uint8Array.from(data).subarray(HEADER.length, -1)), i = sent++
+    const body = i === 0 ? [d[0], d[1], d[0], d[1], 0xd0, 0, 0] : [d[0], d[1], d[0], d[1], 0xd1, 0, 0, 0, 0, i === blocks ? 1 : 0, 0]
+    queueMicrotask(() => input.onmidimessage?.({ data: Uint8Array.from([...HEADER, ...encode8in7(Uint8Array.from(body)), 0xf7]) }))
+  } }
+  return { inputs: new Map([['i', input]]), outputs: new Map([['o', output]]) }
+}
+const expected = 'digitakt-ii@' + DT2_BASE_VERSION
+const ready = (base: string): LinkState => ({ status: 'ready', identity: { canSubmit: true, base, model: 'Digitakt II' } })
+
+async function toConfirm(link: ReturnType<typeof fakeLink>, steps: string[], step = '') {
+  await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: false, diagnosticsStep: createElement('p', null, 'The diagnostics ask'), onStep: s => steps.push(s), onClose: () => {}, request: async () => unit(3) })))
+  await click(button('Show me how'))
+  await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+  await click(button('Continue'))
+  await click(button('Continue'))
+  await click(button('Send to your Digitakt II'))
+  await until(() => /press YES to install it/.test(text()))
+  if (step) await click(button(step))
+}
+
+describe('the Digitakt II’s first base install guide', () => {
+  it('opens with what the base brings and a true way back, never "stock one step away"', async () => {
+    const link = fakeLink({ status: 'stock' })
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: false, onClose: () => {} })))
+    expect(container.querySelector('h2')?.textContent).toMatch(/^Install the Modwerk base/)
+    expect(text()).toContain('Start without modules: hold SETTINGS while switching on')
+    expect(text()).not.toMatch(/Stock one step away/)
+    expect(text()).toContain('a MIDI interface with DIN ports')
+    expect(button('Show me how')).toBeTruthy()
+  })
+  it('asks for the backup, OS 1.17, closed Transfer and DIN recovery, and the risks ticked before it goes on', async () => {
+    const link = fakeLink({ status: 'stock' }), steps: string[] = []
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: false, onStep: s => steps.push(s), onClose: () => {} })))
+    await click(button('Show me how'))
+    const list = container.querySelector('.base-update-checklist')?.textContent ?? ''
+    for (const line of ['Back up your projects and samples', 'must run OS 1.17', 'Close Elektron Transfer and Overbridge', 'connect one Digitakt II', 'Keep Elektron’s OS 1.17 .syx']) expect(list).toContain(line)
+    expect(text()).toContain('Recovery needs a MIDI interface with DIN ports')
+    expect(text()).toContain('hold FUNC while switching it on, choose OS UPGRADE (TRIG 4)')
+    expect(text()).toContain('The startup menu doesn’t use USB')
+    expect(container.querySelector('a[href="#faq/digi-recovery"]')).toBeTruthy()
+    expect(button('Continue').disabled).toBe(true)
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    expect(button('Continue').disabled).toBe(false)
+    expect(steps).toEqual(['opened', 'built', 'risk-accepted']) // the base builds while the list is read
+    expect(link.holds).toBe(1) // the line is the install's from the start
+  })
+  it('builds, sends, and confirms by the unit’s identity, then ends on the diagnostics ask', async () => {
+    const link = fakeLink({ status: 'stock' }), steps: string[] = []
+    await toConfirm(link, steps, 'Pressed YES')
+    expect(container.querySelector('[data-stage-title]')?.textContent).toBe('Confirm the base')
+    expect(link.released).toBe(1) // the link reads again to confirm
+    expect(text()).toContain('Waiting for your Digitakt II to restart on the new base')
+    await link.set(ready(expected))
+    expect(container.querySelector('h2')?.textContent).toBe('The Modwerk base is installed')
+    expect(text()).toContain('The diagnostics ask')
+    expect(steps).toEqual(['opened', 'built', 'risk-accepted', 'sent', 'confirmed'])
+  })
+  it('says when the unit still runs Elektron’s OS after the restart time, and only then', async () => {
+    const link = fakeLink({ status: 'stock' }), steps: string[] = []
+    await toConfirm(link, steps)
+    vi.useFakeTimers()
+    await click(button('Pressed YES'))
+    expect(text()).not.toContain('still runs Elektron’s OS')
+    await act(async () => { vi.advanceTimersByTime(RESTART_MS) })
+    expect(text()).toContain('Your Digitakt II still runs Elektron’s OS. If you pressed NO')
+    expect(steps.at(-1)).toBe('still-previous')
+    vi.useRealTimers()
+    await click(button('Back'))
+    expect(button('Send again')).toBeTruthy()
+  })
+  it('names another base version than the one it sent', async () => {
+    const link = fakeLink({ status: 'stock' }), steps: string[] = []
+    await toConfirm(link, steps, 'Pressed YES')
+    await link.set(ready('digitakt-ii@9.9.9'))
+    expect(text()).toContain('runs Modwerk base 9.9.9, not the ' + DT2_BASE_VERSION + ' this page sent')
+    expect(steps.at(-1)).toBe('other-base')
+  })
+  it('says why a build failed, and offers it again', async () => {
+    built.phase = 'failed'
+    const link = fakeLink({ status: 'stock' }), steps: string[] = []
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true, onStep: s => steps.push(s), onClose: () => {} })))
+    expect(text()).not.toContain('must run OS 1.17') // an update: the unit runs a base on 1.17 already
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    await click(button('Continue'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('The OS file is not 1.17.')
+    expect(button('Try again')).toBeTruthy()
+    expect(steps).toContain('build-failed')
+  })
+})

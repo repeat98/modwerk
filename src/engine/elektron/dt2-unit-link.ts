@@ -5,7 +5,7 @@
 // (setstore.c), so a kept set survives a power cycle and a base update. One change is one trial on this base: a sync of
 // several keeps all but the last at once and leaves the last on trial for keep() (or undo()).
 import type { LinkState, SetChange } from '../elekloader/octatrack-link'
-import { DT2_PORT, Dt2Refused, dt2Set, parseDt2Ident, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
+import { DT2_PORT, Dt2Refused, dt2Set, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
 import { McRefused, mcFinish, mcModules, mcTry, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
@@ -107,6 +107,14 @@ export class Dt2Link {
     let released = false
     // The install's send dialog asked for MIDI: once it hands the line back, the link takes it without another prompt.
     return () => { if (!released) { released = true; this.held--; if (!this.held) this.autoConnect() } }
+  }
+  /** The base's own log (base/diag.c), read on the line's queue between syncs, for a member who shares diagnostics
+   * (Dt2Hub): null without a unit or an answer, while an OS update holds the line or a sync runs, and from a base
+   * without the log. */
+  async readLog() {
+    if (!this.access || this.held || ['sending', 'trial', 'finishing'].includes(this.state.status)) return null
+    try { return await this.call(call => readDt2LinkLog(call)) }
+    catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error }
   }
   /** The Octatrack's no-WebUSB report; MIDI has nothing to report. */
   noWebUsb() {}

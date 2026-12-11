@@ -48,13 +48,13 @@ const OS = BASE_FIRMWARE.version
 const supportedMachines: Question = {
   id: 'supported-machines',
   title: 'Which machines and OS versions does Modwerk support?',
-  keywords: 'compatibility supported model hardware device octatrack mki mkii digitakt mk1 digitone keys analog rytm mkii digitakt ii 1.40c 1.53 1.54 1.43 1.44 1.74 1.17 preview research syntakt zoom lxr',
+  keywords: 'compatibility supported model hardware device octatrack mki mkii digitakt mk1 digitone keys analog rytm mkii digitakt ii 1.40c 1.53 1.54 1.43 1.44 1.74 1.17 preview beta research syntakt zoom lxr',
   answer: <>
     <ul>
       <li><strong>Octatrack MKI and MKII:</strong> original OS {OS}. Modules load over USB or from the card, on the Modwerk base.</li>
       <li><strong>Digitakt mk1:</strong> OS 1.53 or 1.54. <strong>Digitone mk1 and Digitone Keys:</strong> OS 1.43 or 1.44. In preview: you build and download a .syx.</li>
       <li><strong>Analog Rytm MKII:</strong> OS 1.74, in preview: you build and download a .syx.</li>
-      <li><strong>Digitakt II:</strong> OS 1.17, in research. Its builds run in your browser for checks only; there are no downloads yet.</li>
+      <li><strong>Digitakt II:</strong> OS 1.17, in beta for beta testers. The Modwerk base installs over USB from Your Digitakt II, and modules sync to it over USB; there is no .syx download.</li>
     </ul>
     <p>Every other machine, such as the Digitone II, Syntakt, Analog Four or the Zoom pedals, has a page that shows how far it has come. A machine page alone does not mean you can build firmware for it. Check each module’s supported OS releases before you choose an OS file.</p>
   </>,
@@ -503,7 +503,7 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
           id: 'preview',
           title: 'What does “preview” mean for this machine?',
           keywords: 'preview status available build verification download module library growing',
-          answer: <p>Builds and .syx downloads work, and the module library is small and still growing. Fewer people have run these builds than on the Octatrack, so read each module’s test records before you flash.{rytm ? '' : ' Digitakt II and Digitone II are separate machines and are not included.'}</p>,
+          answer: <p>Builds and .syx downloads work, and the module library is small and still growing. Fewer people have run these builds than on the Octatrack, so read each module’s test records before you flash.{rytm ? '' : ' The Digitakt II is a separate machine, in beta with its own page; the Digitone II is not included.'}</p>,
         },
         {
           id: 'risks',
@@ -594,7 +594,7 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
           id: 'download-status',
           title: 'Why is there no download button?',
           keywords: 'paused disabled missing ready built download syx button build first',
-          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' Digitakt II builds run for checks only and offer no download yet.'}</p>,
+          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' The Digitakt II has no .syx download: in its beta, the base installs over USB from Your Digitakt II → Setup.'}</p>,
         },
         {
           id: 'module-fit',
