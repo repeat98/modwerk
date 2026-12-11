@@ -185,8 +185,8 @@ describe('the guide’s Effects', () => {
     expect(figures.map(figure => figure.parentElement?.querySelector('h4')?.textContent)).toEqual(['Insert effects', 'Send effects'])
     const images = figures.map(figure => figure.querySelector<HTMLImageElement>('img.ot-ui-capture')!)
     expect(images.map(image => image.getAttribute('src'))).toEqual(['/base/dt2-insert-fx.png', '/base/dt2-send-fx.png'])
-    expect(images[0].alt).toBe('Digitakt II FX Setup list: BR OD SRR, FUZZBOX, MACKITY, PHASER, FLANGER and TRANSIENT, with FLANGER highlighted and its setup knobs SYNC and POL beside the list.')
-    expect(images[1].alt).toBe('Digitakt II Delay send page titled FLANGER (1/3), the box on the left listing FLNG, REV and CHO with FLNG highlighted.')
+    expect(images[0].alt).toBe(DT2_FX_SCREENS.insert.alt)
+    expect(images[1].alt).toBe(DT2_FX_SCREENS.send.alt)
     expect(figures.map(figure => figure.querySelector('figcaption')?.textContent)).toEqual([
       'Double-tap FX on a track, pick an effect, YES.',
       'FUNC + FX, pick a send with UP or DOWN, YES.',
