@@ -2,7 +2,7 @@
 
 Version: **0.1.0-experimental**. Target: Digitakt mk1, stock OS **1.54**.
 
-This qualification record covers the assistant's software/emulator checks and the private handoff. Developer hardware feedback is not recorded here yet; hardware statements below describe the pre-handoff test record, not a current device inspection. The PR remains a draft.
+This qualification record covers the assistant's software/emulator checks and the private handoff. The author's hardware report is recorded separately below; emulator observations are not hardware results. The PR remains a draft.
 
 ## Implementation and candidate scope
 
@@ -130,13 +130,24 @@ The single-track run prepared seven notes at velocities 57–64. In the busy run
 | Companion modules | 16 static link cases pass; one VR01 triangle/FRE/absolute case includes 9 genuine repeats with matching output. Full runtime matrix pending. |
 | Locks, chords, retrigs, transport extremes | Limited VR01 repeat/stock-LFO.T investigation above; full locks/chord/rate/transport matrix remains unqualified. |
 | Project/pattern lifecycle and removal | MV04 emulator: project save, forced reload, fresh-boot reload and stock removal pass. Copy/clear and physical reboot remain untested. |
-| Hardware timing, flood, latency and sound | Not run by the assistant; developer hardware feedback is not recorded yet. |
+| Hardware timing, flood, latency and sound | Initial listening reported by the author; timing, flood and latency have not been established. |
 
 `test_optional_tools.py`: **2 tests passed**. Simulated missing Unicorn and missing ColdFire tools each produce seven explicit CPU-suite skips, without import errors. With tools present, all **18 regression tests pass**. The source and test changes do not waive any release gate.
 
+## Author-reported hardware testing
+
+**Author report (grav), physical Digitakt mk1, OS 1.54, listening test.** The author confirmed both exact private images and reported checking VEL REL, VEL ABS and repeated notes with MIDI Retrig.
+
+| Image | Configuration | SHA-256 |
+| --- | --- | --- |
+| MV04 | Core 4.4 + MIDI Velocity LFO 0.1.0-experimental | `812bd6e03358ff313eb4683fe8b412df31069382f51ae979dd4f835b1d141b1e` |
+| VR01 | Core 4.4 + MIDI Velocity LFO 0.1.0-experimental + MIDI Retrig 2.0.1 | `b6a472a4d8670359ba9a4a935a1a0398d0a342b0660bd64780dc740103133e67` |
+
+VEL REL and VEL ABS were checked by ear; repeat was checked in the combined build. The author reported that the combined build seemed to work. This was not an assistant-observed run or a device firmware readback. Tested on **2026-12-10**, approximately **10 minutes total**. The report binds the tested module source with SHA-256 `0b116640b122df08a11f4d1b6a519d486bee12cb58637d5c67b76d9cd974dab9` (canonical sorted compact UTF-8 JSON `{build,sources}`, with SHA-256 values for files under `src/`). These results do not qualify the distinct browser images VD01/VD02, hardware load, timing, physical persistence or recovery.
+
 ## Not tested / release blockers
 
-The developer reports owning a Digitakt mk1 on OS 1.54. **No author-hardware qualification is recorded here yet.** The assistant's automated preparation performed no flash or hardware write.
+The author report above establishes limited listening coverage on MV04/VR01. The full qualification procedure and hardware coverage for VD01/VD02 are incomplete. The assistant's automated preparation performed no flash or hardware write.
 
 - **Complete panel qualification remains pending.** MV02 chooser, push-to-close, compact redraw and MIDI A/B/audio track changes pass in the emulator. FUNC acceleration, lock editing, all tracks and physical panel behavior remain unverified. Slots 41/42 are not a released persistence contract.
 - Complete stock LFO output/depth interpretation, every waveform/polarity, fade, phase and trigger mode. The tested varying-wave cases above do not cover the complete matrix.

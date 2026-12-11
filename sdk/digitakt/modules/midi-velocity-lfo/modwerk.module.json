@@ -30,7 +30,22 @@
     "fastBytes": 0,
     "load": { "display": "0.00754% of the emulator instruction budget with eight MIDI tracks modulating", "method": "emulator", "conditions": "VD01, Digitakt mk1 OS 1.54, core 4.4, pinned digiemu c1b5735. 38,592 executed module .run instructions over 8.000 emulated seconds at 64 M instructions/s. All eight MIDI tracks had a trig on every step, VEL ABS and positive depth; each produced 53 varying note preparations. Eight audio tracks were programmed and mixed PCM was non-silent; individual audio voices were not verified. Instruction count, not cycle timing, audio-block cost, a worst-case bound or hardware load. See TESTING.md." }
   },
-  "evidence": { "tier": "none", "moduleVersion": "0.1.0-experimental", "sourceSha256": null, "reports": [], "hardware": null, "verifiedBy": null },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "0b116640b122df08a11f4d1b6a519d486bee12cb58637d5c67b76d9cd974dab9",
+    "reports": ["TESTING.md"],
+    "hardware": {
+      "model": "Digitakt mk1",
+      "release": "1.54",
+      "testedOn": "2026-12-10",
+      "tester": "grav",
+      "durationMinutes": 10,
+      "summary": "The author reports listening tests of VEL REL and VEL ABS on standalone MV04 and of velocity modulation and repeated notes with MIDI Retrig in combined VR01. See TESTING.md for both exact image hashes.",
+      "limitations": ["Duration is approximately ten minutes across both configurations.", "The distinct browser-built VD01 and VD02 images were not tested on hardware.", "This report does not establish hardware load, timing, physical persistence or recovery."]
+    },
+    "verifiedBy": null
+  },
   "tests": {
     "report": "TESTING.md",
     "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. VD01 emulator load counts cover stopped, one-track and eight-track playback. Full LFO, cycle timing, runtime companions and physical qualification remain pending.",
