@@ -219,7 +219,7 @@
     "report": "FOLLOWUP_0.0.26.md",
     "summary": "0.0.26: 20 module host tests and 11 codec tests pass; the recorded emulator package reproduces exactly. Guards/ownership/stock-free scan and host-loader lifecycle pass. Read-only IDENTIFY/inventory and a matching reconstructed 15-package digest verify this exact installed package on base 0.8.6. LEVEL, Keep, power-cycle restoration, pattern selection and step entry are developer-reported passed. Historical emulator results remain attributed to base 0.8.3.",
     "hardwareStatus": "reported",
-    "evidenceRevision": "910fa41b416d8489c4108733367c715193faa4e8",
+    "evidenceRevision": "800ea32736e781ba9edbfd7f37e179e9c38c6ac0",
     "gates": [
       "9 LEVEL, 3 name-storage and 8 paired bank-load regression tests pass.",
       "11 firmware codec SDK tests pass.",
