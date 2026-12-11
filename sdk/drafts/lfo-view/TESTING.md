@@ -47,6 +47,10 @@ Steps 7 to 9 ran with the setting as the base applied it: OFF (the twin had no L
 - LFO VIEW set back to OFF; the trial rolled back with no crash, stall, freeze or skipped track logged; Part 1 reloaded (working = saved), inventory empty.
 - Not read by the agent: the trig LEDs (no LED read-back) and the drawing while a pattern plays.
 
+### Release run with Keeps
+
+`npm run device:qualify -- --keeps-ok --testing-entry qualify.md lfo-view.mwrm`, run by the developer in their own terminal, 11 December 2026, on twin `a726d533` RAM-booted again after a power cycle (the flashed base `ddb56b72` kept Slice Mem `8729fd82` alone; noted first). Package `d7ce0cb7`: installed and kept, then removed and kept (active set back to empty, generation 2, card set 7 with 0 modules); all at once, playing: CPU 481, T1-4 peak 357, T5-8 peak 428 per mille; Part switches 12 of 12; crash test not run. Result: passed. Part 1 on H01 reloaded after. Not covered: the power cycle with it kept and what survives it.
+
 ### Edge cases
 
 | Case | Why this change makes it a risk | How run | Result |
@@ -66,6 +70,7 @@ Steps 7 to 9 ran with the setting as the base applied it: OFF (the twin had no L
 | A Part or pattern change while latched | State kept per track | not run | not tested |
 | MIDI tracks | Must stay stock | host gate only | not tested on the unit |
 | YES on DESIGN, or on another module's destination | Must stay stock | host gate only | not tested on the unit |
+| Install, Keep and removal (Keep each way) | The lifecycle a release must deliver | `device:qualify --keeps-ok` | passed |
 | Removal or a sync while latched | Stock's LED layer pointers are set aside while held | not run | not tested |
 | Part reload, project save and reload, power cycle with it ON | Persistence of the setting; selection in RAM | not run: no Keep, no power cycle | not tested |
 
