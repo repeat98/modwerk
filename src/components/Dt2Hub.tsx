@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
-import { DEVICES_BY_ID, DT2_UNIT_ROUTE } from '../devices/registry'
+import { DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE } from '../devices/registry'
+import { dormantDt2Link, noMidiDt2Link } from './dt2-dormant'
 import { DT2_BASE_VERSION, dt2BaseOutdated } from '../engine/elektron/dt2-base'
 import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
@@ -42,12 +43,14 @@ const same = (a: readonly string[], b: readonly string[]) => a.length === b.leng
  * Your Digitakt II: the Octatrack's page (OctatrackHub.tsx) on the Digitakt's own link (dt2-unit-link.ts, USB MIDI).
  * Status reads the unit; Setup installs or updates the base; a module set syncs to what the base keeps on its +Drive,
  * through the Octatrack's sync dialog (`onSync`). The page's header and the set's modules (`grid`) are App's.
+ * Without a link (`null`: a phone or tablet) it reads as a browser without Web MIDI.
  */
-export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, onSync, onInstall, onNew, onImport, onSetAction }: {
-  view: Dt2HubView; link: Dt2Link; sets: Configuration[]; selectedId?: string; header: ReactNode; grid: ReactNode
+export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSelect, onSync, onInstall, onNew, onImport, onSetAction }: {
+  view: Dt2HubView; link: Dt2Link | null; sets: Configuration[]; selectedId?: string; header: ReactNode; grid: ReactNode
   onSelect: (id: string) => void; onSync: (id: string) => void; onInstall: () => void
   onNew: () => void; onImport?: () => void; onSetAction: (id: string, action: SetAction) => void
 }) {
+  const link = given ?? noMidiDt2Link()
   const state = useOctatrackLink(link), { status, identity } = state
   // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
   // tells only of state changes; move it there when another view needs the load.
@@ -152,8 +155,8 @@ export function Dt2Hub({ view, link, sets, selectedId, header, grid, onSelect, o
 }
 
 /** The open set's modules as the Octatrack's grid shows them, against what the Digitakt II keeps. */
-export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: Dt2Link; onToggle: (id: string) => void }) {
-  const kept = link.kept(), inventory = kept && dt2Inventory(kept)
+export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: Dt2Link | null; onToggle: (id: string) => void }) {
+  const kept = link?.kept(), inventory = kept && dt2Inventory(kept)
   return <ModuleGrid ids={set.moduleIds} inventory={inventory} machine="digitakt-ii" describe={id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.summary ?? ''}
     module={id => { const mod = DIGI_MODS.find(item => item.device === 'digitakt-ii' && item.id === id); return mod && { name: mod.title, preview: <DigiModPreview mod={mod} compact />, href: deviceHref('digitakt-ii', 'module/' + id) } }}
     onRemove={onToggle} onKeep={onToggle} add={{ href: deviceHref('digitakt-ii'), label: 'Add modules' }} />
@@ -166,10 +169,14 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
     prepareUpdate={async target => prepareDt2Set(target, inventory ?? dt2Inventory([]))} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
 
-/** The Digitakt II in the sidebar, as the Octatrack's card: the unit, the set you edit, then the next step. */
-export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: { link: Dt2Link; set?: Configuration; current: boolean; onInstall: () => void; forceInstall?: boolean }) {
-  const { status, identity } = useOctatrackLink(link)
-  const kept = status === 'ready' && identity?.canSubmit ? link.kept() : undefined, inventory = kept && dt2Inventory(kept)
-  return <><InstrumentItem device={DEVICES_BY_ID['digitakt-ii']} set={set} href={'#' + DT2_UNIT_ROUTE} link={link} inventory={inventory} current={current} />
-    <OctatrackSidebarStatus link={link} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={forceInstall} /></>
+/** The Digitakt II in the sidebar, as the Octatrack's card (the same InstrumentItem and OctatrackSidebarStatus): the
+ * unit, the set you edit, then the next step; the card opens the set page, as the Octatrack's does. Without its link
+ * (`null`: no beta access, or a beta tester's link still loading) it reads Not connected, and Connect opens Status, under
+ * the beta gate for people without beta access; nothing asks for MIDI. */
+export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: { link: Dt2Link | null; set?: Configuration; current: boolean; onInstall: () => void; forceInstall?: boolean }) {
+  const unit = link ?? dormantDt2Link()
+  const { status, identity } = useOctatrackLink(unit)
+  const kept = status === 'ready' && identity?.canSubmit ? unit.kept() : undefined, inventory = kept && dt2Inventory(kept)
+  return <><InstrumentItem device={DEVICES_BY_ID['digitakt-ii']} set={set} emptySet="No module set yet" href={'#' + DT2_SET_ROUTE} link={unit} inventory={inventory} current={current} />
+    <OctatrackSidebarStatus link={unit} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} /></>
 }

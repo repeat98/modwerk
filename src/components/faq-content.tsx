@@ -54,7 +54,7 @@ const supportedMachines: Question = {
       <li><strong>Octatrack MKI and MKII:</strong> original OS {OS}. Modules load over USB or from the card, on the Modwerk base.</li>
       <li><strong>Digitakt mk1:</strong> OS 1.53 or 1.54. <strong>Digitone mk1 and Digitone Keys:</strong> OS 1.43 or 1.44. In preview: you build and download a .syx.</li>
       <li><strong>Analog Rytm MKII:</strong> OS 1.74, in preview: you build and download a .syx.</li>
-      <li><strong>Digitakt II:</strong> OS 1.17, in research. Its builds run in your browser for checks only; there are no downloads yet.</li>
+      <li><strong>Digitakt II:</strong> OS 1.17, in beta. Its library is open to everyone; beta testers load its modules over USB on the Modwerk base, from its page.</li>
     </ul>
     <p>Every other machine, such as the Digitone II, Syntakt, Analog Four or the Zoom pedals, has a page that shows how far it has come. A machine page alone does not mean you can build firmware for it. Check each module’s supported OS releases before you choose an OS file.</p>
   </>,
@@ -594,7 +594,7 @@ function syxMachine(machine: 'digi' | 'rytm'): FaqSection[] {
           id: 'download-status',
           title: 'Why is there no download button?',
           keywords: 'paused disabled missing ready built download syx button build first',
-          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' Digitakt II builds run for checks only and offer no download yet.'}</p>,
+          answer: <p><strong>Download .syx</strong> appears only after a build has finished. Choose the original OS file, add modules, resolve every compatibility message and acknowledge the flashing risks, then build. After the build, confirm that you know how to get back to the original OS.{rytm ? '' : ' The Digitakt II has no build here: beta testers load its modules over USB.'}</p>,
         },
         {
           id: 'module-fit',

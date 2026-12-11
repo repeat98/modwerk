@@ -3,11 +3,14 @@ import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { LinkState } from '../engine/elekloader/octatrack-link'
+import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
 import type { Dt2Link, Dt2Reading } from '../engine/elektron/dt2-unit-link'
 import { DT2_PACKAGES } from '../engine/elektron/dt2-module-set'
 import { newConfiguration } from '../config/workspace'
+import { DEVICES_BY_ID } from '../devices/registry'
 import { Dt2Hub, Dt2SidebarItem, type Dt2HubView } from './Dt2Hub'
+import { InstrumentItem } from './InstrumentItem'
+import { OctatrackSidebarStatus } from './OctatrackStatus'
 
 let root: Root, container: HTMLDivElement
 const row = (id: string) => DT2_PACKAGES.find(item => item.id === id)!
@@ -55,13 +58,67 @@ describe('your Digitakt II', () => {
     await act(() => { [...container.querySelectorAll('button')].find(b => b.textContent === 'Sync to Digitakt II')!.click() })
     expect(handlers.onSync).toHaveBeenCalledWith(live.id)
   })
-  it('stands in the sidebar as the Octatrack does, leading to its page', async () => {
+  it('stands in the sidebar as the Octatrack does, leading to its set page', async () => {
     await act(() => root.render(createElement(Dt2SidebarItem, { link: fake(ready()), set: live, current: false, onInstall() {} })))
     const card = container.querySelector<HTMLAnchorElement>('a.instrument-item')!
-    expect(card.getAttribute('href')).toBe('#digitakt-ii/unit')
+    expect(card.getAttribute('href')).toBe('#digitakt-ii/set')
     expect(card.textContent).toContain('2 modules on it')
     expect(card.textContent).toContain('On your Digitakt II')
     expect(container.querySelector('a.instrument-action')?.getAttribute('href')).toBe('#digitakt-ii/set')
     expect(container.querySelector('a.instrument-action')?.textContent).toBe('Chord Arp update')
+  })
+})
+
+describe('the Digitakt II sidebar card beside the Octatrack’s', () => {
+  // What a card looks like, text and picture aside: each part's tag and classes, in order; the step counts by its classes.
+  const shape = () => [...container.querySelectorAll('.instrument-item, .instrument-item *, .instrument-action')]
+    .filter(element => !element.closest('.instrument-picture') || element.matches('.instrument-picture, .instrument-dot'))
+    .map(element => (element.matches('.instrument-action') ? 'step' : element.tagName.toLowerCase()) + '.' + [...element.classList].join('.'))
+  const words = () => [...container.querySelectorAll('.instrument-head small, .instrument-action')].map(element => element.textContent)
+  const octatrack = { ...newConfiguration('My first configuration'), device: 'octatrack' }
+  async function both(dt2: Dt2Link | null, set?: typeof live) {
+    const otLink = fake({ status: 'idle' }) as unknown as OctatrackLink
+    await act(() => root.render(createElement('div', null, createElement(InstrumentItem, { device: DEVICES_BY_ID.octatrack, set: octatrack, href: '#octatrack/set', link: otLink, current: false }),
+      createElement(OctatrackSidebarStatus, { link: otLink, onInstall() {} }))))
+    const ot = { shape: shape(), words: words() }
+    await act(() => root.render(createElement(Dt2SidebarItem, { link: dt2, set, current: false, onInstall() {} })))
+    return { ot, dt2: { shape: shape(), words: words() } }
+  }
+  it('has the Octatrack card’s parts and wording, also with no set yet', async () => {
+    const withSet = await both(fake({ status: 'idle' }), { ...live, moduleIds: [] })
+    expect(withSet.ot.shape).toEqual(expect.arrayContaining(['a.sidebar-device.instrument-item.is-unit', 'span.instrument-head', 'span.instrument-dot.is-off', 'span.instrument-editing', 'step.instrument-action']))
+    expect(withSet.dt2.shape).toEqual(withSet.ot.shape)
+    expect(withSet.ot.words).toEqual(['Not connected', 'Connect Octatrack'])
+    expect(withSet.dt2.words).toEqual(['Not connected', 'Connect Digitakt II'])
+    const empty = await both(fake({ status: 'idle' }))
+    expect(empty.dt2.shape).toEqual(empty.ot.shape)
+    expect(container.querySelector('.instrument-editing')?.textContent).toBe('EditingNo module set yet0 modules')
+  })
+  it('without beta access reads Not connected, leads to the gated page and asks for no MIDI', async () => {
+    const requestMIDIAccess = vi.fn()
+    Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: requestMIDIAccess })
+    try {
+      const { ot, dt2 } = await both(null, live)
+      // The step is a link to the page rather than a button that connects; its classes are the Octatrack's.
+      expect(dt2.shape).toEqual(ot.shape)
+      expect(dt2.words).toEqual(['Not connected', 'Connect Digitakt II'])
+      expect(container.querySelector('a.instrument-item')?.getAttribute('href')).toBe('#digitakt-ii/set')
+      const step = container.querySelector<HTMLAnchorElement>('a.instrument-action')!
+      expect(step.getAttribute('href')).toBe('#digitakt-ii/unit')
+      expect(step.className).toBe('instrument-action')
+      expect(container.querySelector('.instrument-dot')?.className).toBe('instrument-dot is-off')
+      expect(container.querySelector('button')).toBeNull()
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
+      expect(requestMIDIAccess).not.toHaveBeenCalled()
+    } finally { delete (navigator as { requestMIDIAccess?: unknown }).requestMIDIAccess }
+  })
+  it('offers a Digitakt II on its original OS the first install as the Octatrack’s step, not as an update', async () => {
+    const onInstall = vi.fn()
+    await act(() => root.render(createElement(Dt2SidebarItem, { link: fake({ status: 'stock' }), set: live, current: false, onInstall })))
+    const step = container.querySelector<HTMLButtonElement>('button.instrument-action')!
+    expect(step.className).toBe('instrument-action')
+    expect(step.textContent).toBe('Install the base')
+    await act(() => step.click())
+    expect(onInstall).toHaveBeenCalledOnce()
   })
 })

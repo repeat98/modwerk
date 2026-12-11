@@ -196,4 +196,12 @@ describe('live library selection details', () => {
     expect(summary.textContent).toBe('Selection details')
     expect(details.textContent).toContain('All stock FX kept')
   })
+
+  it('opens a Digitakt II set on its page, the beta gate without beta access, not on the old build page', async () => {
+    const set = newConfiguration('Beats', ['track-names'], false, undefined, 'digitakt-ii')
+    await act(() => root.render(createElement(LibrarySelection, { sets: [set], betaAccess: false })))
+    expect(container.querySelector('a.selection-widget')?.getAttribute('href')).toBe('#digitakt-ii/set')
+    await act(() => root.render(createElement(LibrarySelection, { sets: [set], betaAccess: false, collapsible: true })))
+    expect(container.querySelector('.library-selection-device a')?.getAttribute('href')).toBe('#digitakt-ii/set')
+  })
 })

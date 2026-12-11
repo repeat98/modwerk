@@ -16,20 +16,21 @@ const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ?
 /** The sidebar machine card's next step (connect, install, retry, or update a base the site no longer syncs to), then
  * the modules on the unit (or, the Octatrack's, last seen on it) that have a newer package; nothing while syncing, which
  * the card shows. The Octatrack's by default; the Digitakt II's with its machine. `forceInstall` shows the first
- * install's step whatever the unit runs (the dev preview ?preview=dt2-first-install). */
-export function OctatrackSidebarStatus({ link, onInstall, inventory, machine = OCTATRACK_SYNC, forceInstall = false }: { link: UnitLink; onInstall: () => void; inventory?: Inventory; machine?: SyncMachine; forceInstall?: boolean }) {
+ * install's step whatever the unit runs (the dev preview ?preview=dt2-first-install). With `href` the step is a link to
+ * that page instead of acting on the link: the Digitakt II's card without its link (dt2-dormant.ts), whose Connect opens
+ * its page, under the beta gate for people without beta access. */
+export function OctatrackSidebarStatus({ link, onInstall, inventory, machine = OCTATRACK_SYNC, forceInstall = false, href }: { link: UnitLink; onInstall: () => void; inventory?: Inventory; machine?: SyncMachine; forceInstall?: boolean; href?: string }) {
   const { status, baseUpdate } = useOctatrackLink(link)
   if (baseUpdate || ACTIVE.includes(status)) return null
   const known = inventory ?? (machine.id === 'octatrack' ? lastInventory() : undefined) ?? { moduleIds: [], removedStockFx: [] }
   const names = machine.updates(known).map(id => machine.moduleName(id) ?? id)
-  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={forceInstall} />{names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
+  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={forceInstall} href={href} />{names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
     <span>{names.length === 1 ? names[0] + ' update' : names.length + ' module updates'}</span><Icon name="arrow" size={14} /></a>}</>
 }
 
-function SidebarStep({ link, onInstall, machine, forceInstall }: { link: UnitLink; onInstall: () => void; machine: SyncMachine; forceInstall: boolean }) {
+function SidebarStep({ link, onInstall, machine, forceInstall, href }: { link: UnitLink; onInstall: () => void; machine: SyncMachine; forceInstall: boolean; href?: string }) {
   const { status, identity } = useOctatrackLink(link), ot = machine.id === 'octatrack'
-  // A Digitakt II on its stock OS answers MIDI but not the link: its first install, shown as a base update is.
-  if (forceInstall || (!ot && status === 'stock')) return <button type="button" className="instrument-action is-update" title={'Install the Modwerk base on your ' + machine.name + ' over USB, from your OS file.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
+  if (forceInstall) return <button type="button" className="instrument-action is-update" title={'Install the Modwerk base on your ' + machine.name + ' over USB, from your OS file.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
   if (status === 'ready' && identity?.canSubmit) return machine.needsBase(identity)
     ? <button type="button" className="instrument-action is-update" title="A new Modwerk base is out. Update it over USB to keep syncing module sets." onClick={onInstall}><span>Update the base</span><Icon name="arrow" size={14} /></button>
     : null
@@ -37,6 +38,7 @@ function SidebarStep({ link, onInstall, machine, forceInstall }: { link: UnitLin
   const title = install ? (status === 'ready' && !ot ? 'Update the base' : 'Install the base') : status === 'connecting' ? 'Connecting…' : status === 'busy' ? 'Try connecting again' : 'Connect ' + machine.name
   const hint = !ot ? (install ? 'Install over USB from your OS file.' : status === 'busy' ? 'Close other MIDI apps, then try again.' : 'Plug in USB, then allow MIDI.')
     : status === 'stock' ? 'Original OS detected. Install once from the card.' : install ? 'Install from the card to get started.' : status === 'busy' ? LINK_BUSY : 'Plug in USB, then choose your Octatrack.'
+  if (href) return <a className="instrument-action" href={href} title={hint}><span>{title}</span><Icon name="arrow" size={14} /></a>
   return <button type="button" className="instrument-action" title={hint} disabled={status === 'connecting'} onClick={() => { if (install) onInstall(); else void (status === 'busy' ? link.retry() : link.connect()) }}><span>{title}</span><Icon name="arrow" size={14} /></button>
 }
 

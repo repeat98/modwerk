@@ -114,6 +114,22 @@ describe('Digitakt II library for a visitor without beta access', () => {
     expect(html.match(/aria-label="Build firmware for/g)).toHaveLength(5)
     for (const id of ['digitakt', 'digitone', 'analog-rytm-mkii', 'model-cycles']) expect(html).toContain('href="#' + id + '/configuration"')
   })
+
+  it('offers Join beta in the all mods header while the active set is a Digitakt II set, and the set page to testers', () => {
+    const header = (html: string) => html.slice(html.indexOf('class="discovery-tools"'), html.indexOf('id="machine-octatrack"'))
+    const dt2Set = {...props, buildDevice: DEVICES_BY_ID['digitakt-ii'], buildHref: '#digitakt-ii/set', buildLabel: 'Build firmware for Digitakt II'}
+    const visitor = header(renderToStaticMarkup(createElement(AllMachinesLibrary, {...dt2Set, betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(visitor).toContain('href="#beta/join/public"')
+    expect(visitor).toContain('>Join beta 40/140</a>')
+    expect(visitor).not.toContain('href="#digitakt-ii/set"')
+    const tester = header(renderToStaticMarkup(createElement(AllMachinesLibrary, dt2Set)))
+    expect(tester).toContain('href="#digitakt-ii/set"')
+    expect(tester).toContain('Build firmware</a>')
+    // An Octatrack set keeps Build firmware for everyone.
+    const octatrack = header(renderToStaticMarkup(createElement(AllMachinesLibrary, {...props, buildDevice: DEVICES_BY_ID.octatrack, buildHref: '#octatrack/set', betaPlaces: { placesLeft: 100, limit: 140 }})))
+    expect(octatrack).toContain('href="#octatrack/set"')
+    expect(octatrack).not.toContain('Join beta')
+  })
 })
 
 describe('Analog Rytm MKII library', () => {

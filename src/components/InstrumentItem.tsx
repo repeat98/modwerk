@@ -27,8 +27,9 @@ function zoomUnit(state?: ZoomLinkState) {
  * the Octatrack's own LED language: lit green is on the unit, outlined is waiting to load.
  * Without one (other machines, phones) it shows the module set you are editing and leads to its page. A Zoom pedal
  * (`zoom`, its Web MIDI link, null until it loads) shows what it runs, leading to its page.
+ * `emptySet` names the Editing line while there is no set (the Digitakt II's, which has none until a module is added).
  */
-export function InstrumentItem({ device, set, href, link, zoom, current, inventory }: { device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory }) {
+export function InstrumentItem({ device, set, href, link, zoom, current, inventory, emptySet }: { device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory; emptySet?: string }) {
   const status = useSyncExternalStore(link?.subscribe ?? noSubscription, () => {
     const state = link?.getState()
     return !state ? '' : state.baseUpdate ? 'updating' : state.identity?.canSubmit && state.status === 'ready' ? 'connected' : state.status
@@ -59,7 +60,7 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
   const on = status === 'connected' && !!set?.moduleIds.length && !!known && sameModules(set.moduleIds, known)
   const editing = !set?.moduleIds.length ? '' : on ? 'On your ' + device.name : status === 'connected' && known ? 'Not on your ' + device.name + ' yet' : last ? 'Last seen with ' + modules(last.moduleIds.length) : ''
   return <a className="sidebar-device instrument-item is-unit" href={href} aria-current={current ? 'page' : undefined}
-    aria-label={device.name + ', ' + unit + (set ? '. Editing ' + set.name + ', ' + modules(set.moduleIds.length) + (editing ? ', ' + editing.toLowerCase() : '') : '')}>
+    aria-label={device.name + ', ' + unit + (set ? '. Editing ' + set.name + ', ' + modules(set.moduleIds.length) + (editing ? ', ' + editing.toLowerCase() : '') : emptySet ? '. ' + emptySet : '')}>
     <span className="instrument-head">
       <span className="instrument-picture"><DeviceImage device={device} eager />{connection && <span className={'instrument-dot is-' + connection} />}</span>
       <span><strong>{device.name}</strong><small>{unit}</small></span>
@@ -70,5 +71,6 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
       <strong>{set.name}</strong><b>{modules(set.moduleIds.length)}</b>
       {editing && <small className={on ? 'is-on' : status === 'connected' ? 'is-load' : ''}><span className={'unit-led is-' + (on ? 'on' : status === 'connected' ? 'load' : 'off')} />{editing}</small>}
     </span>}
+    {!set && emptySet && <span className="instrument-editing"><em>Editing</em><strong>{emptySet}</strong><b>{modules(0)}</b></span>}
   </a>
 }
