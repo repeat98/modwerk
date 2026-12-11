@@ -1,0 +1,1 @@
+Octatrack base: a sync updates an effect a track is running, without you changing that track's effect first. The track plays dry for a moment while the new version loads, then has its effect back with the same settings. The sync dialog only asks you to free tracks for a module the sync removes. An Undo back to the older version gives tracks their effect back the same way.

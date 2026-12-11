@@ -140,9 +140,10 @@ export function LoadDialog({ link, set, putBack = false, comesBackOn = [], inven
     }
   }
   const closable = step === 'review' || step === 'done'
-  // The modules this sync takes off a track's reach (removed or replaced by their update): the base refuses the whole sync
-  // while a track uses one (refusal 7), the most common failed sync in November 2026, so it is said before, not after.
-  const leaving = [...changes?.remove ?? [], ...updates]
+  // The modules this sync removes: the base refuses the whole sync while a track uses one (refusal 7), the most common
+  // failed sync in November 2026, so it is said before, not after. An update no longer needs the track freed: from base
+  // 0.8.7 the base parks an effect a track runs, swaps its code and gives it back (dsp.c), and a machine updates in place.
+  const leaving = changes?.remove ?? []
   const failed = step === 'done' && !!(error || notice?.tone === 'error')
   const blocked = !!tooMany || !!problem || paused.length > 0
   // Modules flagged Studio for their CPU load (module-cautions.ts) and USB Audio (owner, 26 November 2026) are for the studio, not
@@ -177,7 +178,7 @@ export function LoadDialog({ link, set, putBack = false, comesBackOn = [], inven
       {problem && !(problem instanceof SetLimitError) && <p className={needsBase ? 'base-install-note' : 'file-error'} role="alert">{problem.message}</p>}
       {error && <p className="file-error" role="alert">{error}</p>}
       {connected && changes && (review?.needsSync || problem) && <>
-          {leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves or is updated.</strong><p>If a track uses {list(leaving, 'disjunction')} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
+          {leaving.length > 0 && !paused.length && <div className="module-caution load-in-use" role="note"><Icon name="warn" size={18} /><div><strong>Before you sync: a track can’t keep a module that leaves.</strong><p>If a track uses {list(leaving, 'disjunction')} as its effect or machine, pick another one on that track first (check the bank’s other Parts too).</p></div></div>}
           {!blocked && <p className="base-install-intro">The modules stay on your Octatrack, also after a restart. Your project isn’t changed.</p>}
           {reconnects && <p className="link-hint" role="note">Your Octatrack reconnects on USB once during this sync, so your computer sees its new audio setup. A recording that is running stops; start it again afterwards.</p>}
           <ul className="load-changes">{([['load', 'Base', audio !== undefined && !audioOn ? [USB_AUDIO_MODULE] : []], ['load', 'Adds', changes.add], ['load', 'Updates', updates], ['leaving', 'Removes', changes.remove]] as const).flatMap(([state, label, ids]) => ids.map(id => {

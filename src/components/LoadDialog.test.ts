@@ -120,13 +120,18 @@ describe('a beta module in a saved set', () => {
 })
 
 describe('a sync that removes or updates modules', () => {
-  it('says before the sync that a track must not use them, the most common refusal', async () => {
+  it('says before the sync that a track must not use one it removes, the most common refusal', async () => {
     review.mockReturnValue({ changes: { ...noChanges, remove: ['tapeecho'] }, updates: ['everb'], needsSync: true, problem: undefined })
     await open(newConfiguration('Less', ['everb']))
     const hint = container.querySelector('.load-in-use')?.textContent ?? ''
-    expect(hint).toContain('Before you sync: a track can’t keep a module that leaves or is updated.')
-    expect(hint).toMatch(/Tape ?Echo/i); expect(hint).toMatch(/E-?Verb/i)
+    expect(hint).toContain('Before you sync: a track can’t keep a module that leaves.')
+    expect(hint).toMatch(/Tape ?Echo/i); expect(hint).not.toMatch(/E-?Verb/i) // an update keeps its tracks (base 0.8.7)
     expect(hint).toContain('check the bank’s other Parts too')
+  })
+  it('says nothing of tracks when the sync only updates', async () => {
+    review.mockReturnValue({ changes: noChanges, updates: ['everb'], needsSync: true, problem: undefined })
+    await open(newConfiguration('Same', ['everb']))
+    expect(container.querySelector('.load-in-use')).toBeNull()
   })
   it('says nothing of tracks when the sync only adds', async () => {
     review.mockReturnValue({ changes: { ...noChanges, add: ['everb'] }, updates: [], needsSync: true, problem: undefined })

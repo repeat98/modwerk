@@ -267,9 +267,9 @@ int main(void)
     modwerk_machine_dsp_switch(&other, &none);
     /* IN USE (ep0.c) before anything is sent: nothing runs it, so no slot, and the admission agrees. */
     CHECK(!modwerk_dsp_in_use(&fx) && !modwerk_dsp_in_use(&none) && modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK);
-    /* A track running it, or the manager mid-transaction, keeps it: removal and replacement wait. */
+    /* A track running it keeps it from being removed (an update parks it instead: below). */
     modwerk_test_live_fx[13] = 26;
-    CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE && modwerk_machine_dsp_admit(&fx, &fx) == RUNTIME_IN_USE);
+    CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_IN_USE);
     CHECK(in_use_slot == 14u); /* T6's FX2 runs it: the record names that slot (selftest.h; test_selftest.c reads it) */
     /* IN USE names every slot the admission refuses for: T6 FX2, then also T3 FX1 and T8 FX2; the record's slot stays
      * the lowest. Another module's slots are not its. */
@@ -286,6 +286,40 @@ int main(void)
     modwerk_test_live_fx[5] = 26, restoring = 1;
     CHECK(modwerk_machine_dsp_admit(&fx, &none) == RUNTIME_OK && !modwerk_test_live_fx[13] && !modwerk_test_live_fx[5]);
     restoring = 0, modwerk_test_live_fx[5] = 4, modwerk_test_live_fx[13] = 26;
+    CHECK(!returning && !owed); /* removed: nothing owed back */
+    /* An update of the module T6 FX2 runs (a sync, owner 11 December 2026): admitted under the same handle, T6 FX2 dry
+     * until the manager has been idle four ticks after the switch, then its effect again; the self-test waits four more
+     * idle ticks. Another slot is left alone. */
+    struct runtime_dsp newer = fx;
+    newer.id = 0;
+    CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && newer.id == 26 && !modwerk_test_live_fx[13] &&
+          modwerk_test_live_fx[5] == 4 && returning == 1 && owed == 1u << 13);
+    CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && owed == 1u << 13); /* the switch's second look */
+    modwerk_machine_dsp_switch(&fx, &newer);
+    return_tick(); CHECK(returning == 1 && !modwerk_test_live_fx[13]); /* the switch's nudge is still due */
+    nudge = 0, idle = 0;
+    return_tick(); return_tick(); CHECK(returning == 1); /* the manager takes the new code in */
+    idle = 1;
+    return_tick(); return_tick(); CHECK(!modwerk_test_live_fx[13]);
+    return_tick(); CHECK(modwerk_test_live_fx[13] == 26 && returning == 1 && !owed);
+    idle = 0; return_tick(); idle = 1; /* the manager parks and binds it */
+    return_tick(); return_tick(); CHECK(returning);
+    return_tick(); CHECK(!returning);
+    /* A slot stock published over meanwhile keeps what it got. */
+    CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_OK && !modwerk_test_live_fx[13]);
+    modwerk_test_live_fx[13] = 4;
+    for (unsigned i = 0; i < 4u; ++i) return_tick();
+    CHECK(modwerk_test_live_fx[13] == 4 && !owed);
+    for (unsigned i = 0; i < 4u; ++i) return_tick();
+    CHECK(!returning);
+    /* An update refused after the park (its buffer past the FX2 block) gives the old code back, which never left. */
+    modwerk_test_live_fx[13] = 26;
+    newer.buffer = FX2_BUFFER + 1u;
+    CHECK(modwerk_machine_dsp_admit(&fx, &newer) == RUNTIME_MEMORY && !modwerk_test_live_fx[13]);
+    for (unsigned i = 0; i < 4u; ++i) return_tick();
+    CHECK(modwerk_test_live_fx[13] == 26);
+    for (unsigned i = 0; i < 4u; ++i) return_tick();
+    CHECK(!returning);
     /* MODULE COST (status.c): the one module, unfloored 7/4 of its claim, an estimate, on T6 FX2 (core 0). */
     struct modwerk_module_load loads[MODWERK_FX_IDS];
     CHECK(modwerk_dsp_module_loads(loads) == 1 && loads[0].id == 26 && loads[0].cycles == (244 * 7 + 3) / 4 &&
