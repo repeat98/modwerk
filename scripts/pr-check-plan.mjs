@@ -27,7 +27,7 @@ const FULL = [
   // Scripts no family names: device and unit tools, renderers, probes, exporters and helpers.
   ...['admin-key.mjs', 'asan-preflight.mjs', 'capture-digi-module-ui.py', 'capture-euclid-filter.py', 'capture-module-ui.py', 'changelog.mjs', 'chooser-name.mjs', 'coldfire-cases.json',
     'community-backup.mjs', 'conflict-ids.mjs', 'cycle-scan.mjs', 'device-panel.mjs', 'device-send.py', 'digi-link-all.ts', 'docs.mjs', 'domain-check.mjs', 'draft-stage.mjs',
-    'dt2-effects.mjs', 'dt2-link-preflight.mjs', 'dt2-render-probe.ts', 'engine-asset.mjs', 'export-dsp-packages.py', 'export-module-menus.py', 'export-stock-dsp-metadata.py',
+    'dt2-effects.d.mts', 'dt2-effects.mjs', 'dt2-link-preflight.mjs', 'dt2-render-probe.ts', 'engine-asset.mjs', 'export-dsp-packages.py', 'export-module-menus.py', 'export-stock-dsp-metadata.py',
     'forum-preview-seed.mjs', 'fx-audit-analysis.mjs', 'fx-audit.mjs', 'link-image.mjs', 'loader-refusals.mjs', 'm68k-preflight.mjs', 'midistomp-import.ts',
     'platform-licenses.mjs', 'platform-licenses.node-test.mjs', 'pr-body.mjs', 'project-thumbnails.mjs', 'published-elemod-rollback.mjs', 'push-keys.mjs', 'python.mjs',
     'render-email-brand.py', 'render-email-sleeves.ts', 'render-favicon.mjs', 'render-page-preview.mjs', 'render-social-preview.mjs', 'repitch-original-tempo-probe.cpp',
