@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DT2_L1_FREE, planDt2Inserts, unpackDt2SharcSection } from '../elektron/dt2-sharc'
 import { readEle3Syx } from '../elektron/ele3'
-import { DT2_EFFECT_STATE_ENTRIES, DT2_INSERT_SHARC, planDt2InsertPart, placeDt2EffectState, readDt2InsertPart, type Dt2InsertPart } from './dt2-effects'
+import {
+  DT2_EFFECT_STATE_ENTRIES, DT2_FX_MEMORY, DT2_INSERT_SHARC, DT2_MEMORY_TEST, dt2BufferHeaderBytes, planDt2InsertPart, placeDt2EffectState,
+  readDt2InsertPart, type Dt2InsertPart,
+} from './dt2-effects'
+import { checkFxBufferLayout, placeFxBuffers } from './fx-buffers'
 
 const S = DT2_INSERT_SHARC
 const pc = (byte: number) => 0xb80000 + (byte - 0x20000000) / 2
@@ -96,6 +100,68 @@ describe('a base package\'s insert part', () => {
   })
 })
 
+// A demo effect with a 64 KiB line a track (no effect of the base declares buffers yet), its header in front of its
+// state as scripts/dt2-effects.mjs places it.
+const layout = placeFxBuffers(DT2_FX_MEMORY, [{ sendOnly: false, buffers: [{ name: 'line', bytes: 65536, per: 'track', memory: 'ddr' }] }, null, null])
+const header = dt2BufferHeaderBytes(1)
+const v2 = (extra: Partial<Dt2InsertPart> = {}): Dt2InsertPart => {
+  const base = part()
+  return {
+    ...base, version: 2,
+    effects: [{ ...base.effects[0]!, state: S.l1State + header, stateBytes: 248, headerBytes: header, buffers: layout.effects[0]! }, null, base.effects[2]],
+    state: [{ address: S.l1State, bytes: 248 * 19 }, { address: S.l2State, bytes: 104 }],
+    buffers: { ranges: layout.ranges, guards: layout.guards }, ...extra,
+  }
+}
+
+describe('a part with effect buffers (version 2)', () => {
+  const doc = (p: Dt2InsertPart) => ({ build: { dt2_inserts: { ...p, toolchain: {}, layout: [],
+    allocations: p.allocations.map(a => ({ address: a.address, code: a.code, data: btoa(String.fromCharCode(...a.bytes)) })) } } })
+
+  it('reads one as scripts/dt2-effects.mjs writes it, and refuses what version 1 could say or a header that does not fit', () => {
+    expect(header).toBe(8)
+    expect([dt2BufferHeaderBytes(2), dt2BufferHeaderBytes(3)]).toEqual([8, 16])
+    const read = readDt2InsertPart('base', JSON.parse(JSON.stringify(doc(v2()))))!
+    expect(read.effects[0]).toMatchObject({ headerBytes: 8, buffers: layout.effects[0] })
+    expect(read.buffers).toEqual({ ranges: layout.ranges, guards: layout.guards })
+    const bad = (p: Dt2InsertPart, message: string) => expect(() => readDt2InsertPart('base', doc(p))).toThrow(message)
+    bad({ ...v2(), buffers: undefined }, 'unsupported insert effects part')
+    bad({ ...v2(), effects: part().effects }, 'unsupported insert effects part') // version 2 with nothing to say
+    bad({ ...v2(), version: 1 }, 'malformed insert effect')
+    bad({ ...v2(), effects: [{ ...v2().effects[0]!, headerBytes: 16 }, null, null] }, 'malformed insert effect')
+    expect(readDt2InsertPart('base', doc({ ...part(), version: 2, memoryTest: true }))!.memoryTest).toBe(true)
+  })
+
+  it('refuses buffers without an init, a layout over stock\'s memory and the memory test beside buffers', async () => {
+    const none = new Uint8Array(0)
+    const noInit = { ...v2().effects[0]! }
+    delete noInit.init
+    await expect(planDt2InsertPart(none, v2({ effects: [noInit, null, null] }))).rejects.toThrow('FUZZ: it has buffers without an init')
+    const over = structuredClone(v2())
+    over.buffers!.ranges[0] = { ...over.buffers!.ranges[0], start: 0x9d42b000 }
+    await expect(planDt2InsertPart(none, over)).rejects.toThrow('outside its arena')
+    await expect(planDt2InsertPart(none, v2({ memoryTest: true }))).rejects.toThrow('The memory test fills the arena')
+    // The header is part of the block: a state range that starts at the state, past it, is refused.
+    await expect(planDt2InsertPart(none, v2({ state: [{ address: S.l1State + header, bytes: 248 * 19 }, { address: S.l2State, bytes: 104 }] })))
+      .rejects.toThrow('FUZZ: its state is not in a declared state range')
+  })
+
+  it('has a memory test that fills the DDR above the arena\'s first page, the top 16 MiB and L1 block 2, clear of the buffers\' profile', () => {
+    expect(DT2_MEMORY_TEST.ranges.map(r => [r.start, r.end])).toEqual([[0x9d501000, 0x9f000000], [0x9f000000, 0xa0000000], [0x300000, 0x31c000]])
+    expect(DT2_MEMORY_TEST.crossBus).toBe(DT2_FX_MEMORY.arenas.ddr.start)
+    // The control is stock's sampling buffer, which the test only reads.
+    const sampling = DT2_FX_MEMORY.stock.find(s => s.what === 'stock\'s sampling buffer')!
+    expect(DT2_MEMORY_TEST.control.start).toBeGreaterThanOrEqual(sampling.start)
+    expect(DT2_MEMORY_TEST.control.end).toBeLessThanOrEqual(sampling.end)
+    // Every test range is either an arena or the unused top of DDR, never another stock range.
+    for (const r of DT2_MEMORY_TEST.ranges) {
+      expect(DT2_FX_MEMORY.stock.filter(s => s.start < r.end && r.start < s.end).map(s => s.what))
+        .toEqual(r.start === 0x9f000000 ? ['the top 16 MiB of DDR (unused until a unit memory test covers them)'] : [])
+    }
+    expect(() => checkFxBufferLayout(DT2_FX_MEMORY, layout)).not.toThrow()
+  })
+})
+
 // With the owner's OS 1.17 file (never in the repository): MODWERK_DT2_STOCK=<path to Digitakt_II_OS1.17.syx>.
 const STOCK = process.env.MODWERK_DT2_STOCK
 describe.runIf(STOCK)('the insert part with the owner\'s OS', () => {
@@ -114,5 +180,18 @@ describe.runIf(STOCK)('the insert part with the owner\'s OS', () => {
     ], { stack: { ...S.stack }, sends: true })
     expect(plan.allocations.slice(0, 2)).toEqual(direct.allocations)
     expect({ ...plan, allocations: [] }).toEqual({ ...direct, allocations: [] })
+  })
+
+  it('plans a part with buffers, its guards in the dispatcher\'s data, and one with the memory test, each within its ranges', async () => {
+    const stock = sharc()
+    const buffered = await planDt2InsertPart(stock, v2())
+    const data = buffered.allocations[1].bytes, view = new DataView(data.buffer, data.byteOffset)
+    const table = Array.from({ length: layout.guards.length }, (_, k) => view.getUint32(data.length - 4 * (layout.guards.length - k), true))
+    expect(table).toEqual(layout.guards.map(g => g.address))
+    const tested = await planDt2InsertPart(stock, { ...part(), version: 2, memoryTest: true })
+    for (const plan of [buffered, tested]) {
+      expect(plan.allocations[0].bytes.length).toBeLessThanOrEqual(S.dispatcherData - S.dispatcher)
+      expect(plan.allocations[1].bytes.length).toBeLessThanOrEqual(S.code - S.dispatcherData)
+    }
   })
 })

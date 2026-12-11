@@ -4,7 +4,8 @@
 // scripts/dt2-effects.mjs compiles sdk/effects/ into such a part when the base is built; this file places what the
 // part needs and composes the part into a render plan beside the machines' (composeDt2MachineBuild), so the website and
 // scripts/link-image.mjs make the same image from the same base package.
-import { DT2_L1_FREE, DT2_SEND_CHANNEL, DT2_SENDS, planDt2Inserts, type Dt2InsertEffect, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
+import { DT2_L1_FREE, DT2_SEND_CHANNEL, DT2_SENDS, planDt2Inserts, type Dt2InsertEffect, type Dt2MemoryTest, type Dt2RenderPlan } from '../elektron/dt2-sharc.ts'
+import { checkFxBufferLayout, type FxBufferLayout, type FxMemoryProfile, type FxPlacedBuffer } from './fx-buffers.ts'
 
 /** Where the insert effects live on the sound chip (byte addresses). L2 from 0x20020000 to 0x200c0000 is free of stock's
  * load and stock never writes it (docs/verification/2026-12-10-digitakt-ii-insert-fx.md); the machine parts keep
@@ -26,6 +27,45 @@ export const DT2_INSERT_SHARC = {
 
 /** Tables an effect's state needs an entry in: the sixteen tracks, then the three sends (entry 16 + send). */
 export const DT2_EFFECT_STATE_ENTRIES = DT2_SEND_CHANNEL + DT2_SENDS
+
+/** Where the Digitakt II's effect buffers may go (fx-buffers.ts; byte addresses as the sound chip's C code sees them),
+ * from the static read of OS 1.17's sound chip (docs/verification/2026-12-11-digitakt-ii-sound-chip-ddr.md):
+ * - ddr: 27 MiB from 0x9d500000, above the sample pool's bound (0x9d42b9c8). Nothing in stock addresses it; it is
+ *   cached with 64-byte lines like the rest of DDR. The 16 MiB above 0x9f000000 stay unused until a unit memory test
+ *   covers them, and nothing goes at or above 0xa0000000, past the 512 MiB device.
+ * - l1: L1 block 2 below its top 16 KiB (0x300000-0x31c000): no loader block and no reference in stock. Not cached
+ *   (L1), so fast but small.
+ * `stock` lists every range stock's sound chip uses there, and what the base keeps for itself in L1 (state, stack). */
+export const DT2_FX_MEMORY: FxMemoryProfile = {
+  arenas: { ddr: { start: 0x9d500000, end: 0x9f000000 }, l1: { start: 0x300000, end: 0x31c000 } },
+  stock: [
+    { start: 0x240000, end: 0x270000, what: 'L1 block 0 (stock\'s code, data and stack)' },
+    { start: 0x2c0000, end: 0x2d7800, what: 'L1 block 1 as stock loads it' },
+    { start: 0x2d7800, end: 0x2ec000, what: 'L1 block 1\'s free tail (the effects\' small state and stack)' },
+    { start: 0x2ec000, end: 0x2f0000, what: 'the DM data cache (top of L1 block 1)' },
+    { start: 0x31c000, end: 0x320000, what: 'the PM data cache (top of L1 block 2)' },
+    { start: 0x380000, end: 0x3a0000, what: 'L1 block 3 (stock\'s code and the instruction cache)' },
+    { start: 0x80000000, end: 0x8055e890, what: 'stock\'s send effects and their rings (loader blocks 94-101)' },
+    { start: 0x80a00000, end: 0x82a001c4, what: 'stock\'s 32 MiB arena (loader block 102)' },
+    { start: 0x82a001c4, end: 0x8422b9c8, what: 'stock\'s sampling buffer' },
+    { start: 0x8422b9c8, end: 0x9d42b9c8, what: 'the sample pool, to the sound chip\'s bound' },
+    { start: 0x9f000000, end: 0xa0000000, what: 'the top 16 MiB of DDR (unused until a unit memory test covers them)' },
+    { start: 0xa0000000, end: 0x100000000, what: 'addresses past the 512 MiB DDR device' },
+  ],
+  tracks: DT2_SEND_CHANNEL, sends: DT2_SENDS, line: 64,
+}
+
+/** The unit memory test's ranges (a development base built with MODWERK_DT2_MEMORY_TEST=1; dt2-sharc.ts,
+ * Dt2MemoryTest): the DDR arena above its first page, the top 16 MiB and L1 block 2 are filled and checked; stock's
+ * sampling buffer is the control, read only; the arena's first page takes the cross-bus case; reads are timed in L2,
+ * in the arena, and at two DDR windows whose low 24 bits match stock's non-cacheable ranges. */
+export const DT2_MEMORY_TEST: Dt2MemoryTest = {
+  ranges: [{ start: 0x9d501000, end: 0x9f000000 }, { start: 0x9f000000, end: 0xa0000000 }, { start: 0x300000, end: 0x31c000 }],
+  control: { start: 0x82a01000, end: 0x8422b000 },
+  selfTest: 0x9d501040,
+  crossBus: 0x9d500000,
+  timing: [DT2_INSERT_SHARC.dispatcherData, 0x9d600000, 0x9e0fa000, 0x9e240000],
+}
 
 /** An effect's state: `bytes` a block. A send-only effect has one block, which any send it runs on uses. */
 export type Dt2EffectStateNeed = { bytes: number; sendOnly: boolean }
@@ -72,29 +112,55 @@ export function placeDt2EffectState(needs: readonly (Dt2EffectStateNeed | null)[
 }
 
 /** One core_fx entry's sound-chip side: its tag (as its record's), the C entries (short-word program counters) and
- * its state. */
-export type Dt2InsertPartEffect = { tag: string; c: number; init?: number; state: number; stateBytes: number; sendOnly?: boolean }
+ * its state. With buffers (version 2): `headerBytes` in front of each state block hold the buffers' addresses
+ * (sdk/effects/include/fx_buffers.h), `state` is the first block's state after its header, and `buffers` where each
+ * buffer is for every track and send (fx-buffers.ts). */
+export type Dt2InsertPartEffect = {
+  tag: string; c: number; init?: number; state: number; stateBytes: number; sendOnly?: boolean
+  headerBytes?: number; buffers?: FxPlacedBuffer[]
+}
 
 /** A base package's `build.dt2_inserts`: `effects[k]` runs for choice k + 1 (core_fx's order); null where the entry
  * has no code yet (its tracks pass unchanged). `allocations` are the effects' code and statics, `state` the ranges
- * their state blocks take (not loaded: an init clears them). */
+ * their state blocks take (not loaded: an init clears them). Version 2 adds the effects' large buffers (`buffers`:
+ * the ranges they take and their guard lines; placeFxBuffers) or the unit memory test (`memoryTest`, development
+ * bases only); a part without either stays version 1, byte for byte as before. */
 export type Dt2InsertPart = {
-  version: 1
+  version: 1 | 2
   sends: boolean
   allocations: { address: number; bytes: Uint8Array; code: boolean }[]
   effects: (Dt2InsertPartEffect | null)[]
   state: { address: number; bytes: number }[]
+  buffers?: Pick<FxBufferLayout, 'ranges' | 'guards'>
+  memoryTest?: boolean
 }
 
 const base64 = (text: string) => Uint8Array.from(atob(text), c => c.charCodeAt(0))
 const int = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 0xffffffff
 const byteAddress = (pc: number) => 0x20000000 + (pc - 0xb80000) * 2
 
+/** The bytes in front of a state block that hold `count` buffer addresses (8-byte aligned, as the blocks are). */
+export const dt2BufferHeaderBytes = (count: number) => Math.ceil(4 * count / 8) * 8
+
+function readBuffers(name: string, value: unknown): FxPlacedBuffer[] {
+  const slots = (s: unknown) => {
+    const { base, stride, ...rest } = (s ?? {}) as Record<string, unknown>
+    if (!int(base) || !int(stride) || Object.keys(rest).length) throw new Error(name + ': malformed insert effect buffer')
+    return { base, stride }
+  }
+  if (!Array.isArray(value) || !value.length) throw new Error(name + ': malformed insert effect buffer')
+  return value.map(entry => {
+    const { name: id, memory, bytes, tracks, sends, ...rest } = (entry ?? {}) as Record<string, unknown>
+    if (typeof id !== 'string' || typeof memory !== 'string' || !int(bytes) || !bytes || Object.keys(rest).length) throw new Error(name + ': malformed insert effect buffer')
+    return { name: id, memory, bytes, tracks: tracks === null ? null : slots(tracks), sends: slots(sends) }
+  })
+}
+
 /** A base package's insert part, or null when it has none. Throws on a malformed one. */
 export function readDt2InsertPart(name: string, document: unknown): Dt2InsertPart | null {
   const part = (document as { build?: { dt2_inserts?: unknown } } | null)?.build?.dt2_inserts as Record<string, unknown> | undefined
   if (part === undefined) return null
-  if (!part || part.version !== 1 || typeof part.sends !== 'boolean' || !Array.isArray(part.allocations) || !Array.isArray(part.effects) ||
+  if (!part || (part.version !== 1 && part.version !== 2) || typeof part.sends !== 'boolean' || !Array.isArray(part.allocations) || !Array.isArray(part.effects) ||
       !Array.isArray(part.state)) {
     throw new Error(name + ': unsupported insert effects part')
   }
@@ -105,19 +171,50 @@ export function readDt2InsertPart(name: string, document: unknown): Dt2InsertPar
   })
   const effects = part.effects.map(entry => {
     if (entry === null) return null
-    const { tag, c, init, state, stateBytes, sendOnly } = (entry ?? {}) as Record<string, unknown>
+    const { tag, c, init, state, stateBytes, sendOnly, headerBytes, buffers } = (entry ?? {}) as Record<string, unknown>
     if (typeof tag !== 'string' || !/^[\x20-\x7e]{4}$/.test(tag) || !int(c) || (init !== undefined && !int(init)) || !int(state) || !int(stateBytes) ||
-        (sendOnly !== undefined && typeof sendOnly !== 'boolean')) {
+        (sendOnly !== undefined && typeof sendOnly !== 'boolean') || (part.version === 1 && (headerBytes !== undefined || buffers !== undefined)) ||
+        (buffers === undefined) !== (headerBytes === undefined)) {
       throw new Error(name + ': malformed insert effect')
     }
-    return { tag, c, ...(init === undefined ? {} : { init }), state, stateBytes, ...(sendOnly ? { sendOnly } : {}) }
+    const placed = buffers === undefined ? undefined : readBuffers(name, buffers)
+    if (placed && headerBytes !== dt2BufferHeaderBytes(placed.length)) throw new Error(name + ': malformed insert effect')
+    return { tag, c, ...(init === undefined ? {} : { init }), state, stateBytes, ...(sendOnly ? { sendOnly } : {}),
+      ...(placed ? { headerBytes: headerBytes as number, buffers: placed } : {}) }
   })
   const state = part.state.map(entry => {
     const { address, bytes } = (entry ?? {}) as { address?: unknown; bytes?: unknown }
     if (!int(address) || !int(bytes)) throw new Error(name + ': malformed insert effect state range')
     return { address, bytes }
   })
-  return { version: 1, sends: part.sends, allocations, effects, state }
+  const read: Dt2InsertPart = { version: part.version as 1 | 2, sends: part.sends, allocations, effects, state }
+  if (part.version === 2) {
+    const { buffers, memoryTest } = part as { buffers?: unknown; memoryTest?: unknown }
+    if (memoryTest !== undefined && memoryTest !== true) throw new Error(name + ': unsupported insert effects part')
+    if (buffers !== undefined) {
+      const { ranges, guards, ...rest } = (buffers ?? {}) as Record<string, unknown>
+      if (!Array.isArray(ranges) || !Array.isArray(guards) || Object.keys(rest).length) throw new Error(name + ': malformed insert effect buffers')
+      read.buffers = {
+        ranges: ranges.map(r => {
+          const { memory, start, end, what } = (r ?? {}) as Record<string, unknown>
+          if (typeof memory !== 'string' || !int(start) || !Number.isInteger(end) || (end as number) > 2 ** 32 || typeof what !== 'string') {
+            throw new Error(name + ': malformed insert effect buffers')
+          }
+          return { memory, start, end: end as number, what }
+        }),
+        guards: guards.map(g => {
+          const { memory, address } = (g ?? {}) as Record<string, unknown>
+          if (typeof memory !== 'string' || !int(address)) throw new Error(name + ': malformed insert effect buffers')
+          return { memory, address }
+        }),
+      }
+    }
+    if (memoryTest) read.memoryTest = true
+    // Version 2 says something version 1 cannot: buffers (with effects that use them) or the memory test.
+    const used = effects.some(effect => effect?.buffers)
+    if (!!read.buffers !== used || (!used && !read.memoryTest)) throw new Error(name + ': unsupported insert effects part')
+  }
+  return read
 }
 
 const overlaps = (a: { start: number; end: number }, b: { start: number; end: number }) => a.start < b.end && b.start < a.end
@@ -141,22 +238,33 @@ export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart):
     if (states.some((other, k) => k !== index && overlaps(r, other))) throw new Error('Two insert effects\' state overlap')
   }
   // Effects whose state overlaps share blocks (placeDt2EffectState's pools): only an init before the first block makes
-  // that safe, so every one of them must have one.
-  const blocksOf = (effect: Dt2InsertPartEffect) => range(effect.state, effect.sendOnly ? effect.stateBytes : effect.stateBytes * DT2_EFFECT_STATE_ENTRIES)
+  // that safe, so every one of them must have one. A block with buffers starts at its header.
+  const blocksOf = (effect: Dt2InsertPartEffect) => range(effect.state - (effect.headerBytes ?? 0),
+    effect.sendOnly ? effect.stateBytes : effect.stateBytes * DT2_EFFECT_STATE_ENTRIES)
   for (const effect of part.effects) {
     if (effect && effect.init === undefined && part.effects.some(other => other && other !== effect && overlaps(blocksOf(effect), blocksOf(other)))) {
       throw new Error(effect.tag + ': it shares state blocks without an init')
     }
+    // The dispatcher writes the buffers' addresses before an init: no init, no addresses.
+    if (effect?.buffers && effect.init === undefined) throw new Error(effect.tag + ': it has buffers without an init')
   }
+  // The buffers: inside the arenas, clear of stock's memory and of each other (fx-buffers.ts).
+  if (part.buffers) checkFxBufferLayout(DT2_FX_MEMORY, { ...part.buffers, effects: part.effects.map(effect => effect?.buffers ?? null) })
+  if (part.memoryTest && part.buffers) throw new Error('The memory test fills the arena: build it with effects that use no buffers')
   const code = (pc: number) => part.allocations.some(block => block.code && byteAddress(pc) >= block.address && byteAddress(pc) + 6 <= block.address + block.bytes.length)
   const effects: (Dt2InsertEffect | null)[] = part.effects.map(effect => {
     if (!effect) return null
     if (!code(effect.c) || (effect.init !== undefined && !code(effect.init))) throw new Error(effect.tag + ': its entry is not in the effects\' code')
     const state = blocksOf(effect)
     if (!effect.stateBytes || !states.some(r => inside(state, r.start, r.end))) throw new Error(effect.tag + ': its state is not in a declared state range')
-    return { c: effect.c, ...(effect.init === undefined ? {} : { init: effect.init }), state: effect.state, stateBytes: effect.sendOnly ? 0 : effect.stateBytes }
+    return { c: effect.c, ...(effect.init === undefined ? {} : { init: effect.init }), state: effect.state, stateBytes: effect.sendOnly ? 0 : effect.stateBytes,
+      ...(effect.buffers ? { buffers: effect.buffers.map(({ tracks, sends }) => ({ tracks, sends: sends! })) } : {}) }
   })
-  const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, effects, { stack: { ...S.stack }, sends: part.sends })
+  const plan = await planDt2Inserts(sharc, S.dispatcher, S.dispatcherData, effects, {
+    stack: { ...S.stack }, sends: part.sends,
+    ...(part.buffers ? { guards: part.buffers.guards.map(g => g.address) } : {}),
+    ...(part.memoryTest ? { memoryTest: DT2_MEMORY_TEST } : {}),
+  })
   const [dispatcher, data] = plan.allocations
   if (dispatcher.bytes.length > S.dispatcherData - S.dispatcher || data.bytes.length > S.code - S.dispatcherData) {
     throw new Error('The insert dispatcher outgrew its range')

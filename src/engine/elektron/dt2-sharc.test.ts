@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  combineDt2Plans, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
-  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT,
+  combineDt2Plans, DT2_CACHE_WRITE_BACK, DT2_INSERT_ECHO, DT2_INSERT_ECHO_MAGIC, DT2_INSERT_GENERATION_SHIFT, DT2_INSERT_GUARD_ECHO,
+  DT2_INSERT_GUARD_PATTERN, DT2_INSERT_INIT_DUE, DT2_INSERT_MAILBOX, DT2_INSERT_MODE1_CLEAR,
+  DT2_INSERT_MODE1_SET, DT2_INSERT_PARAMS_AT, DT2_MEMORY_TEST_FIELDS, DT2_MEMORY_TEST_MAGIC, DT2_MEMORY_TEST_PATTERN,
+  DT2_MEMORY_TEST_REPLY, DT2_MEMORY_TEST_WORDS, DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT, type Dt2MemoryTest,
   DT2_INSERT_STACK_BYTES, DT2_L1_FREE, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
@@ -115,7 +117,7 @@ class Machine {
       const effect = this.effects.get(pc)
       if (effect) { pc = this.enter(pc, effect); continue }
       const block = this.code.find(c => pc >= c.pc && (pc - c.pc) * 2 < c.bytes.length)
-      if (!block) throw new Error('no code at ' + pc.toString(16))
+      if (!block) throw new Error('no code at ' + pc.toString(16) + ', after calls to ' + this.calls.map(c => c.pc.toString(16)).join(', '))
       const at = (pc - block.pc) * 2, parcel = (k: number) => block.bytes[at + 2 * k] | block.bytes[at + 2 * k + 1] << 8
       this.steps++
       if (parcel(0) >> 12 === 7) { this.move((parcel(0) << 16 | parcel(1)) >>> 0); pc += 2; continue }
@@ -192,7 +194,8 @@ class Machine {
     if (this.r(U.MODE1) & PEYEN) throw new Error('an instruction in SIMD mode')
     if (hi >> 13 === 0b010) { // type 3a
       if (!this.condition(cond)) return null
-      const ureg = lo >>> 23 & 0xff, write = lo >>> 31, address = this.address(hi >> 9 & 7, hi >> 6 & 7, !!(hi >> 12 & 1))
+      const dag = hi & 1 ? 8 : 0 // G: PM through DAG2 (I8-I15, M8-M15), one memory here
+      const ureg = lo >>> 23 & 0xff, write = lo >>> 31, address = this.address((hi >> 9 & 7) + dag, (hi >> 6 & 7) + dag, !!(hi >> 12 & 1))
       const value = write ? this.r(ureg) : this.word(address)
       if (lo & 0x7fffff) this.compute(lo & 0x7fffff)
       if (write) this.mem.set(address, value); else this.reg.set(ureg, value)
@@ -653,6 +656,255 @@ describe('Digitakt II insert dispatcher', () => {
       m.mem.set(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT), 2 << 8)
       m.calls = []; m.reg.set(U.I(6), frame).set(U.I(7), frame - 8); m.run(entry)
       expect(m.calls.map(c => c.pc)).toEqual([C_INIT, C])
+    })
+  })
+
+  // Shared by the effect buffers' and the memory test's cases: stock's send calls, the frame and the reply records.
+  const STOCK_FX = [0xb82680, 0xb82150, 0xb80fe0], FRAME = 0x264000, REPLIES = [0x266220, 0x267220]
+  const stubbed = (p: ReturnType<typeof dt2InsertDispatcher>, pcs: readonly number[]) => {
+    const stubs = new Map<number, Effect>(STOCK_FX.map(pc => [pc, { kind: 'c', clobber: C_SCRATCH }]))
+    for (const pc of pcs) stubs.set(pc, { kind: 'c', clobber: C_SCRATCH })
+    stubs.set(DT2_CACHE_WRITE_BACK, { kind: 'c', clobber: [...C_SCRATCH, U.M(4)] }) // stock's write-back: M4 may change
+    return new Machine(p.allocations, [CODE], stubs)
+  }
+  const effectCalls = (m: Machine) => m.calls.filter(c => c.pc !== DT2_CACHE_WRITE_BACK).map(c => c.pc)
+  const flushes = (m: Machine) => m.calls.filter(c => c.pc === DT2_CACHE_WRITE_BACK).map(({ reg }) => [reg.get(U.R(4)), reg.get(U.R(8)), reg.get(U.R(12))])
+
+  describe('its effect buffers', () => {
+    const BUF_C = 0xbe1000, BUF_INIT = 0xbe1100, SEND_C = 0xbe1200, SEND_INIT = 0xbe1300, BSTATE = 0x200c6800, BSTRIDE = 40
+    const SEND_STATE = 0x200c6f08
+    const GUARDS = [0x9d500000, 0x9d500fc0, 0x9d501fc0]
+    const buffers = [
+      { tracks: { base: 0x9d500040, stride: 0x1040 }, sends: { base: 0x9d520000, stride: 0x2040 } },
+      { tracks: { base: 0x9d530000, stride: 0x40 }, sends: { base: 0x9d540000, stride: 0x40 } },
+    ]
+    // 1: two buffers on tracks and sends; 2: no buffers; 3: send-only, one buffer.
+    const list: Dt2InsertEffect[] = [
+      { c: BUF_C, init: BUF_INIT, state: BSTATE + 8, stateBytes: BSTRIDE, buffers },
+      { c: C, init: C_INIT, state: STATE, stateBytes: 16 },
+      { c: SEND_C, init: SEND_INIT, state: SEND_STATE, stateBytes: 0, buffers: [{ tracks: null, sends: { base: 0x9d550000, stride: 0 } }] },
+    ]
+    const setup = (numbers: Record<number, number>) => {
+      const p = dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, list, { stack: { address: STACK }, sends: true, guards: GUARDS }, ['g0', 'g1', 'g2'])
+      const m = stubbed(p, [BUF_C, BUF_INIT, C, C_INIT, SEND_C, SEND_INIT])
+      const [w0, w1] = nibbles(numbers)
+      m.mem.set(DATA, w0).set(DATA + 4, w1)
+      // The buffers' words close the data: GEN, GEN_DONE, TRIPPED, the fill and check places, the line, the guard table.
+      const gen = p.allocations[1].bytes.length / 4 - 6 - GUARDS.length
+      return { m, p, GEN: DATA + 4 * gen, GEN_DONE: DATA + 4 * (gen + 1), TRIPPED: DATA + 4 * (gen + 2) }
+    }
+    const sendRun = (m: Machine, p: ReturnType<typeof dt2InsertDispatcher>, k: number, number: number) => {
+      const IN = 0x200ca000, OUT = 0x200cb000, IO = 0x200cc000
+      m.mem.set(IO + 4, IN).set(IO + 12, OUT).set(IN, IN + 0x100).set(IN + 4, IN + 0x200).set(OUT, OUT + 0x100).set(OUT + 4, OUT + 0x200)
+      for (let i = 0; i < 32; i++) m.mem.set(IN + 0x100 + 4 * i, 100 + i).set(IN + 0x200 + 4 * i, 200 + i).set(OUT + 0x100 + 4 * i, 7).set(OUT + 0x200 + 4 * i, 7)
+      m.mem.set(ROW(DT2_SEND_CHANNEL + k, DT2_SEND_NUMBER_SLOT), number << 8)
+      m.reg.set(U.R(12), IO)
+      m.mem.set(STOCK_I7, STOCK_I6).set(STOCK_I7 - 4, RESUME - 1)
+      m.reg.set(U.I(6), STOCK_I7).set(U.I(7), STOCK_I7 - 8)
+      m.calls = []
+      const b = p.sites![k].instruction
+      m.run((b[2] << 16 | b[3] << 24 | b[4] | b[5] << 8) >>> 0)
+      return Array.from({ length: 64 }, (_, i) => m.word(OUT + (i < 32 ? 0x100 : 0x200) + 4 * (i % 32)))
+    }
+    const mail = (seq: number, generation: number, numbers: Record<number, number>) => {
+      const w = new Array<number>(16).fill(0)
+      w[1] = (seq << 24 | generation << DT2_INSERT_GENERATION_SHIFT) >>> 0;
+      [w[2], w[3]] = nibbles(numbers)
+      let sum = 0
+      for (let k = 1; k < 16; k++) sum = (sum + w[k]) >>> 0
+      w[0] = (DT2_INSERT_MAILBOX << 16 | ((sum >>> 16) + (sum & 0xffff)) & 0xffff) >>> 0
+      return w
+    }
+    const receive = (m: Machine, p: ReturnType<typeof dt2InsertDispatcher>, words: readonly number[]) => {
+      m.mem.set(FRAME, 0x12340003)
+      words.forEach((word, k) => m.mem.set(FRAME + 0x804 + 4 * k, word))
+      m.reg.set(U.I(3), FRAME)
+      m.run(sharcProgramCounter(p.frameReceivers![0]))
+    }
+
+    it('writes each buffer\'s address for the track into the header below its state before the init', () => {
+      const { m } = setup({ 2: 1, 5: 2 })
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, C_INIT, C])
+      const init = m.calls.find(c => c.pc === BUF_INIT)!, state = BSTATE + 8 + BSTRIDE * 2
+      expect(init.reg.get(U.R(4))).toBe(state)
+      expect([init.mem.get(state - 4), init.mem.get(state - 8)]).toEqual([0x9d500040 + 0x1040 * 2, 0x9d530000 + 0x40 * 2])
+      expect(m.calls.find(c => c.pc === BUF_C)!.reg.get(U.R(8))).toBe(state)
+      expect(m.word(STATE + 16 * 5 - 4)).toBe(0) // nothing in front of an effect's state without buffers
+      // A send-only effect with buffers on a track: the track passes unchanged.
+      const other = setup({ 0: 3 })
+      block(other.m)
+      expect(effectCalls(other.m)).toEqual([])
+    })
+
+    it('writes a send\'s addresses before the send\'s init, a send-only effect\'s too', () => {
+      const { m, p } = setup({})
+      sendRun(m, p, 1, 1)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C])
+      const state = BSTATE + 8 + BSTRIDE * (DT2_SEND_CHANNEL + 1), init = m.calls[0]
+      expect(init.reg.get(U.R(4))).toBe(state)
+      expect([init.mem.get(state - 4), init.mem.get(state - 8)]).toEqual([0x9d520000 + 0x2040, 0x9d540000 + 0x40])
+      sendRun(m, p, 2, 3)
+      expect(effectCalls(m)).toEqual([SEND_INIT, SEND_C])
+      expect([m.calls[0].reg.get(U.R(4)), m.calls[0].mem.get(SEND_STATE - 4)]).toEqual([SEND_STATE, 0x9d550000])
+    })
+
+    it('fills one guard line a block and writes it out, then checks one a block in turn after writing it back', () => {
+      const { m, TRIPPED } = setup({ 0: 2 })
+      for (const g of GUARDS) {
+        block(m)
+        expect(flushes(m)).toEqual([[g, g + 64, 1]])
+      }
+      for (const g of GUARDS) for (let k = 0; k < 16; k++) expect(m.word(g + 4 * k)).toBe(((g + 4 * k) ^ DT2_INSERT_GUARD_PATTERN) >>> 0)
+      for (const g of [...GUARDS, GUARDS[0]]) {
+        block(m)
+        expect(flushes(m)).toEqual([[g, g + 64, 1]])
+        expect(m.word(TRIPPED)).toBe(0)
+      }
+      expect(effectCalls(m)).toEqual([C])
+      m.mem.set(GUARDS[1] + 20, 0) // an effect wrote past its buffer
+      block(m)
+      expect(m.word(TRIPPED)).toBe(GUARDS[1])
+      block(m)
+      expect(flushes(m)).toEqual([]) // a bad line stays bad: nothing more is filled or checked
+    })
+
+    it('stops effects with buffers on a bad guard: their tracks pass unchanged, their sends go silent, the echo names the line', () => {
+      const { m, p, TRIPPED } = setup({ 0: 1, 1: 2 })
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, C_INIT, C])
+      m.mem.set(TRIPPED, GUARDS[1])
+      block(m)
+      expect(effectCalls(m)).toEqual([C])
+      expect(sendRun(m, p, 0, 1)).toEqual(new Array(64).fill(0))
+      expect(effectCalls(m)).toEqual([])
+      expect(sendRun(m, p, 2, 3)).toEqual(new Array(64).fill(0))
+      expect(sendRun(m, p, 1, 2)).toEqual([...Array.from({ length: 32 }, (_, i) => 100 + i), ...Array.from({ length: 32 }, (_, i) => 200 + i)])
+      expect(effectCalls(m)).toEqual([C_INIT, C])
+      receive(m, p, mail(1, 0, { 0: 1, 1: 2 }))
+      for (const record of REPLIES) {
+        expect([0, 1, 2, 3, 4].map(k => m.word(record + 4 * (DT2_INSERT_ECHO + k)))).toEqual([DT2_INSERT_ECHO_MAGIC, ...nibbles({ 0: 1, 1: 2 }), 1, GUARDS[1]])
+      }
+      expect(DT2_INSERT_GUARD_ECHO).toBe(DT2_INSERT_ECHO + 4)
+    })
+
+    it('starts effects with buffers afresh, and only them, when the project generation changes (mod 16)', () => {
+      const { m, p, GEN, GEN_DONE } = setup({})
+      receive(m, p, mail(1, 3, { 0: 1, 1: 2 }))
+      expect([m.word(GEN), m.word(GEN_DONE)]).toEqual([3, 3]) // the first mailbox's generation is where the count starts
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, C_INIT, C])
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_C, C])
+      m.mem.set(ROW(DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT), 1 << 8).set(ROW(DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT - 1), 1)
+      m.mem.set(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT), 2 << 8).set(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT - 1), 2)
+      receive(m, p, mail(2, 4, { 0: 1, 1: 2 }))
+      expect(m.word(GEN)).toBe(4)
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, C])
+      expect([m.word(ROW(DT2_SEND_CHANNEL, DT2_SEND_NUMBER_SLOT - 1)), m.word(ROW(DT2_SEND_CHANNEL + 1, DT2_SEND_NUMBER_SLOT - 1))]).toEqual([0xffffffff, 2])
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_C, C])
+      // A new kit in the same mailbox: a track that keeps its effect with buffers still starts afresh.
+      receive(m, p, mail(3, 15, { 0: 1, 1: 1 }))
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, BUF_INIT, BUF_C])
+      receive(m, p, mail(4, 0, { 0: 1, 1: 1 }))
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_INIT, BUF_C, BUF_INIT, BUF_C])
+      receive(m, p, mail(5, 0, { 0: 1, 1: 1 }))
+      block(m)
+      expect(effectCalls(m)).toEqual([BUF_C, BUF_C])
+    })
+
+    it('walks the guards while only a send runs an effect with buffers, and refuses guards without buffers', () => {
+      const { m } = setup({})
+      block(m)
+      expect(m.steps).toBeLessThan(35) // the quiet path, which also reads the three sends
+      m.mem.set(ROW(DT2_SEND_CHANNEL + 2, DT2_SEND_NUMBER_SLOT), 3 << 8)
+      block(m)
+      expect(flushes(m)).toEqual([[GUARDS[0], GUARDS[0] + 64, 1]])
+      expect(() => dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { guards: GUARDS })).toThrow('Invalid SHARC insert guards')
+      expect(() => dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, list, { sends: true, guards: [0x9d500020] })).toThrow('Invalid SHARC insert guards')
+      expect(() => dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, [{ c: BUF_C, state: BSTATE + 8, stateBytes: BSTRIDE, buffers }]))
+        .toThrow('Invalid SHARC insert entry') // buffers need an init
+    })
+
+    it('leaves the dispatcher as it was for effects without buffers', () => {
+      const plain = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK }, sends: true })
+      const again = dt2InsertDispatcher(DISPLACED, CODE, DATA, effects, { stack: { address: STACK }, sends: true, guards: [] })
+      expect(again).toEqual(plain)
+      expect(offsets(plain.allocations[0].bytes, `CCALL ${DT2_CACHE_WRITE_BACK}`)).toEqual([])
+    })
+  })
+
+  describe('its memory test', () => {
+    const TEST: Dt2MemoryTest = {
+      ranges: [{ start: 0x9d501000, end: 0x9d503000 }], control: { start: 0x82a01000, end: 0x82a02000 },
+      selfTest: 0x9d501040, crossBus: 0x9d500000, timing: [0x200c9000, 0x9d600000],
+    }
+    const setup = () => {
+      const p = dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { stack: { address: STACK }, memoryTest: TEST })
+      const m = stubbed(p, [C, C_INIT, C2]) // no track has an insert: the test runs alone
+      const report = (record = 0) => Object.fromEntries(DT2_MEMORY_TEST_FIELDS.map((field, k) => [field, m.word(REPLIES[record] + 4 * (DT2_MEMORY_TEST_REPLY + k))]))
+      const blocks = (n: number) => { for (let k = 0; k < n; k++) block(m) }
+      return { m, report, blocks }
+    }
+    const pattern = (address: number) => (address ^ DT2_MEMORY_TEST_PATTERN) >>> 0
+
+    it('fills the ranges a page a block, spoils one word, and passes its self-test when the next pass finds exactly that one', () => {
+      const { m, report, blocks } = setup()
+      block(m)
+      expect(m.steps).toBeGreaterThan(1024) // never the quiet path
+      expect(flushes(m)).toEqual([[0x200c9000, 0x200c9400, 1], [0x9d501000, 0x9d502000, 1]])
+      for (const at of [0x9d501000, 0x9d501ffc]) expect(m.word(at)).toBe(pattern(at))
+      expect(report()).toMatchObject({ magic: DT2_MEMORY_TEST_MAGIC, passes: 0, cursor: 0x9d502000, crossBusRounds: 1, crossBusBad: 0 })
+      blocks(2) // the second page, then the control: the first pass is done and the self-test's word spoilt
+      expect(report()).toMatchObject({ passes: 1, selfTest: 0, cursor: 0x9d501000 })
+      expect(m.word(TEST.selfTest)).toBe(~pattern(TEST.selfTest) >>> 0)
+      blocks(3)
+      expect(report()).toMatchObject({ passes: 2, selfTest: 1, bad: 0, firstBad: 0, bad0: 0 })
+      expect(m.word(TEST.selfTest)).toBe(pattern(TEST.selfTest)) // put right
+      expect(report(1)).toEqual(report(0))
+      expect(DT2_MEMORY_TEST_FIELDS).toHaveLength(DT2_MEMORY_TEST_WORDS)
+    })
+
+    it('counts a word that changed under it, where and in which range, and puts it right', () => {
+      const { m, report, blocks } = setup()
+      blocks(6)
+      m.mem.set(0x9d502100, 0)
+      blocks(3)
+      expect(report()).toMatchObject({ passes: 3, bad: 1, firstBad: 0x9d502100, lastBad: 0x9d502100, bad0: 1, bad1: 0, selfTest: 1 })
+      expect(m.word(0x9d502100)).toBe(pattern(0x9d502100))
+      blocks(3)
+      expect(report()).toMatchObject({ passes: 4, bad: 1 }) // counts stay for the person to read
+    })
+
+    it('only reads the control, and counts a pass whose sum differs from the last', () => {
+      const { m, report, blocks } = setup()
+      blocks(9)
+      expect(report().controlChanges).toBe(0)
+      m.mem.set(0x82a01800, 5) // stock sampled into it
+      blocks(3)
+      expect(report().controlChanges).toBe(1)
+      blocks(3)
+      expect(report().controlChanges).toBe(1)
+      expect([...m.mem.keys()].filter(a => a >= 0x82a01000 && a < 0x82a02000)).toEqual([0x82a01800])
+    })
+
+    it('writes and reads a line of its cross-bus page over DM and PM each block, and times each address in turn', () => {
+      const { m, report, blocks } = setup()
+      blocks(4)
+      expect(report()).toMatchObject({ crossBusRounds: 4, crossBusBad: 0 })
+      expect([...m.mem.keys()].filter(a => a >= TEST.crossBus && a < TEST.crossBus + 4096).sort()).toEqual([1, 2, 3, 4].map(k => TEST.crossBus + 64 * k))
+      block(m)
+      expect(flushes(m)[0]).toEqual([0x200c9000, 0x200c9400, 1])
+      block(m)
+      expect(flushes(m)[0]).toEqual([0x9d600000, 0x9d600400, 1])
+      expect(() => dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { memoryTest: { ...TEST, selfTest: 0x9d503000 } }))
+        .toThrow('Invalid SHARC memory test')
+      expect(() => dt2InsertDispatcher(new Uint8Array(6), CODE, DATA, effects, { memoryTest: { ...TEST, crossBus: 0x9d501000 } }))
+        .toThrow('Invalid SHARC memory test')
     })
   })
 })

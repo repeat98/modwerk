@@ -93,6 +93,7 @@ unsigned mw_set_modules(struct mw_set_module *out, unsigned room)   // four modu
     return n;
 }
 #ifdef MODWERK_DEV
+uint32_t core_fx_ddr_report[18], core_fx_memory_fault;   // insert-fx.c: the memory test's report, the buffers' fault
 int mw_set_store_test(uint8_t *out, unsigned room) { (void)room; for (int i = 0; i < 8; i++) out[i] = (uint8_t)i; return 8; }
 #endif
 
@@ -347,6 +348,7 @@ static void screen_checks(void)
         for (i = 0; i < 0x40; i++)
             if (i != CMD_IDENT && i != CMD_SCREEN && i != CMD_DISARM && i != CMD_KEY && i != CMD_ENC && i != CMD_RELEASE_ALL
                 && i != CMD_DIAG && i != CMD_LOAD && i != CMD_FREEZE_TEST && i != CMD_LOG && i != CMD_RAMBOOT && i != CMD_BOOTDIAG
+                && i != CMD_DDR
 #ifdef CMD_UPLOAD
                 && i != CMD_UPLOAD && i != CMD_MODS && i != CMD_STORE_TEST && i != CMD_SET
 #endif
@@ -591,6 +593,15 @@ int main(void)
     CHECK(ask1(CMD_BOOTDIAG, 0, 0) == ST_OK && last_len == HEADER + 1 + 17 * 5 + 1);
     for (i = 0; i < 17; i++)
         CHECK(get32(last_reply + 9 + 5 * i) == 0x11110000u + (uint32_t)i);   // DIAG 0-14, then MARK at 0x3c: words 15, 16
+
+    // ddr: the memory test's 18 words as insert-fx.c keeps them, then the effect buffers' fault.
+    for (i = 0; i < 18; i++)
+        core_fx_ddr_report[i] = 0x44445243u + (uint32_t)i;
+    core_fx_memory_fault = 0x9d500040u;
+    CHECK(ask1(CMD_DDR, 0, 0) == ST_OK && last_len == HEADER + 1 + 19 * 5 + 1);
+    for (i = 0; i < 18; i++)
+        CHECK(get32(last_reply + 9 + 5 * i) == 0x44445243u + (uint32_t)i);
+    CHECK(get32(last_reply + 9 + 5 * 18) == 0x9d500040u);
 
 #ifdef CMD_UPLOAD
     // HELLO names the set identity's digest (mw_link_identity, from the boot gate): an offer bound to another set is

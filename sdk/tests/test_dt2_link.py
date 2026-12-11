@@ -29,7 +29,7 @@ class Dt2Link(unittest.TestCase):
 
     def test_there_is_no_request_for_an_address(self):
         self.assertEqual(set(link.CMD), {"ident", "screen", "disarm", "key", "enc", "release", "diag", "load", "freeze", "log", "ramboot",
-                                          "bootdiag", "upload", "mods", "set", "store-test"})
+                                          "bootdiag", "upload", "mods", "set", "store-test", "ddr"})
         self.assertEqual(link.request(4, "log", 256)[7:13], bytes([0x24]) + link.u32(256))
 
     def test_replies_parse_as_link_c_builds_them(self):
@@ -74,6 +74,79 @@ class Dt2Keys(unittest.TestCase):
         enc = link.request(3, "enc", 1, -8 & 0xffffffff)
         self.assertEqual(link.get32(enc, 13) & 0xff, 0xF8)
         self.assertTrue(all(b < 0x80 for b in enc[1:-1]))
+
+
+class Dt2MemoryTest(unittest.TestCase):
+    """dt2_link.py ddr: CMD_DDR's 19 words (link.c), the memory test's report as dt2-sharc.ts lays it out, then the
+    effect buffers' fault."""
+
+    def test_the_fields_are_dt2_sharcs(self):
+        source = (APP / "src/engine/elektron/dt2-sharc.ts").read_text()
+        start = source.index("export const DT2_MEMORY_TEST_FIELDS = [")
+        listed = source[start:source.index("] as const", start)].split("[", 1)[1]
+        self.assertEqual(tuple(name.strip().strip("'") for name in listed.replace("\n", " ").split(",")), link.DDR_FIELDS)
+        self.assertEqual(link.CMD["ddr"], 0x36)
+
+    def test_a_report_reads_as_text(self):
+        words = [link.DDR_MAGIC, 3, 2, 0x9d600040, 0x9e000000, 1, 0, 1, 1, 0x9e100000, 0x1234, 5, 99, 0,
+                 40 << 16 | 12, 900 << 16 | 30, 910 << 16 | 31, 905 << 16 | 29, 0]
+        text = "\n".join(link.ddr_report(words))
+        self.assertIn("passes 3, bad words 2 (first at 0x9d600040, last at 0x9e000000); self-test ok", text)
+        self.assertIn("DDR arena 0x9d501000-0x9f000000 1, top of DDR 0x9f000000-0xa0000000 0, L1 block 2 0x300000-0x31c000 1", text)
+        self.assertIn("changed 5 times", text)
+        self.assertIn("rounds 99, bad 0", text)
+        self.assertIn("DDR 0x9d600000: 900 cycles first (misses), 30 again (hits)", text)
+        self.assertIn("every guard line good", text)
+        none = link.ddr_report([0] * 18 + [0x9d500040])
+        self.assertEqual(none[0][:24], "no memory test report (a")
+        self.assertIn("guard line 0x9d500040 spoilt", none[-1])
+
+    def session(self, spoil=None):
+        """A session against a fake unit: a pass every second report, the control moving while sampling; spoil names
+        a scenario after which a bad word shows."""
+        import io
+        import json
+        import os
+        import tempfile
+        from contextlib import redirect_stdout
+        state = {"n": 0, "scenario": None, "bad": 0, "changes": 0}
+
+        def ask_words():
+            state["n"] += 1
+            if state["scenario"] == "sampling":
+                state["changes"] += 1
+            if spoil and state["scenario"] == spoil:
+                state["bad"] = 1
+            r = {"magic": link.DDR_MAGIC, "passes": state["n"] // 2, "bad": state["bad"], "selfTest": 1 if state["n"] > 3 else 0,
+                 "cursor": 0x9d501000, "controlChanges": state["changes"], "crossBusRounds": state["n"], "time1": 900 << 16 | 30}
+            return [r.get(f, 0) for f in link.DDR_FIELDS] + [0]
+
+        def wait(prompt):
+            state["scenario"] = next(name for name, what in link.DDR_SCENARIOS if what in prompt)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "ddr.json")
+            with redirect_stdout(io.StringIO()):
+                good = link.ddr_session(out, "none", ask_words=ask_words, wait=wait, pause=0)
+            with open(out) as f:
+                return good, json.load(f)
+
+    def test_a_guided_session_reads_back_after_every_scenario(self):
+        good, log = self.session()
+        self.assertTrue(good)
+        self.assertEqual(log["verdict"], "good")
+        self.assertEqual([k for k in log if k in dict(link.DDR_SCENARIOS)], [name for name, _ in link.DDR_SCENARIOS])
+        for name, _ in link.DDR_SCENARIOS:
+            self.assertGreater(log[name]["after"]["passes"], log[name]["played"]["passes"])
+        self.assertEqual(log["times"]["DDR 0x9d600000"], {"misses": 900, "hits": 30})
+        self.assertTrue(all(c["held"] for c in log["checks"]))
+
+    def test_a_bad_word_fails_the_session_and_names_the_scenario(self):
+        good, log = self.session(spoil="sends")
+        self.assertFalse(good)
+        failed = [c["check"] for c in log["checks"] if not c["held"]]
+        self.assertTrue(any(c.startswith("sends:") for c in failed) and any(c.startswith("no bad word") for c in failed), failed)
+        self.assertFalse(any(c.startswith("pool:") or c.startswith("sampling:") for c in failed), failed)
 
 
 class Dt2Diagnostics(unittest.TestCase):

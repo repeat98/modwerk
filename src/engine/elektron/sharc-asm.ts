@@ -21,6 +21,7 @@
  *   ureg = expression                      type 17a      ureg = DM(expression) / DM(expression) = ureg   type 14a
  *   ureg = DM(Ii, Mm) / DM(Ii, Mm) = ureg  type 3a, post-modify     DM(Mm, Ii): pre-modify, no update
  *   compute, ureg = DM(Ii, Mm)             type 3a with a computation in the same instruction
+ *   ureg = PM(Ii, Mm) / PM(Ii, Mm) = ureg  type 3a over the PM bus: DAG2 (I8-I15, M8-M15), no computation
  *   DM(Ii, Mm) = expression                type 16a
  *   [IF cond] compute                      type 2a: Rn = Rx + Ry, Rx - Ry, Rx AND/OR/XOR Ry, PASS Rx, -Rx, Rx + 1,
  *                                          Rx - 1, ABS Rx, MIN(Rx, Ry), MAX(Rx, Ry), COMP(Rx, Ry), Rx * Ry (SSI),
@@ -41,7 +42,8 @@
  *   CRET                                   the stock player's epilogue: I12 = DM(M7, I6), RETURN, RFRAME
  *
  * A ureg is R0-R15 (F0-F15), S0-S15 (the second processing element's data registers), I0-I15, M0-M15, L0-L15,
- * B0-B15, MODE1, MODE2, ASTATX, ASTATY, STKYX, STKYY, USTAT1, USTAT2 or LCNTR. With MODE1's PEYEN bit set (SIMD) a
+ * B0-B15, MODE1, MODE2, ASTATX, ASTATY, STKYX, STKYY, USTAT1, USTAT2, LCNTR, or EMUCLK and EMUCLK2 (the core's cycle
+ * count, to read). With MODE1's PEYEN bit set (SIMD) a
  * data register's load or store also moves the word after it to or from the paired register: code that may run in
  * SIMD mode clears the bit before it saves registers.
  */
@@ -70,7 +72,7 @@ function universalRegister(name: string): number | null {
     return ({ R: 0x00, F: 0x00, I: 0x10, M: 0x20, L: 0x30, B: 0x40, S: 0x50 } as Record<string, number>)[match[1]] + index
   }
   return ({ MODE1: 0x72, MODE2: 0x74, ASTATX: 0x76, ASTATY: 0x77, STKYX: 0x78, STKYY: 0x79, USTAT1: 0x60,
-    USTAT2: 0x61, LCNTR: 0x6b } as Record<string, number>)[n] ?? null
+    USTAT2: 0x61, LCNTR: 0x6b, EMUCLK: 0x69, EMUCLK2: 0x6a } as Record<string, number>)[n] ?? null
 }
 
 // The system registers a type 18a bit operation names: its field is the universal register's low four bits.
@@ -327,6 +329,8 @@ function encode(text: string, line: number, pc: number): Encoded[] {
     return one(48, labels => (0x9n << 44n) | (BigInt(pair.i) << 41n) | (BigInt(pair.m) << 38n) | u32(value(labels)))
   }
   if (computePart) fail()
+  if ((m = /^(\w+) ?= ?PM\((I\d+|M\d+), ?(M\d+|I\d+)\)$/i.exec(body))) return transferPm(m[1], m[2], m[3], false)
+  if ((m = /^PM\((I\d+|M\d+), ?(M\d+|I\d+)\) ?= ?(\w+)$/i.exec(body))) return transferPm(m[3], m[1], m[2], true)
   if ((m = /^(\w+) ?= ?DM\((.+)\)$/i.exec(body)) && universalRegister(m[1]) !== null) {
     const ureg = universalRegister(m[1])!, at = expr(m[2])
     return one(48, labels => (0x10n << 40n) | (BigInt(ureg) << 32n) | u32(at(labels)))
@@ -358,6 +362,14 @@ function encode(text: string, line: number, pc: number): Encoded[] {
     const pair = indexPair(a, b)
     if (pair.dagOf === 2) fail('this assembler encodes DAG1 (I0-I7) accesses only')
     return one(48, () => type3(pair.post ? 1 : 0, pair.i, pair.m, TRUE, write, ureg!, computeBits), write ? { store: { index: pair.index, ureg: ureg! } } : {})
+  }
+  // The same over the PM bus: DAG2 (I8-I15, M8-M15), bit 32 set.
+  function transferPm(reg: string, a: string, b: string, write: boolean): Encoded[] {
+    const ureg = universalRegister(reg)
+    if (ureg === null) fail('unknown register ' + reg)
+    const pair = indexPair(a, b)
+    if (pair.dagOf !== 2) fail('a PM access goes through DAG2 (I8-I15)')
+    return one(48, () => type3(pair.post ? 1 : 0, pair.i, pair.m, TRUE, write, ureg!, 0) | (1n << 32n), write ? { store: { index: pair.index, ureg: ureg! } } : {})
   }
 }
 

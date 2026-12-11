@@ -234,7 +234,8 @@ const void *core_mixer_descriptor(uint32_t id)
 }
 
 /* The sound chip's insert mailbox (dt2-sharc.ts, planDt2Inserts), the frame tail's words 0-15, written every frame:
- * word 0 the magic << 16 | a check, word 1 seq << 24 | pairs used << 16 | the tracks cleared here, words 2 and 3 each
+ * word 0 the magic << 16 | a check, word 1 seq << 24 | the project generation (low four bits) << 19 | pairs used << 16
+ * | the tracks cleared here, words 2 and 3 each
  * track's choice (four bits a track, track 1 lowest), words 4-15 six pairs {track << 8 | slot, value << 8}. A track's
  * slots: 0-5 its main values, 6-11 its setup values. The tail's words travel as machine-frame.c's do.
  *
@@ -256,6 +257,21 @@ const void *core_mixer_descriptor(uint32_t id)
 #define ECHO_WORD 632u                          /* the reply words where the sound chip echoes what it holds */
 #define ECHO_MAGIC 0x46585231u                  /* "FXR1" */
 #define ECHO_FRESH 16u
+/* Effect buffers (sdk/effects/README.md, "Large buffers"; dt2-sharc.ts): word 1's bits 19-22 carry the project
+ * generation's low four bits, so the sound chip starts the effects with buffers afresh when a project is loaded or made.
+ * The echo's fifth word names a guard line the sound chip found spoilt (0 while all are good): it then runs no effect
+ * with buffers on a track and silences a send that runs one, and insert-fx-setup.c says so. */
+#define GENERATION_SHIFT 19u
+#define GUARD_WORD (ECHO_WORD + 4u)
+/* The unit memory test (a development base built with MODWERK_DT2_MEMORY_TEST=1): its report in reply words
+ * 640-657 of both records, kept here for link.c's CMD_DDR. */
+#define DDR_WORD 640u
+#define DDR_WORDS 18u
+#define DDR_MAGIC 0x44445243u                   /* "DDRC" */
+
+extern volatile uint32_t core_project_generation; /* modwerk/project-generation.s, read only here */
+uint32_t core_fx_memory_fault;                  /* the spoilt guard line's address, 0 while all are good */
+uint32_t core_fx_ddr_report[DDR_WORDS];         /* the memory test's last report, all 0 until one came */
 
 extern uint8_t core_fx_setup[TRACKS][SETUP_VALUES]; /* insert-fx-setup.c: 0-127 */
 
@@ -289,6 +305,12 @@ static void read_echo(const void *reply)
     if (!reply) {
         return;
     }
+    const volatile uint16_t *d = (const volatile uint16_t *)reply + 2 * DDR_WORD;
+    if (((uint32_t)d[1] << 16 | d[0]) == DDR_MAGIC) {
+        for (unsigned int k = 0; k < DDR_WORDS; ++k) {
+            core_fx_ddr_report[k] = (uint32_t)d[2 * k + 1] << 16 | d[2 * k];
+        }
+    }
     const volatile uint16_t *h = (const volatile uint16_t *)reply + 2 * ECHO_WORD;
     if (((uint32_t)h[1] << 16 | h[0]) != ECHO_MAGIC) {
         return;
@@ -299,6 +321,13 @@ static void read_echo(const void *reply)
         echo_held[0] = (uint32_t)h[3] << 16 | h[2];
         echo_held[1] = (uint32_t)h[5] << 16 | h[4];
         echo_seen = 1;
+        /* A guard line is a 64-byte line in the buffer arenas (DT2_FX_MEMORY): anything else is not a dispatcher's
+         * guard word (one built without buffers leaves the word to whatever is there). The fault stays until restart,
+         * as the sound chip's does. */
+        const uint32_t guard = (uint32_t)h[2 * (GUARD_WORD - ECHO_WORD) + 1] << 16 | h[2 * (GUARD_WORD - ECHO_WORD)];
+        if (!(guard & 63u) && ((guard >= 0x9d500000u && guard < 0x9f000000u) || (guard >= 0x300000u && guard < 0x31c000u))) {
+            core_fx_memory_fault = guard;
+        }
     }
 }
 
@@ -435,7 +464,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
             ++n;
         }
     }
-    const uint32_t header = (now & 0xffu) << 24 | (uint32_t)n << 16 | cleared;
+    const uint32_t header = (now & 0xffu) << 24 | (core_project_generation & 15u) << GENERATION_SHIFT | (uint32_t)n << 16 | cleared;
     uint32_t sum = header + wire[0] + wire[1];
     for (unsigned int k = 0; k < 2 * PAIRS; ++k) {
         sum += pair[k];

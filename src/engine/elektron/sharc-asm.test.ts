@@ -77,6 +77,12 @@ describe('SHARC assembler', () => {
     ['BIT SET ASTATY 0x1', '140700000001'],
     ['BIT SET STKYX 0x1', '140800000001'],
     ['BIT SET USTAT2 0x1', '140100000001'],
+    // The cycle count and the PM bus (the memory test), as selas encodes them (its 48-bit PM forms with a computation:
+    // the same as a DM access through DAG1 but for bit 32 and DAG2's registers).
+    ['R6 = EMUCLK', '76be833f'],
+    ['R1 = PM(M13, I12)', '497f00800000'],
+    ['PM(M13, I12) = R0', '497f80000000'],
+    ['R1 = PM(I12, M13)', '597f00800000'],
   ])('%s', (statement, parcels) => expect(one(statement)).toBe(padded(parcels)))
 
   it('refuses a bit operation on a register that is not a system register, or under a condition', () => {
@@ -116,6 +122,10 @@ describe('SHARC assembler', () => {
     expect(() => assembleSharc('.code 0x200d0000\nLCNTR = 4, DO end UNTIL LCE\nI0 = R4\nNOP\nend: NOP'))
       .toThrow(/line 3: a 16- or 32-bit instruction among the last 11/)
     expect(() => assembleSharc(`.code 0x200d0000\nLCNTR = 4, DO end UNTIL LCE\nI0 = R4\n${'NOP\n'.repeat(10)}end: NOP`)).not.toThrow()
+  })
+
+  it('refuses a PM access through DAG1', () => {
+    expect(() => assembleSharc('.code 0x200d0000\nR1 = PM(M5, I4)')).toThrow(/DAG2/)
   })
 
   it('refuses storing a DAG register through an index register of the same DAG', () => {

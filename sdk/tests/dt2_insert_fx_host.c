@@ -19,6 +19,7 @@ const void *volatile fw_pattern_ui;
 unsigned int fw_track_at(const void *view) { (void)view; return 0; }
 const void *core_mixer_pages_descriptor(uint32_t page) { (void)page; return 0; }
 uint8_t core_fx_setup[TRACKS][SETUP_VALUES];
+volatile uint32_t core_project_generation;      // modwerk/project-generation.s
 uint16_t core_fx_braked;                        // insert-fx-setup.c's guard
 uint8_t core_fx_send[3], core_fx_send_values[3][12], core_fx_send_braked; // insert-fx-setup.c's sends
 void core_fx_send_rows_capture(void) {}         // insert-fx-setup.c's send names (its own host test)
@@ -46,7 +47,7 @@ static uint32_t word(unsigned int k)
     return (uint32_t)halves[4 * k + 2] << 16 | halves[4 * k];
 }
 static uint32_t seq_sent(void) { return word(1) >> 24; }
-static unsigned int pairs(void) { return word(1) >> 16 & 0xff; }
+static unsigned int pairs(void) { return word(1) >> 16 & 7; }
 static uint16_t cleared_mask(void) { return (uint16_t)word(1); }
 static int check_ok(void)
 {
@@ -217,6 +218,40 @@ int main(void)
             if (word(4 + 2 * p) == (18u << 8 | 15u)) { zero += word(5 + 2 * p) == 0; two += word(5 + 2 * p) == 2u << 8; }
     }
     CHECK(two >= 1 && !zero);
+
+    // Effect buffers: word 1 carries the project generation's low four bits at 19-22, beside the pairs and the seq.
+    core_project_generation = 0x35;
+    frame();
+    CHECK(check_ok() && (word(1) >> 19 & 15) == 5 && pairs() <= 6 && (word(1) >> 16 & 0xff) >> 3 == 5);
+    core_project_generation = 0;
+    frame();
+    CHECK((word(1) >> 19 & 15) == 0);
+
+    // The echo's fifth word: a spoilt guard line in an arena is kept (until restart); anything else is not a guard.
+    const uint32_t guards[] = { 0x12345678u, 0x9d500020u, 0x9f000000u, 0x80000000u, 0x9e000040u, 0 };
+    for (unsigned int k = 0; k < sizeof guards / sizeof guards[0]; ++k) {
+        echo(0, 0, seq_sent());
+        reply[2 * GUARD_WORD] = (uint16_t)guards[k];
+        reply[2 * GUARD_WORD + 1] = (uint16_t)(guards[k] >> 16);
+        frame();
+        CHECK(core_fx_memory_fault == (k < 4 ? 0u : 0x9e000040u));
+    }
+    reply[2 * GUARD_WORD] = 0x0040, reply[2 * GUARD_WORD + 1] = 0x0030;      // L1's arena, but a stale echo: not taken
+    echo(0, 0, seq_sent() + 100);
+    frame();
+    CHECK(core_fx_memory_fault == 0x9e000040u);
+
+    // The memory test's report: copied while its magic is there, kept when it goes.
+    no_echo();
+    for (unsigned int k = 0; k < DDR_WORDS; ++k) {
+        const uint32_t v = k ? 0x1000u * k + 7u : DDR_MAGIC;
+        reply[2 * (DDR_WORD + k)] = (uint16_t)v, reply[2 * (DDR_WORD + k) + 1] = (uint16_t)(v >> 16);
+    }
+    frame();
+    CHECK(core_fx_ddr_report[0] == DDR_MAGIC && core_fx_ddr_report[1] == 0x1007u && core_fx_ddr_report[17] == 0x11007u);
+    no_echo();
+    frame();
+    CHECK(core_fx_ddr_report[1] == 0x1007u);
 
     if (!failed) printf("ok\n");
     return failed;

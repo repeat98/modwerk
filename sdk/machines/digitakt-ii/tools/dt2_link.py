@@ -22,12 +22,18 @@
     dt2_link.py remove MODULE.mwrm [--seconds N] [--keep]
                                      # the same as a trial of that module's removal: --keep removes it for good
     dt2_link.py keep / undo          # keep, or roll back, the open trial (a trial a host leaves for 10 s rolls back)
+    dt2_link.py ddr [--watch SECONDS]
+                                     # the sound chip's memory test (a base built with MODWERK_DT2_MEMORY_TEST=1) and
+                                     # the effect buffers' fault; --watch asks again every SECONDS until Ctrl+C
+    dt2_link.py ddr --session FILE   # the guided unit memory test: the person plays each scenario, the test reads
+                                     # back after each, and FILE gets every report and the verdict (JSON)
 Keys and turns need SETTINGS > MODWERK > SETTINGS > REMOTE CTRL on (it is at every boot); a person at the panel stops them for about 2 s.
 
 Needs a development base on the unit (npm run machine:base -- digitakt-ii --dev) and mido with a MIDI backend.
 The wire format is the Analog Rytm MKII link's (sdk/machines/analog-rytm-mkii/LINK.md)."""
 import argparse
 import binascii
+import json
 import struct
 import sys
 import time
@@ -36,7 +42,7 @@ import zlib
 HEADER = bytes([0xF0, 0x7D, ord('M'), ord('W'), ord('L'), 1])
 CMD = {'ident': 0x01, 'disarm': 0x02, 'key': 0x10, 'enc': 0x11, 'release': 0x12, 'ramboot': 0x14, 'screen': 0x20,
        'diag': 0x22, 'load': 0x23, 'log': 0x24, 'bootdiag': 0x25, 'freeze': 0x26, 'upload': 0x30, 'mods': 0x33, 'set': 0x35,
-       'store-test': 0x34}
+       'store-test': 0x34, 'ddr': 0x36}
 # The stored set's results (setstore.h, enum mw_set_result).
 STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved', 'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error',
           'stop playback first', 'refused', 'busy']
@@ -446,6 +452,124 @@ def ok(name, *values, port):
     return p
 
 
+# The memory test's report (src/engine/elektron/dt2-sharc.ts, DT2_MEMORY_TEST_FIELDS), then the effect buffers' fault.
+DDR_MAGIC = 0x44445243                  # "DDRC"
+DDR_FIELDS = ('magic', 'passes', 'bad', 'firstBad', 'lastBad', 'bad0', 'bad1', 'bad2', 'selfTest', 'cursor',
+              'controlSum', 'controlChanges', 'crossBusRounds', 'crossBusBad', 'time0', 'time1', 'time2', 'time3')
+# What the test fills and checks, and where it times reads (src/engine/elekloader/dt2-effects.ts, DT2_MEMORY_TEST).
+DDR_RANGES = ('DDR arena 0x9d501000-0x9f000000', 'top of DDR 0x9f000000-0xa0000000', 'L1 block 2 0x300000-0x31c000')
+DDR_TIMING = ('L2 0x20024000 (the dispatcher data)', 'DDR 0x9d600000', 'DDR 0x9e0fa000', 'DDR 0x9e240000')
+
+
+def ddr_report(words):
+    """The memory test's report and the buffers' fault (CMD_DDR's 19 words) as lines of text."""
+    r = dict(zip(DDR_FIELDS, words))
+    fault = words[18] if len(words) > 18 else 0
+    lines = []
+    if r.get('magic') != DDR_MAGIC:
+        lines.append('no memory test report (a base built with MODWERK_DT2_MEMORY_TEST=1 sends one every block)')
+    else:
+        self_test = {0: 'not yet', 1: 'ok (the spoilt word was found)', 2: 'FAILED (the spoilt word went unseen)'}
+        lines.append('passes %d, bad words %d%s; self-test %s' % (
+            r['passes'], r['bad'], ' (first at 0x%08x, last at 0x%08x)' % (r['firstBad'], r['lastBad']) if r['bad'] else '',
+            self_test.get(r['selfTest'], str(r['selfTest']))))
+        lines.append('bad by range: ' + ', '.join('%s %d' % (name, r['bad%d' % k]) for k, name in enumerate(DDR_RANGES)))
+        lines.append('cursor 0x%08x; control (sampling buffer, read only) sum %08x, changed %d times' % (
+            r['cursor'], r['controlSum'], r['controlChanges']))
+        lines.append('cross-bus (DM write, PM read) rounds %d, bad %d' % (r['crossBusRounds'], r['crossBusBad']))
+        for k, name in enumerate(DDR_TIMING):
+            t = r['time%d' % k]
+            lines.append('16 line reads at %s: %d cycles first (misses), %d again (hits)' % (name, t >> 16, t & 0xffff))
+    lines.append('effect buffers: ' + ('FAULT, guard line 0x%08x spoilt (effects with buffers are off until restart)' % fault
+                                       if fault else 'every guard line good'))
+    return lines
+
+
+# The unit memory test's scenarios: what stock does to its own memory while the test fills and checks the arena. Each
+# is played by a person while the test runs, then the test reads back at least one whole pass more.
+DDR_SCENARIOS = (
+    ('pool', 'Load samples into the sample pool until it is full (it refuses the next).'),
+    ('sampling', 'Sample at the full length: SAMPLING, record until it stops by itself.'),
+    ('sends', 'Choose module effects on all three sends, raise every track\'s sends and play a pattern for a minute.'),
+    ('project', 'Load another project, then this one again (and once: FILE > NEW PROJECT, then load this one).'),
+)
+
+
+def ddr_words(p):
+    return [get32(p, 5 * i) for i in range(len(p) // 5)]
+
+
+def ddr_judge(steps):
+    """The verdict on a session's reports: {'step': (before, after) report dicts}. Every check, and whether all hold:
+    no bad word anywhere, the self-test found its spoilt word, the cross-bus case never differed, no guard fault, and
+    the control (stock's sampling buffer, only read) changed while sampling, so the check sees what stock writes."""
+    last = steps[list(steps)[-1]][1]
+    checks = [
+        ('no bad word in %d passes' % last['passes'], last['bad'] == 0),
+        ('the self-test found its spoilt word', last['selfTest'] == 1),
+        ('DM writes read back over PM: %d rounds, none differed' % last['crossBusRounds'],
+         last['crossBusRounds'] > 0 and last['crossBusBad'] == 0),
+        ('no guard fault', last['fault'] == 0),
+    ]
+    if 'sampling' in steps:
+        before, after = steps['sampling']
+        checks.append(('the control saw sampling (changed %d times)' % (after['controlChanges'] - before['controlChanges']),
+                       after['controlChanges'] > before['controlChanges']))
+    for name, (before, after) in steps.items():
+        checks.append(('%s: a whole pass after it (%d to %d), no new bad word' % (name, before['passes'], after['passes']),
+                       after['passes'] > before['passes'] and after['bad'] == before['bad']))
+    return checks, all(ok for _, ok in checks)
+
+
+def ddr_session(out, port, scenarios=DDR_SCENARIOS, ask_words=None, wait=input, pause=2.0):
+    """The guided unit memory test (docs/verification/2026-12-11-digitakt-ii-sound-chip-ddr.md): wait for two
+    passes and the self-test, then each scenario in turn, reading back a whole pass after it; write every report and
+    the verdict to out. Returns whether every check held."""
+    ask_words = ask_words or (lambda: ddr_words(ok('ddr', port=port)))
+
+    def report():
+        w = ask_words()
+        r = dict(zip(DDR_FIELDS, w))
+        r['fault'] = w[18] if len(w) > 18 else 0
+        return r
+
+    def until(test, what):
+        r = report()
+        while not test(r):
+            print('  %s: passes %d, bad %d, cursor 0x%08x' % (what, r['passes'], r['bad'], r['cursor']), flush=True)
+            time.sleep(pause)
+            r = report()
+        return r
+
+    first = report()
+    if first['magic'] != DDR_MAGIC:
+        sys.exit('No memory test on the unit: boot a development base built with MODWERK_DT2_MEMORY_TEST=1 (RAM boot).')
+    start = until(lambda r: r['passes'] >= 2 and r['selfTest'], 'filling and checking the arena')
+    print('\n'.join(ddr_report([start[f] for f in DDR_FIELDS] + [start['fault']])))
+    steps, log = {}, {'start': start}
+    for name, what in scenarios:
+        before = report()
+        wait('\n%s\nPress Enter when done. ' % what)
+        played = report()
+        after = until(lambda r: r['passes'] > played['passes'], 'reading back after ' + name)
+        steps[name] = (before, after)
+        log[name] = {'before': before, 'played': played, 'after': after}
+        print('%s: bad %d (was %d), control changed %d times' % (name, after['bad'], before['bad'],
+                                                                after['controlChanges'] - before['controlChanges']))
+    checks, good = ddr_judge(steps)
+    for text, held in checks:
+        print('%s %s' % ('ok  ' if held else 'FAIL', text))
+    last = steps[scenarios[-1][0]][1]
+    log['times'] = {name: {'misses': last['time%d' % k] >> 16, 'hits': last['time%d' % k] & 0xffff}
+                    for k, name in enumerate(DDR_TIMING)}
+    log['checks'] = [{'check': text, 'held': held} for text, held in checks]
+    log['verdict'] = 'good' if good else 'bad'
+    with open(out, 'w') as f:
+        json.dump(log, f, indent=1)
+    print('verdict: %s; written to %s' % (log['verdict'], out))
+    return good
+
+
 def key_id(name):
     return KEYS[name.upper()] if name.upper() in KEYS else int(name, 0)
 
@@ -546,6 +670,9 @@ def main():
     sub.add_parser('keep')
     sub.add_parser('undo')
     sub.add_parser('load')
+    ddr = sub.add_parser('ddr')
+    ddr.add_argument('--watch', type=float, help='ask again every SECONDS until Ctrl+C')
+    ddr.add_argument('--session', help='the guided unit memory test: its reports and verdict go to this JSON file')
     diag = sub.add_parser('diag')
     diag.add_argument('--save', help='write the log, read in parts with log, to this file')
     shot = sub.add_parser('screen')
@@ -659,6 +786,19 @@ def main():
             print('sound chip %.1f %% a block (last half second, %d blocks measured), dearest block %.1f %%, since boot %.1f %%'
                   % (share(davg), measured, share(dmax), share(dpeak)))
         return
+    if a.cmd == 'ddr' and a.session:
+        sys.exit(0 if ddr_session(a.session, a.port) else 1)
+    if a.cmd == 'ddr':
+        while True:
+            p = ok('ddr', port=a.port)
+            print('\n'.join(ddr_report([get32(p, 5 * i) for i in range(len(p) // 5)])))
+            if not a.watch:
+                return
+            print()
+            try:
+                time.sleep(a.watch)
+            except KeyboardInterrupt:
+                return
     if a.cmd == 'diag':
         p = ok('diag', port=a.port)
         at, size, frames, ticks = (get32(p, 5 * i) for i in range(4))

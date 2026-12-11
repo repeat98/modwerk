@@ -49,6 +49,9 @@ development image with the effect list builds from a clean checkout with no loca
 Moving the effects to the release base takes: the `effects` key, `base/fx-fixture.c`, the insert-fx sources, their
 subscriptions and the core_fx contributions moved from base.json's `dev` to `add`; `records` rerun; the L2 range
 claimed in the release base's sound-chip layout; the effects' prices measured; then a new base version and pin.
+Effects with buffers (`sdk/effects/README.md`, [the sound chip memory record](2026-12-11-digitakt-ii-sound-chip-ddr.md))
+also need the unit memory test passed first and the buffer arena (`DT2_FX_MEMORY`) claimed in the same layout; the
+`FX MEMORY FAULT` notice moves with the insert-fx sources, and `CMD_DDR` stays in development bases.
 
 ## All twelve effects with code (afternoon)
 

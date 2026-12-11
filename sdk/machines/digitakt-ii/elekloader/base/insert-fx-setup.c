@@ -226,6 +226,10 @@ static uint8_t hot, brake_ticks, braked_track, refusal; /* braked_track: a track
                                                        * kit's block, 1 the sound chip, 2 a send effect on a track, 3
                                                        * one already on another send */
 static uint8_t was_stopped = 1;
+/* Effect buffers (insert-fx.c): when the sound chip finds a guard line spoilt it runs no effect with buffers until
+ * restart (a track goes dry, a send silent). The header says so once, for four seconds, as the brake names what went. */
+extern uint32_t core_fx_memory_fault;
+static uint8_t fault_ticks, fault_told;
 
 static int same_tag(const char *a, const char *b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]; }
 
@@ -1100,6 +1104,8 @@ void core_fx_setup_tick(uint8_t *ctrl)
     watch();
     follow_send_names();
     if (brake_ticks && !--brake_ticks) dirty = 1;
+    if (core_fx_memory_fault && !fault_told) fault_told = 1, fault_ticks = 4 * TURN_TICKS, dirty = 1;
+    if (fault_ticks && !--fault_ticks) dirty = 1;
     const uint32_t asked = core_fx_asked;
     if (asked != asked_seen) on_fx = core_fx_asked_page == FX_PAGE;   /* the page that asks shows */
     asked_seen = asked;
@@ -1350,7 +1356,7 @@ static void draw_send_page(void *bmp, unsigned int s)
     follow_stock_message();
     const struct dt2_fx_value *v = turned_ticks && turned_send == s ? send_value(choice, turned) : 0;
     int32_t left;
-    if (brake_ticks || (!v && !is_title(stock_message(send_group(), &left), s))) return;
+    if (brake_ticks || fault_ticks || (!v && !is_title(stock_message(send_group(), &left), s))) return;
     const int bottom = v ? 54 : title_bottom(bmp);     /* the bar's lowest line: its text 2 lines up */
     if (bottom < 0) return;
     const int right = title_bottom(bmp) == bottom ? 126 : 127;   /* over stock's bar, or a bar of the base's own */
@@ -1369,7 +1375,9 @@ static void draw_send_page(void *bmp, unsigned int s)
 
 static void brake_header(void *bmp)
 {
-    if (braked_track < TRACKS)
+    if (fault_ticks)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX MEMORY FAULT");
+    else if (braked_track < TRACKS)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "BUSY: %s T%u OFF", effect_name(core_fx_choice[braked_track]),
                  braked_track + 1u);
     else
@@ -1393,7 +1401,7 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
             /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
             for (int y = 5; y <= 45; y += 4) dot(bmp, DIVIDER_X, y); /* light, clear of the header and labels */
         }
-        if (brake_ticks && (page || main_view_on_top(brain))) {   /* the brake names what went, on any page */
+        if ((brake_ticks || fault_ticks) && (page || main_view_on_top(brain))) {   /* the brake names what went, on any page */
             fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
             brake_header(bmp);
             fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
@@ -1407,7 +1415,7 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
     /* stock's header stays (the pattern in its box); the bar names the page, or the value a knob turns */
     fw_fillrect(bmp, 0, 0, 127, 53, CLEAR);
     fw_fillrect(bmp, 18, 54, 127, 63, CLEAR);
-    if (brake_ticks)
+    if (brake_ticks || fault_ticks)
         brake_header(bmp);
     else if (refused_ticks && refusal == 1)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "DSP FULL +%u%%", (refused_need * 100u + BLOCK - 1u) / BLOCK);

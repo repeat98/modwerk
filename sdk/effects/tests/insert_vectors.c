@@ -5,6 +5,9 @@
  *   FX_ENTRY, FX_INIT      the C entries the dispatcher calls (the glue's for an "api": "set" effect)
  *   FX_STATE_BYTES         the state block
  *   FX_INITIALS            the twelve knobs' initial values from effect.json, as { ... }
+ * and for an effect with buffers (sdk/effects/include/fx_buffers.h) FX_BUFFERS (on the command line, as the build
+ * passes it), FX_BUFFER_BYTES as { ... } and FX_BUFFER_POOL, their sum: the buffers' addresses then sit below the
+ * state as the dispatcher writes them, and the buffers hold the same rubbish as the state before every init.
  * Every input is made with integer arithmetic and exact float scaling, so it is the same on both. Each scenario prints
  * an FNV-1a hash of the output bits, the count of non-finite outputs and the count of non-zero outputs in the last
  * block. The output goes through putchar (the host's, or sdk/effects/tests/selsim_putchar.c on selsim). */
@@ -19,7 +22,17 @@ int putchar(int c);
 typedef void (*fx_process)(float *bus, void *state, const int32_t *params);
 typedef void (*fx_start)(void *state, const int32_t *params);
 
+#ifdef FX_BUFFERS
+static const uint32_t buffer_bytes[FX_BUFFERS] = FX_BUFFER_BYTES;
+static uint32_t pool[FX_BUFFER_POOL / 4];
+static struct {
+    void *address[FX_BUFFERS];                  /* buffer k's address in address[FX_BUFFERS - 1 - k] */
+    uint32_t words[(FX_STATE_BYTES + 3) / 4 + 1];
+} block_with_header;
+#define state block_with_header.words
+#else
 static uint32_t state[(FX_STATE_BYTES + 3) / 4 + 1];
+#endif
 static float bus[2 * BLOCK];
 static int32_t params[WORDS];
 static uint32_t seed = 1u;
@@ -96,6 +109,13 @@ static void start(void)
      * not read it. The "refilled" scenario repeats "initials" over a quiet NaN in every word and must print the same. */
     for (unsigned int i = 0; i < sizeof state / sizeof state[0]; ++i)
         state[i] = fill;
+#ifdef FX_BUFFERS
+    /* Nothing clears a buffer either: an effect writes before it reads, or clears in slices (fx_buffers.h). */
+    for (unsigned int k = 0, at = 0; k < FX_BUFFERS; at += buffer_bytes[k] / 4u, ++k)
+        block_with_header.address[FX_BUFFERS - 1 - k] = &pool[at];
+    for (unsigned int i = 0; i < sizeof pool / sizeof pool[0]; ++i)
+        pool[i] = fill;
+#endif
     seed = 1u;
     ((fx_start)FX_INIT)(state, params);
 }

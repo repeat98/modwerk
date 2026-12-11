@@ -554,8 +554,8 @@ export async function planDt2Render(
 // (insert-fx.c) writes a mailbox into the frame tail's words 0-15 every frame, before the machine wire (16-66):
 // - word 0: DT2_INSERT_MAILBOX << 16 | check, the check the 32-bit sum of words 1-15 folded to 16 bits ((sum + (sum >>
 //   16)) & 0xffff);
-// - word 1: seq (the frame count mod 256) << 24 | n (pairs used, 0-6) << 16 | cleared (bit t: the ColdFire cleared
-//   track t + 1's six main values in the frame itself);
+// - word 1: seq (the frame count mod 256) << 24 | the project generation mod 16 << 19 | n (pairs used, 0-6) << 16 |
+//   cleared (bit t: the ColdFire cleared track t + 1's six main values in the frame itself);
 // - words 2 and 3: each track's insert number (0 Default, 1-15 an effect), four bits a track, track 1 lowest;
 // - words 4-15: six pairs {channel << 8 | index, value}: channel 0-15 a track, index 0-15 its parameter slot, value as
 //   stock's (the knob's value << 8). Channels 16-18 are the sends (DT2_SEND_CHANNEL), 19-31 kept for shared effects
@@ -654,7 +654,15 @@ export const DT2_INSERT_STACK_BYTES = 2048
  * each a value as stock's, the knob's value << 8, with fractions under an LFO), else `params + paramBytes * track`
  * (the layout the effect's). `init`, if given, is called as
  * `init(state, params)` for a track whose number became this effect's since the last block (the first block it runs
- * on that track included), before the effect runs there, so that a switch away and back starts from fresh state. */
+ * on that track included), before the effect runs there, so that a switch away and back starts from fresh state.
+ *
+ * `buffers` (src/engine/elekloader/fx-buffers.ts): the effect's large buffers, in its declaration order. Before each
+ * init the dispatcher writes buffer k's address for that track or send into the word at `state entry - 4 * (k + 1)`
+ * (the header in front of the state block: sdk/effects/include/fx_buffers.h), track t's `tracks.base +
+ * tracks.stride * t`, send k's `sends.base + sends.stride * k`. An effect with buffers has an init and a state; one
+ * without track buffers (`tracks` null) never runs on a track (the track passes unchanged). Such effects also start
+ * fresh when a project is loaded or made (the mailbox's generation, below), and stop when a guard line goes bad
+ * (Dt2InsertOptions.guards). */
 export type Dt2InsertEffect = number | {
   c: number
   init?: number
@@ -662,7 +670,9 @@ export type Dt2InsertEffect = number | {
   stateBytes?: number
   params?: number
   paramBytes?: number
+  buffers?: readonly Dt2InsertBuffer[]
 }
+export type Dt2InsertBuffer = { tracks: { base: number; stride: number } | null; sends: { base: number; stride: number } }
 
 /** Placement for planDt2Inserts. `stack`: the C effects' stack, `bytes` (default DT2_INSERT_STACK_BYTES; a multiple of 8,
  * at least 64) at `address` (8-byte aligned): a new allocation in free L2, or wholly inside DT2_L1_FREE, where it takes
@@ -673,7 +683,50 @@ export type Dt2InsertOptions = {
    * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
    * need entries for channels 16-18 too: `state + stateBytes * (16 + send)`. */
   sends?: boolean
+  /** The effect buffers' guard lines (64-byte aligned addresses; fx-buffers.ts). Once the dispatcher runs, it fills one
+   * line a block with DT2_INSERT_GUARD_PATTERN (each word its address XOR the pattern) and writes it out of the cache,
+   * then, all filled, checks one line a block in turn, writing it back out of the cache first (FLUSH: a write of
+   * ours that ran over lands there and is seen; nothing is ever invalidated unwritten). A bad line stops every effect
+   * with buffers until the next power cycle: its tracks pass unchanged, its sends give silence (a send's return is all
+   * effect), and the echo's word DT2_INSERT_GUARD_ECHO names the line. */
+  guards?: readonly number[]
+  /** Development bases only: the unit memory test (Dt2MemoryTest). */
+  memoryTest?: Dt2MemoryTest
 }
+
+/** Stock's line write-back routine (OS 1.17 sound chip, short-word PC; a C function of (start, end, invalidate):
+ * write back, and with invalidate not 0 also invalidate, every 64-byte data cache line from start to end, in both
+ * data caches, skipping L1 and non-cacheable ranges; docs/verification/2026-12-11-digitakt-ii-sound-chip-ddr.md). The
+ * dispatcher calls it to write guard lines and the memory test's pages out of the cache. */
+export const DT2_CACHE_WRITE_BACK = 0x1c0892
+/** What a guard line's words hold, XORed with their own address. */
+export const DT2_INSERT_GUARD_PATTERN = 0x6b3c95d2
+/** The echo word that names the bad guard line (0 while every line is good), after the echo's four. */
+export const DT2_INSERT_GUARD_ECHO = DT2_INSERT_ECHO + 4
+/** Mailbox word 1, bits 19-22: the ColdFire's project generation (counted up when a project is loaded or made). */
+export const DT2_INSERT_GENERATION_SHIFT = 19
+
+/** The unit memory test (a development base built for it; never released): once a block, 4 KiB of `ranges` (each
+ * 4 KiB aligned, a multiple of 4 KiB) are filled with their address XOR DT2_MEMORY_TEST_PATTERN on the first pass and
+ * checked on every later one, after being written back out of the cache (a mismatch is counted and put right). Then
+ * 4 KiB of `control` (4 KiB aligned) is written back and read into a sum a pass, never written: a range stock uses,
+ * whose sum must change when stock writes it. After the first pass the test spoils one word at `selfTest` (in the
+ * first range) and requires the next pass to find exactly that one. Each block it also writes, then reads, one line
+ * of the `crossBus` page (outside the ranges) over both buses (DM write then PM read, PM write then DM read, and each
+ * after the other bus read the line first), and times 16 line reads at one of `timing` in turn, first from memory,
+ * then from the cache. It reports DT2_MEMORY_TEST_WORDS words from DT2_MEMORY_TEST_REPLY of both reply records. */
+export type Dt2MemoryTest = {
+  ranges: readonly { start: number; end: number }[]
+  control: { start: number; end: number }
+  selfTest: number
+  crossBus: number
+  timing: readonly number[]
+}
+export const DT2_MEMORY_TEST_REPLY = 640, DT2_MEMORY_TEST_WORDS = 18, DT2_MEMORY_TEST_MAGIC = 0x44445243 // "DDRC"
+export const DT2_MEMORY_TEST_PATTERN = 0x3ca5c35a
+/** The report's words, in order from DT2_MEMORY_TEST_REPLY. */
+export const DT2_MEMORY_TEST_FIELDS = ['magic', 'passes', 'bad', 'firstBad', 'lastBad', 'bad0', 'bad1', 'bad2', 'selfTest', 'cursor',
+  'controlSum', 'controlChanges', 'crossBusRounds', 'crossBusBad', 'time0', 'time1', 'time2', 'time3'] as const
 
 /** A plan fragment for insert effects: a frame receiver (for planDt2FrameReceive's slots) and a dispatcher at the
  * render site that walks the sixteen track buses before the sends read them.
@@ -719,11 +772,29 @@ const tableOk = (base: number | undefined, stride = 0, entries = BUS_TRACKS) =>
 
 function checkInsertEffects(effects: readonly (Dt2InsertEffect | null)[]): void {
   const inL2 = (pc: number) => Number.isInteger(pc) && pc >= L2_PROGRAM[0] && pc < L2_PROGRAM[1]
+  // Buffers: an init writes the header in front of a state block, and every track's and send's address is a word.
+  const buffersOk = (effect: Exclude<Dt2InsertEffect, number>) => !effect.buffers?.length || (effect.init !== undefined &&
+    effect.state !== undefined && word(effect.state - 4 * effect.buffers.length) && effect.buffers.every(b =>
+      (b.tracks === null || tableOk(b.tracks.base, b.tracks.stride, BUS_TRACKS)) && b.sends !== null && tableOk(b.sends.base, b.sends.stride, DT2_SENDS)))
   if (effects.length > DT2_INSERT_EFFECTS || effects.some(effect => effect === null ? false : typeof effect === 'number' ? !inL2(effect)
     : !inL2(effect.c) || (effect.init !== undefined && !inL2(effect.init)) ||
-      !tableOk(effect.state, effect.stateBytes) || !tableOk(effect.params, effect.paramBytes))) {
+      !tableOk(effect.state, effect.stateBytes) || !tableOk(effect.params, effect.paramBytes) || !buffersOk(effect))) {
     throw new Error('Invalid SHARC insert entry')
   }
+}
+
+const buffered = (effect: Dt2InsertEffect | null): effect is Exclude<Dt2InsertEffect, number> & { buffers: readonly Dt2InsertBuffer[] } =>
+  effect !== null && typeof effect !== 'number' && !!effect.buffers?.length
+
+function checkMemoryTest(test: Dt2MemoryTest): void {
+  const page = (n: number) => word(n) && n % 4096 === 0
+  const ok = test.ranges.length >= 1 && test.ranges.length <= 3 && test.timing.length >= 1 && test.timing.length <= 4 &&
+    [...test.ranges, test.control].every(r => page(r.start) && page(r.end) && r.start < r.end) &&
+    test.ranges.some(r => test.selfTest >= r.start && test.selfTest < r.end) && test.ranges[0].start <= test.selfTest &&
+    test.selfTest < test.ranges[0].end && word(test.selfTest) && test.selfTest % 4 === 0 && page(test.crossBus) &&
+    ![...test.ranges, test.control].some(r => test.crossBus < r.end && r.start < test.crossBus + 4096) &&
+    test.timing.every(t => word(t + 1024) && t % 64 === 0)
+  if (!ok) throw new Error('Invalid SHARC memory test')
 }
 
 /** planDt2Inserts without the stock image: the dispatcher around `displaced`, the render site's six stock bytes. */
@@ -746,7 +817,23 @@ export function dt2InsertDispatcher(
   const kept = [...INSERT_REGISTERS, ...(stack ? STACK_REGISTERS : [])]
   // After the register save: the send in progress's output pair, then its bus (32 left floats, 32 right; 8-byte aligned).
   const sendOut = SAVE_AT + kept.length, sendBus = (sendOut + 2) & ~1, sendScratch = sendBus + 64
-  const dataWords = options.sends ? sendScratch + 2 : sendOut
+  const baseWords = options.sends ? sendScratch + 2 : sendOut
+  // With buffers, after those: the generation the receiver last took and the one the dispatcher last acted on, the bad
+  // guard line (0: none), the next guard line to fill and to check, the line in hand, then the guard lines' table.
+  const anyBuffers = effects.some(buffered)
+  const guards = options.guards ?? []
+  if (guards.length && (!anyBuffers || guards.some(g => !word(g + 64) || g % 64))) throw new Error('Invalid SHARC insert guards')
+  const GEN = baseWords, GEN_DONE = GEN + 1, TRIPPED = GEN + 2, GFILL = GEN + 3, GCHECK = GEN + 4, GLINE = GEN + 5, GTABLE = GEN + 6
+  const bufferWords = anyBuffers ? 6 + guards.length : 0
+  // The memory test's words (development bases): its pass, range, cursor and the chunk's end, the bad words' count,
+  // first and last address and count a range, the self-test, the control's sum this pass and last, its changes, the
+  // cross-bus rounds and bad reads, the next timing and its address, then the times.
+  const test = options.memoryTest
+  if (test) checkMemoryTest(test)
+  const T = baseWords + bufferWords
+  const C = { pass: T, range: T + 1, cursor: T + 2, end: T + 3, bad: T + 4, first: T + 5, last: T + 6, badR: T + 7, self: T + 10,
+    sum: T + 11, sumLast: T + 12, changes: T + 13, xRounds: T + 14, xBad: T + 15, tIndex: T + 16, tAddress: T + 17, times: T + 18 }
+  const dataWords = T + (test ? 22 : 0)
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`
@@ -758,21 +845,40 @@ export function dt2InsertDispatcher(
   R1 = ${base + stride * BUS_TRACKS}
   ${reg} = ${reg} + R1`
   const bus = (reg: string) => entry(reg, TRACK_BUSES, TRACK_BUS_BYTES)
+  // A guard line went bad: effects with buffers stop (R0 scratch).
+  const tripped = (to: string) => `  R0 = DM(${words + TRIPPED})
+  R0 = PASS R0
+  IF NE JUMP ${to}\n`
+  // Each buffer's address for this track (R9 = track - 16, offset 16) or send (R9 = the send, offset 0), into the header
+  // in front of the state entry in R4 (R0, R1, I4 scratch).
+  const headers = (effect: { buffers: readonly Dt2InsertBuffer[] }, offset: number) => effect.buffers.map((b, k) => {
+    const slots = offset ? b.tracks! : b.sends
+    return `${!slots.stride ? `  R0 = ${slots.base}` : `  R1 = ${slots.stride}
+  R0 = R9 * R1 (SSI)
+  R1 = ${(slots.base + slots.stride * offset) >>> 0}
+  R0 = R0 + R1`}
+  R1 = -${4 * (k + 1)}
+  R1 = R4 + R1
+  I4 = R1
+  DM(M5, I4) = R0          // buffer ${k}'s address, in the state's header\n`
+  }).join('')
   const run = (effect: Dt2InsertEffect | null, e: number) => effect === null ? '' : typeof effect === 'number' ? `run${e}:
 ${bus('R0')}
   I0 = R0
   CALL ${effect}
   M5 = 0                   // an assembly effect may change M5; C code relies on 0
-  JUMP next` : `run${e}:
-${bus('R4')}
+  JUMP next` : buffered(effect) && effect.buffers.some(b => !b.tracks) ? `run${e}:
+init${e}:
+  JUMP next                // buffers for sends only: a track passes unchanged` : `run${e}:
+${buffered(effect) ? tripped('next') : ''}${bus('R4')}
 ${entry('R8', effect.state, effect.stateBytes)}
 ${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.c}
   JUMP next${effect.init === undefined ? '' : `
 init${e}:
-${entry('R4', effect.state, effect.stateBytes)}
-${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+${buffered(effect) ? tripped('next') : ''}${entry('R4', effect.state, effect.stateBytes)}
+${buffered(effect) ? headers(effect, BUS_TRACKS) : ''}${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.init}
   JUMP run${e}`}`
@@ -856,18 +962,27 @@ ${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' 
   IF EQ JUMP ${effect.init === undefined ? 'srun' : 'sinit'}${e}`).join('\n')}
   JUMP sent                // a number no effect has: the input goes on
 ${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : `srun${e}:
-  R4 = ${busAt}
+${buffered(effect) ? tripped('silence') : ''}  R4 = ${busAt}
 ${entry('R8', effect.state, effect.stateBytes)}
 ${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.c}
   JUMP sent${effect.init === undefined ? '' : `
 sinit${e}:
-${entry('R4', effect.state, effect.stateBytes)}
-${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
+${buffered(effect) ? tripped('silence') : ''}${entry('R4', effect.state, effect.stateBytes)}
+${buffered(effect) ? headers(effect, 0) : ''}${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.init}
-  JUMP srun${e}`}`).join('\n')}
+  JUMP srun${e}`}`).join('\n')}${anyBuffers ? `
+silence:                   // a guard line went bad: a send with buffers gives silence (its return is all effect)
+  I2 = ${busAt}
+  R0 = 0
+  R5 = 64
+silent:
+  DM(I2, M4) = R0
+  R5 = R5 - 1
+  IF NE JUMP silent
+  JUMP sent` : ''}
 sent:
   R0 = DM(${words + sendOut})
   I0 = R0                  // the output pair
@@ -882,6 +997,333 @@ ${range(1, kept.length).reverse().map(load).join('\n')}
 ${load(0)}
   NOP
   CRET`
+  // Stock's write-back routine on `bytes` from R4, invalidating too (FLUSH, never an invalidate alone); its own
+  // convention may leave M4 changed, so the dispatcher's is set again. R4 does not survive it.
+  const flush = (bytes: number) => `  R8 = ${bytes}
+  R8 = R4 + R8
+  R12 = 1
+  R2 = I6
+  CCALL ${DT2_CACHE_WRITE_BACK}
+  M4 = 1`
+  const bufferedNumbers = effects.flatMap((effect, e) => buffered(effect) ? [e + 1] : [])
+  const sendRow = (k: number, slot: number) => words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + slot
+  // Guard line `index` (a register) of the table into R4 and GLINE (R0, R1, I4 scratch).
+  const guardLine = (index: string) => `  R1 = 2
+  R0 = LSHIFT ${index} BY R1
+  R1 = ${dataAddress + 4 * GTABLE}
+  R0 = R0 + R1
+  I4 = R0
+  R4 = DM(M5, I4)
+  DM(${words + GLINE}) = R4`
+  // Once a block, before the tracks: a new project generation (the receiver's) marks every track and send running an
+  // effect with buffers for its init, then one guard line is filled or checked.
+  const bufferStep = () => `  R0 = DM(${words + GEN})        // a project was loaded or made: effects with buffers start afresh
+  R1 = DM(${words + GEN_DONE})
+  COMP(R0, R1)
+  IF EQ JUMP fresh
+  DM(${words + GEN_DONE}) = R0
+  I3 = ${dataAddress + 4 * NUMBERS}
+  R3 = -${BUS_TRACKS}
+freshly:
+  R0 = DM(M5, I3)
+  R1 = 15
+  R1 = R0 AND R1
+${bufferedNumbers.map(n => `  R2 = ${n}
+  COMP(R1, R2)
+  IF EQ JUMP freshmark`).join('\n')}
+  JUMP freshskip
+freshmark:
+  R2 = ${DT2_INSERT_INIT_DUE}
+  R0 = R0 OR R2
+  DM(M5, I3) = R0          // its init is due
+freshskip:
+  R0 = DM(I3, M4)          // on to the next track
+  R3 = R3 + 1
+  IF NE JUMP freshly
+${range(0, DT2_SENDS).map(k => `  R0 = DM(${sendRow(k, DT2_SEND_NUMBER_SLOT)})
+  R1 = -8
+  R0 = LSHIFT R0 BY R1
+  R1 = 15
+  R0 = R0 AND R1
+${bufferedNumbers.map(n => `  R1 = ${n}
+  COMP(R0, R1)
+  IF EQ JUMP freshsend${k}`).join('\n')}
+  JUMP freshsent${k}
+freshsend${k}:
+  R0 = -1
+  DM(${sendRow(k, DT2_SEND_NUMBER_SLOT - 1)}) = R0   // a number it never ran: its init is due
+freshsent${k}:`).join('\n')}
+fresh:${guards.length ? `
+  R0 = DM(${words + TRIPPED})
+  R0 = PASS R0
+  IF NE JUMP guarded       // a bad line stays bad until a power cycle
+  R0 = DM(${words + GFILL})
+  R1 = ${guards.length}
+  COMP(R0, R1)
+  IF EQ JUMP gcheck
+  R1 = R0 + 1
+  DM(${words + GFILL}) = R1
+${guardLine('R0')}
+  I4 = R4
+  R5 = 16
+  R6 = ${DT2_INSERT_GUARD_PATTERN}
+gfill:
+  R0 = I4
+  R0 = R0 XOR R6
+  DM(I4, M4) = R0
+  R5 = R5 - 1
+  IF NE JUMP gfill
+${flush(64)}
+  JUMP guarded
+gcheck:
+  R0 = DM(${words + GCHECK})
+  R1 = R0 + 1
+  R2 = ${guards.length}
+  COMP(R1, R2)
+  IF EQ R1 = R1 - R1
+  DM(${words + GCHECK}) = R1
+${guardLine('R0')}
+${flush(64)}
+  R4 = DM(${words + GLINE})   // written back and out of the cache: the words come from memory
+  I4 = R4
+  R5 = 16
+  R6 = ${DT2_INSERT_GUARD_PATTERN}
+gcompare:
+  R0 = I4
+  R0 = R0 XOR R6
+  R1 = DM(I4, M4)
+  COMP(R0, R1)
+  IF NE JUMP gbad
+  R5 = R5 - 1
+  IF NE JUMP gcompare
+  JUMP guarded
+gbad:
+  DM(${words + TRIPPED}) = R4   // effects with buffers stop; the echo names the line
+guarded:` : ''}`
+  const memoryTestStep = (t: Dt2MemoryTest) => {
+    const all = [...t.ranges, t.control], n = t.ranges.length, w = (k: number) => words + k
+    const report = ['magic', C.pass, C.bad, C.first, C.last, C.badR, C.badR + 1, C.badR + 2, C.self, C.cursor, C.sumLast, C.changes,
+      C.xRounds, C.xBad, C.times, C.times + 1, C.times + 2, C.times + 3]
+    return `  R0 = DM(${w(C.tIndex)})       // the memory test (development bases), first one timing in turn
+  R1 = R0 + 1
+  R2 = ${t.timing.length}
+  COMP(R1, R2)
+  IF EQ R1 = R1 - R1
+  DM(${w(C.tIndex)}) = R1
+${t.timing.map((_, k) => `  R1 = ${k}
+  COMP(R0, R1)
+  IF EQ JUMP ctime${k}`).join('\n')}
+${t.timing.map((at, k) => `ctime${k}:
+  R4 = ${at}
+  DM(${w(C.tAddress)}) = R4
+${flush(1024)}
+  R4 = DM(${w(C.tAddress)})
+  CALL cwalk
+  R3 = R7                  // 16 lines from memory
+  R4 = DM(${w(C.tAddress)})
+  CALL cwalk               // the same 16 from the cache
+  R1 = 16
+  R3 = LSHIFT R3 BY R1
+  R1 = 0xffff
+  R7 = R7 AND R1
+  R3 = R3 OR R7
+  DM(${w(C.times + k)}) = R3
+  JUMP ctimed`).join('\n')}
+ctimed:                    // one line of the cross-bus page, written and read over both buses
+  R0 = DM(${w(C.xRounds)})
+  R0 = R0 + 1
+  DM(${w(C.xRounds)}) = R0
+  R1 = 63
+  R1 = R0 AND R1
+  R2 = 6
+  R1 = LSHIFT R1 BY R2
+  R2 = ${t.crossBus}
+  R1 = R1 + R2
+  I4 = R1
+  I12 = R1
+  R7 = 0
+  DM(M5, I4) = R0          // DM write, PM read
+  R1 = PM(M13, I12)
+  COMP(R0, R1)
+  IF NE R7 = R7 + 1
+  R0 = -R0
+  PM(M13, I12) = R0        // PM write, DM read
+  R1 = DM(M5, I4)
+  COMP(R0, R1)
+  IF NE R7 = R7 + 1
+  R0 = R0 + 1
+  PM(M13, I12) = R0        // after a DM read: PM write, DM read
+  R1 = DM(M5, I4)
+  COMP(R0, R1)
+  IF NE R7 = R7 + 1
+  R1 = PM(M13, I12)
+  R0 = R0 + 1
+  DM(M5, I4) = R0          // after a PM read: DM write, PM read
+  R1 = PM(M13, I12)
+  COMP(R0, R1)
+  IF NE R7 = R7 + 1
+  R0 = DM(${w(C.xBad)})
+  R0 = R0 + R7
+  DM(${w(C.xBad)}) = R0
+  R4 = DM(${w(C.cursor)})     // then 4 KiB of the ranges
+  R8 = 4096
+  R8 = R4 + R8
+  DM(${w(C.end)}) = R8
+  R0 = DM(${w(C.range)})
+  R1 = ${n}
+  COMP(R0, R1)
+  IF EQ JUMP csum
+  R0 = DM(${w(C.pass)})
+  R0 = PASS R0
+  IF NE JUMP ccheck
+  I4 = R4                  // the first pass: the pattern in, then written out to memory
+  R5 = 1024
+  R6 = ${DT2_MEMORY_TEST_PATTERN}
+cfill:
+  R0 = I4
+  R0 = R0 XOR R6
+  DM(I4, M4) = R0
+  R5 = R5 - 1
+  IF NE JUMP cfill
+  R4 = DM(${w(C.cursor)})
+${flush(4096)}
+  JUMP cadvance
+ccheck:                    // a later pass: written back and out of the cache, then read and compared
+${flush(4096)}
+  R0 = DM(${w(C.range)})
+  R1 = 2
+  R0 = LSHIFT R0 BY R1
+  R1 = ${dataAddress + 4 * C.badR}
+  R0 = R0 + R1
+  I2 = R0                  // the range's count
+  R4 = DM(${w(C.cursor)})
+  I4 = R4
+  R5 = 1024
+  R6 = ${DT2_MEMORY_TEST_PATTERN}
+cchecked:
+  R0 = I4
+  R0 = R0 XOR R6
+  R1 = DM(I4, M4)
+  COMP(R0, R1)
+  IF NE JUMP cbad
+cnext:
+  R5 = R5 - 1
+  IF NE JUMP cchecked
+  JUMP cadvance
+cbad:
+  DM(M7, I4) = R0          // put right (I4 is past the word)
+  R1 = I4
+  R7 = -4
+  R1 = R1 + R7
+  R7 = DM(${w(C.bad)})
+  R7 = PASS R7
+  IF NE JUMP cbadder
+  DM(${w(C.first)}) = R1
+cbadder:
+  R7 = R7 + 1
+  DM(${w(C.bad)}) = R7
+  DM(${w(C.last)}) = R1
+  R7 = DM(M5, I2)
+  R7 = R7 + 1
+  DM(M5, I2) = R7
+  JUMP cnext
+csum:                      // the control: written back and out of the cache, read into the pass's sum, never written
+${flush(4096)}
+  R4 = DM(${w(C.cursor)})
+  I4 = R4
+  R5 = 1024
+  R6 = DM(${w(C.sum)})
+csummed:
+  R0 = DM(I4, M4)
+  R0 = R0 XOR R5
+  R6 = R6 + R0
+  R5 = R5 - 1
+  IF NE JUMP csummed
+  DM(${w(C.sum)}) = R6
+cadvance:
+  R4 = DM(${w(C.end)})
+  DM(${w(C.cursor)}) = R4
+  R0 = DM(${w(C.range)})
+${all.map((_, k) => `  R1 = ${k}
+  COMP(R0, R1)
+  IF EQ JUMP cend${k}`).join('\n')}
+${all.map((r, k) => `cend${k}:
+  R1 = ${r.end}
+  COMP(R4, R1)
+  IF NE JUMP cdone
+  R1 = ${all[(k + 1) % all.length].start}
+  DM(${w(C.cursor)}) = R1
+  R0 = ${(k + 1) % all.length}
+  DM(${w(C.range)}) = R0
+  JUMP ${k === n ? 'cpass' : 'cdone'}`).join('\n')}
+cpass:                     // a pass is done
+  R0 = DM(${w(C.sum)})
+  R1 = DM(${w(C.sumLast)})
+  DM(${w(C.sumLast)}) = R0
+  R2 = DM(${w(C.pass)})
+  R2 = PASS R2
+  IF EQ JUMP cpassed
+  COMP(R0, R1)
+  IF EQ JUMP cpassed
+  R1 = DM(${w(C.changes)})
+  R1 = R1 + 1
+  DM(${w(C.changes)}) = R1
+cpassed:
+  R0 = 0
+  DM(${w(C.sum)}) = R0
+  R2 = R2 + 1
+  DM(${w(C.pass)}) = R2
+  R1 = 1
+  COMP(R2, R1)
+  IF EQ JUMP cplant
+  R1 = 2
+  COMP(R2, R1)
+  IF EQ JUMP cjudge
+  JUMP cdone
+cplant:                    // the fill is done: one word spoilt, which the next pass must find
+  I4 = ${t.selfTest}
+  R0 = DM(M5, I4)
+  R1 = -1
+  R0 = R0 XOR R1
+  DM(M5, I4) = R0
+  JUMP cdone
+cjudge:                    // the first check is done: exactly that word, or the test cannot see
+  R2 = 2
+  R0 = DM(${w(C.bad)})
+  R1 = 1
+  COMP(R0, R1)
+  IF NE JUMP cjudged
+  R0 = DM(${w(C.first)})
+  R1 = ${t.selfTest}
+  COMP(R0, R1)
+  IF EQ R2 = R2 - 1
+cjudged:
+  DM(${w(C.self)}) = R2
+  R0 = 0
+${[C.bad, C.first, C.last, C.badR, C.badR + 1, C.badR + 2].map(k => `  DM(${w(k)}) = R0`).join('\n')}
+cdone:                     // the report, in both reply records
+  I0 = ${REPLY_RECORDS[0] + 4 * DT2_MEMORY_TEST_REPLY}
+  I1 = ${REPLY_RECORDS[1] + 4 * DT2_MEMORY_TEST_REPLY}
+${report.map(k => `${typeof k === 'string' ? `  R0 = ${DT2_MEMORY_TEST_MAGIC}` : `  R0 = DM(${w(k)})`}
+  DM(I0, M4) = R0
+  DM(I1, M4) = R0`).join('\n')}`
+  }
+  // The memory test's walk: R7 = the cycles 16 line reads from R4 take (R0, R1, R5, R6, I4).
+  const memoryTestRoutines = () => `cwalk:
+  I4 = R4
+  R5 = 16
+  R6 = EMUCLK
+cwalked:
+  R1 = DM(M5, I4)
+  R0 = I4
+  R1 = 64
+  R0 = R0 + R1
+  I4 = R0
+  R5 = R5 - 1
+  IF NE JUMP cwalked
+  R7 = EMUCLK
+  R7 = R7 - R6
+  RTS`
   const { blocks: program, symbols } = assembleSharc(`
 .code ${codeAddress}
 dispatch:
@@ -897,8 +1339,11 @@ ${range(1, quiet).map(store).join('\n')}
   R1 = DM(${words + SEEN})
   R0 = R0 OR R1
   R1 = DM(${words + SEEN + 1})
-  R0 = R0 OR R1
-  IF EQ JUMP quiet
+  R0 = R0 OR R1${anyBuffers ? Array.from({ length: DT2_SENDS }, (_, k) => `
+  R1 = DM(${words + DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + k) + DT2_SEND_NUMBER_SLOT})
+  R0 = R0 OR R1            // nor an effect on a send (its guards and fresh start are walked here)`).join('') : ''}${test ? `
+  NOP                      // the memory test: never the quiet path` : `
+  IF EQ JUMP quiet`}
 ${range(quiet, kept.length).map(store).join('\n')}
   L0 = 0
   L1 = 0
@@ -907,7 +1352,7 @@ ${range(quiet, kept.length).map(store).join('\n')}
   L6 = 0
   L7 = 0
   I7 = ${stack.address + stack.bytes - 8}
-  I6 = ${stack.address + stack.bytes - 8}` : ''}
+  I6 = ${stack.address + stack.bytes - 8}` : ''}${anyBuffers ? '\n' + bufferStep() : ''}${test ? '\n' + memoryTestStep(test) : ''}
   R0 = DM(${words})
   R1 = DM(${words + SEEN})
   COMP(R0, R1)
@@ -974,8 +1419,8 @@ ${load(0)}
 displaced: NOP
   JUMP ${RENDER_RESUME}
 ${effects.map(run).join('\n')}
-${options.sends ? sends() : ''}
-receive:                   // the receiver (planDt2FrameReceive's contract: I3 the frame; R0, R1, I0-I2, M0 free)
+${options.sends ? sends() : ''}${test ? '\n' + memoryTestRoutines() : ''}
+receive:                  // the receiver (planDt2FrameReceive's contract: I3 the frame; R0, R1, I0-I2, M0 free)
 ${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).join('\n')}
   M0 = 0
   R0 = DM(M0, I3)
@@ -1028,7 +1473,17 @@ sum:
   COMP(R3, R0)
   IF GE JUMP bad           // an older one
 good:
-  DM(${words + LAST_SEQ}) = R2
+  DM(${words + LAST_SEQ}) = R2${anyBuffers ? `
+  R0 = -${DT2_INSERT_GENERATION_SHIFT}
+  R0 = LSHIFT R5 BY R0
+  R1 = 15
+  R0 = R0 AND R1           // the project generation
+  DM(${words + GEN}) = R0
+  R1 = DM(${words + GOOD})
+  R1 = PASS R1
+  IF NE JUMP generation
+  DM(${words + GEN_DONE}) = R0   // the first mailbox's is where the count starts
+generation:` : ''}
   R0 = DM(${words + GOOD})
   R0 = R0 + 1
   DM(${words + GOOD}) = R0
@@ -1155,7 +1610,10 @@ echo:
   R1 = DM(${words + LAST_SEQ})
   R0 = R0 OR R1
   DM(I0, M0) = R0
-  DM(I1, M0) = R0
+  DM(I1, M0) = R0${anyBuffers ? `
+  R0 = DM(${words + TRIPPED})   // the bad guard line, 0 for none
+  DM(I0, M0) = R0
+  DM(I1, M0) = R0` : ''}
 done:
 ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).join('\n')}
   RTS
@@ -1163,9 +1621,12 @@ ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).j
   if (program.length !== 1) throw new Error('Unexpected SHARC insert dispatcher layout')
   const code = program[0].bytes
   code.set(displaced, (symbols.get('displaced')! - programCounter(codeAddress)) * 2)
+  const data = new Uint8Array(4 * dataWords), view = new DataView(data.buffer)
+  guards.forEach((address, k) => view.setUint32(4 * (GTABLE + k), address, true))
+  if (test) view.setUint32(4 * C.cursor, test.ranges[0].start, true)
   const allocations = [
     { address: codeAddress, bytes: code },
-    { address: dataAddress, bytes: new Uint8Array(4 * dataWords) },
+    { address: dataAddress, bytes: data },
     ...(stack && !dt2InL1Free(stack.address) ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
   ]
   checkAllocations(allocations)

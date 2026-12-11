@@ -132,6 +132,7 @@ void core_fx_load_main(unsigned int track, unsigned int number) { loaded_track =
 uint8_t core_fx_insert[16];
 volatile uint32_t core_fx_asked_page, core_fx_asked;
 uint32_t mw_dsp_wmax, mw_load_windows;
+uint32_t core_fx_memory_fault;                   // insert-fx.c: a spoilt guard line of the effect buffers
 static int stopped;
 int modwerk_machine_stopped(void) { return stopped; }
 static int insert_showing;                      // insert-fx.c: row 67 carries an insert's value
@@ -796,6 +797,20 @@ int main(void)
     kit_on = 0;
     tick(1);
     CHECK(!core_fx_send_braked && !core_fx_braked);
+
+    // A spoilt guard line of the effect buffers (insert-fx.c): the header says so once, for four seconds, on any page.
+    tick(2 * TURN_TICKS);
+    core_fx_memory_fault = 0x9d500000u;
+    tick(1);
+    open = 1, sends = 1;
+    draw();
+    CHECK(!strcmp(header(), "FX MEMORY FAULT"));
+    open = 0, sends = 0;
+    tick(4 * TURN_TICKS);
+    draw();
+    CHECK(strcmp(header(), "FX MEMORY FAULT"));
+    tick(1);
+    CHECK(!fault_ticks);                        // once: the fault stays, the notice does not come back
 
     if (!failed) printf("ok\n");
     return failed;

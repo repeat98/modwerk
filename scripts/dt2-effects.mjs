@@ -10,11 +10,17 @@
 // dev), so `npm run machine:base -- digitakt-ii --dev` makes a package that scripts/link-image.mjs and the website turn
 // into an image with the insert dispatcher, the send slots and the effects in core_fx's order. The compiled code is
 // rebuilt on every base build (a few seconds); only the tools are cached, by their pin (scripts/selache.mjs).
+//
+// An effect's sound.buffers (sdk/effects/README.md, "Large buffers") are laid out in the sound chip's DDR or L1 arena
+// (fx-buffers.ts, DT2_FX_MEMORY) and the part becomes version 2. MODWERK_DT2_MEMORY_TEST=1 builds the unit memory test
+// into the dispatcher instead (development bases only, and only while no effect declares buffers).
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DT2_FX_MEMORY, DT2_MEMORY_TEST, dt2BufferHeaderBytes } from '../src/engine/elekloader/dt2-effects.ts'
+import { checkFxBufferNeeds, fxBufferUse, placeFxBuffers } from '../src/engine/elekloader/fx-buffers.ts'
 import { selachePin, selacheTools } from './selache.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -74,7 +80,7 @@ export function readEffects(base = root) {
         fail(folder, 'price is { first, each (cycles a block), provisional, note }')
       }
       if (doc.sound !== null) {
-        const { sources, api, stateBytes, entry: c, init, ...rest } = doc.sound ?? {}
+        const { sources, api, stateBytes, entry: c, init, buffers, ...rest } = doc.sound ?? {}
         if (Object.keys(rest).length) fail(folder, 'sound has unknown keys ' + Object.keys(rest).join(', '))
         if (!Array.isArray(sources) || !sources.length || sources.some(file => typeof file !== 'string' || !file.startsWith('src/') || !file.endsWith('.c') || !existsSync(join(path, file)))) {
           fail(folder, 'sound.sources lists its C files under src/')
@@ -83,6 +89,17 @@ export function readEffects(base = root) {
         if (api === 'set' && (c !== undefined || init !== undefined)) fail(folder, 'an effect with api set takes the glue\'s entries')
         if ([c, init].some(name => name !== undefined && (typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))) fail(folder, 'sound.entry and sound.init are C names')
         if (!Number.isInteger(stateBytes) || stateBytes <= 0) fail(folder, 'sound.stateBytes is sizeof its state struct on the sound chip')
+        if (buffers !== undefined) {
+          const keys = ['name', 'bytes', 'per', 'memory']
+          if (!Array.isArray(buffers) || !buffers.length || buffers.some(b => !b || typeof b !== 'object' || Object.keys(b).some(key => !keys.includes(key)))) {
+            fail(folder, 'sound.buffers lists { name, bytes, per, memory } (sdk/effects/README.md, "Large buffers")')
+          }
+          try {
+            checkFxBufferNeeds(DT2_FX_MEMORY, 'sound.buffers', doc.sendOnly, buffers)
+          } catch (error) {
+            fail(folder, error.message)
+          }
+        }
         if (typeof doc.license !== 'string' || typeof doc.credits !== 'string' || !existsSync(join(path, 'LICENSE'))) {
           fail(folder, 'an effect with code names its licence and credits and carries its LICENSE')
         }
@@ -232,8 +249,10 @@ PROCESSOR p0
 `
 }
 
-/** Compile and link every effect with code; returns the base package's build.dt2_inserts (dt2-effects.ts). */
-export async function buildEffects(base = root, log = message => process.stderr.write(message + '\n')) {
+/** Compile and link every effect with code; returns the base package's build.dt2_inserts (dt2-effects.ts). With
+ * memoryTest (MODWERK_DT2_MEMORY_TEST=1 on the command line, development bases only) the dispatcher also runs the unit
+ * memory test (dt2-sharc.ts, Dt2MemoryTest), which only a build whose effects declare no buffers may carry. */
+export async function buildEffects(base = root, log = message => process.stderr.write(message + '\n'), memoryTest = false) {
   const { DT2_INSERT_SHARC: S, placeDt2EffectState } = await import('../src/engine/elekloader/dt2-effects.ts')
   const effects = readEffects(base)
   const tools = selacheTools(base, log)
@@ -244,13 +263,20 @@ export async function buildEffects(base = root, log = message => process.stderr.
     const objects = [], entries = []
     for (const { folder, symbol, path, doc } of effects) {
       if (!doc.sound) { entries.push(null); continue }
-      const { sources, api, stateBytes } = doc.sound
-      const flags = ['-proc', 'ADSP-21569', '-I' + join(path, 'src'), ...include]
+      const { sources, api, stateBytes, buffers = [] } = doc.sound
+      // Buffers (fx_buffers.h): their count and indices, and their addresses in a header below each state block.
+      const bufferFlags = buffers.length ? ['-DFX_BUFFERS=' + buffers.length, ...buffers.map((b, k) => '-DFX_BUF_' + b.name.toUpperCase() + '=' + k)] : []
+      const flags = ['-proc', 'ADSP-21569', '-I' + join(path, 'src'), ...include, ...bufferFlags]
       const units = sources.map(file => join(path, file))
       const glue = join(work, symbol + '_insert.c')
       const insertBytes = api === 'set' ? Math.ceil(stateBytes / 4) * 4 + GLUE_BYTES : stateBytes
+      const sizes = buffers.map(b => {
+        const macro = 'FX_' + b.name.toUpperCase() + '_BYTES'
+        return `#ifdef ${macro}\n_Static_assert(${macro} == ${b.bytes}, "sdk/effects/${folder}: sound.buffers' ${b.name} is not ${macro} bytes");\n#endif\n`
+      })
       writeFileSync(glue, `#include "fx_${symbol}.h"\n#include "fx_insert.h"\n` +
         `_Static_assert(sizeof(struct fx_${symbol}) == ${stateBytes}, "sdk/effects/${folder}: sound.stateBytes is not sizeof(struct fx_${symbol})");\n` +
+        sizes.join('') +
         (api === 'set' ? `FX_INSERT(${symbol})\n_Static_assert(sizeof(struct fx_${symbol}_insert) == ${insertBytes}, "the glue's state");\n` : ''))
       units.push(glue)
       for (const [k, unit] of units.entries()) {
@@ -264,7 +290,8 @@ export async function buildEffects(base = root, log = message => process.stderr.
       }
       const entry = api === 'set' ? 'fx_' + symbol + '_insert' : doc.sound.entry ?? 'fx_' + symbol
       const init = api === 'set' ? 'fx_' + symbol + '_insert_init' : doc.sound.init ?? 'fx_' + symbol + '_init'
-      entries.push({ folder, symbol, doc, entry, init, bytes: insertBytes })
+      const header = buffers.length ? dt2BufferHeaderBytes(buffers.length) : 0
+      entries.push({ folder, symbol, doc, entry, init, bytes: insertBytes, header })
     }
     if (!objects.length) throw new Error('No effect in sdk/effects has code')
     const first = entries.find(Boolean)
@@ -277,25 +304,33 @@ export async function buildEffects(base = root, log = message => process.stderr.
     }
     const elf = readElf(new Uint8Array(readFileSync(elfPath)))
     const allocations = elfAllocations(elf)
-    const states = placeDt2EffectState(entries.map(e => e && { bytes: e.bytes, sendOnly: e.doc.sendOnly }))
+    // A block with buffers starts with their addresses' header; the state the effect sees follows it.
+    const states = placeDt2EffectState(entries.map(e => e && { bytes: e.header + e.bytes, sendOnly: e.doc.sendOnly }))
     const symbolPc = name => {
       const pc = elf.symbols.get(name + '.')
       if (pc === undefined) throw new Error('The linked effects have no ' + name)
       return pc
     }
+    const needs = entries.map(e => e?.doc.sound.buffers ? { sendOnly: e.doc.sendOnly, buffers: e.doc.sound.buffers } : null)
+    const buffered = needs.some(Boolean)
+    const layout = buffered ? placeFxBuffers(DT2_FX_MEMORY, needs) : null
+    if (memoryTest && buffered) throw new Error('The memory test fills the buffer arena: it is built only while no effect declares buffers')
     const part = {
-      version: 1,
+      version: buffered || memoryTest ? 2 : 1,
       sends: true,
       toolchain: { selache: selachePin(base).sha256, selccNo: 'simd_edges' },
       allocations: allocations.map(({ address, bytes, code }) => ({ address, code, data: Buffer.from(bytes).toString('base64') })),
       effects: entries.map((e, k) => e && {
-        tag: e.doc.tag, c: symbolPc(e.entry), init: symbolPc(e.init), state: states[k].address,
+        tag: e.doc.tag, c: symbolPc(e.entry), init: symbolPc(e.init), state: states[k].address + e.header,
         stateBytes: e.doc.sendOnly ? states[k].bytes : states[k].stride, ...(e.doc.sendOnly ? { sendOnly: true } : {}),
+        ...(layout?.effects[k] ? { headerBytes: e.header, buffers: layout.effects[k] } : {}),
       }),
       // One range a pool (effects share the L1 and L2 pools' blocks) and one a send-only effect.
       state: [...new Map(states.filter(Boolean).map(({ address, bytes }) => [address, { address, bytes }])).values()],
+      ...(layout ? { buffers: { ranges: layout.ranges, guards: layout.guards } } : {}),
+      ...(memoryTest ? { memoryTest: true } : {}),
       layout: entries.map((e, k) => e && {
-        tag: e.doc.tag, folder: e.folder, block: e.bytes, memory: states[k].memory, pool: states[k].pool,
+        tag: e.doc.tag, folder: e.folder, block: e.header + e.bytes, memory: states[k].memory, pool: states[k].pool,
         address: states[k].address, stride: states[k].stride, range: states[k].bytes,
       }),
     }
@@ -318,12 +353,29 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         console.log('The core_fx records match sdk/effects.')
       } else console.log(stale.length ? 'Wrote ' + stale.join(', ') : 'Up to date.')
     } else if (command === 'build' && args.length === 2 && args[0] === '--out') {
-      const part = await buildEffects(root)
+      const part = await buildEffects(root, undefined, process.env.MODWERK_DT2_MEMORY_TEST === '1')
       writeFileSync(args[1], JSON.stringify(part, null, 1) + '\n')
       const hex = n => '0x' + n.toString(16)
       for (const entry of part.layout.filter(Boolean)) {
         console.error(entry.tag + ' ' + entry.folder + ': ' + entry.block + ' bytes a block, ' + (entry.pool === 'send'
           ? 'its own block in L2 at ' + hex(entry.address) : 'the ' + entry.pool.toUpperCase() + ' pool (' + entry.stride + ' bytes a block from ' + hex(entry.address) + ')'))
+      }
+      for (const effect of part.effects.filter(e => e?.buffers)) {
+        for (const b of effect.buffers) {
+          console.error(effect.tag + ' buffer ' + b.name + ': ' + b.bytes + ' bytes in ' + b.memory + (b.tracks ? ', track t at ' + hex(b.tracks.base) + ' + ' + b.tracks.stride + ' * t' : '') +
+            (b.sends.stride ? ', send k at ' + hex(b.sends.base) + ' + ' + b.sends.stride + ' * k' : b.tracks ? '' : ', at ' + hex(b.sends.base)))
+        }
+      }
+      if (part.buffers) {
+        const use = fxBufferUse(DT2_FX_MEMORY, { ...part.buffers, effects: [] })
+        for (const [memory, bytes] of Object.entries(use)) {
+          const arena = DT2_FX_MEMORY.arenas[memory]
+          console.error('buffers in ' + memory + ': ' + bytes + ' bytes used from ' + hex(arena.start) + ', ' + (arena.end - arena.start - bytes) + ' left; ' +
+            part.buffers.guards.filter(g => g.memory === memory).length + ' guard lines')
+        }
+      }
+      if (part.memoryTest) {
+        console.error('The unit memory test: ' + DT2_MEMORY_TEST.ranges.map(r => hex(r.start) + '-' + hex(r.end)).join(', ') + ' filled and checked (development base only)')
       }
       const { DT2_INSERT_SHARC: S } = await import('../src/engine/elekloader/dt2-effects.ts')
       const l1 = part.state.filter(r => r.address < S.l2State), l2 = part.state.filter(r => r.address >= S.l2State)

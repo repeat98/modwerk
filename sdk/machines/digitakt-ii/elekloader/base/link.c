@@ -100,6 +100,7 @@ extern const uint32_t mw_base_version_word;   // version.c
 #define CMD_MODS 0x33                   // the pool and the live modules, as the Model:Cycles' and Analog Rytm's
 #define MODS_MOST 3                     // entries a MODS reply carries
 #define CMD_SET 0x35                    // the live and stored modules with their kept packages' SHA-256 (setstore.c), for updates
+#define CMD_DDR 0x36                    // the sound chip's memory test report and the effect buffers' fault (insert-fx.c), development bases
 #define SLOTS 40                        // posted messages, reused in turn (more than PENDING)
 #define PENDING 32                      // posted events not yet seen at ev_key/ev_enc
 #define HUMAN_TICKS 60                  // about 3 s
@@ -602,6 +603,15 @@ static void COLD act(const uint8_t *m, int len)
             p = put32(p, DIAG[i]);
         p = put32(p, MARK[0]);
         p = put32(p, MARK[1]);
+        send(p);
+        return;
+    }
+    case CMD_DDR: {                     // the memory test's 18 words (all 0 until a report came), then the buffers' fault
+        extern uint32_t core_fx_ddr_report[18], core_fx_memory_fault;
+        p = begin(seq, cmd, ST_OK);
+        for (int i = 0; i < 18; i++)
+            p = put32(p, core_fx_ddr_report[i]);
+        p = put32(p, core_fx_memory_fault);
         send(p);
         return;
     }
