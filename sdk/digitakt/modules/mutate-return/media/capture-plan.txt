@@ -90,9 +90,14 @@ tap PTN
 release TRK
 wait 500
 snap view-page
-tap PAGE
+tap SRC
+wait 500
+snap view-four
+tap LFO
 wait 500
 snap view-pairs
-tap PAGE
+tap AMP
+wait 300
+tap AMP
 wait 500
 snap view-objects

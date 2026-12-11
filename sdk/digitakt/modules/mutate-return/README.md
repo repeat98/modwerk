@@ -43,14 +43,18 @@ The page has three pages: CHAOS and SHAPE hold the knobs, VIEW shows what the ch
 | YES | Takes a snapshot of the pattern, or keeps the pattern as it is now as the new snapshot |
 | LEFT | Returns the pattern to the snapshot now |
 | RIGHT | Freezes: nothing changes until you press it again |
-| UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW; on the track pairs they choose the track before or after |
+| UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW; on the track pairs they choose the track before or after (on four pairs, the other four follow when the choice leaves them) |
 | TRIG 1–16 | Turns mutation on or off for that track; on VIEW it chooses the track to watch, and on the track pairs it freezes that track |
 | TRK + TRIG 1–16 | On VIEW: chooses the track; its row or solid is drawn in negative |
 | LEVEL/DATA | On VIEW: the chosen track's share of AMOUNT, 0–100 % |
 | Press knob A | Rolls the dice: every step of every mutating track gets one chaos pass at once, with the settings as they are; LEFT or STOP brings the snapshot back |
 | REC | On VIEW's steps: place and clear trigs with the trig keys |
 | NO | Closes the page; the mutation keeps running |
-| PAGE | On VIEW: the steps, the track pairs and the solids in turn |
+| TRIG (page key) | CHAOS; pressed again, SHAPE |
+| SRC, FLTR | VIEW as track pairs 1–4 or 5–8, twice as tall |
+| AMP | VIEW's steps of one track; pressed again, the solids |
+| LFO | VIEW as all eight track pairs |
+| PAGE | On VIEW: the steps, pairs 1–4, pairs 5–8, all eight pairs and the solids in turn |
 | PLAY, STOP, FUNC combinations | As usual |
 
 Defaults: AMOUNT 40, TRIG 0, NOTE 2, VEL 32, LEN 0, TIME 0, EVERY 1, ORDER 16, ROOT C, SCALE CHROM, MODE DRIFT, KEEP OFF.
@@ -69,7 +73,7 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 - **The dot** under the steps is the playhead; **the bar** at the bottom fills as more of the track differs from the snapshot.
 - **The top line** shows the track (OFF if it does not mutate), which sixteen steps are shown (1/4 on a 64-step track), and AMOUNT and ORDER.
 
-**The track pairs** (PAGE on VIEW) show the trigs of every track at once, as eight rows: track 1 and track 9 (MIDI 1) share the first row, track 2 and track 10 the next, and so on.
+**The track pairs** (LFO on the page) show the trigs of every track at once, as eight rows: track 1 and track 9 (MIDI 1) share the first row, track 2 and track 10 the next, and so on. SRC shows pairs 1–4 and FLTR pairs 5–8 the same way at twice the height (titled MUTATE T1-4 and T5-8), so the marks and locks are easier to read; everything below works there too.
 
 ![The track pairs while playing: AMOUNT up, trigs come and go across all rows; ORDER up, every row is back to its pattern](media/mutate-pairs-animation.gif)
 
@@ -83,7 +87,7 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 - **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **LEVEL/DATA** sets that share, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
 - **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length (trigless locks do not count): watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
 
-**The solids** (PAGE again) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track's drift turns the outer solid, the MIDI track's the small one inside it.
+**The solids** (AMP twice) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track's drift turns the outer solid, the MIDI track's the small one inside it.
 
 ![The solids while playing: AMOUNT up, they drift, circle, turn in space and shake; ORDER up, each settles in its place](media/mutate-objects-animation.gif)
 
@@ -129,9 +133,11 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 
 ![The VIEW page opened with TRK + PTN](media/mutate-view-page.png)
 
-![VIEW as the track pairs after PAGE](media/mutate-view-pairs.png)
+![VIEW as track pairs 1–4 after SRC](media/mutate-view-four.png)
 
-![VIEW as the eight objects after PAGE again](media/mutate-view-objects.png)
+![VIEW as all eight track pairs after LFO](media/mutate-view-pairs.png)
+
+![VIEW as the eight objects after AMP twice](media/mutate-view-objects.png)
 
 ## Timing
 
@@ -151,7 +157,7 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
 - **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
-- **Memory.** 25,132 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
+- **Memory.** 25,548 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 

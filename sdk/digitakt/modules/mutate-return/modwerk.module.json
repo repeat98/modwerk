@@ -41,8 +41,8 @@
       "Press SETTINGS, choose MUTATE and press YES.",
       "Press YES to take a snapshot of the pattern; the active track starts mutating.",
       "Press trig keys 1–16 to choose which tracks mutate, then PLAY.",
-      "Turn knobs A–H on the CHAOS page; DOWN shows SHAPE, then VIEW, UP goes back.",
-      "From any screen, hold TRK and press PTN to open or close VIEW; PAGE there switches between steps, the eight track pairs' trigs and eight floating solids.",
+      "Turn knobs A–H on the CHAOS page. On the page, TRIG shows CHAOS and again SHAPE; SRC and FLTR show track pairs 1–4 and 5–8, AMP the steps and again the solids, LFO all eight pairs.",
+      "From any screen, hold TRK and press PTN to open or close VIEW; PAGE there goes through the steps, pairs 1–4 and 5–8, all eight pairs and the eight solids.",
       "LEFT returns to the snapshot, RIGHT freezes, NO closes the page."
     ],
     "screenshots": [
@@ -50,6 +50,7 @@
       "media/mutate-chaos-page.png",
       "media/mutate-shape-page.png",
       "media/mutate-view-page.png",
+      "media/mutate-view-four.png",
       "media/mutate-view-pairs.png",
       "media/mutate-view-objects.png"
     ]
@@ -197,7 +198,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 25132,
+    "memoryBytes": 25548,
     "fastBytes": 0,
     "load": {
       "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 64.4% with VIEW drawing (emulator)",
@@ -247,6 +248,7 @@
         "media/mutate-chaos-page.png",
         "media/mutate-shape-page.png",
         "media/mutate-view-page.png",
+        "media/mutate-view-four.png",
         "media/mutate-view-pairs.png",
         "media/mutate-view-objects.png"
       ],
@@ -280,7 +282,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -296,7 +298,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -312,7 +314,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -328,14 +330,30 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
+      }
+    },
+    {
+      "path": "media/mutate-view-four.png",
+      "kind": "screenshot",
+      "caption": "SRC shows track pairs 1-4 twice as tall, FLTR pairs 5-8: audio above, MIDI below, locked trigs hollow, then trig counts and shares of AMOUNT.",
+      "alt": "VIEW titled MUTATE T1-4, READY: T1, 100%, A127 O96; four tall rows of square trigs, hollow where a trig has parameter locks (track 1 steps 7 to 9, track 3 steps 9 and 15), counts 8/0, 1/0, 2/0, 2/0 and full bars; row 1 in negative.",
+      "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.54",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
     {
       "path": "media/mutate-view-pairs.png",
       "kind": "screenshot",
-      "caption": "PAGE on VIEW shows all tracks' trigs as eight rows, one per trig key: audio above, MIDI below, locked trigs hollow, then trig counts and shares of AMOUNT; the chosen track in negative.",
+      "caption": "LFO shows all tracks' trigs as eight rows, one per trig key: audio above, MIDI below, locked trigs hollow, then trig counts and shares of AMOUNT; the chosen track in negative.",
       "alt": "VIEW as eight rows of steps, READY: T1, 100%, A127 O96; short bars mark each pair's trigs, hollow where a trig has parameter locks (track 1 steps 7 to 9, track 3 steps 9 and 15, track 6 step 3), then trig counts (8/0 for tracks 1 and 9) and full bars for 100 %; row 1 in negative.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -344,14 +362,14 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
     {
       "path": "media/mutate-view-objects.png",
       "kind": "screenshot",
-      "caption": "PAGE again shows the eight track pairs as solids fed by particles: at rest only an even cloud; the more particles a pair draws in, the further it grows, from a tetrahedron to an icosahedron.",
+      "caption": "AMP twice shows the eight track pairs as solids fed by particles: at rest only an even cloud; the more particles a pair draws in, the further it grows, from a tetrahedron to an icosahedron.",
       "alt": "The MUTATE VIEW page as eight solids at rest, READY: T1, 100%, A127 O96; an even cloud of dots and each solid only its four corners, the place of tracks 1 and 9 drawn in negative.",
       "credit": "Modwerk documentation capture; Elektron interface; ThrowingSnow module",
       "license": "LicenseRef-Digi-UI-Documentation",
@@ -360,7 +378,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "f8874103ad498021b77dac4522378e688bd276f0b7207ffac235785a0e236d20",
+        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     }

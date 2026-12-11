@@ -76,6 +76,8 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define K_RIGHT  17
 #define K_PAGE   18
 #define K_TRIG1  24
+#define K_PG_TRIG 19                    /* the page keys TRIG, SRC, FLTR, AMP, LFO: 19-23 */
+#define K_PG_LFO  23
 #define K_PUSH_A 40                     /* pressing knob A (AMOUNT): roll the dice */
 #define ENC_LEVEL 9                     /* LEVEL/DATA's turn in ev_enc (digiemu, OS 1.54) */
 #define F_PRESS  1
@@ -106,7 +108,9 @@ static s32 restore_t, restore_s;
 /* The page */
 int mr_open;
 static s32 page;                        /* 0 CHAOS, 1 SHAPE, 2 VIEW */
-static s32 style;                       /* VIEW: 0 steps, 1 pairs, 2 solids (PAGE switches) */
+static s32 style;                       /* VIEW: 0 steps, 1 pairs, 2 solids, 3 pairs 1-4, 4 pairs 5-8 */
+/* PAGE on VIEW: steps, pairs 1-4, pairs 5-8, all pairs, solids, and round again */
+static const u8 next_style[5] = { 3, 2, 0, 4, 1 };
 static s32 dif[MR_TRACKS];              /* objects: how many steps of each track differ, a few tracks a frame */
 static s32 dif_next;
 static s32 orbit[8], reach[8], turn_a[8], turn_m[8];  /* objects: each pair's float, in 1/16 units */
@@ -584,39 +588,35 @@ static int step_locked(const u8 *d, s32 t, s32 i)
     return l[0] | l[1];
 }
 
-/* One half of a pairs-page cell: the trig of track t at step i, against the snapshot when it is this
- * pattern's. A trig fills the half, a trig the chaos added is narrow, one it took away a dot; the step
- * playing now is inverted, so a trig blinks as it fires. A trig with parameter locks is hollow: its inner
- * row keeps only its ends, so a cell whose two trigs both lock reads as an open square. A trigless lock
- * is the outer row's two end pixels. outer is the half's row away from the
- * cell's middle. */
-static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, s32 outer, int same, s32 now)
+/* One half of a cell on the track pairs, h pixels tall from y: the trig of track t at step i, against the
+ * snapshot when it is this pattern's. A trig fills the half, a trig the chaos added is narrow, one it took
+ * away a dot; the step playing now is inverted, so a trig blinks as it fires. A trig with parameter locks
+ * is hollow, open towards the cell's middle, so a cell whose two trigs both lock reads as an open square.
+ * A trigless lock is the outer row's two end pixels. outer is the half's row away from the cell's middle. */
+static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, s32 h, s32 outer, int same, s32 now)
 {
     u16 fl = ((const u16 *)(d + D_FLAGS))[i];
     s32 on = (fl & F_TRIG) ? 1 : 0, was = same ? snap[t][i].on : on;
-    s32 inner = outer == y ? y + 1 : y;
+    s32 top = y + h - 1;
     int lk = step_locked(d, t, i);
     if (fl & F_OTHER)                   /* a trigless step the chaos leaves alone: only its locks show */
         on = was = 0;
     if (on && was) {
-        FILLRECT(bmp, x, outer, x + 3, outer, 1);
-        if (lk) {
-            FILLRECT(bmp, x, inner, x, inner, 1);
-            FILLRECT(bmp, x + 3, inner, x + 3, inner, 1);
-        } else
-            FILLRECT(bmp, x, inner, x + 3, inner, 1);
+        FILLRECT(bmp, x, y, x + 3, top, 1);
+        if (lk)                         /* hollow: clear the middle columns but for the outer row */
+            FILLRECT(bmp, x + 1, outer == y ? y + 1 : y, x + 2, outer == y ? top : top - 1, 0);
     } else if (on)
-        FILLRECT(bmp, x + 1, y, x + 2, y + 1, 1);
+        FILLRECT(bmp, x + 1, y, x + 2, top, 1);
     else {
         if (was)
-            FILLRECT(bmp, x + 1, y, x + 1, y, 1);
+            FILLRECT(bmp, x + 1, y + (h - 1) / 2, x + 1 + (h > 2), y + (h - 1) / 2, 1);
         if (lk) {
             FILLRECT(bmp, x, outer, x, outer, 1);
             FILLRECT(bmp, x + 3, outer, x + 3, outer, 1);
         }
     }
     if (i == now)
-        FILLRECT(bmp, x, y, x + 3, y + 1, -1);
+        FILLRECT(bmp, x, y, x + 3, top, -1);
 }
 
 /* A 3 x 4 pixel figure set for the pairs page's counts: 0-9 and '/', a row of three bits each, top first. */
@@ -662,19 +662,19 @@ static s32 trig_count(const u8 *d, s32 len)
     return n;
 }
 
-/* VIEW as eight rows of steps, one for each pair of tracks that share a trig key: track 1 and track 9
- * (MIDI 1) in the first row, and so on. A cell's upper half is the audio track's trig, its lower half
+/* VIEW as rows of steps, one for each pair of tracks that share a trig key: track 1 and track 9 (MIDI 1)
+ * in one row, and so on. All eight pairs in rows 5 pixels apart (style 1), or four of them twice as tall
+ * (style 3 pairs 1-4, style 4 pairs 5-8). A cell's upper half is the audio track's trig, its lower half
  * the MIDI track's, so a full cell is both; a hollow half is a trig with parameter locks, two end dots a
- * trigless lock. Each track shows the sixteen steps its playhead is in. The
- * box at a row's start marks a frozen track (upper audio, lower MIDI); then come how many trigs each
- * track has now, audio/MIDI, and a bar for each track's share of AMOUNT. The chosen track's row is
- * drawn in negative. */
-static void pairs_draw(void *bmp, s32 watched)
+ * trigless lock. Each track shows the sixteen steps its playhead is in. The box at a row's start marks a
+ * frozen track (upper audio, lower MIDI); then come how many trigs each track has now, and a bar for each
+ * track's share of AMOUNT. The chosen track's row is drawn in negative. */
+static void pairs_draw(void *bmp, s32 watched, s32 first, s32 rows)
 {
-    s32 k, s;
+    s32 r, s, h = rows == 8 ? 2 : 4, pitch = rows == 8 ? 5 : 10;
     int same = snap_pattern && PATTERN(APP()) == snap_pattern;
-    for (k = 0; k < 8; k++) {
-        s32 y = 40 - k * 5;             /* row k: y..y+3, pair 1 at the top */
+    for (r = 0; r < rows; r++) {
+        s32 k = first + r, y = 45 - pitch * (r + 1), ya = y + h;   /* MIDI y..y+h-1, audio above */
         s32 na = playing_step(k), nm = playing_step(k + 8);
         const u8 *da = tdata(track_handle(k)), *dm = tdata(track_handle(k + 8));
         s32 la = track_length(track_handle(k)), lm = track_length(track_handle(k + 8));
@@ -682,27 +682,28 @@ static void pairs_draw(void *bmp, s32 watched)
         for (s = 0; s < 16; s++) {
             s32 x = 3 + s * 5;
             if (ba + s < la)
-                pair_half(bmp, da, k, ba + s, x, y + 2, y + 3, same, na);
+                pair_half(bmp, da, k, ba + s, x, ya, h, ya + h - 1, same, na);
             if (bm + s < lm)
-                pair_half(bmp, dm, k + 8, bm + s, x, y, y, same, nm);
+                pair_half(bmp, dm, k + 8, bm + s, x, y, h, y, same, nm);
         }
         if ((hold >> k) & 1)
-            FILLRECT(bmp, 0, y + 2, 1, y + 3, 1);
+            FILLRECT(bmp, 0, ya, 1, ya + h - 1, 1);
         if ((hold >> (k + 8)) & 1)
-            FILLRECT(bmp, 0, y, 1, y + 1, 1);
+            FILLRECT(bmp, 0, y, 1, y + h - 1, 1);
         {
             char b[4];
             s32 x;
+            s32 yc = rows == 8 ? y : y + 2;     /* audio/MIDI on one line, in the row's middle */
             put_num(b, trig_count(da, la));
-            x = tiny(bmp, 84, y, b);
-            x = tiny(bmp, x, y, "/");
+            x = tiny(bmp, 84, yc, b);
+            x = tiny(bmp, x, yc, "/");
             put_num(b, trig_count(dm, lm));
-            tiny(bmp, x, y, b);
+            tiny(bmp, x, yc, b);
         }
-        FILLRECT(bmp, 107, y + 2, 107 + pct[k] / 5, y + 3, 1);          /* each track's share of AMOUNT */
-        FILLRECT(bmp, 107, y, 107 + pct[k + 8] / 5, y + 1, 1);
+        FILLRECT(bmp, 107, ya + h / 2 - 1, 107 + pct[k] / 5, ya + h / 2, 1);   /* each track's share of AMOUNT */
+        FILLRECT(bmp, 107, y + h / 2 - 1, 107 + pct[k + 8] / 5, y + h / 2, 1);
         if ((watched & 7) == k)         /* the chosen track's row, in negative */
-            FILLRECT(bmp, 0, y - 1, 127, y + 4, -1);
+            FILLRECT(bmp, 0, y - 1, 127, ya + h, -1);
     }
 }
 
@@ -873,7 +874,7 @@ static void view_draw(void *bmp)
         objects_draw(bmp, t);
         s = 16;
     } else if (style) {
-        pairs_draw(bmp, t);
+        pairs_draw(bmp, t, style == 4 ? 4 : 0, style == 1 ? 8 : 4);
         s = 16;                         /* the drift bar below, not the steps */
     } else
         s = 0;
@@ -919,7 +920,8 @@ static void page_draw(void *bmp)
     s32 i, k, act = active_track();
     static const char *const title[3] = { "MUTATE CHAOS", "MUTATE SHAPE", "MUTATE VIEW" };
     FILLRECT(bmp, 0, 0, 127, 63, 0);
-    TEXTF(bmp, FONT5, 2, 56, -1, "%s", page == 2 && style == 0 && setting ? "MUTATE REC" : title[page]);
+    TEXTF(bmp, FONT5, 2, 56, -1, "%s", page == 2 && style == 0 && setting ? "MUTATE REC"
+          : page == 2 && style == 3 ? "MUTATE T1-4" : page == 2 && style == 4 ? "MUTATE T5-8" : title[page]);
     TEXTF(bmp, FONT5, 80, 56, -1, "%s", status());
     FILLRECT(bmp, 0, 54, 127, 63, -1);
     if (page == 2) {
@@ -1074,7 +1076,7 @@ int mr_key(void *brain, void *ev)       /* ev_key */
             watch = key - K_TRIG1;
         else if (page == 2 && style == 0 && setting)    /* REC on the steps: place or clear a trig */
             place(key - K_TRIG1);
-        else if (page == 2 && style == 1)   /* the pairs: freeze that track as it is, or let it go */
+        else if (page == 2 && (style == 1 || style >= 3))  /* the pairs: freeze that track, or let it go */
             hold ^= 1u << (key - K_TRIG1);
         else if (page == 2)             /* VIEW: watch that track */
             watch = key - K_TRIG1;
@@ -1082,26 +1084,46 @@ int mr_key(void *brain, void *ev)       /* ev_key */
             mask ^= 1u << (key - K_TRIG1);
         return 1;
     }
+    if (key >= K_PG_TRIG && key <= K_PG_LFO) {
+        /* The five page keys reach each screen at once: TRIG CHAOS, again SHAPE; SRC the pairs 1-4 and
+         * FLTR 5-8, twice as tall; AMP the steps, again the solids; LFO all eight pairs. On the stock
+         * pages they keep their own jobs: only taken here. */
+        s32 to = -1;
+        switch (key - K_PG_TRIG) {
+        case 0: page = page == 0 ? 1 : 0; break;
+        case 1: to = 3; break;
+        case 2: to = 4; break;
+        case 3: to = page == 2 && style == 0 ? 2 : 0; break;
+        default: to = 1; break;
+        }
+        if (to >= 0) {
+            if (page != 2 || style != to)
+                setting = 0;
+            page = 2;
+            style = to;
+        }
+        repaint = 1;
+        return 1;
+    }
     switch (key) {
     case K_YES: take_snapshot(); frozen = 0; break;
     case K_LEFT: start_restore(); break;
     case K_RIGHT: frozen = !frozen; break;
     case K_UP:
-        if (page == 2 && style == 1)    /* the pairs: the track before */
-            watch = (chosen() + MR_TRACKS - 1) % MR_TRACKS;
-        else if (page > 0)
-            page--;
-        break;
     case K_DOWN:
-        if (page == 2 && style == 1)    /* the pairs: the next track */
-            watch = (chosen() + 1) % MR_TRACKS;
-        else if (page < 2)
+        if (page == 2 && (style == 1 || style >= 3)) {  /* the pairs: the track before or after */
+            watch = (chosen() + (key == K_UP ? MR_TRACKS - 1 : 1)) % MR_TRACKS;
+            if (style >= 3)             /* the four pairs follow the chosen track */
+                style = (chosen() & 7) < 4 ? 3 : 4;
+        } else if (key == K_UP && page > 0)
+            page--;
+        else if (key == K_DOWN && page < 2)
             page++;
         break;
     case K_REC: if (page == 2 && style == 0) setting = !setting; break;
     case K_PUSH_A: roll_dice(); break;
     case K_NO: close_page(); break;
-    case K_PAGE: if (page == 2) style = (style + 1) % 3, setting = 0; break;
+    case K_PAGE: if (page == 2) style = next_style[style], setting = 0; break;
     default: break;
     }
     return 1;
