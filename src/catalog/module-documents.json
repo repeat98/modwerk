@@ -27107,6 +27107,283 @@
           }
         }
       ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "slice-mem",
+      "key": "SLICE MEM",
+      "name": "Slice Mem",
+      "version": "0.1.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "PROJ > MODWERK > SETTINGS to turn it on; then the pattern screen: SLICES trig mode to choose a slice, GRID RECORDING to place trigs.",
+        "steps": [
+          "PROJ > MODWERK > SETTINGS > SLICE MEM: choose ON with YES.",
+          "Choose SLICES trig mode with FUNC + DOWN and play a slice on the trig keys.",
+          "Press REC for GRID RECORDING.",
+          "Press a trig key to place a trig: it gets the slice you played as its STRT lock."
+        ],
+        "screenshots": [
+          "media/slice-mem-settings.png",
+          "media/slice-mem-choice.png",
+          "media/slice-mem-lock.png"
+        ]
+      },
+      "author": {
+        "github": "obbiie",
+        "name": "Mikemo",
+        "credits": [
+          "Mikemo (@obbiie): the module, its design and code, first released as the elekloader mod SLICEMEM1."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "SLICE MEM",
+        "family": "Workflow",
+        "summary": "Play a slice in SLICES trig mode, then place trigs in GRID RECORDING: each new trig starts on that slice.",
+        "overview": "Building a pattern from a sliced loop normally means placing a trig, holding it and turning STRT to the slice you want, for every trig. With Slice Mem the Octatrack remembers the last slice you played in SLICES trig mode on each track. Trigs you then place in GRID RECORDING get that slice as their STRT lock, so you audition a slice, switch to the grid and drop it where you want it. A STRT you turn while holding a trig is kept, and steps that already had a trig are left alone.",
+        "highlights": [
+          "Remembers the last slice played in SLICES trig mode, one per track",
+          "New trigs in GRID RECORDING get that slice as their STRT lock",
+          "A STRT you turn while holding the trig always wins",
+          "OFF / ON in PROJ > MODWERK > SETTINGS, kept through a power cycle; never takes a key"
+        ],
+        "usage": [
+          "Turn it on: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. It starts OFF when installed, and the unit remembers the choice.",
+          "Load a sliced sample on a Flex or Static track and turn on slices in its SRC SETUP.",
+          "Choose SLICES trig mode (FUNC + DOWN) and play the slice you want on the trig keys.",
+          "Press REC for GRID RECORDING and place trigs: each new trig plays the slice you played last."
+        ]
+      },
+      "controls": [
+        {
+          "name": "SLICE MEM",
+          "default": 0,
+          "count": 2,
+          "doc": "PROJ > MODWERK > SETTINGS. OFF (as installed) leaves every key to stock. ON: trigs placed in GRID RECORDING take the last slice played in SLICES trig mode as their STRT lock. The unit keeps the choice through a power cycle.",
+          "labels": [
+            "OFF",
+            "ON"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Project sequencer",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "OS 1.40C. GRID RECORDING only: trigs recorded live keep stock's behaviour.",
+          "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+          "The remembered slices are kept in memory only: after a power cycle or a reinstall, play a slice again before placing trigs. The OFF / ON choice is kept.",
+          "It writes the STRT lock only. A track whose STRT does not select slices (slices off in SRC SETUP) plays the lock as an ordinary start point.",
+          "Audio tracks only; MIDI tracks are left alone."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-11",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "724 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "sdk/runtime/loader/build.py on package.c with --subscribe ot_settings:sm_setting:50 (GCC 14.2 test build, not the pinned toolchain): 712 bytes of code and data, 16 bytes of bss, ABI 8, hooks module_key, module_tick and an ot_settings record, 24 relocations, no stock-code sites, no DSP code.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "122815 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit key-press record (evidence/performance.json): the dearest span seen at the base's key and tick sites with SLICE MEM ON in ot_emu, 122,815 instructions, which is the base's own periodic tick (122,811 with OFF); Slice Mem's key handler added nothing measurable (32,304 against 32,305 a press). Instructions, not cycles. It runs in the UI task only, never in the frame interrupt, MIDI or on the DSP.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance, SLICE MEM ON, placing trigs in GRID RECORDING (emulator, and 42 presses while playing on an MKII); the frame-interrupt price on the unit was read installed with the setting OFF, H01, Part 1 (the developer's test bank).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt read -0.1 points with it installed (setting OFF), within noise; it never runs in the frame interrupt. With ON, 42 presses while playing ran with the frame at most 73.6 % and nothing skipped; in ot_emu its key handler added nothing measurable.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No DSP code: the package carries no DSP words.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "724 bytes of ColdFire RAM for the one instance: 708 of code and data and 16 of bss (the eight remembered slices and the trig snapshot), from the package header.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-11",
+          "conditions": "H01, Part 1, stopped (the developer's test bank); base development twin a726d533 of base 0.8.6 (5d18c3521, the beta flags without the controller rows and the stream channel, --dev), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.2 % installed and used nowhere; CPU meter 54.9 % before, 54.9 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On an MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package 5c2fe7bc (2026-12-11): npm run test:procedure steps 6-10 passed (device:test, 120 s soak, device:price 0 at rest, put back); by hand, SLICE MEM ON wrote the played slice as the STRT lock of a trig placed in GRID RECORDING, over 42 presses while playing with a STOP and a Part change, no fault. ot_emu: the dearest key and tick spans (evidence/performance.json). Earlier, on 2026-12-09: the OFF / ON checks, a power cycle and a project save and reload (TESTING.md). Not run: the Keep and removal run (device:qualify), a Part reload on its own, slices past 16 on the unit, MIDI and scenes while placing trigs.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "5d18c35218fe808ceceb2b4f2055ab973c115db5",
+        "gates": [
+          "modules/slice-mem/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Set it up: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. Then, on a track with a sliced sample, choose SLICES trig mode and play slice 5 (the fifth trig key on the first page).",
+                "Press REC for GRID RECORDING and place a trig on step 1. Hold the trig: STRT shows slice 5. Press PLAY and hear slice 5 on step 1.",
+                "Get back to where you started: hold the trig and turn STRT to any other value (yours is kept), or remove the trig. To stop Slice Mem altogether, set SLICE MEM to OFF. Trigs placed before you played a slice, and in LIVE RECORDING, keep stock's behaviour."
+              ]
+            },
+            "screenshots": [
+              "media/slice-mem-settings.png",
+              "media/slice-mem-choice.png",
+              "media/slice-mem-lock.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "764d99d1bfe0edf449cc6d3c77093c4d8f8cf98ef7431385b0d5e6b53bad6d27",
+          "imageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 122815,
+              "maxConfiguration": 122815,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "Slice Mem's one control at both values: ON (it remembers and writes) and OFF (it returns at once), and the dearest slice, 64 (STRT 126), on steps 49-64 of a 64-step pattern, the end of the 64-step scan. Executed instructions at the base's key site 0x40061dc8-0x40061dce and tick site 0x40061e94-0x40061e9a in the adapted ot_emu (--mkii --dsp --dsp-rt) on twin a726d533 with package 5c2fe7bc and an empty project the firmware made: at most 32,304 a press (32,305 with OFF) and 122,815 a tick, the base's periodic tick (122,811 with OFF); each placed trig got STRT 0x7e.",
+                "parameterModulation": "None: Slice Mem has no parameter that a knob, LFO or lock moves. The STRT lock it writes is stock's own, written once per placed trig.",
+                "modeSwitching": "SLICE MEM switched ON and OFF in PROJ > MODWERK > SETTINGS between runs (ot_emu), and on the unit with SLICES trig mode on, GRID RECORDING on and off, PLAY, STOP and a Part change between 42 presses.",
+                "maxLoad": "Sixteen trigs placed one after another on the last page of a 64-step pattern (ot_emu), and 42 presses on a playing pattern with STOP and a Part change between (unit): the 64-step scan and one lock write per trig, on the UI task.",
+                "inputConditions": "No audio or MIDI input path: it reads the panel's trig keys, the trig mode, GRID RECORDING and the pattern's trigs, and writes STRT locks. Measured with the transport stopped (ot_emu, where the frames stand still with a card) and playing (unit)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 708,
+                "wordBits": 8,
+                "bytes": 708,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 16,
+                "wordBits": 8,
+                "bytes": 16,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 724,
+            "maxInstances": 1,
+            "totalBytes": 724,
+            "conditions": "From the header of the USB package 5c2fe7bc (ABI 8): 708 bytes of code and data, 16 of bss. It reuses no stock block, keeps no table of its own past these, uses no Y memory or DSP scratch, and runs on the base's UI task stack within its handler calls; the STRT locks it writes are stock's own pattern bytes.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-11",
+            "tester": "obbiie",
+            "sourceRevision": "5d18c35218fe808ceceb2b4f2055ab973c115db5",
+            "imageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
+            "summary": "On the developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of base 0.8.6, 2026-12-11: npm run test:procedure on package 5c2fe7bc (built from 5d18c352) passed the software checks, the DSP cost model, reading the unit, the scripted trial (device:test), a 120 s soak, the cost at rest (0 added to the frame interrupt with the setting OFF) and the put-back. By hand, in 120 s RAM trials: SLICE MEM turned ON in PROJ > MODWERK > SETTINGS; slice 6 played in SLICES trig mode, then trig 15 placed in GRID RECORDING while playing showed STRT locked to SL6; 42 presses with a STOP and a Part change between ran with no stall, crash or skipped frame.",
+            "limitations": [
+              "Not run: device:qualify, the Keep and removal run on the unit (its command was not approved in this session).",
+              "Not run: emulator rehearsal (step 5); the key and tick cost was measured in ot_emu separately (evidence/performance.json).",
+              "Not run on the unit: a Part reload on its own, slices past 16, steps 33-64, two tracks at once, MIDI and scenes while placing trigs.",
+              "Not measured: the frame-interrupt price with the setting ON (device:price read it at rest with OFF); it never runs in the frame interrupt.",
+              "Not recorded: MAIN and CUE over USB; Slice Mem makes no sound of its own, it only writes STRT locks.",
+              "From 2026-12-09 (TESTING.md, the earlier stage 2 on the flashed published base ddb56b72): OFF places no lock, ON places the played slice, the choice survives a power cycle, locks survive a project save and reload. Not repeated on this build's run."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original authored source by Mikemo (@obbiie). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+      },
+      "media": [
+        {
+          "path": "media/slice-mem-settings.png",
+          "captureType": "hardware",
+          "caption": "PROJ > MODWERK > SETTINGS lists SLICE MEM once the module is installed.",
+          "alt": "The SETTINGS page with one row, SLICE MEM, under the cursor.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJ > MODWERK > SETTINGS",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/slice-mem-choice.png",
+          "captureType": "hardware",
+          "caption": "YES on SLICE MEM opens its choice: OFF (as installed) or ON; YES on ON turns it on.",
+          "alt": "The SLICE MEM window with OFF and ON, the cursor and the mark on ON.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "SLICE MEM setting",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/slice-mem-lock.png",
+          "captureType": "hardware",
+          "caption": "Slice 6 played, then trig 15 placed in GRID RECORDING while playing; holding it shows STRT locked to SL6.",
+          "alt": "The track 1 page in SLICES trig mode, playing, with STRT shown inverted as SL6.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "Pattern screen, GRID RECORDING, SLICES trig mode",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        }
+      ]
     }
   ]
 }

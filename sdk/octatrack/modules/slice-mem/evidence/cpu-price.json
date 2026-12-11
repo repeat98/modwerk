@@ -1,0 +1,68 @@
+{
+  "module": "slice-mem",
+  "version": "0.1.0-experimental",
+  "base": "development twin a726d533 of base 0.8.6 (5d18c3521, the beta flags without the controller rows and the stream channel, --dev), OS 1.40C",
+  "scene": "H01, Part 1, stopped (the developer's test bank)",
+  "inputs": {
+    "transport": "playing"
+  },
+  "seconds": 8,
+  "readings": 3,
+  "measuredAt": "2026-12-11T18:33:44.689Z",
+  "result": {
+    "id": "slice-mem",
+    "version": "file",
+    "packageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
+    "before": {
+      "frame": 38.3,
+      "frameMax": 74.3,
+      "frames": 67186,
+      "skipped": 0,
+      "cpu": 54.9,
+      "dsp1to4": 38.1,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 39.6,
+      "dsp5to8Peak": 49.5,
+      "readings": 3,
+      "spread": {
+        "frame": 0,
+        "cpu": 0.4,
+        "dsp1to4": 0.1,
+        "dsp5to8": 0,
+        "frameMax": 1.4,
+        "dsp1to4Peak": 0,
+        "dsp5to8Peak": 0
+      }
+    },
+    "atRest": {
+      "frame": 38.2,
+      "frameMax": 73.2,
+      "frames": 67122,
+      "skipped": 0,
+      "cpu": 54.9,
+      "dsp1to4": 38.3,
+      "dsp5to8": 49.4,
+      "dsp1to4Peak": 39.6,
+      "dsp5to8Peak": 50.3,
+      "readings": 3,
+      "spread": {
+        "frame": 0.1,
+        "cpu": 0.8,
+        "dsp1to4": 0,
+        "dsp5to8": 0,
+        "frameMax": 1.1,
+        "dsp1to4Peak": 0.1,
+        "dsp5to8Peak": 0.8
+      }
+    },
+    "atRestAdds": {
+      "frame": -0.1,
+      "cpu": 0,
+      "dsp1to4": 0.2,
+      "dsp5to8": 0,
+      "dsp1to4Peak": 0,
+      "dsp5to8Peak": 0.8
+    },
+    "rolledBack": true
+  }
+}

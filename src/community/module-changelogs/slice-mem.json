@@ -1,7 +1,7 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-12-08",
+    "date": "2026-12-11",
     "changes": [
       "First Modwerk release: play a slice in SLICES trig mode and the trigs you then place in GRID RECORDING start on that slice.",
       "Turn it on in PROJ > MODWERK > SETTINGS > SLICE MEM. It starts OFF, and the unit remembers your choice.",

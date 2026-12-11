@@ -421,6 +421,11 @@
       "id": "lfo-view",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-11T02:32:51Z"
+    },
+    {
+      "id": "slice-mem",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-11T20:55:46Z"
     }
   ]
 }

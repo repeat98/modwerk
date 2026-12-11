@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "module": "slice-mem",
+  "version": "0.1.0-experimental",
+  "sourceSha256": "764d99d1bfe0edf449cc6d3c77093c4d8f8cf98ef7431385b0d5e6b53bad6d27",
+  "kind": "coldfire",
+  "trigger": "key",
+  "cycles": {
+    "unit": "cycles/event",
+    "static": null,
+    "measured": 122815,
+    "budget": 26600000,
+    "method": "Executed instructions, not cycles, read with ot_emu's watch/hits on the base's key site 0x40061dc8 to 0x40061dce and its tick site 0x40061e94 to 0x40061e9a (core/mod.json), so each span holds stock's and the base's work at that site as well as Slice Mem's. Emulator, not hardware: the adapted ot_emu (octabam f7d7290, --mkii --dsp --dsp-rt --frame, pace on) on development twin a726d533 of base 0.8.6, a card holding an empty project made by the firmware itself (ot_fresh.py), package 5c2fe7bc installed over the emulated USB link, 11 December 2026. SLICE MEM ON, track 1, a 64-step pattern, SLICES trig mode and slice page set with poke (the empty project has no sliced sample), slice 64 played, then GRID RECORDING and TRIG1-16 pressed one at a time on steps 49-64: each new trig got STRT lock 0x7e (slice 64 x 2), read back from the bank. Key site: at most 32,304 instructions a press with SLICE MEM ON (median 32,169, 32 key events), 32,305 with it OFF on the same presses. Tick site: at most 122,815 instructions with ON, the base's own periodic tick (122,794 at idle and 122,811 with OFF); the dearest tick that wrote a lock read 59,212 against 58,852 at the same place with OFF. The figure above is the dearest span seen with SLICE MEM ON, about two hundred times under the budget even at several cycles an instruction."
+  },
+  "stress": {
+    "events": 42,
+    "playing": true,
+    "hangs": 0,
+    "method": "On the unit: the developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of base 0.8.6, package 5c2fe7bc as a 120 s RAM trial that rolled back, 11 December 2026. SLICE MEM ON, track 1 (a sliced Static sample), SLICES trig mode, slice 6 played, GRID RECORDING, PLAY; trig 15 pressed 21 times while playing (holding it then showed STRT locked to SL6), STOP, Part 2, PLAY, 21 more presses, STOP, Part 1. The base's health before and after: no stall, crash or error; frames ran on (23,316,800 to 23,405,904); guard: frame at most 73.6 %, none skipped. The trial's verdict: no crash, stall, freeze or skipped track."
+  }
+}

@@ -39,15 +39,9 @@ when you hold the trig.
 
 ## Quick tutorial
 
-1. Set it up: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. Then, on a track
-   with a sliced sample, choose SLICES trig mode and play slice 5 (the fifth
-   trig key on the first page).
-2. Press REC for GRID RECORDING and place a trig on step 1. Hold the trig: STRT
-   shows slice 5. Press PLAY and hear slice 5 on step 1.
-3. Get back to where you started: hold the trig and turn STRT to any other
-   value (yours is kept), or remove the trig. To stop Slice Mem altogether,
-   set SLICE MEM to OFF. Trigs placed before you played a
-   slice, and in LIVE RECORDING, keep stock's behaviour.
+1. Set it up: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. Then, on a track with a sliced sample, choose SLICES trig mode and play slice 5 (the fifth trig key on the first page).
+2. Press REC for GRID RECORDING and place a trig on step 1. Hold the trig: STRT shows slice 5. Press PLAY and hear slice 5 on step 1.
+3. Get back to where you started: hold the trig and turn STRT to any other value (yours is kept), or remove the trig. To stop Slice Mem altogether, set SLICE MEM to OFF. Trigs placed before you played a slice, and in LIVE RECORDING, keep stock's behaviour.
 
 ## Compatibility and limitations
 
@@ -92,11 +86,23 @@ Written by Mikemo (@obbiie), first released as the elekloader mod SLICEMEM1
 
 ## Screens and audio
 
-None: Slice Mem draws nothing of its own.
+Slice Mem draws no page of its own and makes no sound; it writes stock's STRT lock. Captured from an Octatrack MKII's own LCD over USB on 11 December 2026 (media/capture.json).
+
+![The SETTINGS page with one row, SLICE MEM, under the cursor.](media/slice-mem-settings.png)
+
+PROJ > MODWERK > SETTINGS lists SLICE MEM once the module is installed.
+
+![The SLICE MEM window with OFF and ON, the cursor and the mark on ON.](media/slice-mem-choice.png)
+
+YES on SLICE MEM opens its choice: OFF (as installed) or ON.
+
+![The track 1 page in SLICES trig mode, playing, with STRT shown inverted as SL6.](media/slice-mem-lock.png)
+
+Slice 6 played, then a trig placed in GRID RECORDING while playing: holding it shows STRT locked to SL6.
 
 ## Develop
 
-- Host gate: `python3 -B sdk/drafts/slice-mem/verify.py` (or the host test,
+- Host gate: `python3 -B sdk/octatrack/modules/slice-mem/verify.py` (or the host test,
   `test_slice_mem.py`).
 - Try it on a unit over USB: `npm run module:dev -- slice-mem`.
-- Check it: `npm run module:doctor -- --draft slice-mem`.
+- Check it: `npm run module:doctor -- slice-mem`.
