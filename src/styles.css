@@ -146,10 +146,13 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .support-goal-chip[data-state="covered"] .support-goal-track { background: color-mix(in srgb, var(--goal-ink) 25%, transparent); }
 .support-goal-chip[data-state="covered"] .support-goal-track span { background: var(--goal-ink); }
 .support-goal-chip[data-state="rainbow"] { --goal-ink: #1b1320; background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; box-shadow: 0 0 10px color-mix(in srgb, #f3d27a 45%, transparent); }
+/* From 150% (GoalCelebration in SupportDialog.tsx) the primary calls to action wear the chip's rainbow too. */
+:root[data-goal="rainbow"] :is(.button-primary:not(:disabled), .overview-cta > span) { color: #1b1320; border-color: transparent; background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; }
+:root[data-goal="rainbow"] .button-primary:hover:not(:disabled) { box-shadow: 0 0 12px color-mix(in srgb, #f3d27a 50%, transparent); filter: brightness(1.06); }
 .support-goal-diamond { flex: none; animation: support-goal-twinkle 2.4s ease-in-out infinite; }
 @keyframes support-goal-rainbow { from { background-position: 0 0; } to { background-position: 200% 0; } }
 @keyframes support-goal-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) { .support-goal-chip, .support-goal-diamond { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .support-goal-chip, .support-goal-diamond, :root[data-goal="rainbow"] :is(.button-primary, .overview-cta > span) { animation: none; } }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
