@@ -23,6 +23,8 @@ export function useKofiCoverage() {
   const [coverage, setCoverage] = useState<KofiCoverage | null>(null)
   useEffect(() => {
     let live = true
+    // Dev preview (?preview=goal-rainbow): this month at 160% of the running costs, so the rainbow shows without real tips.
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'goal-rainbow') coverageRequest ??= Promise.resolve({ month: new Date().toISOString().slice(0, 7), euros: Math.ceil(SUPPORT_COSTS.monthly * 1.6) })
     coverageRequest ??= fetch(apiUrl('/support/coverage'), { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(reply => reply.ok ? reply.json() : null).then(readCoverage).catch(() => null)
     void coverageRequest.then(value => { if (live) setCoverage(value) })
     return () => { live = false }
@@ -96,6 +98,21 @@ export function SupportGoalChip({ costs = SUPPORT_COSTS, coverage, now }: { cost
 }
 /** The chip with this month's live total. */
 export function LiveSupportGoalChip() { return <SupportGoalChip coverage={useKofiCoverage()} /> }
+
+/** From 150% the whole site celebrates: `data-goal="rainbow"` on <html> gives the primary calls to action the chip's
+ * rainbow (styles.css). Renders nothing. */
+export function GoalCelebration({ costs = SUPPORT_COSTS, coverage, now }: { costs?: Costs; coverage: KofiCoverage | null; now?: Date }) {
+  const rainbow = costsProgress(costs, coverage, now)?.state === 'rainbow'
+  useEffect(() => {
+    if (!rainbow) return
+    const root = document.documentElement
+    root.dataset.goal = 'rainbow'
+    return () => { delete root.dataset.goal }
+  }, [rainbow])
+  return null
+}
+/** The celebration with this month's live total. */
+export function LiveGoalCelebration() { return <GoalCelebration coverage={useKofiCoverage()} /> }
 
 export function SupportCosts({ costs = SUPPORT_COSTS, coverage = null }: { costs?: Costs; coverage?: KofiCoverage | null }) {
   if (!(costs.monthly > 0)) return null
