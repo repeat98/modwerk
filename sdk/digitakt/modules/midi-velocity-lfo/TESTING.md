@@ -103,7 +103,19 @@ A direct call to the actual browser `build()` revealed that `link-image.mjs` def
 
 Current browser-build procedure attempt: `npm run test:procedure -- midi-velocity-lfo --no-unit --no-emulator --package /private/browser-VD01.syx --out /private/procedure-VD01`, image **018ad88f**. It **stops at step 1** because the publication gate requires measured audio/CPU load; steps 2–12 do not run. No unit command is issued. The separate boot/UI checks above are not passes of those procedure steps.
 
-Current validation: `modules:generate` passes; the direct `requireModwerkDocumentation` validator passes the complete README, exact tutorial steps, all five monochrome PNGs and capture identities/hashes. `module:doctor` now accepts the OS 1.54 browser pin but fails module publication rules at **unmeasured audio/CPU load**. `npm run check -- --base upstream/main --rerun-failed` passes prepare, licence checks, machine profiles and changelog/document limits, then stops at that same load gate; later checks do not run. No gate was changed or waived.
+Before the load measurement below, `modules:generate` passed; the direct `requireModwerkDocumentation` validator passes the complete README, exact tutorial steps, all five monochrome PNGs and capture identities/hashes. `module:doctor` now accepts the OS 1.54 browser pin but fails module publication rules at **unmeasured audio/CPU load**. `npm run check -- --base upstream/main --rerun-failed` passes prepare, licence checks, machine profiles and changelog/document limits, then stops at that same load gate; later checks do not run. No gate was changed or waived.
+
+### VD01 emulator instruction load
+
+Measured on the exact browser-built VD01 image above, using pinned digiemu c1b5735 and patched Unicorn 2.1.4, firmware-native execution and a disposable project. A read-only execution hook counts only instructions in the module's 812-byte linked `.run` range; divide by elapsed emulated time and 64 million instructions/s. This excludes work outside that range and is not elapsed wall time, a cycle or audio-block measurement, a worst-case bound, or hardware CPU load.
+
+| Workload | Emulated seconds | Module instructions | Share of emulator instruction budget |
+| --- | ---: | ---: | ---: |
+| Stopped | 4.000 | 2,184 | 0.00085% |
+| One MIDI track, VEL ABS | 4.000 | 5,815 | 0.00227% |
+| Eight MIDI tracks, VEL ABS, with audio pattern playing | 8.000 | 38,592 | 0.00754% |
+
+The single-track run prepared seven notes at velocities 57–64. In the busy run, all eight MIDI tracks had a trig on every step, VEL ABS and positive depth; read-only playback checks and 53 note preparations per track (424 total) confirmed varying velocities on each, overall 32–96. The synthetic sample was loaded through the native sample browser and verified in a separate playback preflight. Eight audio tracks were programmed and mixed PCM was non-silent; individual audio voices were not verified. Runs with failed settings readback or silent mixed audio were rejected. No physical unit, audio output port or MIDI output port was used. After recording this emulator measurement, `npm run module:doctor -- midi-velocity-lfo` advanced past the load gate and stopped at the separate `author-hardware` evidence requirement.
 
 ### Edge cases
 

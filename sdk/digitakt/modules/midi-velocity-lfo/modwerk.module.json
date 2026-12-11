@@ -28,12 +28,12 @@
   "resources": {
     "memoryBytes": 812,
     "fastBytes": 0,
-    "load": { "display": "Not measured yet", "method": "unmeasured", "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting." }
+    "load": { "display": "0.00754% of the emulator instruction budget with eight MIDI tracks modulating", "method": "emulator", "conditions": "VD01, Digitakt mk1 OS 1.54, core 4.4, pinned digiemu c1b5735. 38,592 executed module .run instructions over 8.000 emulated seconds at 64 M instructions/s. All eight MIDI tracks had a trig on every step, VEL ABS and positive depth; each produced 53 varying note preparations. Eight audio tracks were programmed and mixed PCM was non-silent; individual audio voices were not verified. Instruction count, not cycle timing, audio-block cost, a worst-case bound or hardware load. See TESTING.md." }
   },
   "evidence": { "tier": "none", "moduleVersion": "0.1.0-experimental", "sourceSha256": null, "reports": [], "hardware": null, "verifiedBy": null },
   "tests": {
     "report": "TESTING.md",
-    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. Full LFO, timing, load, runtime companion and physical qualification remain pending.",
+    "summary": "18 host/ABI/ownership tests, 46 stock-record comparisons and 16 static companion link cases pass. MV04 emulator MIDI/persistence/removal checks pass. The pinned browser package, five VD01 monochrome captures and 50 catalogue tests are included; fresh VD01/VD02 boot/UI regressions pass. VD01 emulator load counts cover stopped, one-track and eight-track playback. Full LFO, cycle timing, runtime companions and physical qualification remain pending.",
     "documentation": {
       "tutorial": {
         "title": "Make a moving velocity phrase",
