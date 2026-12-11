@@ -1,6 +1,7 @@
 """The Digitakt II's insert and send effects (sdk/effects): the core_fx records match the effect.json files, and every
 effect with sound code gives the same output bits built for the host and built with the vendored selcc for the sound
-chip, run under selsim, through the dispatcher's calls (sdk/effects/tests/insert_vectors.c). Each effect's own tests
+chip, run under selsim, through the dispatcher's calls (sdk/effects/tests/insert_vectors.c), and an init that gives
+the same output whatever the state block held before (effects share blocks). Each effect's own tests
 against its reference model live in its folder's tests/.
 
 The selsim half needs the vendored Selache tools (node scripts/selache.mjs builds them with cargo once per pin); it is
@@ -141,6 +142,9 @@ class HostAgainstSelsim(unittest.TestCase):
                 self.assertTrue(host.endswith("done\n"), host)
                 for line in host.splitlines()[:-1]:
                     self.assertIn(" nonfinite=00000000 ", line, folder + ": " + line)
+                # Effects share state blocks: an init that read what the block held would make these two differ.
+                runs = dict(line.split(" ", 1) for line in host.splitlines()[:-1])
+                self.assertEqual(runs["refilled"], runs["initials"], folder + ": its init reads the state it is given")
                 self.assertEqual(self.selsim(folder, doc, main), host)
 
 

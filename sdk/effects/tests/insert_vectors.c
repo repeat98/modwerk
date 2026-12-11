@@ -88,11 +88,15 @@ static void set_all(int value, int fraction)
         params[i] = i < VALUES ? (int32_t)((value << 8) | fraction) : 0;
 }
 
+static uint32_t fill = 0xa5a5a5a5u;
+
 static void start(void)
 {
-    /* The dispatcher's state is whatever the memory held: an init must not read it. */
+    /* The dispatcher's state is whatever the memory held, or another effect's state (effects share blocks): an init must
+     * not read it. The "refilled" scenario repeats "initials" over a quiet NaN in every word and must print the same. */
     for (unsigned int i = 0; i < sizeof state / sizeof state[0]; ++i)
-        state[i] = 0xa5a5a5a5u;
+        state[i] = fill;
+    seed = 1u;
     ((fx_start)FX_INIT)(state, params);
 }
 
@@ -115,6 +119,9 @@ int main(void)
     for (int i = 0; i < WORDS; ++i)
         params[i] = i < VALUES ? initials[i] << 8 : 0;
     steady("initials");
+    fill = 0x7fc00000u;
+    steady("refilled");
+    fill = 0xa5a5a5a5u;
     set_all(0, 0);
     steady("zero");
     set_all(127, 0);

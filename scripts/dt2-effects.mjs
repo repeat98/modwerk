@@ -292,8 +292,12 @@ export async function buildEffects(base = root, log = message => process.stderr.
         tag: e.doc.tag, c: symbolPc(e.entry), init: symbolPc(e.init), state: states[k].address,
         stateBytes: e.doc.sendOnly ? states[k].bytes : states[k].stride, ...(e.doc.sendOnly ? { sendOnly: true } : {}),
       }),
-      state: states.filter(Boolean).map(({ address, bytes }) => ({ address, bytes })),
-      layout: entries.map((e, k) => e && { tag: e.doc.tag, folder: e.folder, block: e.bytes, memory: states[k].memory }),
+      // One range a pool (effects share the L1 and L2 pools' blocks) and one a send-only effect.
+      state: [...new Map(states.filter(Boolean).map(({ address, bytes }) => [address, { address, bytes }])).values()],
+      layout: entries.map((e, k) => e && {
+        tag: e.doc.tag, folder: e.folder, block: e.bytes, memory: states[k].memory, pool: states[k].pool,
+        address: states[k].address, stride: states[k].stride, range: states[k].bytes,
+      }),
     }
     return part
   } finally {
@@ -316,7 +320,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     } else if (command === 'build' && args.length === 2 && args[0] === '--out') {
       const part = await buildEffects(root)
       writeFileSync(args[1], JSON.stringify(part, null, 1) + '\n')
-      for (const entry of part.layout.filter(Boolean)) console.error(entry.tag + ' ' + entry.folder + ': ' + entry.block + ' bytes a block in ' + entry.memory.toUpperCase())
+      const hex = n => '0x' + n.toString(16)
+      for (const entry of part.layout.filter(Boolean)) {
+        console.error(entry.tag + ' ' + entry.folder + ': ' + entry.block + ' bytes a block, ' + (entry.pool === 'send'
+          ? 'its own block in L2 at ' + hex(entry.address) : 'the ' + entry.pool.toUpperCase() + ' pool (' + entry.stride + ' bytes a block from ' + hex(entry.address) + ')'))
+      }
+      const { DT2_INSERT_SHARC: S } = await import('../src/engine/elekloader/dt2-effects.ts')
+      const l1 = part.state.filter(r => r.address < S.l2State), l2 = part.state.filter(r => r.address >= S.l2State)
+      const top = (ranges, from) => Math.max(from, ...ranges.map(r => r.address + r.bytes))
+      for (const r of part.state) console.error('state range ' + hex(r.address) + '-' + hex(r.address + r.bytes) + ' (' + r.bytes + ' bytes)')
+      console.error('L1 state: ' + (top(l1, S.l1State) - S.l1State) + ' bytes used, ' + (S.l1End - top(l1, S.l1State)) + ' left; L2 state: ' +
+        (top(l2, S.l2State) - S.l2State) + ' bytes used, ' + (S.end - top(l2, S.l2State)) + ' left of ' + (S.end - S.l2State))
     } else {
       console.error('Usage: node scripts/dt2-effects.mjs records [--check] | build --out FILE')
       process.exit(2)

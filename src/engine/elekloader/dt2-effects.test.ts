@@ -19,36 +19,32 @@ describe('the insert effects\' fixed ranges', () => {
 })
 
 describe('placing the effects\' state', () => {
-  it('gives each effect 19 blocks (16 tracks, 3 sends), small ones in L1\'s free tail and big ones in L2, gaps none', () => {
-    // The development base's five effects with code today (the glue's 48 bytes included), between gaps.
+  it('puts every small effect in one L1 pool and every big one in one L2 pool, 19 blocks of the largest stride each', () => {
+    // The development base's effects with code (the glue's 48 bytes included for an "api": "set" one), between gaps.
     const placed = placeDt2EffectState([
       { bytes: 240, sendOnly: false }, { bytes: 160, sendOnly: false }, { bytes: 344, sendOnly: false }, { bytes: 8328, sendOnly: false },
-      { bytes: 88, sendOnly: false }, null, null,
+      { bytes: 88, sendOnly: false }, null, { bytes: 14112, sendOnly: false }, null,
     ])
-    expect(placed).toEqual([
-      { address: 0x2d7800, stride: 240, bytes: 240 * 19, memory: 'l1' },
-      { address: 0x2d89d0, stride: 160, bytes: 160 * 19, memory: 'l1' },
-      { address: 0x2d95b0, stride: 344, bytes: 344 * 19, memory: 'l1' },
-      { address: 0x20055000, stride: 8328, bytes: 8328 * 19, memory: 'l2' },
-      { address: 0x2daf38, stride: 88, bytes: 88 * 19, memory: 'l1' },
-      null, null,
-    ])
+    const l1 = { address: S.l1State, stride: 344, bytes: 344 * 19, memory: 'l1', pool: 'l1' }
+    const l2 = { address: S.l2State, stride: 14112, bytes: 14112 * 19, memory: 'l2', pool: 'l2' }
+    expect(placed).toEqual([l1, l1, l1, l2, l1, null, l2, null])
   })
 
-  it('gives a send-only effect one block in L2 and rounds every block to 8 bytes', () => {
-    expect(placeDt2EffectState([{ bytes: 4, sendOnly: true }, { bytes: 100, sendOnly: true }, { bytes: 13, sendOnly: false }])).toEqual([
-      { address: S.l2State, stride: 0, bytes: 8, memory: 'l2' },
-      { address: S.l2State + 64, stride: 0, bytes: 104, memory: 'l2' },
-      { address: S.l1State, stride: 16, bytes: 16 * 19, memory: 'l1' },
+  it('gives a send-only effect its own block after the L2 pool and rounds every block to 8 bytes', () => {
+    expect(placeDt2EffectState([{ bytes: 4, sendOnly: true }, { bytes: 100, sendOnly: true }, { bytes: 13, sendOnly: false }, { bytes: 1030, sendOnly: false }])).toEqual([
+      { address: S.l2State + 1032 * 19 + 40, stride: 0, bytes: 8, memory: 'l2', pool: 'send' }, // 0x20059c98 up to 64 bytes
+      { address: S.l2State + 1032 * 19 + 104, stride: 0, bytes: 104, memory: 'l2', pool: 'send' },
+      { address: S.l1State, stride: 16, bytes: 16 * 19, memory: 'l1', pool: 'l1' },
+      { address: S.l2State, stride: 1032, bytes: 1032 * 19, memory: 'l2', pool: 'l2' },
     ])
+    expect(placeDt2EffectState([{ bytes: 100, sendOnly: true }])).toEqual([{ address: S.l2State, stride: 0, bytes: 104, memory: 'l2', pool: 'send' }])
   })
 
-  it('moves to L2 once L1\'s tail is full, and refuses state L2\'s range cannot hold', () => {
-    const placed = placeDt2EffectState(Array.from({ length: 6 }, () => ({ bytes: 1000, sendOnly: false })))
-    expect(placed.map(s => s!.memory)).toEqual(['l1', 'l1', 'l1', 'l1', 'l2', 'l2'])
-    expect(placed[3]!.address + placed[3]!.bytes).toBeLessThanOrEqual(S.l1End)
-    expect(placed[5]!.address).toBe(S.l2State + 19000 + 8) // the second L2 block starts on 64 bytes
-    expect(() => placeDt2EffectState([{ bytes: 40000, sendOnly: false }])).toThrow('does not fit in L2')
+  it('refuses state L2\'s range cannot hold and an invalid size', () => {
+    const most = Math.floor((S.end - S.l2State) / 19 / 8) * 8
+    expect(placeDt2EffectState([{ bytes: most, sendOnly: false }, { bytes: 9000, sendOnly: false }])[1]!.address).toBe(S.l2State)
+    expect(() => placeDt2EffectState([{ bytes: most + 8, sendOnly: false }])).toThrow('does not fit in L2')
+    expect(() => placeDt2EffectState([{ bytes: most, sendOnly: false }, { bytes: 4096, sendOnly: true }])).toThrow('does not fit in L2')
     expect(() => placeDt2EffectState([{ bytes: 0, sendOnly: false }])).toThrow('Invalid effect state size')
   })
 })
@@ -94,6 +90,9 @@ describe('a base package\'s insert part', () => {
     const effects = part().effects
     await expect(planDt2InsertPart(none, part({ effects: [{ ...effects[0]!, c: pc(S.data) }] }))).rejects.toThrow('FUZZ: its entry is not in the effects\' code')
     await expect(planDt2InsertPart(none, part({ effects: [{ ...effects[0]!, stateBytes: 248 }] }))).rejects.toThrow('FUZZ: its state is not in a declared state range')
+    const noInit = { ...effects[0]! }
+    delete noInit.init
+    await expect(planDt2InsertPart(none, part({ effects: [noInit, { ...effects[0]!, tag: 'MACK' }] }))).rejects.toThrow('FUZZ: it shares state blocks without an init')
   })
 })
 

@@ -12,9 +12,10 @@ import { DT2_L1_FREE, DT2_SEND_CHANNEL, DT2_SENDS, planDt2Inserts, type Dt2Inser
  * the effects alone:
  * - dispatcher, dispatcherData: planDt2Inserts' code (with the send slots) and its data;
  * - code, data: every effect's code and its initialised and zeroed statics, linked by seld at these ranges;
- * - l2State: per-track state blocks too big for L1 (as the Flanger's 8 KB), and a send-only effect's one block;
- * - stack: the C effects' stack, 4 KB at the top of L1 block 1's free tail, below it l1State: small per-track state
- *   (at most l1Most bytes a block). L1 needs no loader block: an effect's init clears its own state.
+ * - l2State: the L2 pool of per-track state blocks too big for L1 (as the Flanger's 8 KB), shared by those effects,
+ *   then each send-only effect's one block (placeDt2EffectState);
+ * - stack: the C effects' stack, 4 KB at the top of L1 block 1's free tail, below it l1State: the L1 pool of small
+ *   per-track state (at most l1Most bytes a block). Neither needs a loader block: an effect's init clears its state.
  * Code runs from L2 through the instruction cache stock turns on; L2 is cacheable except 0x200fa000-0x200fe000. */
 export const DT2_INSERT_SHARC = {
   dispatcher: 0x20020000, dispatcherData: 0x20024000,
@@ -28,29 +29,45 @@ export const DT2_EFFECT_STATE_ENTRIES = DT2_SEND_CHANNEL + DT2_SENDS
 
 /** An effect's state: `bytes` a block. A send-only effect has one block, which any send it runs on uses. */
 export type Dt2EffectStateNeed = { bytes: number; sendOnly: boolean }
-/** Where an effect's state blocks are: `address + stride * entry` (stride 0: one block for all). */
-export type Dt2EffectState = { address: number; stride: number; bytes: number; memory: 'l1' | 'l2' }
+/** Where an effect's state blocks are: `address + stride * entry` (stride 0: one block for all), in a range of `bytes`
+ * that `pool` names: 'l1' and 'l2' are shared by every effect placed there, 'send' is the effect's own block. */
+export type Dt2EffectState = { address: number; stride: number; bytes: number; memory: 'l1' | 'l2'; pool: 'l1' | 'l2' | 'send' }
 
 const align = (value: number, to: number) => Math.ceil(value / to) * to
 
-/** The state of each effect in turn (null for one without code): blocks of 8-byte-aligned stride, small ones in L1's
- * tail while it has room, the rest from l2State up. Throws when L2's state range is full. */
+/** The state of each effect in turn (null for one without code), in shared pools. A track or a send runs one effect at a
+ * time, and the dispatcher calls the effect's init before its first block whenever the entry's effect changes (the
+ * number it last ran there differs; planDt2Inserts), so effects can share an entry's block: the one running owns it.
+ * - The L1 pool, in L1's free tail: every effect whose block is at most l1Most bytes, 19 blocks of the largest one's
+ *   stride, all at the same address.
+ * - The L2 pool, from l2State: every bigger effect, 19 blocks of the largest one's stride.
+ * - A send-only effect's own block, after the L2 pool (any send it runs on uses it; the send page offers it on one send
+ *   at a time).
+ * Strides are 8-byte aligned, L2 ranges start on 64 bytes. Throws when a pool outgrows its range. */
 export function placeDt2EffectState(needs: readonly (Dt2EffectStateNeed | null)[]): (Dt2EffectState | null)[] {
-  let l1 = DT2_INSERT_SHARC.l1State, l2 = DT2_INSERT_SHARC.l2State
+  const S = DT2_INSERT_SHARC
+  for (const need of needs) if (need && (!Number.isInteger(need.bytes) || need.bytes <= 0)) throw new Error('Invalid effect state size')
+  const stride = (inL1: boolean) => Math.max(0, ...needs.flatMap(need =>
+    need && !need.sendOnly && (align(need.bytes, 8) <= S.l1Most) === inL1 ? [align(need.bytes, 8)] : []))
+  const l1Stride = stride(true), l2Stride = stride(false)
+  const l1Bytes = l1Stride * DT2_EFFECT_STATE_ENTRIES, l2Bytes = l2Stride * DT2_EFFECT_STATE_ENTRIES
+  if (S.l1State + l1Bytes > S.l1End) throw new Error('The effects\' L1 state pool does not fit in L1 (' + l1Bytes + ' bytes)')
+  let l2 = S.l2State + l2Bytes
+  const fits = (address: number, bytes: number) => {
+    if (address + bytes > S.end) throw new Error('The effects\' state does not fit in L2 (' + bytes + ' bytes from 0x' + address.toString(16) + ')')
+  }
+  fits(S.l2State, l2Bytes)
   return needs.map(need => {
     if (!need) return null
-    if (!Number.isInteger(need.bytes) || need.bytes <= 0) throw new Error('Invalid effect state size')
-    const stride = need.sendOnly ? 0 : align(need.bytes, 8)
-    const total = need.sendOnly ? align(need.bytes, 8) : stride * DT2_EFFECT_STATE_ENTRIES
-    if (!need.sendOnly && stride <= DT2_INSERT_SHARC.l1Most && l1 + total <= DT2_INSERT_SHARC.l1End) {
-      const state = { address: l1, stride, bytes: total, memory: 'l1' as const }
-      l1 += total
-      return state
+    if (need.sendOnly) {
+      const address = align(l2, 64), bytes = align(need.bytes, 8)
+      fits(address, bytes)
+      l2 = address + bytes
+      return { address, stride: 0, bytes, memory: 'l2' as const, pool: 'send' as const }
     }
-    const address = align(l2, 64)
-    if (address + total > DT2_INSERT_SHARC.end) throw new Error('The effects\' state does not fit in L2 (' + total + ' bytes from 0x' + address.toString(16) + ')')
-    l2 = address + total
-    return { address, stride, bytes: total, memory: 'l2' as const }
+    return align(need.bytes, 8) <= S.l1Most
+      ? { address: S.l1State, stride: l1Stride, bytes: l1Bytes, memory: 'l1' as const, pool: 'l1' as const }
+      : { address: S.l2State, stride: l2Stride, bytes: l2Bytes, memory: 'l2' as const, pool: 'l2' as const }
   })
 }
 
@@ -123,12 +140,19 @@ export async function planDt2InsertPart(sharc: Uint8Array, part: Dt2InsertPart):
     if (!(inside(r, S.l1State, S.l1End) || inside(r, S.l2State, S.end)) || r.start === r.end) throw new Error('An insert effect\'s state lies outside its ranges')
     if (states.some((other, k) => k !== index && overlaps(r, other))) throw new Error('Two insert effects\' state overlap')
   }
+  // Effects whose state overlaps share blocks (placeDt2EffectState's pools): only an init before the first block makes
+  // that safe, so every one of them must have one.
+  const blocksOf = (effect: Dt2InsertPartEffect) => range(effect.state, effect.sendOnly ? effect.stateBytes : effect.stateBytes * DT2_EFFECT_STATE_ENTRIES)
+  for (const effect of part.effects) {
+    if (effect && effect.init === undefined && part.effects.some(other => other && other !== effect && overlaps(blocksOf(effect), blocksOf(other)))) {
+      throw new Error(effect.tag + ': it shares state blocks without an init')
+    }
+  }
   const code = (pc: number) => part.allocations.some(block => block.code && byteAddress(pc) >= block.address && byteAddress(pc) + 6 <= block.address + block.bytes.length)
   const effects: (Dt2InsertEffect | null)[] = part.effects.map(effect => {
     if (!effect) return null
     if (!code(effect.c) || (effect.init !== undefined && !code(effect.init))) throw new Error(effect.tag + ': its entry is not in the effects\' code')
-    const blocks = effect.sendOnly ? 1 : DT2_EFFECT_STATE_ENTRIES
-    const state = range(effect.state, effect.sendOnly ? effect.stateBytes : effect.stateBytes * blocks)
+    const state = blocksOf(effect)
     if (!effect.stateBytes || !states.some(r => inside(state, r.start, r.end))) throw new Error(effect.tag + ': its state is not in a declared state range')
     return { c: effect.c, ...(effect.init === undefined ? {} : { init: effect.init }), state: effect.state, stateBytes: effect.sendOnly ? 0 : effect.stateBytes }
   })

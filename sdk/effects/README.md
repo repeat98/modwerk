@@ -68,8 +68,15 @@ The compiled code is rebuilt on every base build (a few seconds); only the tools
 The dispatcher calls `c(bus, state, params)` once a block for every track (and send) set to the effect, and
 `init(state, params)` when the effect is chosen. `bus` is 64 floats, 32 left then 32 right, processed in place.
 `params` is the track's 16 words: slots 0-5 are main A-C, E-G, slots 6-11 setup A-C, E-G, each value 0..127
-shifted left by 8 (the low 8 bits carry a modulated fraction). `state` is the effect's own block for that track
-or send; the build places it (L1 block 1 while it fits and the block is at most 1 KB, otherwise L2).
+shifted left by 8 (the low 8 bits carry a modulated fraction). `state` is the track's (or send's) block.
+
+Blocks are shared. A track or a send runs one effect at a time, and the dispatcher calls `init` before the first
+block whenever the effect there changes (a switch away and back included), so the build puts every effect whose block
+is at most 1 KB in one L1 pool (in L1 block 1's free tail) and every bigger one in one L2 pool, each 19 blocks (16
+tracks, 3 sends) of its largest member's size. A `sendOnly` effect keeps one block of its own after the L2 pool. So
+`init` must set every byte of the state it reads and never read what the block held: it may be another effect's.
+`test_effects.py` runs each init over two different fills and requires the same output. The L2 range for the pool and
+the send-only blocks is 0x20055000-0x200c0000 (438,272 bytes); `build` prints each effect's place and the room left.
 
 The code runs with the C runtime's registers as selcc leaves them, on a 4 KB stack shared by all effects. Use no
 heap, no libsel helpers that need setup, and no SIMD (`SELCC_NO=simd_edges` is set). File statics are allowed
