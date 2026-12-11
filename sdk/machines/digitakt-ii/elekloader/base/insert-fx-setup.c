@@ -352,7 +352,19 @@ static void follow_kit(void)
  * letters (LDEL), so a module effect's put it before the tag's first three (LFLN). A name follows stock's readouts,
  * where words start with a capital and abbreviations stay capitals (Delay Send, SRR Routing, BW Routing): the list
  * name's words of letters only start with a capital (FLANGER: Flanger Send, AIR CHORUS: Air Chorus Mix Vol.), and a
- * word with a digit, a model name as LOFI2, FET76 or VCA160, stays as written, as stock's abbreviations do. */
+ * word with a digit, a model name as LOFI2, FET76 or VCA160, stays as written, as stock's abbreviations do. A name
+ * must leave room in the header for stock's Name=value readout: the header holds 23 characters and these rows' values
+ * run to 127, so a name has 19 (READOUT_ROOM). Stock's own longest, In Reverb Send L, has 16; a long list name does
+ * not fit every form (In Air Chorus Send L=127 is 24, and stock cut it to In Air Chorus Send L=12), so a form that
+ * would not fit drops its In (Air Chorus Send L), and one that still would not takes the tag for the name (an
+ * eleven-letter name's Mix Vol.: ABCD Mix Vol.).
+ *
+ * SETTINGS > AUDIO ROUTING (TO MAIN, TO SEND FX), its second page: stock's SEND FX buttons DL, RV and CH. These are
+ * no parameter row: stock's AudioRoutingMenuView builds them from its own strings each time it draws that page (its
+ * pea of "DL" at 0x4009311e, "RV" at 0x40093130, "CH" at 0x4009313e). A site on each of the three (base.json's dev,
+ * insert-fx-routing.s) asks core_fx_routing_word for the word instead: stock's string while the send runs stock's
+ * effect, else the first three letters of the effect's tag, as its L and R labels take them (FLN, AIR, LOF): a
+ * button's inside is 13 columns, room for three of stock's letters with a column each side. */
 #ifndef PARAM_ROWS
 #define PARAM_ROWS ((uint32_t *)0x4020f59cu)
 typedef uint32_t param_word;
@@ -379,7 +391,9 @@ static param_word stock_words[SEND_ROW_COUNT][2];      /* each row's name and la
 static uint8_t rows_captured;
 static const struct dt2_fx *named[SENDS];              /* the effect each send's words are made for, 0 stock's */
 static uint8_t names_made;
-static char send_names[SENDS][NAME_FORMS][24];         /* "In " + ten letters + " Send L", or + " FX Routing" */
+#define NAME_BYTES 24u                                 /* "In " + eleven letters + " Send L", or + " FX Routing" */
+static char send_names[SENDS][NAME_FORMS][NAME_BYTES];
+#define READOUT_ROOM 19u                               /* the header's 23 characters less "=127" */
 static char send_labels[SENDS][LABEL_FORMS][5];
 int core_fx_insert_showing(void);                      /* insert-fx.c: row 67 carries an insert's value */
 
@@ -405,26 +419,38 @@ static void readout_name(char *out, unsigned int room, const char *name)
     out[n] = 0;
 }
 
-/* The words for send s's rows, made when the effect it runs changes. */
+/* format with word for its %s into out (NAME_BYTES); the length. */
+static unsigned int fill_form(char *out, const char *format, const char *word)
+{
+    unsigned int n = 0;
+    for (; *format && n + 1u < NAME_BYTES; ++format)
+        if (format[0] == '%' && format[1] == 's') {
+            for (const char *c = word; *c && n + 1u < NAME_BYTES; ++c) out[n++] = *c;
+            ++format;
+        } else {
+            out[n++] = *format;
+        }
+    out[n] = 0;
+    return n;
+}
+
+/* The words for send s's rows, made when the effect it runs changes. A form too long for the header's readout drops
+ * its In, then takes the tag for the name (READOUT_ROOM). */
 static void make_names(unsigned int s, const struct dt2_fx *fx)
 {
-    char name[12];
+    char name[12], tag[5];
     readout_name(name, sizeof name, fx->name ? fx->name : "?");
+    unsigned int t = 0;
+    while (t < 4u && fx->tag[t] > ' ' && fx->tag[t] < 127) tag[t] = fx->tag[t], ++t;
+    tag[t] = 0;
     for (unsigned int f = 0; f < NAME_FORMS; ++f) {
         const char *format = NAME_FORMAT[f];
         char *out = send_names[s][f];
-        unsigned int n = 0;
-        for (; *format && n + 1u < sizeof send_names[s][f]; ++format)
-            if (format[0] == '%' && format[1] == 's') {
-                for (const char *c = name; *c && n + 1u < sizeof send_names[s][f]; ++c) out[n++] = *c;
-                ++format;
-            } else {
-                out[n++] = *format;
-            }
-        out[n] = 0;
+        if (fill_form(out, format, name) <= READOUT_ROOM) continue;
+        if (format[0] == 'I' && format[1] == 'n' && format[2] == ' ') format += 3;
+        if (fill_form(out, format, name) <= READOUT_ROOM) continue;
+        fill_form(out, format, tag);
     }
-    unsigned int t = 0;
-    while (t < 4u && fx->tag[t] > ' ' && fx->tag[t] < 127) ++t;
     for (unsigned int k = 0; k < 4u; ++k) send_labels[s][LABEL_TAG][k] = k < t ? fx->tag[k] : 0;
     send_labels[s][LABEL_TAG][4] = 0;
     for (unsigned int side = LABEL_L; side <= LABEL_R; ++side) {
@@ -446,6 +472,20 @@ static const char *send_label(unsigned int s)
 {
     const char *const tag = send_word(s, 1, LABEL_TAG);
     return tag ? tag : SEND_LABELS[s];
+}
+
+/* For the three sites in stock's AUDIO ROUTING page (insert-fx-routing.s): send s's SEND FX button, stock's word
+ * (DL, RV, CH) while it runs stock's effect, else the first three letters of its effect's tag. Stock copies it into a
+ * string of its own at once. */
+static char routing_words[SENDS][4];
+const char *core_fx_routing_word(uint32_t s, const char *stock)
+{
+    const struct dt2_fx *const fx = send_runs(s);
+    if (!fx) return stock;
+    unsigned int n = 0;
+    while (n < 3u && fx->tag[n] > ' ' && fx->tag[n] < 127) routing_words[s][n] = fx->tag[n], ++n;
+    routing_words[s][n] = 0;
+    return n ? routing_words[s] : stock;
 }
 
 /* Stock's words of every row, once, before the base names any (insert-fx.c calls it before it names row 67). */
@@ -1258,6 +1298,34 @@ static int title_bottom(const void *bmp)
     return -1;
 }
 
+/* The base's line in stock's bar, which slides: the bar's lowest line at `bottom`, 54 in place and up to 63 while it
+ * slides in or out, the line 2 lines over it. Stock's own line slides with its bar from the first frame, its rows past
+ * the top of the screen cut off, so the base's does the same: header_begin keeps the frame's header rows (54-63, a
+ * column's second word, bits 9-0) and clears them, the text is drawn where it sits in place (y 56), and header_end
+ * moves its rows up by the bar's offset, drops what passes row 63, and puts back stock's rows under the bar with the
+ * bar and the text inverted over them. No text is drawn past the frame. 0 when the frame is not OS 1.17's 128 x 64.
+ * Over stock's own bar the last column (x 127) stays stock's: its corners are rounded there, at every slide position. */
+#define HEADER_LEFT 18
+static uint32_t header_kept[128];
+static int header_begin(void *bmp, int right)
+{
+    const struct fw_bitmap *b = bmp;
+    if (b->width != 128u || b->height != 64u || b->stride != 2u) return 0;
+    for (int x = HEADER_LEFT; x <= right; ++x) header_kept[x] = b->data[x * 2 + 1];
+    fw_fillrect(bmp, HEADER_LEFT, 54, right, 63, CLEAR);
+    return 1;
+}
+static void header_end(void *bmp, int bottom, int right)
+{
+    const struct fw_bitmap *b = bmp;
+    uint32_t *const data = (uint32_t *)(uintptr_t)b->data;
+    const uint32_t bar = (UINT32_C(1) << (64 - bottom)) - 1u;   /* rows bottom-63 */
+    for (int x = HEADER_LEFT; x <= right; ++x) {
+        const uint32_t text = (data[x * 2 + 1] & 0x3ffu) >> (bottom - 54);
+        data[x * 2 + 1] = (header_kept[x] & ~bar) | (bar & ~text);
+    }
+}
+
 /* Stock's send page for send s: the selector; with a module effect, its main values in their places over stock's
  * knobs, and its name and slot in the header. */
 static void draw_send_page(void *bmp, unsigned int s)
@@ -1285,15 +1353,18 @@ static void draw_send_page(void *bmp, unsigned int s)
     if (brake_ticks || (!v && !is_title(stock_message(send_group(), &left), s))) return;
     const int bottom = v ? 54 : title_bottom(bmp);     /* the bar's lowest line: its text 2 lines up */
     if (bottom < 0) return;
-    fw_fillrect(bmp, 18, bottom, 127, 63, CLEAR);
+    const int right = title_bottom(bmp) == bottom ? 126 : 127;   /* over stock's bar, or a bar of the base's own */
+    const int kept = header_begin(bmp, right);         /* else not OS 1.17's frame: the line once all of it shows */
+    if (!kept) fw_fillrect(bmp, HEADER_LEFT, bottom, 127, 63, CLEAR);
     if (v) {
         char text[8];
         shown_value(text, v, core_fx_send_values[s][turned]);
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "%s=%s", v->name, text);
-    } else if (bottom <= 56) {                         /* the text's rows are on the screen: the line slides with it */
-        fw_textf(bmp, FONT_HEADER, 19, bottom + 2, TEXT_LEFT, "%s (%u/3)", effect_name(choice), s + 1u);
+    } else if (kept || bottom <= 56) {                 /* in place; header_end slides it with the bar */
+        fw_textf(bmp, FONT_HEADER, 19, kept ? 56 : bottom + 2, TEXT_LEFT, "%s (%u/3)", effect_name(choice), s + 1u);
     }
-    fw_fillrect(bmp, 18, bottom, 127, 63, INVERT);
+    if (kept) header_end(bmp, bottom, right);
+    else fw_fillrect(bmp, HEADER_LEFT, bottom, 127, 63, INVERT);
 }
 
 static void brake_header(void *bmp)
