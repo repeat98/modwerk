@@ -396,6 +396,8 @@ all 116 OLED frames and the panel went dark by tick 100. The audio image
 matched FX19 byte for byte. Paired boot reported zero missing blocks.
 RAM boot on the unit returned CRC `d2fdb210`, controller `1d59a69d` over
 150,756 bytes. A01 track 16 returned with four modules at generation 116.
+The owner reported that the FX38 timing looked right. The SDK procedure ran
+1,134 software cases across 182 jobs, with 84 skips. It did not drive USB.
 
 ## Private 0.3.0 candidate
 
@@ -426,6 +428,74 @@ candidate's build hook passed both real access requests, fetched the
 catalogue and package, ran the builder service and preflight, and matched
 the private image byte for byte. The local usage counter was unconfigured.
 No firmware was sent.
+
+### Spiral timing revision of 0.3.0
+
+Built twice from `c56d26f9e` with identical results. Both private publication
+dry runs matched. No public manifest changed.
+
+| Item | Result |
+| --- | --- |
+| Package SHA-256 | `9db171b95515befa13561e503bb96fdf2a906d2f94dea56ea81134bc97d73331` |
+| OS 1.17 image SHA-256 | `f017658dbc7b45c857a891637828524cd78ddebd55b6bd631e71cff02697106f` (2,331,424 bytes) |
+| Controller | `03e93525` over 144,324 bytes. Development commands refused in simulation. |
+| Boot | All 116 display frames and 198 individual panel messages, including 99 clears, matched FX38 in the emulator. |
+| Sound chip | Matched FX38. Fourteen empty effect slots. Paired boot reported zero missing blocks. |
+| Paired trials | Scat Johnson (14,432 bytes) and Midiverb (59,456 bytes) each matched the uploaded engine in memory. Both trials returned to an empty set on Undo. |
+| Private site | Guest build matched the image. Member download used local storage. Simulated MIDI passed first install and update. Changing one enabled package selected only that update for all 14 effects. |
+
+### Syncing more than one module
+
+The owner's recording of the local site on port 5174 shows the unit reporting
+0.3.0. Adding FET76 took the visible count from two to three. Adding Euclidean
+Scale, Track Names and Air Chorus took it to six. The recording establishes
+the version and counts. It cannot identify the controller CRC or confirm a
+cold restart. During that second sync the old dialog resized and restarted
+the progress bar at each save.
+
+The local previews now accept the two pinned Spiral development builds for
+sync independently of the exact installer target. The effects release also
+accepts packages. Set review and preparation passed for all 91 pairs of
+effects against a recorded four-module inventory on both development
+controllers and the private release profile. DOM and simulated link tests
+kept the same progress bar and Cancel control across three transfers, and
+a disconnect before the final inventory read produced no success message.
+A second owner recording on 0.3.0 showed a sync from zero to eight modules.
+The updated review showed artwork, but the transfer said “Preparing modules…”
+at 63% and dropped to zero on saves. The completion wording belonged to the
+older link. A preview tab can retain that link when the view changes. The
+dialog now uses the actual package order as a fallback. A DOM replay of the
+eight modules kept the same dialog, bar and Cancel control through 16 send
+and save states, both with and without the new link fields.
+
+### One on-device display for the whole sync
+
+Private 0.3.0 from `aaeb42363`. Two builds and the hosted download dry run
+agreed. This changes the controller and site. No effect package changed.
+
+| Item | Result |
+| --- | --- |
+| Package SHA-256 | `17ba7bc2113d920eeff9f006fff67c3dc7d448b6c9d824df593c6c162c9d7837` |
+| OS 1.17 image SHA-256 | `e40cbc271e497b5ee867486634b9d1a5589654e75f8a7aef0809cd4a8c5ba073` (2,332,192 bytes) |
+| Controller | `e7c906c9` over 145,548 bytes. Fourteen separate effect slots. |
+| [Display test](../../sdk/tests/dt2_batch_host.c) | Eight consecutive packages with idle gaps before each save. The dialog stayed open, progress never went backwards and only the final acknowledgement showed 100%. Cancel, timeout and the OS prompt cleared the display. |
+| [Link test](../../src/engine/elektron/dt2-sync-progress.test.ts) | One position per package and a single end marker after the verified list. Cancelling during package three retained the first two. Older bases received no display messages. |
+| Paired emulator | Zero missing blocks on boot. Verified all eight positions, completion and abort, refused malformed requests and all six development commands. |
+| Paired trials | Scat Johnson (14,432 engine bytes) and Midiverb (59,456) each matched the uploaded engine in memory. Undo returned each to zero active packages and clear masks. |
+| Local installer | Site build and private download matched the file. Simulated first install, update from 0.2.1 and upgrade from controller `03e93525` passed. On that same-version upgrade a missing module prevented confirmation until the eight-package inventory matched. |
+| Site checks | 339 tests passed across 28 files. TypeScript and ESLint passed. All 91 effect pairs passed set review and preparation on both private 0.3.0 controllers. |
+
+The owner reported **one dialog and one bar for the entire multi-module sync**
+on the physical Digitakt II after the local update. The report concerns the
+panel. The exact controller CRC on the unit and a subsequent cold restart
+were not independently read in this run.
+
+The SDK procedure on this candidate completed 1,135 cases across 183 jobs
+with 84 skips. Its unattended steps did not drive the instrument.
+
+The [program-data exclusion](../../sdk/digitakt-ii/midiverb/LICENSE) still
+applies to the assembled Midiverb package. The private checks establish
+playback and transfer behavior only.
 
 ## Hardware work remaining
 
