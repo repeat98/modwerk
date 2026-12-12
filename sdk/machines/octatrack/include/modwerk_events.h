@@ -472,4 +472,11 @@ typedef void modwerk_ev_midi_chromatic_off_gate(uint32_t *wide_mask);
 /* ev_playback_page_resolve (0x40031ece, take: subscribe a struct modwerk_take): PLAYBACK page resolver FLEX seam. A task (UI, MIDI, sequencer or project file): short, no firmware call that can block. The taker's entry gets every register and the stack as at the site and replays what the site held (the stock tail below) before it returns to stock; it must not jump into the site's bytes. */
 #define MODWERK_EV_PLAYBACK_PAGE_RESOLVE 90
 
+/* ev_knob_turned (0x40055176): a knob turn on an audio track's PLAYBACK, LFO, AMP, FX1 or FX2 page has stored its Part byte, after ev_knob_store's taker (if any) ran. The UI task: short, no firmware call that can block. A notification: the handler sees the turn and changes nothing. track & 0xff is the track (0-7; the other bits are not the track's), slot the flat slot (PLAYBACK 0-5, LFO 6-11, AMP 12-17, FX1 18-23, FX2 24-29: the stock LFO PMTR indexes), value the byte now stored. Every subscriber runs, after ev_knob_store's taker, so a quantizer's stored value is the one it sees. Not raised for a trig-held lock (ev_plock_store), a SETUP page, a MIDI track or AUDIO CC OUT without INT, which store no Part byte here. */
+#define MODWERK_EV_KNOB_TURNED 91
+typedef void modwerk_ev_knob_turned(unsigned track, unsigned slot, unsigned value);
+
+/* ev_lfo_setup_store (0x4003932c, take: subscribe a struct modwerk_take): an encoder turn on LFO SETUP (FUNC+LFO) is about to store its new value into the Part. The UI task (LFO SETUP's input layer): short, no firmware call that can block. claims(encoder): 0 PMTR, 1 WAVE, 2 MULT, 3 TRIG, 4 SPD, 5 DEP. The taker's entry gets every register and the stack as at the site: d3 the new value (it may change d3 before the store), a4 the LFO for PMTR (0-2), fp the Part byte (still the old value) and a5 + a4 its battery-backed copy. It replays what the site held (the stock tail below), storing d3 into both, before it returns to stock with rts; it must not jump into the site's bytes. A PMTR value of 30 or more is ot_lfo_pmtr_dest's: a taker stores one only where that table's dial reaches. */
+#define MODWERK_EV_LFO_SETUP_STORE 92
+
 #endif

@@ -8,6 +8,8 @@
   "ot_reserved_64": "placeholder table keeping index 64 for ev_audio_step (#2271), which comes in a later base with a Play Modes release that subscribes it (owner, 28 November 2026); #2271 replaces it in place",
   "ev_hook_reserved_66": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
   "ev_hook_reserved_67": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
-  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands"
+  "ev_hook_reserved_68": "index reserved for CLYPS (#1997); neutral placeholder until owner lands",
+  "ev_knob_turned": "added for LFO Learn (#2690), which remembers each track's last-turned parameter; it subscribes once a base ships this hook",
+  "ev_lfo_setup_store": "added for LFO Learn (#2690), which takes PMTR's first turn on an LFO at DEP 0; it subscribes once a base ships this hook"
  }
 }
