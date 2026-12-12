@@ -24785,7 +24785,7 @@
       "access": {
         "location": "FLEX audio track → FUNC+SRC or machine list → CX OSC.",
         "steps": [
-          "Remove FM Synth from the module set if it is installed.",
+          "Sync or trial CX OSC. Submitter reports it works beside FM Synth.",
           "FUNC+SRC on a FLEX track (or the machine list) → CX OSC → YES.",
           "PLAYBACK and SRC SETUP pages as on octabam CX OSC; LFO page is stock."
         ],
@@ -24808,7 +24808,7 @@
         "label": "Complex oscillator",
         "family": "Synth machines",
         "summary": "Buchla-style FM complex oscillator: wavefolder, CAR/MOD morph, SYMM skew and modulator feedback on a mono FLEX track.",
-        "overview": "CX OSC is a sixth machine-list row on FLEX tracks (Part signature CX,1). PLAYBACK sets pitch, ratio, index, fine tuning, fold amount and the folder input mix. SRC SETUP adds carrier and modulator morphs, index decay, fold symmetry, feedback and PWM skew. One CX OSC track per Part. Stock LFO page; no VOIC/CHRD. Declared conflict with FM Synth: do not install both.",
+        "overview": "CX OSC is a sixth machine-list row on FLEX tracks (Part signature CX,1). PLAYBACK sets pitch, ratio, index, fine tuning, fold amount and the folder input mix. SRC SETUP adds carrier and modulator morphs, index decay, fold symmetry, feedback and PWM skew. One CX OSC track per Part. Stock LFO page; no VOIC/CHRD. Unit coexistence with FM Synth has been reported by the submitter.",
         "highlights": [
           "Sixth machine-list row: CX OSC on FLEX, signature CX,1, mono render.",
           "Sine wavefolder on PLAYBACK FOLD and MIX; CAR/MOD sine→saw→square morph on SRC SETUP.",
@@ -24816,7 +24816,7 @@
           "FUNC snaps on PTCH and RATO; LFO PMTR lists CAR, MOD, SYMM, FDBK and PWM (30–34)."
         ],
         "usage": [
-          "Remove FM Synth from the module set if it is installed. Sync or trial CX OSC alone.",
+          "Sync or trial CX OSC. Submitter reports it works beside FM Synth.",
           "On a FLEX audio track: FUNC+SRC, or SELECT MACHINE TYPE, pick CX OSC (YES). Part signature reads CX.",
           "PLAYBACK: PTCH, RATO, INDX, FINE, FOLD, MIX. SRC SETUP (FUNC+PLAYBACK): CAR, MOD, DEC, SYMM, FDBK, PWM.",
           "Trig the track, tweak knobs, save the Part. Only one CX OSC track per Part is allowed."
@@ -24877,13 +24877,10 @@
         "firmware": "1.40C",
         "effectId": null,
         "location": "Track machine",
-        "conflicts": [
-          "synth"
-        ],
+        "conflicts": [],
         "uiClaims": [],
         "limitations": [
-          "Do not combine with FM Synth (synth) until a unit run on the hook build proves coexistence; both subscribe to base FM take hooks 69–90.",
-          "MIDI chromatic soak, power-cycle Keep after listing, and a listening sign-off remain open."
+          "MIDI chromatic input is submitter-reported working hardware behavior."
         ]
       },
       "resources": {
@@ -24939,7 +24936,7 @@
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Earlier device:test, device:cx-stress, USB trial and hardware captures are recorded. FM Synth coexistence, listening, MIDI chromatic soak, Keep and power-cycle persistence remain open.",
+        "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working.",
         "hardwareStatus": "reported",
         "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
         "gates": [
@@ -24952,7 +24949,7 @@
           "tutorial": {
             "title": "Quick tutorial: CX OSC on a FLEX track",
             "steps": [
-              "Remove FM Synth from the module set. Sync or trial CX OSC alone.",
+              "1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.",
               "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
               "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
               "Trig the track and tune knobs. Only one CX OSC track per Part."

@@ -177,7 +177,7 @@
       "tutorial": {
         "title": "Quick tutorial: CX OSC on a FLEX track",
         "steps": [
-          "Sync or trial CX OSC. Submitter reports it works beside FM Synth.",
+          "1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.",
           "FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.",
           "PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.",
           "Trig the track and tune knobs. Only one CX OSC track per Part."
