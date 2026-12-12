@@ -247,6 +247,57 @@
   },
   "media": [
     {
+      "path": "media/ot-setting-on.webp",
+      "captureType": "hardware",
+      "caption": "PROJ > MODWERK > SETTINGS > LFO VIEW: choose ON with YES to show the dials.",
+      "alt": "Animation: the PROJ menu opens on MODWERK > SETTINGS, LFO VIEW opens with OFF marked, DOWN and YES mark ON, and back on the SRC page the PTCH knob shows 2.3 and an LFO dial.",
+      "credit": "Modwerk contributors (capture on the developer's MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "PROJ > MODWERK > SETTINGS > LFO VIEW",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+      }
+    },
+    {
+      "path": "media/ot-src-depth-speed.webp",
+      "captureType": "hardware",
+      "caption": "PTCH, moved by LFOs 2 and 3, shows 2.3 and a dial; hold DOWN and turn it to change their depth, then hold UP and turn it to change their speed.",
+      "alt": "Animation on the SRC page: with DOWN held, turning PTCH widens its outer ring as LFOs 2 and 3 get deeper (to 45 and 19); with UP held, turning it speeds them up (to 13 and 89), and the inner pixel moves faster.",
+      "credit": "Modwerk contributors (capture on the developer's MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SRC (Track Parameters)",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+      }
+    },
+    {
+      "path": "media/ot-yes-jump.webp",
+      "captureType": "hardware",
+      "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's SEND on FX2.",
+      "alt": "Animation: LFO SETUP moves from LFO 3 up to LFO 1 (PMTR DEL SEND); YES opens the FX2 DELAY page, where the SEND knob's name flashes above its LFO dial.",
+      "credit": "Modwerk contributors (capture on the developer's MKII)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "FX2 (after YES in LFO SETUP)",
+        "shows": "controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+        "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone in 60-second trials (package SHA-256 d7ce0cb7\u2026), the developer's scratch project in bank H, Part 1. The unit's LCD framebuffer read over USB (device-send png step) after each key, 256 x 128, joined into an animated WebP at the key timings. Each trial rolled back; Part 1 was put back byte for byte."
+      }
+    },
+    {
       "path": "media/ot-setting-on.png",
       "captureType": "hardware",
       "caption": "PROJ > MODWERK > SETTINGS > LFO VIEW: choose ON with YES to show the dials.",

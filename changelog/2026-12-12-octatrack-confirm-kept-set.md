@@ -1,0 +1,1 @@
+After a second USB sync, the Octatrack can still be writing your latest set to the card. Sync and Status now check that write before saying the set will survive a restart. If it’s waiting, press STOP and leave the Octatrack on until Status says “Saved and checked”.

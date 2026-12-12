@@ -29,7 +29,8 @@ def verify(data, stock, receipt):
     size, bss, relocations, hooks, sites, identity = struct.unpack_from('>6I', data, 8)
     copies, fills = struct.unpack_from('>2I', data, 68)
     assert identity == int(hashlib.sha256(b'midi-cc-slots').hexdigest()[:8], 16)
-    assert size == receipt['imageBytes'] and bss == fills == 0 and sites == 23 and copies == 24
+    level = receipt.get('levelCC', False)
+    assert size == receipt['imageBytes'] and bss == fills == 0 and sites == 23 and copies == (23 if level else 24)
     words = list(struct.unpack_from('>%dI' % hooks, data, 76))
     assert words == receipt['hooks']
     registry = json.loads((ROOT/'sdk/machines/octatrack/events.json').read_text())
@@ -37,6 +38,9 @@ def verify(data, stock, receipt):
     expected = {e: events[e]['index'] for e in ['ev_bank_load', 'ev_bank_loaded']}
     assert hooks == max(expected.values()) + 1
     wanted = {0, 2, 3, *expected.values()}
+    if level:
+        wanted.add(1)
+        assert words[1] == receipt['symbols']['mm_level_draw']
     assert {i for i, word in enumerate(words) if word != 0xffffffff} == wanted
     for event, fn in [('ev_bank_load', 'mt_bank_load'), ('ev_bank_loaded', 'mt_bank_loaded')]:
         word = words[expected[event]]
