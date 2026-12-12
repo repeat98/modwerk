@@ -106,7 +106,7 @@ export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModul
 export class Dt2Link {
   private state: LinkState
   private readonly listeners = new Set<() => void>()
-  private access?: MidiAccessLike
+  private access?: MidiAccessLike & Partial<Pick<EventTarget, 'addEventListener' | 'removeEventListener'>>
   private users = 0
   private held = 0
   private timer?: ReturnType<typeof setTimeout>
@@ -146,6 +146,20 @@ export class Dt2Link {
     return this.serial(() => this.access ? withDt2(this.access, TIMEOUT_MS, work) : Promise.resolve(null))
   }
 
+  // A transfer spans several queued exchanges. A fresh port can have the
+  // same build, inventory and even a trial of its own. Never adopt that trial.
+  private reviewed?: { version: number; pair: NonNullable<ReturnType<typeof findUnit>> }
+  private reviewedAccess() {
+    const pair = this.access && findUnit(this.access, DT2_PORT)
+    if (!this.access || !pair || this.reviewed?.version !== this.portVersion ||
+        this.reviewed.pair.input !== pair.input || this.reviewed.pair.output !== pair.output)
+      throw new Error('The Digitakt II connection changed. Check the installed modules.')
+    return this.access
+  }
+  private syncCall<T>(work: Parameters<typeof withDt2<T>>[2]): Promise<T | null> {
+    return this.serial(() => withDt2(this.reviewedAccess(), TIMEOUT_MS, work))
+  }
+
   // A second tab can otherwise poll the same MIDI port during a transfer. Pause only
   // background reads. Sync, the trial heartbeat and explicit checks have their own lifetimes.
   private readonly visibilityChanged = () => {
@@ -155,26 +169,58 @@ export class Dt2Link {
     if (this.access) void this.read()
     else this.autoConnect()
   }
+  // Web MIDI also fires statechange when an unrelated port opens. Only a
+  // different Digitakt pair warrants another read. Drop the inventory cache
+  // even when a replacement has the very same base and +Drive generation.
+  private unwatch?: () => void
+  private portVersion = 0
+  private watchPorts() {
+    this.unwatch?.()
+    const access = this.access
+    if (!access || !this.users) return
+    let pair = findUnit(access, DT2_PORT)
+    const changed = () => {
+      const next = findUnit(access, DT2_PORT)
+      if (pair?.input === next?.input && pair?.output === next?.output) return
+      pair = next
+      this.portVersion++
+      this.setRead = undefined
+      if (this.users && !this.held && !hidden()) {
+        clearTimeout(this.timer)
+        void this.read()
+      }
+    }
+    access.addEventListener?.('statechange', changed)
+    this.unwatch = () => {
+      access.removeEventListener?.('statechange', changed)
+      this.unwatch = undefined
+    }
+  }
   start() {
     if (++this.users === 1) {
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.visibilityChanged)
-      if (this.access) this.poll()
-      else this.autoConnect()
+      this.watchPorts()
+      this.visibilityChanged()
     }
     return () => {
       if (--this.users) return
+      this.unwatch?.()
       clearTimeout(this.timer)
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityChanged)
     }
   }
   async connect() {
-    if (!this.request) return
+    if (!this.request || ['connecting', 'sending', 'trial', 'finishing'].includes(this.state.status)) return
+    const mounted = this.users > 0
     this.set({ status: 'connecting' })
-    try { this.access = await this.request() }
+    let access: MidiAccessLike
+    try { access = await this.request() }
     catch (error) { this.set({ status: 'idle', notice: { tone: 'error', text: 'MIDI wasn’t allowed: ' + (error as Error).message } }); return }
-    // The unit's ports come back after a restart (an OS update, a power cycle): read at once rather than at the next poll.
-    const access = this.access as MidiAccessLike & { addEventListener?: (type: 'statechange', listener: () => void) => void }
-    access.addEventListener?.('statechange', () => { if (this.users > 0 && !this.held && !hidden()) { clearTimeout(this.timer); void this.read() } })
+    // A permission prompt can outlive the last view with beta access.
+    if (mounted && !this.users) { this.set({ status: 'idle' }); return }
+    this.access = access
+    this.portVersion++
+    this.watchPorts()
     clearTimeout(this.timer)
     this.setRead = undefined
     await this.read()
@@ -228,8 +274,11 @@ export class Dt2Link {
       return
     }
     if (result) this.setRead = undefined
+    const version = this.portVersion
     try {
-      if (!findUnit(this.access, DT2_PORT)) {
+      if (result) this.reviewedAccess()
+      const pair = findUnit(this.access, DT2_PORT)
+      if (!pair) {
         if (result) throw new Error('Reconnect to check the modules on your Digitakt II.')
         this.last = undefined
         if (this.state.status !== 'idle') this.set({ status: 'idle', noDevice: true })
@@ -237,6 +286,7 @@ export class Dt2Link {
       }
       const previous = this.last?.identity.set
       const read = await this.call(async call => {
+        if (version !== this.portVersion) return null
         const payload = await call(IDENT)
         if (!payload) return null
         const identity = parseDt2Ident(payload)
@@ -259,10 +309,11 @@ export class Dt2Link {
           // A lost display acknowledgement cannot undo or invalidate a confirmed save.
           try { await dt2SyncDisplay(call, 0, saved ? this.state.syncItem.total : 0) } catch { /* the display expires */ }
         }
-        this.setRead = { at: now, key }
+        if (version === this.portVersion) this.setRead = { at: now, key }
         return { identity, set, modules, load, notice }
       })
-      if (!result && syncing()) return
+      if (!result && (syncing() || version !== this.portVersion)) return
+      if (version !== this.portVersion) throw new Error('The Digitakt II connection changed. Check the installed modules.')
       // A missed reply after a known Modwerk connection is not proof of stock OS.
       // Keep the last reading until a fresh inventory arrives, and never sync from it.
       if (!read && this.last) {
@@ -273,6 +324,7 @@ export class Dt2Link {
       if (read?.set && !dt2RestoreState(read.identity) && read.set !== this.last?.set && read.set.every(module => module.sha))
         rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
       this.last = read ?? undefined
+      this.reviewed = read ? { version, pair } : undefined
       if (read) this.history = [...this.history, { at: Date.now(), load: read.load }].slice(-HISTORY)
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
@@ -280,6 +332,7 @@ export class Dt2Link {
       const next: LinkState = { status: 'ready', identity: { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore: dt2RestoreState(read.identity), base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice }
       if (JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
+      if (!result && version !== this.portVersion) return
       this.setRead = undefined
       if (result || !syncing())
         this.set({ status: 'busy', notice: { tone: 'error', text: explain(error) } })
@@ -319,7 +372,7 @@ export class Dt2Link {
         // Two steps per package. Acknowledged bytes fill the first half, a verified save the second.
         const syncItem = { id: change.module, position: i + 1, total }
         this.set({ status: 'sending', identity, module: change.module, syncItem, progress: i / total })
-        const tried = await this.call(async call => {
+        const tried = await this.syncCall(async call => {
           const before = this.last?.identity
           // Do not open a trial on top of a boot restore. Check the identity
           // from the final reply in case the device changed during the wait.
@@ -358,7 +411,7 @@ export class Dt2Link {
       }
       this.set({ ...this.state, status: 'trial', module, progress: (total - 0.5) / total })
       // The unit undoes a trial after ten seconds without a request: one every three while it waits.
-      this.ping = setInterval(() => void this.call(call => mcUploadSession(call)).catch(() => {}), PING_MS)
+      this.ping = setInterval(() => void this.syncCall(call => mcUploadSession(call)).catch(() => {}), PING_MS)
     } catch (cause) {
       let error = cause
       if (trialOpen) {
@@ -375,7 +428,7 @@ export class Dt2Link {
   keep() { return this.finish(true) }
   undo() { return this.finish(false) }
   private async endTrial(keep: boolean, sound: boolean) {
-    const result = await this.call(async call => {
+    const result = await this.syncCall(async call => {
       if (sound && keep) await awaitDt2Fx(call)
       const finished = await mcFinish(call, keep)
       if (sound && !keep && finished) await awaitDt2Fx(call)
@@ -388,7 +441,7 @@ export class Dt2Link {
     this.pending = undefined
     if (!trial) return
     const expected = keep ? trial.after : trial.before
-    if (!await this.call(async call => { await awaitDt2Saved(call, expected, trial.base, keep); return true }))
+    if (!await this.syncCall(async call => { await awaitDt2Saved(call, expected, trial.base, keep); return true }))
       throw new Error('Reconnect to check the modules on your Digitakt II.')
     return expected
   }
