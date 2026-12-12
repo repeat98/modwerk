@@ -338,7 +338,7 @@
         "version": "1.1",
         "path": "sdk/digitakt-ii/core-profile"
       },
-      "toolchain": "m68k-elf GCC and binutils and the pinned Elekloader kit; firmware builds start from the owner's exact OS 1.17 .syx.",
+      "toolchain": "Use m68k-elf GCC and binutils with the Modwerk SDK in this repository. Firmware builds start from your exact OS 1.17 .syx.",
       "budgets": [
         {
           "name": "Shared mod memory",
