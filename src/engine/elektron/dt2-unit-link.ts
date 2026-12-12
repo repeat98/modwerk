@@ -13,7 +13,7 @@ import { sha } from './bytes'
 import { localInstall, localInstallProblem } from './dt2-local-install'
 import { dt2BaseHasFx, dt2Build, dt2CanSyncFx } from './dt2-base'
 import { DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, dt2SyncDisplay, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { McRefused, mcFinish, mcTry, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
+import { McRefused, McTrialChanged, mcFinish, mcSameTrial, mcTry, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
@@ -131,7 +131,7 @@ export class Dt2Link {
   private held = 0
   private timer?: ReturnType<typeof setTimeout>
   private ping?: ReturnType<typeof setInterval>
-  private paused?: { trial: UploadStatus; resume?: (saved?: Dt2SetModule[]) => Promise<void> }
+  private trial?: { status: UploadStatus; paused?: boolean; resume?: (saved?: Dt2SetModule[]) => Promise<void> }
   /** Requests go out one at a time: the base answers one line. */
   private queue: Promise<unknown> = Promise.resolve()
   private abort?: AbortController
@@ -228,9 +228,9 @@ export class Dt2Link {
       this.unwatch?.()
       clearTimeout(this.timer)
       // No remaining view can confirm a paused save. Let the unit expire that trial after STOP.
-      if (this.paused) {
+      if (this.trial?.paused) {
         clearInterval(this.ping)
-        this.paused = undefined
+        this.trial = undefined
         this.pending = undefined
         this.reviewed = undefined
         this.setRead = undefined
@@ -333,7 +333,7 @@ export class Dt2Link {
   /** Identity and load every poll, between syncs only (a sync's own requests keep the unit's trial alive meanwhile).
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short
    * requests the base answers from memory. */
-  private async read(result?: { notice: NonNullable<LinkState['notice']>; keep?: boolean; expected?: readonly Dt2SetModule[] }) {
+  private async read(result?: { notice: NonNullable<LinkState['notice']>; keep?: boolean; skipDisplay?: boolean; expected?: readonly Dt2SetModule[] }) {
     // Only the sync itself may refresh the inventory before returning to ready.
     // Publish the result and that inventory together, never a success over an old set.
     const syncing = () => ['sending', 'trial', 'finishing'].includes(this.state.status)
@@ -376,7 +376,7 @@ export class Dt2Link {
               !dt2Matches(set, result.expected))) ||
             (result?.keep && identity.stored && !['saved', 'restored'].includes(identity.stored.result))))
           notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
-        if (result && identity.syncDisplay && this.state.syncItem) {
+        if (result && !result.skipDisplay && identity.syncDisplay && this.state.syncItem) {
           const saved = result.keep && notice?.tone === 'success'
           // A lost display acknowledgement cannot undo or invalidate a confirmed save.
           try { await dt2SyncDisplay(call, 0, saved ? this.state.syncItem.total : 0) } catch { /* the display expires */ }
@@ -449,7 +449,7 @@ export class Dt2Link {
     const sound = !!this.last?.identity.fx
     const base = this.last?.identity
     const effects = dt2CanSyncFx(identity.dt2Build)
-    let saved = start, trialOpen = false
+    let saved = start
     this.pending = undefined
     try {
       if (identity.dt2Build === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before syncing.')
@@ -487,7 +487,7 @@ export class Dt2Link {
             const progress = (i + received / length / 2) / total
             if (progress - (this.state.progress ?? 0) >= 0.01) this.set({ ...this.state, progress })
           })
-          trialOpen = !!result
+          this.trial = result ? { status: result } : undefined
           if (result && sound) await awaitDt2Fx(call, abort.signal)
           abort.signal.throwIfAborted()
           return result
@@ -500,7 +500,6 @@ export class Dt2Link {
             if (this.pauseTrial(error, next => this.sendBatch(module, changes, abort, i + 1, next))) return
             throw error
           }
-          trialOpen = false
           expected = await this.verifyTrial(true)
           saved++
         }
@@ -508,13 +507,20 @@ export class Dt2Link {
       this.waitForDecision({ ...this.state, status: 'trial', module, progress: (total - 0.5) / total })
     } catch (cause) {
       let error = cause
-      if (trialOpen) {
-        try { await this.endTrial(false, sound); await this.verifyTrial(false) } catch { error = new Error('Couldn’t confirm Undo. Reconnect and check the modules on your Digitakt II.') }
+      if (this.trial && !(error instanceof McTrialChanged)) {
+        try { await this.endTrial(false, sound); await this.verifyTrial(false) }
+        catch (undo) { error = undo instanceof McTrialChanged ? undo : new Error('Couldn’t confirm Undo. Reconnect and check the modules on your Digitakt II.') }
       }
-      const cancelled = error instanceof DOMException && error.name === 'AbortError'
-      const progress = saved ? ' ' + saved + (saved === 1 ? ' change was' : ' changes were') + ' saved. Review the remaining changes before trying again.' : ''
-      await this.read({ notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
+      await this.failedTrial(error, saved)
     }
+  }
+  private async failedTrial(error: unknown, saved = 0) {
+    this.trial = undefined
+    this.pending = undefined
+    const cancelled = error instanceof DOMException && error.name === 'AbortError'
+    const progress = saved ? ' ' + saved + (saved === 1 ? ' change was' : ' changes were') + ' saved. Review the remaining changes before trying again.' : ''
+    // Another sync can now own the progress display too.
+    await this.read({ skipDisplay: error instanceof McTrialChanged, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })
   }
   cancel() { this.abort?.abort() }
   /** The Octatrack's wait for its own USB reconnect: the Digitakt II never reconnects during a sync. */
@@ -523,21 +529,32 @@ export class Dt2Link {
   undo() { return this.finish(false) }
   private waitForDecision(state: LinkState) {
     // The unit undoes a trial after ten seconds without a request. Keep it alive while the musician decides.
-    this.ping = setInterval(() => void this.syncCall(call => mcUploadSession(call)).catch(() => {}), PING_MS)
+    const trial = this.trial
+    this.ping = setInterval(() => {
+      void this.syncCall(call => mcUploadSession(call)).then(session => {
+        if (!session || !trial || this.trial !== trial || this.state.status !== 'trial' || mcSameTrial(session.status, trial.status)) return
+        clearInterval(this.ping)
+        this.set({ ...this.state, status: 'finishing' })
+        return this.failedTrial(new McTrialChanged())
+      }).catch(() => { /* Keep and Undo check the trial again after a missed ping. */ })
+    }, PING_MS)
     this.set(state)
   }
   // Only an explicit refusal to hold the trial proves it's still running and safe to retry.
   private pauseTrial(error: unknown, resume?: (saved?: Dt2SetModule[]) => Promise<void>) {
     if (!(error instanceof UploadDeviceError) || error.status.command !== 'enter' ||
         error.status.result !== 'unsafe' || error.status.phase !== 'trial') return false
-    this.paused = { trial: error.status, resume }
+    this.trial = { status: error.status, paused: true, resume }
     this.waitForDecision({ ...this.state, status: 'trial', notice: { tone: 'error', text: explain(error) } })
     return true
   }
-  private async endTrial(keep: boolean, sound: boolean, trial?: UploadStatus) {
+  private async endTrial(keep: boolean, sound: boolean) {
+    const trial = this.trial
+    if (!trial) throw new McTrialChanged()
     const result = await this.syncCall(async call => {
       if (sound && keep) await awaitDt2Fx(call)
-      const finished = await mcFinish(call, keep, trial)
+      const finished = await mcFinish(call, keep, trial.status)
+      if (finished) this.trial = undefined
       if (sound && !keep && finished) await awaitDt2Fx(call)
       return finished
     })
@@ -555,21 +572,20 @@ export class Dt2Link {
   private async finish(keep: boolean) {
     if (this.state.status !== 'trial') return
     clearInterval(this.ping)
-    const paused = this.paused
-    this.paused = undefined
+    const resume = this.trial?.resume
     this.set({ ...this.state, status: 'finishing', notice: undefined })
     let expected
     try {
-      await this.endTrial(keep, !!this.last?.identity.fx, paused?.trial)
+      await this.endTrial(keep, !!this.last?.identity.fx)
       expected = await this.verifyTrial(keep)
     } catch (error) {
-      if (this.pauseTrial(error, paused?.resume)) return
-      await this.read({ notice: { tone: 'error', text: explain(error) } })
+      if (this.pauseTrial(error, resume)) return
+      await this.failedTrial(error)
       return
     }
-    if (keep && paused?.resume) {
-      await paused.resume(expected)
-      if (this.state.status === 'trial' && !this.paused) await this.finish(true)
+    if (keep && resume) {
+      await resume(expected)
+      if (this.state.status === 'trial' && !this.trial?.paused) await this.finish(true)
       return
     }
     await this.read({ keep, expected, notice: { tone: 'success', text: keep ? 'Saved on your Digitakt II. These modules load at startup.' : 'Undone. Your Digitakt II runs what it ran before.' } })

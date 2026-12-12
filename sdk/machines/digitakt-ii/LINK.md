@@ -197,9 +197,10 @@ a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last p
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
 HELLO keeps a trial alive. An identity poll alone cannot do that.
-If ENTER returns unsafe with the trial still running, ask the player to stop playback or finish
-recording. On retry, confirm the same session, transaction, generation and active set before
-finishing that trial. Resume the batch only after verifying the save.
+Pin the trial reply. Check its base, session, transaction, generation and active set on every
+HELLO before Keep or Undo, including automatic saves and retries. If the trial changed, stop
+pinging and leave the new trial and its display alone. If ENTER returns unsafe during the
+same trial, ask the player to stop playback or finish recording. Verify the save before resuming.
 
 Identity word 23 bit 0 enables one MODWERK SYNC display for the whole set.
 Before each package send 0x36 with two 7-bit bytes, position (one-based) and
