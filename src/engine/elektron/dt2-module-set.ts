@@ -9,6 +9,7 @@ import type { SetChange } from '../elekloader/octatrack-link'
 import type { Dt2SetModule } from './dt2-link'
 import { dt2Preview } from './dt2-preview'
 import { sha } from './bytes'
+import { assetUrl } from '../../hosting'
 
 export type Dt2Package = (typeof MANIFEST.packages)[number]
 export const DT2_PACKAGES: readonly Dt2Package[] = [...MANIFEST.packages, ...dt2Preview?.packages ?? []]
@@ -48,7 +49,7 @@ export function dt2Review(target: InventoryTarget, current: Inventory): Dt2Revie
   const updates = (current.outdated ?? []).filter(id => current.moduleIds.includes(id) && target.moduleIds.includes(id))
   const unknown = changes.add.filter(id => !DT2_PACKAGES.some(row => row.id === id))
   return { changes, updates, needsSync: changes.add.length + changes.remove.length + updates.length > 0,
-    ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Build the base with it instead.') } : {} }
+    ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Reload Modwerk to check for updates.') } : {} }
 }
 
 /** Kept modules whose package the site has since replaced, by the site's ids. */
@@ -70,11 +71,16 @@ const fetchPackage = async (row: Dt2Package) => {
     if (sha(data) !== row.sha256) throw new Error('Rebuild the development package for ' + row.name + '.')
     return data
   }
-  const response = await fetch('/' + row.path)
-  if (!response.ok) throw new Error('Couldn’t download ' + row.name + '. Check your connection and try again.')
-  const data = new Uint8Array(await response.arrayBuffer())
-  if (sha(data) !== row.sha256) throw new Error(row.name + ' arrived damaged. Try again.')
-  return data
+  const url = assetUrl(row.path)
+  // After a site update the browser may still have the previous bytes. Give
+  // the server one fresh read before refusing the whole sync, still before USB.
+  for (const refresh of [false, true]) {
+    const response = refresh ? await fetch(url, { cache: 'reload' }) : await fetch(url)
+    if (!response.ok) throw new Error('Couldn’t download ' + row.name + '. Check your connection and try again.')
+    const data = new Uint8Array(await response.arrayBuffer())
+    if (data.length === row.bytes && sha(data) === row.sha256) return data
+  }
+  throw new Error(row.name + ' arrived damaged. Reload Modwerk and try again.')
 }
 
 /** The packages a sync sends, removals first: each change is one trial and Keep on the unit (dt2-unit-link.ts). */
