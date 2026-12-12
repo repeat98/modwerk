@@ -1,6 +1,24 @@
 # Sidechain Compressor verification
 
-Version **0.2.2-experimental**, recorded **3 November 2026** (0.2.1: 30 October 2026; 0.2.0: 25 October 2026). Built by Modwerk's shared firmware builder, beside any other module that fits, and over USB part of the beta base. The DSP figures are emulator measurements, not chip timing; the hardware record is below. The 0.1.2 and 0.1.1 records follow as history.
+Version **0.2.3-experimental**, recorded **11 December 2026** (0.2.2: 3 November 2026; 0.2.1: 30 October 2026; 0.2.0: 25 October 2026). Over USB part of the beta base. The DSP figures are emulator measurements, not chip timing; the hardware record is below. Earlier records follow as history.
+
+## 0.2.3-experimental
+
+### What changed
+
+[#2789](https://github.com/repeat98/modwerk/issues/2789): a COMPRESSOR set up on stock firmware stores stock's hidden `1` in the MON slot and KEY 127. Loading it with the module installed pulls KEY to 8 before the first frame, and Modwerk's precheck ran `sc_norm` only for a KEY above 8, so the `1` stayed and read as MON ON: a silent master on the reporter's unit. The author's sources (octatrack-kyoti-fw `324399e`, the final SIDECHAIN_COMPRESSOR of 10 December 2026):
+
+- **MON:** only 3 is ON, on the page, the switch, the step handler and in the DSP (one instruction: `and #>$ff` / `cmp #<$3` / `bne` in place of `and #>$1` / `tst` / `beq`; same size and cycles).
+- **MON's switch label:** the switch prints its label through the formatter it is handed; `mon_widget` now hands stock's ON/OFF, so the label shows ON again.
+- **`sc_norm`:** it also resets the set a stock-saved COMPRESSOR arrives as after loading (KEY 8, KGN 0, KBAS OFF, KWID 0) to the side-chain defaults, as it does a KEY above 8. Its scan compares each FX id straight from memory (cheaper).
+- **The base (owner review):** `_SC_NORM_PRECHECK` runs `sc_norm` exactly when it would write: KEY above 8, the KEY 8 set above, or a MON other than 2 or 3; `SOURCE_PINS`, `SC_REFERENCES` (`sc_cf` 730 B) and the resident engine's pins (`resident_dsp.py`) follow the sources. The controller grows from 2,060 to 2,256 bytes.
+- `patch_sidechain.s` is the author's final file without its `SC_MUTEKEY` block (MUTED SC KEY, KYOTI and octabam only), which includes another file.
+
+### Results
+
+- **Precheck against `sc_norm` (Unicorn, ColdFire V4e):** the precheck and the module's own `sc_norm` linked together, run on 4,000 random fixtures of the working store, the live FX ids and the lane: the precheck says "write" exactly when `sc_norm` changes a byte (1,951 write, 2,049 nothing), and on the nothing path every register and the CCR are as on entry (a3 = `0x80000a50`, the displaced instruction). The precheck on main fails the same check at the second fixture.
+- **Packages:** rebuilt in the isolated toolchain and imported; the DSP package keeps 677 words.
+- **Test procedure:** `npm run test:procedure -- sidechain-compressor`, package `f85bb987` (bound to development twin `d293ee75`, which carries this branch's controller row): to be run.
 
 ## 0.2.2-experimental
 
