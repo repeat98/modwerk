@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
@@ -19,15 +19,29 @@ export function dt2InstallerAssets(root: string) {
     [DT2_INSTALL_PATH + DT2_PIN.file, bytes]])
 }
 
-export function dt2BaseSite(root: string): Plugin {
+// Local effects have no public source URL yet. Expose just their settings and
+// licence under the same module paths in the dev server and static preview.
+export function dt2BaseSite(root: string, preview?: string): Plugin {
   const assets = dt2InstallerAssets(root)
+  if (preview) {
+    const { packages } = JSON.parse(preview) as { packages: { id: string }[] }
+    for (const { id } of packages) {
+      if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid preview effect id')
+      const dir = ['sdk/effects', 'sdk/digitakt-ii'].map(from => resolve(root, from, id))
+        .find(path => existsSync(resolve(path, 'effect.json')))
+      if (!dir) throw new Error('Missing effect settings for ' + id)
+      const folder = 'sdk/digitakt-ii/modules/' + id + '/'
+      assets.set(folder + 'effect.json', readFileSync(resolve(dir, 'effect.json')))
+      assets.set(folder + 'LICENSE.txt', readFileSync(resolve(dir, 'LICENSE')))
+    }
+  }
   return {
     name: 'modwerk-dt2-base',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const data = assets.get((request.url ?? '').split('?')[0].replace(/^\/+/, ''))
         if (!data) return next()
-        response.setHeader('Content-Type', 'application/json')
+        response.setHeader('Content-Type', request.url?.split('?')[0].endsWith('LICENSE.txt') ? 'text/plain; charset=utf-8' : 'application/json')
         response.end(data)
       })
     },

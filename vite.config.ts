@@ -11,14 +11,15 @@ import { octatrackPublishedDownloads } from './scripts/octatrack-published-downl
 import { seo } from './scripts/seo.ts'
 
 export default defineConfig(({ command, mode }) => {
+ const preview = mode === 'dt2-preview' ? readFileSync('node_modules/.cache/dt2-fx-preview.json', 'utf8') : undefined
  const api = loadEnv(mode, process.cwd(), 'VITE_').VITE_COMMUNITY_API_URL
  const origin = api ? new URL(api).origin : ''
  if (api && !['https:', 'http:'].includes(new URL(api).protocol)) throw new Error('Invalid community API protocol.')
  const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${origin}; media-src 'self' blob: ${origin}; font-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self' ${origin}; frame-src https://www.youtube-nocookie.com https://ko-fi.com https://w.soundcloud.com; base-uri 'self'; form-action 'none'; object-src 'none'`
  return {
   // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
-  define: { __DT2_PREVIEW__: mode === 'dt2-preview' ? readFileSync('node_modules/.cache/dt2-fx-preview.json', 'utf8') : 'null' },
-  plugins: [react(), modulePages(), forumPages(api), sitePages(), seo(), octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd()), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  define: { __DT2_PREVIEW__: preview ?? 'null' },
+  plugins: [react(), modulePages(), forumPages(api), sitePages(), seo(), octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd(), preview), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },

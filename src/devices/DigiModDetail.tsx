@@ -4,6 +4,9 @@ import { ModuleDetailLayout } from '../components/ModuleDetailLayout'
 import { ModuleResourceSummary, type ResourceIndicator } from '../components/ModuleResourceSummary'
 import { Icon } from '../components/Icon'
 import { ModuleUsageInstructions } from '../components/ModuleUsageInstructions'
+import { assetUrl } from '../hosting'
+import { MemberPrompt } from '../community/MemberPrompt'
+import { communityModule } from '../community/modules'
 import { DigiIssueReport } from '../community/DigiIssueReport'
 import { issueRepository } from '../community/report-context'
 import { FLASHING_RISKS, FIRMWARE_SHARING_NOTICE } from '../firmware-notices'
@@ -15,7 +18,11 @@ import { ModuleAudioDetailPreview } from '../components/ModuleAudioPreview'
 import { useSetWords } from '../community/beta-ui'
 
 const kib = (bytes: number) => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KiB'
-const documentUrl = (mod: DigiMod, path: string) => issueRepository() + '/blob/main/sdk/' + (mod.fxPackage ? 'effects/' + mod.id + '/' + (path === 'README.md' ? 'effect.json' : path) : mod.device + '/modules/' + mod.id + '/' + path)
+function documentUrl(mod: DigiMod, path: string) {
+  const folder = 'sdk/' + mod.device + '/modules/' + mod.id + '/'
+  if (mod.fxPackage) return assetUrl(folder + (path === 'LICENSE' ? 'LICENSE.txt' : 'effect.json'))
+  return issueRepository() + '/blob/main/' + folder + path
+}
 
 function DigiResourceIndicators({ mod }: { mod: DigiMod }) {
   const document = digiModuleDocument(mod)
@@ -101,6 +108,8 @@ export function DigiModDetail({ device, mod, selected, onToggle, browse, onBackT
     backHref={deviceHref(mod.device)} backLabel={'All ' + device.name + ' modules'}
     preview={<ModuleAudioDetailPreview id={id} name={mod.title}><DigiModPreview mod={mod}/></ModuleAudioDetailPreview>} resources={<DigiResourceIndicators mod={mod} />}
     guide={<DigiModuleGuide mod={mod} device={device} />}
-    issueReport={openRequest => <DigiIssueReport id={id} openRequest={openRequest} />}
+    issueReport={openRequest => communityModule(id)
+      ? <DigiIssueReport id={id} openRequest={openRequest} />
+      : <div className="issue-report"><p role="status">Issue reports will open when this module is published.</p><MemberPrompt /></div>}
   />
 }
