@@ -45,6 +45,10 @@ export const DT2_SYNC: SyncMachine = {
   id: 'digitakt-ii', name: 'Digitakt II', menu: 'SETTINGS › MODWERK › MODULES',
   review: (set, inventory, identity) => identity?.dt2Build === 'newer'
     ? { needsSync: false, problem: new Error('Your Digitakt II runs a newer base. Reload Modwerk before syncing.') }
+    : identity?.dt2Restore === 'waiting'
+    ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
+    : identity?.dt2Restore === 'incomplete'
+    ? { needsSync: false, problem: new Error('The Digitakt II couldn’t confirm its saved modules. Check the +Drive and restart without holding SETTINGS before syncing.') }
     : identity?.dt2Build !== 'preview' && dt2Preview?.packages.some(row => set.moduleIds.includes(row.id))
     ? { needsSync: false, problem: new Error('These effects need the matching development base and hardware checks.') }
     : dt2Review(set, inventory),

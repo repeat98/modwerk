@@ -19,7 +19,17 @@ index abd456b1a..fed7e50a3 100644
          send(p);
          return;
      case CMD_DIAG:
-@@ -824,6 +827,11 @@ static void COLD upload(const uint8_t *m, int len)
+@@ -620,7 +623,8 @@ static void COLD act(const uint8_t *m, int len)
+     case CMD_MODS: {                    // from the n-th live module: free, largest run, refusal, count, entries
+         uint32_t largest, free = modwerk_runtime_free(&largest);
+         uint32_t w[4] = {free, largest, (uint32_t)modwerk_runtime_refusal(), modwerk_runtime_active()};
+-        uint8_t out[16 + 24 * MODS_MOST];
++        /* Pool fields, then the loader's 4-byte MWI header and all rows. */
++        uint8_t out[16 + 4 + 24 * MODS_MOST];
+         uint32_t first = n >= 5 ? get32(m + HEADER) : 0;
+         int i;
+         for (i = 0; i < 16; i++)
+@@ -824,6 +828,11 @@ static void COLD upload(const uint8_t *m, int len)
          status = ST_BUSY;               // the stored set's restore reads its packages into the same staging
      else {
          int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);

@@ -6,7 +6,7 @@ import { DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE } from '../devices/registr
 import { dormantDt2Link, noMidiDt2Link } from './dt2-dormant'
 import { BaseChangelog } from './BaseChangelog'
 import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
-import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
+import { dt2InstalledTarget, dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
 import { DigiModPreview } from '../devices/DigiModPreview'
 import { deviceHref } from '../devices/registry'
@@ -52,7 +52,7 @@ export const DT2_LOG_MS = 600_000
  */
 export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSelect, onSync, onInstall, onNew, onImport, onSetAction }: {
   view: Dt2HubView; link: Dt2Link | null; sets: Configuration[]; selectedId?: string; header: ReactNode; grid: ReactNode
-  onSelect: (id: string) => void; onSync: (id: string) => void; onInstall: () => void
+  onSelect: (id: string) => void; onSync: (id?: string) => void; onInstall: () => void
   onNew: () => void; onImport?: () => void; onSetAction: (id: string, action: SetAction) => void
 }) {
   const link = given ?? noMidiDt2Link()
@@ -87,7 +87,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const selected = sets.find(set => set.id === selectedId) ?? sets[0]
   const onUnit = (set: Configuration) => !!inventory && set.moduleIds.length > 0 && same(set.moduleIds, [...inventory.moduleIds, ...inventory.offIds ?? []])
   const version = identity?.base.replace('digitakt-ii@', '')
-  const name = (id: string) => DT2_SYNC.moduleName(id) ?? reading?.modules?.modules.find(module => module.id === id)?.name ?? 'Module ' + id
+  const name = (id: string) => DT2_SYNC.moduleName(id) ?? (reading?.modules?.modules.find(module => module.id === id)?.name || 'Module ' + id)
   const outdated = inventory?.outdated ?? []
 
   const connect = <button key="connect" className="button button-primary" onClick={() => void link.connect()}>Connect</button>
@@ -95,6 +95,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
     : status === 'stock' ? ['Connected · original OS', <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
     : status === 'busy' ? ['Digitakt II isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
+    : identity?.dt2Restore === 'waiting' && connected ? ['Loading installed modules…', null]
+    : identity?.dt2Restore === 'incomplete' && connected ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
       needsBase ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
@@ -138,8 +140,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         </section>
         <section className="hub-cell hub-cell-history" aria-labelledby="dt2-modules-cell">
           <div className="hub-cell-head"><h3 id="dt2-modules-cell">On your Digitakt II{kept && <> · {kept.length}</>}</h3>
-            {outdated.length > 0 && selected && <button type="button" className="text-button" onClick={() => onSync(selected.id)}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
-          {!connected ? offCell : !kept ? <p className="hub-empty">Update the base to see what it keeps.</p> : !kept.length ? <p className="hub-empty">No modules. Sync a module set to put some on it.</p>
+            {outdated.length > 0 && !newer && !identity?.dt2Restore && <button type="button" className="text-button" onClick={() => onSync()}>{outdated.length === 1 ? '1 module update' : outdated.length + ' module updates'}</button>}</div>
+          {!connected ? offCell : identity?.dt2Restore === 'waiting' ? <p className="hub-empty">Reading your saved set…</p> : !kept ? <p className="hub-empty">Update the base to see what it keeps.</p> : !kept.length ? <p className="hub-empty">No modules. Sync a module set to put some on it.</p>
             : <ul className="hub-history">{kept.map(module => { const id = dt2ModuleId(module)
               return <li key={module.id}><span className={'unit-led is-' + (module.live ? 'on' : 'off')} aria-hidden="true" /><span className="hub-history-name"><strong>{name(id)}</strong></span>
                 <span className="hub-history-end"><small>{!module.sha ? 'on trial' : outdated.includes(id) ? 'update available' : module.on ? 'kept' : 'switched off'}</small></span></li> })}</ul>}
@@ -188,9 +190,11 @@ export function Dt2SetGrid({ set, link, onToggle }: { set: Configuration; link: 
 }
 
 /** The Octatrack's sync dialog for a Digitakt II set: what the unit keeps, and the site's packages for the rest. */
-export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }: { link: Dt2Link; set: Configuration; onClose: () => void; onEdit: () => void; onInstallBase: () => void; onReport: () => void }) {
+export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }: { link: Dt2Link; set?: Configuration; onClose: () => void; onEdit: () => void; onInstallBase: () => void; onReport?: () => void }) {
+  useOctatrackLink(link)
   const kept = link.kept(), inventory = kept && dt2Inventory(kept)
-  return <LoadDialog link={link} machine={DT2_SYNC} set={{ name: set.name, moduleIds: set.moduleIds }} inventory={inventory}
+  const target = set ? { name: set.name, moduleIds: set.moduleIds } : dt2InstalledTarget(inventory ?? dt2Inventory([]))
+  return <LoadDialog link={link} machine={DT2_SYNC} set={target} installedOnly={!set} inventory={inventory}
     prepareUpdate={async target => prepareDt2Set(target, inventory ?? dt2Inventory([]))} onClose={onClose} onEdit={onEdit} onInstallBase={onInstallBase} onReport={onReport} />
 }
 

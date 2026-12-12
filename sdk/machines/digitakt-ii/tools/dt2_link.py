@@ -15,7 +15,7 @@
     dt2_link.py ramboot IMAGE.syx    # armed: upload, then boot it from RAM without writing the flash (LINK.md)
     dt2_link.py bootdiag             # what the boot gate found at the last start, and how far a RAM boot came
     dt2_link.py loader               # the runtime loader's state: phase, the live set's digest, staged bytes
-    dt2_link.py mods                 # the module pool's free bytes and the live modules, by id and name
+    dt2_link.py mods                 # the module pool's free bytes and the installed modules by id and state
     dt2_link.py try MODULE.mwrm [--seconds N] [--keep]
                                      # armed, stopped: load a module to RAM for a trial, watch it N seconds (the
                                      # test value), then roll it back, or with --keep keep it until a power cycle
@@ -586,7 +586,16 @@ def main():
             MU_PHASE[r['phase']], r['generation'], r['last'], r['received'], r['capacity'],
             r['active'].hex()[:16] if r['known'] else 'unknown'))
         return
-    if a.cmd == 'set':
+    if a.cmd == 'mods':
+        # The older bases have room for the counters but not a full page of names.
+        # First = 255 skips names even if more modules start before the reply. SET lists IDs and flags.
+        b = unpack7(ok('mods', 255, port=a.port))
+        free, largest, why, live = struct.unpack('>4I', b[:16])
+        print('pool %d bytes free, largest run %d; %d live; last refusal %s'
+              % (free, largest, live, REFUSALS[why] if why < len(REFUSALS) else why))
+        if not live:
+            return
+    if a.cmd in ('set', 'mods'):
         first = 0
         while True:
             b = unpack7(ok('set', first, port=a.port))
@@ -600,21 +609,6 @@ def main():
                                           e[8:24].hex() if any(e[8:24]) else 'on trial, not kept'))
             first += count
             if count < 3:
-                return
-    if a.cmd == 'mods':
-        first, shown = 0, 0
-        while True:
-            b = unpack7(ok('mods', first, port=a.port))
-            free, largest, why, live = struct.unpack('>4I', b[:16])
-            if first == 0:
-                print('pool %d bytes free, largest run %d; %d live; last refusal %s'
-                      % (free, largest, live, REFUSALS[why] if why < len(REFUSALS) else why))
-            n = b[19]
-            for i in range(n):
-                e = b[20 + 24 * i:44 + 24 * i]
-                print('  %08x %s' % (struct.unpack('>I', e[4:8])[0], e[8:24].split(b'\0')[0].decode('latin-1')))
-            first += n
-            if n < 3 or first >= live:
                 return
     if a.cmd in ('keep', 'undo'):
         r = finish(a.cmd == 'keep', a.port)

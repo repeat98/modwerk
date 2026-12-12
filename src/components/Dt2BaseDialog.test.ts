@@ -87,6 +87,40 @@ async function toConfirm(link: ReturnType<typeof fakeLink>, steps: string[], ste
 }
 
 describe('the Digitakt II’s first base install guide', () => {
+  it('checks the saved digests and switches after updating an existing base', async () => {
+    const installed = { id: 'abc12345', sha: 'aa'.repeat(16), on: false, live: false }
+    let modules = [installed]
+    const link = Object.assign(fakeLink(ready('digitakt-ii@0.2.0')), { kept: () => modules })
+    const steps: string[] = []
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true,
+      onStep: s => steps.push(s), onClose: () => {}, request: async () => unit(3) })))
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    for (const action of ['Continue', 'Continue', 'Send to your Digitakt II']) await click(button(action))
+    await until(() => /press YES to install it/.test(text()))
+    await click(button('Pressed YES'))
+    for (const other of [{ ...installed, on: true, live: true }, { ...installed, sha: 'ff'.repeat(16) }]) {
+      modules = [other]
+      await link.set(ready(expected))
+      expect(steps).not.toContain('confirmed')
+      expect(text()).toContain('differ from the saved list')
+    }
+    modules = [installed]
+    await link.set(ready(expected))
+    expect(steps).toContain('confirmed')
+    expect(text()).toContain('on/off settings are back')
+  })
+  it('does not confirm an update during restore or after a partial restore', async () => {
+    const link = fakeLink(ready('digitakt-ii@0.2.0')), steps: string[] = []
+    await toConfirm(link, steps, 'Pressed YES')
+    const next = ready(expected)
+    for (const dt2Restore of ['waiting', 'incomplete'] as const) {
+      await link.set({ ...next, identity: { ...next.identity!, dt2Restore } })
+      expect(steps).not.toContain('confirmed')
+      expect(text()).toContain(dt2Restore === 'waiting' ? 'finish loading' : 'did not restore every module')
+    }
+    await link.set(next)
+    expect(steps).toContain('confirmed')
+  })
   it('opens with what the base brings and a true way back, never "stock one step away"', async () => {
     const link = fakeLink({ status: 'stock' })
     await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: false, onClose: () => {} })))

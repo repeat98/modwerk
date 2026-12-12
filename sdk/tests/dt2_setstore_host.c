@@ -206,6 +206,36 @@ int main(void)
     assert(RESULT() == MW_SET_RESTORED && live_count() == 3);
     func = 1; mw_set_host_reboot(); for (int i = 0; i < 200; ++i) mw_set_tick(); func = 0;
     assert(mw_set_switch(0x100, 0) == MW_SET_SKIPPED);         /* SETTINGS at start: no switch writes either */
+    /* Full FX set. Replacing two live packages must not disturb their neighbours,
+     * even if the host goes away after the last trial, before the final Keep. */
+    wipe(); boot();
+    uint8_t expected[14][MU_DIGEST_BYTES];
+    for (unsigned i = 0; i < 14; ++i) {
+        make(0);
+        put32(pkg[0] + 4, 0x100u + i);
+        mu_sha256(pkg[0], sizeof pkg[0], expected[i]);
+        keep(0);
+        assert(RESULT() == MW_SET_SAVED && mw_set_modules(list, RUNTIME_MODULES) == i + 1);
+    }
+    for (unsigned i = 0; i < 2; ++i) {
+        assert(live_at[i] && mods[i].id == 0x100u + i);
+        make(0);
+        put32(pkg[0] + 4, mods[i].id);
+        pkg[0][31] ^= 0x80;
+        mu_sha256(pkg[0], sizeof pkg[0], expected[i]);
+        live_at[i] = 0;
+        keep(0);
+        assert(RESULT() == MW_SET_SAVED && live_count() == 14);
+    }
+    pkg[0][31] ^= 0x40;
+    live_at[1] = 0;
+    go_live(pkg[0], sizeof pkg[0]);                       /* trial with no Keep */
+    boot();
+    assert(RESULT() == MW_SET_RESTORED && installs == 14 && mw_set_modules(list, RUNTIME_MODULES) == 14);
+    for (unsigned i = 0; i < 14; ++i) {
+        assert(list[i].id == 0x100u + i && list[i].on && list[i].live);
+        assert(!memcmp(list[i].sha, expected[i], sizeof list[i].sha));
+    }
     puts("setstore ok");
     return 0;
 }

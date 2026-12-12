@@ -14,20 +14,26 @@ export type Dt2Package = (typeof MANIFEST.packages)[number]
 export const DT2_PACKAGES: readonly Dt2Package[] = [...MANIFEST.packages, ...dt2Preview?.packages ?? []]
 const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === module)
 
-/** What the unit runs and keeps, in the site's module ids: switched-off modules in `offIds`, packages that differ
- * from the site's in `outdated`, modules the site doesn't publish by the unit's id and a name in `localNames`. */
 /** A kept module's id on the site: its package's, or the unit's runtime id for one the site doesn't publish. */
 export const dt2ModuleId = (module: Pick<Dt2SetModule, 'id'>) => byModule(module.id)?.id ?? module.id
 
+/** Map the unit's runtime ids to site ids. Preserve unknown modules by id and switched-off packages in offIds. */
 export function dt2Inventory(kept: readonly Dt2SetModule[]): Inventory {
   const id = dt2ModuleId
   const on = kept.filter(module => module.on), local = kept.filter(module => !byModule(module.id))
   return {
     moduleIds: on.map(id), removedStockFx: [],
     offIds: kept.filter(module => !module.on).map(id),
-    outdated: kept.filter(module => module.sha && byModule(module.id) && !byModule(module.id)!.sha256.startsWith(module.sha)).map(id),
+    // Publishing a replacement activates it. Defer an off module until the musician turns it on.
+    outdated: on.filter(module => module.sha && byModule(module.id) && !byModule(module.id)!.sha256.startsWith(module.sha)).map(id),
     ...local.length ? { localNames: Object.fromEntries(local.map(module => [module.id, 'Module ' + module.id])) } : {},
   }
+}
+
+// Status updates the instrument's actual selection, including local and switched-off packages.
+// A different set in this browser must never turn a version update into a removal.
+export function dt2InstalledTarget(current: Inventory): InventoryTarget {
+  return { name: 'Update installed modules', moduleIds: [...current.moduleIds, ...current.offIds ?? []] }
 }
 
 export type Dt2Review = { changes: InventoryChanges; updates: string[]; needsSync: boolean; problem?: Error }
@@ -39,7 +45,7 @@ export function dt2Review(target: InventoryTarget, current: Inventory): Dt2Revie
     remove: [...current.moduleIds, ...current.offIds ?? []].filter(id => !target.moduleIds.includes(id)),
     stockOff: [], stockOn: [],
   }
-  const updates = (current.outdated ?? []).filter(id => target.moduleIds.includes(id))
+  const updates = (current.outdated ?? []).filter(id => current.moduleIds.includes(id) && target.moduleIds.includes(id))
   const unknown = changes.add.filter(id => !DT2_PACKAGES.some(row => row.id === id))
   return { changes, updates, needsSync: changes.add.length + changes.remove.length + updates.length > 0,
     ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Build the base with it instead.') } : {} }

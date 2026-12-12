@@ -1,7 +1,8 @@
 # Digitakt II USB effects, 12 December 2026
 
-**Development only.** The 13 packages build separately. The first receiver stalled on a real unit.
-All 13 transfers and their individual Undo operations passed on the revised receiver. No public release has been made.
+**Development only.** Fourteen effects build separately. The first thirteen passed individual
+USB trials and Undo on the revised receiver. Scat Johnson passed a separate trial on the
+14-slot receiver. See the full-set interruption below before further hardware work.
 
 ## Build
 
@@ -18,7 +19,8 @@ All 13 transfers and their individual Undo operations passed on the revised rece
   Running set `92ea33af` over 116,996 bytes, RAM boot CRC `b8b4e99d`. Both sound-chip images match `addaa6b2` byte for byte.
 - Missing-insert fix `3fe36c4e`, linked image SHA-256 `554e8e204d1cec079081d3432327a1391f119b1767ffb1153dfa9bbf751abbf2`.
   Running set `29b05376` over 117,644 bytes, RAM boot CRC `2f4117c2`. This preview checked both the identity and the development flag.
-- The [effects build](../../sdk/effects/README.md) emits 13 USB packages totalling 151,424 bytes.
+- The [effects build](../../sdk/effects/README.md) now emits 14 USB packages totalling 165,952 bytes.
+  [Scat Johnson](../../sdk/digitakt-ii/scat-johnson/README.md) adds 14,528 bytes in the last slot.
   [Midiverb](../../sdk/digitakt-ii/midiverb/TESTING.md) carries the engine and 225 programs in 59,552 bytes.
   Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
 - The published base remains 0.2.1 `af1dd2ab`. A separate release build matched its pinned hash. Its loader lacks the package feature.
@@ -228,8 +230,47 @@ two new scratch copies. The comparisons exclude the transient header.
 3. Removed Midiverb again. Explicitly choosing the default restored the stock page. Loaded 023
    with A04 on track 5, confirmed the stock send page and the original empty set at generation 56.
 
-The flash still holds `addaa6b2`. A physical power cycle reverts to it. No cold boot or listening
-result follows from the RAM restarts.
+These RAM restarts left `addaa6b2` in flash at the time. No cold boot or listening result follows from them.
+
+## Scat Johnson and in-place updates on a048189e
+
+Installed the 14-slot development build on the owner’s Digitakt II. Linked FX18 SHA-256
+`48f8f88cc4e433457a60bbc9b6f295d9898f93b80aa46024919d59e4dbd8e6c5`.
+The unit reported `2c11b19c` over 118,644 bytes, flash boot, empty set generation 56.
+A second checkout without the external SDK reproduced the image, the four published packages
+and the 14 preview packages. The local HTTP preview served all 14 matching payloads.
+A paired emulator loaded and undid Scat and Midiverb separately.
+
+- On track 16 of A04, selected SCAT JOHNS, changed SEED and DENS and opened FX Setup.
+  Five half-second playback windows averaged 45.77% total DSP with a 50.60% peak.
+  A three-second stereo recording of the mix had signal. This does not isolate the wet output,
+  price the effect or establish DDR headroom. Reselected the stock insert and undid the trial.
+- Exercised the website’s Dt2Link, package planner and MIDI protocol through a local MIDI adapter.
+  Installed two packages with different display-name bytes to simulate stale versions, keeping
+  their sound code unchanged. The unit saved both at generation 58. On track 16 with MV2 program 3,
+  cancellation and Undo each returned to the same two hashes and unchanged FX controls.
+  Updating the installed set then saved both current packages at generation 60, in place.
+  The panel below the temporary title matched pixel for pixel. Track 15 showed the stock controls
+  during setup and was returned to its original displayed values before the update.
+- **Full-set interruption.** With that Midiverb still assigned, the frontend added the remaining
+  twelve packages. It reached the last trial. The unit stopped answering during final confirmation.
+  After each of two owner power cycles, all 14 hashes and the assigned MV2 program 3 came back
+  (generation 72). A full page of live names stopped the older build answering again. Its reply
+  array lacked space for the loader's four-byte header. The website and CLI now use SET for IDs
+  and request only pool counters from MODS. The trace cannot establish the cause of the first stop.
+- **Updates at capacity.** Still on the flashed build, changed only package name padding for
+  Midiverb and Scat Johnson to produce different hashes. With Midiverb still assigned, the
+  frontend selected exactly these two for update. Keep returned all 14 original hashes at
+  generation 76. The MV2 program 3 panel below its header was unchanged. This tested replacement
+  and recall, not a change to the sound.
+- **Corrected inventory.** Development build `15ab3a57` (run `3002b8c3`, 118644 bytes) booted from
+  RAM with the same audio image. All 14 packages restored. Read the five MODS pages twice,
+  repeated both version changes through USB and read all five again. Each returned exactly the
+  expected IDs. Generation 80, all 14 original hashes, identical MV2 panel. A host MIDI port
+  close timed out after the checks. The next session connected and verified the set again.
+  Returned track 16 to stock and track 5 to its original send page, removed all test packages
+  and checked generation 94, zero live or saved, identical panel below the header. Scratch
+  project 023 remained active. No new flash or project save in this test.
 
 ## Hardware work remaining
 

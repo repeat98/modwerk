@@ -37,6 +37,6 @@ export function dt2Build(read: Reading): Dt2Build {
   if (read.baseVersion !== DT2_BASE_VERSION || !read.set) return 'replace'
   if (read.release && read.set.crc === DT2_RUN.crc && read.set.bytes === DT2_RUN.bytes) return 'current'
   if (import.meta.env?.MODE === 'dt2-preview' && !read.release && read.fx &&
-      read.set.crc === 0x2c11b19c && read.set.bytes === 118644) return 'preview'
+      (read.set.crc === 0x2c11b19c || read.set.crc === 0x3002b8c3) && read.set.bytes === 118644) return 'preview'
   return 'replace'
 }

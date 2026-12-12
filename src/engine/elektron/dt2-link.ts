@@ -96,6 +96,7 @@ export async function withDt2<T>(access: MidiAccessLike, timeoutMs: number, work
   }
   call.setOf = ident => parseDt2Ident(ident).set
   call.uploadCommand = UPLOAD
+  call.readModules = () => dt2Modules(call)
   try { return await work(call) } finally { line.close() }
 }
 
@@ -122,6 +123,16 @@ export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
   }
 }
 
+// Older Digitakt II bases do not have room for a full page of live names.
+// Ask for pool counters past the last slot and use the authoritative SET
+// inventory for ids. This works even if a restore finishes between requests.
+export async function dt2Modules(call: McCall, set?: readonly Dt2SetModule[] | null) {
+  const pool = await mcModules(cmd => call(cmd, put32(255)))
+  if (!pool) return null
+  const rows = set === undefined && pool.active ? await optional(() => dt2Set(call)) : set
+  return { ...pool, modules: rows?.filter(row => row.live).map(row => ({ id: row.id, name: '' })) ?? [] }
+}
+
 export type Dt2Status = { identity: Dt2Identity; modules: McModules | null; load: McLoad | null; set: Dt2SetModule[] | null }
 /** What the machine page's Status shows, over one line: the identity, then the live modules and the load, each null
  * from a base without them. Null when no unit answers the identity. */
@@ -129,8 +140,8 @@ export async function readDt2Status(access: MidiAccessLike, timeoutMs = 2000): P
   return withDt2(access, timeoutMs, async call => {
     const ident = await call(IDENT)
     if (!ident) return null
-    return { identity: parseDt2Ident(ident), modules: await optional(() => mcModules(call)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }),
-      set: await optional(() => dt2Set(call)) }
+    const set = await optional(() => dt2Set(call))
+    return { identity: parseDt2Ident(ident), modules: await optional(() => dt2Modules(call, set)), load: await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) }), set }
   })
 }
 

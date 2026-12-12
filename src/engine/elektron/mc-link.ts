@@ -120,6 +120,8 @@ export function parseMcLoad(payload: Uint8Array): McLoad {
 export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & {
   setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null
   uploadCommand?: number
+  /** A machine with its own inventory format, including on the developer link. */
+  readModules?: () => Promise<McModules | null>
 }
 /** Requests to the connected Model:Cycles over one line: each gives its reply's payload, or null without a reply; the
  * whole is null without a unit. */
@@ -244,6 +246,7 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
   'feature', 'UI open', 'buffer']
 /** The runtime loader's pool and its live modules (`mods`, three entries a reply). */
 export async function mcModules(call: McCall): Promise<McModules | null> {
+  if (call.readModules) return call.readModules()
   const out: McModules = { free: 0, largest: 0, refusal: 'none', active: 0, modules: [] }
   for (let first = 0; ; ) {
     const p = await call(MODS, put32(first))

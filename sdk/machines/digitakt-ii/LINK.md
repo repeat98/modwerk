@@ -193,6 +193,17 @@ the one-based slot in the high byte and bytes sent in the low 24 bits. Zero byte
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
 HELLO keeps a trial alive. An identity poll alone cannot do that.
 
+For inventory, ask MODS with first = 255 for the pool counters only. Use SET for the module
+IDs, hashes and on/off flags. Through 0.2.1 the MODS buffer omits the loader's four-byte
+header from its capacity, so asking for three names can stop replies. The development base
+reserves that header too.
+
+For an update, send the new package under the same runtime ID without a removal first.
+Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the +Drive
+write. Before sending the next package, read identity until saved, then check the hash
+prefixes and on/off flags with SET. If contact drops, re-read the installed list before
+retrying. Do not infer the result from a missing reply.
+
 Keep stores a single set of packages on the +Drive across projects. Saving a project records the kits
 and module data. A kit's FXI1 record identifies effects by tag and holds six setup values per insert
 and twelve values per send. Main insert controls are the track's FX values. A kit has room for four

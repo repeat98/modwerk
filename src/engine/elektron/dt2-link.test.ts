@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { dt2Set, parseDt2Ident } from './dt2-link'
+import { dt2Modules, dt2Set, parseDt2Ident } from './dt2-link'
 import { pack7, u32 } from './link-wire'
 import type { McCall } from './mc-link'
 
 const be = (v: number) => [v >>> 24 & 0xff, v >>> 16 & 0xff, v >>> 8 & 0xff, v & 0xff]
 
 describe('the Digitakt II link', () => {
+  it('gets counters without fetching live names, even with fourteen installed effects', async () => {
+    const rows = Array.from({ length: 14 }, (_, i) => ({ id: String(i), on: i !== 4, live: i !== 4, sha: 'aa'.repeat(16) }))
+    const result = await dt2Modules(async (cmd, body) => {
+      expect(cmd).toBe(0x33)
+      expect(body).toEqual(u32(255))
+      return Uint8Array.from(pack7(Uint8Array.from([...be(12000), ...be(9000), ...be(0), ...be(13), 77, 87, 73, 0])))
+    }, rows)
+    expect(result).toMatchObject({ free: 12000, largest: 9000, active: 13 })
+    expect(result?.modules.map(m => m.id)).toEqual(rows.filter(row => row.live).map(row => row.id))
+  })
   it('reads the base version as the twentieth ident word, and none from an older base', () => {
     const words = (n: number) => Uint8Array.from(Array.from({ length: n }, (_, i) => u32(i === 19 ? 0x00020a03 : 0)).flat())
     expect(parseDt2Ident(words(20)).baseVersion).toBe('2.10.3')

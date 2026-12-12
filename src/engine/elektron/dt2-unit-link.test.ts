@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MidiAccessLike, MidiIn, MidiOut } from './os-upgrade-midi'
 import { pack7 } from './link-wire'
+import { DT2_RUN } from './dt2-base'
 
 const trials = vi.hoisted(() => ({ tried: [] as number[], finished: [] as boolean[] }))
 vi.mock('./mc-link', async original => ({ ...await original<typeof import('./mc-link')>(),
@@ -25,6 +26,34 @@ function unit(answers: Record<number, number[]> | null, name = 'Elektron Digitak
 afterEach(() => { trials.tried.length = 0; trials.finished.length = 0 })
 
 describe('the Digitakt II link', () => {
+  it('does not send another module when the first Keep leaves a stale package hash', async () => {
+    const current = [1, ...Array(11).fill(0), 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, 0x00010106, 0x201].flatMap(put32)
+    const link = new Dt2Link(async () => unit({ 0x01: current, 0x35: SET }))
+    await link.connect()
+    const change = (id: number) => ({ module: 'm' + id, data: Uint8Array.from([77, 87, 82, 77, ...Array(24).fill(0), ...be(id)]) })
+    await link.update('Update installed modules', [change(0x7d2f8b1f), change(0x12345678)])
+    expect(trials).toEqual({ tried: [77], finished: [true] })
+    expect(link.getState()).toMatchObject({ status: 'ready', notice: { tone: 'error', text: expect.stringContaining('don’t match') } })
+  })
+  it('does not offer an OS install after losing a connected base, and re-reads on retry', async () => {
+    const access = unit({ 0x01: ident(0x201), 0x35: SET })
+    const link = new Dt2Link(async () => access)
+    await link.connect()
+    const output = (access.outputs as Map<string, MidiOut>).get('o')!
+    const send = vi.spyOn(output, 'send')
+    vi.useFakeTimers()
+    try {
+      send.mockImplementationOnce(() => {})
+      const retry = link.retry()
+      await vi.advanceTimersByTimeAsync(2100)
+      await retry
+      expect(link.getState()).toMatchObject({ status: 'busy', notice: { tone: 'error' } })
+      send.mockClear()
+      await link.retry()
+      expect(link.getState().status).toBe('ready')
+      expect(send.mock.calls.map(([packet]) => packet[7])).toContain(0x35)
+    } finally { vi.useRealTimers() }
+  })
   it('connects to a base that syncs and names it by its version', async () => {
     const link = new Dt2Link(async () => unit({ 0x01: ident(0x00000200), 0x35: SET }))
     await link.connect()

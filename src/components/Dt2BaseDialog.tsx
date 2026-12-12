@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { assetUrl } from '../hosting'
 import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
-import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+import { dt2Matches, type Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
 import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
 import { browserMidi, usbUpgradePort } from '../engine/elektron/usb-upgrade'
@@ -100,6 +100,7 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const buildError = ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined, failed = buildError !== undefined
   const seen = useRef(new Set<Dt2BaseGuideStep>())
   const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
+  const [previousModules] = useState(() => update ? link.kept?.()?.filter(module => module.sha) : undefined)
   const [previousBuild] = useState(() => link.getState().identity?.dt2Build)
   const checkedMidi = request && (async () => {
     const access = await request()
@@ -140,9 +141,12 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const running = state.status === 'ready' ? state.identity?.base : state.status === 'stock' ? 'stock' : undefined
   const current = running === expected && (!state.identity?.dt2Build || state.identity.dt2Build === 'current')
   const changed = running !== previous || previousBuild !== state.identity?.dt2Build
-  const found = confirming && current && changed
+  const restore = state.identity?.dt2Restore
+  const awaitingModules = current && changed && restore === 'waiting'
+  const differentSet = current && changed && !restore && previousModules && !dt2Matches(link.kept?.(), previousModules)
+  const found = confirming && current && changed && !restore && !differentSet
   const otherBase = confirming && !!running && running !== 'stock' && !current && changed
-  const stillPrevious = confirming && late && !!running && !found && !otherBase
+  const stillPrevious = confirming && late && !!running && !changed
   if (found) setView('done') // while rendering, as React adjusts state to what it shows; Done is reached only here
   useEffect(() => { if (view === 'done') step('confirmed') }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (otherBase) step('other-base') }, [otherBase]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,6 +170,9 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     footer={<button type="button" className="button button-primary" onClick={close}>Done<Icon name="arrow" size={16} /></button>}>
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>The Modwerk base is installed</h2></header>
     <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. Sync a module set from Your Digitakt II; the modules you keep come back after a power cycle.</span></p>
+    {previousModules && previousModules.length > 0 && <p className="base-install-note" role="status">
+      Your installed modules and their on/off settings are back.
+    </p>}
     {dt2BaseHasFx() && <Dt2FxGuide />}
     {diagnosticsStep && <section className="base-install-stage">{diagnosticsStep}</section>}
   </BaseDialogFrame>
@@ -174,6 +181,9 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
       : 'Add your Digitakt II OS file. The base is built from it in this browser; nothing is uploaded.'
     : buildError ?? (buildState.phase === 'building' ? buildState.log : result ? 'The base is built.' : 'Building the base in this browser…')
   const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
+    : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
+    : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
+    : current && changed && restore === 'incomplete' ? 'The new base is running, but the unit did not restore every module. Restart without holding SETTINGS, then check again.'
     : otherBase ? <>Your Digitakt II runs Modwerk base {version(running!)}, not the {DT2_BASE_VERSION} this page sent. Reload the page and install again. If it still says this, report a problem.</>
     : stillPrevious && running === 'stock' ? <>Your Digitakt II still runs Elektron’s OS. If you pressed NO, or the install didn’t start, go back and send the base again.</>
     : stillPrevious ? <>Your Digitakt II still runs base {version(running!)}. If you pressed NO, or the install didn’t start, go back and send the base again.</>

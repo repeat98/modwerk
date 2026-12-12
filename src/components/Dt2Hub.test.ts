@@ -32,6 +32,14 @@ const render = (link: Dt2Link, view: Dt2HubView = 'status', handlers = { onSync:
   { view, link, sets: [live], selectedId: live.id, header: null, grid: null, onSelect() {}, onNew() {}, onSetAction() {}, ...handlers })))
 
 describe('your Digitakt II', () => {
+  it('opens updates from Status without selecting a website set', async () => {
+    const onSync = vi.fn()
+    await act(() => root.render(createElement(Dt2Hub, { view: 'status', link: fake(ready()), sets: [],
+      header: null, grid: null, onSelect() {}, onNew() {}, onSetAction() {}, onInstall() {}, onSync })))
+    const button = [...container.querySelectorAll('button')].find(item => item.textContent === '1 module update')
+    await act(() => button!.click())
+    expect(onSync.mock.calls).toEqual([[]])
+  })
   it('sends the base’s own log for a member who shares diagnostics, and reads nothing for it otherwise', async () => {
     const log = { loads: [], incidents: [] }, set = { crc: 0x1234, bytes: 75186 }
     const link = Object.assign(fake(ready()), { readLog: vi.fn(async () => ({ bytes: new Uint8Array(4), log })), reading: () => ({ identity: { set } }) as unknown as Dt2Reading })

@@ -30,6 +30,18 @@ const open = (state: LinkState, moduleIds: string[], unit = dt2Inventory([kept('
     onInstallBase() {}, onClose() {}, onEdit() {}, onReport() {} }))))
 
 describe('the sync dialog on a Digitakt II', () => {
+  it('keeps assigned modules in place for an update', async () => {
+    await open(ready(), ['track-names'], dt2Inventory([{ ...kept('track-names'), sha: 'fe'.repeat(16) }]))
+    expect(text()).toContain('Adds 0 · Removes 0 · Updates 1')
+    expect(text()).toContain('Leave your effects assigned')
+    expect(text()).not.toContain('pick another one')
+  })
+  it('waits for restored assignments before offering a sync', async () => {
+    const state = ready()
+    await open({ ...state, identity: { ...state.identity!, dt2Restore: 'waiting' } }, ['track-names'])
+    expect(text()).toContain('Waiting for the Digitakt II')
+    expect(container.querySelector<HTMLButtonElement>('.button-primary')?.disabled).toBe(true)
+  })
   it('reviews adds and removes in the Digitakt’s words, a switched-off module left off', async () => {
     await open(ready(), ['mute-latch', 'chord-arp'])
     expect(text()).toContain('Sync to Digitakt II')
