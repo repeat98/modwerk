@@ -4,7 +4,12 @@
  * the intro, so send just the changes through the OS panel setter here. */
 #include <stdint.h>
 
-enum { DARK = 0x01, WHITE = 0x71, RED = 0x11, PAGE_LIT = 0x0a, FIRST_PAGE_LED = 42 };
+/* The light study uses the normal key view's idle value. During boot the
+ * panel renders that value red, so the OS profile supplies its own off code. */
+#ifndef INTRO_LED_OFF
+#define INTRO_LED_OFF 0x01
+#endif
+enum { DARK = INTRO_LED_OFF, WHITE = 0x71, RED = 0x11, PAGE_LIT = 0x0a, FIRST_PAGE_LED = 42 };
 
 /* The artwork describes a full-width white wave. On the panel, limit the
  * tail and use the TRK highlight so the wave leaves the red channel to
@@ -45,25 +50,33 @@ static const struct pulse { uint8_t on, off, key; } chase[] = {
     { 64, 68, 26 }, { 66, 70, 10 }, { 67, 71, 6 },
 };
 
+/* Compare the two visible states, including across skipped frames. Replaying
+ * every intervening edge would light expired keys in a burst. Zero in these
+ * arrays means no cue. Only the OS profile decides the byte sent for off. */
 static void spiral_lights(unsigned tick)
 {
-    if (tick >= 42 && tick <= 71) {
+    static uint8_t previous[49];
+    uint8_t next[49] = {0};
+    if (tick >= 42 && tick < 71) {
         for (unsigned i = 0; i < sizeof chase / sizeof chase[0]; ++i) {
             const struct pulse *p = &chase[i];
-            if (tick == p->on || tick == p->off)
-                SPIRAL_SET(p->key, tick == p->on ? RED : DARK);
+            if (tick >= p->on && tick < p->off)
+                next[p->key - 1] = RED;
         }
-    } else if ((tick >= 23 && tick <= 39) || (tick >= 87 && tick <= 102)) {
+    } else if ((tick >= 23 && tick < 39) || (tick >= 87 && tick < 102)) {
         const int opening = tick < 42;
         for (unsigned i = 0; i < INTRO_WAVE_KEYS && i < sizeof waves / sizeof waves[0]; ++i) {
             const struct wave *w = &waves[i];
-            const unsigned key = i + 1;
             const unsigned on = opening ? w->open : w->dock;
             const unsigned off = INTRO_WAVE_TICKS ? on + INTRO_WAVE_TICKS : (opening ? w->fade : w->end);
-            if (tick == on)
-                SPIRAL_SET(key, key >= FIRST_PAGE_LED ? PAGE_LIT : INTRO_WAVE_COLOR);
-            else if (tick == off)
-                SPIRAL_SET(key, DARK);
+            if (tick >= on && tick < off)
+                next[i] = i + 1 >= FIRST_PAGE_LED ? PAGE_LIT : INTRO_WAVE_COLOR;
+        }
+    }
+    for (unsigned i = 0; i < sizeof previous; ++i) {
+        if (previous[i] != next[i]) {
+            SPIRAL_SET(i + 1, next[i] ? next[i] : DARK);
+            previous[i] = next[i];
         }
     }
 }

@@ -35,10 +35,12 @@ that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base
 ```
 
-The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules the scenes and hands
-the display back to the project. The regular key LED handler starts after the intro in emulation.
-[Spiral's lights](base/spiral-lights.h) use the panel setter on each change and go dark before the handoff. The panel uses two ticks
-per key in the waves, with the TRK highlight and no page dots. Only the chase asks for red.
+The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules each scene and hands
+the display back to the project. [Spiral](base/spiral.c) reads the load meter's free-running timer
+to catch up if boot work delays a frame. The OLED and [panel](base/spiral-lights.h) use the same
+cue. Only changed keys are sent, with no replay of missed flashes. The waves use the TRK highlight
+for two ticks per key and leave the page dots alone. Before the normal key view starts, clear a light
+with zero. The normal idle value 0x01 lights it red during the intro.
 To change the artwork, run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
 original and test the boot on the unit. The build itself uses the [packed frames](base/spiral-data.h).
 

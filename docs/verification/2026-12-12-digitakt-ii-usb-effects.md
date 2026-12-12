@@ -365,10 +365,37 @@ Paired startup reported no missed blocks or halted processor. The sound-chip
 image matched FX19 byte for byte. On the owner's unit, RAM boot CRC `07544dc6`,
 controller `561b94c0` over 150,612 bytes, the panel returned to A04 track 5,
 MV1 program 27. All four module hash prefixes and flags matched generation 116.
-No project write or flash. The physical colors still need a visual check.
-The local first-install and update targets remain FX19 and FX21.
+No project write or flash. The SDK procedure passed its software checks with 1,132 tests and 84 skips in 180 jobs.
 
-The SDK procedure passed its software checks with 1,132 tests and 84 skips in 180 jobs.
+The owner reported that the waves still filled the panel red on FX33.
+
+In the FX36 RAM calibration (`e0bb5d67`), trig 8 received the original
+idle command 0x01. The owner's clip shows it red during the color check
+and all eight trigs red when the other seven receive the same command.
+Trig 6 (0x6a) appears pale. Changing just the off value to zero in FX37
+removed the red trail. The initial FX37 boot reported RAM, CRC `f0740a8f`.
+During the replay the owner pressed YES to install FX37. The Mac client
+hung in CoreMIDI port disposal. A fresh read confirmed normal boot,
+controller `7bd0720d` over 150,608 bytes, four modules at generation 116.
+The SDK procedure passed its software checks with 1,133 cases and 84 skips.
+
+The FX37 recording shows uneven pacing. The first red trig appears near
+3.71 s. The chase ends by 4.17 s, compared with about 0.97 s in the art.
+Matching the screen against the GIF shows frames 30 to 41 taking about
+0.79 s, then frame 75 appearing around 4.17 s. The camera recorded about
+24 frames per second. It cannot resolve the onset of every light.
+
+FX38 development image SHA-256 `6abf2acf3d328745da5acd02780b0a2135dd6f29e7595f70627ee6c095f564d6`.
+The frame counter and timer drive the OLED and panel together. A delayed
+callback compares the visible keys with the current cue, skipping expired
+pulses. The [pacing check](../../sdk/tests/test_dt2_spiral_pacing.py)
+exercises a slow interval, a burst of callbacks, timer wrap and a skipped
+chase. The [boot palette check](../../sdk/tests/test_dt2_spiral_boot.py)
+covers all 99 releases on the full profile. The emulated boot matched
+all 116 OLED frames and the panel went dark by tick 100. The audio image
+matched FX19 byte for byte. Paired boot reported zero missing blocks.
+RAM boot on the unit returned CRC `d2fdb210`, controller `1d59a69d` over
+150,756 bytes. A01 track 16 returned with four modules at generation 116.
 
 ## Private 0.3.0 candidate
 

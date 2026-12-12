@@ -573,6 +573,7 @@
       "-DKEY_YES=0x0a",
       "-DKEY_FUNC=0x11",
       "-DINTRO_LED_AT=0x40134040",
+      "-DINTRO_LED_OFF=0x00",
       "-DINTRO_WAVE_COLOR=0x6a",
       "-DINTRO_WAVE_TICKS=2",
       "-DINTRO_WAVE_KEYS=41",
