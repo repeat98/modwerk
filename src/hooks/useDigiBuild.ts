@@ -5,7 +5,8 @@ import { captureSiteDiagnosticContext, emitSiteDiagnosticEvent, isExpectedDiagno
 import { elekloaderBuildKind } from '../community/octatrack-diagnostics-contract'
 import { trackUsage } from '../community/usage'
 import { buildStep, buildWithLock, builtLock, createMachineBuilder, prepareBuild, type Builder } from '../engine/elekloader/machine-build'
-import { DT2_INSTALL, DT2_INSTALL_PATH } from '../engine/elektron/dt2-base-catalog'
+import { DT2_INSTALL as publishedInstall, DT2_INSTALL_PATH as publishedPath } from '../engine/elektron/dt2-base-catalog'
+import { localInstall } from '../engine/elektron/dt2-local-install'
 import { loadCatalogFile, PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
 import type { StorageLock } from '../config/workspace'
 import type { BuilderCheck, BuilderDevice, BuilderMachine, BuilderResult } from '../engine/elekloader/protocol'
@@ -31,6 +32,8 @@ export type BuildStorage = { lock?: StorageLock; save: (lock: StorageLock) => vo
 export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage, betaUi = false) {
   const [engaged, setEngaged] = useState(false), [attempt, setAttempt] = useState(0), [loaded, setLoaded] = useState(false)
   const installing = machine === 'digitakt-ii' && moduleIds.length === 0
+  const installCatalog = localInstall?.catalog ?? publishedInstall
+  const installPath = localInstall ? 'digitakt-ii-base/' + installCatalog.cores[0].sha256 + '/' : publishedPath
   const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort(), betaUi])
   const key = inputs + '#' + attempt
   const [view, setView] = useState<DigiBuildState>({ phase: 'idle', key: '' })
@@ -44,8 +47,8 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
     void requireBuildAccount().then(() => {
       if(operation.current!==request)return
       started = true
-      client.current ??= createMachineBuilder(installing ? DT2_INSTALL_PATH : undefined)
-      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi }, installing ? DT2_INSTALL : undefined)
+      client.current ??= createMachineBuilder(installing ? installPath : undefined)
+      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi }, installing ? installCatalog : undefined)
     }).then(prepared => {
       if (operation.current !== request || !prepared) return
       setLoaded(true)
@@ -88,7 +91,7 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       if (result.ok && file && (PREFLIGHT_MACHINES as readonly string[]).includes(machine)) {
         setView({ phase: 'building', key, enabled, device, log: 'Checking the build against the stock file…', step: 'verifying' })
         try {
-          const load = installing ? (name: string) => loadCatalogFile(name, DT2_INSTALL, new URL(DT2_INSTALL_PATH, document.baseURI).href) : undefined
+          const load = installing ? (name: string) => loadCatalogFile(name, installCatalog, new URL(installPath, document.baseURI).href) : undefined
           preflight = load ? await preflightBuiltFile(machine, file, enabled, result.files, load)
             : await preflightBuiltFile(machine, file, enabled, result.files)
         } catch (error) {

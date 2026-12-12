@@ -4,6 +4,8 @@ import { assetUrl } from '../hosting'
 import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
 import { dt2Matches, type Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
+import { localInstall } from '../engine/elektron/dt2-local-install'
+import { sha } from '../engine/elektron/bytes'
 import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
 import { browserMidi, usbUpgradePort } from '../engine/elektron/usb-upgrade'
 import type { MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
@@ -112,6 +114,8 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   // the unit's tick counter. A reconnect to the still-running base is not confirmation.
   const [previousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
   const checkedMidi = request && (async () => {
+    if (localInstall && (!result || result.files.length !== 1 || sha(new Uint8Array(result.files[0].data)) !== localInstall.image))
+      throw new Error('This OS image differs from the verified local build. Nothing was sent.')
     const access = await request()
     if (await siteUpdated()) throw new Error('Modwerk has changed. Reload this page before installing the base.')
     await link.checkInstall?.(access, update)
@@ -131,7 +135,7 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   useEffect(() => {
     if (!release || view === 'intro') return
     if (buildState.phase === 'idle' && started.current !== release) { started.current = release; check() }
-    else if (buildState.phase === 'ready') void build(buildState.device.default_version)
+    else if (buildState.phase === 'ready') void build(localInstall?.version ?? buildState.device.default_version)
   }, [release, buildState.phase, view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { step('opened') }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (accepted) step('risk-accepted') }, [accepted]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,7 +152,8 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     return () => clearTimeout(timer)
   }, [confirming])
   const running = state.status === 'ready' ? state.identity?.base : state.status === 'stock' ? 'stock' : undefined
-  const current = running === expected && (!state.identity?.dt2Build || state.identity.dt2Build === 'current')
+  const current = running === expected && (localInstall ? state.identity?.dt2Build === 'preview'
+    : !state.identity?.dt2Build || state.identity.dt2Build === 'current')
   const ticks = link.reading?.()?.identity.counts.ticks
   const restarted = previousTicks !== undefined && ticks !== undefined && ticks < previousTicks
   const changed = running !== previous || previousBuild !== state.identity?.dt2Build || restarted
@@ -174,18 +179,20 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
       <button type="button" className="button button-primary" onClick={() => setView('steps')}>Show me how<Icon name="arrow" size={16} /></button></div></>}>
     <BaseIntro hero={<LinkHero label="USB" machine="digitakt-ii" />} title="Install the Modwerk base" promises={DT2_NEW}
       intro={<>Base {DT2_BASE_VERSION} lets this page sync module sets to your Digitakt II. It installs over USB as an OS update, and nothing is written until you press YES on the unit.</>}
-      needs="Needs a Digitakt II on OS 1.17, a USB cable, Chrome or Edge on a computer, and a MIDI interface with DIN ports in case it won’t start. Modwerk provides the OS file." />
+      needs={localInstall
+        ? 'Have your original OS 1.17 .syx ready. Connect one Digitakt II over USB in Chrome or Edge. Recovery needs a MIDI interface with DIN ports.'
+        : 'Needs a Digitakt II on OS 1.17, a USB cable, Chrome or Edge on a computer, and a MIDI interface with DIN ports in case it won’t start. Modwerk provides the OS file.'} />
   </BaseDialogFrame>
 
   if (view === 'done') return <BaseDialogFrame canClose busy={false} focus="done" finishedRef={finished} onClose={onClose}
     footer={<button type="button" className="button button-primary" onClick={close}>Done<Icon name="arrow" size={16} /></button>}>
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>The Modwerk base is installed</h2></header>
     <StagePlan compact stages={USB_STAGES} progressLabel="Update stages" run={{ at: 2, done: true }} />
-    <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. {!update && 'Sync a set from Your Digitakt II. The modules you keep come back after a power cycle.'}</span></p>
+    <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs {localInstall ? 'local build ' + localInstall.version : 'Modwerk base ' + DT2_BASE_VERSION}. {!update && 'Sync a set from Your Digitakt II. The modules you keep come back after a power cycle.'}</span></p>
     {previousModules && previousModules.length > 0 && <p className="base-install-note" role="status">
       Your installed modules and their on/off settings are back.
     </p>}
-    {dt2BaseHasFx() && <Dt2FxGuide />}
+    {(localInstall || dt2BaseHasFx()) && <Dt2FxGuide />}
     {diagnosticsStep && <section className="base-install-stage">{diagnosticsStep}</section>}
   </BaseDialogFrame>
 
@@ -196,8 +203,10 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
     : current && changed && restore === 'incomplete' ? 'The new base is running, but the unit did not restore every module. Restart without holding SETTINGS, then check again.'
+    : otherBase && localInstall ? <>The Digitakt II returned on a different build. Check the unit before trying {localInstall.version} again.</>
     : otherBase ? <>Your Digitakt II runs Modwerk base {version(running!)}, not the {DT2_BASE_VERSION} this page sent. Reload the page and install again. If it still says this, report a problem.</>
     : stillPrevious && running === 'stock' ? <>Your Digitakt II still runs Elektron’s OS. If you pressed NO, or the install didn’t start, go back and send the base again.</>
+    : stillPrevious && localInstall ? <>The unit still runs the first test build. Check the unit before sending {localInstall.version} again.</>
     : stillPrevious ? <>Your Digitakt II still runs base {version(running!)}. If you pressed NO, or the install didn’t start, go back and send the base again.</>
     : state.status === 'connecting' ? 'Connecting to your Digitakt II…'
     : state.status === 'busy' ? state.notice?.text ?? 'Your Digitakt II isn’t answering yet.'
@@ -208,12 +217,12 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const stageFailed = stage === 'build' ? failed : stage === 'send' ? !!send.run?.error : confirmError
 
   return <BaseDialogFrame canClose={!busy} busy={busy} focus={stage + (send.run?.done ? 'sent' : '')} finishedRef={finished} onClose={onClose} footer={footer()}>
-    <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the Modwerk base' : 'Install the Modwerk base'} <span className="module-beta-badge">Beta</span></h2></header>
+    <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the Modwerk base' : 'Install the Modwerk base'} <span className="module-beta-badge">{localInstall ? 'Local ' + localInstall.version : 'Beta'}</span></h2></header>
     {stage === 'prepare' && <>
       <p id="base-install-intro" className="base-install-intro">{update && previous && previous !== 'stock'
-        ? <>{previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
+        ? <>{localInstall ? <>Update to local build {localInstall.version}.</> : previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
         : <>Base {DT2_BASE_VERSION} lets you sync modules over USB. Your projects and samples stay on your Digitakt II.</>}</p>
-      {update && releaseNotes && <details className="base-install-recovery"><summary>What’s new in {DT2_BASE_VERSION}</summary>
+      {update && !localInstall && releaseNotes && <details className="base-install-recovery"><summary>What’s new in {DT2_BASE_VERSION}</summary>
         {releaseNotes.changes.map(change => <p key={change.area + change.detail}><strong>{change.area}</strong> {change.detail}</p>)}
       </details>}
     </>}

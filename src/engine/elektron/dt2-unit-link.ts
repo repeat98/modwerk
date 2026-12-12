@@ -8,6 +8,7 @@ import type { LinkState, SetChange } from '../elekloader/octatrack-link'
 import { rememberInventory } from '../../config/inventory'
 import { dt2Inventory } from './dt2-module-set'
 import { sha } from './bytes'
+import { localInstall, localInstallProblem } from './dt2-local-install'
 import { dt2BaseHasFx, dt2Build } from './dt2-base'
 import { DT2_PORT, readDt2Identity, Dt2Refused, dt2Modules, dt2Set, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
 import { McRefused, mcFinish, mcTry, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
@@ -167,7 +168,10 @@ export class Dt2Link {
   async checkInstall(access: MidiAccessLike, update: boolean) {
     const read = await readDt2Identity(access)
     if (!read && update) throw new Error('The Digitakt II no longer answers. Reconnect before updating.')
-    if (read?.fx && !dt2BaseHasFx()) throw new Error('This installer has no effects support. Use the matching Digitakt II development base.')
+    if (localInstall) {
+      const problem = localInstallProblem(localInstall, update, this.state.status === 'stock', read)
+      if (problem) throw new Error(problem)
+    } else if (read?.fx && !dt2BaseHasFx()) throw new Error('This installer has no effects support. Use the matching Digitakt II development base.')
     if (read && dt2RestoreState(read)) throw new Error('Wait for your saved modules to load and check the installed list before updating.')
     if (read && dt2Build(read) === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before updating.')
   }

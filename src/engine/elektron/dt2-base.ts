@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Digitakt II base the site builds and offers (sdk/machines/digitakt-ii/elekloader/base/version.c): a unit on an
 // older one is asked to update before a sync. dt2-base.test.ts keeps this in step with version.c.
+import { localInstall, sameController } from './dt2-local-install.ts'
+
 export const DT2_BASE_VERSION = '0.2.1'
 
 /** The first base that ships the insert effects' FX Setup (base/insert-fx.c, insert-fx-setup.c) and the send slots on
@@ -35,9 +37,11 @@ export function dt2Build(read: Reading): Dt2Build {
   const k = wanted.findIndex((n, i) => version[i] !== n)
   if (k >= 0 && version[k] > wanted[k]) return 'newer'
   if (read.baseVersion !== DT2_BASE_VERSION || !read.set) return 'replace'
+  if (localInstall) return sameController(read, localInstall.target) ? 'preview' : 'replace'
   if (read.release && read.set.crc === DT2_RUN.crc && read.set.bytes === DT2_RUN.bytes) return 'current'
   if (import.meta.env?.MODE === 'dt2-preview' && !read.release && read.fx &&
       (((read.set.crc === 0x2c11b19c || read.set.crc === 0x3002b8c3) && read.set.bytes === 118644) ||
-        (read.set.crc === 0xc6667539 && read.set.bytes === 120872))) return 'preview'
+        (read.set.crc === 0xc6667539 && read.set.bytes === 120872) ||
+        (read.set.crc === 0x14bb5c3c && read.set.bytes === 149760))) return 'preview'
   return 'replace'
 }

@@ -5,6 +5,7 @@ import type { Configuration } from '../config/workspace'
 import { DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE } from '../devices/registry'
 import { dormantDt2Link, noMidiDt2Link } from './dt2-dormant'
 import { BaseChangelog } from './BaseChangelog'
+import { localInstall, localInstallProblem } from '../engine/elektron/dt2-local-install'
 import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
 import { dt2InstalledTarget, dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
@@ -43,6 +44,11 @@ const SERIES: { key: 'audio' | 'dsp' | 'dspBlock'; title: string; className: str
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id))
 /** How often the base's own log is read for a member who shares diagnostics, as the other machines' pages do. */
 export const DT2_LOG_MS = 600_000
+
+function localStepProblem(unit: Dt2Link, { status, identity }: ReturnType<Dt2Link['getState']>) {
+  if (!localInstall || identity?.dt2Build === 'preview' || (status !== 'ready' && status !== 'stock')) return
+  return localInstallProblem(localInstall, status === 'ready', status === 'stock', unit.reading()?.identity)
+}
 
 /**
  * Your Digitakt II: the Octatrack's page (OctatrackHub.tsx) on the Digitakt's own link (dt2-unit-link.ts, USB MIDI).
@@ -83,6 +89,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const preview = identity?.dt2Build === 'preview'
   const newer = identity?.dt2Build === 'newer'
   const needsBase = connected && !newer && (DT2_SYNC.needsBase(identity) || !identity?.canSubmit)
+  const localProblem = localStepProblem(link, state)
   const newerHint = 'This Digitakt II runs a newer base. Reload Modwerk before syncing.'
   const selected = sets.find(set => set.id === selectedId) ?? sets[0]
   const onUnit = (set: Configuration) => !!inventory && set.moduleIds.length > 0 && same(set.moduleIds, [...inventory.moduleIds, ...inventory.offIds ?? []])
@@ -93,13 +100,13 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const connect = <button key="connect" className="button button-primary" onClick={() => void link.connect()}>Connect</button>
   const [line, action, hint]: [ReactNode, ReactNode, ReactNode?] = status === 'unsupported' ? ['This browser can’t use MIDI', null, 'Open Modwerk in Chrome or Edge on a computer.']
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
-    : status === 'stock' ? ['Connected · original OS', <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
+    : status === 'stock' ? ['Connected · original OS', localProblem ? null : <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
     : status === 'busy' ? ['Digitakt II isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
     : identity?.dt2Restore === 'waiting' && connected ? ['Loading installed modules…', null]
     : identity?.dt2Restore === 'incomplete' && connected ? ['Check your installed modules', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Check again</button>, 'The +Drive or sound chip did not confirm every module.']
     : newer ? ['Newer base on unit', null, newerHint]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
-      needsBase ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
+      needsBase && !localProblem ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
     : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
     : state.notice?.tone === 'error' ? ['Not connected', connect, state.notice.text]
     : ['Not connected', connect]
@@ -151,14 +158,20 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         <h2 className="hub-view-title">Setup</h2>
         <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
           <h3 id="dt2-setup-base-title">Modwerk base</h3>
-          <p>{newer ? newerHint : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
+          {localInstall && <p className="link-hint">Local test · {localInstall.version} · {localInstall.previous ? 'Update' : 'First install'}</p>}
+          <p>{newer ? newerHint : localProblem ?? (localInstall && preview
+            ? <>Your Digitakt II runs {localInstall.version}. You can sync effects from <a className="text-button" href="#digitakt-ii/set">your set</a>.
+              {!localInstall.previous && <> After you Keep the set, <a className="text-button" href="?dt2-update#digitakt-ii/setup">test the update</a>.</>}</>
+            : localInstall?.previous && connected
+            ? <>The first test build is installed. Leave your effects assigned. This update checks the saved modules after restart.</>
+            : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
             : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. Install the base once over USB to sync module sets. Later base updates come the same way.'
-            : 'Connect your Digitakt II to see which base it runs. Installing the base for the first time? The guide takes you through it.'}</p>
+            : 'Connect your Digitakt II to see which base it runs. Installing the base for the first time? The guide takes you through it.')}</p>
           {/* Until the page knows what the unit runs, Connect leads; the guide is there for a first install. */}
-          {newer || preview ? null : connected || status === 'stock'
+          {newer || preview || localProblem ? null : connected || status === 'stock'
             ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
-              <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button></div>}
+              {!localInstall && <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button>}</div>}
           <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
         </section>
         <BaseChangelog machine="digitakt-ii" />
@@ -171,11 +184,11 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
       </>,
       set: selected ? <>
         <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction}
-          status={!connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
+          status={localProblem ?? (!connected ? 'Connect to sync.' : needsBase ? <span role="alert">Update the base to sync this set.</span> : !review ? 'Reading the Digitakt II…'
             : review.problem ? <span role="alert">{review.problem.message}</span>
             : review.needsSync ? [review.changes?.add.length && 'Adds ' + review.changes.add.length, review.changes?.remove.length && 'Removes ' + review.changes.remove.length, review.updates?.length && 'Updates ' + review.updates.length].filter(Boolean).join(' · ')
-            : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.'}
-          action={<button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
+            : selected.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Digitakt II</span> : 'Nothing to sync.')}
+          action={localProblem ? <a className="button button-quiet" href="#digitakt-ii/setup">Setup</a> : <button type="button" className="button button-primary" disabled={!needsBase && (!review || !review.needsSync || !!review.problem)} onClick={() => needsBase ? onInstall() : onSync(selected.id)}><Icon name="download" size={16} />{needsBase ? 'Update the base' : 'Sync to Digitakt II'}</button>} />
         {grid}
       </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
     }} />
@@ -204,8 +217,10 @@ export function Dt2Sync({ link, set, onClose, onEdit, onInstallBase, onReport }:
  * the beta gate for people without beta access; nothing asks for MIDI. */
 export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: { link: Dt2Link | null; set?: Configuration; current: boolean; onInstall: () => void; forceInstall?: boolean }) {
   const unit = link ?? dormantDt2Link()
-  const { status, identity } = useOctatrackLink(unit)
+  const state = useOctatrackLink(unit), { status, identity } = state
+  const wrongStep = localStepProblem(unit, state)
   const kept = status === 'ready' && identity?.canSubmit ? unit.kept() : undefined, inventory = kept && dt2Inventory(kept)
   return <><InstrumentItem remember={!!link} device={DEVICES_BY_ID['digitakt-ii']} set={set} emptySet="No module set yet" href={'#' + DT2_SET_ROUTE} link={unit} inventory={inventory} current={current} />
-    <OctatrackSidebarStatus link={unit} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} /></>
+    {wrongStep ? <a className="instrument-action" href="#digitakt-ii/setup">Check local setup</a>
+      : <OctatrackSidebarStatus link={unit} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} />}</>
 }

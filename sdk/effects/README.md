@@ -11,7 +11,7 @@ The version 3 insert part contains the slot contract alone. The older version 2 
 
 ## Commands
 
-The thirteen-package build and preview use the [private Midiverb bank](../digitakt-ii/midiverb/README.md#local-bank-for-the-developer-build).
+The fourteen-package build and preview use the [private Midiverb bank](../digitakt-ii/midiverb/README.md#local-bank-for-the-developer-build).
 The base and the other engines build without it.
 
 ```sh
@@ -19,12 +19,15 @@ npm run selache:build                          # build the pinned selcc/seld/sel
 node scripts/dt2-effects.mjs records           # rewrite fx-fixture.c from the effect.json files
 node scripts/dt2-effects.mjs records --check   # fail if fx-fixture.c is stale (the tests run this)
 node scripts/dt2-effects.mjs build --out part.json   # compile and link only; prints each effect's state placement
-node scripts/digitakt-ii-fx-packages.mjs packages <directory>  # the thirteen USB packages, with SHA-256 on stdout
+node scripts/digitakt-ii-fx-packages.mjs packages <directory>  # the fourteen USB packages, with SHA-256 on stdout
 node scripts/digitakt-ii-fx-preview.mjs                # stage the local catalogue in node_modules/.cache
 npx vite --mode dt2-preview --host 127.0.0.1  # local development preview with the beta interface
 npm run machine:base -- digitakt-ii --stock <OS 1.17 .syx> --dev   # receiver with empty slots
 python3 -B -m unittest discover -s sdk/tests -p test_effects.py -v   # host against selsim, every effect with sound
 ```
+
+For the [local install and update rehearsal](../../docs/verification/2026-12-12-digitakt-ii-usb-effects.md#local-base-installation-rehearsal),
+use the loopback launcher in place of the Vite command above. It keeps both steps on one origin so the browser retains the set.
 
 Building the packages recompiles the engines. The tools are cached under
 `node_modules/.cache/selache/<pin>` (or `$MODWERK_SELACHE_CACHE`), keyed by the vendored Selache commit.
