@@ -308,6 +308,21 @@ reference stops the comparison. The last half-second of A01 before each
 expected change must stay below 0.05 stereo RMS. This catches a loop that
 stays on A02 even while the USB recorder continues normally.
 
+If all entries are silent, add `--reference good.wav` using an earlier
+recording of the same chain with a clear first hit. The tool matches the
+repeat waveform instead of anchoring to the missing entry. Each repeat
+must score at least 0.95 by normalized dot product and beat any match
+more than 32 frames away by at least 0.10. The inferred offsets must
+agree within 32 frames across the take. Unmatched, quiet or ambiguous
+repeats stop the comparison.
+
+Replaying nine existing captures with a separate reference for each
+chain preserved the classification of all 136 entries, including 22
+quiet ones. One short take shifted by five frames, changing its measured
+difference by less than 0.004 dB. The stalled chain still failed the quiet
+A01 check. [Synthetic recordings](../../sdk/tests/test_dt2_transitions.py)
+also exercise fully silent entries and a drifting grid.
+
 ## Short comparison on FX32
 
 Controller package `b47ced26`, image SHA-256
