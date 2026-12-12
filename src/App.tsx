@@ -134,6 +134,7 @@ const Dt2Hub = lazy(() => beta().then(module => ({ default: module.Dt2Hub })))
 const Dt2SidebarItem = lazy(() => beta().then(module => ({ default: module.Dt2SidebarItem })))
 const Dt2SetGrid = lazy(() => beta().then(module => ({ default: module.Dt2SetGrid })))
 const Dt2Sync = lazy(() => beta().then(module => ({ default: module.Dt2Sync })))
+const loadDigitaktIIBase = () => import('./config/hosted-bases').then(module => module.hostedDigitaktIIBase())
 const Dt2BaseDialog = lazy(() => beta().then(module => ({ default: module.Dt2BaseDialog })))
 const RytmUnit = lazy(() => beta().then(module => ({ default: module.RytmUnit })))
 const ZoomSidebarStatus = lazy(() => beta().then(module => ({ default: module.ZoomSidebarStatus })))
@@ -812,7 +813,7 @@ export default function App() {
           onInstallBase={() => setDt2Install('update')}
           onReport={set && (() => setReportingConfiguration({ machine: 'digitakt-ii', id: set.id }))} />
       })()}
-      {dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
+      {dt2Link && dt2Install && <Dt2BaseDialog link={dt2Link} hostedBase={session.user?.verified ? loadDigitaktIIBase : undefined} update={dt2Install === 'update'} diagnosticsStep={dt2GuideDiagnosticsStep} onStep={countDt2BaseGuideStep} onClose={() => setDt2Install(undefined)} />}
       {zoomLink && zoomInstall && <ZoomBaseDialog link={zoomLink} device={DEVICES_BY_ID['zoom-ms-70cdr']} onClose={() => setZoomInstall(false)} />}
       </Suspense>
       <HardwareFeedbackCheckIn enabled={!accountRoute && !developerRoute && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content', 'submit'].includes(route.split('/')[0]) && !firmwareFeedbackPreview}/>

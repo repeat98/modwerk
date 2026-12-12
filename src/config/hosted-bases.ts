@@ -1,4 +1,4 @@
-// Hosted base images (docs/HOSTED_BASES.md): the Octatrack base without the musician's own OS file. An image counts
+// Hosted base images (docs/HOSTED_BASES.md): Octatrack and Digitakt II without the musician's own OS file. An image counts
 // only when its identity is the one this site publishes for the layout and its bytes match the manifest's SHA-256;
 // the unit's IDENTIFY then confirms the identity once it runs.
 // The stock OS files (`stock: true`) let every machine build without the musician's own file.
@@ -28,6 +28,25 @@ export async function hostedOctatrackBase(layout?: BaseLayout, step = false): Pr
   const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), byte => byte.toString(16).padStart(2, '0')).join('')
   if (buffer.byteLength !== entry.size || sha256 !== entry.sha256) throw new Error('The prebuilt base arrived damaged. Try again, or choose your own OS 1.40C file.')
   return { buffer, sha256, base: entry.identity }
+}
+
+// Digitakt II uses the exact package identity, OS profile and linked SYX pin.
+// A stock image, a different base or a corrupt copy can never fill this slot.
+export async function hostedDigitaktIIBase(): Promise<ArrayBuffer | undefined> {
+  const { DT2_HOSTED: pin } = await import('../engine/elektron/dt2-base-catalog')
+  const entry = (await hostedBases()).find(image => image.machine === pin.machine && image.identity === pin.identity && !image.stock && !image.step)
+  if (!entry) return undefined
+  if (entry.os !== pin.os || entry.sha256 !== pin.sha256 || entry.size !== pin.size)
+    throw new Error('The hosted Digitakt II base does not match this installer.')
+  const { requireBuildAccount } = await import('../community/member-access')
+  await requireBuildAccount()
+  const response = await apiFetch('/bases/' + pin.machine + '/' + pin.identity)
+  if (!response.ok) throw new Error('The prebuilt Digitakt II base did not download.')
+  const bytes = await response.arrayBuffer()
+  const { sha } = await import('../engine/elektron/bytes')
+  if (bytes.byteLength !== pin.size || sha(new Uint8Array(bytes)) !== pin.sha256)
+    throw new Error('The prebuilt Digitakt II base arrived damaged.')
+  return bytes
 }
 
 /** The stock OS releases a machine builds from, oldest first, as the builder knows them. */

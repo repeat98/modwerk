@@ -4,7 +4,7 @@ import { assetUrl } from '../hosting'
 import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
 import { dt2Matches, type Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
-import { dt2InstallImage } from '../engine/elektron/dt2-base-catalog'
+import { DT2_HOSTED, dt2InstallImage } from '../engine/elektron/dt2-base-catalog'
 import { localInstall } from '../engine/elektron/dt2-local-install'
 import { sha } from '../engine/elektron/bytes'
 import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
@@ -37,7 +37,7 @@ const DT2_NEW: BasePromise[] = [
 const STAGES = ['prepare', 'build', 'send', 'confirm'] as const
 type Stage = typeof STAGES[number]
 const USB_STAGES = [
-  ['Build', 'Check the OS and build the base in this browser.'],
+  ['Build', 'Verify the prebuilt base or build it here from OS 1.17.'],
   ['Send', 'Send the base over USB and press YES on the unit to install it.'],
   ['Confirm', 'Wait for the restart and check the base and your installed modules.'],
 ] as const
@@ -80,14 +80,15 @@ export function Dt2FxGuide({ screens = DT2_FX_SCREENS }: { screens?: Record<'ins
 
 /**
  * Installs or updates the Digitakt II's base from its page, as a guide like the Octatrack's (BaseInstallDialog): a first
- * view, then Before you start (the backup, OS 1.17, the way back, and the risks ticked), Build (the base alone, built in
- * this browser from the musician's OS file or Modwerk's copy), Send (over USB as an OS update that YES on the unit
+ * view, then Before you start (the backup, OS 1.17, the way back, and the risks ticked), Build (verified download or
+ * built here from OS 1.17), Send (over USB as an OS update that YES on the unit
  * installs) and Confirm (the unit's identity names the base this page sent). It ends on Done: the insert and send
  * effects on a base that has them (Dt2FxGuide), then `diagnosticsStep`. Modules come after, by sync. The page's link
  * stops reading while the base is built and sent, so the send has the line, and reads again to confirm. `onStep` hears
  * each step a run reaches, at most once per run (DT2_BASE_GUIDE_STEPS). `request` is the MIDI seam for tests.
  */
-export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, request = browserMidi() }: {
+export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onStep, onClose, request = browserMidi() }: {
+  hostedBase?: () => Promise<ArrayBuffer | undefined>
   link: Dt2Link
   update: boolean
   diagnosticsStep?: ReactNode
@@ -95,7 +96,10 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   onClose: () => void
   request?: (() => Promise<MidiAccessLike>) | null
 }) {
-  const device = DEVICES_BY_ID['digitakt-ii'], firmware = useDigiFirmware('digitakt-ii'), name = device.name
+  // Local rehearsals must always use their own exact build, even on a signed-in browser.
+  const [source, setSource] = useState<'host' | 'build' | ArrayBuffer>(hostedBase && !localInstall ? 'host' : 'build')
+  const [downloadError, setDownloadError] = useState('')
+  const device = DEVICES_BY_ID['digitakt-ii'], firmware = useDigiFirmware('digitakt-ii', source === 'build'), name = device.name
   const ready = firmware.state === 'ready' && !!firmware.file, release = ready ? firmware.firmware?.release : undefined
   const state = useOctatrackLink(link)
   // A first install starts with the intro; the build waits for Show me how.
@@ -106,8 +110,22 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const expected = 'digitakt-ii@' + DT2_BASE_VERSION
   const { state: buildState, check, build } = useDigiBuild('digitakt-ii', ready ? firmware.file : undefined, release, NO_MODULES, undefined, true)
   const result = buildState.phase === 'built' ? buildState.result : undefined
-  const image = dt2InstallImage(result?.files)
-  const buildError = ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined, failed = buildError !== undefined
+  const image = source === 'build' ? dt2InstallImage(result?.files) : source === 'host' ? undefined : source
+  useEffect(() => {
+    if (source !== 'host' || stage !== 'build' || !hostedBase || !accepted) return
+    let live = true
+    void hostedBase().then(bytes => {
+      if (live) setSource(bytes ?? 'build')
+    }, error => {
+      if (!live) return
+      setDownloadError(error instanceof Error ? error.message : 'The prebuilt base did not download.')
+      setSource('build')
+    })
+    return () => { live = false }
+  }, [source, stage, hostedBase, accepted])
+  const buildError = result && source === 'build' && !image ? 'Expected exactly one OS image from the builder. Nothing was sent.'
+    : ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined
+  const failed = buildError !== undefined
   const seen = useRef(new Set<Dt2BaseGuideStep>())
   const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
   const [previousModules] = useState(() => update ? link.kept?.()?.filter(module => module.sha) : undefined)
@@ -116,7 +134,10 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   // the unit's tick counter. A reconnect to the still-running base is not confirmation.
   const [previousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
   const checkedMidi = request && (async () => {
+    if (!accepted) throw new Error('Read the install checklist before sending the base.')
     if (!image) throw new Error('Expected exactly one OS image from the builder. Nothing was sent.')
+    if (source !== 'build' && (image.byteLength !== DT2_HOSTED.size || sha(new Uint8Array(image)) !== DT2_HOSTED.sha256))
+      throw new Error('The prebuilt base differs from the verified image. Nothing was sent.')
     if (localInstall && sha(new Uint8Array(image)) !== localInstall.image)
       throw new Error('This OS image differs from the verified local build. Nothing was sent.')
     const access = await request()
@@ -136,13 +157,13 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   // One check, then one build, as soon as there is a file: the base alone needs no choice.
   const started = useRef('')
   useEffect(() => {
-    if (!release || view === 'intro') return
+    if (source !== 'build' || !release || view === 'intro') return
     if (buildState.phase === 'idle' && started.current !== release) { started.current = release; check() }
     else if (buildState.phase === 'ready') void build(localInstall?.version ?? buildState.device.default_version)
-  }, [release, buildState.phase, view]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, release, buildState.phase, view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { step('opened') }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (accepted) step('risk-accepted') }, [accepted]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (result) step('built') }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (image) step('built') }, [image]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (failed) step('build-failed') }, [failed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Confirm: the unit restarts after YES and comes back on the base. Until RESTART_MS has passed (or Check again), what
@@ -245,7 +266,13 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
         </div>
         <div className="risk-acceptance"><RiskCheckbox checked={accepted} onChange={setAccepted} /></div>
       </>}
-      {stage === 'build' && <>
+      {stage === 'build' && source !== 'build' && <>
+        <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Get the Modwerk base</h3>
+        <p role="status">{image ? <>Base {DT2_BASE_VERSION} for OS 1.17 is ready. SHA-256 verified.</> : 'Downloading and checking the prebuilt Digitakt II base…'}</p>
+        <button type="button" className="button button-quiet" onClick={() => setSource('build')}>Build from an OS 1.17 file</button>
+      </>}
+      {stage === 'build' && source === 'build' && <>
+        {downloadError && <p role="alert">{downloadError} You can still build from OS 1.17 below.</p>}
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
         <DigiFirmwarePanel name={name} releases={device.firmware?.releases ?? []} firmware={firmware} />
         <p role={failed ? 'alert' : 'status'}>{buildMessage}</p>
@@ -285,10 +312,10 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
       <button type="button" className="button button-quiet" disabled={busy} onClick={() => at ? setStage(STAGES[at - 1]) : close()}>{at ? 'Back' : 'Close'}</button>
       {stage === 'prepare' && <button type="button" className="button button-primary" disabled={!accepted} onClick={() => setStage('build')}>Continue<Icon name="arrow" size={16} /></button>}
       {stage === 'build' && (failed ? <button type="button" className="button button-primary" onClick={() => { started.current = ''; check() }}>Try again<Icon name="arrow" size={16} /></button>
-        : <button type="button" className="button button-primary" disabled={!result} onClick={() => setStage('send')}>{result ? <>Continue<Icon name="arrow" size={16} /></> : !ready ? 'Getting the OS…' : 'Building the base…'}</button>)}
+        : <button type="button" className="button button-primary" disabled={!image} onClick={() => setStage('send')}>{image ? <>Continue<Icon name="arrow" size={16} /></> : source === 'host' ? 'Getting the base…' : !ready ? 'Getting the OS…' : 'Building the base…'}</button>)}
       {stage === 'send' && send.run?.done && <button type="button" className="button button-quiet" onClick={() => void send.send()}>Send again</button>}
       {stage === 'send' && (send.run?.done ? <button type="button" className="button button-primary" onClick={() => { setLate(false); setStage('confirm') }}>Pressed YES<Icon name="arrow" size={16} /></button>
-        : <button type="button" className="button button-primary" disabled={send.sending || !request || !accepted || !result} onClick={() => void send.send()}><Icon name="arrow" size={16} />{send.run?.error ? 'Try again' : send.sending ? 'Sending…' : 'Send to your ' + name}</button>)}
+        : <button type="button" className="button button-primary" disabled={send.sending || !request || !accepted || !image} onClick={() => void send.send()}><Icon name="arrow" size={16} />{send.run?.error ? 'Try again' : send.sending ? 'Sending…' : 'Send to your ' + name}</button>)}
       {stage === 'confirm' && (connected ? <button type="button" className="button button-primary" onClick={() => { setLate(true); void link.retry() }}>Check again</button>
         : state.status !== 'unsupported' && <button type="button" className="button button-primary" disabled={state.status === 'connecting'} onClick={() => void link.connect()}>{state.status === 'connecting' ? 'Connecting…' : 'Connect'}</button>)}
     </>
