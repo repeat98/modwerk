@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "cx-osc",
   "purpose": "Bind UI captures and qualification imageSha256 to the twin used on the author's MKII.",
-  "devTwinDir": "/Users/iliamurzinov/Documents/modwerk-dev-twin-cxosc",
+  "devTwinDir": "<twin build folder>",
   "baseVersion": "0.8.2",
   "identityPrefix": "311bb670568f8e91",
   "imageSha256": "92d2ba065fa82198f17a26a3efd1d3dac56e46ce1455048eb861a0517df0a48b",

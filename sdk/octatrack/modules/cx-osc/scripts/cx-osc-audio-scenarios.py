@@ -5,7 +5,7 @@
 Requires `npm run device -- serve --share …`, a CX OSC trial already on the unit
 (or pass --try PACKAGE.mwrm), and `~/.cache/modwerk-octatrack/tools/rec`.
 
-  python3 -B sdk/drafts/cx-osc/scripts/cx-osc-audio-scenarios.py \\
+  python3 -B sdk/octatrack/modules/cx-osc/scripts/cx-osc-audio-scenarios.py \\
     --socket /tmp/modwerk-dev.sock --arm-trigs [--try PATH.mwrm]
 
 Scenarios (each writes a wav + a JSON gate row):
@@ -28,10 +28,10 @@ import sys
 import time
 import wave
 
-DRAFT = pathlib.Path(__file__).resolve().parents[1]
-# sdk/drafts/cx-osc/scripts -> worktree root
+MODULE = pathlib.Path(__file__).resolve().parents[1]
+# sdk/octatrack/modules/cx-osc/scripts -> worktree root
 ROOT = pathlib.Path(__file__).resolve().parents[4]
-SCENARIOS = DRAFT / "load-scenarios.json"
+SCENARIOS = MODULE / "load-scenarios.json"
 REC = pathlib.Path.home() / ".cache/modwerk-octatrack/tools/rec"
 PATTERN_STRIDE = 0x8ED8
 TRACK_STRIDE = 0x91A

@@ -11,7 +11,7 @@
 #   6. STOP; recover / let timed try roll back
 #
 # From the cx-osc worktree:
-#   bash sdk/drafts/cx-osc/scripts/cx-osc-usb-audio-trial.sh
+#   bash sdk/octatrack/modules/cx-osc/scripts/cx-osc-usb-audio-trial.sh
 # Env: PKG=… TWIN=… SHARE=… TRY_SECONDS=900 OUT=/tmp/cx-osc-audio
 
 set -euo pipefail
@@ -20,11 +20,11 @@ cd "$ROOT"
 
 SHARE="${SHARE:-/tmp/modwerk-share.sock}"
 DEV="${MODWERK_DEV_SOCKET:-/tmp/modwerk-dev.sock}"
-PKG="${PKG:-/Users/iliamurzinov/modwerk-builds/cx-osc-lfo-frame-rts-20261203.mwrm}"
-TWIN="${TWIN:-/Users/iliamurzinov/modwerk-builds/pr2352-hooks-audio-exact-b-20261130}"
+PKG="${PKG:-<CX OSC package path>}"
+TWIN="${TWIN:-<twin build folder>}"
 TRY_SECONDS="${TRY_SECONDS:-900}"
 OUT="${OUT:-/tmp/cx-osc-audio}"
-AUDIO_PY="$ROOT/sdk/drafts/cx-osc/scripts/cx-osc-audio-scenarios.py"
+AUDIO_PY="$ROOT/sdk/octatrack/modules/cx-osc/scripts/cx-osc-audio-scenarios.py"
 SERVE_LOOP_PID=""
 TRY_PID=""
 
