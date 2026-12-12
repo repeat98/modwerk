@@ -164,7 +164,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working.",
+    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. On 13 December, submitter reported FM Synth coexistence, clean listening, working MIDI and controls on released base 0.8.6 e05aee5b with package 24712ac8; MCP verified Keep and both modules after a physical power cycle.",
     "hardwareStatus": "reported",
     "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
     "gates": [

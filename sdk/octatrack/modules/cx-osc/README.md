@@ -58,7 +58,7 @@ release-cost gate for this exact version; see `evidence/frame-cost.json` and
 Earlier USB trial, stress run and LCD captures are recorded in `TESTING.md` and
 `evidence/`. The submitter reports FM Synth coexistence, clean listening, and
 successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working; loader
-recovery remains open. The successful Keep build and setup are not identified.
+recovery remains open. The 13 December run used package `24712ac8…` on released base 0.8.6 `e05aee5b…`; MCP confirmed both modules after Keep and a physical power cycle.
 
 ## Authorship and licences
 

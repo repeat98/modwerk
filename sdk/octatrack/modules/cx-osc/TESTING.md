@@ -59,4 +59,28 @@ bank A, Part 1, stopped, working copy matched saved copy. Command:
 - The submitter reports that every knob behaved as in the original Octabam module and that playback had no glitches. They also report a successful FM Synth coexistence run. This listening run used the exact package on RAM twin `2b383411…`; the submitter then power-cycled. MCP confirmed the flashed base `ddb56b72…` returned and its Shatter inventory remained; CX OSC did not persist.
 - The submitter reports Keep succeeded and power-cycle followed; CX OSC persisted and worked after reboot. Record as submitter-reported hardware evidence. The earlier MCP attempt on flashed base `ddb56b72…` refused this package with “The Octatrack can’t run this module file”; MCP also blocked Keep on the RAM twin when its card files belonged to another base. The successful Keep used a compatible setup, not identified in this report.
 
-The procedure stopped after the price step, so agent manual UI/audio edge cases were not run. The submitter reports successful FM Synth coexistence, listening, Keep and power-cycle persistence on-unit. The submitter reports MIDI chromatic input worked. Loader expiry and disconnect recovery, DSP admission, and Part/project save remain open. Keep and MIDI report build/setup details are not identified.
+The procedure stopped after the price step, so agent manual UI/audio edge cases were not run. The submitter reports successful FM Synth coexistence, listening, Keep and power-cycle persistence on-unit. The submitter reports MIDI chromatic input worked. Loader expiry and disconnect recovery, DSP admission, and Part/project save remain open. The 12 December Keep and MIDI report build/setup details were not identified; the 13 December exact-build run below supersedes that gap.
+
+### Released-base coexistence and persistence, 2026-12-13
+
+Octatrack MKII, OS 1.40C. The verified official OS file had SHA-256
+`34695b606eb00e1b4dded5fd0c4b66f3a460522a632e47d7416dbd220599e1ad`.
+The locally rebuilt released base 0.8.6 matched identity
+`e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac`.
+It was RAM-booted, then written and verified into a flash slot. After the
+submitter's physical power cycle, MCP read that same base from confirmed slot 1.
+
+MCP reviewed and trialled CX OSC 0.1.0-experimental package SHA-256
+`24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce`
+with FM Synth package SHA-256
+`232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c`.
+The trial replaced the previously installed Shatter set. The submitter played
+both modules, checked CX OSC knobs and MIDI notes, and reported that everything
+worked with no glitches. This is submitter-reported listening evidence on the
+exact reviewed set. MCP Keep completed; its readback listed `cx-osc` and `synth`
+and `savedCount: 2`. After the physical power cycle, MCP confirmed slot 1
+(`generation: 3`, `confirmed: true`, `fellBack: false`) and read both module IDs
+from the kept set. The agent observed no persistence or loader error.
+
+Loader expiry/disconnect recovery, DSP admission and Part/project save were not
+run in this session. The existing cost waiver still applies to this package.
