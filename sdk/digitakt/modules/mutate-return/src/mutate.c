@@ -86,11 +86,11 @@ typedef void (*text_t)(void *bmp, const void *font, s32 x, s32 y, s32 maxlen, co
 #define RESTORE_PER_TICK 32             /* steps compared and written per tick while returning */
 #define FLASH_TICKS 8                   /* how long a changed step lights up on VIEW, in UI ticks */
 
-static mr_settings set;
+static mutret_settings set;
 static u32 rng;
 static u32 ticks;
 
-static mr_step snap[MR_TRACKS][MR_STEPS];
+static mutret_step snap[MR_TRACKS][MR_STEPS];
 static u16 written[MR_TRACKS][MR_STEPS];   /* a check of what we last wrote; 0 = the step is the snapshot's */
 static u32 snap_pattern;                /* the pattern the snapshot belongs to; 0 = no snapshot */
 static u32 mask;                        /* bit t: track t mutates */
@@ -106,7 +106,7 @@ static s32 restoring;                   /* returning to the snapshot: the next t
 static s32 restore_t, restore_s;
 
 /* The page */
-int mr_open;
+int mutret_open;
 static s32 page;                        /* 0 CHAOS, 1 SHAPE, 2 VIEW */
 static s32 style;                       /* VIEW: 0 steps, 1 pairs, 2 solids, 3 pairs 1-4, 4 pairs 5-8 */
 /* PAGE on VIEW: steps, pairs 1-4, pairs 5-8, all pairs, solids, and round again */
@@ -152,7 +152,7 @@ static s32 active_track(void)
     return t < 0 || t > 15 ? -1 : t;
 }
 
-static void read_step(const u8 *d, s32 s, mr_step *out)
+static void read_step(const u8 *d, s32 s, mutret_step *out)
 {
     u16 f = ((const u16 *)(d + D_FLAGS))[s];
     out->on = (f & F_TRIG) ? 1 : 0;
@@ -170,7 +170,7 @@ static int plain(const u8 *d, s32 s)
     return !(((const u16 *)(d + D_FLAGS))[s] & F_OTHER);
 }
 
-static u16 check(const mr_step *p)
+static u16 check(const mutret_step *p)
 {
     u32 h = (u32)(u8)p->on * 0x9e37u ^ (u32)(u8)p->note * 0x85ebu ^ (u32)(u8)p->vel * 0xc2b2u
           ^ (u32)(u8)p->len * 0x27d4u ^ (u32)(u8)p->micro * 0x1656u;
@@ -187,7 +187,7 @@ static int ours(s32 t, u32 trk)
     return !SEQ_PLAYING || (u32)tdata(trk) == SEQ_DATA + (u32)t * TRACK_SIZE;
 }
 
-static void write_step(u32 trk, s32 s, const mr_step *cur, const mr_step *out)
+static void write_step(u32 trk, s32 s, const mutret_step *cur, const mutret_step *out)
 {
     if (out->on != cur->on) {
         TRIGSET(trk, s, out->on);
@@ -208,10 +208,10 @@ static void write_step(u32 trk, s32 s, const mr_step *cur, const mr_step *out)
 }
 
 /* A step the musician changed since we last looked becomes part of the snapshot. Returns 1 then. */
-static int adopt(s32 t, s32 s, const mr_step *cur)
+static int adopt(s32 t, s32 s, const mutret_step *cur)
 {
     u16 w = written[t][s];
-    if (w ? check(cur) == w : mr_same(cur, &snap[t][s]))
+    if (w ? check(cur) == w : mutret_same(cur, &snap[t][s]))
         return 0;
     snap[t][s] = *cur;
     written[t][s] = 0;
@@ -236,7 +236,7 @@ static void take_snapshot(void)
         if (t >= 0)
             mask = 1u << t;
     }
-    mr_seed(&rng, ticks * 2654435761u ^ (u32)pat);
+    mutret_seed(&rng, ticks * 2654435761u ^ (u32)pat);
 }
 
 static void start_restore(void)
@@ -266,7 +266,7 @@ static void restore_some(void)
             const u8 *d = tdata(trk);
             s32 len = track_length(trk), s = restore_s;
             if (s < len) {
-                mr_step cur;
+                mutret_step cur;
                 n--;
                 read_step(d, s, &cur);
                 if (written[t][s] && plain(d, s) && !adopt(t, s, &cur)) {
@@ -286,8 +286,8 @@ static void restore_some(void)
 /* One step of track t has just played. */
 static void visit(s32 t, u32 trk, const u8 *d, s32 s)
 {
-    mr_step cur, out;
-    mr_defaults def;
+    mutret_step cur, out;
+    mutret_defaults def;
     int chaos;
     if (!plain(d, s))
         return;
@@ -297,18 +297,18 @@ static void visit(s32 t, u32 trk, const u8 *d, s32 s)
     def.note = (s8)d[D_TNOTE];
     def.vel = (s8)d[D_TVEL];
     def.len = (s8)d[D_TLEN];
-    chaos = dice || pass[t] % mr_every_loops[set.every < MR_EVERIES ? set.every : 0] == 0;
+    chaos = dice || pass[t] % mutret_every_loops[set.every < MR_EVERIES ? set.every : 0] == 0;
     {
         u8 amount = set.amount;         /* this track's share of AMOUNT, for this step only */
         int changed;
         set.amount = (u8)((u32)amount * pct[t] / 100);
-        changed = mr_mutate(&set, &rng, s, chaos, &snap[t][s], &cur, &def, &out);
+        changed = mutret_mutate(&set, &rng, s, chaos, &snap[t][s], &cur, &def, &out);
         set.amount = amount;
         if (!changed)
             return;
     }
     write_step(trk, s, &cur, &out);
-    written[t][s] = mr_same(&out, &snap[t][s]) ? 0 : check(&out);
+    written[t][s] = mutret_same(&out, &snap[t][s]) ? 0 : check(&out);
     flash[t][s] = FLASH_TICKS;
 }
 
@@ -350,7 +350,7 @@ static void follow(void)
     }
 }
 
-void mr_tick(u8 *ctrl)                  /* ev_tick */
+void mutret_tick(u8 *ctrl)                  /* ev_tick */
 {
     u32 playing = SEQ_PLAYING;
     s32 t;
@@ -371,13 +371,13 @@ void mr_tick(u8 *ctrl)                  /* ev_tick */
         restore_some();
     else if (playing && snap_pattern && mask)
         follow();
-    if (mr_open && page == 2) {         /* VIEW: changed steps fade */
+    if (mutret_open && page == 2) {         /* VIEW: changed steps fade */
         u8 *f = &flash[0][0];
         for (t = 0; t < MR_TRACKS * MR_STEPS; t++)
             if (f[t])
                 f[t]--;
     }
-    if (mr_open || repaint) {
+    if (mutret_open || repaint) {
         repaint = 0;
         ctrl[0x20] = 1;
     }
@@ -412,13 +412,13 @@ static void cell(void *bmp, s32 i, s32 x, s32 y)
         case 3: TEXTF(bmp, FONT5, x, y, -1, "%d", set.vel); break;
         case 4: TEXTF(bmp, FONT5, x, y, -1, "%d", set.len); break;
         case 5: TEXTF(bmp, FONT5, x, y, -1, "%d", set.time); break;
-        case 6: TEXTF(bmp, FONT5, x, y, -1, "%d", mr_every_loops[set.every]); break;
+        case 6: TEXTF(bmp, FONT5, x, y, -1, "%d", mutret_every_loops[set.every]); break;
         case 7: TEXTF(bmp, FONT5, x, y, -1, "%d", set.order); break;
         }
     } else {
         switch (i) {
         case 0: TEXTF(bmp, FONT5, x, y, -1, "%s", note_name[set.root % 12]); break;
-        case 1: TEXTF(bmp, FONT5, x, y, -1, "%s", mr_scale_name[set.scale]); break;
+        case 1: TEXTF(bmp, FONT5, x, y, -1, "%s", mutret_scale_name[set.scale]); break;
         case 2: TEXTF(bmp, FONT5, x, y, -1, "%s", mode_name[set.mode]); break;
         case 3: TEXTF(bmp, FONT5, x, y, -1, "%s", keep_name[set.keep]); break;
         }
@@ -787,9 +787,9 @@ static void objects_draw(void *bmp, s32 watched)
         len = track_length(trk);
         if (same)
             for (s = 0; s < len; s++) {
-                mr_step cur;
+                mutret_step cur;
                 read_step(d, s, &cur);
-                c += !mr_same(&cur, &snap[t][s]);
+                c += !mutret_same(&cur, &snap[t][s]);
             }
         dif[t] = len > 0 ? c * 16 / len : 0;     /* 0..16 */
     }
@@ -861,9 +861,9 @@ static void view_draw(void *bmp)
     base = now >= 0 && now < len ? now / 16 * 16 : 0;
     if (snap_pattern && PATTERN(APP()) == snap_pattern)
         for (s = 0; s < len; s++) {
-            mr_step cur;
+            mutret_step cur;
             read_step(d, s, &cur);
-            differ += !mr_same(&cur, &snap[t][s]);
+            differ += !mutret_same(&cur, &snap[t][s]);
         }
     TEXTF(bmp, FONT5, 2, 46, -1, "T%d%s", t + 1, (mask >> t) & 1 ? "" : " OFF");
     if (style)                          /* pairs and solids: the chosen track's share of AMOUNT */
@@ -881,8 +881,8 @@ static void view_draw(void *bmp)
         s = 0;
     for (; s < 16 && base + s < len; s++) {
         s32 i = base + s, x = s * 8 + 1;
-        mr_step cur;
-        const mr_step *was = &snap[t][i];
+        mutret_step cur;
+        const mutret_step *was = &snap[t][i];
         read_step(d, i, &cur);
         if (!snap_pattern || PATTERN(APP()) != snap_pattern) {
             if (cur.on)
@@ -946,16 +946,16 @@ static void page_draw(void *bmp)
     }
 }
 
-void mr_draw(void *bmp, void *ctrl)     /* ev_draw */
+void mutret_draw(void *bmp, void *ctrl)     /* ev_draw */
 {
     (void)ctrl;
-    if (mr_open)
+    if (mutret_open)
         page_draw(bmp);
 }
 
 static void close_page(void)
 {
-    mr_open = 0;
+    mutret_open = 0;
     repaint = 1;
 }
 
@@ -963,8 +963,8 @@ static void init_once(void)
 {
     if (!ready) {
         s32 t;
-        mr_defaults_init(&set);
-        mr_seed(&rng, 0x2545f491u);
+        mutret_defaults_init(&set);
+        mutret_seed(&rng, 0x2545f491u);
         for (t = 0; t < MR_TRACKS; t++)
             pct[t] = 100;
         ready = 1;
@@ -1036,7 +1036,7 @@ static void roll_dice(void)
     dice = 0;
 }
 
-int mr_key(void *brain, void *ev)       /* ev_key */
+int mutret_key(void *brain, void *ev)       /* ev_key */
 {
     s32 key = *(s32 *)((u8 *)ev + 12), fl = *(s32 *)((u8 *)ev + 16);
     u32 *word = &swallow[key >= 32];
@@ -1049,11 +1049,11 @@ int mr_key(void *brain, void *ev)       /* ev_key */
          * with TRK + PTN (digiemu: screen and pattern as with TRK alone, on the TRIG and SRC pages and in
          * grid recording), and no manual or guide gives it a job. */
         *word |= bit;
-        if (mr_open && page == 2)
+        if (mutret_open && page == 2)
             close_page();
         else {
             init_once();
-            mr_open = 1;
+            mutret_open = 1;
             page = 2;
             watch = -1;
             repaint = 1;
@@ -1067,7 +1067,7 @@ int mr_key(void *brain, void *ev)       /* ev_key */
         }
         return 0;
     }
-    if (!mr_open)
+    if (!mutret_open)
         return 0;
     if (key == K_PLAY || key == K_STOP || key == K_FUNC || (fl & F_FUNC))
         return 0;                       /* the transport and FUNC combinations work as usual */
@@ -1155,12 +1155,12 @@ static void retrig(s32 t, s32 dir)
     d = tdata(trk);
     len = track_length(trk);
     for (pick = -1; pick < 1; pick++) {     /* count the candidates, then take the chosen one */
-        s32 k = pick < 0 ? 0 : (s32)(mr_rand(&rng) % (u32)n);
+        s32 k = pick < 0 ? 0 : (s32)(mutret_rand(&rng) % (u32)n);
         if (pick == 0 && n == 0)
             return;
         for (s = 0; s < len; s++) {
             int on = (((const u16 *)(d + D_FLAGS))[s] & F_TRIG) != 0;
-            mr_step cur, out;
+            mutret_step cur, out;
             if (!plain(d, s) || (beat && (s & 3) == 0) || on != (dir < 0)
                 || (dir > 0 && keep_empty && !snap[t][s].on) || (dir < 0 && step_locked(d, t, s)))
                 continue;
@@ -1176,19 +1176,19 @@ static void retrig(s32 t, s32 dir)
             else
                 out.on = dir > 0, out.note = out.vel = out.len = -1, out.micro = 0;
             write_step(trk, s, &cur, &out);
-            written[t][s] = mr_same(&out, &snap[t][s]) ? 0 : check(&out);
+            written[t][s] = mutret_same(&out, &snap[t][s]) ? 0 : check(&out);
             flash[t][s] = FLASH_TICKS;
             return;
         }
     }
 }
 
-int mr_enc(void *brain, void *ev)       /* ev_enc */
+int mutret_enc(void *brain, void *ev)       /* ev_enc */
 {
     s32 enc = *(s32 *)((u8 *)ev + 12), dv = *(s32 *)((u8 *)ev + 16);
     s32 one = dv > 0 ? 1 : dv < 0 ? -1 : 0;
     (void)brain;
-    if (!mr_open)
+    if (!mutret_open)
         return 0;
     if (page == 2 && (style == 1 || style >= 3) && enc == ENC_LEVEL && !trk_held) {    /* the pairs: its trig count */
         if (one)                        /* a turn event a trig (digiemu: one detent, dv of 4 or more) */
@@ -1225,21 +1225,21 @@ int mr_enc(void *brain, void *ev)       /* ev_enc */
 
 /* ---- the SETTINGS row (row.s builds its label) ---------------------------------------------------- */
 
-void mr_select(void **payload)          /* YES on SETTINGS > MUTATE */
+void mutret_select(void **payload)          /* YES on SETTINGS > MUTATE */
 {
     init_once();
-    mr_open = 1;
+    mutret_open = 1;
     page = 0;
     ((void (*)(void *))INVALIDATE)((char *)*payload + 0x38);
 }
 
-void mr_change(void **payload, int unused, int delta)
+void mutret_change(void **payload, int unused, int delta)
 {
     (void)unused; (void)delta;
     ((void (*)(void *))INVALIDATE)((char *)*payload + 0x38);
 }
 
-void mr_rowdraw(void *a, void *b, void *bmp, int x, int y)
+void mutret_rowdraw(void *a, void *b, void *bmp, int x, int y)
 {
     (void)a; (void)b;
     TEXTF(bmp, FONT5, x + 58, y, -1, "%s", !snap_pattern ? "OFF" : frozen ? "FRZ" : "ON");

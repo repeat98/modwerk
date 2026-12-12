@@ -2,7 +2,7 @@
 /* Mutate Return: the mutation engine (see engine.h). */
 #include "engine.h"
 
-const unsigned short mr_scale_mask[MR_SCALES] = {
+const unsigned short mutret_scale_mask[MR_SCALES] = {
     0xfff,                                          /* CHROM */
     (1 << 0) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 7) | (1 << 9) | (1 << 11),   /* MAJOR */
     (1 << 0) | (1 << 2) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10),   /* MINOR */
@@ -14,12 +14,12 @@ const unsigned short mr_scale_mask[MR_SCALES] = {
     (1 << 0) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 10),                        /* MINPEN */
     (1 << 0) | (1 << 7),                                                          /* FIFTH */
 };
-const char *const mr_scale_name[MR_SCALES] = {
+const char *const mutret_scale_name[MR_SCALES] = {
     "CHROM", "MAJOR", "MINOR", "DORIA", "PHRYG", "MIXO", "HMIN", "MAPEN", "MIPEN", "FIFTH"
 };
-const unsigned char mr_every_loops[MR_EVERIES] = { 1, 2, 4, 8, 16 };
+const unsigned char mutret_every_loops[MR_EVERIES] = { 1, 2, 4, 8, 16 };
 
-void mr_defaults_init(mr_settings *s)
+void mutret_defaults_init(mutret_settings *s)
 {
     s->amount = 40;
     s->trig = 0;
@@ -35,36 +35,36 @@ void mr_defaults_init(mr_settings *s)
     s->keep = MR_KEEP_OFF;
 }
 
-mr_u32 mr_rand(mr_u32 *state)
+mutret_u32 mutret_rand(mutret_u32 *state)
 {
-    mr_u32 x = *state;
+    mutret_u32 x = *state;
     x ^= x << 13;
     x ^= x >> 17;
     x ^= x << 5;
     return *state = x;
 }
 
-void mr_seed(mr_u32 *state, mr_u32 seed)
+void mutret_seed(mutret_u32 *state, mutret_u32 seed)
 {
     *state = seed ? seed : 0x9e3779b9u;
 }
 
 /* p out of 127: 0 never, 127 always. */
-static int chance(mr_u32 *rng, int p)
+static int chance(mutret_u32 *rng, int p)
 {
     if (p <= 0)
         return 0;
     if (p >= 127)
         return 1;
-    return (int)((mr_rand(rng) >> 8) % 127u) < p;
+    return (int)((mutret_rand(rng) >> 8) % 127u) < p;
 }
 
 /* A whole number in -r..r. */
-static int spread(mr_u32 *rng, int r)
+static int spread(mutret_u32 *rng, int r)
 {
     if (r <= 0)
         return 0;
-    return (int)((mr_rand(rng) >> 8) % (mr_u32)(2 * r + 1)) - r;
+    return (int)((mutret_rand(rng) >> 8) % (mutret_u32)(2 * r + 1)) - r;
 }
 
 static int clampi(int v, int lo, int hi)
@@ -75,10 +75,10 @@ static int clampi(int v, int lo, int hi)
 static int in_scale(int n, int root, int scale)
 {
     int pc = ((n - root) % 12 + 12) % 12;
-    return (mr_scale_mask[scale] >> pc) & 1;
+    return (mutret_scale_mask[scale] >> pc) & 1;
 }
 
-int mr_scale_move(int n, int k, int root, int scale)
+int mutret_scale_move(int n, int k, int root, int scale)
 {
     if ((unsigned)scale >= MR_SCALES)
         scale = 0;
@@ -111,13 +111,13 @@ int mr_scale_move(int n, int k, int root, int scale)
 /* How many scale notes lie between a and b (positive when b is above a), both first moved onto the scale. */
 static int scale_distance(int a, int b, int root, int scale)
 {
-    int d = 0, n = mr_scale_move(a, 0, root, scale), m = mr_scale_move(b, 0, root, scale);
-    while (n < m) { n = mr_scale_move(n, 1, root, scale); d++; }
-    while (n > m) { n = mr_scale_move(n, -1, root, scale); d--; }
+    int d = 0, n = mutret_scale_move(a, 0, root, scale), m = mutret_scale_move(b, 0, root, scale);
+    while (n < m) { n = mutret_scale_move(n, 1, root, scale); d++; }
+    while (n > m) { n = mutret_scale_move(n, -1, root, scale); d--; }
     return d;
 }
 
-int mr_same(const mr_step *a, const mr_step *b)
+int mutret_same(const mutret_step *a, const mutret_step *b)
 {
     if (a->on != b->on)
         return 0;
@@ -134,7 +134,7 @@ static int resolve(signed char v, signed char def, int fallback)
 }
 
 /* One field drifts or wobbles around its snapshot value c within c-r..c+r, inside lo..hi. */
-static int wander(const mr_settings *s, mr_u32 *rng, int cur, int c, int r, int lo, int hi)
+static int wander(const mutret_settings *s, mutret_u32 *rng, int cur, int c, int r, int lo, int hi)
 {
     int v;
     if (s->mode == MR_WOBBLE)
@@ -146,8 +146,8 @@ static int wander(const mr_settings *s, mr_u32 *rng, int cur, int c, int r, int 
     return clampi(v, lo, hi);
 }
 
-int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_step *snap,
-              const mr_step *cur, const mr_defaults *def, mr_step *out)
+int mutret_mutate(const mutret_settings *s, mutret_u32 *rng, int step, int chaos, const mutret_step *snap,
+              const mutret_step *cur, const mutret_defaults *def, mutret_step *out)
 {
     int beat = (s->keep == MR_KEEP_BEAT || s->keep == MR_KEEP_BOTH) && (step & 3) == 0;
     int keep_empty = (s->keep == MR_KEEP_TRIGS || s->keep == MR_KEEP_BOTH) && !snap->on;
@@ -156,7 +156,7 @@ int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_s
         out->note = out->vel = out->len = -1, out->micro = 0;
 
     /* ORDER: each field that differs from the snapshot may return to it. */
-    if (s->order > 0 && !mr_same(out, snap)) {
+    if (s->order > 0 && !mutret_same(out, snap)) {
         if (out->on != snap->on) {
             if (chance(rng, s->order))
                 *out = *snap;
@@ -170,7 +170,7 @@ int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_s
 
     /* ORDER at its top returns the step and holds the chaos off, whatever AMOUNT is. */
     if (s->order >= MR_ORDER_ALL)
-        return !mr_same(out, cur);
+        return !mutret_same(out, cur);
 
     /* CHAOS: on the passes EVERY allows, the step may change. Protected steps stay as they are. */
     if (chaos && !beat && chance(rng, s->amount)) {
@@ -196,7 +196,7 @@ int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_s
                     k = spread(rng, r);
                 else
                     k = clampi(scale_distance(base_note, now, s->root, s->scale) + spread(rng, 1), -r, r);
-                n = mr_scale_move(base_note, k, s->root, s->scale);
+                n = mutret_scale_move(base_note, k, s->root, s->scale);
                 out->note = (signed char)n;
             }
             if (s->vel > 0) {
@@ -213,5 +213,5 @@ int mr_mutate(const mr_settings *s, mr_u32 *rng, int step, int chaos, const mr_s
             }
         }
     }
-    return !mr_same(out, cur);
+    return !mutret_same(out, cur);
 }

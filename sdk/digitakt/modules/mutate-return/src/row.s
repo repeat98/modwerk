@@ -5,8 +5,8 @@
 
         .text
         .balign 2
-        .globl  mr_settings_row
-mr_settings_row:                                    | ev_settings: void f(menu)
+        .globl  mutret_settings_row
+mutret_settings_row:                                    | ev_settings: void f(menu)
         pea     row_mr
         move.l  8(%sp), -(%sp)                  | the menu
         jsr     core_additem
@@ -30,7 +30,7 @@ row_label:                                      | builds the row's std::string i
 
         .balign 4
 row_mr:
-        .long   row_label, mr_select, mr_rowdraw, mr_change
+        .long   row_label, mutret_select, mutret_rowdraw, mutret_change
 str_row:
         .asciz  "MUTATE"
         .balign 2

@@ -5,11 +5,11 @@
   "cflags": ["-std=c99", "-Os", "-fno-common", "-Wextra", "-Werror"],
   "weak": [],
   "subscribe": [
-    { "event": "ev_settings", "fn": "mr_settings_row", "order": 50 },
-    { "event": "ev_key", "fn": "mr_key", "order": 50 },
-    { "event": "ev_enc", "fn": "mr_enc", "order": 50 },
-    { "event": "ev_tick", "fn": "mr_tick", "order": 50 },
-    { "event": "ev_draw", "fn": "mr_draw", "order": 90 }
+    { "event": "ev_settings", "fn": "mutret_settings_row", "order": 50 },
+    { "event": "ev_key", "fn": "mutret_key", "order": 50 },
+    { "event": "ev_enc", "fn": "mutret_enc", "order": 50 },
+    { "event": "ev_tick", "fn": "mutret_tick", "order": 50 },
+    { "event": "ev_draw", "fn": "mutret_draw", "order": 90 }
   ],
   "contribute": [],
   "collections": {},
