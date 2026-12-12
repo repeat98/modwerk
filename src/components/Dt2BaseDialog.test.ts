@@ -110,6 +110,28 @@ describe('the Digitakt II’s first base install guide', () => {
     expect(text()).toContain('The Modwerk base is installed')
     expect(container.querySelectorAll('.base-update-plan .is-complete')).toHaveLength(3)
   })
+  it('remembers a restart while kept modules take longer to load than the last uptime', async () => {
+    let ticks = 950
+    const next = ready(expected)
+    const link = Object.assign(fakeLink(next), { reading: () => ({ identity: { counts: { ticks } } }) })
+    const steps: string[] = []
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true,
+      onStep: step => steps.push(step), onClose: () => {}, request: async () => unit(3) })))
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    for (const action of ['Continue', 'Continue', 'Send to your Digitakt II']) await click(button(action))
+    await until(() => /press YES to install it/.test(text()))
+    await click(button('Pressed YES'))
+    ticks = 50
+    await link.set({ ...next, identity: { ...next.identity!, dt2Restore: 'waiting' } })
+    expect(text()).toContain('finish loading')
+    expect(steps).not.toContain('confirmed')
+    ticks = 1140
+    await link.set({ ...next, identity: { ...next.identity!, dt2Restore: 'incomplete' } })
+    expect(text()).toContain('did not restore every module')
+    expect(steps).not.toContain('confirmed')
+    await link.set(next)
+    expect(steps).toContain('confirmed')
+  })
   it('marks a failed send and offers a retry without reporting a completed transfer', async () => {
     const link = fakeLink(ready('digitakt-ii@0.2.0'))
     await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true,

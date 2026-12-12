@@ -188,7 +188,11 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 The private 0.3.0 candidate and matching development builds support these packages.
 The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
-Only the exact installer target confirms an OS update. The first twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
+Before an OS update, check the USB port pair, running base and saved module hashes and switches again.
+Only the exact installer target confirms the update. For a reinstall, compare ticks with the last
+reading before transfer. Remember the restart while the modules load, then verify the set again.
+
+The first twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
 a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's

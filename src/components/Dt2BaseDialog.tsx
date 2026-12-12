@@ -132,7 +132,8 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const [previousBuild] = useState(() => link.getState().identity?.dt2Build)
   // Reinstalling the same version cannot change the image identity. A fresh boot resets
   // the unit's tick counter. A reconnect to the still-running base is not confirmation.
-  const [previousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
+  const [previousTicks, setPreviousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
+  const [sawRestart, setSawRestart] = useState(false)
   const checkedMidi = request && (async () => {
     if (!accepted) throw new Error('Read the install checklist before sending the base.')
     if (!image) throw new Error('Expected exactly one OS image from the builder. Nothing was sent.')
@@ -143,6 +144,11 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     const access = await request()
     if (await siteUpdated()) throw new Error('Modwerk has changed. Reload this page before installing the base.')
     await link.checkInstall?.(access, update)
+    // A final poll may have been underway when the guide took the MIDI line.
+    if (previousModules && !dt2Matches(link.kept?.(), previousModules))
+      throw new Error('The installed modules changed. Close this guide and check the module list before updating.')
+    setSawRestart(false)
+    setPreviousTicks(link.reading?.()?.identity.counts.ticks)
     return access
   })
   const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: image ?? NO_FILE }, checkedMidi, sent => step(sent ? 'sent' : 'send-failed'))
@@ -180,13 +186,16 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     : !state.identity?.dt2Build || state.identity.dt2Build === 'current')
   const ticks = link.reading?.()?.identity.counts.ticks
   const restarted = previousTicks !== undefined && ticks !== undefined && ticks < previousTicks
-  const changed = running !== previous || previousBuild !== state.identity?.dt2Build || restarted
+  const changed = running !== previous || previousBuild !== state.identity?.dt2Build || restarted || sawRestart
   const restore = state.identity?.dt2Restore
   const awaitingModules = current && changed && restore === 'waiting'
   const differentSet = current && changed && !restore && previousModules && !dt2Matches(link.kept?.(), previousModules)
   const found = confirming && current && changed && !restore && !differentSet
   const otherBase = confirming && !!running && running !== 'stock' && !current && changed
   const stillPrevious = confirming && late && !!running && !changed
+  // A slow restore can outlast the previous uptime. Remember a reset seen
+  // on the target build until this transfer is confirmed or sent again.
+  if (confirming && current && restarted && !found && !sawRestart) setSawRestart(true)
   if (found) setView('done') // while rendering, as React adjusts state to what it shows; Done is reached only here
   useEffect(() => { if (view === 'done') step('confirmed') }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (otherBase) step('other-base') }, [otherBase]) // eslint-disable-line react-hooks/exhaustive-deps

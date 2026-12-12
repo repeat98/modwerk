@@ -228,7 +228,26 @@ export class Dt2Link {
   retry() { this.setRead = undefined; return this.access ? this.read() : this.connect() }
   /** Probe the actual port again immediately before an OS send, while polling is held. */
   async checkInstall(access: MidiAccessLike, update: boolean) {
+    const pair = findUnit(access, DT2_PORT)
+    if (!pair) throw new Error('Connect one Digitakt II over USB, close Elektron Transfer and try again.')
+    // The guide can reach Send before hold() finishes a silent stock poll.
+    // Wait for that reader to give back the MIDI input handler.
+    await this.queue
+    const previous = this.last, reviewed = this.reviewed
+    const changed = 'The Digitakt II connection changed. Close this guide and reconnect before sending.'
+    // A fresh permission request can return new objects for the same port IDs.
+    // Within a single access object, both original ports must stay connected.
+    const checkPorts = () => {
+      const current = findUnit(access, DT2_PORT)
+      if (current?.input !== pair.input || current.output !== pair.output) throw new Error(changed)
+      if (!reviewed) return
+      this.reviewedAccess()
+      if (this.reviewed !== reviewed || pair.input.id !== reviewed.pair.input.id || pair.output.id !== reviewed.pair.output.id)
+        throw new Error(changed)
+    }
+    checkPorts()
     const read = await readDt2Identity(access)
+    checkPorts()
     if (!read && update) throw new Error('The Digitakt II no longer answers. Reconnect before updating.')
     if (localInstall) {
       const problem = localInstallProblem(localInstall, update, this.state.status === 'stock', read)
@@ -236,6 +255,24 @@ export class Dt2Link {
     } else if (read?.fx && !dt2BaseHasFx()) throw new Error('This installer has no effects support. Use the matching Digitakt II development base.')
     if (read && dt2RestoreState(read)) throw new Error('Wait for your saved modules to load and check the installed list before updating.')
     if (read && dt2Build(read) === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before updating.')
+    if (read && (!previous || !update))
+      throw new Error('This Digitakt II already runs Modwerk. Close this guide and reconnect in Setup to check your modules before updating.')
+    if (!previous) return
+    const before = previous.identity
+    if (!read || read.baseVersion !== before.baseVersion || read.release !== before.release ||
+        read.set?.crc !== before.set?.crc || read.set?.bytes !== before.set?.bytes)
+      throw new Error('The Digitakt II base changed. Close this guide and check Setup before sending.')
+    // Compare the same package hashes and switches the guide will check again
+    // after restart. A matching module count or generation alone is insufficient.
+    if (previous.set) {
+      const installed = await withDt2(access, TIMEOUT_MS, dt2Set)
+      checkPorts()
+      if (!dt2Matches(installed, previous.set))
+        throw new Error('The installed modules changed. Close this guide and check the module list before updating.')
+    }
+    // The guide may have been open since boot. Use this newer tick count
+    // when it later compares a reinstall of the very same controller.
+    this.last = { ...previous, identity: read }
   }
   /** Leaves the MIDI line to an OS update (Dt2BaseDialog): no reads until the returned release, once the one under way ends. */
   async hold() {
@@ -281,6 +318,7 @@ export class Dt2Link {
       if (!pair) {
         if (result) throw new Error('Reconnect to check the modules on your Digitakt II.')
         this.last = undefined
+        this.reviewed = undefined
         if (this.state.status !== 'idle') this.set({ status: 'idle', noDevice: true })
         return
       }
@@ -293,7 +331,9 @@ export class Dt2Link {
         const optional = async <T>(read: () => Promise<T | null>) => { try { return await read() } catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error } }
         const load = await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) })
         const key = setKey(identity), last = this.last, now = Date.now()
-        if (!result && last && this.setRead?.key === key && now - this.setRead.at < SET_MS) return { identity, set: last.set, modules: last.modules, load, notice: undefined }
+        if (!result && last && identity.counts.ticks >= last.identity.counts.ticks &&
+            this.setRead?.key === key && now - this.setRead.at < SET_MS)
+          return { identity, set: last.set, modules: last.modules, load, notice: undefined }
         const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
         const set = supportsSet ? await dt2Set(call) : null
         if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
@@ -323,14 +363,19 @@ export class Dt2Link {
       }
       if (read?.set && !dt2RestoreState(read.identity) && read.set !== this.last?.set && read.set.every(module => module.sha))
         rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
+      // A reinstall can return the exact same public state. Wake subscribers
+      // on the reset, without repainting Status at every ordinary poll.
+      const restarted = read && this.last && read.identity.counts.ticks < this.last.identity.counts.ticks
       this.last = read ?? undefined
-      this.reviewed = read ? { version, pair } : undefined
+      // Stock has no IDENT reply, but the first-install guide still knows
+      // which USB ports were present when it offered the installation.
+      this.reviewed = { version, pair }
       if (read) this.history = [...this.history, { at: Date.now(), load: read.load }].slice(-HISTORY)
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
       const notice = read.notice ?? (this.state.status === 'ready' ? this.state.notice : undefined)
       const next: LinkState = { status: 'ready', identity: { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore: dt2RestoreState(read.identity), base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice }
-      if (JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
+      if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && version !== this.portVersion) return
       this.setRead = undefined
