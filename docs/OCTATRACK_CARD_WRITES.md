@@ -46,5 +46,6 @@ pending save; 0 after a failed write), and a power cycle brings back the set bef
 0.8.6: a 27-module set lost that way). A trial's start presses STOP once (`boot.c`), so this happens when play restarts during the trial or a track
 keeps running; stop the unit before a Keep, and a second STOP also stops tracks a first one leaves running. The device tool then watches for up to 20 s and prints `kept on the card` or `not on the card yet`. Read that, not
 `do saved`: its card set stays 7 from an earlier save of the same start while a newer Keep waits (`modset.c` sets
-`pending` and leaves its result); only the MWVS status (request 36, byte 7 bit 4) says a save is pending. The site's
-check after its own Keep (`selftest.ts` `waitUntilSaved`) reads the card set alone.
+`pending` and leaves its result); only the MWVS status (request 36, byte 7 bit 4) says a save is pending. The site and the
+device tool both check those flags alongside the card result (`card-write.ts`). Status checks again while a write
+waits or retries. Leave the unit on until the card confirms the save.
