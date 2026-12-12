@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fxSlot, FX_TAGS } from '../src/engine/elektron/dt2-fx-slots.ts'
+import { fxSlot, FX_CAPTURE, FX_TAGS } from '../src/engine/elektron/dt2-fx-slots.ts'
 import { assembleSharc } from '../src/engine/elektron/sharc-asm.ts'
 import { buildEffects, readEffects, fxRecordsSource, fxContributions } from './dt2-effects.mjs'
 
@@ -12,7 +12,7 @@ const digest = data => createHash('sha256').update(data).digest('hex')
 export function runtimeEffects(base) {
   const effects = readEffects(base, ['sdk/digitakt-ii'])
   if (effects.length !== FX_TAGS.length || effects.some(({ doc }, i) => doc.tag !== FX_TAGS[i] || !doc.sound ||
-      !!doc.sendOnly !== fxSlot(i).sendOnly)) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
+      !!doc.sendOnly !== fxSlot(i).sendOnly || !!doc.trackOnly !== (doc.tag === 'SCAT'))) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
   return effects
 }
 
@@ -20,8 +20,12 @@ export async function fxPackage(effect, index, base) {
   const slot = fxSlot(index)
   if (effect.doc.tag !== slot.tag) throw new Error('Effect in the wrong slot')
   const start = slot.address, end = start + slot.bytes
-  const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : 0x2400), l2State: end, end: end + 0x10000 }
-  const part = await buildEffects(base, undefined, { effect, memory })
+  const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : 0x2400), l2State: end, end: end + 0x10000 }
+  const ring = slot.tag === 'SCAT' ? FX_CAPTURE : undefined
+  if (ring && (ring.STATE !== slot.state || ring.STRIDE !== slot.capacity ||
+      ring.DDR < 0x9d500000 || ring.DDR + 64 + ring.TRACKS * (192384 + 64) > 0x9f000000))
+    throw new Error('Invalid capture layout')
+  const part = await buildEffects(base, undefined, { effect, memory, ring })
   const { c, init } = part
   if (part.block > slot.capacity) throw new Error(slot.tag + ' needs more state than its slot provides')
   const image = Buffer.alloc(slot.bytes)

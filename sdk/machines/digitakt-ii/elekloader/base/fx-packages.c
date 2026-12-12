@@ -92,7 +92,8 @@ int dt2_fx_packet(const volatile uint16_t *echo, uint32_t packet[16])
         retries = offset = 0;
     }
     const unsigned i = active - 1u, bit = 1u << i;
-    const uint32_t start = i * SLOT_BYTES;
+    /* Midiverb occupies offsets 12 through 15. Row 14 starts at offset 16. */
+    const uint32_t start = (i + (active > DT2_FX_MVRB ? 3u : 0u)) * SLOT_BYTES;
     if (retries && echo && reply(echo) == 0x46584131u && reply(echo + 2) == token &&
         reply(echo + 4) == start + offset && reply(echo + 6) == check) {
         if (started) offset += BLOCK;

@@ -46,14 +46,17 @@ describe('Digitakt II runtime engines', () => {
       fx: parseDt2Ident(Uint8Array.from([...reply(0xe4000000), ...u32(0x0d00e840)])).fx }
     expect(read.fx).toEqual({ pending: 0, failed: 4096, lastPacket: { slot: 13, bytes: 59456 } })
     expect(dt2Build(read)).toBe('replace')
-    expect(dt2Build({ ...read, set: { crc: 0x29b05376, bytes: 117644 } })).toBe(dt2Preview ? 'preview' : 'replace')
+    expect(dt2Build({ ...read, set: { crc: 0x2c11b19c, bytes: 118644 } })).toBe(dt2Preview ? 'preview' : 'replace')
   })
   it('requires an exact slot contract and no embedded engine in the base', () => {
     const read = (slots: readonly string[], extra = {}) => readDt2InsertPart('base', { build: { dt2_inserts: { version: 3, sends: true, slots, ...extra } } })
     expect(read(FX_TAGS)?.allocations).toEqual([])
     expect(() => read([...FX_TAGS].reverse())).toThrow()
     expect(() => read(FX_TAGS, { allocations: [] })).toThrow()
-    expect(new Set(FX_TAGS.map((_, i) => fxSlot(i).address)).size).toBe(13)
+    expect(new Set(FX_TAGS.map((_, i) => fxSlot(i).address)).size).toBe(14)
+    expect(fxSlot(12).tag).toBe('MVRB')
+    expect(fxSlot(13)).toMatchObject({ tag: 'SCAT', address: fxSlot(12).address + fxSlot(12).bytes })
+    expect(fxSlot(13).address + fxSlot(13).bytes).toBeLessThanOrEqual(fxSlot(3).state)
   })
   it('never restores an inventory from the other instrument', () => {
     const storage = new Map<string, string>()
@@ -69,14 +72,18 @@ describe('Digitakt II runtime engines', () => {
     const fx = DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.fxPackage)
     if (import.meta.env.MODE === 'dt2-preview') expect(dt2Preview).toBeTruthy()
     if (!dt2Preview) { expect(fx).toHaveLength(0); return }
-    expect(fx).toHaveLength(13)
+    expect(fx).toHaveLength(14)
+    const scat = digiModuleDocument(fx.find(mod => mod.id === 'scat-johnson')!)
+    expect(scat.controls).toHaveLength(12)
+    expect('steps' in scat.access && scat.access.steps).toEqual([expect.stringContaining('SCAT JOHNS')])
     for (const mod of fx) {
       expect(digiModuleDocument(mod).controls.length).toBeGreaterThan(0)
       expect(mod.hardware).toBeUndefined()
     }
     const target = { moduleIds: fx.map(mod => mod.id), name: 'FX' }
     const all = await prepareDt2Set(target, dt2Inventory([]))
-    expect(all.changes).toHaveLength(13)
+    expect(all.changes).toHaveLength(14)
+    expect(new TextDecoder().decode(all.changes.find(change => change.module === 'scat-johnson')!.data.subarray(80, 88))).toBe('DFX1SCAT')
     const inventory = dt2Inventory(dt2Preview.packages.map(row => ({ id: row.module, live: true, on: true,
       sha: row.id === 'phaser' ? 'ff'.repeat(16) : row.sha256.slice(0, 32) })))
     const { changes } = await prepareDt2Set(target, inventory)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { assembleSharc } from './sharc-asm.ts'
-import { FX_L1_END, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
+import { FX_L1_END, FX_SCAT_OFFSET, FX_BYTES, FX_START, FX_TAGS, FX_WIDE, FX_WIDE_BYTES } from './dt2-fx-slots.ts'
 
 // The SHARC+ programming reference (chapters 8, 9 and 32) requires L1 execution
 // during cache maintenance and twelve unrelated 48-bit instructions after an MMR
@@ -76,12 +76,19 @@ ${hash('fxhash', 11)}
   R2 = DM(M0, I0)
   M0 = 3
   R3 = DM(M0, I0)
-  R4 = 0xfffc001f
+  R4 = 0xfff8001f
   R4 = R2 AND R4
   IF NE JUMP done
-  R4 = ${FX_WIDE * FX_BYTES + FX_WIDE_BYTES}
+  R4 = ${FX_SCAT_OFFSET + FX_BYTES}
   COMP(R2, R4)
   IF GE JUMP done
+  R4 = ${FX_SCAT_OFFSET}
+  COMP(R2, R4)
+  IF LT JUMP fxoriginal
+  R7 = ${FX_BYTES}
+  R4 = ${FX_WIDE + 1}
+  JUMP fxslot
+fxoriginal:
   R4 = ${FX_WIDE * FX_BYTES}
   COMP(R2, R4)
   IF LT JUMP fxsmall

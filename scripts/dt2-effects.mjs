@@ -60,7 +60,7 @@ export function readEffects(base = root, extraRoots = []) {
       const folder = entry.name, path = join(base, from, folder)
       if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(folder)) fail(folder, 'the folder name is lower case words joined by hyphens')
       const doc = JSON.parse(readFileSync(join(path, 'effect.json'), 'utf8'))
-      const known = ['tag', 'name', 'order', 'main', 'setup', 'sendOnly', 'price', 'sound', 'license', 'credits', 'reference']
+      const known = ['tag', 'name', 'order', 'main', 'setup', 'sendOnly', 'trackOnly', 'price', 'sound', 'license', 'credits', 'reference']
       const unknown = Object.keys(doc).filter(key => !known.includes(key))
       if (unknown.length) fail(folder, 'unknown keys ' + unknown.join(', '))
       if (typeof doc.tag !== 'string' || !/^[\x21-\x7e]{4}$/.test(doc.tag)) fail(folder, 'tag is four characters')
@@ -71,6 +71,8 @@ export function readEffects(base = root, extraRoots = []) {
         doc[group].forEach((value, i) => checkValue(folder, group + '[' + i + ']', value))
       }
       if (typeof doc.sendOnly !== 'boolean') fail(folder, 'sendOnly is true or false')
+      if (doc.trackOnly !== undefined && (typeof doc.trackOnly !== 'boolean' || (doc.trackOnly && doc.sendOnly)))
+        fail(folder, 'trackOnly is a boolean and excludes sendOnly')
       const { first, each, provisional, note } = doc.price ?? {}
       if (![first, each].every(n => Number.isInteger(n) && n > 0 && n < 666667) || typeof provisional !== 'boolean' || typeof note !== 'string') {
         fail(folder, 'price is { first, each (cycles a block), provisional, note }')
@@ -123,7 +125,7 @@ export function fxRecordsSource(effects) {
       '    DT2_FX_MAGIC, { ' + [...doc.tag].map(cChar).join(', ') + ' }, ' + cString(doc.name) + ',',
       group(doc.main, 0), group(doc.setup, 6),
       '    ' + doc.price.first + 'u, ' + doc.price.each + 'u,',
-      '    ' + (doc.sendOnly ? 'DT2_FX_SEND_ONLY' : '0u') + ',',
+      '    ' + (doc.sendOnly ? 'DT2_FX_SEND_ONLY' : doc.trackOnly ? 'DT2_FX_TRACK_ONLY' : '0u') + ',',
       '};'].join('\n')
   })
   return ['/* SPDX-License-Identifier: GPL-3.0-or-later */',
@@ -255,6 +257,10 @@ export async function buildEffects(base = root, log = message => process.stderr.
       if (!doc.sound) { entries.push(null); continue }
       const { sources, api, stateBytes, tempo } = doc.sound
       const flags = ['-proc', 'ADSP-21569', '-I' + join(path, 'src'), ...include]
+      if (doc.tag === 'SCAT') {
+        if (!single?.ring) throw new Error('Scat Johnson needs per-track capture memory')
+        for (const [key, value] of Object.entries(single.ring)) flags.push('-DFX_SCAT_' + key + '=' + value)
+      }
       if (doc.tag === 'MVRB') {
         // Keep generated program data out of both the checkout and the base.
         execFileSync('python3', ['-B', join(path, 'tests/gen_tables.py'), join(work, 'fx_midiverb_tables.h')])

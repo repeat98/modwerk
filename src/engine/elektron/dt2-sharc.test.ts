@@ -832,7 +832,10 @@ describe('independent Digitakt II FX packages', () => {
       return m.calls.map(call => call.pc)
     }
     for (const [i, engine] of effects.entries()) {
-      const token = i + 1, start = i * FX_BYTES
+      const token = i + 1, start = (i === 13 ? 16 : i) * FX_BYTES
+      expect(fxSlot(i).address).toBe(0x20025000 + start)
+      expect(receive(token, 17 * FX_BYTES, 0)).toBe(false)
+      expect(receive(token, 13 * FX_BYTES, 0)).toBe(false)
       expect(play(token)).toEqual([])
       expect(receive(token, start, 0)).toBe(true)
       expect(receive(token, start, fxSlot(i).bytes + 32)).toBe(false)
@@ -858,6 +861,8 @@ describe('independent Digitakt II FX packages', () => {
       return m.calls.map(call => [call.pc, call.reg.get(U.R(call.pc === midiverb.init ? 4 : 8))])
     }
     const a = FX_VOICES[0], b = FX_VOICES[1]
+    // Return track 1 from Scat to Midiverb before extending it across tracks.
+    expect(voice(0xd)).toEqual([[midiverb.init, a], [midiverb.c, a]])
     expect(voice(0xddd)).toEqual([[midiverb.c, a], [midiverb.init, b], [midiverb.c, b]])
     expect(voice(0xdd0)).toEqual([[midiverb.c, b], [midiverb.init, a], [midiverb.c, a]])
     expect(voice(0xdd0)).toEqual([[midiverb.c, b], [midiverb.c, a]])

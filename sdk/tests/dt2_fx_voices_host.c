@@ -11,7 +11,7 @@
 const struct dt2_fx *const core_fx[DT2_FX_COUNT] = {
     &dt2_fx_fuzzbox, &dt2_fx_mackity, &dt2_fx_phaser, &dt2_fx_flanger, &dt2_fx_transient,
     &dt2_fx_vca160, &dt2_fx_fet76, &dt2_fx_resonator, &dt2_fx_tuned_comb, &dt2_fx_vibrato,
-    &dt2_fx_lofi2, &dt2_fx_airwindows_chorus, &dt2_fx_midiverb
+    &dt2_fx_lofi2, &dt2_fx_airwindows_chorus, &dt2_fx_midiverb, &dt2_fx_scat_johnson
 };
 uint8_t core_fx_insert[16];
 uint32_t mw_dsp_wmax, mw_load_windows;
@@ -77,6 +77,15 @@ int main(void)
     available = 1u << (DT2_FX_MVRB - 1u);
     follow_kit();
     check_controls();
+    available |= 1u << 13;
+    sends = 1;
+    assert(list_count() == 2 && !choose_send(0, 14));
+    sends = 0;
+    assert(list_count() == 3 && list_slot(2) == 14);
+    choose(0, 14);
+    assert(core_fx_insert[0] == 14);
+    choose(0, 0);
+    available &= ~(1u << 13);
     choose(15, DT2_FX_MVRB);
     assert(core_fx_insert[15] == DT2_FX_MVRB);
     stopped = 1;
@@ -99,6 +108,18 @@ int main(void)
     kit = 0;
     follow_kit();
     assert(core_fx_insert[15] && core_fx_send[2] && core_fx_send_values[2][0] == 81);
+    /* Updating a live engine withdraws its ready bit until the replacement
+     * has landed. Both assignments and their independent controls must survive. */
+    available = 0;
+    reload = 1;
+    follow_kit();
+    assert(!core_fx_insert[15] && !core_fx_send[2]);
+    assert(core_fx_absent[15] == DT2_FX_MVRB && core_fx_absent[TRACKS + 2] == DT2_FX_MVRB);
+    available = 1u << (DT2_FX_MVRB - 1u);
+    reload = 1;
+    follow_kit();
+    assert(core_fx_insert[15] == DT2_FX_MVRB && core_fx_send[2] == DT2_FX_MVRB);
+    assert(core_fx_send_values[2][0] == 81 && core_fx_send_values[2][5] == 127);
     assert(core_fx_send_braked == 4);
     windows(8, 320000);
     assert(core_fx_send_braked == 4);

@@ -20,6 +20,7 @@ const copy = {
   TCMB: ['Tune a comb filter by note and fine pitch.', 'Set PTCH and FINE to the key of the pattern. Raise FB for longer ringing and lower LP to darken it.'],
   VIBR: ['Add a gentle pitch wobble, a two-note trill or a stepped random sweep.', 'Choose a shape in Setup. Set the depth in cents and smooth the transitions with SLEW.'],
   LOF2: ['Combine a ring modulator or frequency shifter with sample-rate and bit reduction.', 'Pick a mode and range in Setup, sweep FREQ and then turn up SRR or BRR.'],
+  SCAT: ['Repeat slices of a track in a seeded 16-step cycle.', 'Raise DENS to hear more repeats. Change SEED for a different pattern. Set the slice size with SIZE, then try REV or SWAP in FX Setup.'],
   MVRB: ['Play 225 Midiverb, Midiverb II and Midifex programs.', 'Select MV1, MV2 or FEX with BANK. Turn PROG to choose a program. For a grainy fade, try raising LEVL and lowering the return to match. Start at 64 or back off towards 32 if loud notes crunch.'],
   AIRC: ['Widen a send with Chris Johnson’s Airwindows Chorus.', 'Set the speed and range, then use DEP to bring in more movement. Only one send can use Air Chorus at a time.'],
 }
@@ -30,24 +31,25 @@ export function previewDocument({ doc, folder }, row) {
   const [summary, overview] = copy[doc.tag]
   const insert = 'Double-tap FX, select ' + doc.name + ' with UP or DOWN and press YES. Turn B, C, D, F, G and H on FX and FX Setup.'
   const send = 'Press FUNC + FX, select a send with UP or DOWN and press YES. Choose ' + doc.name + ' and press YES again.'
-  const steps = doc.sendOnly ? [send] : [insert, send]
+  const steps = doc.sendOnly ? [send] : doc.trackOnly ? [insert] : [insert, send]
   const controls = [...doc.main, ...doc.setup].flatMap((knob, i) => {
     if (!knob) return []
     const k = i % 6, track = 'BCDFGH'[k], bus = 'ABCEFG'[k]
     const placement = i >= 6 ? 'Setup knob ' + track
-      : [!doc.sendOnly && 'FX knob ' + track, knob.label === 'MIX' ? 'fixed fully wet on sends' : 'send knob ' + bus + (k === 5 ? ' (D on Chorus)' : '')].filter(Boolean).join(' · ')
+      : doc.trackOnly ? 'FX knob ' + track : [!doc.sendOnly && 'FX knob ' + track, knob.label === 'MIX' ? 'fixed fully wet on sends' : 'send knob ' + bus + (k === 5 ? ' (D on Chorus)' : '')].filter(Boolean).join(' · ')
     return [{ name: knob.name + ' (' + knob.label + ')', doc: placement, default: knob.initial, labels: knob.words ?? null }]
   })
   const { first, each } = doc.price
   const version = row.version
   const limitations = ['A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two.']
+  if (doc.tag === 'SCAT') limitations.push('Track inserts only. Each track captures up to one second in mono. Playback follows track speed and note triggers. Swing and the pattern position still need verification.')
   if (doc.tag === 'MVRB') limitations.push('Two instances can run across tracks and sends. Play the first for about five seconds so the unit can measure the load. With MVR1 on Delay and MVR2 on Reverb, H sends the first to the second.')
   return {
     schemaVersion: 3, id: folder, machine: 'digitakt-ii', name, version, category: 'effects', exclusive: false,
     author: { ...author, credits: [doc.credits, ...author.credits] }, maintainers: [],
     presentation: { label: doc.tag, family: presentation.family, summary, overview,
-      highlights: [doc.sendOnly ? 'Send only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: [overview, ...limitations] },
-    access: { location: doc.sendOnly ? 'FUNC + FX → YES' : 'FX Setup or FUNC + FX → YES', steps, screenshots: [] },
+      highlights: [doc.sendOnly ? 'Send only' : doc.trackOnly ? 'Track insert only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: [overview, ...limitations] },
+    access: { location: doc.sendOnly ? 'FUNC + FX → YES' : doc.trackOnly ? 'Double-tap FX → YES' : 'FX Setup or FUNC + FX → YES', steps, screenshots: [] },
     controls, compatibility: { releases: ['1.17'], requires: [], conflicts: [], limitations },
     platform: { kind: 'elemod', core: '1.1', build: 'effect.json', events: [], claims: [] }, patchSites: {},
     resources: { memoryBytes: row.bytes, fastBytes: null, load: { method: 'unmeasured',

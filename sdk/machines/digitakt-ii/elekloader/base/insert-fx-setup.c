@@ -307,6 +307,8 @@ static void unpack(int kit)
                                                          : b[OLD_VALUES + record * SETUP_VALUES + i] & 127u);
         core_fx_absent[s] = choice && !effect(choice) ? (uint8_t)choice : 0;
 #ifdef MODWERK_FX_PACKAGES
+        if (choice && effect(choice) && (effect(choice)->flags & (s < TRACKS ? DT2_FX_SEND_ONLY : DT2_FX_TRACK_ONLY)))
+            core_fx_absent[s] = (uint8_t)choice;
         if (choice == DT2_FX_MVRB && ++voices > 2u) core_fx_absent[s] = (uint8_t)choice;
 #endif
         if (core_fx_absent[s]) choice = 0;
@@ -820,7 +822,7 @@ static unsigned int list_slot(unsigned int row)
     if (!row) return 0;
     for (unsigned i = 1; i < effect_count(); ++i) {
         const struct dt2_fx *fx = effect(i);
-        if (fx && (sends || !(fx->flags & DT2_FX_SEND_ONLY)) && !--row) return i;
+        if (fx && !(fx->flags & (sends ? DT2_FX_TRACK_ONLY : DT2_FX_SEND_ONLY)) && !--row) return i;
     }
     return effect_count();
 }
@@ -1018,6 +1020,7 @@ static int choose_send(unsigned int page, unsigned int next)
 {
     if (next >= effect_count() || (next && !effect(next))) return 0;
     if (!next && core_fx_absent[TRACKS + page]) { core_fx_absent[TRACKS + page] = 0; save(); return 1; }
+    if (next && (effect(next)->flags & DT2_FX_TRACK_ONLY)) return 0;
     if (next == core_fx_send[page]) return 1;
     if (next && effect(next)->flags & DT2_FX_SEND_ONLY)
         for (unsigned int k = 0; k < SENDS; ++k)

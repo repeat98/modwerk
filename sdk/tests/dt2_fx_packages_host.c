@@ -8,7 +8,7 @@
 const struct dt2_fx *const core_fx[DT2_FX_COUNT] = {
     &dt2_fx_fuzzbox, &dt2_fx_mackity, &dt2_fx_phaser, &dt2_fx_flanger, &dt2_fx_transient,
     &dt2_fx_vca160, &dt2_fx_fet76, &dt2_fx_resonator, &dt2_fx_tuned_comb, &dt2_fx_vibrato,
-    &dt2_fx_lofi2, &dt2_fx_airwindows_chorus, &dt2_fx_midiverb
+    &dt2_fx_lofi2, &dt2_fx_airwindows_chorus, &dt2_fx_midiverb, &dt2_fx_scat_johnson
 };
 uint32_t modwerk_machine_mask(void) { return 0; }
 void modwerk_machine_unmask(uint32_t s) { (void)s; }
@@ -61,10 +61,11 @@ int main(int argc, char **argv)
         assert(images[i] != b + 96);
     }
     for (unsigned i = 0; i < DT2_FX_SLOTS; ++i) {
-        assert(dt2_fx_packet(h, p) && !p[3] && p[2] == SLOT_BYTES*i);
+        unsigned start = i == 13 ? 65536u + 12u * SLOT_BYTES : SLOT_BYTES*i;
+        assert(dt2_fx_packet(h, p) && !p[3] && p[2] == start);
         ack(h, p);
         for (unsigned at = 0; at < d[i].image_bytes - 16; at += BLOCK) {
-            assert(dt2_fx_packet(h, p) && p[3] == d[i].image_bytes - 16 && p[2] == SLOT_BYTES*i + at);
+            assert(dt2_fx_packet(h, p) && p[3] == d[i].image_bytes - 16 && p[2] == start + at);
             assert(!(dt2_fx_ready & (1u << i)));
             assert(dt2_fx_packet(h, retry) && !memcmp(retry, p, sizeof p));
             for (unsigned j = 0; j < BLOCK; ++j)
@@ -82,7 +83,7 @@ int main(int argc, char **argv)
     uint8_t *update = buffers[mv];
     update[96 + 16] ^= 0x40;
     assert(loader->enter(0) && loader->prepare(0, update, d[mv].image_bytes + 80));
-    assert(loader->publish(0) == MU_APPLIED && dt2_fx_ready == 0xfff);
+    assert(loader->publish(0) == MU_APPLIED && dt2_fx_ready == (0xfff | 0x2000)); /* Scat keeps running while Midiverb changes */
     assert(dt2_fx_packet(h, p) && !p[3]); ack(h, p);
     assert(dt2_fx_packet(h, p) && (p[8] & 255) == update[112]); ack(h, p);
     uint32_t abandoned = p[1];
@@ -94,15 +95,15 @@ int main(int argc, char **argv)
         if (!at) assert((p[8] & 255) == (update[112] ^ 0x40));
         ack(h, p);
     }
-    assert(!dt2_fx_packet(h, p) && dt2_fx_ready == 0x1fff && modwerk_runtime_active() == 13);
+    assert(!dt2_fx_packet(h, p) && dt2_fx_ready == 0x3fff && modwerk_runtime_active() == 14);
     modwerk_machine_dsp_switch(d, d);
-    assert(dt2_fx_ready == 0x1ffe && dt2_fx_packet(h, p)); ack(h, p);
+    assert(dt2_fx_ready == 0x3ffe && dt2_fx_packet(h, p)); ack(h, p);
     assert(dt2_fx_packet(h, p)); ack(h, p);
     modwerk_machine_dsp_switch(d, &none);
     assert(dt2_fx_packet(h, p) && !p[3]); ack(h, p);
-    assert(!dt2_fx_packet(h, p) && dt2_fx_ready == 0x1ffe);
+    assert(!dt2_fx_packet(h, p) && dt2_fx_ready == 0x3ffe);
     modwerk_machine_dsp_switch(&none, d);
     for (unsigned i = 0; i < RETRIES; ++i) assert(dt2_fx_packet(h, p));
-    assert(!dt2_fx_packet(h, p) && dt2_fx_status() == 0xe0004000u && dt2_fx_ready == 0x1ffe);
+    assert(!dt2_fx_packet(h, p) && dt2_fx_status() == 0xe0004000u && dt2_fx_ready == 0x3ffe);
     return 0;
 }

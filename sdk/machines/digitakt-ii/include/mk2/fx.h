@@ -69,5 +69,7 @@ struct dt2_fx {
 };
 /* An effect only a send may run, and one send at a time: its state is one block (Air Chorus's delay line, 131 KB). */
 #define DT2_FX_SEND_ONLY 1u
+/* Needs the timing and audio of an individual track. */
+#define DT2_FX_TRACK_ONLY 2u
 
 #endif

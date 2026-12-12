@@ -2,7 +2,7 @@
 #ifndef DT2_FX_PACKAGES_H
 #define DT2_FX_PACKAGES_H
 #include <stdint.h>
-#define DT2_FX_SLOTS 13u
+#define DT2_FX_SLOTS 14u
 #define DT2_FX_MVRB 13u
 extern const uint32_t dt2_fx_ids[DT2_FX_SLOTS];
 extern volatile uint32_t dt2_fx_ready;

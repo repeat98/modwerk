@@ -39,7 +39,7 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(self.driver(tmp, 'dt2_fx_persistence_host'), b'ok\n')
 
     @unittest.skipUnless(shutil.which('node') and shutil.which('cargo'), 'needs Node and Selache')
-    def test_all_thirteen_images_and_the_controller(self):
+    def test_fourteen_images_and_the_controller(self):
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.check_output(['node', 'scripts/digitakt-ii-fx-packages.mjs', 'records', Path(tmp) / 'dt2-usb-records.c'], cwd=APP)
             self.assertEqual(self.driver(tmp, 'dt2_fx_voices_host'), b'ok\n')
@@ -53,7 +53,8 @@ class PackageTests(unittest.TestCase):
                              '273723d395a603e2bf37b35aaab6bd6b8c5a6f416782db74dceb2c0605f5b406')
             rows = json.loads(subprocess.check_output(['node', 'scripts/digitakt-ii-fx-packages.mjs', 'packages', tmp],
                                                       cwd=APP, env=env))
-            self.assertEqual(len(set(row['module'] for row in rows)), 13)
+            self.assertEqual(len(set(row['module'] for row in rows)), 14)
+            self.assertEqual([r['id'] for r in rows[-2:]], ['midiverb', 'scat-johnson'])
             files = [Path(tmp) / row['path'] for row in rows]
             stream = self.driver(tmp, 'dt2_fx_packages_host', *files)
             expected = bytearray()
