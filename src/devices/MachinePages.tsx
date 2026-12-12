@@ -333,6 +333,7 @@ function Hero({ device, children, embedded = false }: { device: DeviceProfile; c
 const UNIT_ROUTES: Partial<Record<string, string>> = { 'model-cycles': MC_UNIT_ROUTE, 'analog-rytm-mkii': RYTM_UNIT_ROUTE, 'digitakt-ii': DT2_UNIT_ROUTE }
 function StackLadder({ device }: { device: DeviceProfile }) {
   const betaUi = hasBetaUi(useCommunity().session), unitRoute = betaUi ? UNIT_ROUTES[device.id] : undefined // as EmptyMachine's
+  if (device.id === 'digitakt-ii') return null
   const zoom = device.id === 'zoom-ms-70cdr'
   const guide = zoom ? 'ZOOM_MULTISTOMP.md#ms-70cdr-stack-progress' : 'MACHINE_RECIPE.md'
   return <details className="configuration-section device-stack">

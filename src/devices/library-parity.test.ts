@@ -33,6 +33,14 @@ const props = {
 }
 
 describe('machine switching layout', () => {
+  it('omits the stack roadmap on Digitakt II and keeps it on other developing machines', () => {
+    const library = (id: string) => renderToStaticMarkup(createElement(MachineLibrary, { ...props, device: DEVICES_BY_ID[id] }))
+    const dt2 = library('digitakt-ii')
+    expect(dt2).toContain('class="module-grid"')
+    expect(dt2).not.toContain('device-stack')
+    expect(library('digitakt')).toContain('device-stack')
+  })
+
   it.each(['octatrack', 'digitakt', 'digitone', 'syntakt'])('keeps the search tools and build action in the %s library without the local-build banner', id => {
     const html = renderToStaticMarkup(createElement(MachineLibrary, {...props, device: DEVICES_BY_ID[id]}))
     const results = html.indexOf(id === 'syntakt' ? 'class="device-page"' : 'class="module-grid"')
