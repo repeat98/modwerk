@@ -509,3 +509,5 @@ Steps 1-4 and 6-10 passed (632 s). Step 5 was not run, and steps 11 and 12 are s
 
 - **Trial:** 120 s on the flashed base. The author picked it on T1 FX2 and tried the freeze and GLID. Reported by the author: "Pitchbox sounds great."
 - **Keep:** `npm run device -- set filterbox.mwrm,pitchbox.mwrm --seconds 60 --accept` (Filterbox f81bf30c, and Pitchbox 0326bb5a replacing 46665a4c). The 60 s trial logged no crash, stall, freeze or skipped track. The set was accepted: generation 3, active 461a5421, 21 modules installed. Step 12's power cycle is still to do.
+- **Step 12, reported by the author (12 December 2026):** saved the Part, power-cycled, and both Pitchbox and Filterbox were still in the FX2 list afterwards: "saved, power cycled, both still there".
+- **Step 12, reported by the author (12 December 2026):** saved the Part, power-cycled, and both Pitchbox and Filterbox were still in the FX2 list afterwards: "saved, power cycled, both still there".
