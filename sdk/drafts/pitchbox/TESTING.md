@@ -500,3 +500,7 @@ One 120 s trial on T1 FX2 of A01 Part 1, after a reload. Steps: `pick … fader2
 Takes: scratchpad `pb11u/q-n12.npy`, `q-p12.npy`, `q-others.npy`; screens g.png, h.png. **Result:** the freeze holds through STOP at -12 and +12 on the unit. Not run on this package: 0 and +3, the test procedure, and the release burst check (45a8be46's FDBK 0 fell to -64 dBFS with no burst).
 
 Not explained: in the coordinator's 45a8be46 takes the held ring was near-silent (-70 to -80 dBFS). They raised FDBK 2 s after PLAY, as this session did, and this session's takes of that package and of 0326bb5a held about -20 dBFS.
+
+### Test procedure on package 0326bb5a (12 December 2026, twin 117eb07f, A01 Part 1)
+
+Steps 1-4 and 6-10 passed (632 s). Step 5 was not run, and steps 11 and 12 are still to do. All at once: six Pitchbox placed (CPU 724, core 1 626 / peak 647, core 0 776 / peak 855). Admission: empty admitted, longest frame 37.2 %; medium admitted, longest frame 90 %; 0 dropped, 0 stalls. Not yet heard by the author.
