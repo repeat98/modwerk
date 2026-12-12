@@ -407,6 +407,32 @@ function crashLine({ count, vector, pc, code, memory }) {
   return line + ` code ${hex(code)} uncached ${hex(memory)}`
 }
 
+// A burst of the same browser error can fill all 30 lines. Group only the display, newest first,
+// in windows of one minute from the newest match. Keep the counts and each distinct USB or build attempt.
+function problemLines(problems) {
+  const rows = [], bursts = new Map()
+  for (const entry of problems) {
+    const { username, data: { event, kind, area, client } } = entry
+    const row = { entry, count: 1, span: 0 }
+    if (event === 'browser_error' || event === 'unhandled_rejection') {
+      const key = JSON.stringify([username, event, kind, area, client?.browser, client?.major, client?.os])
+      const last = bursts.get(key)
+      if (last) {
+        const span = Date.parse(last.entry.createdAt) - Date.parse(entry.createdAt)
+        if (span < 60_000) {
+          last.count++
+          last.span = span
+          continue
+        }
+      }
+      bursts.set(key, row)
+    }
+    rows.push(row)
+  }
+  return rows.slice(0, 30).map(({ entry, count, span }) =>
+    '  ' + line(entry) + (count > 1 ? ` (${count} reports in ${Math.ceil(span / 1000)} s)` : ''))
+}
+
 export function summary({ events, counts }, { base = '', layouts = {}, reports = new Map(), names = namesFor, versions = new Map(), costs = {}, sigs = new Map() } = {}) {
   const found = members(events)
   // The configuration page checks the card build on every module change: a refused selection is not a failure.
@@ -447,7 +473,7 @@ export function summary({ events, counts }, { base = '', layouts = {}, reports =
       '  ' + Object.entries(member.kinds).map(([kind, n]) => kind + ' ' + n).join(', '),
     ]),
     '', 'Self-test peaks are measured only while DSP modules run. Live load comes from the site while connected; the unit\'s log covers the time without it. Screen codes are stock input layers, keys stock key codes.',
-    '', `Problems (${problems.length}, newest first, up to 30):`, ...problems.slice(0, 30).map(entry => '  ' + line(entry)),
+    '', `Problems (${problems.length}, newest first, up to 30):`, ...problemLines(problems),
     ...checks.length ? ['', 'Card-build checks that refused a selection (on every module change; not failures): ' + checks.map(([name, rows]) => `@${name} ${rows.length}`).join(', ')] : [],
     '', `Stability per base (without @${OWNER}'s development unit; OS upgrades and reflashes left out; hours from the units' load logs):`,
     ...stabilityLines(found, events, versions),
