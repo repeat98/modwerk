@@ -509,12 +509,21 @@
       "../base/link-dev.s",
       "../base/fx-packages.c",
       "../base/transfer.c",
+      "../base/spiral-entry.s",
+      "../base/spiral.c",
       "../base/fx-fixture.c"
     ],
     "effects": [
       "sdk/effects"
     ],
     "sites": [
+      {
+        "addr": "0x400d183a",
+        "len": 6,
+        "stockSha256": "03ecf6de6621b1244703968590878d561fdc9fb5be9a05774791bb104128566c",
+        "op": "jsr",
+        "target": "mw_spiral"
+      },
       {
         "addr": "0x4011e150",
         "len": 6,

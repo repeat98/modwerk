@@ -35,6 +35,11 @@ that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base
 ```
 
+The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules the scenes and hands
+the display back to the project. Its key LED updates start after the intro in the emulator. To change the artwork,
+run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
+original and test the boot on the unit. The build itself uses the [packed frames](base/spiral-data.h).
+
 Core's kit data takes `KIT_ROOM` = 146 bytes after each kit record's end mark, so it ends where the [project archive](modwerk/README.md#phrase-continuation-and-project-archives) starts, 48 bytes before the end of each kit record. `sdk/tests/test_machine_base.py` refuses an overlap, and `store.s` refuses another room than the 146 bytes `store.c` is built for. The same test file runs the store on the host with the saved format's byte vectors (`core-dt2/tests/store-test.c`).
 
 ## Results
