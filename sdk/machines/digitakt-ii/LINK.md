@@ -212,6 +212,11 @@ IDs, hashes and on/off flags. Through 0.2.1 the MODS buffer omits the loader's f
 header from its capacity, so asking for three names can stop replies. The development base
 reserves that header too.
 
+A removal works on a running module. The +Drive carries switched-off entries across
+every save. Flag an explicit removal of one before sending any changes in a batch.
+The player can switch it on in SETTINGS > MODWERK > MODULES to remove it. Updating
+other installed modules leaves it off.
+
 For an update, send the new package under the same runtime ID without a removal first.
 Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the +Drive
 write. Before sending the next package, read identity until saved, then check the hash

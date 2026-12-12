@@ -47,6 +47,15 @@ export function dt2Review(target: InventoryTarget, current: Inventory): Dt2Revie
     stockOff: [], stockOn: [],
   }
   const updates = (current.outdated ?? []).filter(id => current.moduleIds.includes(id) && target.moduleIds.includes(id))
+  // The runtime removes a live module. The +Drive keeps a switched-off one through every
+  // save, even a removal by id. Catch that before the first change of a multi-package sync.
+  const off = changes.remove.filter(id => current.offIds?.includes(id))
+  if (off.length) {
+    const names = off.map(id => DT2_PACKAGES.find(row => row.id === id)?.name ?? current.localNames?.[id] ?? id)
+    const update = current.outdated?.length ? ' You can update installed modules from Status without changing the set.' : ''
+    return { changes, updates, needsSync: true, problem: new Error('To remove ' + names.join(', ') +
+      ', switch ' + (off.length === 1 ? 'it' : 'them') + ' on first in SETTINGS › MODWERK › MODULES.' + update) }
+  }
   const unknown = changes.add.filter(id => !DT2_PACKAGES.some(row => row.id === id))
   return { changes, updates, needsSync: changes.add.length + changes.remove.length + updates.length > 0,
     ...unknown.length ? { problem: new Error(unknown.join(', ') + (unknown.length === 1 ? ' has' : ' have') + ' no USB package yet, so it can’t be synced. Reload Modwerk to check for updates.') } : {} }
