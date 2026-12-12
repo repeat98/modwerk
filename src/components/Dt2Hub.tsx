@@ -96,6 +96,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const selected = sets.find(set => set.id === selectedId) ?? sets[0]
   const onUnit = (set: Configuration) => !!inventory && set.moduleIds.length > 0 && same(set.moduleIds, [...inventory.moduleIds, ...inventory.offIds ?? []])
   const version = identity?.base.replace('digitakt-ii@', '')
+  const differentBuild = needsBase && version === DT2_BASE_VERSION && identity?.dt2Build === 'replace'
   const name = (id: string) => DT2_SYNC.moduleName(id) ?? (reading?.modules?.modules.find(module => module.id === id)?.name || 'Module ' + id)
   const outdated = inventory?.outdated ?? []
 
@@ -137,7 +138,10 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
           <h3 id="dt2-base-cell">Base</h3>
           {!connected ? offCell : <>
             <p className="hub-test"><span className={'unit-led is-' + (needsBase ? 'load' : 'on')} aria-hidden="true" />Modwerk base {version}</p>
-            <p className="hub-empty">{preview ? 'Development base. Effect timing and sound checks are pending.' : newer ? newerHint : needsBase ? <>Base {DT2_BASE_VERSION} is out. Update it in Setup to sync modules.</> : 'The newest base. Modules you keep stay on its +Drive and come back after a power cycle.'}</p>
+            <p className="hub-empty">{preview ? 'Development base. Effect timing and sound checks are pending.' : newer ? newerHint
+              : compatible ? 'You can sync your modules. Setup has the details for this build.'
+              : differentBuild ? 'Setup offers a different build of this version. Update before syncing.'
+              : needsBase ? <>Base {DT2_BASE_VERSION} is out. Update it in Setup to sync modules.</> : 'The newest base. Modules you keep stay on its +Drive and come back after a power cycle.'}</p>
           </>}
         </section>
         <section className="hub-cell hub-cell-unit" aria-labelledby="dt2-memory-cell">
@@ -168,7 +172,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
               {!localInstall && <> Update the base for one progress bar on the Digitakt II throughout the sync.</>}</>
             : localInstall?.previous && connected
             ? <>The first test build is installed. Leave your effects assigned. This update checks the saved modules after restart.</>
-            : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
+            : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> {differentBuild ? 'Update to the matching build of this version to sync your sets.' : `Update to base ${DT2_BASE_VERSION} to sync your sets.`} Your kept modules stay on the +Drive.</>}</>
             : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. Install the base once over USB to sync module sets. Later base updates come the same way.'
             : 'Connect your Digitakt II to see which base it runs. Installing the base for the first time? The guide takes you through it.')}</p>
           {/* Until the page knows what the unit runs, Connect leads; the guide is there for a first install. */}

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Digitakt II base the site builds and offers (sdk/machines/digitakt-ii/elekloader/base/version.c): a unit on an
 // older one is asked to update before a sync. dt2-base.test.ts keeps this in step with version.c.
+import { DT2_BASE_VERSION } from '../../components/base-releases.ts'
 import { localInstall, sameController } from './dt2-local-install.ts'
 
-export const DT2_BASE_VERSION = '0.2.1'
+export { DT2_BASE_VERSION }
 
 /** The first base that ships the insert effects' FX Setup (base/insert-fx.c, insert-fx-setup.c) and the send slots on
  * stock's send pages; the install guide's Done view explains them only from it on (Dt2FxGuide). Null while only the

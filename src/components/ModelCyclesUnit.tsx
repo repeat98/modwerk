@@ -112,7 +112,7 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
     : status === 'connecting' ? 'Looking for your ' + device.name + '…'
     : status === 'none' ? 'No ' + device.name + ' over USB. Plug one in and switch it on.'
     : status === 'stock' ? 'Connected · no Modwerk base'
-    : ready ? <>Connected · Modwerk base{modules && <> · {count(modules.modules.length, 'module', 'modules')}</>}</>
+    : ready ? <>Connected · Modwerk base{modules && <> · {count(modules.active, 'module', 'modules')}</>}</>
     : 'Not connected'
   const off = !ready ? 'Connect your ' + device.name + ' to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined
   const offCell = status === 'stock' ? <p className="hub-empty">It runs Elektron’s OS, or a base without the link. {build}, then send it over USB.</p>
@@ -167,8 +167,8 @@ export function ElektronUnit({ device, header, request = browserMidi(), kind }: 
             </>}
           </section>
           <section className="hub-cell hub-cell-history" aria-labelledby="mc-modules-cell">
-            <div className="hub-cell-head"><h3 id="mc-modules-cell">On your {device.name}{modules && <> · {modules.modules.length}</>}</h3></div>
-            {!ready ? offCell : !modules?.modules.length ? <p className="hub-empty">{modules ? 'No modules loaded. Modules kept over USB show here until the next power cycle.' : 'This base loads no modules over USB.'}</p>
+            <div className="hub-cell-head"><h3 id="mc-modules-cell">On your {device.name}{modules && <> · {modules.active}</>}</h3></div>
+            {!ready ? offCell : !modules?.modules.length ? <p className="hub-empty">{modules?.active ? 'The unit reports active modules without a list of names.' : modules ? 'No modules loaded. Modules kept over USB show here until the next power cycle.' : 'This base loads no modules over USB.'}</p>
               : <ul className="hub-history">{modules.modules.map(module => <li key={module.id}><span className="unit-led is-on" aria-hidden="true" /><span className="hub-history-name"><strong>{module.name || 'Unnamed module'}</strong></span><span className="hub-history-end"><small>{module.id}</small></span></li>)}</ul>}
           </section>
         </div></section>

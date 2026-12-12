@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { describe, expect, it, vi } from 'vitest'
-import { dt2InstallerAssets } from '../../../scripts/dt2-base-site'
+import { dt2InstallerAssets } from '../../../scripts/digitakt-ii-base-site'
 import { DT2_INSTALL, DT2_INSTALL_PATH, DT2_PIN } from './dt2-base-catalog'
 import { loadCatalogFile } from '../elekloader/digi-preflight'
 import { planBuild } from './builder-catalog'

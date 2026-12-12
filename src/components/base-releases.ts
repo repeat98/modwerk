@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
-import { dt2BaseHasFx } from '../engine/elektron/dt2-base.ts'
 import octatrackReleaseDays from '../../sdk/machines/octatrack/base-releases.json' with { type: 'json' }
 
 /** The base firmware releases the Base firmware page's changelog and the News page show, newest first per machine. */
@@ -212,7 +211,10 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
   ],
 }
 
-if (dt2BaseHasFx()) BASE_HISTORY['digitakt-ii'].unshift({
+// The installer and Setup read the same version pin. Keep the Worker independent
+// of the browser installer, including its local development builds.
+export const DT2_BASE_VERSION: string = '0.2.1'
+if (DT2_BASE_VERSION === '0.3.0') BASE_HISTORY['digitakt-ii'].unshift({
   version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
   changes: [
     { area: 'Sync', detail: 'Follow the whole set on one progress bar on your Digitakt II.' },

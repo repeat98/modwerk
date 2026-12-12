@@ -247,6 +247,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
       <p id="base-install-intro" className="base-install-intro">{update && previous && previous !== 'stock'
         ? <>{localInstall ? <>Update to local build {localInstall.version}.</> : previous === expected && previousBuild === 'compatible'
           ? <>Update base {DT2_BASE_VERSION} for a single progress bar across the whole set.</>
+          : previous === expected && previousBuild === 'replace' ? <>Update to a different build of base {DT2_BASE_VERSION}. The version number stays the same.</>
           : previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
         : <>Base {DT2_BASE_VERSION} lets you sync modules over USB. Your projects and samples stay on your Digitakt II.</>}</p>
       {update && !localInstall && releaseNotes && <details className="base-install-recovery"><summary>What’s new in {DT2_BASE_VERSION}</summary>
