@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "captured": "2026-12-07",
+  "moduleId": "midi-cc-slots",
+  "moduleVersion": "0.0.26-experimental",
+  "packageSha256": "8b74edc3e0b243626a08eee08e863b394daff8ffd8343198fa4945a0d8ca9b17",
+  "baseIdentity": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "baseBindingSha256": "03c7b0208d66427668df42a808272a0879ff655d7c33e6cb5d85e1732e64b46b",
+  "stockMainSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "emulatorSha256": "64b68b9af46df3434b3c77ba431fdf1bcd9cf27364001f87c00afe72ebcaeecc",
+  "verificationScriptSha256": "8b8905502c0dfd886b0ebb961bd7d10a17543d65ca7b9428040e9e3eb9740a36",
+  "images": {
+    "26-level-assignment-setup.png": {
+      "sha256": "9db4a78c125544592e8e2467bca17ab4383bb7e5c6b092369ac60c9f928ef7ff",
+      "planeSha256": "9fda451b8c5eb959333d6b5584d8c57ff29267867f17d9a754189018c27bc96c"
+    }
+  },
+  "rendering": "Actual final composed 128\u00d764 native framebuffer, unchanged pixels at integer scale 6, white/black palette.",
+  "checks": [
+    "SRC SETUP shows LEVEL CC, OFF and PUSH before opening the selector",
+    "After confirming CC74 and the normal save notice clears, SRC SETUP shows CC074 and PUSH",
+    "Existing selector, level illustration and MIDI response retained"
+  ],
+  "limitations": [
+    "Native ColdFire/UI/UART only, DSP/frame interrupts disabled. No physical hardware or audio/timing claim.",
+    "Standard base 0.8.3, normal MWST restoration and disposable native project; no code/parameter injection. Raw cards, firmware, planes and logs remain private."
+  ],
+  "sourceRevision": "37d1257f285b9f0f06a5ff6c70288a352d0df94a"
+}
