@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-11",
+    "changes": [
+      "First version, for Analog Rytm MKII OS 1.74: SY DRILL, a cinematic braaam voice on the tracks of pads 1 to 8.",
+      "Impacts at 12 to 90 Hz with friction noise strike a comb resonator tuned to the note; WAL runs from hollow metal to dense concrete.",
+      "LOD presses harder (slower, driven, more sub), BND brakes the pitch at the hit; tap the RAT encoder for four jitter settings."
+    ]
+  }
+]
