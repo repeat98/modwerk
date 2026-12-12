@@ -1,29 +1,32 @@
 # Digitakt II insert and send effects
 
 Each folder here is one effect for the Digitakt II's sound chip (ADSP-21569, 32-bit float, 48 kHz, 32-sample
-blocks). The folders are read by `scripts/dt2-effects.mjs`, which the base build runs when the machine's
-`elekloader/base.json` lists `"effects": ["sdk/effects"]` (today in `"dev"` only).
+blocks). On a development base the records generated from each effect.json supply the tag, controls,
+and provisional prices. The sound code is installed independently in one USB module per effect.
+Only acknowledged engines appear in the FX and send lists. The release base still has no loader for them.
 
-From these folders the build makes two things:
-
-- **The FX Setup list** (`sdk/machines/digitakt-ii/elekloader/base/fx-fixture.c`, the `core_fx` records): every
-  folder, whether it has sound code yet or not. The file is generated; do not edit it by hand.
-- **The sound code** (`build.dt2_inserts` in the base package): every folder whose `effect.json` has `"sound"`,
-  compiled with the vendored selcc, linked at fixed L2 addresses and handed to the insert dispatcher. A folder
-  without `"sound"` is a gap: it is listed and its knobs work, but choosing it leaves the track unchanged.
+The first twelve engines have one 16 KiB slot apiece. [Midiverb](../digitakt-ii/midiverb/), a package-only
+port, has a 64 KiB slot for its code and programs. Updates replace only the chosen engine and its static data. Changes to the slot contract, control layout or prices still require a matching base.
+The version 3 insert part contains the slot contract alone. The older version 2 part contains all engines.
 
 ## Commands
+
+The thirteen-package build and preview use the [private Midiverb bank](../digitakt-ii/midiverb/README.md#local-bank-for-the-developer-build).
+The base and the other engines build without it.
 
 ```sh
 npm run selache:build                          # build the pinned selcc/seld/selsim once (cargo; cached by pin)
 node scripts/dt2-effects.mjs records           # rewrite fx-fixture.c from the effect.json files
 node scripts/dt2-effects.mjs records --check   # fail if fx-fixture.c is stale (the tests run this)
 node scripts/dt2-effects.mjs build --out part.json   # compile and link only; prints each effect's state placement
-npm run machine:base -- digitakt-ii --stock <OS 1.17 .syx> --dev   # the dev base, with the effects
+node scripts/digitakt-ii-fx-packages.mjs packages <directory>  # the thirteen USB packages, with SHA-256 on stdout
+node scripts/digitakt-ii-fx-preview.mjs                # stage the local catalogue in node_modules/.cache
+npx vite --mode dt2-preview --host 127.0.0.1  # local development preview with the beta interface
+npm run machine:base -- digitakt-ii --stock <OS 1.17 .syx> --dev   # receiver with empty slots
 python3 -B -m unittest discover -s sdk/tests -p test_effects.py -v   # host against selsim, every effect with sound
 ```
 
-The compiled code is rebuilt on every base build (a few seconds); only the tools are cached, under
+Building the packages recompiles the engines. The tools are cached under
 `node_modules/.cache/selache/<pin>` (or `$MODWERK_SELACHE_CACHE`), keyed by the vendored Selache commit.
 
 ## A folder
@@ -80,13 +83,13 @@ routing and the sixth value is on D. The setup values are on B, C, D and F, G, H
 value labelled exactly `MIX` is held at 127 and not shown: the send's level is the dry/wet balance. So a send-only
 effect gives its wet part alone and labels no knob `MIX` (Air Chorus's depth is `DEP`).
 
-Blocks are shared. A track or a send runs one effect at a time, and the dispatcher calls `init` before the first
-block whenever the effect there changes (a switch away and back included), so the build puts every effect whose block
-is at most 1 KB in one L1 pool (in L1 block 1's free tail) and every bigger one in one L2 pool, each 19 blocks (16
-tracks, 3 sends) of its largest member's size. A `sendOnly` effect keeps one block of its own after the L2 pool. So
-`init` must set every byte of the state it reads and never read what the block held: it may be another effect's.
-`test_effects.py` runs each init over two different fills and requires the same output. The L2 range for the pool and
-the send-only blocks is 0x20055000-0x200c0000 (438,272 bytes); `build` prints each effect's place and the room left.
+A track or send runs one effect at a time. Its next effect can inherit the same state block.
+Each `init` must set every byte it reads. The dispatcher calls it before the first block after a change.
+The offline version 2 build chooses pool sizes from the effects. USB packages use fixed reservations
+in `dt2-fx-slots.ts`. Each of the 16 tracks and three sends has 384 bytes in L1 and 14 KiB in L2.
+Air Chorus has its own L2 block for one send. Midiverb has two private L1 blocks of 35 KiB each.
+A second Midiverb needs about five seconds of playback to measure headroom. On kit recall the second
+assignment waits until the current kit has headroom. Changing a program can still trigger the DSP brake.
 
 The code runs with the C runtime's registers as selcc leaves them, on a 4 KB stack shared by all effects. Use no
 heap, no libsel helpers that need setup, and no SIMD (`SELCC_NO=simd_edges` is set). File statics are allowed

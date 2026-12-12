@@ -235,3 +235,20 @@ const struct dt2_fx dt2_fx_airwindows_chorus = {
     16761u, 16000u,
     DT2_FX_SEND_ONLY,
 };
+
+#ifdef MODWERK_FX_PACKAGES
+const uint32_t dt2_fx_ids[] = {
+    0xe2b0ff5eu,
+    0xf265b22cu,
+    0xc0c714eeu,
+    0xce1abb85u,
+    0xc9315b73u,
+    0x9d09a861u,
+    0xbef47221u,
+    0x5bdf8162u,
+    0x70dc6b4bu,
+    0xd4582ab2u,
+    0xd7bf66ceu,
+    0x496d848eu,
+};
+#endif

@@ -1,0 +1,64 @@
+diff --git a/base/link.c b/base/link.c
+index abd456b1a..fed7e50a3 100644
+--- a/base/link.c
++++ b/base/link.c
+@@ -81,6 +81,7 @@ extern const uint32_t mw_base_version_word;   // version.c
+ #define ST_HUMAN 5
+ #define ST_NO_PROMPT 7                  // ramboot: no UPGRADE OS NOW? waits for this staged upload; the panel is left alone
+ #define ST_FLASH 6                      // an OS upload waits at UPGRADE OS NOW?: only a person confirms it
++#include "fx-packages.h"
+ #define CMD_IDENT 0x01
+ #define CMD_DISARM 0x02
+ #define CMD_KEY 0x10
+@@ -570,6 +571,8 @@ static void COLD act(const uint8_t *m, int len)
+         p = put32(p, run_bytes);
+         p = put32(p, mw_set_state());              // the stored set: result | modules << 8 | generation << 16 (setstore.h)
+         p = put32(p, mw_base_version_word);        // the base's version: major << 16 | minor << 8 | patch (version.c)
++        p = put32(p, dt2_fx_status());
++        p = put32(p, dt2_fx_progress());
+         send(p);
+         return;
+     case CMD_DIAG:
+@@ -824,6 +827,11 @@ static void COLD upload(const uint8_t *m, int len)
+         status = ST_BUSY;               // the stored set's restore reads its packages into the same staging
+     else {
+         int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);
++        /* A delayed or failed engine must never become part of the kept set. Undo stays available. */
++        if (frame >= 8 && upload_frame[7] == MU_ACCEPT && (dt2_fx_status() & 0x0fffffffu)) {
++            send(begin(seq, CMD_UPLOAD, ST_BUSY));
++            return;
++        }
+         const enum mu_phase was = controller.phase;
+         n = frame < 0 ? 0 : (int)mu_request(&controller, upload_frame, (uint32_t)frame, upload_out, sizeof upload_out);
+         // A Keep (PENDING to READY, accepted; upload.c's OUTCOME_ACCEPT is 2): the stored set follows. An Undo never
+diff --git a/base/runtime.c b/base/runtime.c
+index 7fcee5ad8..69fd8b43a 100644
+--- a/base/runtime.c
++++ b/base/runtime.c
+@@ -168,10 +168,6 @@ int modwerk_machine_stack(uintptr_t *lo, uintptr_t *hi)
+     return 0;
+ }
+
+-/* This base has no DSP loader: no module brings DSP code. */
+-int modwerk_machine_dsp_admit(const struct runtime_dsp *from, struct runtime_dsp *to) { (void)from; return to->count ? RUNTIME_MALFORMED : RUNTIME_OK; }
+-void modwerk_machine_dsp_switch(const struct runtime_dsp *from, const struct runtime_dsp *to) { (void)from; (void)to; }
+-
+ /* The core's hooks, in the UI task, in position order: the first key or encoder hook that returns nonzero takes the
+  * event. Reads each position once: memory a hook still runs in is not reclaimed while this task holds an address
+  * inside it. */
+diff --git a/modwerk/machine-frame.c b/modwerk/machine-frame.c
+index 38a25dc88..b39d13365 100644
+--- a/modwerk/machine-frame.c
++++ b/modwerk/machine-frame.c
+@@ -63,7 +63,10 @@ void core_machine_frame(unsigned int data_bytes, const void *data, unsigned int
+ {
+     (void)data;
+     (void)reply;
+-    if (data_bytes != 0x802 || frame_bytes != 0xabc || !core_machines[0]) {
++    extern uint8_t core_fx_insert[16], core_fx_send[3];
++    int needed = core_machines[0] != 0;
++    for (unsigned i = 0; !needed && i < 16; ++i) needed = core_fx_insert[i] != 0;
++    if (data_bytes != 0x802 || frame_bytes != 0xabc || !(needed || core_fx_send[0] || core_fx_send[1] || core_fx_send[2])) {
+         return;
+     }
+     const uintptr_t pattern = STOCK_WORD(CURRENT_PATTERN);

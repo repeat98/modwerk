@@ -2,6 +2,8 @@
 import { unpackSection } from '../aplib.ts'
 import { classifySection, packedStream } from './ele3.ts'
 import { sha256Hex } from './hash.ts'
+import { FX_CACHE_ADDRESS, fxCacheBlock, fxReceiver } from './dt2-fx-receiver.ts'
+import { FX_TAGS, FX_VOICES, FX_WIDE } from './dt2-fx-slots.ts'
 import { assembleSharc } from './sharc-asm.ts'
 
 const STOCK_SECTION = '0f514a12a2255f5c081e292c47f1f29462003177658da4bbae0a22fd737fffa2'
@@ -78,11 +80,14 @@ export function unpackDt2SharcSection(bytes: Uint8Array | undefined): Uint8Array
 }
 
 function checkAllocations(allocations: readonly Allocation[]): void {
-  const ranges = allocations.map(({ address, bytes }) => ({ start: address, end: address + bytes.length }))
+  const ranges = allocations.map(({ address, bytes }) => ({
+    start: address, end: address + bytes.length,
+    cache: address === FX_CACHE_ADDRESS && equal(bytes, fxCacheBlock().bytes),
+  }))
     .sort((a, b) => a.start - b.start)
-  for (const [index, { start, end }] of ranges.entries()) {
+  for (const [index, { start, end, cache }] of ranges.entries()) {
     if (!Number.isInteger(start) || start % 4 || end % 4 || start === end ||
-        start < L2_START || end > L2_END || (index > 0 && start < ranges[index - 1].end)) {
+        (!cache && (start < L2_START || end > L2_END)) || (index > 0 && start < ranges[index - 1].end)) {
       throw new Error('Invalid SHARC render allocation')
     }
   }
@@ -475,11 +480,14 @@ export function combineDt2Plans(...plans: readonly (Dt2RenderPlan | null)[]): Dt
     return found[0]?.[key]
   }
   const frameReceivers = present.flatMap(plan => plan.frameReceivers ?? [])
+  const renderInstruction = pick('renderInstruction'), receiveInstruction = pick('receiveInstruction')
+  const allocations = present.flatMap(plan => plan.allocations)
+  checkAllocations(allocations)
   return {
-    renderInstruction: pick('renderInstruction'),
-    receiveInstruction: pick('receiveInstruction'),
+    renderInstruction,
+    receiveInstruction,
     sites: present.flatMap(plan => plan.sites ?? []),
-    allocations: present.flatMap(plan => plan.allocations),
+    allocations,
     ...(frameReceivers.length ? { frameReceivers } : {}),
   }
 }
@@ -683,6 +691,8 @@ export type Dt2InsertEffect = number | {
  * at least 64) at `address` (8-byte aligned): a new allocation in free L2, or wholly inside DT2_L1_FREE, where it takes
  * no allocation. Without it C effects run on stock's stack. */
 export type Dt2InsertOptions = {
+  /** The independently installed sound-chip packages, with initially empty slots. */
+  packages?: boolean
   stack?: { address: number; bytes?: number }
   /** Send slots: stock's three send calls go through the base, which runs a send's chosen effect (its row's number) on
    * its input and writes its output, or calls stock's effect on (number 0). An effect's state and parameter tables then
@@ -767,7 +777,17 @@ export function dt2InsertDispatcher(
   // With the timing record: where the receiver keeps the registers its record loop takes beyond RECEIVER_KEPT.
   const timeSave = options.sends ? sendScratch + 2 : sendOut
   const timing = !!options.timing
-  const dataWords = timeSave + (timing ? TIME_KEPT.length : 0)
+  const readyAt = timeSave + (timing ? TIME_KEPT.length : 0)
+  const owners = words + readyAt + FX_TAGS.length + 5
+  const dataWords = readyAt + (options.packages ? FX_TAGS.length + 5 + FX_VOICES.length : 0)
+  const ready = (e: number, skip: string) => options.packages ? `
+  R1 = DM(${words + readyAt + e})
+  R1 = PASS R1
+  IF EQ JUMP ${skip}` : ''
+  const packageReceiver = options.packages ? fxReceiver(words + readyAt, REPLY_RECORDS.map(a => a + 4 * DT2_INSERT_ECHO),
+    [0, 1, SEEN, SEEN + 1, GOOD, owners - words, owners + 1 - words, ...Array.from({ length: BUS_TRACKS }, (_, i) => NUMBERS + i), ...Array.from({ length: DT2_SENDS }, (_, i) =>
+      DT2_INSERT_PARAMS_AT + DT2_INSERT_PARAM_WORDS * (DT2_SEND_CHANNEL + i) + DT2_SEND_NUMBER_SLOT).flatMap(i => [i - 1, i])]
+      .map(i => '  DM(' + (words + i) + ') = R0').join('\n')) : ''
   const quiet = QUIET_REGISTERS.length
   const store = (index: number) => `  DM(${save + index}) = ${kept[index]}`
   const load = (index: number) => `  ${kept[index]} = DM(${save + index})`
@@ -779,19 +799,65 @@ export function dt2InsertDispatcher(
   R1 = ${base + stride * BUS_TRACKS}
   ${reg} = ${reg} + R1`
   const bus = (reg: string) => entry(reg, TRACK_BUSES, TRACK_BUS_BYTES)
+  // Each large voice belongs to the address of a channel's choice word. A send's choice
+  // can arrive later than a track's. Never steal an occupied ring or move a running tail.
+  // Read only pointers written here. A new owner always gets init, even after a busy frame.
+  const voices = (prefix: string, skip: string, start: string, params: string, init: number) => `
+${prefix}init${FX_WIDE}:${ready(FX_WIDE, skip)}
+  R3 = 1
+  JUMP ${prefix}claim
+${prefix}run${FX_WIDE}:${ready(FX_WIDE, skip)}
+  R3 = 0
+${prefix}claim:
+${start}
+${FX_VOICES.map((_, i) => `  R1 = DM(${owners + i})
+  COMP(R0, R1)
+  IF EQ JUMP ${prefix}voice${i}`).join('\n')}
+  R3 = 1
+${FX_VOICES.map((_, i) => `  R1 = DM(${owners + i})
+  R1 = PASS R1
+  IF EQ JUMP ${prefix}voice${i}
+  I1 = R1
+  R1 = DM(M5, I1)
+  R2 = ${FX_WIDE + 1}
+  COMP(R1, R2)
+  IF EQ JUMP ${prefix}busy${i}
+  R2 = ${(FX_WIDE + 1) << 8}
+  COMP(R1, R2)
+  IF NE JUMP ${prefix}voice${i}
+${prefix}busy${i}:`).join('\n')}
+  JUMP ${skip}
+${FX_VOICES.map((state, i) => `${prefix}voice${i}:
+  DM(${owners + i}) = R0
+  R8 = ${state}
+  JUMP ${prefix}claimed`).join('\n')}
+${prefix}claimed:
+  R3 = PASS R3
+  IF EQ JUMP ${prefix}play
+  R4 = R8
+${params}
+  R2 = I6
+  CCALL ${init}
+  JUMP ${prefix}run${FX_WIDE}
+${prefix}play:`
   const run = (effect: Dt2InsertEffect | null, e: number) => effect === null ? '' : typeof effect === 'number' ? `run${e}:
 ${bus('R0')}
   I0 = R0
   CALL ${effect}
   M5 = 0                   // an assembly effect may change M5; C code relies on 0
-  JUMP next` : `run${e}:
+  JUMP next` : options.packages && e === FX_WIDE ? `${voices('', 'next', '  R0 = I3\n  R1 = 4\n  R0 = R0 - R1', entry('R8', table, ROW_BYTES), effect.init!)}
+${bus('R4')}
+${entry('R12', table, ROW_BYTES)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP next` : `run${e}:${ready(e, 'next')}
 ${bus('R4')}
 ${entry('R8', effect.state, effect.stateBytes)}
 ${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.c}
   JUMP next${effect.init === undefined ? '' : `
-init${e}:
+init${e}:${ready(e, 'next')}
 ${entry('R4', effect.state, effect.stateBytes)}
 ${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
@@ -876,14 +942,19 @@ ${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' 
   COMP(R0, R1)
   IF EQ JUMP ${effect.init === undefined ? 'srun' : 'sinit'}${e}`).join('\n')}
   JUMP sent                // a number no effect has: the input goes on
-${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : `srun${e}:
+${effects.map((effect, e) => typeof effect === 'number' || effect === null ? '' : options.packages && e === FX_WIDE ? `${voices('s', 'sent', '  R0 = I3', entry('R8', table, ROW_BYTES), effect.init!)}
+  R4 = ${busAt}
+${entry('R12', table, ROW_BYTES)}
+  R2 = I6
+  CCALL ${effect.c}
+  JUMP sent` : `srun${e}:${ready(e, 'sent')}
   R4 = ${busAt}
 ${entry('R8', effect.state, effect.stateBytes)}
 ${entry('R12', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
   CCALL ${effect.c}
   JUMP sent${effect.init === undefined ? '' : `
-sinit${e}:
+sinit${e}:${ready(e, 'sent')}
 ${entry('R4', effect.state, effect.stateBytes)}
 ${entry('R8', effect.params ?? table, effect.params === undefined ? ROW_BYTES : effect.paramBytes)}
   R2 = I6
@@ -1011,6 +1082,7 @@ ${RECEIVER_KEPT.map((reg, k) => `  DM(${words + RECEIVER_SAVE + k}) = ${reg}`).j
   R0 = R0 + R1
   I0 = R0                  // the mailbox
   R1 = DM(M0, I0)
+  ${options.packages ? 'R2 = 0x44584631\n  COMP(R1, R2)\n  IF EQ JUMP fxpacket' : ''}
   R0 = LSHIFT R1 BY R7
   R2 = ${timing ? DT2_INSERT_MAILBOX_TIMED : DT2_INSERT_MAILBOX}
   COMP(R0, R2)
@@ -1221,6 +1293,7 @@ echo:
   R0 = R0 OR R1
   DM(I0, M0) = R0
   DM(I1, M0) = R0
+${packageReceiver ? '  JUMP done' + packageReceiver : ''}
 done:
 ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).join('\n')}
   RTS
@@ -1231,6 +1304,7 @@ ${RECEIVER_KEPT.map((reg, k) => `  ${reg} = DM(${words + RECEIVER_SAVE + k})`).j
   const allocations = [
     { address: codeAddress, bytes: code },
     { address: dataAddress, bytes: new Uint8Array(4 * dataWords) },
+    ...(options.packages ? [fxCacheBlock()] : []),
     ...(stack && !dt2InL1Free(stack.address) ? [{ address: stack.address, bytes: new Uint8Array(stack.bytes) }] : []),
   ]
   checkAllocations(allocations)

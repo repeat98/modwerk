@@ -3,6 +3,7 @@ import { DEVICES_BY_ID } from '../devices/registry'
 import { assetUrl } from '../hosting'
 import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
 import type { Dt2Link } from '../engine/elektron/dt2-unit-link'
+import { siteUpdated } from '../hooks/useBaseInstallPrompt'
 import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
 import { browserMidi, usbUpgradePort } from '../engine/elektron/usb-upgrade'
 import type { MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
@@ -99,7 +100,14 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const buildError = ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined, failed = buildError !== undefined
   const seen = useRef(new Set<Dt2BaseGuideStep>())
   const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
-  const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: result?.files[0].data ?? NO_FILE }, request, sent => step(sent ? 'sent' : 'send-failed'))
+  const [previousBuild] = useState(() => link.getState().identity?.dt2Build)
+  const checkedMidi = request && (async () => {
+    const access = await request()
+    if (await siteUpdated()) throw new Error('Modwerk has changed. Reload this page before installing the base.')
+    await link.checkInstall?.(access, update)
+    return access
+  })
+  const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: result?.files[0].data ?? NO_FILE }, checkedMidi, sent => step(sent ? 'sent' : 'send-failed'))
   // The line is the send's until the guide confirms: the link reads again from Confirm on.
   const holding = view !== 'done' && stage !== 'confirm'
   useEffect(() => {
@@ -130,9 +138,11 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     return () => clearTimeout(timer)
   }, [confirming])
   const running = state.status === 'ready' ? state.identity?.base : state.status === 'stock' ? 'stock' : undefined
-  const found = confirming && running === expected
-  const otherBase = confirming && !!running && running !== 'stock' && running !== expected && running !== previous
-  const stillPrevious = confirming && late && !!running && running !== expected && !otherBase
+  const current = running === expected && (!state.identity?.dt2Build || state.identity.dt2Build === 'current')
+  const changed = running !== previous || previousBuild !== state.identity?.dt2Build
+  const found = confirming && current && changed
+  const otherBase = confirming && !!running && running !== 'stock' && !current && changed
+  const stillPrevious = confirming && late && !!running && !found && !otherBase
   if (found) setView('done') // while rendering, as React adjusts state to what it shows; Done is reached only here
   useEffect(() => { if (view === 'done') step('confirmed') }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (otherBase) step('other-base') }, [otherBase]) // eslint-disable-line react-hooks/exhaustive-deps

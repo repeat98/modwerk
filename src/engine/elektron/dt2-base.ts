@@ -23,3 +23,20 @@ export function dt2BaseOutdated(base?: string) {
   const wanted = DT2_BASE_VERSION.split('.').map(Number), i = wanted.findIndex((n, k) => (version[k] ?? 0) !== n)
   return i >= 0 && (version[i] ?? 0) < wanted[i]
 }
+
+/** CRC32 and byte count of the linked .run block, including its tables. Pin these
+ * with the release, since a development build can report the same version. */
+export const DT2_RUN = { crc: 0x5dfb122d, bytes: 75324 }
+export type Dt2Build = 'current' | 'replace' | 'newer' | 'preview'
+type Reading = { release: boolean; baseVersion: string | null; set: typeof DT2_RUN | null; fx?: { pending: number; failed: number } }
+export function dt2Build(read: Reading): Dt2Build {
+  const version = read.baseVersion?.split('.').map(Number) ?? []
+  const wanted = DT2_BASE_VERSION.split('.').map(Number)
+  const k = wanted.findIndex((n, i) => version[i] !== n)
+  if (k >= 0 && version[k] > wanted[k]) return 'newer'
+  if (read.baseVersion !== DT2_BASE_VERSION || !read.set) return 'replace'
+  if (read.release && read.set.crc === DT2_RUN.crc && read.set.bytes === DT2_RUN.bytes) return 'current'
+  if (import.meta.env?.MODE === 'dt2-preview' && !read.release && read.fx &&
+      read.set.crc === 0x6ff90044 && read.set.bytes === 116224) return 'preview'
+  return 'replace'
+}

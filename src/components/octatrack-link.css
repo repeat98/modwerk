@@ -167,8 +167,8 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .instrument-action:hover { background: var(--surface-hover); }
 .instrument-action:disabled { color: var(--muted); cursor: wait; }
 /* A base the site no longer syncs to: the one next step that blocks everything else, so it is filled. */
-.instrument-action.is-update { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.instrument-action.is-update:hover { background: var(--accent-hover); }
+.instrument-action[data-install], .instrument-action.is-update { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.instrument-action[data-install]:hover, .instrument-action.is-update:hover { background: var(--accent-hover); }
 /* The Octatrack page: the unit's hero on top, then a list of its pages and your module sets beside the one open. */
 .workspace-content:has(> .octatrack-hub) { display: flex; flex-direction: column; padding-bottom: 1rem; }
 .workspace-content:has(> .octatrack-hub) > :not(.octatrack-hub) { flex-shrink: 0; }

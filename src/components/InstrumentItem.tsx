@@ -29,7 +29,7 @@ function zoomUnit(state?: ZoomLinkState) {
  * (`zoom`, its Web MIDI link, null until it loads) shows what it runs, leading to its page.
  * `emptySet` names the Editing line while there is no set (the Digitakt II's, which has none until a module is added).
  */
-export function InstrumentItem({ device, set, href, link, zoom, current, inventory, emptySet }: { device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory; emptySet?: string }) {
+export function InstrumentItem({ device, set, href, link, zoom, current, inventory, emptySet, remember = true }: { remember?: boolean; device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory; emptySet?: string }) {
   const status = useSyncExternalStore(link?.subscribe ?? noSubscription, () => {
     const state = link?.getState()
     return !state ? '' : state.baseUpdate ? 'updating' : state.identity?.canSubmit && state.status === 'ready' ? 'connected' : state.status
@@ -46,8 +46,8 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
     </a>
   }
   const connection = !status || status === 'unsupported' ? '' : LIVE.includes(status as LinkState['status']) ? 'busy' : status === 'connected' || status === 'stock' || status === 'updating' ? status : 'off'
-  // What this browser last read, kept for the Octatrack only.
-  const last = device.id === 'octatrack' && (connection === 'off' || status === 'unsupported') ? lastInventory() : undefined
+  const last = remember && (device.id === 'octatrack' || device.id === 'digitakt-ii') && (connection === 'off' || status === 'unsupported')
+    ? lastInventory(undefined, undefined, device.id) : undefined
   const unit = status === 'updating' ? 'Updating the base · don’t unplug' : status === 'connecting' ? 'Connecting…' : connection === 'busy' ? 'Syncing…'
     : status === 'connected' ? inventory ? inventory.moduleIds.length ? modules(inventory.moduleIds.length) + ' on it' : 'No modules on it' : 'Connected'
     : status === 'stock' ? 'Original OS: install the base' : status === 'busy' ? 'Not answering or in use elsewhere' : 'Not connected'

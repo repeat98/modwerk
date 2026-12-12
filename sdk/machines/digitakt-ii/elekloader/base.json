@@ -507,6 +507,7 @@
       "../base/insert-fx-setup.c",
       "../base/insert-fx-routing.s",
       "../base/link-dev.s",
+      "../base/fx-packages.c",
       "../base/fx-fixture.c"
     ],
     "effects": [
@@ -551,6 +552,7 @@
     ],
     "cflags": [
       "-DMODWERK_DEV",
+      "-DMODWERK_FX_PACKAGES",
       "-Dcore_mixer_descriptor=core_mixer_pages_descriptor",
       "-Dcore_voice_event=core_voice_event_linked",
       "-DFRAME_POINTERS_AT=0x402b6598",

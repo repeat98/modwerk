@@ -7,10 +7,11 @@ import MANIFEST from '../assets/digitakt-ii-module-packages.json'
 import type { Inventory, InventoryChanges, InventoryTarget } from '../../config/inventory'
 import type { SetChange } from '../elekloader/octatrack-link'
 import type { Dt2SetModule } from './dt2-link'
+import { dt2Preview } from './dt2-preview'
 import { sha } from './bytes'
 
 export type Dt2Package = (typeof MANIFEST.packages)[number]
-export const DT2_PACKAGES: readonly Dt2Package[] = MANIFEST.packages
+export const DT2_PACKAGES: readonly Dt2Package[] = [...MANIFEST.packages, ...dt2Preview?.packages ?? []]
 const byModule = (module: string) => DT2_PACKAGES.find(row => row.module === module)
 
 /** What the unit runs and keeps, in the site's module ids: switched-off modules in `offIds`, packages that differ
@@ -57,6 +58,12 @@ export function dt2RemovalPackage(id: string) {
 }
 
 const fetchPackage = async (row: Dt2Package) => {
+  const image = dt2Preview?.images[row.id]
+  if (image) {
+    const data = Uint8Array.from(atob(image), ch => ch.charCodeAt(0))
+    if (sha(data) !== row.sha256) throw new Error('Rebuild the development package for ' + row.name + '.')
+    return data
+  }
   const response = await fetch('/' + row.path)
   if (!response.ok) throw new Error('Couldn’t download ' + row.name + '. Check your connection and try again.')
   const data = new Uint8Array(await response.arrayBuffer())

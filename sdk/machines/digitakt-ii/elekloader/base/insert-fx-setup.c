@@ -68,6 +68,7 @@
 #include "mk2/core.h"
 #include "digitakt-mk2/core.h"
 #include "mk2/fx.h"
+#include "fx-steps.h"
 
 void core_fx_load_main(unsigned int track, unsigned int number); /* insert-fx.c */
 extern uint8_t core_fx_insert[16];                      /* insert-fx.c: 0 no insert, else the sound chip's insert */
@@ -109,6 +110,10 @@ enum {
 /* The list: no insert (a track) or stock's effect (a send), then the effects of core_fx (digitakt-ii/tables/6) in
  * its order, up to its first null entry. A track's choice is its place here, which is also its insert number on the
  * sound chip. */
+#ifdef MODWERK_FX_PACKAGES
+#include "fx-packages.h"
+static uint32_t available;  /* one snapshot for the whole UI tick */
+#endif
 extern const struct dt2_fx *const core_fx[DT2_FX_COUNT];
 static unsigned int effect_count(void)
 {
@@ -120,6 +125,9 @@ static unsigned int effect_count(void)
 static const struct dt2_fx *effect(unsigned int i)
 {
     const struct dt2_fx *fx = i && i < effect_count() ? core_fx[i - 1u] : 0;
+#ifdef MODWERK_FX_PACKAGES
+    if (fx && !(available & (1u << (i - 1u)))) return 0;
+#endif
     return fx && fx->magic == DT2_FX_MAGIC ? fx : 0;
 }
 /* A track's list names entry 0 after what a track without an insert runs: stock's bit reduction, overdrive and sample
@@ -162,11 +170,11 @@ static const struct dt2_fx_value *send_value(unsigned int choice, unsigned int i
     const struct dt2_fx_value *v = main_value(choice, i);
     return is_mix(v) ? 0 : v;
 }
-/* A value's default as the pages hold it: 0-127, a choice at its zone's middle. */
+/* A value's default as the pages hold it: 0-127, a choice inside its zone. */
 static uint8_t initial_of(const struct dt2_fx_value *v)
 {
     const unsigned int steps = v ? words_in(v) : 0u, initial = v ? v->initial & 127u : 0u;
-    return (uint8_t)(steps ? (initial * steps / 128u * 128u + 64u) / steps : initial);
+    return (uint8_t)(steps ? fx_step_word(initial * steps / 128u, steps) : initial);
 }
 #define LIST_ROWS 6u
 /* Stock's header font (the bar's "FX", "Test Rate=10"): the fifteenth of OS 1.17's font objects, which matches
@@ -227,6 +235,28 @@ static uint8_t hot, brake_ticks, braked_track, refusal; /* braked_track: a track
                                                        * one already on another send */
 static uint8_t was_stopped = 1;
 
+#ifdef MODWERK_FX_PACKAGES
+/* A second independent long reverb needs a live measurement of the first playing
+ * on this kit. On recall its assignment is saved, but held until measured. */
+static unsigned int played_windows;
+static uint32_t held_voice;
+static uint32_t reverb_mask(const uint8_t *choice, const uint8_t *send)
+{
+    uint32_t mask = 0;
+    for (unsigned i = 0; i < TRACKS + SENDS; ++i)
+        if ((i < TRACKS ? choice[i] : send[i - TRACKS]) == DT2_FX_MVRB) mask |= 1u << i;
+    return mask;
+}
+static void hold_second(void)
+{
+    uint32_t mask = reverb_mask(core_fx_choice, core_fx_send);
+    held_voice = mask & (mask - 1u);
+    core_fx_braked |= (uint16_t)held_voice;
+    core_fx_send_braked |= (uint8_t)(held_voice >> SEND_BRAKED);
+    played_windows = 0;
+}
+#endif
+
 static int same_tag(const char *a, const char *b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]; }
 
 static unsigned int nibble(const uint8_t *at, unsigned int k) { return (at[k / 2u] >> (k % 2u ? 4 : 0)) & 15u; }
@@ -247,10 +277,12 @@ static uint8_t *values_of(unsigned int s) { return s < TRACKS ? core_fx_setup[s]
 static unsigned int records_of(unsigned int s) { return s < TRACKS ? 1u : 2u; }
 
 /* The installed effect with this tag, 0 for none. */
+/* A missing package plays stock. Keep its saved record until that slot is explicitly replaced. */
+static uint8_t absent[TRACKS + SENDS];
 static unsigned int with_tag(const uint8_t *tag)
 {
     for (unsigned int e = 1; e < effect_count(); ++e)
-        if (effect(e) && same_tag(effect(e)->tag, (const char *)tag)) return e;
+        if (core_fx[e - 1u]->magic == DT2_FX_MAGIC && same_tag(core_fx[e - 1u]->tag, (const char *)tag)) return e;
     return 0;
 }
 
@@ -259,6 +291,9 @@ static void unpack(int kit)
     const uint8_t *b = kit >= 0 && kit < CORE_KITS ? kit_blocks[kit] : 0;
     const int marked = b && b[0] == KIT_MARK;
     unsigned int record = 0;
+#ifdef MODWERK_FX_PACKAGES
+    unsigned int voices = 0;
+#endif
     for (unsigned int s = 0; s < TRACKS + SENDS; ++s) {
         unsigned int choice = 0;
         const unsigned int n = !b ? 0 : marked ? nibble(b + KIT_CHOICES, s) : s < TRACKS ? nibble(b + OLD_CHOICES, s) : 0;
@@ -269,6 +304,11 @@ static void unpack(int kit)
         for (unsigned int i = 0; i < records * SETUP_VALUES; ++i)
             values[i] = (uint8_t)(!choice ? 0u : marked ? get7(b, record * SETUP_VALUES + i)
                                                          : b[OLD_VALUES + record * SETUP_VALUES + i] & 127u);
+        absent[s] = choice && !effect(choice) ? (uint8_t)choice : 0;
+#ifdef MODWERK_FX_PACKAGES
+        if (choice == DT2_FX_MVRB && ++voices > 2u) absent[s] = (uint8_t)choice;
+#endif
+        if (absent[s]) choice = 0;
         if (s < TRACKS) {
             core_fx_choice[s] = (uint8_t)choice;
             core_fx_insert[s] = (uint8_t)choice;
@@ -289,7 +329,8 @@ static int pack(int kit, const uint8_t *choice, const uint8_t *send, int dry)
     for (unsigned int k = 0; k < KIT_BYTES; ++k) b[k] = 0;
     unsigned int tags = 0, records = 0;
     for (unsigned int s = 0; s < TRACKS + SENDS; ++s) {
-        const struct dt2_fx *e = effect(s < TRACKS ? choice[s] : send[s - TRACKS]);
+        unsigned selected = s < TRACKS ? choice[s] : send[s - TRACKS];
+        const struct dt2_fx *e = !selected && absent[s] ? core_fx[absent[s] - 1u] : effect(selected);
         if (!e) continue;
         unsigned int n = 0;
         for (unsigned int k = 0; k < tags && !n; ++k) if (same_tag((const char *)b + KIT_TAGS + 4u * k, e->tag)) n = k + 1;
@@ -331,6 +372,9 @@ static void follow_kit(void)
         live_kit = kit;
         core_fx_braked = 0, core_fx_send_braked = 0;
         unpack(kit);
+#ifdef MODWERK_FX_PACKAGES
+        hold_second();
+#endif
         dirty = 1;
     }
 }
@@ -434,6 +478,24 @@ static unsigned int fill_form(char *out, const char *format, const char *word)
     return n;
 }
 
+/* Stock routes Delay into Reverb and Chorus into both. If two slots use
+ * Midiverb, number both destinations by page, including the first
+ * one. Leave the permanent kit tag and the actual signal path alone. */
+static int repeated_send(unsigned int s)
+{
+    const struct dt2_fx *fx = effect(core_fx_send[s]);
+    if (!fx || !same_tag(fx->tag, "MVRB")) return 0;
+    for (unsigned int k = 0; k < SENDS; ++k)
+        if (s != k && core_fx_send[s] == core_fx_send[k]) return 1;
+    return 0;
+}
+static void number_slot(char *tag, unsigned int n, unsigned int room, unsigned int s)
+{
+    unsigned int at = n < room ? n : room - 1u;
+    tag[at] = (char)('1' + s);
+    tag[at + 1u] = 0;
+}
+
 /* The words for send s's rows, made when the effect it runs changes. A form too long for the header's readout drops
  * its In, then takes the tag for the name (READOUT_ROOM). */
 static void make_names(unsigned int s, const struct dt2_fx *fx)
@@ -443,6 +505,17 @@ static void make_names(unsigned int s, const struct dt2_fx *fx)
     unsigned int t = 0;
     while (t < 4u && fx->tag[t] > ' ' && fx->tag[t] < 127) tag[t] = fx->tag[t], ++t;
     tag[t] = 0;
+    const int numbered = repeated_send(s);
+    if (numbered) {
+        number_slot(tag, t, 4, s);
+        if (t < 4u) ++t;
+        unsigned int end = 0;
+        while (name[end]) ++end;
+        if (end + 3u > sizeof name) end = sizeof name - 3u;
+        name[end++] = ' ';
+        name[end++] = (char)('1' + s);
+        name[end] = 0;
+    }
     for (unsigned int f = 0; f < NAME_FORMS; ++f) {
         const char *format = NAME_FORMAT[f];
         char *out = send_names[s][f];
@@ -451,12 +524,13 @@ static void make_names(unsigned int s, const struct dt2_fx *fx)
         if (fill_form(out, format, name) <= READOUT_ROOM) continue;
         fill_form(out, format, tag);
     }
-    for (unsigned int k = 0; k < 4u; ++k) send_labels[s][LABEL_TAG][k] = k < t ? fx->tag[k] : 0;
+    for (unsigned int k = 0; k < 4u; ++k) send_labels[s][LABEL_TAG][k] = k < t ? tag[k] : 0;
     send_labels[s][LABEL_TAG][4] = 0;
     for (unsigned int side = LABEL_L; side <= LABEL_R; ++side) {
         send_labels[s][side][0] = side == LABEL_L ? 'L' : 'R';
-        for (unsigned int k = 0; k < 3u; ++k) send_labels[s][side][1u + k] = k < t ? fx->tag[k] : 0;
+        for (unsigned int k = 0; k < 3u; ++k) send_labels[s][side][1u + k] = k < t ? tag[k] : 0;
         send_labels[s][side][4] = 0;
+        if (numbered) number_slot(&send_labels[s][side][1], t - 1u, 3, s);
     }
 }
 
@@ -485,6 +559,7 @@ const char *core_fx_routing_word(uint32_t s, const char *stock)
     unsigned int n = 0;
     while (n < 3u && fx->tag[n] > ' ' && fx->tag[n] < 127) routing_words[s][n] = fx->tag[n], ++n;
     routing_words[s][n] = 0;
+    if (repeated_send(s)) number_slot(routing_words[s], n, 3, s);
     return n ? routing_words[s] : stock;
 }
 
@@ -526,12 +601,12 @@ static void follow_send_names(void)
     int changed = !names_made;
     for (unsigned int s = 0; s < SENDS; ++s) {
         const struct dt2_fx *const fx = send_runs(s);
-        if (fx == named[s] && names_made) continue;
-        if (fx) make_names(s, fx);
-        named[s] = fx, changed = 1;
+        if (fx != named[s]) named[s] = fx, changed = 1;
     }
     names_made = 1;
     if (!changed) return;
+    for (unsigned int s = 0; s < SENDS; ++s)
+        if (named[s]) make_names(s, named[s]);
     for (unsigned int k = 0; k < SEND_ROW_COUNT; ++k) {
         if (SEND_ROWS[k].code == CHORUS_SEND_ROW && core_fx_insert_showing()) continue;
         param_word *const row = &PARAM_ROWS[SEND_ROWS[k].code * ROW_WORDS];
@@ -725,10 +800,38 @@ static void keep_in_view(unsigned int choice)
     if (choice >= top_row + LIST_ROWS) top_row = (uint8_t)(choice - LIST_ROWS + 1u);
 }
 
+/* The kit and wire keep stable slot numbers. Only the displayed rows are compact. */
+#ifdef MODWERK_FX_PACKAGES
+static unsigned int list_slot(unsigned int row)
+{
+    if (!row) return 0;
+    for (unsigned i = 1; i < effect_count(); ++i) {
+        const struct dt2_fx *fx = effect(i);
+        if (fx && (sends || !(fx->flags & DT2_FX_SEND_ONLY)) && !--row) return i;
+    }
+    return effect_count();
+}
+static unsigned int list_count(void)
+{
+    unsigned n = 1;
+    while (list_slot(n) < effect_count()) ++n;
+    return n;
+}
+static unsigned int list_row(unsigned int number)
+{
+    for (unsigned r = 1; number && r < list_count(); ++r) if (list_slot(r) == number) return r;
+    return 0;
+}
+#else
+#define list_slot(n) (n)
+#define list_row(n) (n)
+#define list_count() effect_count()
+#endif
+
 /* UP, DOWN or LEVEL in a list: the cursor moves; nothing is loaded. */
 static void move_cursor(int step)
 {
-    const int count = (int)effect_count(), at = (int)cursor;
+    const int count = (int)list_count(), at = (int)cursor;
     int next = at + step;
     next = next < 0 ? 0 : next >= count ? count - 1 : next;
     if (next == at) return;
@@ -764,7 +867,19 @@ static uint32_t over_line(const uint8_t *choice, const uint8_t *send, uint32_t b
     uint32_t judged = 0;
     for (unsigned int i = 0; i < 8; ++i) judged = recent[i] > judged ? recent[i] : judged;
     judged += pending;
-    if (judged < FLOOR + now) judged = FLOOR + now;
+    uint32_t floor_cost = now;
+#ifdef MODWERK_FX_PACKAGES
+    const uint32_t before = reverb_mask(core_fx_choice, core_fx_send) & ~braked_now();
+    const uint32_t after = reverb_mask(choice, send) & ~braked;
+    /* Only a running first instance with eight complete, consecutive playing windows can
+     * replace its provisional price with the observed peak. Charge the full second price. */
+    if (before && !(before & (before - 1u)) && (after & before) && after != before &&
+        played_windows >= 9u && !pending && !modwerk_machine_stopped() && seen_windows == mw_load_windows) {
+        const struct dt2_fx *fx = effect(DT2_FX_MVRB);
+        if (fx && floor_cost >= fx->first) floor_cost -= fx->first;
+    }
+#endif
+    if (judged < FLOOR + floor_cost) judged = FLOOR + floor_cost;
     judged += next - now;
     return judged > LINE ? judged - LINE : 0;
 }
@@ -774,12 +889,31 @@ static void watch(void)
 {
     const uint32_t w = mw_load_windows, dearest = mw_dsp_wmax;
     if (w == seen_windows) return;
+#ifdef MODWERK_FX_PACKAGES
+    if (w != seen_windows + 1u || !dearest || dearest >= LINE || modwerk_machine_stopped()) played_windows = 0;
+    else if (played_windows < 9u) ++played_windows;
+#endif
     seen_windows = w;
     recent[w & 7u] = dearest;
     if (pending && w - pending_at >= 8u) pending = 0;
     const uint8_t stopped = (uint8_t)modwerk_machine_stopped();
-    if (stopped && !was_stopped && braked_now())       /* at STOP, not while stopped */
+    if (stopped && !was_stopped && braked_now()) {     /* at STOP, not while stopped */
         core_fx_braked = 0, core_fx_send_braked = 0, dirty = 1;
+#ifdef MODWERK_FX_PACKAGES
+        hold_second();
+#endif
+    }
+#ifdef MODWERK_FX_PACKAGES
+    if (held_voice && !over_line(core_fx_choice, core_fx_send, braked_now() & ~held_voice)) {
+        core_fx_braked &= (uint16_t)~held_voice;
+        core_fx_send_braked &= (uint8_t)~(held_voice >> SEND_BRAKED);
+        held_voice = 0;
+        played_windows = 0;
+        pending += effect(DT2_FX_MVRB)->first;
+        pending_at = w;
+        dirty = 1;
+    }
+#endif
     was_stopped = stopped;
     hot = dearest > CEILING && dearest < 4u * BLOCK ? (uint8_t)(hot + 1u) : 0u;
     if (hot < 2u || w - braked_at < 2u) return;
@@ -794,6 +928,9 @@ static void watch(void)
         if (e && e->first >= dear) dear = e->first, pick = (int)(TRACKS + k);
     }
     if (pick < 0) return;                              /* stock's own load: nothing of ours to take off */
+#ifdef MODWERK_FX_PACKAGES
+    played_windows = 0;
+#endif
     if (pick < TRACKS) core_fx_braked |= (uint16_t)(1u << pick);
     else core_fx_send_braked |= (uint8_t)(1u << (pick - TRACKS));
     braked_track = (uint8_t)pick, brake_ticks = 2 * TURN_TICKS, braked_at = w, hot = 0, dirty = 1;
@@ -807,6 +944,7 @@ static void refuse(uint8_t why)
 /* YES: the effect under the cursor becomes the track's, with its initial setup values. */
 static void choose(unsigned int track, unsigned int next)
 {
+    if (!next && absent[track]) { absent[track] = 0; save(); dirty = 1; return; }
     if (next >= effect_count() || next == core_fx_choice[track] || (next && !effect(next))) return;
     if (next && effect(next)->flags & DT2_FX_SEND_ONLY) { /* a send effect: a send's list offers it */
         refuse(2);
@@ -815,6 +953,14 @@ static void choose(unsigned int track, unsigned int next)
     uint8_t choice[TRACKS];
     for (unsigned int t = 0; t < TRACKS; ++t) choice[t] = core_fx_choice[t];
     choice[track] = (uint8_t)next;
+#ifdef MODWERK_FX_PACKAGES
+    if (next == DT2_FX_MVRB) {
+        uint32_t mask = reverb_mask(choice, core_fx_send);
+        mask &= mask - 1u;
+        if (mask & (mask - 1u)) { refuse(4); return; }
+        if (mask && played_windows < 9u) { refuse(5); return; }
+    }
+#endif
     if (!pack(live_kit, choice, core_fx_send, 1)) {   /* the kit's block is full: the track keeps its effect */
         refuse(0);                                     /* the header says why */
         return;
@@ -827,11 +973,16 @@ static void choose(unsigned int track, unsigned int next)
     }
     const uint32_t was = price(core_fx_choice, core_fx_send, braked_now()), will = price(choice, core_fx_send, braked);
     if (will > was) pending += will - was, pending_at = seen_windows;
+#ifdef MODWERK_FX_PACKAGES
+    held_voice &= ~(1u << (track));
+    played_windows = 0;
+#endif
     core_fx_braked = (uint16_t)braked;
     for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
         const struct dt2_fx_value *v = setup_value(next, i);
         core_fx_setup[track][i] = v ? (uint8_t)(v->initial & 127u) : 0u;
     }
+    absent[track] = 0;
     core_fx_choice[track] = (uint8_t)next;
     core_fx_insert[track] = (uint8_t)next;
     core_fx_load_main(track, next);
@@ -845,6 +996,7 @@ static void choose(unsigned int track, unsigned int next)
 static int choose_send(unsigned int page, unsigned int next)
 {
     if (next >= effect_count() || (next && !effect(next))) return 0;
+    if (!next && absent[TRACKS + page]) { absent[TRACKS + page] = 0; save(); return 1; }
     if (next == core_fx_send[page]) return 1;
     if (next && effect(next)->flags & DT2_FX_SEND_ONLY)
         for (unsigned int k = 0; k < SENDS; ++k)
@@ -855,6 +1007,14 @@ static int choose_send(unsigned int page, unsigned int next)
     uint8_t send[SENDS];
     for (unsigned int k = 0; k < SENDS; ++k) send[k] = core_fx_send[k];
     send[page] = (uint8_t)next;
+#ifdef MODWERK_FX_PACKAGES
+    if (next == DT2_FX_MVRB) {
+        uint32_t mask = reverb_mask(core_fx_choice, send);
+        mask &= mask - 1u;
+        if (mask & (mask - 1u)) { refuse(4); return 0; }
+        if (mask && played_windows < 9u) { refuse(5); return 0; }
+    }
+#endif
     if (!pack(live_kit, core_fx_choice, send, 1)) {
         refuse(0);
         return 0;
@@ -867,11 +1027,16 @@ static int choose_send(unsigned int page, unsigned int next)
     }
     const uint32_t was = price(core_fx_choice, core_fx_send, braked_now()), will = price(core_fx_choice, send, braked);
     if (will > was) pending += will - was, pending_at = seen_windows;
+#ifdef MODWERK_FX_PACKAGES
+    held_voice &= ~(1u << (SEND_BRAKED + page));
+    played_windows = 0;
+#endif
     core_fx_send_braked = (uint8_t)(braked >> SEND_BRAKED);
     for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
         core_fx_send_values[page][i] = is_mix(main_value(next, i)) ? 127u : initial_of(main_value(next, i));
         core_fx_send_values[page][SETUP_VALUES + i] = initial_of(setup_value(next, i));
     }
+    absent[TRACKS + page] = 0;
     core_fx_send[page] = (uint8_t)next;
     save();
     turned_ticks = 0;
@@ -889,7 +1054,7 @@ static void open_page(void)
 static void open_list(unsigned int s)
 {
     open = 1, sends = 1, slot = (uint8_t)s, dirty = 1, turned_ticks = 0, refused_ticks = 0;
-    cursor = core_fx_send[s], top_row = 0;
+    cursor = list_row(core_fx_send[s]), top_row = 0;
     keep_in_view(cursor);
     reset_encoders();
 }
@@ -914,7 +1079,7 @@ static int list_key(uint32_t key, int func, int repeat)
         return 1;
     case FXK_YES:
         if (repeat) return 1;                          /* YES held: one load, as the press that opened the list */
-        if (choose_send(slot, cursor)) close_page();
+        if (choose_send(slot, list_slot(cursor))) close_page();
         else dirty = 1;                                /* refused: the header says why */
         return 1;
     case FXK_NO:
@@ -1009,7 +1174,7 @@ int core_fx_setup_key(const uint8_t *brain, const uint32_t *event)
         move_cursor(key == FXK_UP ? -1 : 1);
         break;
     case FXK_YES:
-        choose(track, cursor);
+        choose(track, list_slot(cursor));
         dirty = 1;
         break;
     default:
@@ -1034,18 +1199,22 @@ static int main_at(unsigned int s, unsigned int place)
     return -1;
 }
 
-/* A knob turned on a value: a number by the encoder's scaled count, a choice one detent a step (each at its zone's
- * middle). */
+/* Each detent advances a choice. On a send, spread the three BANK positions
+ * across the dial so a quick turn can stop in the middle. Store the position
+ * in that slot's own seven-bit value. The display and engine use the same zones. */
 static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value, int32_t *event)
 {
+    const int detents = event[4] < -128 ? -128 : event[4] > 128 ? 128 : (int)event[4];
     const int delta = fw_enc_list(&encoders, event, fw_enc_param) / 256;
     const int steps = (int)words_in(value);
     int v;
-    if (steps) {
-        const int32_t detents = event[4];              /* the raw count, as LEVEL reads it: a slow detent scales to 0 */
-        int zone = (int)values[i] * steps / 128 + (detents > 0) - (detents < 0);
+    if (steps == 3 && value->label && same_tag(value->label, "BANK")) {
+        v = values[i] + 4 * detents;
+        v = v < 21 ? 21 : v > 106 ? 106 : v;          /* centre to centre, ten or eleven detents across MV2 */
+    } else if (steps) {
+        int zone = (int)values[i] * steps / 128 + detents;
         zone = zone < 0 ? 0 : zone >= steps ? steps - 1 : zone;
-        v = (zone * 128 + 64) / steps;
+        v = (int)fx_step_word((unsigned)zone, (unsigned)steps);
     } else {
         v = (int)values[i] + delta;
     }
@@ -1096,6 +1265,14 @@ int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
 void core_fx_setup_tick(uint8_t *ctrl)
 {
     ++ticks;
+#ifdef MODWERK_FX_PACKAGES
+    const uint32_t ready = dt2_fx_ready;
+    if (ready != available) {
+        available = ready;
+        reload = 1;
+        close_page(); /* never interpret a stale cursor as a different choice */
+    }
+#endif
     follow_kit();
     watch();
     follow_send_names();
@@ -1112,7 +1289,7 @@ void core_fx_setup_tick(uint8_t *ctrl)
         const unsigned int track = active_track();
         if (track != shown_track) {
             shown_track = (uint8_t)track;
-            cursor = core_fx_choice[track];
+            cursor = list_row(core_fx_choice[track]);
             keep_in_view(cursor);
             reset_encoders();
             turned_ticks = 0;
@@ -1214,7 +1391,7 @@ static void draw_list(void *bmp, unsigned int count, unsigned int top, unsigned 
         const unsigned int i = top + r;
         const int y = 46 - 9 * (int)r;                 /* rows from 46 down to 1: an outline fits from 53 to 0 */
         /* the name's five rows are y + 1 to y + 5, its columns from 2 */
-        fw_textf(bmp, fw_font_narrow, 2, y + 1, TEXT_LEFT, "%s", name(i));
+        fw_textf(bmp, fw_font_narrow, 2, y + 1, TEXT_LEFT, "%s", name(list_slot(i)));
         if (i == loaded) {
             fw_fillrect(bmp, 0, y, LIST_RIGHT, y + 6, INVERT);
         } else if (i == at) {                          /* an outline a pixel clear of the name */
@@ -1268,6 +1445,10 @@ static void draw_selector(void *bmp, unsigned int showing)
         const char *from = fx ? fx->tag : SEND_ICONS[k];
         while (n < 4u && from[n] > ' ' && from[n] < 127) name[n] = from[n], ++n;
         name[n] = 0;
+        if (fx && repeated_send(k)) {
+            number_slot(name, n, 4, k);
+            if (n < 4u) ++n;
+        }
         const int y = SELECTOR_Y[k];
         const int width = n ? 4 * (int)n - 1 : 0;      /* three columns a glyph and one between */
         fw_textf(bmp, fw_font_narrow, 1 + (BOX_RIGHT - 1 - width + 1) / 2, y, TEXT_LEFT, "%s", name);
@@ -1377,6 +1558,20 @@ static void brake_header(void *bmp)
                  effect_name(core_fx_send[braked_track - TRACKS]), send_label(braked_track - TRACKS));
 }
 
+#ifdef MODWERK_FX_PACKAGES
+const char *core_fx_step_label(unsigned int track, unsigned int i);
+static void draw_insert_steps(void *bmp, unsigned int track)
+{
+    for (unsigned int i = 0; i < SETUP_VALUES; ++i) {
+        const char *label = core_fx_step_label(track, i);
+        if (!label) continue;
+        const int x = 59 + 26 * (int)(i % 3u), y = i < 3u ? 42 : 15;
+        fw_fillrect(bmp, x - 12, y - 9, x + 12, y + 9, CLEAR);
+        fw_textf(bmp, fw_font, x, y - 3, TEXT_CENTER, "%s", label);
+    }
+}
+#endif
+
 /* ev_draw: (bitmap, controller), y counted from the bottom. Stock's geometry, measured on its FX page: knob columns
  * centred at x 33, 59, 85 and 111 (A to D; in a list B, C and D's places, the list taking the left column and A's),
  * rings centred at y 42 and 15, labels in fw_font with their last row at y 27 and 0. */
@@ -1390,6 +1585,9 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         if (page) {
             draw_send_page(bmp, page - 1u);
         } else if (on_fx && core_fx_insert[track] && main_view_on_top(brain)) {
+#ifdef MODWERK_FX_PACKAGES
+            draw_insert_steps(bmp, track);
+#endif
             /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
             for (int y = 5; y <= 45; y += 4) dot(bmp, DIVIDER_X, y); /* light, clear of the header and labels */
         }
@@ -1415,6 +1613,12 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Send effect only");
     else if (refused_ticks && refusal == 3)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "On another send");
+#ifdef MODWERK_FX_PACKAGES
+    else if (refused_ticks && refusal == 4)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 2 Midiverbs");
+    else if (refused_ticks && refusal == 5)
+        fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Play 5s to measure");
+#endif
     else if (refused_ticks)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "Max 4 FX, 8 slots");
     else if (turned_ticks && setup_value(choice, turned)) {
@@ -1429,6 +1633,6 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         fw_textf(bmp, FONT_HEADER, 19, 56, TEXT_LEFT, "FX Setup");
     fw_fillrect(bmp, 18, 54, 127, 63, INVERT);
 
-    draw_list(bmp, effect_count(), top_row, cursor, choice, sends ? send_effect_name : effect_name);
+    draw_list(bmp, list_count(), top_row, cursor, list_row(choice), sends ? send_effect_name : effect_name);
     draw_values(bmp, choice, values, setup_value);
 }

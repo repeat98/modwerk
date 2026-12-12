@@ -130,6 +130,7 @@ export interface Ep0Diagnostics { counts: number[]; token: number; supportsRemai
 
 export interface VendorIdentity {
   canSubmit: boolean; base: string; model: string
+  dt2Build?: import('../elektron/dt2-base').Dt2Build
   /** Read separately through MWCP after IDENTIFY; absent on older bases. */
   capabilities?: RuntimeCapabilities
 }

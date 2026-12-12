@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Use the stock page and kit fixtures, with a sparse set of ready slots. */
+#define main original_page_driver
+#define MODWERK_FX_PACKAGES
+#include "dt2_insert_fx_setup_host.c"
+#undef main
+volatile uint32_t dt2_fx_ready;
+const char *core_fx_step_label(unsigned track, unsigned i)
+{
+    (void)track; (void)i;
+    return 0;
+}
+int main(void)
+{
+    live_kit = 0;
+    available = 7;
+    sends = 0;
+    CHECK(list_count() == 3 && list_slot(2) == E_BETA);
+    sends = 1;
+    CHECK(list_count() == 4 && list_slot(3) == E_CHORUS);
+    choose(0, E_ALPHA);
+    core_fx_setup[0][1] = 77;
+    CHECK(choose_send(0, E_CHORUS));
+    core_fx_send_values[0][0] = 39;
+    save();
+    uint8_t saved[KIT_BYTES];
+    memcpy(saved, kit_blocks[0], KIT_BYTES);
+    unpack(1);
+    CHECK(!core_fx_insert[0] && !core_fx_send[0]);
+    available = 2;
+    unpack(0);
+    CHECK(!core_fx_insert[0] && !core_fx_send[0] && list_count() == 2 && list_slot(1) == E_BETA);
+    choose(2, E_BETA);
+    CHECK(core_fx_insert[2] == E_BETA);
+    available = 7;
+    unpack(0);
+    CHECK(core_fx_insert[0] == E_ALPHA && core_fx_setup[0][1] == 77);
+    CHECK(core_fx_send[0] == E_CHORUS && core_fx_send_values[0][0] == 39);
+    CHECK(core_fx_insert[2] == E_BETA);
+    available = 2;
+    unpack(0);
+    choose(0, 0);
+    CHECK(choose_send(0, 0));
+    available = 7;
+    unpack(0);
+    CHECK(!core_fx_insert[0] && !core_fx_send[0] && core_fx_insert[2] == E_BETA);
+    /* A project bringing the original kit back restores its choices by tag. */
+    memcpy(kit_blocks[0], saved, KIT_BYTES);
+    unpack(0);
+    CHECK(core_fx_setup[0][1] == 77 && core_fx_send_values[0][0] == 39 && !core_fx_insert[2]);
+    if (failed) return 1;
+    puts("ok");
+    return 0;
+}

@@ -1,6 +1,6 @@
 # Digitakt II: release tests a unit runs by hand
 
-The [test procedure](../../../docs/TEST_PROCEDURE.md)'s steps 6 to 10 need a USB link, and the Digitakt II has none yet ([GOAL.md](GOAL.md)). So a base release, and a module that adds sound-chip work, runs these three tests by hand on the exact image named by its SHA-256:
+Use the [USB link](LINK.md) for identity, inventory, load and trials during [steps 6 to 10](../../../docs/TEST_PROCEDURE.md). A base release or module that adds sound processing still needs these three checks on the exact image identified by its SHA-256.
 
 1. USB and Overbridge with the base installed.
 2. A long session.
@@ -85,4 +85,4 @@ Put the results in the release's verification record, one table per test:
 - each recording's scan summary;
 - for headroom, every ladder step you ran with its result, and the H you found.
 
-A step not run stays in the table as "not run", with the reason. Once the Digitakt II has a USB link, these tests become the test procedure's steps 6 to 10 on that link, and this page shrinks to what only a person can judge.
+Record a skipped step as “not run” with the reason. For [USB effects](LINK.md#development-fx-packages), also record the individual package hashes. A controller-only RAM boot cannot test a change to the sound-chip receiver.

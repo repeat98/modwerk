@@ -8,6 +8,7 @@ import type { Inventory, InventoryChanges, InventoryTarget } from '../config/inv
 import type { VendorIdentity } from '../engine/elekloader/upload-usb'
 import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
 import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
+import { dt2Preview } from '../engine/elektron/dt2-preview'
 import { dt2BaseOutdated } from '../engine/elektron/dt2-base'
 
 export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
@@ -42,8 +43,12 @@ export const OCTATRACK_SYNC: SyncMachine = {
 
 export const DT2_SYNC: SyncMachine = {
   id: 'digitakt-ii', name: 'Digitakt II', menu: 'SETTINGS › MODWERK › MODULES',
-  review: (set, inventory) => dt2Review(set, inventory),
-  needsBase: identity => dt2BaseOutdated(identity?.base),
+  review: (set, inventory, identity) => identity?.dt2Build === 'newer'
+    ? { needsSync: false, problem: new Error('Your Digitakt II runs a newer base. Reload Modwerk before syncing.') }
+    : identity?.dt2Build !== 'preview' && dt2Preview?.packages.some(row => set.moduleIds.includes(row.id))
+    ? { needsSync: false, problem: new Error('These effects need the matching development base and hardware checks.') }
+    : dt2Review(set, inventory),
+  needsBase: identity => identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base),
   hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync.',

@@ -1,0 +1,154 @@
+# Digitakt II USB effects, 12 December 2026
+
+**Development only.** The 13 packages build separately. The first receiver stalled on a real unit.
+All 13 transfers and their individual Undo operations passed on the revised receiver. No public release has been made.
+
+## Build
+
+- OS 1.17 input SHA-256 `26c22f6652625ac2cfd47f7ee970d388ed8b6427dae3563c0a6a2f2d334350d5`.
+- Development base `a95e78de`. Linked image SHA-256 `fba28bda2483044651756ab42be86ac1fccae01ea4d5d8e3c538c80a471477e7`.
+  Running set CRC32 `3927b2df` over 114,756 bytes. Retired after the two failures below.
+- Revised development base `addaa6b2`. Linked image SHA-256 `6292faa5ed9d68f438c667c63a0b01086ebb9879c6a2190a499d80a2833a514a`.
+  Running set CRC32 `35f977c2` over 115,076 bytes. Installed for the USB checks below.
+- Controller `11b8e192` in RAM, linked SHA-256 `e43eb1006f5c4eed61dab6c7bafad8ab8a031e20a422ae161adebe59fc04adc6`.
+  Running set `0de5771b` over 115,860 bytes. The controller and menu checks on interim `343605c1` confirmed a different stock widget still drew an unrelated label.
+- Latest tested controller `f2422041`, linked image SHA-256 `acf501e78b5ec49bfd36eb086d9f0a86f93a8d30aeb7d27c8e1f34f40312f6a0`.
+  Running set `6ff90044` over 116,224 bytes, RAM boot CRC `98e2d2e3`. The private preview requires that
+  identity and the development flag. The sound-chip image matches `addaa6b2` byte for byte.
+- The [effects build](../../sdk/effects/README.md) emits 13 USB packages totalling 151,424 bytes.
+  [Midiverb](../../sdk/digitakt-ii/midiverb/TESTING.md) carries the engine and 225 programs in 59,552 bytes.
+  Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
+- The published base remains 0.2.1 `af1dd2ab`. A separate release build matched its pinned hash. Its loader lacks the package feature.
+
+## What ran
+
+| Check | Observation |
+| --- | --- |
+| Software procedure | 1,121 SDK tests executed and 84 skipped in 173 jobs on `f2422041`. The procedure has no Digitakt II hardware driver. USB identity and meter readings below were taken separately through the unit queue. |
+| Controller emulation | Main UI reached. Identity matched the linked build. FET76 and Midiverb each entered trial. With no sound chip, Keep returned busy. Undo restored zero live modules. The pending reset still needed the sound chip. |
+| Combined boot | The linked development image reached the main UI with both processors running. The simulated audio link reported no missed blocks or processor halt through startup. |
+| Paired trials | Sent Mackity and Midiverb separately through the emulated controller's SysEx router. Waited for the sound-chip acknowledgement and compared each complete engine in its slot. All 3,168 and 59,456 bytes matched respectively. Undo after each returned to zero active modules with both status masks clear. No physical USB, Keep or listening test. |
+| Sound-chip format | The boot stream check reported no errors on the stock and development images. |
+| Host loader and simulated receiver | 4,693 blocks matched the installed images and both acknowledgement locations. Checked gaps, reordered and corrupt data, retries, cache operations and dispatch. A host rollback during a Midiverb update restarted the previous payload with a new token. |
+| Private program bank | Rebuilt all 13 packages byte for byte with the standalone bank input. The table generator worked outside the checkout and refused a different input. |
+| Independent instances | Two L1 delay lines. Interleaved renders matched separate runs. Insert and send tests kept a playing instance in its own buffer when the other moved. A third simultaneous choice was refused. |
+| Kit recall | The host fixture switched kits, removed and reinstalled an effect, saved an unrelated change and restored the original settings. The second Midiverb waited for eight complete load windows in playback after recall. |
+| Website | Local HTTP served the 13 package hashes and matching payloads. The preview's inventory test requested only Phaser when only its installed hash differed. Ordinary builds omit the preview. |
+| Real unit, earlier build only | Digitakt II development 0.2.1, set `eb82d003`, 108,636 bytes, zero live modules. Across 13 half-second windows of 750 blocks each, DSP averaged 41.69% and peaked at 45.08%. Playback was left as found. This is not a pattern benchmark or a Midiverb price. |
+
+## On the instrument
+
+On the first receiver, with a scratch project and no modules kept (generation 16), Mackity entered
+trial and Undo returned to zero live modules. The unassigned Midiverb and VCA160 trials each
+stalled the DSP block meter. Their failure masks were 0xe4000000 and 0xe0080000 respectively.
+The controller took Undo but the DSP did not acknowledge the reset. After each owner power cycle
+the meter moved, the masks cleared and the original empty inventory was still present.
+
+On the same unit, the owner reported that NO could not leave the empty MODULES page. A remote NO
+left the frame unchanged. The owner supplied a photo of a controller exception. The meter had been
+moving and there were no modules or trial. After a restart the original inventory was intact.
+The controller simulator reproduced a fault on NO from empty MODULES and STATUS. With a row in
+SETTINGS, NO returned to the parent.
+
+## Corrections
+
+- Run cache maintenance from L1. After each cache register access, leave twelve unrelated full
+  instructions. Write back and invalidate both data caches together, then invalidate the instruction
+  cache. See the SHARC+ Core Programming Reference rev 1.4, chapters 8, 9 and 32. The paired simulator
+  used its optional type 26a handler for SYNC. It models instruction flow without hardware cache timing.
+  VCA160, Mackity and Midiverb matched byte for byte and Undo cleared both masks with the revised
+  receiver on controller build `b4b95dc8`. The final menu build has an identical sound-chip image.
+- Give the stock key handler an inert item on empty pages. The simulated controller on `addaa6b2`
+  returned to the selected parent row after NO from STATUS, MODULES twice and SETTINGS, then to the
+  main screen. The host regression exercises empty and populated lists, including without Remote Ctrl.
+
+## Revised receiver on the instrument
+
+On `addaa6b2`, each of the 13 packages was the only module in a USB trial. Each reported
+one matching live module, no DSP pending or failure bits and a moving audio meter. After each Undo
+the DSP acknowledged reset and the previous empty inventory was still generation 16. The longest
+receipt was Midiverb at 3.77 seconds after controller acceptance. These were unassigned transfers.
+They cannot establish processing cost or audio quality. NO returned to the parent from STATUS,
+empty MODULES twice and SETTINGS. With the insert and send fixes in RAM the logo clipped like the
+other headings. The small list icon was unchanged.
+
+On scratch pattern A04 with `11b8e192`, the first PROG step moved from 1 to 2 on both a send
+and an insert. The send also reached 102 and the middle bank could be selected from either direction.
+The old mapping rounded some of the 102 positions back a step. The regression checks every position
+for 1 to 128 choices, both directions for PROG and at least ten detents in MV2 on the send. The two
+send names distinguish the Delay return's routing to the Reverb return. Both returned to stock and
+track 16 returned to its stock FX page before Undo.
+
+| A04 during playback | Half-second windows | Mean DSP | Peak block |
+| --- | ---: | ---: | ---: |
+| Stock sends with the package ready | 4 | 44.33% | 48.63% |
+| Delay replaced by MV1 program 1 | 10 | 49.38% | 51.31% |
+| Delay replaced by MV2 position 102 | 5 | 52.50% | 54.05% |
+| Delay replaced by MV2 position 54 | 5 | 45.24% | 47.25% |
+| Delay MV2 position 54 and Reverb MV1 position 43 | 6 | 45.63% | 47.45% |
+
+Replacing a stock send also removes its DSP cost. These short readings do not set admission prices.
+A third concurrent Midiverb was refused. See [the digital audio checks](../../sdk/digitakt-ii/midiverb/TESTING.md#digitakt-ii-over-usb)
+for silence, tail and gain measurements. These runs ended with Undo. No project was saved.
+
+## Whole set on the unit
+
+On `f2422041` the insert showed program 2 and MV2 after the banner cleared and after switching to
+SRC and back to FX. On the send, 27 steps from 1 reached 28 and ten steps on BANK reached MV2.
+The stock widgets used for choices had drawn waveforms or BPM even when the formatter was correct.
+The FX page now reads the choice from the sound and draws its word.
+
+The owner had a scratch project open. The stored inventory was empty at generation 16. Kept Mackity,
+tried Midiverb and undid it, then kept the other twelve including Midiverb. All thirteen were on and live at generation 29. All 13 reported hash prefixes matched
+the package files. The meter averaged 41.94% with a 44.87% peak over nine half-second windows
+stopped with no assignments. Undid a removal of Mackity. When undoing a Midiverb removal the first
+local driver incorrectly expected an open trial while the DSP reloaded. The unit had already returned
+to normal. A fresh query confirmed all 13 packages and clear masks.
+
+Restarted the same controller from RAM. During the +Drive restore the controller already reported 13
+live modules while the DSP still had pending transfers. The site now waits before opening a trial and
+checks the identity again at the end of that wait. All 13 hashes matched after restore, the DSP pending
+and failure masks cleared, and load averaged 42.03% with a 45.36% peak over six windows. Repeated the
+Midiverb removal and Undo. After the DSP finished reloading, the 13 hashes and generation still matched.
+Removed just the test packages one by one and verified the empty set at generation 42 before and after
+a second RAM restart. These are warm restarts. A physical power cycle with this full set is untested.
+
+**Unsaved track controls need investigation.** After changing Midiverb on track 16, choosing the stock
+effect showed the original controls immediately. After a RAM restart the stock Overdrive and SRR
+Routing controls differed from the original capture. Restored them on the stock page. After another RAM
+restart the entire FX area below the header matched the original capture. No project save was issued.
+Check both explicit project save and the unsaved work state before release. A correct page immediately
+after choosing Default does not prove that the edit persists.
+
+## Replacing just the sound code
+
+With `f2422041` still running, kept Mackity and Midiverb together at generation 44. Selected
+MV1 program 28 on Delay, captured A04 over USB, stopped and restored the stock send. Sent a
+private comparison build of Midiverb with one pole of smoothing on each wet output. The 96-byte
+header and the program data were identical. Only the sound code differed. Package SHA-256
+`f24166cb34221b317cc51bf7ca0fe940f74b61bb8e032eeeb879224bda972d94`.
+Two modules remained live, the running base CRC stayed `6ff90044` and the DSP acknowledged
+59,456 payload bytes. Repeated the same send test, restored stock and undid the update. Both
+original package hashes were present at generation 44. Removing the two test modules left the
+original empty set at generation 46. The owner chose the original sound. The comparison build was removed from the beta.
+
+The last second of each three-second stereo loop capture measured −22.76 and −22.82 dBFS RMS.
+The band from 6.5 to 24 kHz measured −50.74 and −55.32 dBFS. These are measurements of the whole
+mix. The high band includes musical content. The stop points differed, so the two tail recordings
+cannot establish the difference in decay time. See [the matched host renders](../../sdk/digitakt-ii/midiverb/TESTING.md#digitakt-ii-over-usb).
+
+## Hardware work remaining
+
+Follow [the release checks](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) in a scratch project.
+The host needs the matching [USB identity](../../sdk/machines/digitakt-ii/LINK.md#development-fx-packages).
+
+1. Verify the sound of each insert and send. Check early Keep, cable loss, retry and power-on recovery.
+2. Price each effect against the same pattern with its slot empty. Measure both the worst block and
+   the average under modulation. Repeat the two-instance test on independent tracks and sends, including
+   bank changes, loud tails, busy patterns and the refusal of a third.
+3. Save different settings in two projects. Reopen each, switch kits, remove a package, change a
+   different effect, save and reinstall. Confirm the original tag, settings, locks and send levels.
+   Check normal restart and SETTINGS held at startup. Restore the initial inventory.
+4. Verify USB modes, Overbridge, long playback, stock recovery, and the website's upgrade from
+   0.2.1 on the eventual release candidate. Keep the public catalogue and registration unchanged
+   until the owner reviews the hardware results.

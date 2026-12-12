@@ -298,10 +298,22 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
             raise ValueError('%s has changed since its copy %s was made from it: redo the copy, then record the new '
                              'SHA-256 in base.json.' % (source.relative_to(APP) / copy['from'], copy['path']))
         shutil.copyfile(own / 'copies' / copy['path'], mods / copy['path'])
+    # A development overlay can change shared translation units without changing the
+    # published source hashes. Fold it into the sources when promoting the base.
+    if dev and machine == 'digitakt-ii':
+        for overlay in ('fx-loader.patch', 'menu-empty.patch'):
+            subprocess.run(['git', 'apply', '--whitespace=error', str(own / overlay)], cwd=mods, check=True)
+        subprocess.run([sys.executable, '-B', str(own.parent / 'tools/menu_icons.py'),
+                        '--candidate', str(mods / 'base/menu-icons.h')], check=True)
     core = mods / config['core']
     for item in (APP / config['include']).iterdir():
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
+    if dev and machine == 'digitakt-ii':
+        # The development contract includes package-only ports too. No engine in the base.
+        records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
+                                           str(mods / 'base/fx-fixture.c')], cwd=APP)
+        add['contribute'] = [row for row in add['contribute'] if row['to'] != 'core_fx'] + json.loads(records)
     add.pop('effects', None)   # the sound chip's effects: built after the SDK's package (with_effects), not a mod.json key
     for folder, files in add.pop('shared', {}).items():
         # Modwerk's machine-neutral sources (the runtime loader, the upload controller) beside the machine's own, so
@@ -357,14 +369,12 @@ def sizes(package):
 
 
 def with_effects(data, roots):
-    """The package with its sound chip's insert and send effects (base.json's effects: folders of sdk/effects/), compiled
-    and linked by scripts/dt2-effects.mjs with the vendored Selache, in build.dt2_inserts (src/engine/elekloader/
-    dt2-effects.ts), which composeDt2MachineBuild turns into the sound chip's part of the image."""
+    """The dispatcher and fixed slot contract only. Each module builds its own sound code separately."""
     if roots != ['sdk/effects']:
         raise ValueError('base.json effects: only sdk/effects is supported, not %s.' % roots)
     with tempfile.TemporaryDirectory(prefix='modwerk-effects-') as work:
         out = Path(work) / 'inserts.json'
-        built = subprocess.run(['node', str(APP / 'scripts/dt2-effects.mjs'), 'build', '--out', str(out)], cwd=APP,
+        built = subprocess.run(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'base', str(out)], cwd=APP,
                                capture_output=True, text=True)
         if built.returncode:
             raise ValueError('The effects did not build: ' + (built.stderr or built.stdout).strip())

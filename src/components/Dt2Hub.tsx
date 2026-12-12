@@ -4,7 +4,8 @@ import type { Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
 import { DEVICES_BY_ID, DT2_SET_ROUTE, DT2_UNIT_ROUTE } from '../devices/registry'
 import { dormantDt2Link, noMidiDt2Link } from './dt2-dormant'
-import { DT2_BASE_VERSION, dt2BaseOutdated } from '../engine/elektron/dt2-base'
+import { BaseChangelog } from './BaseChangelog'
+import { DT2_BASE_VERSION } from '../engine/elektron/dt2-base'
 import { dt2Inventory, dt2ModuleId, prepareDt2Set } from '../engine/elektron/dt2-module-set'
 import { DIGI_MODS } from '../devices/digi-mods'
 import { DigiModPreview } from '../devices/DigiModPreview'
@@ -79,7 +80,10 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   }, [connected, link])
   const busy = ['sending', 'trial', 'finishing', 'connecting'].includes(status)
   const kept = canSync ? link.kept() : undefined, inventory: Inventory | undefined = kept && dt2Inventory(kept)
-  const needsBase = connected && (dt2BaseOutdated(identity?.base) || !identity?.canSubmit)
+  const preview = identity?.dt2Build === 'preview'
+  const newer = identity?.dt2Build === 'newer'
+  const needsBase = connected && !newer && (DT2_SYNC.needsBase(identity) || !identity?.canSubmit)
+  const newerHint = 'This Digitakt II runs a newer base. Reload Modwerk before syncing.'
   const selected = sets.find(set => set.id === selectedId) ?? sets[0]
   const onUnit = (set: Configuration) => !!inventory && set.moduleIds.length > 0 && same(set.moduleIds, [...inventory.moduleIds, ...inventory.offIds ?? []])
   const version = identity?.base.replace('digitakt-ii@', '')
@@ -91,6 +95,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
     : busy ? [status === 'connecting' ? 'Connecting…' : 'Syncing…', null]
     : status === 'stock' ? ['Connected · original OS', <button key="install" className="button button-primary" onClick={onInstall}>Install the base</button>]
     : status === 'busy' ? ['Digitakt II isn’t answering', <button key="retry" className="button button-quiet" onClick={() => void link.retry()}>Try again</button>, state.notice?.text]
+    : newer ? ['Newer base on unit', null, newerHint]
     : connected ? [<>Connected · {inventory ? modules(inventory.moduleIds.length) + ' on it' : 'Modwerk base'}{selected && onUnit(selected) && <> · same as <b>{selected.name}</b></>}</>,
       needsBase ? <button key="update" className="button button-primary" onClick={onInstall}>Update the base</button> : null]
     : state.noDevice ? ['No Digitakt II over USB', connect, 'Plug it in with a data cable and switch it on.']
@@ -121,7 +126,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
           <h3 id="dt2-base-cell">Base</h3>
           {!connected ? offCell : <>
             <p className="hub-test"><span className={'unit-led is-' + (needsBase ? 'load' : 'on')} aria-hidden="true" />Modwerk base {version}</p>
-            <p className="hub-empty">{needsBase ? <>Base {DT2_BASE_VERSION} is out. Update it in Setup to sync modules.</> : 'The newest base. Modules you keep stay on its +Drive and come back after a power cycle.'}</p>
+            <p className="hub-empty">{preview ? 'Development base. Effect timing and sound checks are pending.' : newer ? newerHint : needsBase ? <>Base {DT2_BASE_VERSION} is out. Update it in Setup to sync modules.</> : 'The newest base. Modules you keep stay on its +Drive and come back after a power cycle.'}</p>
           </>}
         </section>
         <section className="hub-cell hub-cell-unit" aria-labelledby="dt2-memory-cell">
@@ -144,16 +149,17 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         <h2 className="hub-view-title">Setup</h2>
         <section className="hub-section hub-base" aria-labelledby="dt2-setup-base-title">
           <h3 id="dt2-setup-base-title">Modwerk base</h3>
-          <p>{connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
+          <p>{newer ? newerHint : connected ? <>Your Digitakt II runs the Modwerk base {version}.{needsBase && <> Base {DT2_BASE_VERSION} is out: update it to sync your sets. Your kept modules stay on the +Drive.</>}</>
             : status === 'stock' ? 'Your Digitakt II runs Elektron’s OS. Install the base once over USB to sync module sets. Later base updates come the same way.'
             : 'Connect your Digitakt II to see which base it runs. Installing the base for the first time? The guide takes you through it.'}</p>
           {/* Until the page knows what the unit runs, Connect leads; the guide is there for a first install. */}
-          {connected || status === 'stock'
+          {newer || preview ? null : connected || status === 'stock'
             ? <button type="button" className={'button ' + (status === 'stock' || needsBase ? 'button-primary' : 'button-quiet')} onClick={onInstall}><Icon name="download" size={16} />{status === 'stock' ? 'Install the base' : needsBase ? 'Update the base' : 'Install the base again'}</button>
             : <div className="hub-base-actions">{busy ? <button type="button" className="button button-primary" disabled>Connecting…</button> : status !== 'unsupported' && <button type="button" className="button button-primary" onClick={() => void (status === 'busy' ? link.retry() : link.connect())}>{status === 'busy' ? 'Try again' : 'Connect'}</button>}
               <button type="button" className="button button-quiet" onClick={onInstall}><Icon name="download" size={16} />Install the base</button></div>}
           <p className="link-hint">{DT2_BACK_TO_STOCK} To start once without modules, hold SETTINGS while switching it on. <a className="text-button" href="#faq/digi-recovery">If it won’t start</a></p>
         </section>
+        <BaseChangelog machine="digitakt-ii" />
         <details className="hub-section hub-help" open={state.noDevice || undefined}>
           <summary>Can’t connect?</summary>
           <p>Use Chrome or Edge on a computer, and allow MIDI with SysEx when the browser asks.</p>
@@ -196,6 +202,6 @@ export function Dt2SidebarItem({ link, set, current, onInstall, forceInstall }: 
   const unit = link ?? dormantDt2Link()
   const { status, identity } = useOctatrackLink(unit)
   const kept = status === 'ready' && identity?.canSubmit ? unit.kept() : undefined, inventory = kept && dt2Inventory(kept)
-  return <><InstrumentItem device={DEVICES_BY_ID['digitakt-ii']} set={set} emptySet="No module set yet" href={'#' + DT2_SET_ROUTE} link={unit} inventory={inventory} current={current} />
+  return <><InstrumentItem remember={!!link} device={DEVICES_BY_ID['digitakt-ii']} set={set} emptySet="No module set yet" href={'#' + DT2_SET_ROUTE} link={unit} inventory={inventory} current={current} />
     <OctatrackSidebarStatus link={unit} inventory={inventory} machine={DT2_SYNC} onInstall={onInstall} forceInstall={!!link && forceInstall} href={link ? undefined : '#' + DT2_UNIT_ROUTE} /></>
 }

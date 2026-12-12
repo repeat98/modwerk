@@ -30,6 +30,13 @@
 #include <stdint.h>
 #include "mk2/core.h"
 #include "mk2/fx.h"
+#include "fx-steps.h"
+#ifdef MODWERK_FX_PACKAGES
+#include "fx-packages.h"
+static unsigned int installed(unsigned int n) { return n && (dt2_fx_ready & (1u << (n - 1u))) ? n : 0; }
+#else
+#define installed(n) (n)
+#endif
 
 #undef core_mixer_descriptor
 extern const void *core_mixer_pages_descriptor(uint32_t page); /* mixer.c's, under its development name */
@@ -49,7 +56,7 @@ const void *core_mixer_descriptor(uint32_t page);
 #define WIDGET_WORDS 17u
 static const uint8_t WIDGET_LOOK[] = { 0, 2, 4, 7, 8, 15, 16 };
 /* The stock parameters each kind of value borrows its widget and formatter from (OS 1.17's parameter table). */
-static const uint16_t KIND_DONOR[3] = { 37, 49, 82 };    /* Filter Resonance, Filter Env. Depth, LFO 1 Trig Mode */
+static const uint16_t KIND_DONOR[3] = { 37, 49, 37 };    /* Resonance, Env. Depth, plain knob under a choice */
 #define LOOK_WORDS (sizeof WIDGET_LOOK)
 #define PAGES ((const uint32_t *)0x4293ba94u)   /* 44-byte page descriptors, ids up to 32: eight codes from +8 */
 #define PAGE_WORDS 11u
@@ -94,8 +101,8 @@ static uint32_t page[PAGE_WORDS];
 static struct { uint32_t max, name, shortname, formatter, look[LOOK_WORDS]; } stock[MAIN_VALUES];
 static const struct dt2_fx *shown;
 
-/* A choice (STEPPED) on the FX page: stock's text widget (LFO Trig Mode's), a value 0 to steps - 1, one a detent, shown
- * as its word by the formatter of its knob position. The frame handler gives the effect the middle of the value's zone
+/* A choice (STEPPED) on the FX page: a value 0 to steps - 1, shown
+ * as its word by the formatter of its knob position. The frame handler gives the effect the representative word of the value's zone
  * of 0-127, as the setup values carry it. A formatter is (value << 8, text out); stock's end by copying their text
  * with 0x40000e82 (out, text), as machine-knobs.c's do. */
 #define COPY_TEXT ((void (*)(char *, const char *))0x40000e82u)
@@ -203,6 +210,26 @@ static const void *insert_descriptor(uint32_t id)
 #define TARGET_COUNT 71u
 #define ROW_SLOT 1u                             /* +0x04, the sound slot */
 #define ROW_DEFAULT 4u                          /* +0x10, the value << 8 */
+
+/* Some stock widgets paint their own icons regardless of the formatter, e.g.
+ * Trig Mode draws a waveform. The insert overlay reads the same per-sound
+ * choice the native parameter editor saves, never the transient DSP mailbox. */
+#ifdef MODWERK_FX_PACKAGES
+const char *core_fx_step_label(unsigned int track, unsigned int i)
+{
+    const uint32_t sounds = TRACK_SOUNDS;
+    if (!sounds || track >= TRACKS || i >= MAIN_VALUES) return 0;
+    const struct dt2_fx *fx = effect_of(core_fx_insert[track]);
+    const struct dt2_fx_value *v = fx && fx->main[i].name ? &fx->main[i] : 0;
+    const uint32_t count = steps_of(v);
+    if (!count) return 0;
+    const uint32_t slot = PARAMS[MAIN_CODE[i] * ROW_WORDS + ROW_SLOT];
+    if (slot >= TARGET_COUNT) return 0;
+    const volatile uint16_t *sound = (const volatile uint16_t *)(sounds + 0x34u + SOUND_STRIDE * track + 0x14u);
+    const uint32_t k = sound[slot] >> 8;
+    return v->words[k < count ? k : count - 1u];
+}
+#endif
 
 /* A new choice on a track: its six main values start at the effect's initial values (a knob it leaves unused, and
  * Default, at stock's defaults), in the kit's sound, which the page shows and a save keeps, and in the targets. */
@@ -317,7 +344,7 @@ extern uint8_t core_fx_send[3], core_fx_send_values[3][12], core_fx_send_braked;
 #define SEND_SLOTS 13u
 static const uint8_t SEND_CHANNEL[3] = { 17u, 18u, 16u }; /* stock's page order (delay, reverb, chorus) to the chip's */
 static uint8_t send_sent[3][SEND_SLOTS], send_turn;
-static uint8_t send_number(unsigned int s) { return core_fx_send_braked >> s & 1u ? 0u : (uint8_t)(core_fx_send[s] & 15u); }
+static uint8_t send_number(unsigned int s) { return core_fx_send_braked >> s & 1u ? 0u : installed(core_fx_send[s] & 15u); }
 static unsigned int send_pair(uint32_t *pair, unsigned int n, unsigned int k)
 {
     const unsigned int s = k / SEND_SLOTS, i = k % SEND_SLOTS;
@@ -347,6 +374,20 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
     if (data_bytes != FRAME_DATA_BYTES || frame_bytes != FRAME_BYTES) {
         return;
     }
+#ifdef MODWERK_FX_PACKAGES
+    uint32_t packet[16];
+    if (dt2_fx_packet(reply ? (const volatile uint16_t *)reply + 2 * ECHO_WORD : 0, packet)) {
+        echo_seen = confirmed = 0;
+        for (unsigned int t = 0; t < TRACKS; ++t) {
+            sent_choice[t] = 0;
+            if (!core_fx_insert[t]) continue;
+            uint16_t *block = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * t);
+            for (unsigned int i = 0; i < MAIN_VALUES; ++i) block[MAIN_HALF[i]] = 0;
+        }
+        for (unsigned int k = 0; k < 16; ++k) put_tail(k, packet[k]);
+        return;
+    }
+#endif
     read_echo(reply);
     const uint32_t now = ++frames;
     const int fresh = echo_seen && now - echo_frame <= ECHO_FRESH;
@@ -354,7 +395,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
     uint16_t cleared = 0;
     unsigned int n = 0;
     for (unsigned int track = 0; track < TRACKS; ++track) {
-        const unsigned int bit = 1u << track, choice = core_fx_braked & bit ? 0u : core_fx_insert[track] & 15u;
+        const unsigned int bit = 1u << track, choice = core_fx_braked & bit ? 0u : installed(core_fx_insert[track] & 15u);
         if (choice != sent_choice[track]) {
             sent_choice[track] = (uint8_t)choice;
             chosen_at[track] = now;
@@ -362,7 +403,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
             setup_went[track] = 0;
         }
         if (!choice) {
-            if (core_fx_braked & bit) {                /* braked: Default on the sound chip, its knobs still kept from stock */
+            if ((core_fx_braked & bit) || core_fx_insert[track]) { /* braked or unavailable: Default on the sound chip, its knobs still kept from stock */
                 cleared |= (uint16_t)bit;
             }
             continue;
@@ -370,12 +411,12 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
         wire[track >> 3] |= (uint32_t)choice << (4 * (track & 7u));
         const struct dt2_fx *fx = effect_of(choice);
         uint16_t *values = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * track);
-        for (unsigned int i = 0; fx && i < MAIN_VALUES; ++i) {   /* a choice's step to the middle of its zone */
+        for (unsigned int i = 0; fx && i < MAIN_VALUES; ++i) {   /* a choice's step to its zone */
             const uint32_t steps = steps_of(fx->main[i].name ? &fx->main[i] : 0);
             if (steps) {
                 uint32_t k = values[MAIN_HALF[i]] >> 8;
                 k = k >= steps ? steps - 1u : k;
-                values[MAIN_HALF[i]] = (uint16_t)(((k * 128u + 64u) / steps) << 8);
+                values[MAIN_HALF[i]] = (uint16_t)(fx_step_word(k, steps) << 8);
             }
         }
         if (fresh && choice_in(echo_held, track) == choice && (int32_t)(echo_frame - chosen_at[track]) >= 0) {

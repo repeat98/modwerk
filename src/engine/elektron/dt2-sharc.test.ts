@@ -6,6 +6,8 @@ import {
   DT2_INSERT_STACK_BYTES, DT2_L1_FREE, type Dt2InsertEffect, type Dt2InsertOptions, dt2InsertDispatcher, dt2TestInsert,
   planDt2FrameReceive, planDt2Inserts, planDt2MachinePlayers, planDt2MachineSelectors,
 } from './dt2-sharc'
+import { FX_CACHE_ADDRESS, FX_CACHE_PC, fxCacheBlock } from './dt2-fx-receiver'
+import { FX_BYTES, FX_TAGS, FX_WIDE, FX_VOICES, fxSlot } from './dt2-fx-slots'
 import { assembleSharc, sharcProgramCounter } from './sharc-asm'
 
 // No Elektron firmware here: the stock-dependent checks are proved locally against the owner's OS file, and these
@@ -84,6 +86,8 @@ type Call = { pc: number; reg: Map<number, number>; mem: Map<number, number> }
 type Effect = { kind: 'asm' | 'c'; clobber?: readonly number[]; act?: (machine: Machine) => void }
 
 class Machine {
+  // Cache operations are observable instructions. This interpreter does not model cache timing.
+  cacheOps: number[] = []
   reg = new Map<number, number>()
   mem = new Map<number, number>()
   calls: Call[] = []
@@ -95,7 +99,8 @@ class Machine {
   constructor(allocations: readonly { address: number; bytes: Uint8Array }[], code: readonly number[], effects = new Map<number, Effect>()) {
     this.effects = effects
     for (const { address, bytes } of allocations) {
-      if (code.includes(address)) this.code.push({ pc: sharcProgramCounter(address), bytes })
+      if (address === FX_CACHE_ADDRESS) this.code.push({ pc: FX_CACHE_PC, bytes })
+      else if (code.includes(address)) this.code.push({ pc: sharcProgramCounter(address), bytes })
       else for (let k = 0; k < bytes.length; k += 4) this.mem.set(address + k, new DataView(bytes.buffer, bytes.byteOffset).getUint32(k, true))
     }
     for (let n = 0; n < 0x80; n++) this.reg.set(n, (0x5a000000 + n * 0x1001) >>> 0) // recognisable junk
@@ -200,8 +205,17 @@ class Machine {
       return null
     }
     if (hi >> 12 === 9) { this.mem.set(this.address(hi >> 9 & 7, hi >> 6 & 7, true), lo); return null } // type 16a
+    if ((hi >> 8 === 0x10 || hi >> 8 === 0x11) && lo === 0x3e000) {
+      if (block.pc !== FX_CACHE_PC) throw new Error('cache access outside L1')
+      const at = (after - block.pc) * 2
+      if (at + 72 > block.bytes.length || block.bytes.subarray(at, at + 72).some(Boolean)) throw new Error('cache MMR wait')
+      this.cacheOps.push(hi >> 8 === 0x10 ? -1 : this.r(hi & 0xff))
+    }
     switch (hi >> 8) {
-      case 0x00: if (hi || lo) throw new Error('unknown'); return null
+      case 0x00:
+        if (hi === 0x40 && !lo && block.pc === FX_CACHE_PC) { this.cacheOps.push(0); return null }
+        if (hi || lo) throw new Error('unknown')
+        return null
       case 0x01: if (this.condition(cond)) this.compute(lo & 0x7fffff); return null
       case 0x06: {
         if (!this.condition(cond)) return null
@@ -768,5 +782,109 @@ describe('Digitakt II insert dispatcher', () => {
       m.calls = []; m.reg.set(U.I(6), frame).set(U.I(7), frame - 8); m.run(entry)
       expect(m.calls.map(c => c.pc)).toEqual([C_INIT, C])
     })
+  })
+})
+
+describe('independent Digitakt II FX packages', () => {
+  it('keeps cache maintenance in the L1 gap with a type 26a barrier and rejects any other L1 block', () => {
+    const cache = fxCacheBlock()
+    expect(cache.address).toBe(0x28000000 + FX_CACHE_PC * 2)
+    expect(cache.address + cache.bytes.length).toBeLessThanOrEqual(0x282eb000)
+    expect([...cache.bytes.subarray(0, 6)]).toEqual([0x40, 0, 0, 0, 0, 0])
+    expect(combineDt2Plans({ allocations: [cache] })?.allocations).toEqual([cache])
+    expect(() => combineDt2Plans({ allocations: [allocation(cache.address)] })).toThrow()
+    expect(() => combineDt2Plans({ allocations: [{ ...cache, address: cache.address - 64 }] })).toThrow()
+  })
+
+  it('initialises exactly the acknowledged slot and rejects gaps, bad checksums and cross-slot writes', () => {
+    const code = 0x20020000, data = 0x20024000, frame = 0x264000
+    const entries = new Map<number, Effect>()
+    const effects = FX_TAGS.map((_, i) => {
+      const { c, init, state, capacity, sendOnly } = fxSlot(i)
+      entries.set(c, { kind: 'c' }).set(init, { kind: 'c' })
+      return { c, init, state, stateBytes: sendOnly || i === FX_WIDE ? 0 : capacity }
+    })
+    const plan = dt2InsertDispatcher(new Uint8Array(6), code, data, effects,
+      { sends: true, timing: true, packages: true, stack: { address: 0x2eb000, bytes: 4096 } }, ['g0', 'g1', 'g2'])
+    const m = new Machine(plan.allocations, [code], entries)
+    m.mem.set(4 * 0x3e000, 0x414141)
+    const receive = (token: number, offset: number, total: number, valid = true) => {
+      const packet = [0x44584631, token, offset, total, 1, 2, 3, 4, 5, 6, 7, 8]
+      const check = packet.reduce((c, word) => ((c >>> 1 | c << 31) ^ word) >>> 0)
+      m.mem.set(frame, 3)
+      m.reg.set(U.I(3), frame)
+      packet.push(valid ? check : check ^ 1)
+      packet.forEach((v, k) => m.mem.set(frame + 0x804 + 4 * k, v))
+      const replies = [0x266220, 0x267220].map(start => start + 4 * DT2_INSERT_ECHO)
+      for (const address of replies) m.mem.set(address, 0)
+      m.run(sharcProgramCounter(plan.frameReceivers![0]))
+      for (const address of replies) {
+        if (!m.word(address)) continue
+        expect([0, 1, 2, 3].map(k => m.word(address + 4 * k))).toEqual([0x46584131, token, offset, check])
+      }
+      expect(m.word(replies[0])).toBe(m.word(replies[1]))
+      return !!m.word(replies[0])
+    }
+    const play = (number: number) => {
+      m.mem.set(data, number)
+      m.calls = []
+      m.run(sharcProgramCounter(code))
+      return m.calls.map(call => call.pc)
+    }
+    for (const [i, engine] of effects.entries()) {
+      const token = i + 1, start = i * FX_BYTES
+      expect(play(token)).toEqual([])
+      expect(receive(token, start, 0)).toBe(true)
+      expect(receive(token, start, fxSlot(i).bytes + 32)).toBe(false)
+      expect(receive(token, start, 64, false)).toBe(false)
+      expect(receive(token, start + FX_BYTES, 64)).toBe(false)
+      expect(receive(token, start + 32, 64)).toBe(false)
+      expect(receive(token, start, 64)).toBe(true)
+      expect(receive(token, start, 64)).toBe(true)
+      expect(receive(token + 1, start + 32, 64)).toBe(false)
+      expect(m.cacheOps).toEqual([])
+      expect(receive(token, start + 32, 64)).toBe(true)
+      expect(m.word(fxSlot(i).address + 60)).toBe(8)
+      // SYNC, read CFG, DM+PM write-back/invalidate, SYNC, I invalidate, SYNC.
+      expect(m.cacheOps.splice(0)).toEqual([0, -1, 0xc1c101, 0, 0x10141, 0])
+      if (!fxSlot(i).sendOnly) {
+        expect(play(token)).toEqual([engine.init, engine.c])
+        expect(play(token)).toEqual([engine.c])
+      }
+    }
+    const midiverb = effects[FX_WIDE]
+    const voice = (n: number) => {
+      play(n)
+      return m.calls.map(call => [call.pc, call.reg.get(U.R(call.pc === midiverb.init ? 4 : 8))])
+    }
+    const a = FX_VOICES[0], b = FX_VOICES[1]
+    expect(voice(0xddd)).toEqual([[midiverb.c, a], [midiverb.init, b], [midiverb.c, b]])
+    expect(voice(0xdd0)).toEqual([[midiverb.c, b], [midiverb.init, a], [midiverb.c, a]])
+    expect(voice(0xdd0)).toEqual([[midiverb.c, b], [midiverb.c, a]])
+    expect(voice(0)).toEqual([])
+    // A reverb on a send and another on any track. Retiring the send frees
+    // just its own buffer, even if its number arrives after the track change.
+    const io = 0x200cc000, input = 0x200ca000, output = 0x200cb000
+    m.mem.set(io + 4, input).set(io + 12, output).set(input, input + 256).set(input + 4, input + 512)
+    m.mem.set(output, output + 256).set(output + 4, output + 512)
+    const sendNumber = data + 4 * (DT2_INSERT_PARAMS_AT + 16 * DT2_SEND_CHANNEL + DT2_SEND_NUMBER_SLOT)
+    m.mem.set(sendNumber, 13 << 8)
+    const insn = plan.sites![0].instruction
+    const send = () => {
+      m.mem.set(STOCK_I7, STOCK_I6).set(STOCK_I7 - 4, RESUME - 1)
+      m.reg.set(U.R(12), io).set(U.I(6), STOCK_I7).set(U.I(7), STOCK_I7 - 8)
+      m.calls = []
+      m.run((insn[2] << 16 | insn[3] << 24 | insn[4] | insn[5] << 8) >>> 0)
+      return m.calls.map(call => [call.pc, call.reg.get(U.R(call.pc === midiverb.init ? 4 : 8))])
+    }
+    expect(send()).toEqual([[midiverb.init, a], [midiverb.c, a]])
+    expect(voice(0xd)).toEqual([[midiverb.init, b], [midiverb.c, b]])
+    expect(send()).toEqual([[midiverb.c, a]])
+    expect(voice(0xdd)).toEqual([[midiverb.c, b]])
+    m.mem.set(sendNumber, 0)
+    expect(voice(0xdd)).toEqual([[midiverb.c, b], [midiverb.init, a], [midiverb.c, a]])
+    expect(receive(99, 0, 0)).toBe(true)
+    expect(play(1)).toEqual([])
+    expect(play(2)).toEqual([effects[1].init, effects[1].c])
   })
 })

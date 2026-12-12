@@ -263,6 +263,8 @@ function encode(text: string, line: number, pc: number): Encoded[] {
   const upper = t.toUpperCase()
   const one = (width: 16 | 32 | 48, build: (labels: Map<string, number>) => bigint, extra: Encoded = {}): Encoded[] => [{ width, build, ...extra }]
   const expr = (e: string) => (labels: Map<string, number>) => evaluate(e, labels, line)
+  // SHARC+ Core Programming Reference, type 26a.
+  if (upper === 'SYNC') return one(48, () => 1n << 38n)
   if (upper === 'NOP') return one(48, () => 0n)
   if (upper === 'CRET') {
     // I12 = DM(M7, I6); NOP; RETURN; NOP; RFRAME -- the stock player's epilogue, as one unit.

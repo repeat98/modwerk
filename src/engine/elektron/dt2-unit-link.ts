@@ -5,8 +5,11 @@
 // (setstore.c), so a kept set survives a power cycle and a base update. One change is one trial on this base: a sync of
 // several keeps all but the last at once and leaves the last on trial for keep() (or undo()).
 import type { LinkState, SetChange } from '../elekloader/octatrack-link'
-import { DT2_PORT, Dt2Refused, dt2Set, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
-import { McRefused, mcFinish, mcModules, mcTry, parseMcLoad, type McLoad, type McModules } from './mc-link'
+import { rememberInventory } from '../../config/inventory'
+import { dt2Inventory } from './dt2-module-set'
+import { dt2Build } from './dt2-base'
+import { DT2_PORT, readDt2Identity, Dt2Refused, dt2Set, parseDt2Ident, readDt2LinkLog, withDt2, type Dt2Identity, type Dt2SetModule } from './dt2-link'
+import { McRefused, mcFinish, mcModules, mcTry, mcUploadSession, type McCall, parseMcLoad, type McLoad, type McModules } from './mc-link'
 import { findUnit, type MidiAccessLike } from './os-upgrade-midi'
 import { browserMidi } from './usb-upgrade'
 
@@ -37,6 +40,25 @@ const atLeast = (version: number[] | null, wanted: number[]) => {
 export const dt2BaseName = (identity: Dt2Identity) => 'digitakt-ii@' + (identity.baseVersion ?? '0.1')
 
 export type Dt2Reading = { identity: Dt2Identity; set: Dt2SetModule[] | null; modules: McModules | null; load: McLoad | null }
+
+// The sound chip acknowledges every block. A live controller module on its own
+// says nothing about whether the audio processor finished receiving the image.
+export async function awaitDt2Fx(call: McCall, signal?: AbortSignal, phase: 'trial' | 'restore' = 'trial') {
+  // At startup the base streams every kept slot in turn. A full restore can
+  // outlast an individual transfer. There is no open trial during that wait.
+  const end = Date.now() + (phase === 'restore' ? 16000 : 7000)
+  do {
+    signal?.throwIfAborted()
+    const reply = await call(IDENT)
+    const identity = reply && parseDt2Ident(reply)
+    const fx = identity?.fx
+    if (!fx) throw new Error('The Digitakt II stopped reporting its effects.')
+    if (fx.failed) throw new Error('The sound chip could not load an effect. Check audio and restart your Digitakt II if it has stopped.')
+    if (!fx.pending) return identity
+    await new Promise(resolve => setTimeout(resolve, 70))
+  } while (Date.now() < end)
+  throw new Error('The sound chip did not finish loading the effect.')
+}
 
 export class Dt2Link {
   private state: LinkState
@@ -99,6 +121,12 @@ export class Dt2Link {
     await this.read()
   }
   retry() { this.setRead = undefined; return this.access ? this.read() : this.connect() }
+  /** Probe the actual port again immediately before an OS send, while polling is held. */
+  async checkInstall(access: MidiAccessLike, update: boolean) {
+    const read = await readDt2Identity(access)
+    if (!read && update) throw new Error('The Digitakt II no longer answers. Reconnect before updating.')
+    if (read && dt2Build(read) === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before updating.')
+  }
   /** Leaves the MIDI line to an OS update (Dt2BaseDialog): no reads until the returned release, once the one under way ends. */
   async hold() {
     this.held++
@@ -144,11 +172,13 @@ export class Dt2Link {
         return { identity, set, modules, load }
       })
       if (['sending', 'trial', 'finishing'].includes(this.state.status)) return
+      if (read?.set && read.set !== this.last?.set && read.set.every(module => module.sha))
+        rememberInventory(dt2BaseName(read.identity), dt2Inventory(read.set))
       this.last = read ?? undefined
       if (read) this.history = [...this.history, { at: Date.now(), load: read.load }].slice(-HISTORY)
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
-      const next: LinkState = { status: 'ready', identity: { canSubmit, base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice: this.state.status === 'ready' ? this.state.notice : undefined }
+      const next: LinkState = { status: 'ready', identity: { canSubmit, dt2Build: dt2Build(read.identity), base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice: this.state.status === 'ready' ? this.state.notice : undefined }
       if (JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (error instanceof Dt2Refused) this.set({ status: 'busy', notice: { tone: 'error', text: STATUS_TEXT[error.status] ?? error.message } })
@@ -172,18 +202,43 @@ export class Dt2Link {
     const identity = this.state.identity, abort = this.abort = new AbortController()
     this.setRead = undefined
     const total = changes.length
+    const sound = !!this.last?.identity.fx
+    let trialOpen = false
     try {
+      if (identity.dt2Build === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before syncing.')
+      if (!sound && changes.some(change => change.data.length >= 80 && (change.data[76] & 0x80)))
+        throw new Error('The selected effects require a base with a sound loader. Your set has not changed.')
+      if (sound && identity.dt2Build !== 'preview' && identity.dt2Build !== 'current') throw new Error('This effect loader does not match the site.')
       for (const [i, change] of changes.entries()) {
         abort.signal.throwIfAborted()
         this.set({ status: 'sending', identity, module: change.module, progress: i / total })
-        const tried = await this.call(call => mcTry(call, change.data))
+        const tried = await this.call(async call => {
+          const before = this.last?.identity
+          // Do not open a trial on top of a boot restore. Check the identity
+          // from the final reply in case the device changed during the wait.
+          const read = sound ? await awaitDt2Fx(call, abort.signal, 'restore')
+            : await call(IDENT).then(raw => raw && parseDt2Ident(raw))
+          abort.signal.throwIfAborted()
+          if (!read || read.set?.crc !== before?.set?.crc || read.set?.bytes !== before?.set?.bytes ||
+              dt2Build(read) !== identity.dt2Build) throw new Error('The connected base changed. Read the unit again before syncing.')
+          const result = await mcTry(call, change.data)
+          trialOpen = !!result
+          if (result && sound) await awaitDt2Fx(call, abort.signal)
+          abort.signal.throwIfAborted()
+          return result
+        })
         if (!tried) throw new Error('The Digitakt II stopped answering.')
-        if (i < total - 1) { this.set({ status: 'finishing', identity, module: change.module }); await this.call(call => mcFinish(call, true)) }
+        if (i < total - 1) { this.set({ status: 'finishing', identity, module: change.module }); await this.endTrial(true, sound); trialOpen = false }
       }
       this.set({ status: 'trial', identity, module, progress: 1 })
       // The unit undoes a trial after ten seconds without a request: one every three while it waits.
-      this.ping = setInterval(() => void this.call(call => call(IDENT)).catch(() => {}), PING_MS)
-    } catch (error) {
+      this.ping = setInterval(() => void this.call(call => mcUploadSession(call)).catch(() => {}), PING_MS)
+    } catch (cause) {
+      let error = cause
+      if (trialOpen) {
+        try { await this.endTrial(false, sound) } catch { error = new Error('Couldn’t confirm Undo. Reconnect and check the modules on your Digitakt II.') }
+      }
+      this.set({ status: 'ready', identity })
       const cancelled = error instanceof DOMException && error.name === 'AbortError'
       await this.read()
       this.set({ ...this.state, notice: { tone: 'error', text: cancelled ? 'Cancelled. The changes before it stay on your Digitakt II.' : explain(error) } })
@@ -194,17 +249,28 @@ export class Dt2Link {
   async reconnected() { return true }
   keep() { return this.finish(true) }
   undo() { return this.finish(false) }
+  private async endTrial(keep: boolean, sound: boolean) {
+    const result = await this.call(async call => {
+      if (sound && keep) await awaitDt2Fx(call)
+      const finished = await mcFinish(call, keep)
+      if (sound && !keep && finished) await awaitDt2Fx(call)
+      return finished
+    })
+    if (!result) throw new Error('The Digitakt II stopped answering. Check the set on the unit.')
+  }
   private async finish(keep: boolean) {
     if (this.state.status !== 'trial') return
     clearInterval(this.ping)
     const identity = this.state.identity
     this.set({ status: 'finishing', identity, module: this.state.module })
     try {
-      await this.call(call => mcFinish(call, keep))
+      await this.endTrial(keep, !!this.last?.identity.fx)
       this.set({ status: 'ready', identity, notice: { tone: 'success', text: keep ? 'Kept on your Digitakt II. It starts with these modules after a power cycle.' : 'Undone. Your Digitakt II runs what it ran before.' } })
     } catch (error) { this.set({ status: 'ready', identity, notice: { tone: 'error', text: explain(error) } }) }
-    const notice = this.state.notice
+    let notice = this.state.notice
     await this.read()
+    if (keep && notice?.tone === 'success' && this.last?.identity.stored && !['saved', 'restored'].includes(this.last.identity.stored.result))
+      notice = { tone: 'error', text: 'Couldn’t confirm the +Drive save. Check the set on your unit before switching it off.' }
     this.set({ ...this.state, notice })
   }
 }

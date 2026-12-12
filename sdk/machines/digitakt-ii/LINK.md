@@ -86,7 +86,7 @@ like stock's.
 The base adds one entry after SYSTEM, with the Modwerk mark as its 9x9 icon
 ([`base/menu.c`](elekloader/base/menu.c)). Its pages are stock menu pages with the mark as their header icon:
 
-- **STATUS** is a readout with no rows, so the arrows move nothing. It shows load, peak, free pool memory, the
+- **STATUS** is a readout, so the arrows move nothing. It shows load, peak, free pool memory, the
   modules on, and the base's version (`base/version.c`: raise it with every base released), redrawn twice a second.
 - **MODULES** lists every live or stored module as a stock switch row (SYNC's page type and box). YES toggles,
   RIGHT turns on, LEFT off. Off keeps the package on the +Drive and survives a power cycle. A switch that cannot
@@ -94,7 +94,7 @@ The base adds one entry after SYSTEM, with the Modwerk mark as its 9x9 icon
 - **SETTINGS** holds the modules' own SETTINGS rows and, on a development base, REMOTE CTRL. The base's
   voices row stays in SETTINGS itself, where the released base put it (`base.json` keeps it).
 
-Redraw the icons with `tools/menu_icons.py`. The title icon is `public/modwerk-mark.svg` rendered at 35x35.
+Redraw the icons with `tools/menu_icons.py`. The released title icon uses `public/modwerk-mark.svg` at 35×35. The development build crops the left and bottom four pixels from a 39×39 mark to match the stock headings.
 
 ## Traps and gaps
 
@@ -183,3 +183,33 @@ Addresses were mapped from the owner's exact stock OS 1.17 through Modwerk's rea
 hashes and USB interface facts are recorded. The link, log and loader glue are the Digitone II's (Lukas Schmolz,
 GPL-3.0-or-later), the wire format and RAM boot the Analog Rytm MKII's; OS 1.17's task table and stack facts come from
 btzz5w8w5d-star's work. Stock firmware stays private.
+
+## Development FX packages
+
+Only the development build with the matching sound-chip receiver supports these packages. The first
+twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
+a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
+the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
+or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
+HELLO keeps a trial alive. An identity poll alone cannot do that.
+
+Keep stores a single set of packages on the +Drive across projects. Saving a project records the kits
+and module data. A kit's FXI1 record identifies effects by tag and holds six setup values per insert
+and twelve values per send. Main insert controls are the track's FX values. A kit has room for four
+distinct tags and eight records. A send takes two records. When an engine is absent its slot plays
+stock and the saved record stays until explicitly replaced. Test with two projects, different kits,
+an update and Undo, a missing effect, save and reload, a normal restart and SETTINGS held at startup.
+
+For stepped choices, the stock heading and the icon below can disagree. A widget may paint its
+own symbols regardless of the formatter. Check the word on the FX page after the heading times
+out and after leaving and returning to FX. On the send page, a selector with more than 64 choices
+needs a representable word in each zone. Use `fx_step_word` and check in both directions.
+
+OS 1.17 dispatches keys to the selected item even for NO. Keep an inert item on a readout
+or empty list. Test NO on STATUS, on MODULES twice with nothing installed and on SETTINGS
+without any contributed rows. Each must return to the selected parent row.
+
+Fold elekloader/fx-loader.patch and elekloader/menu-empty.patch into the shared
+sources when promoting the base. The release sources remain byte-identical while hardware tests are
+pending. A controller-only RAM boot does not install the new sound-chip receiver.
+The [package verification record](../../../docs/verification/2026-12-12-digitakt-ii-usb-effects.md) names the development image and outstanding unit checks.

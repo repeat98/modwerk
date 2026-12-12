@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Generate an isolated catalogue for vite build --mode dt2-preview. No OS or
+// development base is read or served. Each package is produced by the real linker.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { buildPackages, runtimeEffects } from './digitakt-ii-fx-packages.mjs'
+import ot from '../src/catalog/module-documents.json' with { type: 'json' }
+
+// The instrument controls, ranges and credit come from the port. The Octatrack
+// catalogue supplies the common names, families, contributors and author credits.
+const copy = {
+  FUZZ: ['Shape a fuzz pedal with four voicings and a sputtering decay.', 'Choose SUST for long sustain or OCTV for an octave up. Turn SPUT to break up the tail.'],
+  MACK: ['Drive the input stage of an Airwindows mixing desk emulation.', 'Push TRIM until the peaks round off, then lower PAD to compare at the same volume.'],
+  PHAS: ['Sweep a phaser with 4, 6, 8 or 12 stages and feedback of either sign.', 'Choose the stage count in Setup. Set the sweep free or lock it to the pattern with SYNC.'],
+  FLNG: ['Sweep a delayed copy through the dry signal with a through-zero flanger.', 'Set the centre with MAN and the width with DEP. Use SYNC to follow the track speed.'],
+  TRNS: ['Punch up drum hits or soften their attack without setting a threshold.', 'Adjust ATCK to shape the onset. Turn SUST to lengthen or tighten the tail.'],
+  V160: ['Compress a part with a VCA model that responds to the level of the music.', 'Set the threshold and ratio, then match the level with OUT. Attack and release follow the signal.'],
+  FT76: ['Drive a fast FET peak limiter and choose how quickly it releases.', 'Select a ratio and push INPT. Use OUTP to compare the compressed signal at the same level.'],
+  RESO: ['Turn a short hit into a ringing chord with eight tuned partials.', 'Pick a type and voice count in Setup. Set the chord and pitch, then lengthen the decay.'],
+  TCMB: ['Tune a comb filter by note and fine pitch.', 'Set PTCH and FINE to the key of the pattern. Raise FB for longer ringing and lower LP to darken it.'],
+  VIBR: ['Add a gentle pitch wobble, a two-note trill or a stepped random sweep.', 'Choose a shape in Setup. Set the depth in cents and smooth the transitions with SLEW.'],
+  LOF2: ['Combine a ring modulator or frequency shifter with sample-rate and bit reduction.', 'Pick a mode and range in Setup, sweep FREQ and then turn up SRR or BRR.'],
+  MVRB: ['Play 225 Midiverb, Midiverb II and Midifex programs.', 'Select MV1, MV2 or FEX with BANK. Turn PROG to choose a program. For a grainy fade, try raising LEVL and lowering the return to match. Start at 64 or back off towards 32 if loud notes crunch.'],
+  AIRC: ['Widen a send with Chris Johnson’s Airwindows Chorus.', 'Set the speed and range, then use DEP to bring in more movement. Only one send can use Air Chorus at a time.'],
+}
+
+export function previewDocument({ doc, folder }, row) {
+  const original = ot.modules.find(item => item.id === folder)
+  const { name, presentation, author } = original
+  const [summary, overview] = copy[doc.tag]
+  const insert = 'Double-tap FX, select ' + doc.name + ' with UP or DOWN and press YES. Turn B, C, D, F, G and H on FX and FX Setup.'
+  const send = 'Press FUNC + FX, select a send with UP or DOWN and press YES. Choose ' + doc.name + ' and press YES again.'
+  const steps = doc.sendOnly ? [send] : [insert, send]
+  const controls = [...doc.main, ...doc.setup].flatMap((knob, i) => {
+    if (!knob) return []
+    const k = i % 6, track = 'BCDFGH'[k], bus = 'ABCEFG'[k]
+    const placement = i >= 6 ? 'Setup knob ' + track
+      : [!doc.sendOnly && 'FX knob ' + track, knob.label === 'MIX' ? 'fixed fully wet on sends' : 'send knob ' + bus + (k === 5 ? ' (D on Chorus)' : '')].filter(Boolean).join(' · ')
+    return [{ name: knob.name + ' (' + knob.label + ')', doc: placement, default: knob.initial, labels: knob.words ?? null }]
+  })
+  const { first, each } = doc.price
+  const version = row.version
+  const limitations = ['A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two.']
+  if (doc.tag === 'MVRB') limitations.push('Two instances can run across tracks and sends. Play the first for about five seconds so the unit can measure the load. With MVR1 on Delay and MVR2 on Reverb, H sends the first to the second.')
+  return {
+    schemaVersion: 3, id: folder, machine: 'digitakt-ii', name, version, category: 'effects', exclusive: false,
+    author: { ...author, credits: [doc.credits, ...author.credits] }, maintainers: [],
+    presentation: { label: doc.tag, family: presentation.family, summary, overview,
+      highlights: [doc.sendOnly ? 'Send only' : 'Track insert or send', 'Assignments and settings follow the kit.'], usage: [overview, ...limitations] },
+    access: { location: doc.sendOnly ? 'FUNC + FX → YES' : 'FX Setup or FUNC + FX → YES', steps, screenshots: [] },
+    controls, compatibility: { releases: ['1.17'], requires: [], conflicts: [], limitations },
+    platform: { kind: 'elemod', core: '1.1', build: 'effect.json', events: [], claims: [] }, patchSites: {},
+    resources: { memoryBytes: row.bytes, fastBytes: null, load: { method: 'unmeasured',
+      display: 'Provisional DSP cost of ' + first + ' cycles for the first instance' + (doc.sendOnly ? '' : ' and ' + each + ' for each additional insert'),
+      conditions: 'Hardware timing and listening checks are pending.' } },
+    evidence: { tier: 'none', moduleVersion: version, sourceSha256: null, reports: [], hardware: null, verifiedBy: null },
+    tests: { report: 'effect.json', summary: 'Development package. USB transfer, playback and persistence still need verification on a Digitakt II.' },
+    license: { spdx: doc.tag === 'MVRB' ? 'MIT AND LicenseRef-Alesis-Programs' : doc.license, file: 'LICENSE', declaration: doc.tag === 'MVRB' ? doc.license + ' ' + doc.credits : doc.credits }, media: [],
+  }
+}
+
+const root = 'node_modules/.cache/dt2-fx'
+const packages = await buildPackages(root)
+const modules = runtimeEffects().map((effect, i) => previewDocument(effect, packages[i]))
+const images = Object.fromEntries(packages.map(row => [row.id, readFileSync(join(root, row.path)).toString('base64')]))
+writeFileSync(root + '-preview.json', JSON.stringify({ modules, images, packages }))
+console.log('Digitakt II preview contains ' + packages.length + ' USB engines.')
