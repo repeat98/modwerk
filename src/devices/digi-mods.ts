@@ -124,6 +124,7 @@ export function estimateCombination(device: DigiMod['device'], ids: string[], re
 export const DIGI_DEVICES = Object.keys(DIGI_CORES) as DigiMachine[]
 export function isDigiDevice(id: string): id is DigiMachine { return (DIGI_DEVICES as string[]).includes(id) }
 
+export function formatModuleSize(bytes: number) { return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KiB' }
 export function categorySlug(category: string) { return category.toLowerCase() }
 
 export { RETIRED_DIGI_MODULE_IDS } from './retired-digi-modules'
