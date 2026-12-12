@@ -69,9 +69,9 @@ class CxOscPort(unittest.TestCase):
         self.assertEqual(rel["kind"], "group-owned")
         self.assertGreaterEqual(len(rel["sites"]), 20)
 
-    def test_octamod_conflicts_synth(self):
+    def test_octamod_allows_reported_synth_coexistence(self):
         meta = json.loads((HERE / "octamod.module.json").read_text())
-        self.assertIn("synth", meta["compatibility"]["conflicts"])
+        self.assertNotIn("synth", meta["compatibility"]["conflicts"])
 
     def test_package_builds(self):
         if not (ROOT / "node_modules").is_dir():

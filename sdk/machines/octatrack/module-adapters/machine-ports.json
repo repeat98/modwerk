@@ -1092,7 +1092,7 @@
     "sdk/octatrack/modules/cx-osc/upstream/cxosc/page.s": "f84e1e141d1fe9155e1b270795462618ded88660feab2b0a0e52120ea8c11332",
     "sdk/octatrack/modules/cx-osc/cx_registration.s": "c366f566284fafb19f327d103dde974748580ffffce1add36c178fa800378590"
    },
-   "why": "Listed (#2293): sources under sdk/octatrack/modules/cx-osc/. Subscribes to FM take hooks 69-90; configurator conflicts with synth.",
+   "why": "Listed (#2293): sources under sdk/octatrack/modules/cx-osc/. Subscribes to FM take hooks 69-90; submitter reports successful on-unit coexistence with synth.",
    "subscribe": [
     {
      "event": "ev_midi_note_on",

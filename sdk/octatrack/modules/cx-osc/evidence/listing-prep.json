@@ -11,10 +11,10 @@
   "frameCost": "evidence/frame-cost.json",
   "ownerApproval": "sdk/approvals/cx-osc-build-approval.json",
   "listingState": "listed on base/octatrack-next; draft pending first-release review and CI",
+  "hardwareReports": [
+    "Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence; Keep setup and build not identified."
+  ],
   "open": [
-    "FM Synth + CX OSC shared-hook hardware run",
-    "listening sign-off",
-    "MIDI chromatic soak",
-    "Keep and power-cycle persistence"
+    "MIDI chromatic soak"
   ]
 }

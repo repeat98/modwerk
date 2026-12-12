@@ -20,11 +20,11 @@ RATO, INDX, FINE, FOLD, MIX, CAR, MOD, DEC, SYMM, FDBK, PWM).
 
 ## Usage
 
-Assign CX OSC on a FLEX track after removing FM Synth from the module set.
+Assign CX OSC on a FLEX track. The submitter reports successful coexistence with FM Synth.
 
 ## Quick tutorial: CX OSC on a FLEX track
 
-1. Remove FM Synth from the module set. Sync or trial CX OSC alone.
+1. Sync or trial CX OSC. The submitter reports it works beside FM Synth.
 2. FUNC+SRC on a FLEX track, pick CX OSC, press YES. Part signature reads CX.
 3. PLAYBACK: PTCH RATO INDX FINE FOLD MIX. SRC SETUP: CAR MOD DEC SYMM FDBK PWM.
 4. Trig the track and tune knobs. Only one CX OSC track per Part.
@@ -33,7 +33,7 @@ Double-tap the track key for PLAYBACK; the stock LFO page lists CAR/MOD/SYMM/FDB
 
 ## Compatibility and limitations
 
-- Declared conflicts with **synth** (FM SYNTH), **SYNTH MACHINE**, and
+- Declared conflicts with **SYNTH MACHINE** and
   **BLACKPYRAMIDS_303**: same machine-list and MIDI hook families as on octabam.
 - One CX OSC track per Part (`ml_guard`) is kept from octabam; behaviour on Modwerk
   is not yet exercised.
@@ -56,10 +56,9 @@ release-cost gate for this exact version; see `evidence/frame-cost.json` and
 `sdk/approvals/cx-osc-build-approval.json`.
 
 Earlier USB trial, stress run and LCD captures are recorded in `TESTING.md` and
-`evidence/`. They do not qualify the current package. FM Synth coexistence,
-listening, MIDI chromatic input, loader recovery, and Keep/power-cycle
-persistence remain untested on the current package. Keep the declared `synth`
-conflict until coexistence is qualified on-unit.
+`evidence/`. The submitter reports FM Synth coexistence, clean listening, and
+successful Keep and power-cycle persistence. MIDI chromatic input and loader
+recovery remain open. The successful Keep build and setup are not identified.
 
 ## Authorship and licences
 
@@ -76,5 +75,4 @@ MKII panel captures (base 0.8.2 dev twin, 27 Nov 2026):
 
 ![PLAYBACK knobs](media/ot-playback.png)
 
-The current package still needs listening and MIDI chromatic tests; see
-`TESTING.md`.
+The current package still needs MIDI chromatic tests; see `TESTING.md`.

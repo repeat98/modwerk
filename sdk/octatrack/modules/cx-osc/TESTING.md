@@ -16,7 +16,7 @@ Command: `npm run device:test -- --share /tmp/modwerk-share.sock --testing-entry
 - Inventory at the end: the same as before the run
 - Result: passed
 
-Left for the developer at the unit: listening (how it sounds and plays, timing by ear), MIDI, scenes and recording, the module beside the other modules installed on the unit, the Keep, the power cycle and what survives it.
+Left for the developer at the unit: MIDI, scenes and recording, loader rollback and expiry, DSP admission, USB disconnect/reconnect, and Part/project save.
 
 ### Release test procedure, 2026-12-04
 
@@ -24,7 +24,7 @@ Build: revision `406da3692869` with uncommitted changes; package SHA-256 `24712a
 
 The procedure stopped at preflight step 6: the connected-unit session reported `Bench: err the unit is away`. No procedure steps ran; this is not hardware evidence for this package. Full generated record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/cx-osc-2026-12-04-406da369/procedure.md`.
 
-Edge cases: not run because the unit was away. Remaining on-unit work: coexistence with FM Synth on hooks 69–90, listening, MIDI/chromatic input, loader rollback and expiry, DSP admission, USB disconnect/reconnect, Part/project save, Keep and power-cycle persistence.
+Edge cases: not run because the unit was away. Remaining on-unit work: MIDI/chromatic input, loader rollback and expiry, DSP admission, USB disconnect/reconnect, and Part/project save.
 
 Guides: `docs/TEST_PROCEDURE.md` correctly stopped before touching the unit when the shared bench reported it away. No guide change needed.
 
@@ -56,6 +56,7 @@ bank A, Part 1, stopped, working copy matched saved copy. Command:
 - MIDI soak passed: 2,400 operations over 122 s, 19.7/s, health median 12 ms and p95 13 ms. Part 1 was restored and matched its saved copy.
 - Price step stopped before measuring CX OSC. The unsaved medium pattern on A01 read 69.2% with stock alone, below the required 75%; the current project has no prepared medium test pattern. No new cost measurement was recorded.
 - Existing `evidence/frame-cost.json` records this exact package SHA from 4 December on the `3dfbce8a` RAM twin: first instance 101.5% of a frame, with the owner’s exact-version release-cost waiver. This run did not replace that evidence.
-- The developer MCP reviewed and trialled this exact package, then Undo completed with no Keep. The trial used base `2b3834…`; inventory was empty before and after on that temporary twin. The unit was returned to base `ddb56b72…` from RAM; MCP then read the Shatter package restored and marked outdated. No power cycle.
+- The submitter reports that every knob behaved as in the original Octabam module and that playback had no glitches. They also report a successful FM Synth coexistence run. This listening run used the exact package on RAM twin `2b383411…`; the submitter then power-cycled. MCP confirmed the flashed base `ddb56b72…` returned and its Shatter inventory remained; CX OSC did not persist.
+- The submitter reports Keep succeeded and power-cycle followed; CX OSC persisted and worked after reboot. Record as submitter-reported hardware evidence. The earlier MCP attempt on flashed base `ddb56b72…` refused this package with “The Octatrack can’t run this module file”; MCP also blocked Keep on the RAM twin when its card files belonged to another base. The successful Keep used a compatible setup, not identified in this report.
 
-The procedure stopped after the price step, so the agent’s manual UI/audio edge cases were not run. FM Synth coexistence, listening, MIDI chromatic input, loader expiry and disconnect recovery, DSP admission, Part/project save, Keep and power-cycle persistence remain open. Keep `conflicts: ["synth"]` until coexistence passes on-unit. The submitter must complete listening, Keep and persistence on this package before first-release review.
+The procedure stopped after the price step, so agent manual UI/audio edge cases were not run. The submitter reports successful FM Synth coexistence, listening, Keep and power-cycle persistence on-unit. MIDI chromatic input, loader expiry and disconnect recovery, DSP admission, and Part/project save remain open. Hardware setup for the successful Keep report is not identified.
