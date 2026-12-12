@@ -81,10 +81,18 @@
         {
           "url": "https://github.com/matujuice/zoom-ms-midistomp/tree/fccbe400413b1a787f8213095319903a3befd084",
           "revision": "fccbe400413b1a787f8213095319903a3befd084"
+        },
+        {
+          "path": "vendor/midistomp-ms50g/LICENSE"
+        },
+        {
+          "url": "https://github.com/nilsjesper/zoom-ms-midistomp/tree/7ebf94c30b6acc284c5e2287d76b1719f5b05861",
+          "revision": "7ebf94c30b6acc284c5e2287d76b1719f5b05861"
         }
       ],
       "usedIn": [
         "vendor/midistomp",
+        "vendor/midistomp-ms50g",
         "Zoom MultiStomp browser builder (src/engine/zoom)"
       ]
     },

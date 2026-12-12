@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeCurrentPatch, fakeEffect, fakeEffectList, fakeZoomPedal, withFakeEffectControls } from '../../dev/zoom-pedal-fake'
 import { ZoomLink } from './zoom-link'
-import { MIDISTOMP_FEATURES, canEditPatches, crc32, editCurrentPatch, liveSlots, effectInfo, pack7, parseCurrentPatch, parseIdentity, parseLoad, unpack7 } from './zoom-protocol'
+import { MIDISTOMP_FEATURES, canEditPatches, canFlashBase, canReadPatches, canWriteFiles, programChange, zoomBaseOn, crc32, editCurrentPatch, liveSlots, effectInfo, pack7, parseCurrentPatch, parseIdentity, parseLoad, unpack7 } from './zoom-protocol'
 
 const connected = async (pedal: ReturnType<typeof fakeZoomPedal>, timeout = 200) => {
   const link = new ZoomLink(() => Promise.resolve(pedal.access), timeout)
@@ -56,8 +56,21 @@ describe('the Zoom file protocol', () => {
     expect([liveSlots('2.10'), liveSlots('M201'), liveSlots('M204'), liveSlots('M310'), liveSlots(undefined)]).toEqual([3, 3, 6, 6, 3])
     const on = (firmware: string, deviceId = 0x61) => canEditPatches({ deviceId, model: 'MS-70CDR', firmware })
     expect([on('2.10'), on('M201'), on('D004'), on('M204'), on('2.00'), on('D005'), on('M204', 0x58)]).toEqual([true, true, true, true, false, false, false])
-    // The MS-50G: Zoom's 3.10 only, never MIDISTOMP or another Zoom version on it, nor the MS-70CDR's 2.10 rule.
-    expect([on('3.10', 0x58), on('3.00', 0x58), on('2.10', 0x58), on('3.10', 0x5f)]).toEqual([true, false, false, false])
+    // The MS-50G: its own 3.10, Zoom's or the base (G204), never the MS-70CDR's OS on it (M204), another Zoom version,
+    // nor the MS-70CDR's 2.10 rule.
+    expect([on('3.10', 0x58), on('G204', 0x58), on('3.00', 0x58), on('2.10', 0x58), on('3.10', 0x5f), on('G204')]).toEqual([true, true, false, false, false, false])
+    const pedal = (firmware: string, deviceId = 0x58) => ({ deviceId, model: 'MS-50G', firmware })
+    expect([canReadPatches(pedal('G204')), canWriteFiles(pedal('G204')), canWriteFiles(pedal('M204')), canWriteFiles(pedal('G204', 0x61))]).toEqual([true, true, false, false])
+    // G2xx numbers programs as MIDISTOMP does (PROG CH START NO.), but has the stock three live slots.
+    expect([programChange(0, 'G204'), programChange(0, '3.10')]).toEqual([[0xc0, 1], [0xc0, 0]])
+    expect(liveSlots('G204')).toBe(3)
+  })
+  it('knows each pedal’s base by its tag, and flashes a base only on its own pedal', () => {
+    const pedal = (firmware: string, deviceId: number) => ({ deviceId, model: '', firmware })
+    expect([zoomBaseOn(pedal('M201', 0x61)), zoomBaseOn(pedal('G204', 0x58)), zoomBaseOn(pedal('M201', 0x58)), zoomBaseOn(pedal('G204', 0x61)), zoomBaseOn(pedal('3.10', 0x58))])
+      .toEqual(['zoom-ms-70cdr', 'zoom-ms-50g', undefined, undefined, undefined])
+    expect([canFlashBase(pedal('1.10', 0x58), 'zoom-ms-50g'), canFlashBase(pedal('1.10', 0x58), 'zoom-ms-70cdr'), canFlashBase(pedal('1.10', 0x61), 'zoom-ms-50g'), canFlashBase(pedal('3.10', 0x58), 'zoom-ms-50g'), canFlashBase(pedal('1.10', 0x5f))])
+      .toEqual([true, false, false, false, false])
   })
 })
 

@@ -131,7 +131,7 @@ keeps its fields and effect changes as they were until these are run on one.
 | Device | Firmware | Status (from the project's reports) |
 | --- | --- | --- |
 | MS-70CDR | 2.10 | Main target: effects, NAM/cab loader and patch editor tested by the owner |
-| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); its patches read and written by the pedal page's Editor on 3.10 (8 December 2026). Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10. Installs and removes effects over USB on 3.10 (7 December 2026) |
+| MS-50G | 3.10 | NAM and cab effects confirmed by a user ([#1](https://github.com/themanro/ZoomMultistompZDL/issues/1), [#5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); its patches read and written by the pedal page's Editor on 3.10 (8 December 2026). Read over USB (23 November 2026): its pedal page in Chrome and `npm run zoom` name it, list 162 files and back them up, the two backups byte-identical and matching another tool's; in update mode the bootloader answers as `0x58`, 1.10. Installs and removes effects over USB on 3.10 (7 December 2026). Its base (`G204`) flashed from the pedal page and checked on a unit: MIDI CC, clock, program changes, effect writes and the Editor ([record](verification/2026-12-09-zoom-ms50g-base.md), 9 December 2026) |
 | MS-60B | — | Same family; unconfirmed |
 | G1on / G1Xon / B1on / B1Xon | G1Xon 1.21 | NAM loader effects reported working on a G1Xon ([#6](https://github.com/themanro/ZoomMultistompZDL/issues/6)); others unconfirmed |
 | MS-100BT | — | No USB MIDI; effects installed with third-party Bluetooth tools ([#4](https://github.com/themanro/ZoomMultistompZDL/issues/4)) |
@@ -142,7 +142,8 @@ Zoom updater: the one place Modwerk's OS-image steps could apply. Its v2.0
 (2 November 2026) raises the patch DSP limit from 225 to 300 and adds parallel
 routing, a perform mode, a tempo-synced looper and MIDI clock sync; every pedal
 it runs on reports as an MS-70CDR over USB, since it is built from the
-MS-70CDR's OS (on the other two, see [the base](#another-zdl-pedal)). The G1on
+MS-70CDR's OS (on the other two, see [the base](#another-zdl-pedal); the
+MS-50G's own base answers as `0x58`, `G204`). The G1on
 series is not covered.
 Luca's [ZDL effects pack](https://github.com/matujuice/zoom-ms-zdl-effects-pack)
 (MIT, 17 effects) came with it.
@@ -323,19 +324,29 @@ mod selection and to his transport block as the shared tempo contract.
 - A new MIDISTOMP revision: run the import on a clean checkout with
   `--app '<stock Mac updater>.app'`, then refresh the zoomms hashes in
   `zoom-base.test.ts` (`zoomms build-mac` at that revision).
+- The MS-50G's base is a second import, `--build ms50g-3.10`, into
+  `vendor/midistomp-ms50g/` (`sdk/imports/midistomp-ms50g-*.json`): MIDISTOMP's
+  MIDI patches on the MS-50G's own 3.10 from
+  [nilsjesper/zoom-ms-midistomp](https://github.com/nilsjesper/zoom-ms-midistomp/tree/ms50g-3.10)
+  (Luca's repository builds only from the MS-70CDR's OS), imported once at
+  7ebf94c and changed here from then on. The import writes the identity tag
+  (`G204`) as that builder does, and `zoom-base.test.ts` checks the browser's
+  build against the builder's: `ZOOM_MS50G_APP='…/ZOOM MS-50G v3.10 Updater.app'`
+  (and `ZOOM_MS50G_ZIP` for Zoom's `.zip`).
 
 ### Flashing from the browser
 
-On an MS-70CDR running Zoom's firmware, the pedal page offers Install base
+On an MS-70CDR or MS-50G not running its base, the pedal page offers Install base
 (the hero and Setup), which opens `ZoomBaseDialog.tsx` in the Octatrack's
 dialog frame: Zoom's updater (the `.zip` as Zoom ships it, read and checked in
 the browser and kept like the Octatrack's OS file), update mode (hold Up and
 Down while plugging in USB; the link finds the pedal by itself), the flash
 (Erase, Write, Finish) and the restart, done when the pedal answers the
-identity request with the release's tag (`M201`). It installs MIDISTOMP's
-release; `hello` stays a test. `flashSteps` in `zoom-protocol.ts` builds the
-messages and `ZoomLink.flashBase` sends them. Recovery: update mode and Zoom's
-2.10 updater.
+identity request with the release's tag (`M201`, `G204` on the MS-50G). It
+installs that pedal's release (`ZOOM_BASES`); `hello` stays a test. `flashSteps`
+in `zoom-protocol.ts` builds the messages and `ZoomLink.flashBase` sends them,
+only to the pedal the base was built for (`canFlashBase`). Recovery: update mode
+and Zoom's own updater for the pedal.
 
 - **The messages**, recorded on 9 November 2026 with MIDI Monitor's spy
   driver while zoomms' `hello` updater flashed an MS-70CDR (357 messages each
@@ -383,8 +394,8 @@ finds where they are tied to it.
    answering as it. On the unit, its beta pedal page names the pedal and
    firmware, lists the files and backs them all up, byte-identical to another
    tool's backup.
-   MS-50G: done on 3.10 (23 November 2026). Its bootloader counts as update mode (`isUpdateMode`); the base
-   still flashes only an MS-70CDR (`canFlashBase`).
+   MS-50G: done on 3.10 (23 November 2026). Its bootloader counts as update mode (`isUpdateMode`), and
+   `canFlashBase` takes it for its own base only.
 2. **Write.** Installs and removals stay refused on a pedal and firmware they
    have not run on. Record Effect Manager or the project's editor installing an
    effect there (MIDI Monitor, as for the flash) and compare it with the link's
@@ -422,12 +433,18 @@ finds where they are tied to it.
    byte is in its flash, #2076), so the page asks for the model printed on the
    pedal before the base flash and the first effect write. Their base is
    MIDISTOMP's patches on the pedal's own OS from its own updater (MIDISTOMP's
-   `models/ms50g.yaml` and `ms60b.yaml` name them): a build per pedal agreed
-   with Luca, imported like `ms70cdr-2.10` (`BUILD` in
-   `scripts/midistomp-import.ts`, `zoom-base.ts`), its flash recorded from that
-   pedal's updater (the addresses may differ), and `isUpdateMode`, `ZoomHub`'s
-   `canBase` and `onBase` and `ZoomBaseDialog`'s firmware store taking the
-   pedal. The G1on series has no MIDISTOMP; its effects run on the stock OS.
+   `models/ms50g.yaml` and `ms60b.yaml` name them): one build per pedal,
+   imported once at a pinned revision like `ms70cdr-2.10` (`BUILDS` in
+   `scripts/midistomp-import.ts`) and maintained here, with its own tag
+   (`ZOOM_BASES`), its updater (`ZOOM_BUILDS` in `zoom-base.ts`), its flash
+   checked against that pedal's updater script (the addresses may differ), and
+   `canFlashBase`, `ZoomHub` and `ZoomBaseDialog` taking the pedal.
+   MS-50G: imported from a fork that builds on its 3.10 (see
+   [the base](#the-base-midistomp)): MIDI CC, clock, settings and tempo hold,
+   tagged `G204`. Its 3.10 updater's script uses the MS-70CDR's trailer, OS
+   and Preset.bin addresses (zoomms `flash.py`), so `flashSteps` serves both.
+   MS-60B: open. The G1on series has no MIDISTOMP; its effects run on the
+   stock OS.
 6. **Text.** The profile's `flash` and `recovery` name the pedal page, as the
    MS-70CDR's do, and [Devices](#devices) says what ran on which firmware.
 

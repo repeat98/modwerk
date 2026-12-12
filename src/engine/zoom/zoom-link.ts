@@ -2,7 +2,7 @@
 // install or remove one effect file the way the project's editor proved safe on the MS-70CDR 2.10, and flash a base
 // in update mode the way zoomms' updater does.
 // The commands are in zoom-protocol.ts.
-import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, ZOOM_DEVICE_IDS, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
+import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, ZOOM_DEVICE_IDS, ZOOM_MODELS, type ZoomBaseDevice, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
 import { zoomEffectControls, type ZoomEffectControls } from './zoom-effect-controls'
 import { storedZip } from './zip'
 
@@ -769,15 +769,16 @@ export class ZoomLink {
   readonly freeSpace = () => this.exclusive('Reading free space', async () => parseUsage(await this.ask(FILE.usage())))
 
   /**
-   * Flash a base (zoom-base.ts) onto an MS-70CDR in update mode: flashSteps' messages, each answered before the next,
+   * Flash `device`'s base (zoom-base.ts) onto that pedal in update mode: flashSteps' messages, each answered before the next,
    * which goes 22 ms after that answer as in zoomms' updater (an erase answers when done: the OS one after about 3 s).
    * A block whose checksum failed is sent again. Never the bootloader or the effects. The pedal stays in update mode
    * after the last step until it's unplugged. `onStep`: erasing until the first block, then writing (the fraction of
    * blocks sent), then finishing.
    */
-  readonly flashBase = (main: Uint8Array, preset?: Uint8Array, onStep?: (step: 'erase' | 'write' | 'finish', fraction: number) => void) => this.exclusive('Flashing', async () => {
-    if (!isUpdateMode(this.state.identity)) throw new Error('Put the MS-70CDR in update mode first: unplug it, hold Up and Down while plugging in USB, then connect again.')
-    if (!canFlashBase(this.state.identity)) throw new Error('This is an ' + this.state.identity!.model + ' in update mode. The base is built from the MS-70CDR’s firmware and goes only on an MS-70CDR.')
+  readonly flashBase = (main: Uint8Array, preset?: Uint8Array, onStep?: (step: 'erase' | 'write' | 'finish', fraction: number) => void, device: ZoomBaseDevice = 'zoom-ms-70cdr') => this.exclusive('Flashing', async () => {
+    const model = ZOOM_MODELS[ZOOM_DEVICE_IDS[device]]
+    if (!isUpdateMode(this.state.identity)) throw new Error('Put the ' + model + ' in update mode first: unplug it, hold Up and Down while plugging in USB, then connect again.')
+    if (!canFlashBase(this.state.identity, device)) throw new Error('This is an ' + this.state.identity!.model + ' in update mode. The base is built from the ' + model + '’s firmware and goes only on an ' + model + '.')
     const steps = flashSteps(main, preset), blocks = steps.filter(body => body[0] === 0x02).length
     let sent = 0, shown = ''
     for (const [i, body] of steps.entries()) {
@@ -790,7 +791,7 @@ export class ZoomLink {
         reply = await this.ask(body, body[0] === 0x0a ? 15_000 : this.timeout)
         if (reply?.[5] !== FLASH_BAD_CRC) break
       }
-      if (reply?.[5] !== FLASH_OK) throw new Error('The flash stopped at step ' + (i + 1) + ' of ' + steps.length + (reply ? ' (the pedal answered ' + reply[5] + ')' : ' (no answer)') + '. The bootloader is untouched: put the pedal in update mode and flash again, or put Zoom’s 2.10 back with its own updater.')
+      if (reply?.[5] !== FLASH_OK) throw new Error('The flash stopped at step ' + (i + 1) + ' of ' + steps.length + (reply ? ' (the pedal answered ' + reply[5] + ')' : ' (no answer)') + '. The bootloader is untouched: put the pedal in update mode and flash again, or put Zoom’s firmware back with its own updater.')
       this.nextSend = Math.max(this.nextSend, now() + 22)
     }
   }, 'writing')
