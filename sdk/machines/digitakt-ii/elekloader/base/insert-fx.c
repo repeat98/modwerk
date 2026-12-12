@@ -318,7 +318,7 @@ static uint32_t echo_held[2];
 static int echo_seen;
 static uint8_t sent_setup[TRACKS][SETUP_VALUES];
 static uint8_t setup_went[TRACKS];              /* bit i: sent_setup[track][i] holds what went since the choice */
-static uint8_t main_turn, main_half, refresh_turn;
+static uint8_t main_turn, main_half, refresh_track, refresh_slot;
 
 static void put_tail(unsigned int word, uint32_t value)
 {
@@ -374,9 +374,14 @@ static unsigned int send_pair(uint32_t *pair, unsigned int n, unsigned int k)
 static unsigned int send_pairs(uint32_t *pair, unsigned int n)
 {
     const unsigned int end = n + SEND_PAIRS;
-    for (unsigned int k = 0; k < 3u * SEND_SLOTS && n < end; ++k) {
-        const unsigned int s = k / SEND_SLOTS, i = k % SEND_SLOTS;
-        if ((i < 12u ? core_fx_send_values[s][i] : send_number(s)) != send_sent[s][i]) n = send_pair(pair, n, k);
+    /* Index rows directly. The usual unchanged frame needs no division per slot. */
+    for (unsigned int s = 0; s < 3u && n < end; ++s) {
+        for (unsigned int i = 0; i < 12u && n < end; ++i) {
+            if (core_fx_send_values[s][i] != send_sent[s][i])
+                n = send_pair(pair, n, s * SEND_SLOTS + i);
+        }
+        if (n < end && send_number(s) != send_sent[s][12])
+            n = send_pair(pair, n, s * SEND_SLOTS + 12u);
     }
     while (n < end) {
         n = send_pair(pair, n, send_turn);
@@ -467,7 +472,8 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
         }
     }
     /* Setup values: those changed since they went (all of a track whose choice changed), then each in turn. */
-    for (unsigned int track = 0; track < TRACKS && n < PAIRS; ++track) {
+    const int inserts = (wire[0] | wire[1]) != 0;
+    for (unsigned int track = 0; inserts && track < TRACKS && n < PAIRS; ++track) {
         if (!sent_choice[track]) {
             continue;
         }
@@ -488,14 +494,22 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
     if (n + SEND_PAIRS <= PAIRS && (!cleared || (now & 1u))) {
         n = send_pairs(pair, n);
     }
-    for (unsigned int tries = 0; n < PAIRS && tries < TRACKS * SETUP_VALUES; ++tries) {
-        const unsigned int track = refresh_turn / SETUP_VALUES, i = refresh_turn % SETUP_VALUES;
-        refresh_turn = (uint8_t)((refresh_turn + 1u) % (TRACKS * SETUP_VALUES));
+    /* No inserts used to scan all 96 slots and return to the same cursor.
+     * Skip whole idle rows. A single active row has enough slots to fill the
+     * frame, even when we wrap back to its first value after 16 tracks. */
+    for (unsigned int rows = 0; inserts && n < PAIRS && rows <= TRACKS; ++rows) {
+        const unsigned int track = refresh_track;
         if (sent_choice[track]) {
-            pair[2 * n] = track << 8 | (SETUP_SLOT + i);
-            pair[2 * n + 1] = (uint32_t)core_fx_setup[track][i] << 8;
-            ++n;
+            while (n < PAIRS && refresh_slot < SETUP_VALUES) {
+                const unsigned int i = refresh_slot++;
+                pair[2 * n] = track << 8 | (SETUP_SLOT + i);
+                pair[2 * n + 1] = (uint32_t)core_fx_setup[track][i] << 8;
+                ++n;
+            }
+            if (refresh_slot < SETUP_VALUES) break;
         }
+        refresh_slot = 0;
+        refresh_track = (uint8_t)((track + 1u) & 15u);
     }
     const uint32_t header = (now & 0xffu) << 24 | (uint32_t)n << 16 | cleared;
     uint32_t note = 0, clock = 0;

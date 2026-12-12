@@ -78,7 +78,9 @@ Replacing a send displaces its stock processing. The net change cannot price an 
 
 ## USB interruptions
 
-At 16:53:24 CET macOS logged USB transaction errors for this unit. MIDI stopped answering
+At 16:53:24.477 CET macOS logged USB transaction errors for this unit on
+endpoints `0x81` and `0x00`, then on `0x01` 127 ms later. The error reached the
+control endpoint as well as both MIDI directions. MIDI stopped answering
 and Core Audio could no longer start a new stream. The owner reported that the panel
 remained responsive. The last Phaser window contained 750 measurements, mean 415,145 and
 peak 437,782 cycles. The 2.389 s partial recording had signal on both channels and no
@@ -230,6 +232,81 @@ rate reduction and routing values that selecting Default had changed. All sixtee
 main FX page bodies on A02 and A03 matched the saved reference. SAVE PROJECT
 returned OK on 023. Removing the four checked packages with Keep returned
 the empty inventory at generation 112. No writes to 024 in this comparison.
+
+## Isolating a missing step on FX19
+
+The owner's 023 on the same connection reported FX19, CRC32 `3002b8c3`, 118644
+bytes, from flash. Generation 116 held Midiverb, Scat Johnson, VCA160 and Air
+Chorus. All four IDs, enabled flags and reported hash prefixes matched. This
+differs from the earlier eight-insert test. A01 was silent. The host started
+recording before PLAY. Times below are elapsed recording times including STOP.
+
+| Order | Queries during playback | Take | A02 entries with missing first hit |
+| --- | --- | ---: | ---: |
+| A01, A02 | None | partial, 34.7 s | 0 of 9 |
+| A01, A02 | LOAD | 47.872 s | 0 of 12 |
+| A01, A02 | LOAD and a MIDI note during A01 | 47.872 s | 0 of 12 |
+| A01 twice, A02 twice | LOAD | 95.744 s | 1 of 12 |
+| A01 twice, A02 twice | None | 63.744 s | 0 of 8 |
+
+The first take ended when the host script timed out after 35 seconds without a
+query. STOP worked over MIDI. The completed recordings reported no stream
+warnings. The controller exceeded one frame period in each of the 24 sampled
+single-pass changes, even with full-level hits. During the two-pass run with
+LOAD the first change peaked at 105.0%. The first 5,984 stereo samples were
+zero relative to the other entries. Audio resumed on the next step. Align each
+entry to the repeated pattern grid, since aligning to the first audible sample
+of the whole recording hides this failure. The evidence cannot establish whether
+the first note was missed by the sequencer, rendered silently or lost later.
+
+The last check returned the original A04 track 5 panel and generation 116.
+No project or module write. The host still saw the unit on the same hub.
+No USB failure on these short takes. The controller's insert refresh loop had
+been walking 96 positions when no insert was active. The new
+[host trace](../../sdk/tests/test_dt2_refresh.py) compares 65,536 frames including
+empty and loaded kits against the previous mailbox output.
+
+To compare the entries, record just before PLAY at 120 BPM with two passes
+of each two-second pattern. Use a quiet A01 and an A02 with a loud first hit.
+Run `python3 scripts/digitakt-ii-transitions.py take.wav` for the pair or add
+`--patterns 4` for A01 through A04. This compares the RMS of each first step
+with the same step one pattern later. It flags changes over 6 dB down. It
+found 1 of 12 on FX19 and 16 of 56 on FX21. The offset is measured once from
+the first strong transient across entries. A missing or unstable timing
+reference stops the comparison.
+
+## Short comparison on FX32
+
+Controller package `b47ced26`, image SHA-256
+`903effabad52550b46a5c29730270cfd41a6e3697a5786b011ddba5dbbd3674d`.
+The site builder produced the same file. The SDK procedure ran 1,130 cases
+with 84 skips in 178 jobs. Paired boot reported zero missed audio blocks.
+A Midiverb trial matched the payload in its sound-chip slot and Undo left
+the simulated inventory empty. The physical unit booted from RAM with
+CRC32 `b0a70b54`, controller `7321cdfc` over 150,632 bytes. Its sound-chip
+image matched FX19 byte for byte. The original controller remained in flash.
+
+Same unit, project 023 and hub, with the same four packages restored.
+A04 track 5 showed MV1 program 27 before and after the restart.
+Each take ended with STOP, a check of generation 116, all four reported
+hash prefixes and flags, and a matching A04 track 5 FX panel body.
+No project or module write. No stream warnings or USB loss on these takes.
+
+| Order | Queries | Take | A02 quiet entries | Controller peak FX19 → FX32 | FX32 DSP peak |
+| --- | --- | ---: | ---: | ---: | ---: |
+| A01 twice, A02 twice | LOAD | 95.829 s | 0 / 12 | 105.0% → 98.6% | 66.82% |
+| A01, A02 | LOAD | 47.787 s | 0 / 12 | 103.3% → 98.9% | 67.71% |
+| A01 twice, A02 twice | None | 63.744 s | 0 / 8 | — | — |
+
+The first 125 ms of the first change in the two-pass comparison went from
+28.79 dB below the repeat to 0.04 dB below. Across both metered runs, 24
+of 24 changes had crossed the controller frame period on FX19. None did on
+FX32. Median controller load during steady A02 playback in the two-pass
+take fell from 59.3% to 55.7%. The sound-chip mean there stayed near 62%.
+191 and 95 windows returned 750 DSP measurements each. The highest block
+left 215,297 cycles. This is a short comparison after a restart. It cannot
+establish the cause of the dropped first note or the USB failures. Repeat
+the full chain with eight inserts and compare to stock before release.
 
 ## Midiverb program sweep
 
