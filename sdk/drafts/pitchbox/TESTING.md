@@ -391,3 +391,7 @@ To check on the unit (not tested): GLID 1, 16, 32, 48 and 63 with PTCH turned be
 - **Test procedure:** steps 1-4 and 6-10 passed (587 s). Step 5 was not run, and steps 11 and 12 are still to do. All at once: six Pitchbox placed (CPU 732, core 1 631 / peak 647, core 0 772 / peak 803). Admission: empty admitted, longest frame 36.8 %; medium admitted, longest frame 87.7 %; 0 dropped, 0 stalls.
 - **MAIN over the UR44, by the device session:** the default knobs (PTCH +12, MIX 64) were recorded against FX2 NONE with T1 unmuted and the crossfader on B. The spectral centroid was 3902 Hz against 3756 Hz, and the peaks moved: the effect is heard. A first recording matched the dry signal because T1 was muted on the unit.
 - **The author's listen,** one 120 s trial on T1 FX2: "Sounds pretty cool with the new glide."
+
+### The author's stage on 46665a4c (11 December 2026, flashed base ddb56b72)
+
+Kept on the card with the other five new builds of the author's modules: one `device set … --accept`, 60 s, no crash, stall or skipped track, active set 8c9c7a7b. The author saved a Part, power-cycled and reported: "Everything survived power cycle".
