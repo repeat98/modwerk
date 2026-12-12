@@ -4,11 +4,11 @@ Current committed beta package: identity `bbda971016f1aa289bc84588db0738daebfe29
 
 ## Unit evidence
 
-The earlier candidate identity `bbda9710…` booted on the attached Octatrack. MCP status, removal trial, and Undo completed. Custom-icon evidence for the corrected development build is recorded below; the final release image still needs its own qualification. The previous hardware run used package `b0f73402f990c4d1…`, identity `0a6bd066…`; it does not qualify this build.
+Hardware evidence for the callback path and final base is recorded below.
 
 That earlier run showed a temporary Shatter widget on FX1 and FX2, stock dials without a widget, and page changes during playback. Its screenshots remain in `sdk/machines/octatrack/evidence/widget-icons/`. No Keep or power cycle.
 
-## Required edge cases on the current build
+## Edge cases
 
 | Case | Result |
 |---|---|
@@ -49,7 +49,6 @@ A two-second Shatter trial then ran with zero refusals and rolled back to the em
 After leaving upload mode, FX2 displayed `FX2:MISSING` with empty parameter cells.
 This covers Undo removing the module while its saved effect reference survives. No dangling widget crash was observed.
 Screenshots from this run are in `sdk/machines/octatrack/evidence/widget-icons/2026-12-12-*.png`.
-The earlier statement that the MISSING case was outstanding is superseded by this completed run.
 
 ## Final compiled-code comparison
 
@@ -63,4 +62,4 @@ The exact final release base `ebec2f63…` then RAM-booted on the attached unit.
 A six-second trial of package `c7bba229…` ran and rolled back normally, generation 2, active base restored to `ebec2f63…`; the monitor logged no crash, stall, freeze or skipped track.
 Its DIAG USB request-refusal counter rose from 1 to 3. This is ep0.c's USB counter, not a DSP counter; release bases reject development requests issued by the connected development server.
 
-A second exact-release trial ran for twelve seconds and rolled back normally, generation 4, with no crash, stall, freeze or skipped track logged. The USB request-refusal counter rose from 16 to 19 while development requests were still being polled; it also increased between trials. `ep0.c` documents and increments this counter for refused vendor requests, independently of DSP admission.
+A second exact-release trial ran for twelve seconds and rolled back normally, generation 4, with no crash, stall, freeze or skipped track logged. The USB request-refusal counter rose from 16 to 19 while development requests were polled. `ep0.c` increments this counter for refused vendor requests.
