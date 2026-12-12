@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-29",
+  "version": "0.0.24-experimental",
+  "packageSha256": "e02be762f20f7c652fbc36d43e4d46e022422278085ba68f21db9b70ade35e12",
+  "packageBytes": 37368,
+  "imageBytes": 32388,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "hardware": "not tested",
+  "change": "Live LEVEL adds the bounded panel delta directly, matching audio tracks. CC selection retains quarter-detent precision. No storage format or assignment change.",
+  "nativeEmulator": {
+    "result": "passed",
+    "scope": "ColdFire/UI/UART; DSP and frame interrupts disabled",
+    "entry": "standard base 0.8.3, MWST-restored package and disposable native TEST/TRIAL card",
+    "panelDeltas": [
+      4,
+      4,
+      16,
+      -4,
+      1,
+      -1,
+      63,
+      -127
+    ],
+    "observedLevels": [
+      4,
+      8,
+      24,
+      20,
+      21,
+      20,
+      83,
+      0
+    ],
+    "comparison": "Identical native audio and MIDI LEVEL pixels after every same panel delta; exact MIDI CC74 values checked on UART0. First raw +4 sends B5 4A 04.",
+    "otherChecks": [
+      "CC selector remains precise and cancels without output",
+      "persistent display and 0/64/127 audio illustration comparison",
+      "range clamps, OFF and independent tracks",
+      "all five MIDI pages; SETUP, modifier, audio and confirmation bypass"
+    ],
+    "verificationScriptSha256": "37dd093e20907bba1543d4037f9af1eaea9adef0c917f9a68cc14d1d30334525"
+  },
+  "host": {
+    "levelTests": 7,
+    "localSiteTests": 12,
+    "typecheck": "passed",
+    "focusedLint": "passed",
+    "loader": "prepare/publish/Undo/reinstall/removal/full memory reclamation passed",
+    "stockGuardsOwnershipAnd16ByteStockFreeScan": "passed"
+  },
+  "limitations": [
+    "Physical knob response, Keep/restart and performance are not tested on 0.0.24.",
+    "No new hardware qualification for INIT/Save to New. Earlier evidence stays tied to its recorded build."
+  ]
+}

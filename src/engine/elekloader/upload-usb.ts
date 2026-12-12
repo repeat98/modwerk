@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // EP0 vendor transport for the upload session: browser peer of sdk/runtime/upload/vendor.c.
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
-import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
+import { UploadCommand, UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
 import { sha, toHex } from '../elektron/bytes.ts'
 import { DEVICE_LOG_PAGE, DEVICE_LOG_PAGES, DEVICE_LOG_REQUEST, DEVICE_LOG_SHEDS_PAGE, parseDeviceLog, parseShedsPage, type DeviceLog } from './device-log.ts'
 import { parseSetIdentity } from './set-package.ts'
+import { MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending } from './card-write.ts'
 
 export const VENDOR_CLASS = 0xff
 export const VENDOR_SUBCLASS = 0x4d // 'M'; must match the base's interface descriptor.
@@ -475,6 +476,14 @@ export class UsbVendorTransport implements UploadTransport {
     if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
     return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
   }
+  /** Read only the live card-write flags from MWVS. A stalled or unrecognised reply proves nothing. */
+  async cardWrite(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(MWVS_STATUS_REQUEST, 0), MWVS_STATUS_BYTES)
+    signal?.throwIfAborted()
+    const data = reply.data
+    return reply.status === 'ok' && data ? mwvsPending(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) : undefined
+  }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */
   async selftest(start: boolean, signal?: AbortSignal): Promise<SelftestRecord | undefined> {
@@ -600,9 +609,14 @@ export class UsbVendorTransport implements UploadTransport {
       // Unconfirmed submission: the device's result says whether it was accepted.
       const state = await this.result(signal)
       if (state.sequence === sequence && (state.status === 'pending' || state.status === 'ready')) return sequence
-      const refused = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
-      if (!refused) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
-      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true)
+      // A short OUT can surface as NetworkError on Windows (#2936). mv_data refuses a short frame before
+      // queueing it. Only a matching REFUSED proves we can resend that piece without starting the set over.
+      const command = new DataView(frame.buffer, frame.byteOffset).getUint16(6)
+      const refusedPiece = transferError instanceof DOMException && transferError.name === 'NetworkError' &&
+        state.sequence === sequence && state.status === 'refused' && (command === UploadCommand.begin || command === UploadCommand.chunk)
+      const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
+      if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
+      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true, transferError)
       await wait(2 ** Math.min(attempt, 5), signal)
     }
   }

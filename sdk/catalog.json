@@ -158,6 +158,11 @@
       "addedAt": "2026-12-09T11:08:46Z"
     },
     {
+      "id": "echohall",
+      "version": "0.1.0",
+      "addedAt": "2026-12-10T13:21:13Z"
+    },
+    {
       "id": "analog-bassdrum",
       "version": "0.1.7-experimental",
       "addedAt": "2026-10-01T09:19:37Z"
@@ -204,7 +209,7 @@
     },
     {
       "id": "mute-modes",
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "addedAt": "2026-10-07T20:00:00Z"
     },
     {
@@ -251,6 +256,11 @@
       "id": "temp-save",
       "version": "0.1.1-experimental",
       "addedAt": "2026-10-28T12:00:00Z"
+    },
+    {
+      "id": "tempo-lfo",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-11-26T00:00:00Z"
     },
     {
       "id": "beat-slicer",
@@ -339,7 +349,7 @@
     },
     {
       "id": "songbook",
-      "version": "0.2.1-experimental",
+      "version": "0.2.2-experimental",
       "addedAt": "2026-11-24T09:10:19Z"
     },
     {
@@ -401,6 +411,16 @@
       "id": "pattern-mute",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "pickup-free-loop",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-07T02:25:00Z"
+    },
+    {
+      "id": "lfo-view",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-11T02:32:51Z"
     }
   ]
 }

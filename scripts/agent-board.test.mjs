@@ -148,6 +148,13 @@ describe('the board client', () => {
     expect(line([], null).fix).toMatch(/^npm run board -- login/)
     expect(line([claimRow('module', 'octatrack/tape-echo', 'ada')], 'ada').state).toBe('ok')
     expect(line([claimRow('module', 'octatrack/tape-echo', 'bo')], 'ada')).toMatchObject({ state: 'fail', detail: expect.stringContaining('@bo') })
+    // A maintainer finishing bo's pull request works under bo's claim on it; a claim on another pull request still stops them.
+    const tied = { ...claimRow('module', 'octatrack/tape-echo', 'bo'), pullRequest: 7 }, pull = { number: 7, branch: 'tape', author: 'bo' }
+    const forPull = (claims, pullRequest) => board.moduleClaimLine({ root, machine: 'octatrack', id: 'tape-echo', folder: 'sdk/octatrack/modules/tape-echo', claims, login: 'ada', pullRequest })
+    expect(forPull([tied], pull)).toMatchObject({ state: 'ok', detail: expect.stringContaining('for this pull request') })
+    expect(forPull([tied], () => pull).state).toBe('ok')
+    expect(forPull([tied], { ...pull, number: 8 }).state).toBe('fail')
+    expect(forPull([tied], () => null).state).toBe('fail')
     expect(board.moduleClaimLine({ root, machine: 'octatrack', id: 'x', folder: 'x', claims: [], login: null, unavailable: 'down' }).state).toBe('info')
   })
   it('finds a module\'s author in the catalogue or its manifest, for a question nobody holds', () => {

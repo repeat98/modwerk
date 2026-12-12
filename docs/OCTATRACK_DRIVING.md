@@ -93,9 +93,9 @@ owner's priority and stuck holders are in [UNIT_QUEUE.md](UNIT_QUEUE.md).
 A kept `try FILE --accept` or `set` changes only the modules it names: an earlier package of the same module goes, and
 every other kept module stays, another session's included (`modset.c` `modwerk_modset_accepted`, `test_modset.c`). When a
 fix seems to change nothing on the unit, run `npm run device -- do inventory` first. `status` shows generation 0 and the
-base's own hash after every start, restored set or not ([habits](#fast-and-safe-habits)): it says only that nothing was
-installed over USB since the unit started, for example after another session's RAM boot of a base, which loads no set
-another base wrote.
+base's own hash after every start, restored set or not: nothing was installed over USB since. A Keep made while
+playing reaches the card only after a panel STOP; a power cycle before that loses it
+([why](OCTATRACK_CARD_WRITES.md#a-keep-waits-for-stop)).
 
 ## Start the link
 
@@ -225,9 +225,10 @@ stall. Each CC was checked on its own against the Part's bytes and the screen: l
 34-39, FX2 knobs A-F 40-45, scenes A and B 55 and 56, the crossfader 48.
 
 - MIDI goes through `scripts/octatrack-midi-bridge.py` on the computer the unit is plugged into (on Windows the device
-  venv's Python, through winmm; port 50124, beside the USB bridge's: on a Windows host with WSL's mirrored
-  networking 47812 refused the bind, 19 November 2026). Start it before the run and stop it after: while it runs it holds the
-  unit's MIDI port. After a RAM boot it reopens the port on a failed send (copies before 25 November 2026 must restart).
+  venv's Python, through winmm), on port 50124; where Windows reserves it (`netsh int ipv4 show excludedportrange
+  protocol=tcp`), start it on another (`octatrack-midi-bridge.py 50224`) and set `MODWERK_SOAK_MIDI=127.0.0.1:50224`.
+  Start it before the run and stop it after: while it runs it holds the unit's MIDI port. After a RAM boot it reopens
+  the port on a failed send.
 - The project: track channels 1-8, and TRANSP RECV and PROG CH RECV on in PROJECT > MIDI > SYNC. A project with
   them off ignores START and program changes without an error: the summary then shows no pattern changes and the
   stopped CPU. Program changes arrive on the channel PROG CH RECV names; set to CH AUTO, that is MIDI > CHANNELS'

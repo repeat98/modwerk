@@ -36,4 +36,18 @@ unsigned mt_bank_load_pending(void);
 unsigned mt_bank_take_completed(unsigned *mask,uint32_t *caller);
 unsigned mt_initialized(void);
 unsigned mt_busy(void);
+#ifdef MM_LEVEL_CC
+int mm_level_state(unsigned track,unsigned *cc,unsigned *value,unsigned *epoch);
+int mm_level_assign(unsigned track,unsigned cc);
+int mm_level_value(unsigned track,unsigned value);
+int mm_level_key(int code,int pressed);
+int mm_level_enc(int encoder,int delta);
+void mm_level_tick(void);
+void mm_level_draw(unsigned char *frame);
+int mm_level_context(unsigned *track,unsigned *channel);
+int mm_level_modified(void);
+void mm_level_redraw(void);
+void mm_level_send(unsigned channel,unsigned cc,unsigned value);
+void mm_level_text(unsigned char *frame,int x,int top,const char *text);
+#endif
 #endif

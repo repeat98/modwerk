@@ -1,15 +1,15 @@
 {
  "firmware": "1.40C",
- "moduleVersion": "0.2.3-experimental",
+ "moduleVersion": "0.2.5-experimental",
  "hardware": true,
  "model": "MKI",
- "capturedOn": "2026-11-16",
+ "capturedOn": "2026-12-02",
  "capturedBy": "Zac-Kyoti",
- "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
- "baseIdentity": "4b3759496183f559fa8d50973b7982d647deff6f47756d5f9177788ff33239e2",
- "packageSha256": "d460c7e2e4b44bffd61d5a76eae1bfbfcef8f8b497c9c37cbdfb48612f537cdc",
- "sourceRevision": "9f9af4f90be06d3fa42681a1fd57b931757ce741",
- "setup": "Each picture is the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE.",
+ "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+ "baseIdentity": "f4a7ce48d3ff79054539a3caa73dccca98e19c8fa3422416727ddf369b44ae88",
+ "packageSha256": "0c80d1a1b69e4909b3de1f558ed576d8a006ebc892863de396eae9455864bd11",
+ "sourceRevision": "067f2d85b326184af47d8e43d47b4158aeda9578",
+ "setup": "Each picture is the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of the installed Modwerk base with this version as the PERSONALIZE table owner, built without --sample-editor and RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE. All five pictures are byte-identical to 0.2.3's.",
  "palette": {
   "on": [
    255,

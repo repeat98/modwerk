@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { encodeUploadRequest, ZERO_DIGEST } from './upload-wire'
 import {
   findVendorInterface, parseInventory, parseMissing, parseOff, parseRestore, RESTORE_GUARD, parseRuntimeCapabilities, parseVendorIdentity, parseVendorResult, UsbVendorTransport, VendorTransportError, type ControlDevice,
   VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_RESULT_BYTES, VENDOR_SUBCLASS,
@@ -159,6 +160,31 @@ describe('vendor transport', () => {
     const d = device(['stall', 'stall', 'ok'], sent => sent.length === 1 ? [Uint8Array.from(header(3, sent[0]))]
       : sent.length === 2 ? [Uint8Array.from(header(0, 0xfffe))] : [ready(sent[2])])
     await exchange(d); expect(d.sent).toEqual([0xffff, 0, 1])
+  })
+  const binding = { session: '11'.repeat(32), transaction: 1 }
+  const chunk = encodeUploadRequest({ ...binding, command: 'chunk', offset: 1024, data: new Uint8Array(256).fill(11) })
+  const begin = encodeUploadRequest({ ...binding, command: 'begin', length: 2048, generation: 1, base: ZERO_DIGEST, digest: '22'.repeat(32) })
+  it.each([['BEGIN', begin], ['CHUNK', chunk]] as const)('retries the same %s after NetworkError only when RESULT refused this sequence', async (_, bytes) => {
+    const d = device(['throw', 'ok'], sent => sent.length === 1 ? [Uint8Array.from(header(3, sent[0]))] : [ready(sent[1])])
+    const out = vi.spyOn(d, 'controlTransferOut')
+    await new UsbVendorTransport(d, 6).exchange(bytes, new AbortController().signal)
+    expect(d.sent).toEqual([65535, 0])
+    expect(out.mock.calls.map(([, data]) => data)).toEqual([bytes, bytes])
+  })
+  it('never retries a NetworkError with a stale refusal, no verdict, or a command that publishes a set', async () => {
+    for (const [bytes, status, sequence] of [[chunk, 3, 0xfffe], [chunk, 0, 0xffff],
+      [encodeUploadRequest({ ...binding, command: 'commit' }), 3, 0xffff]] as const) {
+      const d = device(['throw'], () => [Uint8Array.from(header(status, sequence))])
+      await expect(new UsbVendorTransport(d, 6).exchange(bytes, new AbortController().signal))
+        .rejects.toMatchObject({ cause: { name: 'NetworkError' } })
+      expect(d.sent).toEqual([65535])
+    }
+  })
+  it('bounds retries of short OUTs and keeps the original network failure for smaller pieces', async () => {
+    const d = device(['throw', 'throw', 'throw'], sent => [Uint8Array.from(header(3, sent.at(-1)!))])
+    await expect(new UsbVendorTransport(d, 6, { retries: 2 }).exchange(chunk, new AbortController().signal))
+      .rejects.toMatchObject({ cause: { name: 'NetworkError' } })
+    expect(d.sent).toEqual([65535, 0, 1])
   })
   it('treats a stalled transfer the device reports as accepted as accepted', async () => {
     const d = device(['stall'], sent => [Uint8Array.from(header(1, sent[0])), ready(sent[0])])

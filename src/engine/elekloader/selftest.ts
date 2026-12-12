@@ -4,6 +4,7 @@
 // the CPU past 90 %), and a stress round. A module the Part's own effects crowd off a core runs on the other core, or
 // on a core with those effects briefly taken off; it fails (bit 7) only when neither core holds it even then. About 3 s
 // for every eight DSP modules.
+import { cardWriteVerdict, type CardWrite } from './card-write.ts'
 import type { SelftestRecord } from './upload-usb.ts'
 
 /** What each failed bit means, as the end of "The stress test failed: …". The order of selftest.h's bits. */
@@ -31,26 +32,39 @@ export const SELFTEST_LOAD = 1 << 3 | 1 << 8
 /** The failed bits that fail a sync. */
 export const selftestFaults = (failed: number) => failed & ~SELFTEST_LOAD
 
-/** After Keep: waits until the base says the running set is saved on the card and read back (true) or that the save
- * failed (false; the set still runs until the Octatrack is switched off). 'pending' when it took too long: the base
- * has not tried yet (its card gate holds a save while the unit is busy or playing) and saves by itself once it may.
- * In the field (12-13 November 2026) four such saves landed within about a minute of a Keep the site called failed. */
-export async function waitUntilSaved(transport: SelftestTransport, options: { signal?: AbortSignal; pollMs?: number; timeoutMs?: number } = {}) {
-  const { signal, pollMs = 500, timeoutMs = 20_000 } = options
+/* A second Keep in the same boot inherits the previous SAVED result while its card write waits (#2928).
+ * Wait through the base's ten-second retry, and check its pending flag before confirming a save. */
+export async function waitUntilSaved(transport: SelftestTransport & { cardWrite?(signal?: AbortSignal): Promise<CardWrite | undefined> },
+  options: { signal?: AbortSignal; pollMs?: number; timeoutMs?: number; before?: number } = {}) {
+  const { signal, pollMs = 500, timeoutMs = 20_000, before } = options
+  let verdict: ReturnType<typeof cardWriteVerdict> = 'pending'
+  let reported = before !== undefined
   for (const start = Date.now(); Date.now() - start < timeoutMs; await wait(pollMs, signal)) {
     const record = await transport.selftest(false, signal)
-    if (!record) return true // a base without the self-test cannot say; it saves as it did before
-    if (record.saved === 7 && record.savedCount === record.live) return true
-    if (record.saved === 8) return false
+    if (!transport.cardWrite) {
+      if (!record) return true // legacy transport without SELFTEST
+      if (record?.saved === 7 && record.savedCount === record.live) return true
+      if (record?.saved === 8) return false
+      continue
+    }
+    const flags = await transport.cardWrite(signal).catch(() => undefined)
+    signal?.throwIfAborted()
+    if (!record && !flags && !reported) return true // legacy base with neither request
+    reported = true
+    verdict = cardWriteVerdict(record, flags, before ?? record?.saved)
+    if (verdict === 'saved') return true
+    if (verdict === 'too-big') return verdict
   }
-  return 'pending' as const
+  return verdict === 'failed' ? false : verdict
 }
 
 export interface SelftestTransport { selftest(start: boolean, signal?: AbortSignal): Promise<SelftestRecord | undefined> }
 
 const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
-  const timer = setTimeout(resolve, ms)
-  signal?.addEventListener('abort', () => { clearTimeout(timer); reject(signal.reason) }, { once: true })
+  signal?.throwIfAborted()
+  const abort = () => { clearTimeout(timer); reject(signal?.reason) }
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve() }, ms)
+  signal?.addEventListener('abort', abort, { once: true })
 })
 
 /** Starts the test and waits for it: null when it passed, else why it failed (the first reason, in bit order). The
