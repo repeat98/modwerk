@@ -17,7 +17,7 @@ DRFT puts a second head up to half the loop after the first, swinging as a
 triangle over MOTN bars: TAPE plays it right (the first left), GRAIN reads its
 second grain there. verify.py renders the DSP against the reference. FDBK is
 not built (writing back into the loop would undo the baked seam); its slot
-is blank. Not tested on hardware.
+is blank. Private hardware trials covered TAPE controls; full qualification is pending.
 """
 
 import importlib.util
@@ -42,7 +42,7 @@ MODULE = Module(
     category=Category.TRACK, author="jacobphono", author_url="https://github.com/jacobphono",
     proof=Proof.UNTESTED,
     proof_note="Milestones A to C (TAPE, GRAIN, the drift head): rendered in dsp_host against ghost_cut_ref.py on OS 1.40C; "
-               "not run on a unit or in ot_emu.",
+               "private unit trials and a TAPE report, but no full qualification or effect pick in ot_emu.",
     doc="Microlooper: GRAB loops a tempo-synced piece of the track at RATE, fwd, rev or pendulum.",
     menu=MenuEntry(
         fx2_id=0x0a,
