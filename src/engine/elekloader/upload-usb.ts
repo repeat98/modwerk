@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // EP0 vendor transport for the upload session: browser peer of sdk/runtime/upload/vendor.c.
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
+import { MWVS_STATUS_REQUEST, MWVS_STATUS_BYTES, mwvsPending } from './card-write.ts'
 import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
@@ -474,6 +475,14 @@ export class UsbVendorTransport implements UploadTransport {
     if (reply.status === 'stall') return undefined
     if (reply.status !== 'ok' || reply.data?.byteLength !== DEVICE_LOG_PAGE) throw new VendorTransportError('The Octatrack did not answer the diagnostics log request.')
     return parseShedsPage(new Uint8Array(reply.data.buffer, reply.data.byteOffset, DEVICE_LOG_PAGE))
+  }
+  /** Read only the live card-write flags from MWVS. A stalled or unrecognised reply proves nothing. */
+  async cardWrite(signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const reply = await this.device.controlTransferIn(this.setup(MWVS_STATUS_REQUEST, 0), MWVS_STATUS_BYTES)
+    signal?.throwIfAborted()
+    const data = reply.data
+    return reply.status === 'ok' && data ? mwvsPending(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) : undefined
   }
   /** The unit's self-test: start it (`start`), or read where it stands. Answered by the USB interrupt; undefined
    * when the base stalls the request (one built before the self-test). */

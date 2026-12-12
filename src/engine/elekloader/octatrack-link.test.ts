@@ -1063,6 +1063,31 @@ describe('loading a module set', () => {
     expect(link.getState().notice).toMatchObject({ tone: 'success', text: 'Synced. Live stays on your Octatrack, also after a restart.' })
     expect((await link.inventory())!.map(item => item.module)).toEqual(['0000000b', '0000000c'])
   })
+  it('checks MWVS as well as a matching SAVED count before promising the set survives a restart', async () => {
+    const { link, unit } = await loaded()
+    unit.status = true
+    const device = (await unit.usb.getDevices())[0], transfer = device.controlTransferIn.bind(device)
+    let pending = true
+    vi.spyOn(device, 'controlTransferIn').mockImplementation(async (setup, length) => {
+      if (setup.request !== 36) return transfer(setup, length)
+      expect(setup.value).toBe(0)
+      expect(length).toBe(212)
+      const data = new DataView(new ArrayBuffer(length))
+      data.setUint32(0, 0x4d575653); data.setUint8(4, 1); data.setUint8(7, pending ? 16 : 0)
+      return { status: 'ok', data }
+    })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      const keeping = link.keep()
+      await vi.advanceTimersByTimeAsync(21000)
+      await keeping
+      expect(link.getState().notice?.text).toContain('Leave it switched on')
+      expect(await link.health(undefined, undefined, true)).toMatchObject({ card: 'pending' })
+      pending = false
+      expect(await link.health(undefined, undefined, true)).toMatchObject({ card: 'saved' })
+      expect(await link.health()).not.toHaveProperty('card')
+    } finally { vi.useRealTimers(); vi.restoreAllMocks() }
+  })
   it('says a kept set is still to be saved when the unit has not saved it in time, and that a save failed only when it did', async () => {
     const reading = (saved: number) => ({ state: 0, failed: 0, modules: 0, dsp: 0, intact: 0, ran: 0, peaks: { cpu: 0, tracks1to4: 0, tracks5to8: 0 }, done: 0, total: 0, frameGap: 0, saved, savedCount: 0, live: 2, culprit: 0, culpritName: '', refusal: 0 })
     for (const [saved, tone, text, event] of [[2, 'success', /^Synced\. The Octatrack is still busy and saves Live to the card once/, 'kept'], [8, 'error', /^Kept, but the Octatrack couldn’t save Live to the card yet\. It keeps trying/, 'sync_failed']] as const) {
