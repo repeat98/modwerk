@@ -69,8 +69,8 @@ function universalRegister(name: string): number | null {
     if (index > 15) return null
     return ({ R: 0x00, F: 0x00, I: 0x10, M: 0x20, L: 0x30, B: 0x40, S: 0x50 } as Record<string, number>)[match[1]] + index
   }
-  return ({ MODE1: 0x72, MODE2: 0x74, ASTATX: 0x76, ASTATY: 0x77, STKYX: 0x78, STKYY: 0x79, USTAT1: 0x60,
-    USTAT2: 0x61, LCNTR: 0x6b } as Record<string, number>)[n] ?? null
+  return ({ MODE1: 0x72, MODE2: 0x74, ASTATX: 0x76, ASTATY: 0x77, STKYX: 0x78, STKYY: 0x79, USTAT1: 0x70,
+    USTAT2: 0x71, LCNTR: 0x68 } as Record<string, number>)[n] ?? null
 }
 
 // The system registers a type 18a bit operation names: its field is the universal register's low four bits.
