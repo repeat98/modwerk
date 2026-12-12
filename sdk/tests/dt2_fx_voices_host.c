@@ -2,6 +2,7 @@
 /* Real package records and the controller's admission and kit paths. No UI or device. */
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 #define MODWERK_FX_PACKAGES
 #define PARAM_PAGES_AT 0u
 #define TRACK_VIEW_VT 0u
@@ -72,6 +73,62 @@ static void windows(unsigned n, unsigned peak)
 {
     while (n--) { ++mw_load_windows; mw_dsp_wmax = peak; watch(); }
 }
+/* The same kit while the package is being replaced, another kit while it
+ * is missing, and an older project with a different copy of the first kit. */
+static void read_kit(int n, uint32_t mask)
+{
+    kit = n;
+    available = mask;
+    reload = 1;
+    follow_kit();
+}
+static unsigned assignment(unsigned slot)
+{
+    return slot < TRACKS ? core_fx_insert[slot] : core_fx_send[slot - TRACKS];
+}
+static void check_update(unsigned slot, unsigned id, unsigned seed)
+{
+    const uint32_t all = (1u << (effect_count() - 1u)) - 1u, missing = all & ~(1u << (id - 1u));
+    const unsigned other = slot == 0 ? 15 : 0, companion = id == 1 ? 2 : 1;
+    const unsigned n = records_of(slot) * SETUP_VALUES;
+    uint8_t want[2 * SETUP_VALUES], original[KIT_BYTES];
+    memset(kit_blocks[0], 0, KIT_BYTES);
+    memset(kit_blocks[1], 0, KIT_BYTES);
+    read_kit(0, all);
+    windows(10, 300000);
+    if (slot < TRACKS) choose(slot, id);
+    else assert(choose_send(slot - TRACKS, id));
+    assert(assignment(slot) == id);
+    for (unsigned j = 0; j < n; ++j) {
+        const int wet = slot >= TRACKS && j < SETUP_VALUES && is_mix(main_value(id, j));
+        want[j] = values_of(slot)[j] = wet ? 127u : (seed + j * 29u) & 127u;
+    }
+    save();
+    memcpy(original, kit_blocks[0], KIT_BYTES);
+    read_kit(1, all);
+    assert(!assignment(slot) && !assignment(other));
+    read_kit(0, missing);
+    assert(!assignment(slot) && core_fx_absent[slot] == id);
+    choose(other, companion);
+    core_fx_setup[other][4] = seed;
+    save();
+    read_kit(1, 0);
+    assert(!assignment(slot) && !assignment(other));
+    read_kit(0, 0);
+    assert(core_fx_absent[slot] == id && core_fx_absent[other] == companion);
+    save();
+    read_kit(0, all);
+    assert(assignment(slot) == id && !memcmp(want, values_of(slot), n));
+    assert(assignment(other) == companion && core_fx_setup[other][4] == seed);
+    read_kit(0, missing);
+    if (slot < TRACKS) choose(slot, 0);
+    else assert(choose_send(slot - TRACKS, 0));
+    read_kit(0, all);
+    assert(!assignment(slot) && !core_fx_absent[slot] && assignment(other) == companion);
+    memcpy(kit_blocks[0], original, KIT_BYTES);
+    read_kit(0, all);
+    assert(assignment(slot) == id && !assignment(other) && !memcmp(want, values_of(slot), n));
+}
 int main(void)
 {
     available = 1u << (DT2_FX_MVRB - 1u);
@@ -127,6 +184,13 @@ int main(void)
     assert(!braked_now());
     windows(2, 666667);
     assert(braked_now());
+    /* Every allowed placement and every 7-bit value, including bit fields
+     * that cross bytes. Send MIX stays fully wet. */
+    for (unsigned id = 1; id < effect_count(); ++id)
+        for (unsigned s = 0; s < TRACKS + SENDS; ++s) {
+            if (core_fx[id - 1u]->flags & (s < TRACKS ? DT2_FX_SEND_ONLY : DT2_FX_TRACK_ONLY)) continue;
+            for (unsigned seed = 0; seed < 128; ++seed) check_update(s, id, seed);
+        }
     puts("ok");
     return 0;
 }
