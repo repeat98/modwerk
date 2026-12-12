@@ -33,6 +33,24 @@ export function dt2RestoreState(identity: Pick<Dt2Identity, 'stored' | 'fx'>) {
   if (identity.stored?.result === 'waiting' || identity.fx?.pending) return 'waiting' as const
   if (identity.stored && !['saved', 'empty', 'restored'].includes(identity.stored.result)) return 'incomplete' as const
 }
+// The live list can be empty, partial or newer than the +Drive after a failed restore or save.
+export function dt2RestoreMessage(identity: Pick<Dt2Identity, 'stored' | 'fx'>) {
+  if (identity.fx?.failed) return 'The sound chip could not load every effect. Check the installed modules before syncing.'
+  switch (identity.stored?.result) {
+    case 'skipped (SETTINGS held)': return 'The Digitakt II skipped its saved modules. Restart without holding SETTINGS to load them.'
+    case 'partly restored': return 'The Digitakt II couldn’t load every saved module. Check the +Drive and restart before syncing.'
+    case 'damaged': return 'The Digitakt II couldn’t read the module index. Back up your work and check the +Drive.'
+    case 'foreign /MODWERK': return 'The Digitakt II couldn’t verify the MODWERK folder or a file inside it. Leave it intact and contact support.'
+    case 'full (64 MB reserve)': return 'The set didn’t fit. Check the module size and leave at least 64 MB free on the +Drive after saving.'
+    case 'I/O error': return 'A +Drive I/O error interrupted the save. Back up your work and check the installed modules after restart.'
+    case 'not saved': return 'The +Drive hasn’t confirmed the save. Keep your Digitakt II on and check again.'
+    case 'lost': return 'The +Drive is missing a module package. Check the installed modules after restart.'
+    case 'stop playback first': return 'Stop playback and check that the +Drive is ready, then try again.'
+    case 'busy': return 'The Digitakt II is still saving changes. Wait a moment and check again.'
+    default: return 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.'
+  }
+}
+
 const STATUS_TEXT: Record<number, string> = {
   3: 'The Digitakt II is busy. Try again in a moment.',
   5: 'Someone is using the Digitakt II’s keys. Let go of them, then try again.',
@@ -95,7 +113,7 @@ export async function awaitDt2Saved(call: McCall, expected: readonly Dt2SetModul
     const { result, modules } = read.stored
     if (read.fx?.failed) throw new Error('The sound chip could not restore the effects. Check the installed modules.')
     if (!read.fx?.pending && result !== 'waiting' && result !== 'not saved') {
-      if (dt2RestoreState(read)) throw new Error('The Digitakt II reported “' + result + '”. Check the +Drive before trying again.')
+      if (dt2RestoreState(read)) throw new Error(dt2RestoreMessage(read))
       if ((keep && result !== 'saved') || modules !== expected.length || !dt2Matches(await dt2Set(call), expected))
         throw new Error('The modules on your Digitakt II don’t match the expected set. Check the installed list before syncing again.')
       return
@@ -265,7 +283,9 @@ export class Dt2Link {
       const problem = localInstallProblem(localInstall, update, this.state.status === 'stock', read)
       if (problem) throw new Error(problem)
     } else if (read?.fx && !dt2BaseHasFx()) throw new Error('This installer has no effects support. Use the matching Digitakt II development base.')
-    if (read && dt2RestoreState(read)) throw new Error('Wait for your saved modules to load and check the installed list before updating.')
+    const restore = read && dt2RestoreState(read)
+    if (read && restore === 'incomplete') throw new Error(dt2RestoreMessage(read))
+    if (restore) throw new Error('Wait for your saved modules to load and check the installed list before updating.')
     if (read && dt2Build(read) === 'newer') throw new Error('This Digitakt II runs a newer base. Reload Modwerk before updating.')
     if (read && (!previous || !update))
       throw new Error('This Digitakt II already runs Modwerk. Close this guide and reconnect in Setup to check your modules before updating.')
@@ -386,7 +406,10 @@ export class Dt2Link {
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
       const notice = read.notice ?? (this.state.status === 'ready' ? this.state.notice : undefined)
-      const next: LinkState = { status: 'ready', identity: { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore: dt2RestoreState(read.identity), base: dt2BaseName(read.identity), model: 'Digitakt II' }, active: this.liveKey(), notice }
+      const dt2Restore = dt2RestoreState(read.identity)
+      const identity = { canSubmit, dt2Build: dt2Build(read.identity), dt2Restore, base: dt2BaseName(read.identity), model: 'Digitakt II',
+        dt2RestoreMessage: dt2Restore === 'incomplete' ? dt2RestoreMessage(read.identity) : undefined }
+      const next: LinkState = { status: 'ready', identity, active: this.liveKey(), notice }
       if (restarted || JSON.stringify(next) !== JSON.stringify(this.state)) this.set(next)
     } catch (error) {
       if (!result && version !== this.portVersion) return
@@ -410,6 +433,10 @@ export class Dt2Link {
    * Resolves once the last runs on trial, or the sync failed (the notice says why). */
   async update(module: string, changes: readonly SetChange[]) {
     if (!changes.length || this.state.status !== 'ready' || !this.state.identity?.canSubmit) return
+    if (this.state.identity.dt2Restore === 'incomplete') {
+      this.set({ ...this.state, notice: { tone: 'error', text: this.state.identity.dt2RestoreMessage ?? 'Check the installed modules before syncing.' } })
+      return
+    }
     const { dt2Build } = this.state.identity
     const expected = dt2CanSyncFx(dt2Build) || dt2Build === 'current' ? this.last?.set : undefined
     this.abort = new AbortController()
@@ -444,8 +471,10 @@ export class Dt2Link {
           abort.signal.throwIfAborted()
           if (!read || read.set?.crc !== before?.set?.crc || read.set?.bytes !== before?.set?.bytes ||
               dt2Build(read) !== identity.dt2Build) throw new Error('The connected base changed. Read the unit again before syncing.')
+          const restore = dt2RestoreState(read)
+          if (restore === 'incomplete') throw new Error(dt2RestoreMessage(read))
           if (expected && base) {
-            if (dt2RestoreState(read) || !dt2Matches(await dt2Set(call), expected))
+            if (restore || !dt2Matches(await dt2Set(call), expected))
               throw new Error('The installed modules changed or are still loading. Check the list and try again.')
             this.pending = { before: expected, after: afterChange(expected, change), base }
           }

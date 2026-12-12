@@ -225,6 +225,9 @@ Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the
 write. Before sending the next package, read identity until saved, then check the hash
 prefixes and on/off flags with SET. If contact drops, re-read the installed list before
 retrying. Keep progress across saves and show success only with the refreshed inventory.
+After a skipped or incomplete restore or a failed save, SET can report only the live modules.
+Use the stored result in IDENT to explain the failure. Wait for a confirmed list before comparing
+with a project or offering another update.
 
 Keep stores a single set of packages on the +Drive across projects. Saving a project records the kits
 and module data. A kit's FXI1 record identifies effects by tag and holds six setup values per insert

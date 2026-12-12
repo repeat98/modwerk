@@ -53,11 +53,11 @@ export const DT2_SYNC: SyncMachine = {
     : identity?.dt2Restore === 'waiting'
     ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
     : identity?.dt2Restore === 'incomplete'
-    ? { needsSync: false, problem: new Error('The Digitakt II couldn’t confirm its saved modules. Check the +Drive and restart without holding SETTINGS before syncing.') }
+    ? { needsSync: false, problem: new Error(identity.dt2RestoreMessage ?? 'The Digitakt II couldn’t confirm its saved modules. Check the +Drive before syncing.') }
     : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
     : dt2Review(set, inventory),
-  needsBase: identity => identity?.dt2Build !== 'compatible' && (identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base)),
+  needsBase: identity => !identity?.dt2Restore && identity?.dt2Build !== 'compatible' && (identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base)),
   hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync.',

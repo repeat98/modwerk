@@ -235,7 +235,8 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
   const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
     : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
-    : current && changed && restore === 'incomplete' ? 'The new base is running, but the unit did not restore every module. Restart without holding SETTINGS, then check again.'
+    : current && changed && restore === 'incomplete' ? 'The new base is running. ' +
+      (state.identity?.dt2RestoreMessage ?? 'The unit did not restore every module. Restart without holding SETTINGS, then check again.')
     : otherBase && localInstall ? <>The Digitakt II returned on a different build. Check the unit before trying {localInstall.version} again.</>
     : otherBase && running === expected ? 'Your Digitakt II restarted on a different build of the same version. Check Setup before trying again.'
     : otherBase ? <>Your Digitakt II runs Modwerk base {version(running!)}, not the {DT2_BASE_VERSION} this page sent. Reload the page and install again. If it still says this, report a problem.</>

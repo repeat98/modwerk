@@ -133,6 +133,7 @@ export interface VendorIdentity {
   canSubmit: boolean; base: string; model: string
   dt2Build?: import('../elektron/dt2-base').Dt2Build
   dt2Restore?: 'waiting' | 'incomplete'
+  dt2RestoreMessage?: string
   /** Read separately through MWCP after IDENTIFY; absent on older bases. */
   capabilities?: RuntimeCapabilities
 }
