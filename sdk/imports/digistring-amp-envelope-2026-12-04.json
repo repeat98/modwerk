@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "module": "digitakt/digistring",
+  "version": "0.9.1",
+  "date": "2026-12-04",
+  "upstream": {
+    "repository": "https://github.com/Alez22/digistring",
+    "revision": "69ab74811956a69a1d6349f30b23f747343f8257",
+    "path": ".",
+    "license": "MIT"
+  },
+  "changes": [
+    "Fixes the quiet test (#2609): STRING read the FILTER envelope to decide a voice had gone quiet. src/digitakt.c now reads the AMP envelope (OS 1.53 0x4199dd64, 1.54 0x4199ed64, 8 bytes a track: phase, then level) and keeps the FILTER envelope's phase as the gate for held notes and BOW; digistring_voice_gate in src/karplus.c (and its declaration in src/karplus.h) takes the gate apart from the AMP phase and level. tests/gate_test.c checks the gate logic on the host. Every other file is the author's source at commit 69ab748, unchanged.",
+    "Source-only exports compiled with GCC 16.2.0 (m68k-elf, binutils 2.47), the toolchain the pinned image uses. Owner waiver, 4 Dec 2026, in place of the author's OK."
+  ],
+  "runtimeSourceSha256": "242f51d7335be3c7c433394a254e3f5055f5e97fcd03d0db8e4afd88beada674",
+  "packages": [
+    {
+      "os": "1.53",
+      "path": "sdk/imports/packages/digistring/digistring-0.9.1-os1.53.elemod",
+      "sha256": "3824bb0f85eef93b4f6c7e32852cceb351c7b5e6b3c2af7fa6fcd4077ba78c63"
+    },
+    {
+      "os": "1.54",
+      "path": "sdk/imports/packages/digistring/digistring-0.9.1-os1.54.elemod",
+      "sha256": "79e828f6f15b956d598e3f00adbb11e646263b966a694b9d2cb5830011c8fe2a"
+    }
+  ],
+  "stockPolicy": "No firmware or stock-derived code/tables are present. Addresses, lengths and SHA-256 guards are metadata; exported instructions and sections are authored module code. Local materialized recipes and firmware are never committed.",
+  "evidence": "sdk/digitakt/modules/digistring/TESTING.md",
+  "requires": [
+    "machine-pages"
+  ]
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "digistring",
   "name": "STRING",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "machine": "digitakt",
   "category": "machines",
   "exclusive": false,
@@ -151,33 +151,20 @@
     }
   },
   "evidence": {
-    "tier": "author-hardware",
-    "moduleVersion": "0.9.0",
-    "sourceSha256": "9a96a39d964ef0d5168b21f0d21a2499d28613f2c6f0ab8561cd0e2464d40ec7",
+    "tier": "none",
+    "moduleVersion": "0.9.1",
+    "sourceSha256": "242f51d7335be3c7c433394a254e3f5055f5e97fcd03d0db8e4afd88beada674",
     "reports": [
       "evidence/hardware-testing.json",
       "evidence/source-identity.json",
       "TESTING.md"
     ],
-    "hardware": {
-      "model": "Digitakt 1",
-      "release": "1.53 and 1.54",
-      "testedOn": "2026-10-28",
-      "tester": "Alez22",
-      "durationMinutes": 20,
-      "summary": "Alez22 flashed the Modwerk-compiled STRING 0.9.0 with Core 2.1, Machine Pages 1.2, RAM Machines 1.3.1 and Note Accumulator 1.1.1 (build M003) on OS 1.53 (5 minutes) and OS 1.54 (15 minutes): STRING appears in the machine list with its icon, its SRC page shows its names, EXC icons and a blank knob D, its own defaults apply when a track switches to STRING, LFO destinations are grouped as STRG, a project survives save, power cycle and reload, Note Accumulator transposes STRING, and RAM Machines records and plays back STRING. Three STRING tracks play cleanly; from four the UI lags, as with 0.8.0 on the same pattern.",
-      "limitations": [
-        "Track count measured on OS 1.54 only.",
-        "DSP readout taken with digihealth in separate builds (M005, M006); digihealth is not part of this module.",
-        "Tested SysEx: 1.53 73d4f1f3924c90c7114e60d1d89be86647a9cb08fe80514bf072c4670cf2148f, 1.54 ef1a7631d27e832888edc34d21c61fcbc5b5ecd69a7710928f93c82c509256ed. Firmware was not read back from the device.",
-        "A project saved with 0.8.0 was loaded unchanged on the author's elekloader builds of the same source (Core 4.1, Machine Pages 1.5), not on M003."
-      ]
-    },
+    "hardware": null,
     "verifiedBy": null
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Hardware (author, OS 1.53 and 1.54, 20 min, with Machine Pages, RAM Machines and Note Accumulator): machine list, SRC page, defaults, LFO, save/reboot/reload, Note Accumulator and RAM Machines work; three tracks clean, the UI lags from four, at the same DSP load as 0.8.0. Source-only packages compiled in the pinned toolchain; emulator captures on OS 1.53 and 1.54 are identical.",
+    "summary": "0.9.1 is not tested on a unit yet; its quiet test passes a host test (tests/gate_test.c). 0.9.0 on hardware (author, OS 1.53 and 1.54, 20 min, with Machine Pages, RAM Machines and Note Accumulator): machine list, SRC page, defaults, LFO, save/reboot/reload, Note Accumulator and RAM Machines work; three tracks clean, the UI lags from four, at the same DSP load as 0.8.0. Source-only packages compiled in the pinned toolchain; emulator captures on OS 1.53 and 1.54 are identical.",
     "documentation": {
       "tutorial": {
         "title": "Quick tutorial: a plucked and a bowed string",
@@ -199,7 +186,7 @@
   "license": {
     "spdx": "MIT",
     "file": "LICENSE",
-    "declaration": "The author's own source, imported unchanged from github.com/Alez22/digistring at commit 69ab74811956 (STRING 0.9.0) under its MIT licence. STRING patches no firmware bytes: Machine Pages draws its SRC page and calls its render, so build.json has no sites."
+    "declaration": "The author's own source, imported from github.com/Alez22/digistring at commit 69ab74811956 (STRING 0.9.0) under its MIT licence; 0.9.1 changes its quiet test in src/digitakt.c and src/karplus.c and adds tests/gate_test.c. STRING patches no firmware bytes: Machine Pages draws its SRC page and calls its render, so build.json has no sites."
   },
   "media": [
     {
@@ -222,8 +209,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     },
@@ -238,8 +225,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     },
@@ -254,8 +241,8 @@
       "capture": {
         "type": "emulator",
         "release": "1.54",
-        "moduleVersion": "0.9.0",
-        "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+        "moduleVersion": "0.9.1",
+        "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
         "setup": "Pinned digiemu c1b5735, firmware-native drawing, disposable first-boot project. Core 2.1, Machine Pages 1.2 and STRING only."
       }
     }

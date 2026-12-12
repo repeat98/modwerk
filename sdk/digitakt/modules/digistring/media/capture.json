@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "machine": "digitakt",
   "moduleId": "digistring",
-  "moduleVersion": "0.9.0",
-  "capturedAt": "2026-10-28",
+  "moduleVersion": "0.9.1",
+  "capturedAt": "2026-12-04",
   "firmware": "1.54",
-  "imageSha256": "a4f139e213da4f0186d135e0b40b0ffe086b46811561a95cd584e64f1e9139a2",
+  "imageSha256": "1947207640444a3fdab8a503ef23d51d24bf9391a5bd8948309d4f43932d752f",
   "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
   "source": {
     "repository": "https://github.com/repeat98/modwerk",
-    "revision": "uncommitted working tree, branch digistring-0.8.0 (STRING 0.9.0)",
+    "revision": "44b070711 on branch claude/digistring-amp-envelope-1dbdfb (STRING 0.9.1 source; packages exported from it)",
     "path": "sdk/digitakt/modules/digistring"
   },
   "kit": {
@@ -36,12 +36,12 @@
       },
       {
         "id": "digistring",
-        "version": "0.9.0",
-        "sha256": "247aba7f6d56f1081a94677b2c665322e5e3754a1b420bf12760f4762f4ccf0b"
+        "version": "0.9.1",
+        "sha256": "79e828f6f15b956d598e3f00adbb11e646263b966a694b9d2cb5830011c8fe2a"
       }
     ],
-    "linker": "elekloader's Python patcher (commit a401967) wrote the .syx; not compared with Modwerk's linkMods",
-    "outputVersion": "M004",
+    "linker": "Modwerk's scripts/link-image.mjs with the committed core 2.1, Machine Pages 1.2 and STRING 0.9.1 packages for OS 1.54",
+    "outputVersion": "M011",
     "verified": true
   },
   "emulator": {
