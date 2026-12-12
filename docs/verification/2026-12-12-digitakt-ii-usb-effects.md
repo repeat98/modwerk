@@ -487,8 +487,9 @@ agreed. This changes the controller and site. No effect package changed.
 
 The owner reported **one dialog and one bar for the entire multi-module sync**
 on the physical Digitakt II after the local update. The report concerns the
-panel. The exact controller CRC on the unit and a subsequent cold restart
-were not independently read in this run.
+panel. A [later USB read](2026-12-12-digitakt-ii-isolated-usb.md) confirmed
+controller `e7c906c9`, the batch flag and two kept modules. Verification
+after a cold restart is still open.
 
 The SDK procedure on this candidate completed 1,135 cases across 183 jobs
 with 84 skips. Its unattended steps did not drive the instrument.

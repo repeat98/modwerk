@@ -4,6 +4,8 @@
 for the receiver, transfer tests and earlier boots. This run uses the owner's Digitakt II,
 OS 1.17, USB Audio/MIDI, 48 kHz stereo main output. Overbridge was unavailable.
 Scratch project 023 was active. The stored set started empty at generation 104.
+The [separate hour of isolated notes](2026-12-12-digitakt-ii-isolated-usb.md)
+used the later 0.3.0 candidate, two kept modules and a second hub.
 
 The first controller ran from RAM on `a048189e` with identical sound-chip code. FX20 development
 image `25911b99` SHA-256 `ec7018521f87ca3402d0b3bfc44b200aa8ef020436761e511998cddd70ce2483`.
@@ -232,6 +234,35 @@ rate reduction and routing values that selecting Default had changed. All sixtee
 main FX page bodies on A02 and A03 matched the saved reference. SAVE PROJECT
 returned OK on 023. Removing the four checked packages with Keep returned
 the empty inventory at generation 112. No writes to 024 in this comparison.
+
+### Aligning the quiet hits with the controller windows
+
+Rechecked the 901.291 s FX21 take against the first 5,984 stereo frames
+of each A02 entry, ending at the next trigger. The 16 quiet entries form one
+repeatable waveform. Their first signal above four PCM counts starts 33
+frames after the usual onset. Subtracting their median waveform from the
+median of the 40 full-level entries gives a normalized dot product of
+0.995 with the median second pass. The earlier 244.992 s take had the
+same two shapes in its 15 entries with complete repeats. The FX19 case
+below was silent for the full 5,984 frames.
+
+Each 16 s cycle spans 32 controller windows of 750 audio blocks each.
+Grouping the recorded LOAD replies by window number modulo 32 puts the
+17 sampled overruns near A02 in one position. The host timestamps place
+all 17 in separate cycles, between 3.70 and 4.17 s into the cycle.
+The other 39 entries have no reading for that position.
+
+| A02 entry | Paired windows | Controller peak | Mean DSP cycles per block in each window |
+| --- | ---: | ---: | ---: |
+| Quiet | 4 | 103.9–104.9% | 404,174–406,768 |
+| Full level | 13 | 102.5–103.8% | 424,357–426,947 |
+
+All 17 windows exceeded one controller frame. The four highest peaks
+coincided with the quiet entries, when the sound chip did less work on
+average. This small, retrospective comparison cannot tell which event
+came first. On the next run, record the window counter and audio at
+every A01 → A02 change, including the first pass, before changing any
+effect cost. Keep a second pass for comparison.
 
 ## Isolating a missing step on FX19
 
