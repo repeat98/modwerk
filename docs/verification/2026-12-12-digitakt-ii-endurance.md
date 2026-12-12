@@ -308,6 +308,15 @@ left 215,297 cycles. This is a short comparison after a restart. It cannot
 establish the cause of the dropped first note or the USB failures. Repeat
 the full chain with eight inserts and compare to stock before release.
 
+The regular stereo click scan with a 0.125 s grid flagged transients in
+both builds. In table order it counted 2,225 → 2,215, 1,616 → 1,602 and
+1,461 → 1,461 across both channels, with zero dropout flags in all six
+files. For each pair, trim to the same grid origin and compare whole stereo
+frames before STOP. The 47 s and 63 s overlaps were bit-identical. In the
+95 s overlap exactly 5,983 frames differed, all between 4.000 s and 4.125 s,
+the hit absent on FX19. The flags after A02 returns to A01 appear in both
+builds. This does not establish that the recordings sound clean against stock.
+
 ## Midiverb program sweep
 
 Ran the [SHARC simulation](../../sdk/digitakt-ii/midiverb/tests/sel_vectors.py) with

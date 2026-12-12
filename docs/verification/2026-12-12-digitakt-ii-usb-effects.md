@@ -24,7 +24,7 @@ the inventory fix. The released base still lacks this receiver.
   [Scat Johnson](../../sdk/digitakt-ii/scat-johnson/README.md) adds 14,528 bytes in the last slot.
   [Midiverb](../../sdk/digitakt-ii/midiverb/TESTING.md) carries the engine and 225 programs in 59,552 bytes.
   Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
-- The published base remains 0.2.1 `af1dd2ab`. A separate release build matched its pinned hash. Its loader lacks the package feature.
+- The installer in this branch still pins 0.2.1 `af1dd2ab`. A separate release build matched its pinned hash. Its loader lacks the package feature.
 
 ## Building without an external SDK
 
@@ -367,6 +367,25 @@ controller `561b94c0` over 150,612 bytes, the panel returned to A04 track 5,
 MV1 program 27. All four module hash prefixes and flags matched generation 116.
 No project write or flash. The physical colors still need a visual check.
 The local first-install and update targets remain FX19 and FX21.
+
+The SDK procedure passed its software checks with 1,132 tests and 84 skips in 180 jobs.
+
+## Private 0.3.0 candidate
+
+[Rehearsal](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md#rehearse-the-optional-effects)
+from source revision `ac7582581`. Two independent builds produced the following files.
+
+| Item | Result |
+| --- | --- |
+| Package SHA-256 | `e7320e9e1caa987143bd01f54886b471d8f5b4ff9d1959f0386289aed686a168` |
+| OS 1.17 base image SHA-256 | `c688a7484202b9cf58f8b8f3164a1ec31131bff253a637a30240db817e7e0f54` (2,331,296 bytes) |
+| Controller | `988309a6` over 144,180 bytes in simulation. No development fields active. |
+| Sound chip | Matched FX33 byte for byte. Fourteen empty effect slots, no package installed by the base. |
+| Paired emulator | Booted with zero missed audio blocks. Refused screen, key, encoder, freeze, RAM boot and storage test commands. |
+| Paired trials | Scat Johnson and Midiverb each entered a trial from an empty set. All 14,432 and 59,456 engine bytes respectively matched in their sound-chip slots. Each Undo returned to zero active packages and clear masks. |
+| Private storage | Read the file back and compared every byte. The public manifest stayed unchanged. |
+| Site | The local worker built the same file from OS 1.17. First install and upgrade from 0.2.1 passed with simulated MIDI and a local manifest using the private download. Changing a single enabled effect hash selected just that package for each of the 14 effects. |
+| Hardware | This exact candidate has not been installed. The earlier playback and recovery results belong to the development builds. |
 
 ## Hardware work remaining
 

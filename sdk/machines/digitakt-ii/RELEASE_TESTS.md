@@ -8,6 +8,17 @@ Use the [USB link](LINK.md) for identity, inventory, load and trials during [ste
 
 They prove what they measure on the unit that ran them, nothing else. "Not run" is a valid result. Write down what you saw, and keep what a tester reports labelled as reported.
 
+## Rehearse the optional effects
+
+From the checkout's committed HEAD, run
+`python3 -B scripts/digitakt-ii-candidate.py --stock /private/OS1.17.syx --out /private/new-candidate`.
+Use a new private folder outside the checkout. The command builds 0.3.0
+in a temporary source tree. It leaves out the test machine, remote controls
+and RAM boot, checks the slot contract, and writes the package, image and
+digests. The sound code stays in the [individual packages](LINK.md#development-fx-packages).
+Keep the existing installer pins until the candidate is qualified. A RAM
+trial of a development controller does not test the installed release.
+
 ## Before you start
 
 - **A scratch project.** Make a copy of a real project, and back up the unit with Elektron Transfer first. Recovery is the stock OS over MIDI DIN (FUNC + TRIG 4 at power-on), so check you can do it before flashing anything ([machine.json](machine.json)'s `recovery`).
