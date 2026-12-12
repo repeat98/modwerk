@@ -69,6 +69,24 @@ describe('diagnostics pull', () => {
     const event = entry(1, 'tester', { event: 'sync_failed', phase: 'trial', error: 'disconnected', step: 'trial', reconnect: 'closed' })
     expect(summary({ events: [event], counts: [] }).split('Problems (')[1]).toContain('error=disconnected step=trial reconnect=closed')
   })
+  it('fits a burst of matching browser failures on one line without losing the previous USB failure', () => {
+    const browser = { event: 'unhandled_rejection', phase: 'browser', kind: 'TypeError', area: 'configuration', client: { browser: 'chrome', major: 150, os: 'macos' } }
+    const burst = Array.from({ length: 41 }, (_, i) => entry(i + 3, 'tester', browser))
+    const events = [entry(1, 'tester', { event: 'sync_failed', phase: 'sending', step: 'activate', error: 'transport' }),
+      entry(2, 'other', browser), ...burst, entry(44, 'tester', { ...browser, area: 'forum' }),
+      entry(45, 'tester', { ...browser, client: { ...browser.client, os: 'windows' } }),
+      entry(46, 'tester', { ...browser, kind: 'RangeError' }), entry(47, 'tester', { ...browser, event: 'browser_error' }),
+      entry(110, 'tester', browser)]
+    const text = summary({ events, counts: [] })
+    const problems = text.split('Problems (')[1].split('Stability')[0]
+    expect(problems).toContain('48, newest first')
+    expect(problems).toContain('41 reports in 40 s')
+    expect(problems).toContain('@tester sync_failed')
+    expect(problems).toContain('@other unhandled_rejection')
+    expect(problems.match(/@tester unhandled_rejection/g)).toHaveLength(5)
+    expect(problems).toContain('@tester browser_error')
+    expect(text).toContain('unhandled_rejection 45')
+  })
   it('lists failures before a USB connection with the reported reason and optional client', () => {
     const link = (n, failure, client) => entry(n, 'tester', { event: 'link_failed', phase: 'idle', failure, client })
     const text = summary({ events: [link(1, 'no-device'), entry(2), link(3, 'claim-failed', { browser: 'chrome', major: 150, os: 'linux' })], counts: [] })
