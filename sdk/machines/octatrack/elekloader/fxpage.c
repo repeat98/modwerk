@@ -207,6 +207,9 @@ void modwerk_fxpage_names(uint32_t page, uint32_t track, uint32_t part, uint32_t
 
 /* Walk the entire recipe, including each padded record, before either path
  * writes a descriptor, formatter fixup or chooser entry. */
+#ifndef MODWERK_HOST
+__attribute__((optimize("Oz")))
+#endif
 static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots,uint32_t *records)
 {
     if (!fx_in(modwerk_fx_modules,id) || !p || bytes<52u || !slots || slots>3u || p[45] || be32(p)!=0x4d575047u) return 0;
@@ -218,11 +221,14 @@ static int recipe_end(unsigned id,const uint8_t *p,uint32_t bytes,unsigned slots
         if(at>bytes || bytes-at<8u) return 0;
         uint32_t address=be16(p+at),width=p[at+2];
         if((width!=1u && width!=4u) || address>PAGE-width) return 0;
-        if(width==4u && address>=0xfau && address<=0x126u && !((address-0xfau)&3u)) {
-            unsigned slot=(address-0xfau)>>2;
+        uint32_t widget_offset=address-0xfau;
+        if(width==4u && widget_offset<=44u && !(widget_offset&3u)) {
+            uint32_t code=be32(p+at+4u);
+            if(!code) continue;
+            unsigned slot=widget_offset>>2;
             if(widget_mask&(1u<<slot)) return 0;
             widget_mask|=1u<<slot;
-            uint32_t code=be32(p+at+4u), offset=code-low;
+            uint32_t offset=code-low;
             if(offset>=bytes || code&1u) return 0;
             if(offset<widget_min) widget_min=offset;
         }

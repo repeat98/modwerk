@@ -28,15 +28,10 @@ export function baseReleaseDays(machine: BaseMachineId, releases: readonly BaseR
 export const BASE_RELEASES: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]> = {
   octatrack: [
     {
-      version: '0.8.7', title: 'Custom knob icons on effect and machine pages', note: '2026-12-12-octatrack-widget-icons',
-      changes: [
-        { area: 'Effects', detail: 'Modules can draw their own knob icons on FX1 and FX2 pages. The base checks each widget record before it attaches the module callback.' },
-        { area: 'Machines', detail: 'Machine-page knobs use the same callback ABI and stock dial helper.' },
-      ],
-    },
-    {
       version: '0.8.6', title: 'A pattern you played keeps its CPU answer, and cleaner Part changes', note: '2026-11-30-octatrack-pattern-stock-cache',
       changes: [
+        { area: 'Effects', detail: 'Modules can draw custom knob icons on FX1 and FX2 pages. The base checks each widget record before attaching its callback.', note: '2026-12-12-octatrack-widget-icons' },
+        { area: 'Machines', detail: 'Machine-page knobs use the same callback ABI and stock dial helper.', note: '2026-12-12-octatrack-widget-icons' },
         { area: 'CPU', detail: 'A pattern you have played keeps what the base measured on it for ten minutes. Back on it, stopped or right after a pattern change, a module pick gets the answer it got while the pattern played, not the cautious estimate from its trigs. Other trigs, another Part, a project load or a set change start it afresh.' },
         { area: 'Effects', detail: 'A reverb or delay that comes back with a Part or bank change gets its own buffer. Before, it could share one with another track’s effect, and both smeared or rang until one changed effect.', note: '2026-12-01-octatrack-part-change-shared-buffer' },
         { area: 'Audio', detail: 'Fewer clicks at a pattern change to another Part with notes on the first step, when the Part holds module machines such as FM Synth or Amiga.', note: '2026-12-03-octatrack-part-change-click' },

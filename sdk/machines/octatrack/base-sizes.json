@@ -491,21 +491,21 @@
   },
   {
    "base": "0.8.6",
-   "identity": "e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac",
+   "identity": "bbda971016f1aa289bc84588db0738daebfe29ea11a819f2bc7de0a7959006f4",
    "layouts": {
     "off": {
-     "main": 1365592,
-     "container": 851096
+     "main": 1366100,
+     "container": 851644
     }
    }
   },
   {
-   "base": "0.8.7",
-   "identity": "ca1ffbdefd47381ed737c763572a475dd9d330aad1524341b65d0a186ce5d555",
+   "base": "ebec2f63",
+   "identity": "ebec2f632b24ce39e6ab079de6f6978ddfdf5ea350f468ecdee0ebd06518cfdd",
    "layouts": {
-    "off": {
-     "main": 1366097,
-     "container": 851688
+    "tracks-main-cue": {
+     "main": 1366028,
+     "container": 851660
     }
    }
   }

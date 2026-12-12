@@ -1180,7 +1180,7 @@ def main():
                     raise ValueError('%s: %s' % (args.octabam, error)) from error
                 struct.pack_into('>I', page_image, pointer_at, address)
                 relocations.append(pointer_at)
-            image, relocations = bytes(page_image) + b'\0' * (origin - len(page_image)) + unit, relocations + [origin + r for r in offsets]
+            image, relocations = bytes(page_image) + b'\0' * (origin - len(page_image)) + unit, sorted(relocations + [origin + r for r in offsets])
             if args.stock:
                 check_stock(sites + [(address, digest, b'', [], 0, n) for _, address, n, digest in copies], args.stock, args.upstream)
         elif widget_symbols:
