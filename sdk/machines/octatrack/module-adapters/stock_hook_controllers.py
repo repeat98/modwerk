@@ -32,8 +32,8 @@ _spec = importlib.util.spec_from_file_location('stock_hook_private_paths', _ROOT
 _private = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_private)
 
 SOURCE_PINS = {
-    'modules/sidechain-compressor/manifest.py': 'ad3a66d0644a61a8b388f4ca75cd59987e61f527c26c603c71e96bd1ecce7418',
-    'modules/sidechain-compressor/patch_sidechain.s': '0cbd52f14497253f067f91f54e9bbeb96176e73bb8a438edb89aaf3d09abd325',
+    'modules/sidechain-compressor/manifest.py': 'a351dc64c40766fb754d925d913d86f01bf51832ad48521387002374be670f0c',
+    'modules/sidechain-compressor/patch_sidechain.s': '83e09ba658525f82510d3c9cbc17478863110c5923cd13840b92a938bb87de27',
     'modules/sidechain-compressor/ui_switch.s': '643c8e68a6f914896740406599369c5d6e0112f1b2f388233a2bfcda10b7b4ab',
     'modules/output-matrix/manifest.py': 'd127a26b6d4b32ce90d1dba2bd966b0071dcccb05065b8797b6e8099db05746b',
     'modules/output-matrix/matrix.s': 'b7ae0b9378502c35333b260ae857e19cd2fd83af7be61407fff24ce2c97519b1',
@@ -126,8 +126,8 @@ sk_next:
         rts
 '''
 # Sidechain's units as the author built them (manifest.py's references): source, origin, bytes, SHA-256.
-SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 698,
-                  '976f9f958bf378f54d92f66719f9f59388aec7170efbe78c80b74d7ac7771a35'),
+SC_REFERENCES = (('modules/sidechain-compressor/patch_sidechain.s', 0x400d7000, 730,
+                  '345ab0446d929d10c81dcd9899052c065168aaedf0469dd26de6f0ceea379888'),
                  ('modules/sidechain-compressor/ui_switch.s', 0x400d7300, 616,
                   'b2c45834b780a1e8b361c1104fca7a875ad25fdcc89a578b6d13d2ec9d2d6978'))
 
@@ -229,9 +229,27 @@ def write_wrapper(entry, feature, body, denied='', before='', capture='', after=
 '''
 
 
-# Sidechain's frame hook writes only to reset a COMPRESSOR whose KEY is above 8 (sc_norm, sn_fix): the same
-# checks, reading only, in the same two copies (the working store and the live lane, each by its own FX id).
-_SC_NORM_PRECHECK = '''        lea     -32(%sp),%sp
+# Sidechain's frame hook writes only where sc_norm's sn_fix would (0.2.3): a COMPRESSOR whose KEY is above 8, whose
+# KEY 8 / KGN 0 / KBAS OFF / KWID 0 is the set a stock-saved COMPRESSOR loads as, or whose MON (the byte before KEY)
+# is neither 2 nor 3 (#2789). The same checks, reading only, in the same two copies (the working store and the live
+# lane, each by its own FX id); mw_sn_chk reads one page-2 block by its KEY byte.
+_SC_NORM_PRECHECK = r'''        .macro  mw_sn_chk off, reg
+        mvz.b   (\off,\reg),%d0             | KEY
+        cmp.l   %d3,%d0
+        bhi     mw_sn_write                 | above 8
+        bne.s   1f                          | 0..7: the user's
+        tst.b   (\off+1,\reg)               | 8: stock's 127 pulled down, if KGN, KBAS, KWID are all 0
+        bne.s   1f
+        tst.b   (\off+2,\reg)
+        bne.s   1f
+        tst.b   (\off+3,\reg)
+        beq     mw_sn_write
+1:      mvz.b   (\off-1,\reg),%d0           | MON
+        subq.l  #2,%d0
+        cmpi.l  #1,%d0
+        bhi     mw_sn_write                 | not 2 or 3
+        .endm
+        lea     -32(%sp),%sp
         movem.l %d0/%d2-%d4/%a0-%a3,(%sp)
         move.w  %sr,%d4
         moveq   #0,%d0
@@ -249,36 +267,28 @@ mw_sn_scan:
         move.b  (0,%a0,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_s2
-        mvz.b   (%a1),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        mw_sn_chk 0, %a1
 mw_sn_s2:
         move.b  (8,%a0,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_l1
-        mvz.b   (6,%a1),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        mw_sn_chk 6, %a1
 mw_sn_l1:
         move.b  (0,%a2,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_l2
-        mvz.b   (0x34,%a3),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        mw_sn_chk 0x34, %a3
 mw_sn_l2:
         move.b  (8,%a2,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_next
-        mvz.b   (0x3a,%a3),%d0
-        cmp.l   %d3,%d0
-        bhi.s   mw_sn_write
+        mw_sn_chk 0x3a, %a3
 mw_sn_next:
         lea     (30,%a1),%a1
         lea     (72,%a3),%a3
         addq.l  #1,%d2
         cmp.l   %d3,%d2
-        bne.s   mw_sn_scan
+        bne     mw_sn_scan
         move.w  %d4,%ccr                    | nothing to reset: as a refused lease, without one
         movem.l (%sp),%d0/%d2-%d4/%a0-%a3
         lea     32(%sp),%sp
