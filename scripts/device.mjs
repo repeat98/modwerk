@@ -838,6 +838,13 @@ if (command === 'serve') {
   const path = process.env.MODWERK_DEV_SOCKET ?? '/tmp/modwerk-dev.sock'
   let queue = Promise.resolve()
   const serial = task => (queue = queue.then(task, task))
+  // A RAM boot or a flash done by another client leaves this session bound to the base it read at its start: every install then
+  // fails with "The device base or session identity changed" while reads still work (12 December 2026). Read it again first.
+  const reidentify = async () => {
+    const now = await transport.identify()
+    if (now.base !== identity.base) console.log(`the unit now runs base ${now.base.slice(0, 16)}…, not ${identity.base.slice(0, 16)}… as when this session started`)
+    Object.assign(identity, now)
+  }
   const capture = async (line, until) => {
     const out = [], log = console.log
     console.log = (...a) => out.push(a.join(' '))
@@ -851,6 +858,7 @@ if (command === 'serve') {
         if (r.status !== 0) out.push('error: ' + verb + ' failed (' + (r.error?.message ?? r.signal ?? 'exit ' + r.status) + ')')
         out.push('serve exits; the loop restarts it'); setTimeout(() => process.exit(0), 200)
       } else if (verb === 'recover') { // a transaction left behind (an install whose reply went missing): undo it, as the site does
+        await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
         const phase = session.status.phase
         console.log(`found ${state(session.status)}`)
@@ -860,6 +868,7 @@ if (command === 'serve') {
         else if (phase === 'ready') await session.leaveUploadMode() // a published candidate: the base rolls it back after 10 s of quiet
         console.log(`now ${state(session.status)}`)
       } else if (verb === 'try' || verb === 'remove') {
+        await reidentify()
         const session = await UploadSession.connect(transport, identity.base, { timeoutMs: 10000 })
         const view = arg ? new DataView(new Uint8Array(readFileSync(arg)).buffer) : undefined, data = verb === 'try' ? new Uint8Array(readFileSync(arg)) : undefined
         values.accept = true; seconds = 1 // the session accepts at once; `try` from the shell keeps its trial
