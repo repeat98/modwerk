@@ -50,7 +50,7 @@ export function areaRule(path) {
   if (checker(path) || path.endsWith('.d.ts') || /^(?:\.github\/workflows\/|LICENSE|eslint\.config\.|vite(?:st)?\.config\.|tsconfig|package(?:-lock)?\.json$)/.test(path)) return 'full'
   if (/^changelog\/[^/]+\.md$/.test(path)) return 'release note'
   if (catalog.test(path) || /^src\/community\/module-changelogs(?:\/|\.ts$)/.test(path)) return 'module'
-  if (/^docs\/.*\.(?:png|svg|jpe?g|webp|gif)$/i.test(path) || path.toLowerCase().endsWith('.md')) return 'documentation'
+  if (/^docs\/.*\.(?:png|svg|jpe?g|webp|gif)$/i.test(path) || path.toLowerCase().endsWith('.md') || /^\.github\/ISSUE_TEMPLATE\//.test(path)) return 'documentation'
   if (/^src\/.*\.css$/.test(path)) return 'styles'
   if (/^migrations\/.*\.sql$/.test(path)) return 'database'
   if (/^(?:server\/|functions\/|worker\.ts$|wrangler(?:\.worker)?\.jsonc$)/.test(path)) return 'worker'

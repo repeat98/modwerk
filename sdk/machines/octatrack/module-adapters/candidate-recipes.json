@@ -102,12 +102,12 @@
   "mute-modes": {
    "schema": 1,
    "sources": {
-    "sdk/octabam/modules/mute-modes/runtime.json": "95d1dcb0affb492a5ba47e175a6845f94ce57a3a0636201039d33f49ea2333c1",
+    "sdk/octabam/modules/mute-modes/runtime.json": "04e0cacd1dfc75c952a32c87e52101871efbda034ffeb25f6dd81b001c054aa6",
     "sdk/octabam/modules/mute-modes/patch_mutemode.s": "85b0be45d2ec5540a89d97d8e87884590cc1feb1b6719087acff686e83aba100",
-    "sdk/octabam/modules/mute-modes/manifest.py": "33e06de61d255800107843c44583c6487280ef452c703e79fa07179051d4e1bd",
+    "sdk/octabam/modules/mute-modes/manifest.py": "e8a8b4ebf83c9b1360edc18c9279f8d87c78534d4fff0c5b13e29b04534d982d",
     "sdk/octabam/modules/mute-modes/qualification.example.json": "80662f1b39221cc59d933e023ddddedc3bdcc65f10185acd4a6816a420485519",
-    "sdk/octabam/modules/mute-modes/octamod.module.json": "4ad4dd60a9d303a12d561d1cc425820f02c050a126e13ac855545724267e1a27",
-    "sdk/octabam/modules/mute-modes/patch_softmute.s": "7b0c1658a1e0430a5af739e4bd65580a2754d20705862fb4845fef9a29c26d00",
+    "sdk/octabam/modules/mute-modes/octamod.module.json": "f7ff29e6b91aa2ff419f87f3a2a66cd02a205f1eb5cff0c034e00bd837436910",
+    "sdk/octabam/modules/mute-modes/patch_softmute.s": "98a37c2a817e3ec9bff11eaa54ccebd70decbe1e8409ebdc8a75607ab3edc53a",
     "sdk/octabam/modules/mute-modes/evidence/cpu-price.json": "0ebfca4ebfcebf27ecefc6a73697b81ad3dda0663ad6e8dab5f47c0ef491efd9",
     "sdk/octabam/modules/mute-modes/evidence/reproduction.json": "ead6381c5e7c9bfa04ac08572d5d71f90e7318a5cbb26d2fb4182db210b2242f",
     "sdk/octabam/modules/mute-modes/evidence/source-identity.json": "a46af3e865ca0b920c0ab31a688fe9b5764aa437dd01869432f58007a1bc6aa3",

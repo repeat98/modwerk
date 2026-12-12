@@ -14300,7 +14300,7 @@
       "id": "mute-modes",
       "key": "MUTE_MODES",
       "name": "Mute Modes",
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "category": "system",
       "source": {
         "repository": "https://github.com/sambanks/octabam",
@@ -14379,11 +14379,11 @@
         "recorded": "3 November 2026; authored-source assembly and isolated native-code probes of 0.2.2",
         "storage": {
           "label": "Authored code and relocated menu tables",
-          "display": "1408 bytes before placement padding",
-          "value": 1408,
+          "display": "1546 bytes before placement padding",
+          "value": 1546,
           "unit": "bytes",
           "method": "static",
-          "conditions": "Program bytes 1204 (mm_softmute 996, mm_menu 208; mm_softmute is 1106 beside Sidechain Compressor), tables 204. UNHELD, SHADOW and KEYMASK live inside mm_softmute. This is a standalone source footprint, not a complete common-builder or stock memory inventory. Actual probe stack peaks and model timing are recorded separately.",
+          "conditions": "Program bytes 1342 (mm_softmute 1134, mm_menu 208; mm_softmute is 1266 beside Sidechain Compressor), tables 204. UNHELD, SHADOW, VSIL, KEYMASK, CMASK and NMASK live inside mm_softmute. This is a standalone source footprint, not a complete common-builder or stock memory inventory.",
           "source": "evidence/source-identity.json"
         },
         "processing": {
@@ -14420,15 +14420,15 @@
           "value": 0,
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
-          "tool": "npm run device:price",
-          "date": "2026-11-25",
-          "conditions": "Octatrack MKII, OS 1.40C, the owner's project as the twin booted it, pattern C04 playing, MUTE MODE OT (the installed default); package 7542f10c on a rolled-back trial; base 493c9cc5dbcb6351 (development twin of base 0.8.1 eb667962 with --dev, admitting Mute Modes 0.2.2, 0.2.3 and this package 7542f10c as table owners); 3 readings of 8 s a state. Frame interrupt 32.2 % before, 32.2 % installed and used nowhere; CPU meter 51.6 % before, 51.8 % at rest.",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-03",
+          "conditions": "Octatrack MKI, OS 1.40C, the author's project KYOTI/OT DEMO, pattern A01 playing, MUTE MODE OT (battery shadow 0); package 0c80d1a1 on a rolled-back trial; base f4a7ce48d3ff7905 (development twin of the installed base, admitting Mute Modes 0.2.5 0c80d1a1 as table owner; built without --sample-editor); 3 readings of 8 s a state. Frame interrupt 56.8 % before, 56.8 % installed and used nowhere; CPU meter 68 % before, 68.1 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "0.2.4 rests while MUTE MODE is OT, the default: it answers ev_in_use, and the base puts stock's bytes back under five of its detours. The native units are unchanged (plain 996 B, SC_KEY 1106 B). On the owner's MKII (25 November 2026, a development twin of base 0.8.1 admitting package 7542f10c as table owner, rolled-back trials) it added +0.0 points of the frame interrupt at rest (0.2.3: +0.9), and every MUTE MODE switch to OTFX, OTFX-T or DT-T woke it with a muted track still muted in the mute word, and it rested again on OT; on a development twin of base 0.8.2 it added 1.8 us of UI tick. Not run: a listen that a muted track stays silent right after a mode change, the test procedure on the release package with released base 0.8.2, and an MKI. 0.2.3's hardware reports (the author's MKI) are in TESTING.md. Released as an owner-approved update (sdk/approvals/mute-modes-build-approval.json).",
+        "summary": "0.2.5 follows NEIGHBOR chains, gives THRU and PICKUP tracks OTFX's dry cut in OTFX-T and DT-T, keeps a muted trig's locks off a ringing note (lockflags, decided when the trig sounds) and mutes a NEIGHBOR chain with a Sidechain KEY in it the OT way. On the author's MKI the same source in the KYOTI V1.8BC image passed every check (2 December 2026). Emulator: the chain, solo, THRU and keyed-chain cases (route A), DSP renders of a DT-T tail holding its pitch and of a mute and an unmute in the sixteenth before a trig, and the MIDI-flood load and stress record (evidence/performance.json). The USB package 0c80d1a1 on the author's MKI (2 December 2026, a development twin f4a7ce48 of his flashed Modwerk base admitting it as table owner, RAM-booted, kept): install, rest on OT (all six rest sites stock), removal, a power cycle (card set restored, DT-T and the mute kept), the five captures (identical to 0.2.3's), a price of +0.0 points of the frame interrupt at rest, and the author's listen of every mode (DT-T pitch hold, THRU and PICKUP, NEIGHBOR chains, unmute and mute in the sixteenth before a trig, #2504) all passed. Not run on the Modwerk base: a muted SIDE-CHAIN KEY track or keyed chain, a machine asking ev_trig_muted, an MKII.",
         "hardwareStatus": "historical",
         "evidenceRevision": "9f9af4f90be06d3fa42681a1fd57b931757ce741",
         "gates": [
@@ -14472,9 +14472,9 @@
             "page": "PROJECT / SYSTEM",
             "shows": "location",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.3-experimental",
-            "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+            "moduleVersion": "0.2.5-experimental",
+            "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
           }
         },
         {
@@ -14489,9 +14489,9 @@
             "page": "PERSONALIZE",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.3-experimental",
-            "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+            "moduleVersion": "0.2.5-experimental",
+            "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
           }
         },
         {
@@ -14506,9 +14506,9 @@
             "page": "PERSONALIZE",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.3-experimental",
-            "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+            "moduleVersion": "0.2.5-experimental",
+            "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
           }
         },
         {
@@ -14523,9 +14523,9 @@
             "page": "PERSONALIZE",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.3-experimental",
-            "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+            "moduleVersion": "0.2.5-experimental",
+            "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
           }
         },
         {
@@ -14540,9 +14540,9 @@
             "page": "PERSONALIZE",
             "shows": "location-and-controls",
             "firmware": "1.40C",
-            "moduleVersion": "0.2.3-experimental",
-            "imageSha256": "a9cbf819fcdaf523a091a4e6c8b606e651122fa9622c9f5db0282c1dd201d3c3",
-            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin 4b375949 of Modwerk base 0.7.5 with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 16 November 2026, with this version's release package d460c7e2 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
+            "moduleVersion": "0.2.5-experimental",
+            "imageSha256": "93d696525c3f76fc745f8a190750e6ad943f31c8c59eae551c22e3568e5f6917",
+            "setup": "Captured over USB from the LCD of the author's Octatrack MKI (OS 1.40C, a development twin f4a7ce48 of his flashed Modwerk base with this version as the PERSONALIZE table owner, RAM-booted; imageSha256 is that twin's MAIN image) with the development session's png step on 2 December 2026, with this version's release package 0c80d1a1 installed. 256x128, the 128x64 LCD at integer scale 2, two grey levels, not edited. The author navigated by hand: FUNC + MIXER (PROJECT), DOWN to SYSTEM, RIGHT, DOWN to PERSONALIZE, YES, DOWN to MUTE MODE."
           }
         }
       ]
@@ -26534,6 +26534,576 @@
             "moduleVersion": "0.1.0-experimental",
             "imageSha256": "dae469dcca228124abec52edf09214b9e51d9e8b3e5bcc25cb4da69c97064214",
             "setup": "The owner's Octatrack MKII, OS 1.40C, RAM-booted on development twin 17abd3e0 of Modwerk base 0.8.5 (imageSha256 is that twin's MAIN image; nothing flashed). Pattern Mute ran alone as a 240-second RAM trial of package bd8bdfa3, the one the test procedure ran, built from ffa27b89e with the pull request's uncommitted draft changes; the trial rolled back. Pattern C02, playing; stock's global mutes held track 3 throughout. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "pickup-free-loop",
+      "key": "PICKUP FREE LOOP",
+      "name": "Pickup Free-Loop",
+      "version": "0.1.0-experimental",
+      "category": "playback",
+      "access": {
+        "location": "PICKUP track -> SRC SETUP (FUNC + SRC)",
+        "steps": [
+          "Assign a track to a PICKUP machine.",
+          "Hold FUNC and press SRC to open PICKUP SRC SETUP (Page 2).",
+          "Turn encoder A (TMPO) between GRAB (stock default) and OFF (ignore project tempo).",
+          "Turn encoder E (TSTR) to OFF, AUTO, NORM, or BEAT."
+        ],
+        "screenshots": [
+          "media/ot-location.png",
+          "media/ot-controls.png"
+        ]
+      },
+      "author": {
+        "github": "bgeorge77",
+        "name": "bgmw",
+        "credits": [
+          "bgeorge77"
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "PICKUP",
+        "family": "Playback",
+        "summary": "Stop Pickup machines from grabbing the project tempo and let them play back unstretched with TSTR = OFF.",
+        "overview": "Stock Pickup machines automatically overwrite the project BPM to match a recorded loop and lock TSTR to AUTO/NORM/BEAT. Pickup Free-Loop adds a TMPO (GRAB / OFF) switch and unlocks TSTR = OFF on PICKUP Page 2 (SRC SETUP), so each Pickup track can keep playing free of the project clock and timestretch.",
+        "highlights": [
+          "TMPO = OFF keeps the project BPM untouched when recording or syncing a Pickup track.",
+          "Unlocks TSTR = OFF on PICKUP Page 2 for raw, unstretched playback independently of TMPO.",
+          "Preserves full stock Pickup behaviour when TMPO = GRAB and TSTR != OFF (verified on MKII across ONE, ONE2, and HOLD)."
+        ],
+        "usage": [
+          "Open PICKUP Page 2 (FUNC + SRC) and set TMPO (encoder A) to OFF to stop Pickup from hijacking project BPM.",
+          "Set TSTR (encoder E) to OFF for unstretched Pickup playback and overdub without tempo-sync abort."
+        ]
+      },
+      "controls": [
+        {
+          "name": "TMPO",
+          "default": 0,
+          "count": 2,
+          "doc": "PICKUP SRC SETUP (Page 2, slot A). GRAB keeps stock Pickup tempo-grab; OFF stops Pickup from modifying project BPM and aligns loop BPMx24 to project BPMx24.",
+          "labels": [
+            "GRAB",
+            "OFF"
+          ]
+        },
+        {
+          "name": "TSTR",
+          "default": 1,
+          "count": 4,
+          "doc": "PICKUP SRC SETUP (Page 2, slot E). Adds OFF below AUTO; when raw TSTR is OFF, Pickup plays unstretched and skips tempo-nudge and bpm24==tempo24 overdub aborts (AUTO keeps stock NORM).",
+          "labels": [
+            "OFF",
+            "AUTO",
+            "NORM",
+            "BEAT"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "Tested on Octatrack MKII (OS 1.40C) only; Octatrack MKI has not been tested.",
+          "Overdub when raw TSTR is OFF skips tempo-nudge and bpm24 checks, while still requiring PTCH at unity (0.0)."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-09",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "352 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "Linked ColdFire unit pickup_free_loop.s (0 relocations, 0 hooks, 11 stock-code sites).",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "8269940 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "MKII USB matched 2-token pair timing on PICKUP SRC SETUP on e9a1acc9a32d3333 (deltas 0.00-31.09 ms, median 1.38 ms; max delta 31.09 ms x 266 MHz = 8,269,940 cycles vs 26,600,000-cycle budget); frame-interrupt delta at rest measured +0 via device:price.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "Measured on Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60) in B01, Part 1, stopped/playing across test:procedure and device:price.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "At-rest frame-interrupt delta measured +0 percentage points (27% before vs 27% installed across 3x8s readings on shipped package e9a1acc9a32d3333) and CPU -0.2 (39.6% vs 39.4%).",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "ColdFire-only module: 0 DSP words, 0 DSP slots; dsp1to4 (34.6%) and dsp5to8 (45.6%) unchanged.",
+            "source": "evidence/cpu-price.json"
+          },
+          "memory": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "352 bytes shared ColdFire code/data (0 bytes .bss, 0 per-instance allocation) from the linked ABI 7 package header.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-09",
+          "conditions": "MKII scratch bank, Part 1, stopped; base development twin 117eb07f2ebc8040 of base 0.8.5 (ddb56b72d1ac0b60), MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 27 % before, 27 % installed and used nowhere; CPU meter 39.6 % before, 39.4 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "MKII hardware test:procedure passed steps 1-10 on shipped package e9a1acc9a32d3333 on development twin 117eb07f2ebc8040 (0 crashes/stalls/refusals, +0 frame delta at rest, 2,400 MIDI operations soak), matched UI toggle timing passed within 31% of budget, and bgeorge77 verified AED:ATTR ORIGINAL TEMPO, TSTR=AUTO parity, OP=ONE/ONE2/HOLD, PTCH!=0 guard, Saved Parts (removed module and official 1.40C), and Keep + power cycle on base 34fe3dd966ef8c41.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "9e1bd63a75c171c83497edb304342c4774868e56",
+        "gates": [
+          "Host manifest, site-alignment, and ColdFire MCF54455 ISA checks pass (test_pickup_free_loop.py)",
+          "MKII test:procedure, device:price, and 20-cycle playing stress pass on packaged pickup-free-loop build",
+          "Monochrome ot_emu UI captures verified (media/ot-location.png and media/ot-controls.png)"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Set the project tempo (for example 120 BPM) and assign Track 1 as a PICKUP machine.",
+                "Open FUNC + SRC (SRC SETUP) and set TMPO = OFF and TSTR = OFF.",
+                "Record a free-length loop at an unquantized length (RLEN = MAX, OP = HOLD or ONE2), overdub onto it, and change project tempo: the project BPM stays independent and the loop plays unstretched.",
+                "Set TMPO = GRAB and TSTR = AUTO to return to stock Pickup behaviour."
+              ]
+            },
+            "screenshots": [
+              "media/ot-location.png",
+              "media/ot-controls.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "322dfc4d9ae9370431f331bed9091a2d403f5a4f9a48eb77e6ee6058d9066450",
+          "imageSha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 8269940,
+              "maxConfiguration": 8269940,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "hardware",
+              "conditions": {
+                "parameterExtremes": "Tested TMPO (GRAB <-> OFF, 2 positions) and TSTR (OFF <-> AUTO, 4 positions) on PICKUP Page 2 SRC SETUP over USB on MKII on shipped package e9a1acc9a32d3333 (deltas 0.00-31.09 ms, median 1.38 ms; max 31.09 ms x 266 MHz = 8,269,940 cycles at 266 MHz).",
+                "parameterModulation": "Exercised repeated encoder switching while playing across 20 cycles of PLAY/toggle/STOP/Part switch on MKII with zero errors or hangs; LFO/scene/CC modulation is not applicable because TMPO and TSTR are Setup switches.",
+                "modeSwitching": "Tested switching Track 1 to PICKUP on B01 Part 1, toggling TMPO and TSTR across 20 playing Part 1 <-> Part 2 switches (`gap` 389-416 us) and 12 Part switches in device:test on e9a1acc9a32d3333.",
+                "maxLoad": "Measured under 2,400-operation MIDI soak in test:procedure (122 s, 19.7 ops/s, CPU max 40.9%, 0 stalls/crashes) and at rest on B01 Part 1 (27% frame interrupt before and at rest).",
+                "inputConditions": "Module processes no audio buffers directly (`atRest` frame delta +0, `pt_dub_check` executes 9 ColdFire instructions per Pickup overdub frame check)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 352,
+                "wordBits": 8,
+                "bytes": 352,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 352,
+            "maxInstances": 1,
+            "totalBytes": 352,
+            "conditions": "352 bytes ColdFire code and data from ABI 7 package header (`e9a1acc9a32d...`); 0 bytes `.bss`, 0 per-instance allocation, 0 DSP memory words (`pt_is_off` pushes 12 bytes momentarily on the stock call stack; `pt_tstr_clamp` saves 4 bytes briefly on stack).",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-09",
+            "tester": "bgeorge77",
+            "sourceRevision": "9e1bd63a75c171c83497edb304342c4774868e56",
+            "imageSha256": "e9a1acc9a32d33333e065a13fad0268602d03fa29fae02fa9fec99542776953d",
+            "summary": "On Octatrack MKII (OS 1.40C, development twin 117eb07f2ebc8040 of base 0.8.5 ddb56b72d1ac0b60) on 2026-12-08/09, exact shipped package e9a1acc9a32d3333 passed test:procedure steps 1-10 (adapted ot_emu, device:test 12/12 Part switches, 2,400-op MIDI soak, device:price +0 frame delta) and 20 playing cycles (`gap` 389-416 us, 0 crashes/stalls). bgeorge77 verified on MKII that TMPO=OFF sets AED:ATTR ORIGINAL TEMPO to exact project BPM (120.00), TSTR=AUTO keeps stock behaviour, OP=ONE/ONE2/HOLD work, PTCH!=0.0 preserves the unity-pitch overdub guard, a Part saved with TMPO=OFF/TSTR=OFF opens safely on both removed-module base 117eb07f and official OS 1.40C (slot A empty, TSTR shows OFF and snaps to AUTO/NORM/BEAT when nudged, normal timestretch, rest of Part intact), and Keep + physical power cycle on base 34fe3dd966ef8c41 persists cleanly beside BBD Delay, Mini Verb, and DirectJmp Kyoti.",
+            "limitations": [
+              "Octatrack MKI: Not tested.",
+              "Automated MAIN/CUE USB audio capture for sustained-sound dropouts: Not run (live musical playing was heard by bgeorge77 on MKII)."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original ColdFire assembly and documentation authored by bgeorge77 under the MIT License; contains no Elektron firmware code or tables."
+      },
+      "media": [
+        {
+          "path": "media/ot-location.png",
+          "captureType": "emulator",
+          "caption": "Hold FUNC and press SRC on a Pickup track.",
+          "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing MACHINE PICKUP selected on the left, TMPO set to GRAB with a 2-position switch in slot A, TSTR set to AUTO in slot E, and TSNS in slot F.",
+          "credit": "bgeorge77",
+          "license": "MIT",
+          "source": "original",
+          "otUi": {
+            "page": "PICKUP SRC SETUP",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+            "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+          }
+        },
+        {
+          "path": "media/ot-controls.png",
+          "captureType": "emulator",
+          "caption": "Turn A for TMPO, E for TSTR.",
+          "alt": "Octatrack MKII PICKUP SRC SETUP monochrome LCD screen showing TMPO switched to OFF in slot A and TSTR switched to OFF in slot E.",
+          "credit": "bgeorge77",
+          "license": "MIT",
+          "source": "original",
+          "otUi": {
+            "page": "PICKUP SRC SETUP",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "276500fc89dae26719b9caf53a353f68c1b7c44e6879adaac4a268417956af49",
+            "setup": "Headless ot_emu, MKII panel, stopped transport, RAM trial of package 6096ae94b44f885c; actual 128x64 LCD pixels at 2x scale."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "lfo-view",
+      "key": "LFO VIEW",
+      "name": "LFO View",
+      "version": "0.1.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "PROJ > MODWERK > SETTINGS to turn it on; then the Track Parameter pages (SRC, LFO, AMP, FX1, FX2) of an audio track, and LFO SETUP (FUNC + LFO).",
+        "steps": [
+          "PROJ > MODWERK > SETTINGS > LFO VIEW: choose ON with YES.",
+          "Pick an audio track and open the page of a parameter an LFO modulates: its knob shows the LFO dial.",
+          "Hold DOWN (depth) or UP (speed) and turn that knob; while held, trigs 11-13 switch LFOs 1-3 on (red) or off (green).",
+          "In LFO SETUP, choose LFO 1, 2 or 3 and press YES to jump to the parameter it modulates."
+        ],
+        "screenshots": [
+          "media/ot-setting-on.png",
+          "media/ot-src-dial.png",
+          "media/ot-yes-jump.png"
+        ]
+      },
+      "author": {
+        "github": "obbiie",
+        "name": "Mikemo",
+        "credits": [
+          "Mikemo (@obbiie): the module, its design and code, first released as the elekloader mod obbiie-lfoview (OBBIIE-OS LV8)."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "LFO VIEW",
+        "family": "LFO",
+        "summary": "See what the LFOs do to each knob, right on the parameter pages, and set their speed and depth from the knob they move.",
+        "overview": "On the stock Octatrack you can't see which knobs an LFO moves, or by how much, without opening LFO SETUP. LFO View draws an LFO dial on every knob an LFO modulates, on the SRC, LFO, AMP, FX1 and FX2 pages: the LFO numbers under the knob's name, an outer ring for the range the LFOs reach, the knob value and a pixel for what you hear now. Hold UP or DOWN and turn that knob to change the speed or depth of its LFOs, without leaving the page.",
+        "highlights": [
+          "LFO dial on every modulated knob: range, knob value and the live value you hear",
+          "Hold UP + knob for LFO speed, DOWN + knob for depth; trigs 11-13 pick LFOs 1-3",
+          "In LFO SETUP, YES jumps to the parameter that LFO modulates",
+          "OFF / ON in PROJ > MODWERK > SETTINGS; starts OFF, so stock pages stay as they were"
+        ],
+        "usage": [
+          "Turn it on: PROJ > MODWERK > SETTINGS > LFO VIEW > ON. It starts OFF when installed, and the unit remembers the choice.",
+          "Give an audio track an LFO: FUNC + LFO for LFO SETUP, choose a PMTR, then raise its DEP on the LFO page.",
+          "Open the page of that parameter (SRC, AMP, FX1 or FX2): its knob shows the LFO dial and the LFO's number.",
+          "Hold DOWN and turn that knob to change the LFO's depth; hold UP and turn it for its speed. Tap UP or DOWN to keep it on until the next tap."
+        ]
+      },
+      "controls": [
+        {
+          "name": "LFO VIEW",
+          "default": 0,
+          "count": 2,
+          "doc": "PROJ > MODWERK > SETTINGS. OFF (as installed) leaves every page, key and knob to stock. ON: LFO dials on the Track Parameter pages, UP/DOWN + knob for LFO speed and depth, YES in LFO SETUP jumps to the parameter. The unit keeps the choice through a power cycle.",
+          "labels": [
+            "OFF",
+            "ON"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Audio tracks",
+        "conflicts": [],
+        "uiClaims": [
+          "key:UP+A",
+          "key:UP+B",
+          "key:UP+C",
+          "key:UP+D",
+          "key:UP+E",
+          "key:UP+F",
+          "key:DOWN+A",
+          "key:DOWN+B",
+          "key:DOWN+C",
+          "key:DOWN+D",
+          "key:DOWN+E",
+          "key:DOWN+F",
+          "key:UP+TRIG",
+          "key:DOWN+TRIG",
+          "key:YES@LFO SETUP",
+          "screen:TRACK PARAMETERS"
+        ],
+        "limitations": [
+          "OS 1.40C. Audio tracks in TRACKS trig mode; MIDI tracks are left alone.",
+          "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+          "Stock's default puts all three LFOs on PITCH at depth 0, so with it ON the PITCH knob shows a dotted dial until you move those LFOs elsewhere.",
+          "Which LFOs UP/DOWN change (trigs 11-13) is kept in memory only: after a power cycle or a reinstall all three are on again.",
+          "Destinations other modules add to PMTR (past FX2's last knob) show no dial.",
+          "No NONE value for PMTR yet: an LFO you don't use stays on its destination at depth 0."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-11",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "4824 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package d7ce0cb7: 4,728 bytes of ColdFire code and data, 96 bytes of bss. It keeps nothing on the card beyond the base's SETTINGS choice.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "175400 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit key-press record: the dearest call 175,400 instructions (a UI tick while playing, stock's work included) of a 26,600,000-cycle budget, counted in ot_emu.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance (a module has one); on the unit, the frame-interrupt price with H01, Part 1 stopped, then playing; in ot_emu, every key, knob, tick and draw call with LFO VIEW ON.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt rose at most 0.2 points with it installed; it runs only on the UI task (keys, knobs, the UI tick and the screen draw), never in the frame interrupt.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No DSP code: the package carries no DSP words and picks no effect.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "4,824 bytes of ColdFire memory for code, data and bss (the package header); no sample memory, no card file.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0.2,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-11",
+          "conditions": "H01, Part 1, stopped; base development twin a726d533 of base 0.8.6, MKII, OS 1.40C; 3 readings of 8 s a state. Frame interrupt 35.4 % before, 35.6 % installed and used nowhere; CPU meter 51.5 % before, 52.5 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the developer's MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package d7ce0cb7 (2026-12-11): the test procedure's unit steps passed; by hand with it ON, the dial, DOWN + knob depth, UP latch and speed, YES jump and OFF/ON; the developer's three trials as expected; install, Keep and removal kept on the unit passed. ot_emu: the dearest call 175,400 instructions, 20 YES jumps while playing without a hang. Not covered: a power cycle with it kept, project reload, MIDI tracks on the unit.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
+        "gates": [
+          "modules/lfo-view/verify.py"
+        ],
+        "documentation": {
+          "tutorial": {
+            "title": "Quick tutorial",
+            "steps": [
+              "Turn LFO VIEW ON in PROJ > MODWERK > SETTINGS, and pick an audio track playing a sample.",
+              "Press FUNC + LFO for LFO SETUP, set LFO 1's PMTR to FILTER FREQ (FX1 with a filter) and close it with NO.",
+              "Open the FX1 page: the FREQ knob shows a dotted dial and \"1\" under its name. Hold DOWN and turn FREQ to the right: LFO 1's depth goes up, and the dial's outer ring opens over the range it sweeps.",
+              "Hold UP and turn FREQ to change the LFO's speed. Watch the inner pixel follow what you hear.",
+              "To get back to where you started, hold DOWN and turn FREQ fully left (depth 0), or set LFO VIEW to OFF."
+            ]
+          },
+          "screenshots": [
+            "media/ot-setting-on.png",
+            "media/ot-src-dial.png",
+            "media/ot-yes-jump.png"
+          ],
+          "screenshotStyle": "black-and-white"
+        },
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Turn LFO VIEW ON in PROJ > MODWERK > SETTINGS, and pick an audio track playing a sample.",
+                "Press FUNC + LFO for LFO SETUP, set LFO 1's PMTR to FILTER FREQ (FX1 with a filter) and close it with NO.",
+                "Open the FX1 page: the FREQ knob shows a dotted dial and \"1\" under its name. Hold DOWN and turn FREQ to the right: LFO 1's depth goes up, and the dial's outer ring opens over the range it sweeps.",
+                "Hold UP and turn FREQ to change the LFO's speed. Watch the inner pixel follow what you hear.",
+                "To get back to where you started, hold DOWN and turn FREQ fully left (depth 0), or set LFO VIEW to OFF."
+              ]
+            },
+            "screenshots": [
+              "media/ot-setting-on.png",
+              "media/ot-src-dial.png",
+              "media/ot-yes-jump.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "7abb09e9447b43e58edd0d5a58527b7f6a54e19a3099e141e6f7802a9e2c1a0c",
+          "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 175400,
+              "maxConfiguration": 175400,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "The dearest calls with LFO VIEW ON and all three LFOs on one knob (PTCH reads 1.2.3, the widest dial): the YES jump in LFO SETUP (148,413 to 149,155 instructions, stock's page change included), DOWN + knob A writing the LFO depth through stock's page-1 writer (68,957; stock's own turn there 26,413), a page key while latched (up to 86,894), the screen draw with the dials (up to 33,003 while playing), and the UI tick while playing (175,400, the dearest). ot_emu watch/hits between the base's call sites and their returns (key 0x40061dc8, encoder 0x40061e00, tick 0x40061e94, draw 0x40013cae), octabam f7d72906 adapted, --dsp --dsp-rt --frame, pace on, MKII panel, twin a726d533 of base 0.8.6, package d7ce0cb7, 11 December 2026. Instructions, not cycles.",
+                "parameterModulation": "Not applicable as a cost: LFO View only reads the LFOs' speeds, depths and destinations and writes them on a key or knob; the dial's live pixel is redrawn in the screen draw already counted.",
+                "modeSwitching": "Latched and unlatched (UP tapped), page changes SRC, AMP, FX1, FX2, LFO while latched, STOP and PLAY, and a Part change (Part 1 to Part 2) during the stress run; on the unit, 12 Part switches in device:test and the soak's 285 pattern changes.",
+                "maxLoad": "One instance only (ColdFire UI handlers); the widest dial (three LFOs on one knob) drawn on every frame while the sequencer plays.",
+                "inputConditions": "Not applicable: no audio input. The worst data is three LFOs on one knob and a page with an LFO on every knob."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 4728,
+                "wordBits": 8,
+                "bytes": 4728,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 96,
+                "wordBits": 8,
+                "bytes": 96,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 4824,
+            "maxInstances": 1,
+            "totalBytes": 4824,
+            "conditions": "From the header of the USB package d7ce0cb7 (ABI 8): code, data and bss. It borrows no stock blocks and no sample memory; it runs on the stack of the UI task that calls it, a few words deep, and keeps no scratch beyond its bss.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-11",
+            "tester": "obbiie",
+            "sourceRevision": "ad5a99c8a6fc568e0dec63d85382b00876dc2db0",
+            "imageSha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3",
+            "summary": "On the developer's Octatrack MKII, OS 1.40C, development twin a726d533 of base 0.8.6, 11 December 2026, package d7ce0cb7: test:procedure steps 6 to 10 passed (device:test trial, a 120 s soak with 285 pattern changes, the price at rest, put back); by hand with LFO VIEW ON: the SETTINGS row, the PTCH dial, DOWN + knob depth, UP latch and speed, the YES jump to FX2 SEND; the developer's three trials: the dials and live pixel while playing, trig LEDs 11-13, another trig mode while UP is held, stock gestures and the sound of speed and depth changes, all as expected; device:qualify --keeps-ok: install and removal each kept, passed.",
+            "limitations": [
+              "Not run on the unit: a project save and reload with it ON. A Keep and a power cycle with it ON ran on the flashed base ddb56b72 afterwards: the setting stayed ON and the dial showed (TESTING.md).",
+              "Not run on the unit: MIDI tracks, scenes and recording with it ON (the host gate checks MIDI tracks stay stock's).",
+              "Not run: three LFOs on one knob, the limit flash and a Part change while latched on the unit (three LFOs on one knob ran in ot_emu).",
+              "Removal or a sync while latched leaves the trig LEDs dark until a power cycle (seen in ot_emu; README, limitations).",
+              "Not run beside other modules on the unit; module:doctor's compatibility line checks it beside every active module.",
+              "No audio recording over USB: LFO View draws and edits, it makes no sound of its own."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original authored source by Mikemo (@obbiie). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+      },
+      "media": [
+        {
+          "path": "media/ot-setting-on.png",
+          "captureType": "hardware",
+          "caption": "PROJ > MODWERK > SETTINGS > LFO VIEW: choose ON with YES to show the dials.",
+          "alt": "LFO VIEW dialog with OFF and ON; ON is marked and selected.",
+          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJ > MODWERK > SETTINGS > LFO VIEW",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+          }
+        },
+        {
+          "path": "media/ot-src-dial.png",
+          "captureType": "hardware",
+          "caption": "PTCH, moved by LFOs 2 and 3, shows 2.3 and a dial; hold DOWN and turn it to change their depth.",
+          "alt": "SRC page of track 1 playing: the PTCH knob reads 2.3 under its name and draws an LFO dial; the other knobs are stock.",
+          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "SRC (Track Parameters)",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
+          }
+        },
+        {
+          "path": "media/ot-yes-jump.png",
+          "captureType": "hardware",
+          "caption": "In LFO SETUP, YES on an LFO opens the page it modulates: here LFO 1's SEND on FX2.",
+          "alt": "FX2 DELAY page: the SEND knob reads 1 under its name and draws an LFO dial.",
+          "credit": "Modwerk contributors (capture on the developer's MKII)",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "FX2 (after YES in LFO SETUP)",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "00b8e72d240e121f8ce912f827a90d4fb83f461b3d734b453d4d0e0a41f3a4c6",
+            "setup": "The developer's MKII over USB, 11 December 2026: a development twin of Modwerk base 0.8.6 (MAIN SHA-256 in imageSha256) booted from RAM, LFO View 0.1.0-experimental installed alone as a 120-second trial (package SHA-256 d7ce0cb7…), the developer's scratch project in bank H, Part 1, LFO VIEW ON. The unit's LCD framebuffer read over USB (device-send png step), 256 x 128, two pixels a dot. The trial rolled back and the Part was reloaded."
           }
         }
       ]

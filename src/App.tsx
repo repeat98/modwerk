@@ -2,6 +2,7 @@ import { BetaInvitationPage } from './community/BetaInvitationPage'
 import { BETA_JOIN_MACHINES, betaJoinButton, useBetaPlaces } from './community/beta-join'
 import { isLiveModule } from './catalog/module-cautions'
 import { BrandName } from './components/BrandName'
+import { BrandMark } from './components/BrandMark'
 import { AccountPage } from './community/AccountPage'
 import { SignupWelcome } from './community/SignupWelcome'
 import { HardwareFeedbackReminder } from './community/HardwareFeedbackReminder'
@@ -100,7 +101,7 @@ import type { Dt2Link } from './engine/elektron/dt2-unit-link'
 import { DIGI_DEVICES, DIGI_MODS, isDigiDevice, type DigiMod } from './devices/digi-mods'
 import { configurationDevice, type Configuration } from './config/workspace'
 import './devices/devices.css'
-import { LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
+import { LiveGoalCelebration, LiveSupportGoalChip, SupportMilestone, SupportMilestonePreview } from './components/SupportDialog'
 import { SupportPage } from './components/SupportPage'
 import { NewsPage } from './news/NewsPage'
 import { NEWS_DESCRIPTION } from './news/news-feed'
@@ -374,6 +375,8 @@ export default function App() {
     + ZOOM_EFFECTS.filter(effect => (allMachines || effect.machine === currentDevice.id) && (!category || effect.category === category)).length
   const libraryHref = (category?: ModuleCategory) => allMachines ? '#' + ALL_MACHINES + (category ? '/' + category : '') : currentDevice.id === 'octatrack' ? (category ? deviceHref('octatrack', category) : '#library') : deviceHref(currentDevice.id, category ?? '')
   const libraryCategory = allMachines ? allCategory : currentDevice.id === 'octatrack' ? (detailModule || filter === 'all' ? undefined : filter) : machineRoute?.category
+  // The logo's tile takes the colour of the category on screen: a category list, or the category of the module page. Community-published modules have none.
+  const brandCategory = libraryCategory ?? detailModule?.category ?? digiMod?.libraryCategory ?? zoomEffect?.category
   const onLibrary = allMachines ? allRoute : currentDevice.id === 'octatrack' ? route === 'library' || !!octatrackCategoryRoute : machineView === 'library'
   // A beta-only machine's library offers visitors without beta access Join beta with the places taken instead of a build.
   const betaJoin = session.available && !sessionLoading && !betaUi && onLibrary && (allMachines || BETA_JOIN_MACHINES.includes(currentDevice.id))
@@ -710,7 +713,7 @@ export default function App() {
           {phoneLibrary && <div className="library-results-slot" ref={setResultsSlot} />}
         </> : <>
           <div className="sidebar-brand">
-            <a className="app-brand" href="#overview"><img src={import.meta.env.BASE_URL + 'modwerk-mark.svg'} width="34" height="34" alt="" /><BrandName session={session} /></a>
+            <a className="app-brand" href="#overview"><BrandMark category={brandCategory} size={34} /><BrandName session={session} /></a>
             {drawerLayout && <button type="button" className="drawer-control" aria-label="Close navigation" onClick={() => drawerRef.current?.close()}><Icon name="close" /></button>}
           </div>
           <div className="sidebar-scroll">
@@ -832,6 +835,7 @@ export default function App() {
         <main className="workspace-content" id="main-content" ref={mainRef} tabIndex={-1}>
           {firmwareFeedbackPreview && <Suspense fallback={null}><FirmwareFeedbackPreview/></Suspense>}
           {supportThanksPreview && <SupportMilestonePreview/>}
+          <LiveGoalCelebration/>
           {!accountRoute && <SignupWelcome key={route} />}
           {!accountRoute && !developerRoute && !configuration && machineView !== 'configuration' && !adminRoute && !['privacy', 'impressum', 'community-rules', 'modding-guidelines', 'report-content'].includes(route) && <HardwareFeedbackReminder />}
           {workspace.storageError && <div className="file-error" role="alert">{workspace.storageError} Export important configurations before closing this tab.</div>}

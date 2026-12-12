@@ -35,3 +35,16 @@ One row per path that writes the card. A new writer adds its row; "not known" st
 | MIDI Scenes: `scenes.work`, `scenes.strd` | not known | 24 locked Parts load; more are kept on the card but not loaded | not known; a damaged `scenes.work` is never overwritten |
 | Recording (stock recorders; STEM REC takes) | STEM REC sets each file's length only at the end | not known | STEM REC: a cut before DONE leaves 0-byte files (README) |
 | USB DISK MODE | the host computer's file system | not known | not known |
+
+## A Keep waits for STOP
+
+A Keep (`try`, `set` or `remove --accept`, or the site's sync) is live at once, but `modset.c` writes the set only through
+its card gate (`sdk/runtime/logging/stock_140c.c` `octamod_log_can_flush`) and only while no host journal holds it: no
+track or recorder running, the transport rewound by a panel STOP (a pause or a MIDI STOP is not enough), the card and USB
+idle. Kept while the unit plays, the set stays unsaved, a set offer meanwhile is refused as busy (loader refusal 5, the
+pending save; 0 after a failed write), and a power cycle brings back the set before it (11 December 2026, MKII, official
+0.8.6: a 27-module set lost that way). A trial's start presses STOP once (`boot.c`), so this happens when play restarts during the trial or a track
+keeps running; stop the unit before a Keep, and a second STOP also stops tracks a first one leaves running. The device tool then watches for up to 20 s and prints `kept on the card` or `not on the card yet`. Read that, not
+`do saved`: its card set stays 7 from an earlier save of the same start while a newer Keep waits (`modset.c` sets
+`pending` and leaves its result); only the MWVS status (request 36, byte 7 bit 4) says a save is pending. The site's
+check after its own Keep (`selftest.ts` `waitUntilSaved`) reads the card set alone.

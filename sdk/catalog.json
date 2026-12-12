@@ -209,7 +209,7 @@
     },
     {
       "id": "mute-modes",
-      "version": "0.2.4-experimental",
+      "version": "0.2.5-experimental",
       "addedAt": "2026-10-07T20:00:00Z"
     },
     {
@@ -411,6 +411,16 @@
       "id": "pattern-mute",
       "version": "0.1.0-experimental",
       "addedAt": "2026-12-08T10:03:35Z"
+    },
+    {
+      "id": "pickup-free-loop",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-07T02:25:00Z"
+    },
+    {
+      "id": "lfo-view",
+      "version": "0.1.0-experimental",
+      "addedAt": "2026-12-11T02:32:51Z"
     }
   ]
 }
