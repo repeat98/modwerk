@@ -619,8 +619,9 @@ static void pair_half(void *bmp, const u8 *d, s32 t, s32 i, s32 x, s32 y, s32 h,
         FILLRECT(bmp, x, y, x + 3, top, -1);
 }
 
-/* A 3 x 4 pixel figure set for the pairs page's counts: 0-9 and '/', a row of three bits each, top first. */
-static const u16 tiny_glyph[11] = { 0xf6f, 0xc97, 0xee7, 0xecf, 0xb79, 0xf8f, 0x9ef, 0xe52, 0xfef, 0xf79, 0x294 };
+/* A 3 x 4 pixel figure set for the pairs page's counts: 0-9 and '/', a row of three bits each, top first.
+ * The 0 is round, so the 8 (square, filled in its upper half) never reads as one. */
+static const u16 tiny_glyph[11] = { 0x56a, 0xc97, 0xee7, 0xecf, 0xb79, 0xf8f, 0x9ef, 0xe52, 0xfef, 0xf79, 0x294 };
 
 /* Draws text of digits and '/' with its top left at (x, y + 3); returns the x after it. */
 static s32 tiny(void *bmp, s32 x, s32 y, const char *p)
@@ -1135,6 +1136,53 @@ static u8 bump(u8 v, s32 d, s32 hi)
     return (u8)(n < 0 ? 0 : n > hi ? hi : n);
 }
 
+/* LEVEL/DATA on the pairs: track t gets one trig more (dir 1) at a random empty step, or one fewer (dir -1)
+ * at a random trig. It is a chaos change, so LEFT and STOP return it, and ORDER may too. Steps KEEP's BEAT
+ * protects, steps with more than a plain trig, empty steps KEEP's TRIGS protects (for a new trig) and trigs
+ * with parameter locks (removing one would clear its locks) are left alone. An added trig takes the snapshot's fields where the snapshot had one, else the track's. */
+static void retrig(s32 t, s32 dir)
+{
+    s32 s, len, n = 0, pick;
+    u32 trk;
+    const u8 *d;
+    int beat = set.keep == MR_KEEP_BEAT || set.keep == MR_KEEP_BOTH;
+    int keep_empty = set.keep == MR_KEEP_TRIGS || set.keep == MR_KEEP_BOTH;
+    if (!snap_pattern)
+        take_snapshot();
+    trk = track_handle(t);
+    if (restoring || !ours(t, trk))
+        return;
+    d = tdata(trk);
+    len = track_length(trk);
+    for (pick = -1; pick < 1; pick++) {     /* count the candidates, then take the chosen one */
+        s32 k = pick < 0 ? 0 : (s32)(mr_rand(&rng) % (u32)n);
+        if (pick == 0 && n == 0)
+            return;
+        for (s = 0; s < len; s++) {
+            int on = (((const u16 *)(d + D_FLAGS))[s] & F_TRIG) != 0;
+            mr_step cur, out;
+            if (!plain(d, s) || (beat && (s & 3) == 0) || on != (dir < 0)
+                || (dir > 0 && keep_empty && !snap[t][s].on) || (dir < 0 && step_locked(d, t, s)))
+                continue;
+            if (pick < 0) {
+                n++;
+                continue;
+            }
+            if (k-- > 0)
+                continue;
+            read_step(d, s, &cur);
+            if (dir > 0 && snap[t][s].on)
+                out = snap[t][s];
+            else
+                out.on = dir > 0, out.note = out.vel = out.len = -1, out.micro = 0;
+            write_step(trk, s, &cur, &out);
+            written[t][s] = mr_same(&out, &snap[t][s]) ? 0 : check(&out);
+            flash[t][s] = FLASH_TICKS;
+            return;
+        }
+    }
+}
+
 int mr_enc(void *brain, void *ev)       /* ev_enc */
 {
     s32 enc = *(s32 *)((u8 *)ev + 12), dv = *(s32 *)((u8 *)ev + 16);
@@ -1142,7 +1190,12 @@ int mr_enc(void *brain, void *ev)       /* ev_enc */
     (void)brain;
     if (!mr_open)
         return 0;
-    if (page == 2 && enc == ENC_LEVEL) {    /* VIEW: the chosen track's share of AMOUNT */
+    if (page == 2 && (style == 1 || style >= 3) && enc == ENC_LEVEL && !trk_held) {    /* the pairs: its trig count */
+        if (one)                        /* a turn event a trig (digiemu: one detent, dv of 4 or more) */
+            retrig(chosen(), one);
+        return 1;
+    }
+    if (page == 2 && enc == ENC_LEVEL) {    /* VIEW: the chosen track's share of AMOUNT; TRK + it on the pairs */
         s32 t = watch >= 0 ? watch : active_track();
         if (t >= 0)
             pct[t] = bump(pct[t], dv, 100);

@@ -42,7 +42,7 @@
       "Press YES to take a snapshot of the pattern; the active track starts mutating.",
       "Press trig keys 1–16 to choose which tracks mutate, then PLAY.",
       "Turn knobs A–H on the CHAOS page. On the page, TRIG shows CHAOS and again SHAPE; SRC and FLTR show track pairs 1–4 and 5–8, AMP the steps and again the solids, LFO all eight pairs.",
-      "From any screen, hold TRK and press PTN to open or close VIEW; PAGE there goes through the steps, pairs 1–4 and 5–8, all eight pairs and the eight solids.",
+      "From any screen, hold TRK and press PTN to open or close VIEW; PAGE there goes through the steps, pairs 1–4 and 5–8, all eight pairs and the eight solids. On the pairs LEVEL/DATA adds or takes the chosen track's trigs.",
       "LEFT returns to the snapshot, RIGHT freezes, NO closes the page."
     ],
     "screenshots": [
@@ -198,7 +198,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 25548,
+    "memoryBytes": 26148,
     "fastBytes": 0,
     "load": {
       "display": "No audio-interrupt code; audio block unchanged, CPU busy 61.9% to 64.4% with VIEW drawing (emulator)",
@@ -282,7 +282,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -298,7 +298,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -314,7 +314,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -330,7 +330,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -346,7 +346,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -362,7 +362,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     },
@@ -378,7 +378,7 @@
         "type": "emulator",
         "release": "1.54",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "ce36f3f2e541920ffe77a501f701a3e9bd193358b0e4dba8973a6fad7dd888f0",
+        "imageSha256": "e27046ade851773b38b1d6071682a062d183f0653546974b7d848fcdbe91d2e8",
         "setup": "Pinned digiemu, firmware-native drawing, disposable first-boot project, no audio (the sequencer does not run). No audio or cycle-timing qualification."
       }
     }

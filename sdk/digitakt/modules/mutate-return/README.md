@@ -46,7 +46,8 @@ The page has three pages: CHAOS and SHAPE hold the knobs, VIEW shows what the ch
 | UP, DOWN | The pages, in the order CHAOS, SHAPE, VIEW; on the track pairs they choose the track before or after (on four pairs, the other four follow when the choice leaves them) |
 | TRIG 1–16 | Turns mutation on or off for that track; on VIEW it chooses the track to watch, and on the track pairs it freezes that track |
 | TRK + TRIG 1–16 | On VIEW: chooses the track; its row or solid is drawn in negative |
-| LEVEL/DATA | On VIEW: the chosen track's share of AMOUNT, 0–100 % |
+| LEVEL/DATA | On VIEW's steps and solids: the chosen track's share of AMOUNT, 0–100 %. On the track pairs: a trig more or fewer on the chosen track |
+| TRK + LEVEL/DATA | On the track pairs: the chosen track's share of AMOUNT |
 | Press knob A | Rolls the dice: every step of every mutating track gets one chaos pass at once, with the settings as they are; LEFT or STOP brings the snapshot back |
 | REC | On VIEW's steps: place and clear trigs with the trig keys |
 | NO | Closes the page; the mutation keeps running |
@@ -84,8 +85,9 @@ It shows sixteen steps of one track, the sixteen the playhead is in, against the
 - **Parameter locks:** a trig with parameter locks is drawn hollow, open towards the cell's middle, so a cell whose two trigs both have locks is an open square. A trigless lock is two dots at the half's outer corners. A trig without locks stays solid. The chaos can take locks away with a trig (see Limits), and the cell then turns solid.
 - **The step playing now** is inverted in each track, so a trig blinks as it fires; each track shows the sixteen steps its own playhead is in.
 - **Trig keys 1–16 freeze a track** as it is now: no chaos and no ORDER on it until you press its key again. A box at the start of a row marks a frozen track, upper for the audio track, lower for the MIDI track. STOP and LEFT still return a frozen track to the snapshot.
-- **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **LEVEL/DATA** sets that share, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
+- **TRK + a trig key chooses a track:** its row turns negative, and the top line shows its share of AMOUNT instead of the step window. **TRK + LEVEL/DATA** sets that share here, 0–100 % (each track starts at 100 %). The track's chaos is AMOUNT times its share: at 0 % it gets no new changes, while ORDER and STOP still bring it back.
 - **The numbers at a row's end** are how many trigs each track has now, audio/MIDI, over its whole length (trigless locks do not count): watch them climb and fall as the chaos adds and takes trigs. The bars after them are each track's share of AMOUNT, upper audio, lower MIDI.
+- **LEVEL/DATA changes the chosen track's trig count:** each detent adds a trig on a random empty step or takes one away from a random trig. It counts as chaos, so LEFT and STOP bring the snapshot back and ORDER may too. It leaves alone the steps KEEP protects, trigless locks and trigs with parameter locks (taking one away would clear its locks).
 
 **The solids** (AMP twice) show the whole pattern as eight floating wire-frame solids, one for each trig key: track 1 and track 9 (MIDI 1) share one, track 2 and track 10 the next, and so on. The audio track's drift turns the outer solid, the MIDI track's the small one inside it.
 
@@ -157,7 +159,7 @@ Captured in the pinned digiemu on OS 1.54 with Modwerk's capture script (record:
 - **Not saved.** The snapshot and the settings are lost at power-off. The pattern itself is a normal pattern and saves with the project; save it while it sounds the way you want to keep.
 - **No undo of its own.** The snapshot is the way back: LEFT or STOP.
 - **A new pattern is a new snapshot.** When another pattern starts to play, it becomes the snapshot; the pattern before keeps the changes it has, and nothing returns it later. Press STOP before you change patterns to leave it as it was.
-- **Memory.** 25,548 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
+- **Memory.** 26,148 bytes of the 128 KiB shared mod memory (with core 4.4 on OS 1.54), most of it the snapshot of 16 tracks × 64 steps and VIEW's change marks; no fast SRAM; nothing in the audio render.
 
 ## Tests and measurements
 
