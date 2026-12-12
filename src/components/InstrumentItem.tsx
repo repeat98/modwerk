@@ -3,7 +3,8 @@ import { lastInventory, sameModules, type Inventory } from '../config/inventory'
 import type { Configuration } from '../config/workspace'
 import { DeviceImage } from '../devices/DeviceImage'
 import type { DeviceProfile } from '../devices/registry'
-import type { LinkState, OctatrackLink } from '../engine/elekloader/octatrack-link'
+import type { LinkState } from '../engine/elekloader/octatrack-link'
+import type { UnitLink } from '../engine/unit-link'
 import type { ZoomLink, ZoomLinkState } from '../engine/zoom/zoom-link'
 import { ZOOM_BASE, isUpdateMode } from '../engine/zoom/zoom-protocol'
 import { Icon } from './Icon'
@@ -27,7 +28,7 @@ function zoomUnit(state?: ZoomLinkState) {
  * Without one (other machines, phones) it shows the module set you are editing and leads to its page. A Zoom pedal
  * (`zoom`, its Web MIDI link, null until it loads) shows what it runs, leading to its page.
  */
-export function InstrumentItem({ device, set, href, link, zoom, current, inventory }: { device: DeviceProfile; set?: Configuration; href: string; link?: OctatrackLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory }) {
+export function InstrumentItem({ device, set, href, link, zoom, current, inventory }: { device: DeviceProfile; set?: Configuration; href: string; link?: UnitLink | null; zoom?: ZoomLink | null; current: boolean; inventory?: Inventory }) {
   const status = useSyncExternalStore(link?.subscribe ?? noSubscription, () => {
     const state = link?.getState()
     return !state ? '' : state.baseUpdate ? 'updating' : state.identity?.canSubmit && state.status === 'ready' ? 'connected' : state.status
@@ -44,7 +45,8 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
     </a>
   }
   const connection = !status || status === 'unsupported' ? '' : LIVE.includes(status as LinkState['status']) ? 'busy' : status === 'connected' || status === 'stock' || status === 'updating' ? status : 'off'
-  const last = connection === 'off' || status === 'unsupported' ? lastInventory() : undefined
+  // What this browser last read, kept for the Octatrack only.
+  const last = device.id === 'octatrack' && (connection === 'off' || status === 'unsupported') ? lastInventory() : undefined
   const unit = status === 'updating' ? 'Updating the base · don’t unplug' : status === 'connecting' ? 'Connecting…' : connection === 'busy' ? 'Syncing…'
     : status === 'connected' ? inventory ? inventory.moduleIds.length ? modules(inventory.moduleIds.length) + ' on it' : 'No modules on it' : 'Connected'
     : status === 'stock' ? 'Original OS: install the base' : status === 'busy' ? 'Not answering or in use elsewhere' : 'Not connected'
@@ -55,7 +57,7 @@ export function InstrumentItem({ device, set, href, link, zoom, current, invento
   </a>
   const known = status === 'connected' ? inventory?.moduleIds : last?.moduleIds
   const on = status === 'connected' && !!set?.moduleIds.length && !!known && sameModules(set.moduleIds, known)
-  const editing = !set?.moduleIds.length ? '' : on ? 'On your Octatrack' : status === 'connected' && known ? 'Not on your Octatrack yet' : last ? 'Last seen with ' + modules(last.moduleIds.length) : ''
+  const editing = !set?.moduleIds.length ? '' : on ? 'On your ' + device.name : status === 'connected' && known ? 'Not on your ' + device.name + ' yet' : last ? 'Last seen with ' + modules(last.moduleIds.length) : ''
   return <a className="sidebar-device instrument-item is-unit" href={href} aria-current={current ? 'page' : undefined}
     aria-label={device.name + ', ' + unit + (set ? '. Editing ' + set.name + ', ' + modules(set.moduleIds.length) + (editing ? ', ' + editing.toLowerCase() : '') : '')}>
     <span className="instrument-head">

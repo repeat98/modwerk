@@ -355,6 +355,20 @@ and named SR01's `.syx` in `--elektron-images`, `device_load` 58.5 %, `device_lo
 `device_review` said the Rytm has no loader; on an image from before the change, the identity with no set and load
 and log unsupported.
 
+### A Digitakt II over its link
+
+The same tools read a Digitakt II when no Model:Cycles answers, before the Rytm
+([LINK.md](../sdk/machines/digitakt-ii/LINK.md)). `device_status` gives its identity
+in its own layout (`release` true for a release base; a development base's arm,
+RAM boot and the loader's live modules and last refusal) and `build`, the `.syx`
+in `--elektron-images` whose set identity matches, laid out as the Rytm's.
+`device_load` and `device_log` read as for the Model:Cycles (the log in 128-byte
+parts). The trial tools take a runtime package (`tools/build_package.py` builds
+one from a module folder); the unit takes each upload frame whole. On a unit (9
+December 2026, development base `662a483f`): the image named, load and log read,
+`corner_dot.mwrm` reviewed, tried and undone. Tests run against a fake unit
+(`scripts/dt2-device.test.mjs`).
+
 ## A member's unit through a remote session
 
 An administrator can read a member's Octatrack through their browser, with

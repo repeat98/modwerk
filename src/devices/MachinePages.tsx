@@ -26,7 +26,7 @@ import { LibraryResultsBar } from '../components/LibraryResultsBar'
 import { compareModules, downloadPeriod, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
-import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
+import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
 import { MACHINE_STACK } from './machine-contract'
 import { coreBuildPreviewOpen, isCoreBuildPreview } from '../engine/elekloader/protocol'
 import { useCommunity } from '../community/context'
@@ -321,7 +321,7 @@ function Hero({ device, children, embedded = false }: { device: DeviceProfile; c
 
 // Where a machine stands on the way to the Octatrack's stack (docs/MACHINE_RECIPE.md): the road after the first mod.
 // The machines whose unit page reads them over a Modwerk base's link (ModelCyclesUnit.tsx): linked from the ladder, beta.
-const UNIT_ROUTES: Partial<Record<string, string>> = { 'model-cycles': MC_UNIT_ROUTE, 'analog-rytm-mkii': RYTM_UNIT_ROUTE }
+const UNIT_ROUTES: Partial<Record<string, string>> = { 'model-cycles': MC_UNIT_ROUTE, 'analog-rytm-mkii': RYTM_UNIT_ROUTE, 'digitakt-ii': DT2_UNIT_ROUTE }
 function StackLadder({ device }: { device: DeviceProfile }) {
   const betaUi = hasBetaUi(useCommunity().session), unitRoute = betaUi ? UNIT_ROUTES[device.id] : undefined // as EmptyMachine's
   const zoom = device.id === 'zoom-ms-70cdr'

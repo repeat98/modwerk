@@ -193,7 +193,7 @@ export interface DeviceIncident {
 /** The machines besides the Octatrack whose own log (the Octatrack's layout, device-log.ts) a member shares, read over
  * their link on their page (ModelCyclesUnit.tsx): a `device_log` that names its `machine`, with its set identity (`set`,
  * the `.run` block's CRC32 and length) in place of the Octatrack's base and set hashes. */
-export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles'] as const
+export const DIAGNOSTIC_LOG_MACHINES = ['analog-rytm-mkii', 'model-cycles', 'digitakt-ii'] as const
 export type DiagnosticLogMachine = typeof DIAGNOSTIC_LOG_MACHINES[number]
 export const DEVICE_LOG_LOADS = 40, DEVICE_LOG_INCIDENTS = 10 /* a record's most, so one fits the 8 KiB request */
 export const DIAGNOSTIC_USB_PHASES = ['unsupported', 'idle', 'connecting', 'stock', 'busy', 'ready', 'sending', 'testing', 'trial', 'finishing'] as const

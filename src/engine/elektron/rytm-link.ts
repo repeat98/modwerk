@@ -9,6 +9,7 @@ import { get32, linkExchange, parseLinkReply } from './link-wire'
 import { McRefused, mcModules, parseMcLoad, readLinkLog, withMc, type McCall, type McLoad, type McModules } from './mc-link'
 import { ELE3_DEVICES, mainImage, readEle3Syx } from './ele3'
 import { findUnit, midiLine, type MidiAccessLike } from './os-upgrade-midi'
+import { DT2_PORT, withDt2 } from './dt2-link'
 
 const IDENT = 0x01, LOAD = 0x23
 const BAD_REQUEST = 2
@@ -83,12 +84,16 @@ export async function withRytm<T>(access: MidiAccessLike, timeoutMs: number, wor
   try { return await work(call) } finally { line.close() }
 }
 
-/** The connected Model:Cycles or Analog Rytm MKII, whichever answers to its port name (the Model:Cycles first): the
- * same link and runtime loader on both, so the upload, trial and module-list code runs over either. null without one. */
-export async function withElektron<T>(access: MidiAccessLike, timeoutMs: number, work: (call: McCall) => Promise<T | null>): Promise<{ machine: 'model-cycles' | 'analog-rytm-mkii'; out: T } | null> {
+/** The connected Model:Cycles, Digitakt II (a development base) or Analog Rytm MKII, whichever answers to its port
+ * name, in that order: the same link and runtime loader on each, so the upload, trial and module-list code runs over either. null without one. */
+export async function withElektron<T>(access: MidiAccessLike, timeoutMs: number, work: (call: McCall) => Promise<T | null>): Promise<{ machine: 'model-cycles' | 'analog-rytm-mkii' | 'digitakt-ii'; out: T } | null> {
   if (findUnit(access, 'Model:Cycles')) {
     const out = await withMc(access, timeoutMs, work)
     return out === null ? null : { machine: 'model-cycles', out }
+  }
+  if (findUnit(access, DT2_PORT)) {
+    const out = await withDt2(access, timeoutMs, work)
+    return out === null ? null : { machine: 'digitakt-ii', out }
   }
   const out = await withRytm(access, timeoutMs, work)
   return out === null ? null : { machine: 'analog-rytm-mkii', out }
@@ -151,9 +156,10 @@ function crc32(data: Uint8Array): number {
 
 /** The set identity of a built Rytm image (`ident`'s, and link-image.mjs's `run`): the CRC32 of the `bytes` of its .run
  * block, which the linker puts at the end of the MAIN OS, before the storage lockfile it appends when the set has mod
- * storage (TRAILER, a big-endian length, the lockfile). Throws for a file that is not a Rytm OS. */
-export function rytmSetIdentity(syx: Uint8Array, bytes: number): { crc: number; bytes: number } {
-  const image = mainImage(readEle3Syx(syx), ELE3_DEVICES['analog-rytm-mkii'])
+ * storage (TRAILER, a big-endian length, the lockfile). The Digitakt II's images are laid out the same (dt2-link.ts).
+ * Throws for a file that is not that machine's OS. */
+export function rytmSetIdentity(syx: Uint8Array, bytes: number, machine: 'analog-rytm-mkii' | 'digitakt-ii' = 'analog-rytm-mkii'): { crc: number; bytes: number } {
+  const image = mainImage(readEle3Syx(syx), ELE3_DEVICES[machine])
   let end = image.length
   for (let at = image.length - 12; at >= 0 && at >= image.length - (1 << 20); at--) {
     if (STORE_TRAILER.every((b, i) => image[at + i] === b)) {

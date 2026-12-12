@@ -4,7 +4,9 @@
  * Kit data: KIT_ROOM (146) bytes after each serialized kit record's end mark, at record + KIT_PAD. The area is the
  * mark 'K', a big-endian layout id (CRC-16/CCITT-FALSE over each descriptor's tag and big-endian size, in table
  * order; 0 becomes 1), then every descriptor's block back to back, stopping at the first that does not fit; the
- * rest is zero. Kits copied in RAM carry their blocks: into a project kit directly, into any other buffer through a
+ * rest is zero. Runtime packages' blocks (the loader's core_kitdata row, events.json) follow the linked ones when all
+ * of those fit, each as its tag, a size byte and its bytes, found by tag: the linked layout and its id never depend
+ * on what is on trial, so a trial or an undo never blanks a flashed module's blocks. Kits copied in RAM carry their blocks: into a project kit directly, into any other buffer through a
  * shadow kept by its address, which a later save of that buffer writes.
  *
  * Project data: the project file's header gap (+0x1c .. +0x200): 'ELKP', then records {tag, size, data}, then a
@@ -35,6 +37,12 @@ extern const uint32_t core_store_layout[5];
 #define PATTERN_OBJ LAYOUT(4)
 
 extern const core_kitdata_t *const core_kitdata[];
+/* base/runtime-rows.c: the loader's row for one of events.json's tables, ended by 0 (an empty row without the loader). */
+const uintptr_t volatile *mw_runtime_row(unsigned index);
+#define ROW_KITDATA 8u /* events.json: core_kitdata */
+#define TAGGED 5u      /* a runtime block's head: its tag, then its size */
+#define RUNTIME_KITDATA(d) for (const uintptr_t volatile *d##_ = mw_runtime_row(ROW_KITDATA); *d##_; ++d##_) \
+    for (const core_kitdata_t *d = (const core_kitdata_t *)*d##_; d; d = 0)
 extern const core_projdata_t *const core_projdata[];
 
 volatile uint32_t core_store_conflicts;
@@ -114,6 +122,43 @@ static int kit_index(const void *addr)
     return n < CORE_KITS ? (int)n : -1;
 }
 
+static int any_kitdata(void)
+{
+    return core_kitdata[0] || *mw_runtime_row(ROW_KITDATA);
+}
+
+/* Where the runtime blocks start in an area of ours with this layout, every linked block fitting; 0 if they can't. */
+static uint32_t runtime_at(const uint8_t *area)
+{
+    if (area[0] != MARK || (uint16_t)(area[1] << 8 | area[2]) != layout())
+        return 0;
+    uint32_t at = HEAD;
+    for (const core_kitdata_t *const *d = core_kitdata; *d; ++d) {
+        if ((*d)->size > AREA - at)
+            return 0;
+        at += (*d)->size;
+    }
+    return at;
+}
+
+/* A runtime descriptor's block for `kit` from an area (0: none), found by its tag and size; -> found. */
+static int unpack_runtime(const core_kitdata_t *data, int kit, const uint8_t *area, uint32_t at)
+{
+    uint8_t *const block = (uint8_t *)data->data + (uint32_t)kit * data->size;
+    while (at && at + TAGGED <= AREA && get32(area + at)) {
+        const uint32_t size = area[at + 4];
+        if (size > AREA - at - TAGGED)
+            break;
+        if (get32(area + at) == get32((const uint8_t *)data->tag) && size == data->size) {
+            copy(block, area + at + TAGGED, size);
+            return 1;
+        }
+        at += TAGGED + size;
+    }
+    zero(block, data->size);
+    return 0;
+}
+
 static void pack(int kit, uint8_t *area)
 {
     zero(area, AREA);
@@ -124,9 +169,17 @@ static void pack(int kit, uint8_t *area)
     for (const core_kitdata_t *const *d = core_kitdata; *d; ++d) {
         const uint32_t size = (*d)->size;
         if (size > AREA - at)
-            break;
+            return;             /* packing stops here, the runtime blocks too */
         copy(area + at, (const uint8_t *)(*d)->data + (uint32_t)kit * size, size);
         at += size;
+    }
+    RUNTIME_KITDATA(d) {
+        if (d->size > 255 || d->size + TAGGED > AREA - at)
+            continue;
+        copy(area + at, (const uint8_t *)d->tag, 4);
+        area[at + 4] = (uint8_t)d->size;
+        copy(area + at + TAGGED, (const uint8_t *)d->data + (uint32_t)kit * d->size, d->size);
+        at += TAGGED + d->size;
     }
 }
 
@@ -146,6 +199,26 @@ static void unpack(int kit, const uint8_t *area)
         }
         if (data->changed)
             data->changed(kit, fits);
+    }
+    const uint32_t from = runtime_at(area);
+    RUNTIME_KITDATA(d) {
+        const int found = unpack_runtime(d, kit, area, from);
+        if (d->changed)
+            d->changed(kit, found);
+    }
+}
+
+/* A runtime package's descriptor has just arrived: its blocks for each project kit from the serialized records
+ * (record_of(kit), 0 for none: the active project as last saved or loaded), so it starts from what was saved. */
+void core_kitdata_arrived(const core_kitdata_t *data, const uint8_t *(*record_of)(int kit))
+{
+    for (int kit = 0; kit < CORE_KITS; ++kit) {
+        const uint8_t *const record = record_of(kit);
+        const int found = record ? unpack_runtime(data, kit, record + KIT_PAD, runtime_at(record + KIT_PAD)) : 0;
+        if (!record)
+            zero((uint8_t *)data->data + (uint32_t)kit * data->size, data->size);
+        if (data->changed)
+            data->changed(kit, found);
     }
 }
 
@@ -191,7 +264,7 @@ uint32_t core_kitdata_room(void)
 
 void core_kitdata_save(uint8_t *record, const uint8_t *kit)
 {
-    if (!core_kitdata[0])
+    if (!any_kitdata())
         return;
     uint8_t *const area = record + KIT_PAD;
     if (area[0] != MARK && !blank(area, AREA)) {
@@ -210,7 +283,7 @@ void core_kitdata_save(uint8_t *record, const uint8_t *kit)
 
 void core_kitdata_load(uint8_t *kit, const uint8_t *record)
 {
-    if (!core_kitdata[0])
+    if (!any_kitdata())
         return;
     const uint8_t *const area = record + KIT_PAD;
     const int ours = area[0] == MARK;
@@ -227,7 +300,7 @@ void core_kitdata_load(uint8_t *kit, const uint8_t *record)
 
 void core_kit_copied(void *dst, const void *src)
 {
-    if (!core_kitdata[0] || dst == src)
+    if (!any_kitdata() || dst == src)
         return;
     const int s = kit_index(src);
     const uint8_t *shadow;

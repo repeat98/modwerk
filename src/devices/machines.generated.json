@@ -285,12 +285,12 @@
     },
     "stack": {
       "base": "started",
-      "link": "open",
-      "flash": "open",
-      "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "link": "done",
+      "flash": "done",
+      "loader": "done",
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "done"
     },
     "art": {
       "body": "compact",
@@ -349,8 +349,8 @@
         {
           "name": "Core image",
           "unit": "bytes",
-          "value": 27810,
-          "note": "Pinned Modwerk base: 15,574 bytes .run plus 12,236 bytes .bss. The linker measures each selected set."
+          "value": 147786,
+          "note": "Pinned Modwerk base 0.2.1: 75,186 bytes .run plus 72,600 bytes .bss. The linker measures each selected set."
         },
         {
           "name": "Fast SRAM for code",

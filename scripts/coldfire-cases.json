@@ -27,6 +27,8 @@
   "sdk/tests/test_dram_rom_symbols.py::test_dram_rom_symbols.DramRomSymbols.test_the_fixture_is_current",
   "sdk/tests/test_dram_rom_symbols.py::test_dram_rom_symbols.DramRomSymbols.test_the_rule_takes_only_open_references_from_the_rom",
   "sdk/tests/test_dram_rom_symbols.py::test_dram_rom_symbols.DramRomSymbols.test_without_the_rule_ld_refuses_the_open_reference",
+  "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_library_s_modules_build",
+  "sdk/tests/test_dt2_build_package.py::test_dt2_build_package.BuildPackage.test_the_site_s_packages_are_what_their_sources_build",
   "sdk/tests/test_fm_runtime.py::fm_runtime_adapter_tests.LinkTests.test_complete_engine_links_and_relocates_without_pinned_units",
   "sdk/tests/test_fm_runtime.py::fm_runtime_adapter_tests.LinkTests.test_composed_callbacks_link_with_glue_and_replace_all_three_detours",
   "sdk/tests/test_fract_grain_only.py::test_fract_grain_only.FractGrainOnlyContract.test_adapter_compiles_for_mcf54455_and_passes_codegen_guard",

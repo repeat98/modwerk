@@ -49,7 +49,25 @@ export type McLoad = {
   /** The dearest block since boot. */
   peakPercent: number
   windows: number; blocks: number
+  /** A sound chip's own block time, where the base sends it (the Digitakt II's from base 0.2.1, base/load.c). */
+  dsp?: McDspLoad
 }
+
+/** The Digitakt II sound chip's block handler time in cycles, over the same half-second windows. */
+export type McDspLoad = {
+  /** The window's average block; null when no block of it gave a measure. */
+  windowCycles: number | null
+  /** The window's dearest block. */
+  windowPeakCycles: number | null
+  /** The dearest block since boot. */
+  peakCycles: number
+  /** The window's blocks that gave a measure (750 when every one did). */
+  measured: number
+  /** The last word read from the reply, as it came. */
+  last: number
+}
+/** One Digitakt II sound chip block: 32 samples at 48 kHz on the 1 GHz core. */
+export const DT2_DSP_BLOCK_CYCLES = 1e9 * 32 / 48000
 
 /** A refusal by the unit's link, with its status byte. */
 export class McRefused extends Error {
@@ -85,16 +103,24 @@ export function parseMcIdent(payload: Uint8Array): McIdentity {
   }
 }
 
-/** load's payload; tenths of a percent on the wire. */
+/** load's payload; tenths of a percent on the wire, then (a Digitakt II base from 0.2.1) the sound chip's cycles. */
 export function parseMcLoad(payload: Uint8Array): McLoad {
   if (payload.length < 25) throw new Error('The link sent a short load reading.')
   const [avg, wmax, peak, windows, blocks] = [0, 1, 2, 3, 4].map(i => get32(payload, 5 * i))
-  return { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  const load: McLoad = { windowPercent: windows ? avg / 10 : null, windowPeakPercent: windows ? wmax / 10 : null, peakPercent: peak / 10, windows, blocks }
+  if (payload.length < 50) return load
+  const [cycles, cyclesMax, cyclesPeak, measured, last] = [5, 6, 7, 8, 9].map(i => get32(payload, 5 * i))
+  const valid = windows > 0 && measured > 0
+  return { ...load, dsp: { windowCycles: valid ? cycles : null, windowPeakCycles: valid ? cyclesMax : null, peakCycles: cyclesPeak, measured, last } }
 }
 
 /** A request over one line; `setOf`, when the machine's identity is not the Model:Cycles' layout, reads the set
- * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts). */
-export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & { setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null }
+ * identity from its `ident` payload (the Analog Rytm MKII's, rytm-link.ts); `uploadCommand`, when the machine takes a
+ * whole upload frame in one request rather than in parts (the Digitakt II's `upload`, dt2-link.ts). */
+export type McCall = ((cmd: number, body?: number[]) => Promise<Uint8Array | null>) & {
+  setOf?: (ident: Uint8Array) => { crc: number; bytes: number } | null
+  uploadCommand?: number
+}
 /** Requests to the connected Model:Cycles over one line: each gives its reply's payload, or null without a reply; the
  * whole is null without a unit. */
 export async function withMc<T>(access: MidiAccessLike, timeoutMs: number, work: (call: McCall) => Promise<T | null>): Promise<T | null> {
@@ -188,6 +214,14 @@ export function mcUploadBase(setCrc: number): string {
 export function mcUploadTransport(call: McCall): UploadTransport {
   return {
     async exchange(frame, signal) {
+      if (call.uploadCommand !== undefined) {
+        if (signal.aborted) throw new Error('The upload was cancelled.')
+        const payload = await call(call.uploadCommand, pack7(frame))
+        if (!payload) throw new Error('The unit did not answer an upload frame.')
+        const response = unpack7(payload)
+        if (response.length !== UPLOAD_RESPONSE) throw new Error(`The unit sent a ${response.length}-byte upload response.`)
+        return response
+      }
       for (let at = 0; at < frame.length; at += MC_PART_BYTES) {
         if (signal.aborted) throw new Error('The upload was cancelled.')
         if (!await call(UP_PART, [...put32(at), ...pack7(frame.subarray(at, at + MC_PART_BYTES))])) throw new Error('The Model:Cycles did not take an upload part.')

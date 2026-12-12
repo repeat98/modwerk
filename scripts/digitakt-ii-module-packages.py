@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Publish the Digitakt II's runtime packages for the site's sync, as octatrack-module-packages.py does the Octatrack's:
+every module in sdk/digitakt-ii/modules built from its own source (sdk/machines/digitakt-ii/tools/build_package.py) to
+public/digitakt-ii-modules/<id>/<version>.mwrm, listed in src/engine/assets/digitakt-ii-module-packages.json.
+
+    node scripts/python.mjs -B scripts/digitakt-ii-module-packages.py           # build and write
+    node scripts/python.mjs -B scripts/digitakt-ii-module-packages.py --check   # rebuild and compare, write nothing
+"""
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+APP = Path(__file__).resolve().parents[1]
+MODULES = APP / 'sdk/digitakt-ii/modules'
+BUILD = APP / 'sdk/machines/digitakt-ii/tools/build_package.py'
+PUBLIC = APP / 'public'
+MANIFEST = APP / 'src/engine/assets/digitakt-ii-module-packages.json'
+
+
+def build(folder, out):
+    subprocess.run([sys.executable, '-B', str(BUILD), str(folder), '-o', str(out)], check=True, capture_output=True, text=True)
+    return out.read_bytes()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check', action='store_true', help='rebuild every listed package and compare, writing nothing')
+    args = parser.parse_args()
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for folder in sorted(p for p in MODULES.iterdir() if (p / 'modwerk.module.json').is_file()):
+            manifest = json.loads((folder / 'modwerk.module.json').read_text())
+            data = build(folder, Path(tmp) / (folder.name + '.mwrm'))
+            path = 'digitakt-ii-modules/%s/%s.mwrm' % (folder.name, manifest['version'])
+            rows.append({'id': folder.name, 'version': manifest['version'], 'name': manifest['name'],
+                         'module': data[28:32].hex(), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(), 'path': path})
+            if args.check:
+                published = PUBLIC / path
+                if not published.is_file() or published.read_bytes() != data:
+                    sys.exit('%s: the published package is not what its source builds. Run without --check.' % path)
+            else:
+                (PUBLIC / path).parent.mkdir(parents=True, exist_ok=True)
+                (PUBLIC / path).write_bytes(data)
+    text = json.dumps({'packages': rows}, indent=2) + '\n'
+    if args.check:
+        if not MANIFEST.is_file() or MANIFEST.read_text() != text:
+            sys.exit('%s is not what the sources build. Run without --check.' % MANIFEST.relative_to(APP))
+        print('digitakt-ii module packages: %d rebuilt byte for byte' % len(rows))
+    else:
+        MANIFEST.write_text(text)
+        print('digitakt-ii module packages: %d written' % len(rows))
+
+
+if __name__ == '__main__':
+    main()

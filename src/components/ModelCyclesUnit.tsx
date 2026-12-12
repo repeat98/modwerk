@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { DeviceImage } from '../devices/DeviceImage'
-import { MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
+import { DT2_UNIT_ROUTE, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, deviceHref, type DeviceProfile } from '../devices/registry'
 import { findUnit, type MidiAccessLike } from '../engine/elektron/os-upgrade-midi'
 import { readMcLog, readMcStatus, type McLoad, type McModules } from '../engine/elektron/mc-link'
 import { RYTM_PORT, readRytmLog, readRytmStatus } from '../engine/elektron/rytm-link'
+import { DT2_PORT, readDt2Log, readDt2Status } from '../engine/elektron/dt2-link'
 import type { DeviceLog } from '../engine/elekloader/device-log'
 import { deviceLogWanted, diagnosticPreference, reportDeviceLog, subscribeDiagnosticPreference } from '../community/octatrack-diagnostics'
 import { browserRequestsPrivacy } from '../community/usage'
@@ -31,6 +32,8 @@ export const MC_UNIT: UnitKind = { port: 'Model:Cycles', route: MC_UNIT_ROUTE, r
   log: { machine: 'model-cycles', read: (access, stop) => readMcLog(access, 2000, stop) } }
 export const RYTM_UNIT: UnitKind = { port: RYTM_PORT, route: RYTM_UNIT_ROUTE, read: access => readRytmStatus(access), audio: 'the voices, the sample playback and the FX take',
   log: { machine: 'analog-rytm-mkii', read: (access, stop) => readRytmLog(access, 2000, stop) } }
+export const DT2_UNIT: UnitKind = { port: DT2_PORT, route: DT2_UNIT_ROUTE, read: access => readDt2Status(access), audio: 'the sixteen tracks’ sound and the FX take',
+  log: { machine: 'digitakt-ii', read: (access, stop) => readDt2Log(access, 2000, stop) } }
 
 const INTERVAL = 2000, HISTORY = 150
 const SERIES: { key: 'audio' | 'block'; title: string; className: string }[] = [{ key: 'audio', title: 'Audio', className: 'load-core1' }, { key: 'block', title: 'Busiest block', className: 'load-cpu' }]
@@ -89,10 +92,13 @@ type UnitProps = { device: DeviceProfile; header?: ReactNode; request?: (() => P
 export const ModelCyclesUnit = (props: UnitProps) => <ElektronUnit {...props} kind={MC_UNIT} />
 /** Your Analog Rytm MKII (rytm-link.ts). */
 export const RytmUnit = (props: UnitProps) => <ElektronUnit {...props} kind={RYTM_UNIT} />
+/** Your Digitakt II (dt2-link.ts). */
+export const Dt2Unit = (props: UnitProps) => <ElektronUnit {...props} kind={DT2_UNIT} />
 
 /**
  * Your unit: the Octatrack's Status (OctatrackHub.tsx, as ZoomHub.tsx has it) over a Modwerk base's link, USB MIDI SysEx:
- * the base it runs, its live modules and its audio load. The Model:Cycles and the Analog Rytm MKII share it (`kind`).
+ * the base it runs, its live modules and its audio load. The Model:Cycles, the Analog Rytm MKII and the Digitakt II share
+ * it (`kind`).
  * Beta only (App.tsx). `request` asks the browser for MIDI with SysEx; null where it has none.
  */
 export function ElektronUnit({ device, header, request = browserMidi(), kind }: UnitProps & { kind: UnitKind }) {

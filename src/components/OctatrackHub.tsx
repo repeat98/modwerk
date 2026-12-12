@@ -8,13 +8,13 @@ import { BaseLayoutRequired, BaseUpdateRequired, baseOutdated, moduleSetReview, 
 import { baseLayout, baseVersion, type BaseLayout } from '../engine/elekloader/base-variants'
 import { comesWithBase } from '../config/usb-audio'
 import type { Configuration } from '../config/workspace'
-import { DeviceImage } from '../devices/DeviceImage'
 import { DEVICES_BY_ID } from '../devices/registry'
 import { LINK_BUSY, type OctatrackLink } from '../engine/elekloader/octatrack-link'
 import { useOctatrackHealth } from '../hooks/useOctatrackHealth'
 import { useOctatrackLoad } from '../hooks/useOctatrackLoad'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
-import { HubSetHead, HubSetList, SetMenu, type SetAction } from './HubSets'
+import { HubSetHead, SetMenu, type SetAction } from './HubSets'
+import { HubShell } from './HubShell'
 import { Icon, type IconName } from './Icon'
 import { OctatrackBackups } from './OctatrackBackups'
 import { CardSetButton } from './UnitPanel'
@@ -45,8 +45,6 @@ const UNIT_VIEWS: { view: Exclude<HubView, 'set'>; title: string; href: string; 
   { view: 'screen', title: 'Screen', href: '#octatrack/screen', icon: 'display' },
   { view: 'diagnostics', title: 'Diagnostics', href: '#octatrack/diagnostics', icon: 'shield' },
 ]
-// Samples is unfinished: its panel stays (and keeps its tests), but nothing leads to it until it is ready.
-const NAV_VIEWS = UNIT_VIEWS.filter(item => item.view !== 'samples')
 
 /**
  * Your Octatrack: the Octatrack's configuration page on the base path (hasOctatrackBase). A list on the leading side holds the Octatrack's own pages
@@ -147,7 +145,6 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
     : busy ? { title: 'Sync in progress', detail: 'Finish the sync before opening the screen preview.' }
     : status === 'busy' ? { title: 'Octatrack isn’t answering', detail: LINK_BUSY, action }
     : { title: 'Connect your Octatrack', detail: state.notice?.text ?? 'Use a USB data cable to mirror its display here.', action }
-  const panel = (name: HubView, content: ReactNode) => <section key={name} className={'hub-view hub-view-' + name} hidden={view !== name} aria-label={name === 'set' ? selected?.name ?? 'Module set' : UNIT_VIEWS.find(item => item.view === name)!.title}>{content}</section>
   // Without USB here, the set still reaches an Octatrack on the base as the module file on the card (Setup).
   const syncLine: ReactNode = needsBase ? <span role="alert">{(review?.problem ?? new BaseUpdateRequired()).message}</span>
     : review?.problem ? <span role="alert">{review.problem.message}</span>
@@ -155,40 +152,23 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
       : selected?.moduleIds.length ? <span className="hub-insync"><span className="unit-led is-on" aria-hidden="true" />On your Octatrack</span> : 'Nothing to sync.'
     : busy ? 'Syncing…' : status === 'stock' ? 'Install the base to sync.' : connected ? 'Reading the Octatrack…'
     : 'Connect to sync.'
-  return <div className="configuration-page octatrack-hub">
-    {header}
-    <div className="hub-split">
-      <header className="hub-hero">
-        <DeviceImage device={DEVICES_BY_ID.octatrack} eager />
-        <div><h2 className="hub-view-title">{model}</h2>
-          {/* While not connected, Screen gives its own detail beside the preview, so the hint stays off it. */}
-          <p role="status"><span className={'unit-led is-' + led} aria-hidden="true" />{line}{hint && (!screenView || connected) && <span className="hub-hint">{hint}</span>}</p>
-          {state.notice?.tone === 'error' && hint === state.notice.text && <SupportActions link={link} what="USB link" error={state.notice.text} />}
-          {connected && <dl className="hub-facts">
-            <div><dt>Base</dt><dd title={identity!.base}>{baseVersion(identity!.base) ?? <code>{identity!.base.slice(0, 8)}</code>}</dd></div>
-            {lastSync && <div><dt>Last sync here</dt><dd><b>{lastSync.name}</b> · <time dateTime={lastSync.at}>{when(lastSync.at)}</time></dd></div>}
-          </dl>}
-        </div>
-        {!screenView && action}
-      </header>
-      <nav className="hub-nav" aria-label="Your Octatrack">
-        <select className="hub-set-picker" aria-label="Show" value={view === 'set' && selected ? 'set:' + selected.id : view} onChange={event => { const value = event.target.value; if (value.startsWith('set:')) onSelect(value.slice(4)); else window.location.hash = UNIT_VIEWS.find(item => item.view === value)!.href }}>
-          <optgroup label={model}>{NAV_VIEWS.map(item => <option key={item.view} value={item.view}>{item.title}</option>)}</optgroup>
-          {sets.length > 0 && <optgroup label="Module sets">{sets.map(set => <option key={set.id} value={'set:' + set.id}>{set.name} · {modules(set.moduleIds.length)}</option>)}</optgroup>}
-        </select>
-        <div className="hub-nav-group">
-          <h2 className="hub-nav-label">Octatrack</h2>
-          <ul className="hub-nav-list">{NAV_VIEWS.map(item => <li key={item.view}><a className="hub-nav-item" href={item.href} aria-current={view === item.view ? 'page' : undefined}><Icon name={item.icon} size={16} /><span>{item.title}</span></a></li>)}</ul>
-        </div>
-        <HubSetList sets={sets} selected={selected} open={view === 'set'} contents={set => set.moduleIds.map(moduleName).join(' · ')} onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
-          state={set => { const on = same(set); return { on: on && connected, label: on ? (connected ? 'On your Octatrack' : 'Last seen on your Octatrack') : undefined } }} />
-      </nav>
-      <div className="hub-pane">
-        {panel('status', <OctatrackOverview link={link} inventory={inventory} sets={sets} needs={needs} health={health} active={view === 'status'} selected={selected} onOpen={onSelect} onSync={onSync} onSaveUnit={onSaveUnit} onReport={onReport} />)}
-        {panel('backups', <OctatrackBackups link={link} />)}
-        {panel('samples', <OctatrackSamples active={view === 'samples'} />)}
-        {panel('screen', <OctatrackScreen key={identity?.base} active={screenView} link={screenLink} unavailable={screenUnavailable} />)}
-        {panel('setup', <>
+  const facts = connected && <>
+    <div><dt>Base</dt><dd title={identity!.base}>{baseVersion(identity!.base) ?? <code>{identity!.base.slice(0, 8)}</code>}</dd></div>
+    {lastSync && <div><dt>Last sync here</dt><dd><b>{lastSync.name}</b> · <time dateTime={lastSync.at}>{when(lastSync.at)}</time></dd></div>}
+  </>
+  return <HubShell device={DEVICES_BY_ID.octatrack} model={model} header={header} led={led} line={line}
+    /* While not connected, Screen gives its own detail beside the preview, so the hint stays off it. */
+    hint={(!screenView || connected) && hint} facts={facts} action={!screenView && action}
+    below={state.notice?.tone === 'error' && hint === state.notice.text && <SupportActions link={link} what="USB link" error={state.notice.text} />}
+    views={UNIT_VIEWS} inNav={item => item.view !== 'samples' /* unfinished: its panel stays (and keeps its tests), but nothing leads to it yet */} view={view} sets={sets} selected={selected} contents={set => set.moduleIds.map(moduleName).join(' · ')}
+    setState={set => { const on = same(set); return { on: on && connected, label: on ? (connected ? 'On your Octatrack' : 'Last seen on your Octatrack') : undefined } }}
+    onSelect={onSelect} onNew={onNew} onImport={onImport} onSetAction={onSetAction}
+    panels={{
+      status: <OctatrackOverview link={link} inventory={inventory} sets={sets} needs={needs} health={health} active={view === 'status'} selected={selected} onOpen={onSelect} onSync={onSync} onSaveUnit={onSaveUnit} onReport={onReport} />,
+      backups: <OctatrackBackups link={link} />,
+      samples: <OctatrackSamples active={view === 'samples'} />,
+      screen: <OctatrackScreen key={identity?.base} active={screenView} link={screenLink} unavailable={screenUnavailable} />,
+      setup: <>
           <h2 className="hub-view-title">Setup</h2>
           <section className="hub-section hub-base" aria-labelledby="setup-base-title">
             <h3 id="setup-base-title">Modwerk base</h3>
@@ -211,9 +191,9 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
             <p><strong>In use by another window or app:</strong> Modwerk open in another browser, another Chrome profile or a private window holds the Octatrack, and so can another app that talks to it. Close it, and this page connects by itself. If it stays in use, quit the browser completely and open it again, or unplug the Octatrack and plug it back in.</p>
           </details>}
           {card}
-        </>)}
-        {panel('diagnostics', <><h2 className="hub-view-title">Diagnostics</h2><OctatrackDiagnosticsSettings username={username} /></>)}
-        {panel('set', selected ? <>
+        </>,
+      diagnostics: <><h2 className="hub-view-title">Diagnostics</h2><OctatrackDiagnosticsSettings username={username} /></>,
+      set: selected ? <>
           {/* Without USB the hero's Load from the card is the one way to send this set. */}
           <HubSetHead set={selected} kicker={modules(selected.moduleIds.length)} onSetAction={onSetAction} status={usb && syncLine}
             action={usb && <button type="button" className="button button-primary" disabled={!review || !needsBase && (!review.needsSync || !!review.problem)} onClick={() => { onSync(selected.id); if (needsBase) onInstall(wantedLayout) }}><Icon name="download" size={16} />{wantedLayout ? 'Install base with this layout' : needsBase ? 'Install latest base' : 'Sync to Octatrack'}</button>} />
@@ -223,8 +203,6 @@ function DesktopOctatrackHub({ view, link, inventory, sets, selectedId, needs, u
             <button type="button" className="button button-quiet" onClick={() => onFill(inventory.moduleIds)}>Start from what’s on it</button>
           </div>}
           {grid}
-        </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>)}
-      </div>
-    </div>
-  </div>
+        </> : <div className="hub-empty-set"><Icon name="grid" size={24} /><h2 className="hub-view-title">No module sets yet</h2><p>Start one, then add modules from the library.</p><button type="button" className="button button-primary" onClick={onNew}><Icon name="plus" size={16} />New module set</button></div>,
+    }} />
 }

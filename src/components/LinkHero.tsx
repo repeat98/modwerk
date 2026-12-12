@@ -28,11 +28,47 @@ const COVERS = [
   <><rect x="6" y="9" width="26" height="5" rx="2.5" /><rect x="6" y="17" width="17" height="5" rx="2.5" /></>,
 ]
 
-/** This page (the module library, one sleeve on its way) and an Octatrack MKII on a USB cable, in the device drawings'
+// The Digitakt II's front panel, traced from its photo (public/machines/digitakt-ii.webp: panel 861 x 714 px, top-left
+// at 5, 3), as tall as the Octatrack's drawing and centred on it; its USB socket sits under the cable's end.
+const DT = { x: 373, y: 40, scale: 160 / 714 }
+const dt = (x: number, y: number) => [DT.x + (x - 5) * DT.scale, DT.y + (y - 3) * DT.scale]
+function DtKey({ x, y, w = 44, h = 44, className = 'link-hero-key', delay }: { x: number; y: number; w?: number; h?: number; className?: string; delay?: number }) {
+  const [cx, cy] = dt(x, y)
+  return <rect className={className} style={delay === undefined ? undefined : { animationDelay: delay + 's' }} x={cx - w * DT.scale / 2} y={cy - h * DT.scale / 2} width={w * DT.scale} height={h * DT.scale} rx="1.5" />
+}
+function DtKnob({ x, y, r = 27 }: { x: number; y: number; r?: number }) {
+  const [cx, cy] = dt(x, y)
+  return <g className="link-hero-knob"><circle cx={cx} cy={cy} r={r * DT.scale} /><path d={`M${cx} ${cy - r * DT.scale}v${r * DT.scale * .55}`} /></g>
+}
+/** TRIG to MOD, Perform to Tap Tempo, KB Setup, YES, NO and the arrows, PAGE, then TRK, PTN and SONG. */
+const DT_KEYS: [number, number, number?, number?][] = [
+  ...[478, 542, 606, 670, 738, 802].map(x => [x, 330] as [number, number]), ...[178, 242, 307, 373].map(x => [x, 373] as [number, number]),
+  [82, 437], [478, 405], [478, 470], [542, 470], [606, 405], [606, 470], [670, 470], [790, 470, 70], [82, 510, 66], [82, 578, 66], [82, 647, 66],
+]
+function Dt2Panel() {
+  const [sx, sy] = dt(150, 118), screenW = 255 * DT.scale, screenH = 138 * DT.scale
+  return <>
+    <rect className="link-hero-body" x={DT.x} y={DT.y} width={861 * DT.scale} height={714 * DT.scale} rx="6" />
+    <rect className="link-hero-screen" x={sx} y={sy} width={screenW} height={screenH} rx="2" />
+    <text className="link-hero-name" x={sx + screenW / 2} y={sy + 9} textAnchor="middle">CHORD ARP</text>
+    {SCREEN.map((word, i) => <text key={word} className={'link-hero-word' + (i ? '' : ' is-first')} style={{ animationDelay: -2 * ((3 - i) % 3) + 's' }} x={sx + screenW / 2} y={sy + 24} textAnchor="middle">{word}</text>)}
+    <DtKnob x={70} y={137} r={30} /><DtKnob x={68} y={240} r={30} />
+    {[135, 240].flatMap(y => [480, 587, 694, 800].map(x => <DtKnob key={x + '-' + y} x={x} y={y} />))}
+    {DT_KEYS.map(([x, y, w, h], i) => <DtKey key={i} x={x} y={y} w={w} h={h} />)}
+    <DtKey x={82} y={372} w={70} h={42} className="link-hero-key is-raised" />
+    {[190, 276, 362].map(x => <DtKey key={x} x={x} y={437} w={66} className="link-hero-key is-raised" />)}
+    {[396, 420].flatMap(y => [752, 776, 800, 824].map(x => { const [cx, cy] = dt(x, y); return <circle key={x + '-' + y} className="link-hero-dot" cx={cx} cy={cy} r="1.2" /> }))}
+    {Array.from({ length: 16 }, (_, i) => <DtKey key={'trig' + i} x={190 + (i % 8) * 85.7} y={i < 8 ? 556 : 645} w={70} h={70} className={'link-hero-key link-hero-trig' + (i % 4 ? '' : ' is-beat')} delay={i * 0.15} />)}
+  </>
+}
+const CABLE = { octatrack: 512, 'digitakt-ii': Math.round(dt(615, 3)[0]) }
+
+/** This page (the module library, one sleeve on its way) and an Octatrack MKII (or, `machine`, a Digitakt II) on a USB cable, in the device drawings'
  * graphite and cream, the logo's red marking what moves, under a corner label: BETA for the beta's own prompts, USB for
  * the base install guide. */
-export function LinkHero({ label = 'BETA' }: { label?: string }) {
+export function LinkHero({ label = 'BETA', machine = 'octatrack' }: { label?: string; machine?: 'octatrack' | 'digitakt-ii' }) {
   const [sx, sy] = at(473, 425), screenW = 269 * OT.scale, screenH = 205 * OT.scale, [fx, fy] = at(940, 745)
+  const usb = CABLE[machine], cable = `M236 182C292 182 282 18 384 18H${usb - 12}Q${usb} 18 ${usb} 32V40`
   return <div className="module-preview link-hero" aria-hidden="true">
     <div className="preview-label"><span>{label}</span><span className="preview-led" /></div>
     <svg viewBox="0 0 640 220" className="link-hero-art" fill="none">
@@ -51,8 +87,9 @@ export function LinkHero({ label = 'BETA' }: { label?: string }) {
         </g>
       }))}
       {/* The cable reaches the USB socket on the unit's top edge. */}
-      <path className="link-hero-cable" d="M236 182C292 182 282 18 384 18H500Q512 18 512 32V40" />
-      <path className="link-hero-flow" d="M236 182C292 182 282 18 384 18H500Q512 18 512 32V40" />
+      <path className="link-hero-cable" d={cable} />
+      <path className="link-hero-flow" d={cable} />
+      {machine === 'digitakt-ii' ? <Dt2Panel /> : <>
       <rect className="link-hero-body" x={OT.x} y={OT.y} width={1238 * OT.scale} height={640 * OT.scale} rx="6" />
       <rect className="link-hero-screen" x={sx} y={sy} width={screenW} height={screenH} rx="2" />
       <text className="link-hero-name" x={sx + screenW / 2} y={sy + 14} textAnchor="middle">PREVIEW VOL</text>
@@ -67,7 +104,8 @@ export function LinkHero({ label = 'BETA' }: { label?: string }) {
       <Key x={846} y={746} w={60} h={60} /><Key x={1196} y={746} w={60} h={60} />
       {[1165, 1185, 1205, 1226].map(x => { const [cx, cy] = at(x, 828); return <circle key={x} className="link-hero-dot" cx={cx} cy={cy} r="1.2" /> })}
       {Array.from({ length: 16 }, (_, i) => <Key key={'trig' + i} x={89 + i * 69.2} y={870} w={58} h={58} className={'link-hero-key link-hero-trig' + (i % 4 ? '' : ' is-beat')} delay={i * 0.15} />)}
-      <text className="link-hero-caption" x="124" y="208" textAnchor="middle">THIS PAGE</text><text className="link-hero-caption" x={OT.x + 153} y="212" textAnchor="middle">OCTATRACK MKII</text>
+      </>}
+      <text className="link-hero-caption" x="124" y="208" textAnchor="middle">THIS PAGE</text><text className="link-hero-caption" x={OT.x + 153} y="212" textAnchor="middle">{machine === 'digitakt-ii' ? 'DIGITAKT II' : 'OCTATRACK MKII'}</text>
     </svg>
   </div>
 }

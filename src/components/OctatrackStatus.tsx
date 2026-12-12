@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { LINK_BUSY, type LinkState, type OctatrackLink } from '../engine/elekloader/octatrack-link'
-import { baseOutdated, moduleUpdates } from '../engine/elekloader/module-set'
+import type { UnitLink } from '../engine/unit-link'
+import { OCTATRACK_SYNC, type SyncMachine } from './sync-machine'
 import { lastInventory, type Inventory } from '../config/inventory'
-import { MODULES } from '../catalog/modules'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
 import { droppedText, DSP_STOPPED, useOctatrackLoad } from '../hooks/useOctatrackLoad'
 import { percent } from '../config/octatrack-load'
@@ -13,25 +13,30 @@ const ACTIVE: LinkState['status'][] = ['sending', 'testing', 'trial', 'finishing
 const activity = ({ status, progress = 0 }: LinkState) => status === 'sending' ? `Syncing ${Math.round(progress * 100)}%`
   : status === 'testing' ? 'Self-test' : 'Saving'
 
-/** The sidebar Octatrack card's next step (connect, install, retry, or update a base the site no longer syncs to), then
- * the modules on the unit (or last seen on it) that have a newer package; nothing while syncing, which the card shows. */
-export function OctatrackSidebarStatus({ link, onInstall, inventory }: { link: OctatrackLink; onInstall: () => void; inventory?: Inventory }) {
+/** The sidebar machine card's next step (connect, install, retry, or update a base the site no longer syncs to), then
+ * the modules on the unit (or, the Octatrack's, last seen on it) that have a newer package; nothing while syncing, which
+ * the card shows. The Octatrack's by default; the Digitakt II's with its machine. `forceInstall` shows the first
+ * install's step whatever the unit runs (the dev preview ?preview=dt2-first-install). */
+export function OctatrackSidebarStatus({ link, onInstall, inventory, machine = OCTATRACK_SYNC, forceInstall = false }: { link: UnitLink; onInstall: () => void; inventory?: Inventory; machine?: SyncMachine; forceInstall?: boolean }) {
   const { status, baseUpdate } = useOctatrackLink(link)
   if (baseUpdate || ACTIVE.includes(status)) return null
-  const updates = moduleUpdates(inventory ?? lastInventory() ?? { moduleIds: [], removedStockFx: [] })
-  const names = updates.map(id => MODULES.find(module => module.id === id)?.name ?? id)
-  return <><SidebarStep link={link} onInstall={onInstall} />{names.length > 0 && <a className="instrument-action is-update" href="#octatrack/set" title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
+  const known = inventory ?? (machine.id === 'octatrack' ? lastInventory() : undefined) ?? { moduleIds: [], removedStockFx: [] }
+  const names = machine.updates(known).map(id => machine.moduleName(id) ?? id)
+  return <><SidebarStep link={link} onInstall={onInstall} machine={machine} forceInstall={forceInstall} />{names.length > 0 && <a className="instrument-action is-update" href={machine.setHref} title={'Newer versions: ' + names.join(', ') + '. Sync your set to get them.'}>
     <span>{names.length === 1 ? names[0] + ' update' : names.length + ' module updates'}</span><Icon name="arrow" size={14} /></a>}</>
 }
 
-function SidebarStep({ link, onInstall }: { link: OctatrackLink; onInstall: () => void }) {
-  const { status, identity } = useOctatrackLink(link)
-  if (status === 'ready' && identity?.canSubmit) return baseOutdated(identity.base)
+function SidebarStep({ link, onInstall, machine, forceInstall }: { link: UnitLink; onInstall: () => void; machine: SyncMachine; forceInstall: boolean }) {
+  const { status, identity } = useOctatrackLink(link), ot = machine.id === 'octatrack'
+  // A Digitakt II on its stock OS answers MIDI but not the link: its first install, shown as a base update is.
+  if (forceInstall || (!ot && status === 'stock')) return <button type="button" className="instrument-action is-update" title={'Install the Modwerk base on your ' + machine.name + ' over USB, from your OS file.'} onClick={onInstall}><span>Install the base</span><Icon name="arrow" size={14} /></button>
+  if (status === 'ready' && identity?.canSubmit) return machine.needsBase(identity)
     ? <button type="button" className="instrument-action is-update" title="A new Modwerk base is out. Update it over USB to keep syncing module sets." onClick={onInstall}><span>Update the base</span><Icon name="arrow" size={14} /></button>
     : null
   const install = status === 'stock' || status === 'ready' || status === 'unsupported'
-  const title = install ? 'Install the base' : status === 'connecting' ? 'Connecting…' : status === 'busy' ? 'Try connecting again' : 'Connect Octatrack'
-  const hint = status === 'stock' ? 'Original OS detected. Install once from the card.' : install ? 'Install from the card to get started.' : status === 'busy' ? LINK_BUSY : 'Plug in USB, then choose your Octatrack.'
+  const title = install ? (status === 'ready' && !ot ? 'Update the base' : 'Install the base') : status === 'connecting' ? 'Connecting…' : status === 'busy' ? 'Try connecting again' : 'Connect ' + machine.name
+  const hint = !ot ? (install ? 'Install over USB from your OS file.' : status === 'busy' ? 'Close other MIDI apps, then try again.' : 'Plug in USB, then allow MIDI.')
+    : status === 'stock' ? 'Original OS detected. Install once from the card.' : install ? 'Install from the card to get started.' : status === 'busy' ? LINK_BUSY : 'Plug in USB, then choose your Octatrack.'
   return <button type="button" className="instrument-action" title={hint} disabled={status === 'connecting'} onClick={() => { if (install) onInstall(); else void (status === 'busy' ? link.retry() : link.connect()) }}><span>{title}</span><Icon name="arrow" size={14} /></button>
 }
 

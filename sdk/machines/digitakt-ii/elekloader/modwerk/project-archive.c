@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include "project-archive.h"
 #include "mk2/core.h"
+#include "runtime-rows.h"
 
 enum {
     ACTIVE_PROJECT = 0x41776c9c,
@@ -38,15 +39,27 @@ static uint32_t checksum(const uint8_t *bytes, unsigned int size)
     return hash;
 }
 
+/* Every block: the linked ones (the flashed modules'), then the runtime packages' (runtime-rows.h). Each is found by its
+ * tag on load, so what else is installed never moves it. */
+#define EACH_BLOCK(block)                                                                                         \
+    for (unsigned int list_ = 0; list_ < 2; ++list_)                                                              \
+        for (const uintptr_t volatile *at_ = list_ ? mw_runtime_row(MW_ROW_PROJECT_ARCHIVE)                       \
+                                                   : (const uintptr_t volatile *)core_project_archive; *at_; ++at_) \
+            for (const dt2_project_archive_t *block = (const dt2_project_archive_t *)*at_; block; block = 0)
+
+static int any_block(void)
+{
+    return core_project_archive[0] || *mw_runtime_row(MW_ROW_PROJECT_ARCHIVE);
+}
+
 void core_project_archive_write(uint8_t *file)
 {
-    if (!core_project_archive[0]) {
+    if (!any_block()) {
         return;
     }
     uint8_t *const bytes = (uint8_t *)archive;
     unsigned int used = HEADER;
-    for (const dt2_project_archive_t *const *entry = core_project_archive; *entry; ++entry) {
-        const dt2_project_archive_t *const block = *entry;
+    EACH_BLOCK(block) {
         if (!block->tag || (block->size & 3u) || used > ARCHIVE_BYTES - 8 ||
             block->size > ARCHIVE_BYTES - used - 8) {
             ++core_store_conflicts;
@@ -105,27 +118,37 @@ static unsigned int read_archive(const uint8_t *file)
     return checksum(bytes + HEADER, used - HEADER) == archive[1] ? used : 0;
 }
 
+/* The block's saved bytes in the archive read last (read_archive), or 0. */
+static const void *saved_block(const dt2_project_archive_t *block, unsigned int used)
+{
+    for (unsigned int offset = HEADER; offset + 8 <= used;) {
+        const uint32_t *const header = archive + offset / 4;
+        const unsigned int size = header[1];
+        if ((size & 3u) || size > used - offset - 8) {
+            break;
+        }
+        if (header[0] == block->tag && size == block->size) {
+            return header + 2;
+        }
+        offset += 8 + size;
+    }
+    return 0;
+}
+
 void core_project_archive_load(const uint8_t *file)
 {
-    if (!core_project_archive[0]) {
+    if (!any_block()) {
         return;
     }
     const unsigned int used = read_archive(file);
-    for (const dt2_project_archive_t *const *entry = core_project_archive; *entry; ++entry) {
-        const dt2_project_archive_t *const block = *entry;
-        const void *data = 0;
-        for (unsigned int offset = HEADER; offset + 8 <= used;) {
-            const uint32_t *const header = archive + offset / 4;
-            const unsigned int size = header[1];
-            if ((size & 3u) || size > used - offset - 8) {
-                break;
-            }
-            if (header[0] == block->tag && size == block->size) {
-                data = header + 2;
-                break;
-            }
-            offset += 8 + size;
-        }
-        block->load(data);
+    EACH_BLOCK(block) {
+        block->load(saved_block(block, used));
     }
+}
+
+/* A runtime package's block has just arrived (base/runtime-rows.c): its bytes from `file`, the active project as last
+ * saved or loaded (0: none), so it starts from what was saved. */
+void core_project_archive_arrived(const dt2_project_archive_t *block, const uint8_t *file)
+{
+    block->load(file ? saved_block(block, read_archive(file)) : 0);
 }

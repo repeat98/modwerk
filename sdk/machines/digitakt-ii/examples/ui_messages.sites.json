@@ -1,0 +1,3 @@
+[
+  {"addr": "0x40033d06", "len": 6, "stockSha256": "1940b0a63c6ecde995281cba985d224c36ffbda5cb4d818577538dd180809638", "op": "jsr", "target": "ui_wait"}
+]

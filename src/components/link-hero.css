@@ -110,3 +110,5 @@
   .link-hero .link-hero-art text:not(.link-hero-name, .link-hero-word) { font-size: 15px; }
   .link-needs { font-size: 12px; line-height: 1.5; }
 }
+/* The Digitakt II's Setup before the page knows what it runs: Connect, then the first-install guide. */
+.hub-base-actions { display: flex; flex-wrap: wrap; gap: 8px; }

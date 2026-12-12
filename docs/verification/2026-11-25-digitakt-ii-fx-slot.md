@@ -1,6 +1,6 @@
 # Proposal: a shared effect slot in the Digitakt II base
 
-Status: proposed for the Digitakt II cumulative base draft (#1999), for owner review. No base code yet. The design was chosen with the developer on 25 November 2026. Implementation, an emulator proof and a unit test image follow the owner's OK.
+Status: on 10 December 2026 the owner moved the effects from the Mixer page described here to each track’s own FX page ([insert effects proposal](2026-12-10-digitakt-ii-insert-fx.md)); the sound-chip half below stays. Before that: proposed for the Digitakt II cumulative base draft (#1999), for owner review. No base code yet. The design was chosen with the developer on 25 November 2026. Implementation, an emulator proof and a unit test image follow the owner's OK.
 
 ## Why
 

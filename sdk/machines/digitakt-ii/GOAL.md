@@ -8,18 +8,18 @@ A Digitakt II owner opens the machine page, builds the Modwerk base in the brows
 
 This is the Octatrack's stack on the Digitakt II ([machine recipe](../../../docs/MACHINE_RECIPE.md)). Extend the Octatrack's and the Rytm's pieces rather than designing a second set.
 
-## Where it stands (17 November 2026)
+## Where it stands (9 December 2026)
 
 | Piece | State | Where to look |
 | --- | --- | --- |
-| Base | Started. The site builds the pinned Modwerk base `8650bb8a` on core 1.1: `e88273ed` (#1571) with the kit data ended before the project archive. On `e88273ed`, project and kit data survived Save Project, a cold boot and KIT Save and Load on one unit. Downloads stay off | [base source](elekloader/README.md); #1582 adds the shared Mixer and a guarded pre-send render |
-| Hooks | Core 1.1's UI hooks, frame values, key LEDs, and project and kit data, plus the base's sequencer phrase hook and project archive. The base's pitch and grid collections are not in the contract yet | [core hooks](README.md#core-hooks), [sequencer hooks](elekloader/modwerk/README.md) |
-| USB link | Being scoped: SysEx over the stock USB MIDI first; offline stock-binding and base-overlap preflight implemented, native responder not implemented | [USB link](#usb-link) below; [run the preflight](LINK.md#check-the-stock-bindings-before-porting) |
-| Loading without a reflash | Not started | [porting the runtime loader](../../runtime/loader/README.md#porting-to-another-machine) |
-| Base updates over USB | Not started | [two-slot base](../../../docs/OCTATRACK_TWO_SLOT_BASE.md) |
-| MCP device tools | Not started | [device tools](../../../docs/FRONTEND_MCP.md#then-test-the-connected-device) |
-| Machine page | Status only. The Octatrack's unit pages (status, module sets, guided sync) are not built yet | [`OctatrackHub.tsx`](../../../src/components/OctatrackHub.tsx) is the model |
-| Modules | Track Names, Mute Latch, Chord Arp and Euclidean Scale are in the library. Downloads stay off until the owner turns them on | [modules](../../digitakt-ii/modules/), open pull requests, the board |
+| Base | Started. The site builds the pinned Modwerk base 0.2.1 `af1dd2ab` (USB link, loader, set on the +Drive), and the beta page installs it over USB and syncs sets on a unit (9 December 2026); the cumulative draft's combined base `af8bc31a` passed on a second unit. Downloads stay off | [base source](elekloader/README.md), #2566 |
+| Hooks | Core 1.1's UI hooks, frame values, key LEDs, and project and kit data, plus the base's sequencer phrase hook and project archive ([interface](../../digitakt-ii/core-profile/interface.json)). The base's own sites are out of every runtime package's reach | [core hooks](README.md#core-hooks), [sequencer hooks](elekloader/modwerk/README.md) |
+| USB link | Done over the stock USB MIDI: identity with the set identity, load, log and the loader in every base; keys (FUNC combos included), screen and RAM boot in development bases | [LINK.md](LINK.md) |
+| Loading without a reflash | Done in every base: trial in RAM, Undo, Keep, a power cycle back to stock, on a unit with a development and a release base | [LINK.md](LINK.md#loading-modules) |
+| Base updates over USB | Done for beta: the build page sends a base as a stock OS update, YES at UPGRADE OS NOW? writes it (on a unit). No guided first install yet | [`usb-upgrade.ts`](../../../src/engine/elektron/usb-upgrade.ts) |
+| MCP device tools | Done: `device_status`, `device_load`, `device_log` and the trial tools, on a unit | [device tools](../../../docs/FRONTEND_MCP.md#a-digitakt-ii-over-its-link) |
+| Machine page | Status page `#digitakt-ii/unit` (beta): base, set, live modules, load, and the log for members who share diagnostics. Its reader ran on a unit; the page itself not yet | [`ModelCyclesUnit.tsx`](../../../src/components/ModelCyclesUnit.tsx) |
+| Modules | Track Names, Mute Latch, Chord Arp and Euclidean Scale are in the library. All four also build as USB packages from their own source; Track Names, Chord Arp and Euclidean Scale ran on a unit that way. Kept sets are stored on the +Drive and restored at start, seen on a unit with Track Names ([stored sets](LINK.md#stored-sets)) | [modules](../../digitakt-ii/modules/), [packages](LINK.md#loading-modules) |
 
 When a piece moves, update this table, the [recipe's table](../../../docs/MACHINE_RECIPE.md#where-each-machine-stands) and `machine.json`'s `stack` in the same pull request.
 
@@ -42,7 +42,7 @@ OS 1.17 offers USB MIDI in all three USB modes (MIDI, Audio/MIDI and Overbridge)
 
 - **Start from the Rytm's link.** The Analog Rytm MKII already has a SysEx link over USB MIDI ([LINK.md](../analog-rytm-mkii/LINK.md)). It has a wire format, an arm row, and keys and RAM boot only in development bases. Add the Digitakt II's glue to it instead of writing a second protocol.
 - **Open: a reply that never blocks.** The stock transmit path can wait indefinitely for buffer space. A link reply must not stall the UI or the sequencer when the host stops reading.
-- **Leave other traffic alone.** Test that MIDI, audio and Overbridge keep working in all three USB modes while the link runs.
+- **Leave other traffic alone.** Done on a unit in all three USB modes: stock MIDI, clock and USB audio keep working while the link uploads and answers ([LINK.md](LINK.md#on-a-unit-9-december-2026)). Overbridge audio is still to try.
 
 ## Rules that matter most here
 

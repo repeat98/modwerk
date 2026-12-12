@@ -13,5 +13,7 @@ typedef struct {
 
 /* Internal writer for an already validated active-project file buffer. */
 void core_project_archive_write(uint8_t *file);
+/* A runtime package's block arrived: its saved bytes from `file` (0: none) go to its load. */
+void core_project_archive_arrived(const dt2_project_archive_t *block, const uint8_t *file);
 
 #endif
