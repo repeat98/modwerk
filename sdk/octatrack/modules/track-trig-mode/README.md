@@ -1,10 +1,10 @@
 # Track Trig Mode
 
-Version 0.1.0-experimental · by Hteah · ported from octabam · a draft, run on the owner's MKII (test procedure steps 6 to 11, 7 and 8 December 2026), not yet listened to.
+Version 0.1.1-experimental · by Hteah · ported from octabam · 0.1.1 has not run on a unit as this Modwerk package yet; 0.1.0 ran on the owner's MKII (test procedure steps 6 to 11, 7 and 8 December 2026).
 
 ## Overview
 
-Each audio track keeps its own trig mode: CHROMATIC, SLOTS or SLICES. Pick one on a track and change track: the trig keys switch to that track's own mode. TRACKS, QUICK MUTE and DELAY CONTROL stay global, as on stock. The modes are saved with the project and come back after a power cycle.
+Each audio track keeps its own trig mode: TRACKS, CHROMATIC, SLOTS, SLICES, QUICK MUTE or DELAY CONTROL. Pick one on a track and change track: the trig keys switch to that track's own mode. The modes are saved with the project and come back after a power cycle.
 
 ## Controls
 
@@ -12,10 +12,9 @@ None of its own. The stock FUNC + UP / DOWN trig-mode pick is what sets a track'
 
 ## Usage
 
-- Hold FUNC and press UP / DOWN to pick a trig mode as usual. A CHROMATIC, SLOTS or SLICES pick is kept for the track you are on.
+- Hold FUNC and press UP / DOWN to pick a trig mode as usual. The pick is kept for the track you are on.
 - Change track: the trig keys switch to that track's own mode.
-- TRACKS, QUICK MUTE and DELAY CONTROL stay global: picked, they stay on whatever track you change to, and they are not kept for a track.
-- Stepping out of TRACKS, QUICK MUTE or DELAY CONTROL with FUNC + UP / DOWN lands on the track's own mode and never overwrites it (a track with no mode yet keeps the pick).
+- All six modes are kept per track. QUICK MUTE or DELAY CONTROL picked on one track does not follow you to the next; come back and it is there again.
 - A track you never picked a mode on takes whatever mode is showing.
 - When a project loads, and at power-up, the current track's own mode shows.
 
@@ -23,17 +22,22 @@ None of its own. The stock FUNC + UP / DOWN trig-mode pick is what sets a track'
 
 1. On T1 hold FUNC and press DOWN until SLOTS shows. On T2 pick SLICES the same way.
 2. Press T1, then T2: the trig keys switch between SLOTS and SLICES.
-3. Pick QUICK MUTE on T1, change to T2: QUICK MUTE stays. Step out of it with FUNC + UP / DOWN: T2's own SLICES comes back.
+3. Pick QUICK MUTE on T1, change to T2: T2 shows its own SLICES. Back on T1, QUICK MUTE is there again.
 4. SAVE PROJECT, power-cycle, and the modes are still there. To go back to stock, remove the module: the saved line is a comment stock skips.
 
 ## Compatibility and limitations
 
 - Audio tracks only: MIDI trig modes are untouched.
-- The project stores the modes as one comment line in `[SETTINGS]`: `#TRIG_MODES=12300000` (T1..T8: 0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES). Stock skips `#` lines, so the project still loads on the stock OS.
+- The project stores the modes as one comment line in `[SETTINGS]`: `#TRIG_MODES=12300456` (T1..T8: 0 none, 1 CHROMATIC, 2 SLOTS, 3 SLICES, 4 TRACKS, 5 QUICK MUTE, 6 DELAY CONTROL). Stock skips `#` lines, so the project still loads on the stock OS.
+- Projects saved with 0.1.0 read back the same. A project saved with 0.1.1 and opened with 0.1.0 loses the modes from the first track on TRACKS, QUICK MUTE or DELAY CONTROL onwards.
 - The modes live in 8 bytes of battery RAM (0x100f85e8, listed in `sdk/machines/octatrack/battery-ram.json`).
 - Changes to stock flows: FUNC + UP / DOWN and the track keys keep their stock meaning; only the trig mode a track change shows differs, and only for tracks that have a mode of their own. Removing the module brings back the stock single trig mode.
-- Play Modes reads the trig mode word to tell TRACKS mode; this module never writes TRACKS (it stays global), so the two work together.
+- Play Modes reads the trig mode word to tell TRACKS mode. Since 0.1.1 a track change can put that word on TRACKS, as picking TRACKS by hand does on stock. The two together are not tested.
 - It reads and writes the project file through the base's hooks, so Scale Quantizer and FM Synth should keep their own lines beside it (not tested yet).
+
+## What changed in 0.1.1
+
+Until 0.1.0 only CHROMATIC, SLOTS and SLICES were kept per track, and TRACKS, QUICK MUTE and DELAY CONTROL were global. That surprised people (#2842): with track 1 on TRACKS and track 2 on SLOTS, going back to track 1 showed track 1's older CHROMATIC. The change is Hteah's, from [Hteah/ot-mods](https://github.com/Hteah/ot-mods) at 7935568, carried into this port by hand; octabam at ad1523f2 (`upstream/`) still has the three-mode version.
 
 ## What Modwerk changed
 
@@ -46,7 +50,7 @@ The code is Hteah's. The port changes how it reaches the instrument:
 
 ## Tests and measurements
 
-On the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 7 December 2026, and step 11 by hand on 8 December: each track kept its own mode across track changes. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Reported upstream, for the octabam build and not this one: Hteah's MKI runs covered switching, save, reload and a power cycle, and the QUICK MUTE exit fix; octabam's emulator gate passed. Details in [TESTING.md](TESTING.md).
+0.1.1 as this Modwerk package: not run on a unit yet. Reported by Hteah for the same change in his own octabam-based image (ACCLOOP36, MKI, 10 December 2026), not this package: all six modes per track, switching, save and reopening the project; once, on the first try, track 1 came back as TRACKS instead of CHROMATIC, not seen again and not explained. 0.1.0: on the owner's MKII (a development twin of base 0.8.5, RAM boot) steps 6 to 10 of the test procedure passed on 7 December 2026, and step 11 by hand on 8 December: each track kept its own mode across track changes. Nobody has listened to it, kept it or power-cycled the unit with it yet (step 12). Details in [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
