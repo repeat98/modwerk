@@ -300,9 +300,13 @@ export function mcRemovalPackage(name: string): Uint8Array {
 
 /** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
  * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(call: McCall, data: Uint8Array, progress?: (received: number, length: number) => void): Promise<UploadStatus | null> {
+export async function mcTry(call: McCall, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
   if (!session) return null
+  const current = session.status
+  if (reviewed && (current.phase !== 'normal' || !mcSameTransaction(current, reviewed) ||
+      current.generation !== reviewed.generation || current.active !== reviewed.active))
+    throw new Error('The device changed after review. Nothing was sent.')
   await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress })
   await session.activate()
   return session.startTrial()
@@ -312,18 +316,26 @@ export class McTrialChanged extends Error {
   constructor() { super('The trial changed or ended. Check the installed modules before syncing again.') }
 }
 
+export function mcSameTransaction(current: UploadStatus, expected: UploadStatus) {
+  return current.session === expected.session && current.base === expected.base &&
+    current.currentTransaction === expected.currentTransaction && current.lastTransaction === expected.lastTransaction
+}
+
 /** Even on the same connection a sleeping tab can wake up to a different trial of the same package. */
-export function mcSameTrial(current: UploadStatus, expected: UploadStatus) {
-  return current.phase === 'trial' && current.session === expected.session && current.generation === expected.generation &&
-    current.currentTransaction === expected.currentTransaction && current.active === expected.active && current.base === expected.base
+export function mcSameTrial(current: UploadStatus, expected: UploadStatus, allowHeld = false) {
+  return (current.phase === 'trial' || (allowHeld && current.phase === 'pending')) && mcSameTransaction(current, expected) &&
+    current.generation === expected.generation && current.active === expected.active
 }
 
 /** End a trial: keep its set, or put the previous one back; then leave upload mode. */
-export async function mcFinish(call: McCall, keep: boolean, expected?: UploadStatus): Promise<UploadStatus | null> {
+export async function mcFinish(call: McCall, keep: boolean, expected: UploadStatus): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
-  if (!session) return null
-  if (expected && !mcSameTrial(session.status, expected)) throw new McTrialChanged()
-  if (!session.adopt() || !['trial', 'pending'].includes(session.status.phase)) throw new Error('Nothing is on trial.')
+  return session && mcFinishSession(session, keep, expected)
+}
+
+/** A tool retry can find the same candidate held after an interrupted ENTER. */
+export async function mcFinishSession(session: UploadSession, keep: boolean, expected: UploadStatus, allowHeld = false) {
+  if (!mcSameTrial(session.status, expected, allowHeld) || !session.adopt()) throw new McTrialChanged()
   if (keep) { if (session.status.phase === 'trial') await session.holdTrial(); await session.accept() }
   else await session.rollback()
   return session.leaveUploadMode()

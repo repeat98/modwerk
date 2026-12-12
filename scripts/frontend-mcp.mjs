@@ -397,23 +397,28 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   }))
   const cyclesModules = call => frontend.mcModules(call).catch(error => { if (error instanceof frontend.McRefused && error.status === 2) return 'unsupported'; throw error })
   let cyclesTrial
-  // A trial's pings: the last one that reached the unit and the last failure. Once the unit's loader is in the ready
-  // phase (an ACCEPT or ROLLBACK whose answer was lost: upload mode is left here) or back in the normal one, the trial
-  // is over, and its active set tells how: the reviewed one means undone, another means a Keep
-  // went through though its answer was lost. More than ten seconds without a ping that reached it means it was
-  // probably undone.
   const CYCLES_LAPSE = 10000
-  // The unit's set, leaving upload mode when an ACCEPT or ROLLBACK left it in the ready phase.
-  const cyclesSettle = async call => {
+  // Only the original transaction can explain a missing reply. Even the same package can be on a new trial.
+  const changedTrial = { changed: true, kept: false, text: 'The trial changed. Check the installed modules and review again.' }
+  async function cyclesSettle(call, trial, keep) {
     const session = await frontend.mcUploadSession(call)
     if (!session) return null
-    const phase = session.status.phase
-    if (phase === 'ready') await session.leaveUploadMode()
-    return { over: phase === 'ready' || phase === 'normal', phase: session.status.phase, generation: session.status.generation, active: session.status.active }
+    const now = session.status, original = trial.status
+    let ended
+    if (frontend.mcSameTrial(now, original, true)) {
+      if (keep !== undefined) await frontend.mcFinishSession(session, keep, original, true)
+    } else {
+      if (!frontend.mcSameTransaction(now, original) || !['normal', 'ready'].includes(now.phase)) return { ended: changedTrial }
+      if (now.generation === original.generation && now.active === original.active)
+        ended = { kept: true, text: 'The unit confirmed the trial set and a Keep went through though its answer was lost.' }
+      else if (now.generation === original.generation + 1 && now.active === trial.before.active)
+        ended = { kept: false, text: 'The trial was undone. The reviewed set is active again.' }
+      else return { ended: changedTrial }
+      if (now.phase === 'ready') await session.leaveUploadMode()
+    }
+    const { phase, generation, active } = session.status
+    return { ended, phase, generation, active }
   }
-  const cyclesEnding = (active, before) => active === before.active
-    ? { kept: false, text: 'The unit no longer has the trial and runs the reviewed set again: the trial was undone (ten seconds without a ping, a power cycle, or an Undo whose answer was lost).' }
-    : { kept: true, text: 'The unit no longer has the trial and runs a different set than the reviewed one: a Keep went through though its answer was lost.' }
   function cyclesTrialState() {
     if (!cyclesTrial) return null
     const quiet = clock() - cyclesTrial.lastPing, ended = cyclesTrial.ended
@@ -436,7 +441,7 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
     const before = await cyclesLine('review Model:Cycles', async call => {
       const session = await frontend.mcUploadSession(call)
       if (!session) return null
-      return { base: session.status.base, phase: session.status.phase, active: session.status.active, loader: await cyclesModules(call) }
+      return { ...session.status, loader: await cyclesModules(call) }
     })
     if (before.phase !== 'normal') throw new Error('The unit\u2019s loader is busy (phase ' + before.phase + '): wait ten seconds and review again.')
     for (const [id, item] of reviews) if (item.expires < clock()) reviews.delete(id)
@@ -449,17 +454,12 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
   async function cyclesStart(plan) {
     trialTurn = dependencies.elektronAccess ? null : await unitTurn('device_trial', 10 * 60000) // held until Keep or Undo
     try {
-      const status = await cyclesLine('trial Model:Cycles', async call => {
-        const session = await frontend.mcUploadSession(call)
-        if (!session) return null
-        if (session.status.base !== plan.before.base || session.status.active !== plan.before.active) throw new Error('The device changed after review; nothing was sent.')
-        return frontend.mcTry(call, plan.change.data)
-      })
-      const trial = { id: randomUUID(), before: plan.before, lastPing: clock(), pingError: null, ended: null }
+      const status = await cyclesLine('trial Model:Cycles', call => frontend.mcTry(call, plan.change.data, undefined, plan.before))
+      const trial = { id: randomUUID(), before: plan.before, status, lastPing: clock(), pingError: null, ended: null }
       trial.ping = setInterval(() => {
-        cyclesLine('keep Model:Cycles trial', cyclesSettle).then(now => {
-          if (cyclesTrial !== trial) return
-          if (now.over) { clearInterval(trial.ping); trial.ended = cyclesEnding(now.active, trial.before); return }
+        cyclesLine('keep Model:Cycles trial', call => cyclesTrial === trial && !trial.ended ? cyclesSettle(call, trial) : false).then(now => {
+          if (cyclesTrial !== trial || !now) return
+          if (now.ended) { clearInterval(trial.ping); trial.ended = now.ended; return }
           trial.lastPing = clock(); trial.pingError = null
         }, error => { if (cyclesTrial === trial) trial.pingError = error.message })
       }, 3000)
@@ -475,27 +475,24 @@ export async function createFrontendTools(options, injected, dependencies = {}) 
     const done = () => { clearInterval(completed.ping); if (cyclesTrial === completed) cyclesTrial = undefined; endTrialTurn() }
     // The trial and its pings stay until the unit has finished: a refusal (unsafe while a pattern plays) leaves both,
     // so the agent can try again, as the Octatrack's finish() does.
-    let after
+    if (completed.ended?.changed) { done(); throw new Error(completed.ended.text) }
+    let result
     try {
-      after = await cyclesLine((keep ? 'keep' : 'undo') + ' Model:Cycles trial', async call => {
-        const status = await frontend.mcFinish(call, keep)
-        return status && { phase: status.phase, generation: status.generation, active: status.active, loader: await cyclesModules(call) }
+      result = await cyclesLine((keep ? 'keep' : 'undo') + ' Model:Cycles trial', async call => {
+        const settled = await cyclesSettle(call, completed, keep)
+        if (!settled || settled.ended?.changed) return settled
+        return { ...settled, loader: await cyclesModules(call) }
       })
     } catch (error) {
-      if (/Nothing is on trial/.test(error.message)) {
-        // The trial ended without an answer that said so: the unit's active set tells which way.
-        const now = await cyclesLine('read Model:Cycles set', async call => {
-          const settled = await cyclesSettle(call)
-          return settled && { phase: settled.phase, generation: settled.generation, active: settled.active, loader: await cyclesModules(call) }
-        })
-        done()
-        const ending = cyclesEnding(now.active, completed.before)
-        if (ending.kept === keep) return { kept: keep, completed: true, machine: elektronMachine, ...now, note: ending.text }
-        throw new Error(ending.text + (keep ? ' Nothing was kept.' : ' Undo changed nothing: remove the module with remove:NAME, or power-cycle the unit.'), { cause: error })
-      }
       throw new Error((keep ? 'Keep' : 'Undo') + ' did not finish: ' + error.message + ' The trial stays on and its pings go on: stop playback if a pattern plays, then call ' + (keep ? 'device_keep' : 'device_undo') + ' again.', { cause: error })
     }
     done()
+    const { ended, ...after } = result
+    if (ended?.changed) throw new Error(ended.text)
+    if (ended) {
+      if (ended.kept !== keep) throw new Error(ended.text + (keep ? ' Nothing was kept.' : ' Undo changed nothing.'))
+      return { kept: keep, completed: true, machine: elektronMachine, ...after, note: ended.text }
+    }
     if (!keep && after.active !== completed.before.active) throw new Error('Undo did not restore the reviewed set.')
     return { kept: keep, completed: true, machine: elektronMachine, ...after }
   }

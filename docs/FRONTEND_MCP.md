@@ -321,12 +321,11 @@ after ten quiet seconds; `device_keep` keeps it until the next power cycle,
 While a pattern plays the unit refuses both (`unsafe`): the trial and its
 pings stay, so stop playback and call the tool again. A ping that fails shows
 as `state.trial.pingError` in `device_status`, and `state.status` turns
-`trial-lost` once no ping has reached the unit for ten seconds. When the unit no
-longer has the trial (its loader in the normal phase, or in the ready phase
-after an ACCEPT or ROLLBACK whose answer was lost, which the MCP then leaves),
-its active set tells what happened: the reviewed set means the trial was undone
-(`trial-lost`), another set means a Keep went through (`trial-kept`). A later
-`device_keep` or `device_undo` reports the same, as done when it matches. A remote session or a rebuilt site bundle waits for
+`trial-lost` once no ping has reached the unit for ten seconds. The tools bind each review and trial to the unit's session and transaction.
+After a lost reply, check the generation and active set before reporting a Keep
+(`trial-kept`) or Undo (`trial-lost`). A later `device_keep` or `device_undo` confirms
+a matching result. If another trial took its place, the old token cannot finish it.
+Review again. A remote session or a rebuilt site bundle waits for
 the trial's end. Closing the MCP during a trial undoes it ten seconds later. Nothing is
 saved: there are no saved sets. Close Elektron Transfer first. Tests run
 against a fake unit (`scripts/mc-device.test.mjs`); the trial test runs the
@@ -364,7 +363,8 @@ RAM boot and the loader's live modules and last refusal) and `build`, the `.syx`
 in `--elektron-images` whose set identity matches, laid out as the Rytm's.
 `device_load` and `device_log` read as for the Model:Cycles (the log in 128-byte
 parts). The trial tools take a runtime package (`tools/build_package.py` builds
-one from a module folder); the unit takes each upload frame whole. On a unit (9
+one from a module folder). The unit takes each upload frame whole. Keep can write to
+the +Drive. After an interrupted trial, check the installed modules before retrying. On a unit (9
 December 2026, development base `662a483f`): the image named, load and log read,
 `corner_dot.mwrm` reviewed, tried and undone. Tests run against a fake unit
 (`scripts/dt2-device.test.mjs`).
