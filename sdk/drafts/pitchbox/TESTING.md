@@ -504,3 +504,8 @@ Not explained: in the coordinator's 45a8be46 takes the held ring was near-silent
 ### Test procedure on package 0326bb5a (12 December 2026, twin 117eb07f, A01 Part 1)
 
 Steps 1-4 and 6-10 passed (632 s). Step 5 was not run, and steps 11 and 12 are still to do. All at once: six Pitchbox placed (CPU 724, core 1 626 / peak 647, core 0 776 / peak 855). Admission: empty admitted, longest frame 37.2 %; medium admitted, longest frame 90 %; 0 dropped, 0 stalls. Not yet heard by the author.
+
+### The author's listen and Keep, package 0326bb5a (12 December 2026, flashed base ddb56b72)
+
+- **Trial:** 120 s on the flashed base. The author picked it on T1 FX2 and tried the freeze and GLID. Reported by the author: "Pitchbox sounds great."
+- **Keep:** `npm run device -- set filterbox.mwrm,pitchbox.mwrm --seconds 60 --accept` (Filterbox f81bf30c, and Pitchbox 0326bb5a replacing 46665a4c). The 60 s trial logged no crash, stall, freeze or skipped track. The set was accepted: generation 3, active 461a5421, 21 modules installed. Step 12's power cycle is still to do.
