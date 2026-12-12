@@ -37,8 +37,9 @@ npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --ou
 
 The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules the scenes and hands
 the display back to the project. The regular key LED handler starts after the intro in emulation.
-[Spiral's lights](base/spiral-lights.h) use the panel setter on each change and go dark before the handoff. To change the artwork,
-run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
+[Spiral's lights](base/spiral-lights.h) use the panel setter on each change and go dark before the handoff. The panel uses two ticks
+per key in the waves, with the TRK highlight and no page dots. Only the chase asks for red.
+To change the artwork, run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
 original and test the boot on the unit. The build itself uses the [packed frames](base/spiral-data.h).
 
 Core's kit data takes `KIT_ROOM` = 146 bytes after each kit record's end mark, so it ends where the [project archive](modwerk/README.md#phrase-continuation-and-project-archives) starts, 48 bytes before the end of each kit record. `sdk/tests/test_machine_base.py` refuses an overlap, and `store.s` refuses another room than the 146 bytes `store.c` is built for. The same test file runs the store on the host with the saved format's byte vectors (`core-dt2/tests/store-test.c`).

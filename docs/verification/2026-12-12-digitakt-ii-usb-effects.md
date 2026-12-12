@@ -353,8 +353,20 @@ FX31 development image SHA-256 `54d14c7164612dcea3c0d4846076476996e583c8f0f3f3bd
 The emulated cold boot matched all 116 OLED frames from FX21 and all 49 panel
 positions on each tick of the light study. The last light went dark at tick 102.
 The paired simulation reached the main screen with no missing blocks or halted
-processor. The sound-chip image matched FX21 byte for byte. The lights have
-not run on the unit. This build is separate from the two installer targets.
+processor. The sound-chip image matched FX21 byte for byte. FX31 was a simulation only. The owner saw red across most of the panel
+during the waves on [FX32](2026-12-12-digitakt-ii-endurance.md#short-comparison-on-fx32).
+
+FX33 development image SHA-256 `903b3301c9a894bce9b5a94bea703b0ea92376b1fee9b13957fd861efc4aaf08`.
+The [device profile](../../sdk/tests/test_dt2_spiral_panel.py) shortens each wave
+to two ticks per key with the TRK highlight and leaves the eight page dots alone.
+All 116 display frames matched FX31. During the simulation at most 13 keys
+were lit together in a wave, down from 39. The separate chase lit at most three.
+Paired startup reported no missed blocks or halted processor. The sound-chip
+image matched FX19 byte for byte. On the owner's unit, RAM boot CRC `07544dc6`,
+controller `561b94c0` over 150,612 bytes, the panel returned to A04 track 5,
+MV1 program 27. All four module hash prefixes and flags matched generation 116.
+No project write or flash. The physical colors still need a visual check.
+The local first-install and update targets remain FX19 and FX21.
 
 ## Hardware work remaining
 

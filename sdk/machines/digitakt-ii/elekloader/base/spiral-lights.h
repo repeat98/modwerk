@@ -6,6 +6,19 @@
 
 enum { DARK = 0x01, WHITE = 0x71, RED = 0x11, PAGE_LIT = 0x0a, FIRST_PAGE_LED = 42 };
 
+/* The artwork describes a full-width white wave. On the panel, limit the
+ * tail and use the TRK highlight so the wave leaves the red channel to
+ * the chase. Page indicators have their own fixed palette. */
+#ifndef INTRO_WAVE_COLOR
+#define INTRO_WAVE_COLOR WHITE
+#endif
+#ifndef INTRO_WAVE_TICKS
+#define INTRO_WAVE_TICKS 0u
+#endif
+#ifndef INTRO_WAVE_KEYS
+#define INTRO_WAVE_KEYS 49u
+#endif
+
 /* Logical keys 1-25, trigs 26-41, page indicators 42-49. Leave FUNC alone. */
 static const struct wave { uint8_t open, fade, dock, end; } waves[] = {
     { 28, 32, 92, 98 }, { 25, 29, 91, 97 }, { 0, 0, 0, 0 }, { 30, 34, 93, 99 },
@@ -41,12 +54,15 @@ static void spiral_lights(unsigned tick)
                 SPIRAL_SET(p->key, tick == p->on ? RED : DARK);
         }
     } else if ((tick >= 23 && tick <= 39) || (tick >= 87 && tick <= 102)) {
-        for (unsigned i = 0; i < sizeof waves / sizeof waves[0]; ++i) {
+        const int opening = tick < 42;
+        for (unsigned i = 0; i < INTRO_WAVE_KEYS && i < sizeof waves / sizeof waves[0]; ++i) {
             const struct wave *w = &waves[i];
             const unsigned key = i + 1;
-            if (tick == w->open || tick == w->dock)
-                SPIRAL_SET(key, key >= FIRST_PAGE_LED ? PAGE_LIT : WHITE);
-            else if (tick == w->fade || tick == w->end)
+            const unsigned on = opening ? w->open : w->dock;
+            const unsigned off = INTRO_WAVE_TICKS ? on + INTRO_WAVE_TICKS : (opening ? w->fade : w->end);
+            if (tick == on)
+                SPIRAL_SET(key, key >= FIRST_PAGE_LED ? PAGE_LIT : INTRO_WAVE_COLOR);
+            else if (tick == off)
                 SPIRAL_SET(key, DARK);
         }
     }
