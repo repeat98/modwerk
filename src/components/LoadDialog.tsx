@@ -149,6 +149,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     setPreparing(false); setStarted(true)
     try {
       await link.update(prepared.name, prepared.changes)
+      // A Digitakt II waiting for STOP keeps its current trial open for an explicit retry.
+      if (!ot && link.getState().notice?.tone === 'error') return
       // A USB Audio change: the unit reconnects on USB once with the trial open; keep only when it is back.
       if (prepared.changes.some(change => change.reconnects) && !await link.reconnected()) return
       await keep()
@@ -232,7 +234,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         <DigitaktArtwork key={item?.id} id={item?.id} />
         <span className="load-change-name">
           <strong>{item ? moduleName(item.id) ?? names[item.id] ?? item.id : set.name}</strong>
-          <small>{item ? 'Syncing module' : 'Preparing modules…'}</small>
+          <small>{notice?.tone === 'error' ? 'Sync paused' : item ? 'Syncing module' : 'Preparing modules…'}</small>
         </span>
         {item && <span className="load-position">{item.position} of {item.total}</span>}
       </div>

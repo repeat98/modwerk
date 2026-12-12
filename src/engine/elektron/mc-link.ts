@@ -309,9 +309,14 @@ export async function mcTry(call: McCall, data: Uint8Array, progress?: (received
 }
 
 /** End a trial: keep its set, or put the previous one back; then leave upload mode. */
-export async function mcFinish(call: McCall, keep: boolean): Promise<UploadStatus | null> {
+export async function mcFinish(call: McCall, keep: boolean, retry?: UploadStatus): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
   if (!session) return null
+  // A paused save can outlive the trial, even on the same pair of MIDI ports.
+  const current = session.status
+  if (retry && (current.phase !== 'trial' || current.session !== retry.session || current.generation !== retry.generation ||
+      current.currentTransaction !== retry.currentTransaction || current.active !== retry.active || current.base !== retry.base))
+    throw new Error('The trial changed or ended. Check the installed modules before syncing again.')
   if (!session.adopt() || !['trial', 'pending'].includes(session.status.phase)) throw new Error('Nothing is on trial.')
   if (keep) { if (session.status.phase === 'trial') await session.holdTrial(); await session.accept() }
   else await session.rollback()
