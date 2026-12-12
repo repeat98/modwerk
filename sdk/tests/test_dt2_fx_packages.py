@@ -26,6 +26,10 @@ class PackageTests(unittest.TestCase):
                         '-Isdk/runtime/upload', '-I' + str(folder), 'sdk/tests/' + name + '.c', '-o', program], cwd=APP, check=True)
         return subprocess.check_output([program, *args])
 
+    def test_working_copy_receives_only_the_edited_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.driver(tmp, 'dt2_fx_startup_host'), b'ok\n')
+
     def test_sparse_lists_and_saved_assignments(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(self.driver(tmp, 'dt2_fx_persistence_host'), b'ok\n')

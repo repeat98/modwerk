@@ -12,9 +12,11 @@ All 13 transfers and their individual Undo operations passed on the revised rece
   Running set CRC32 `35f977c2` over 115,076 bytes. Installed for the USB checks below.
 - Controller `11b8e192` in RAM, linked SHA-256 `e43eb1006f5c4eed61dab6c7bafad8ab8a031e20a422ae161adebe59fc04adc6`.
   Running set `0de5771b` over 115,860 bytes. The controller and menu checks on interim `343605c1` confirmed a different stock widget still drew an unrelated label.
-- Latest tested controller `f2422041`, linked image SHA-256 `acf501e78b5ec49bfd36eb086d9f0a86f93a8d30aeb7d27c8e1f34f40312f6a0`.
-  Running set `6ff90044` over 116,224 bytes, RAM boot CRC `98e2d2e3`. The private preview requires that
-  identity and the development flag. The sound-chip image matches `addaa6b2` byte for byte.
+- Controller `f2422041`, linked image SHA-256 `acf501e78b5ec49bfd36eb086d9f0a86f93a8d30aeb7d27c8e1f34f40312f6a0`.
+  Running set `6ff90044` over 116,224 bytes, RAM boot CRC `98e2d2e3`.
+- Recall fix `1f2c0a86`, linked image SHA-256 `e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5`.
+  Running set `92ea33af` over 116,996 bytes, RAM boot CRC `b8b4e99d`. The private preview requires that
+  identity and the development flag. Both sound-chip images match `addaa6b2` byte for byte.
 - The [effects build](../../sdk/effects/README.md) emits 13 USB packages totalling 151,424 bytes.
   [Midiverb](../../sdk/digitakt-ii/midiverb/TESTING.md) carries the engine and 225 programs in 59,552 bytes.
   Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
@@ -113,7 +115,7 @@ Midiverb removal and Undo. After the DSP finished reloading, the 13 hashes and g
 Removed just the test packages one by one and verified the empty set at generation 42 before and after
 a second RAM restart. These are warm restarts. A physical power cycle with this full set is untested.
 
-**Unsaved track controls need investigation.** After changing Midiverb on track 16, choosing the stock
+**Unsaved track controls on the earlier controller.** After changing Midiverb on track 16, choosing the stock
 effect showed the original controls immediately. After a RAM restart the stock Overdrive and SRR
 Routing controls differed from the original capture. Restored them on the stock page. After another RAM
 restart the entire FX area below the header matched the original capture. No project save was issued.
@@ -136,6 +138,34 @@ The last second of each three-second stereo loop capture measured −22.76 and �
 The band from 6.5 to 24 kHz measured −50.74 and −55.32 dBFS. These are measurements of the whole
 mix. The high band includes musical content. The stop points differed, so the two tail recordings
 cannot establish the difference in decay time. See [the matched host renders](../../sdk/digitakt-ii/midiverb/TESTING.md#digitakt-ii-over-usb).
+
+## Working kit recall
+
+On OS 1.17 a native Overdrive turn in simulation changed the live kit and the serialized sound
+in the startup copy. A direct insert choice had only updated the live controls. On `1f2c0a86`
+an accepted choice updates the six associated sound fields in both places. Setup and send
+edits update only the linked FXI1 block. An edit does not issue SAVE PROJECT.
+
+The software procedure ran 1,122 SDK cases with 84 skipped in 173 jobs. The host test compares
+whole synthetic kits including an unaligned last sound, another linked block, a missing runtime
+record and the archive. The paired boot reached 8,006 frames with no missed block or halt.
+The preview served the same 13 package hashes. Its 59 focused tests and the normal build's
+128 focused tests passed.
+
+On the owner's Digitakt II in USB Audio/MIDI mode, the RAM controller started with an empty
+set at generation 46. The checks below compare the panel area below the transient header.
+Each restart used the same RAM image. The scratch project stayed open throughout.
+
+| Case | Result |
+| --- | --- |
+| Unsaved insert and send | On A04, chose Midiverb on track 16, MV2 program 3. Put Mackity on Delay and set In Trim to 13. After a RAM restart both package hashes matched at generation 48. Delay matched its capture and Trim read 13. After restoring Delay, the entire insert area matched too. |
+| Return to stock | Set Midiverb Input Level to 66 on track 16. Chose BR OD SRR, left the page's stock values untouched and restarted from RAM. Both the track FX area and the Delay page matched their original captures pixel for pixel. |
+| Two kits | With Midiverb MV2 program 7 on A04 Delay, switched to A03. It matched its original stock Delay. Switching back to A04 restored the Midiverb page including MV2 and program 7. |
+| Missing package | Removed Midiverb with Keep. Delay went back to stock. Put Mackity on Reverb, changed In Trim to 17, then reinstalled Midiverb. Both sends were present. After switching Reverb back to stock the Midiverb page matched its prior capture. |
+| Put back | Restored the stock Delay and Reverb pages, removed the two test packages and confirmed the original empty set at generation 52. |
+
+These observations cover the working kit. Explicit saves to different projects, cold startup,
+parameter locks and missing inserts need separate checks.
 
 ## Hardware work remaining
 

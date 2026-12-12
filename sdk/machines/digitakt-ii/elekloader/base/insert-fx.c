@@ -215,6 +215,15 @@ static const void *insert_descriptor(uint32_t id)
  * Trig Mode draws a waveform. The insert overlay reads the same per-sound
  * choice the native parameter editor saves, never the transient DSP mailbox. */
 #ifdef MODWERK_FX_PACKAGES
+#include "fx-startup.h"
+extern const uintptr_t core_startup_kitdata_layout[4];
+void core_fx_startup_save(int kit, unsigned track)
+{
+    const uint8_t *live = (const uint8_t *)(uintptr_t)TRACK_SOUNDS;
+    if (live && kit == core_kit_on())
+        fx_startup_edit(kit, track, live, core_startup_kitdata_layout, PARAMS, (const uint32_t *)0x40213a50u);
+}
+
 const char *core_fx_step_label(unsigned int track, unsigned int i)
 {
     const uint32_t sounds = TRACK_SOUNDS;

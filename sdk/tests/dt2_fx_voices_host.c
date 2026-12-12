@@ -17,6 +17,7 @@ uint8_t core_fx_insert[16];
 uint32_t mw_dsp_wmax, mw_load_windows;
 static int stopped, kit;
 int core_kit_on(void) { return kit; }
+void core_fx_startup_save(int n, unsigned track) { (void)n; (void)track; }
 int modwerk_machine_stopped(void) { return stopped; }
 void fw_enc_init(void *block) { (void)block; }
 void core_fx_load_main(unsigned track, unsigned number) { (void)track; (void)number; }

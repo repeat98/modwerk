@@ -5,6 +5,13 @@
 #include "dt2_insert_fx_setup_host.c"
 #undef main
 volatile uint32_t dt2_fx_ready;
+static unsigned edits, edited_track;
+void core_fx_startup_save(int n, unsigned track)
+{
+    CHECK(n == 0);
+    edited_track = track;
+    ++edits;
+}
 const char *core_fx_step_label(unsigned track, unsigned i)
 {
     (void)track; (void)i;
@@ -19,8 +26,12 @@ int main(void)
     sends = 1;
     CHECK(list_count() == 4 && list_slot(3) == E_CHORUS);
     choose(0, E_ALPHA);
+    CHECK(edits == 1 && edited_track == 0);
+    choose(0, E_ALPHA);
+    CHECK(edits == 1);
     core_fx_setup[0][1] = 77;
     CHECK(choose_send(0, E_CHORUS));
+    CHECK(edits == 2 && edited_track == TRACKS);
     core_fx_send_values[0][0] = 39;
     save();
     uint8_t saved[KIT_BYTES];
@@ -39,7 +50,9 @@ int main(void)
     CHECK(core_fx_insert[2] == E_BETA);
     available = 2;
     unpack(0);
+    unsigned before = edits;
     choose(0, 0);
+    CHECK(edits == before + 1 && edited_track == 0 && loaded_track == 0 && loaded_number == 0);
     CHECK(choose_send(0, 0));
     available = 7;
     unpack(0);

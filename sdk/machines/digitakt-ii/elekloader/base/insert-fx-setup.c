@@ -350,7 +350,19 @@ static int pack(int kit, const uint8_t *choice, const uint8_t *send, int dry)
         for (unsigned int k = 0; k < KIT_BYTES; ++k) kit_blocks[kit][k] = b[k];
     return 1;
 }
-static void save(void) { pack(live_kit, core_fx_choice, core_fx_send, 0); }
+/* Only a new insert choice initializes main values. Native turns already
+ * update those values, and a setup or send edit must not touch any sound. */
+static void save_edit(unsigned track)
+{
+    if (!pack(live_kit, core_fx_choice, core_fx_send, 0)) return;
+#ifdef MODWERK_FX_PACKAGES
+    extern void core_fx_startup_save(int kit, unsigned track);
+    core_fx_startup_save(live_kit, track);
+#else
+    (void)track;
+#endif
+}
+static void save(void) { save_edit(TRACKS); }
 
 /* core_kitdata's changed(kit, found), in any task: the tick unpacks the live kit again. */
 static void kit_changed(int kit, int found)
@@ -944,7 +956,13 @@ static void refuse(uint8_t why)
 /* YES: the effect under the cursor becomes the track's, with its initial setup values. */
 static void choose(unsigned int track, unsigned int next)
 {
-    if (!next && absent[track]) { absent[track] = 0; save(); dirty = 1; return; }
+    if (!next && absent[track]) {
+        absent[track] = 0;
+        core_fx_load_main(track, 0);
+        save_edit(track);
+        dirty = 1;
+        return;
+    }
     if (next >= effect_count() || next == core_fx_choice[track] || (next && !effect(next))) return;
     if (next && effect(next)->flags & DT2_FX_SEND_ONLY) { /* a send effect: a send's list offers it */
         refuse(2);
@@ -986,7 +1004,7 @@ static void choose(unsigned int track, unsigned int next)
     core_fx_choice[track] = (uint8_t)next;
     core_fx_insert[track] = (uint8_t)next;
     core_fx_load_main(track, next);
-    save();
+    save_edit(track);
     turned_ticks = 0;
     reset_encoders();
 }
@@ -1219,8 +1237,10 @@ static void turn_value(uint8_t *values, int i, const struct dt2_fx_value *value,
         v = (int)values[i] + delta;
     }
     v = v < 0 ? 0 : v > 127 ? 127 : v;
-    values[i] = (uint8_t)v;
-    save();
+    if (values[i] != (uint8_t)v) {
+        values[i] = (uint8_t)v;
+        save();
+    }
     turned = (uint8_t)i, turned_ticks = TURN_TICKS, refused_ticks = 0, dirty = 1;
 }
 
