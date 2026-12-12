@@ -417,3 +417,44 @@ Package 46665a4c, one 120 s trial on T1 FX2 of A01 Part 1, crossfader at B (`fad
 | Put back | the rollback | reload, then part-state read and inventory | pass: working = saved (ad9e3afe), inventory empty |
 
 Screenshots and takes (scratchpad `s11/`): pb-main.png, pb-setup.png, pb-tight.png, pb-grit.png, pb-smth.png, pb-down.png, pb-fdbk127.png, pb-fdbk0.png, pb-p0.png; pb-mode.npy, pb-freeze.npy, pb-freeze2.npy, in /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/s11.
+
+## The freeze holds the ring (11 December 2026): not yet on a unit
+
+**What was wrong.** 46665a4c's freeze fed the shifted wet back into the ring at 0.999 while the input faded out. A loop that moves the pitch on every pass has no steady state: at PTCH -12 every pass moves the sound an octave down until it sits at DC, and at +3 or +12 it climbs into the top, where the interpolation and TONE take it, leaving DC again. DC is the one thing a pitch shift leaves where it is, so the loop kept it at 0.999. The output RMS held, but it was DC, which the UR44 does not pass, so the unit recorded the noise floor. When FDBK came down, the DC stepped away, and the recording showed that step as the -41 dBFS burst. The model's "0.3 dB over 2 s" for an octave-down freeze had measured that DC: its test froze a 220 Hz tone and summed the output's square, DC included. The quiet rule, F's fades, the mode fade and the light/full call rule were each ruled out in the model with the unit's 8-frame calls: the quiet rule never fired (the frozen output stayed loud), and F reached 1/2 as designed.
+
+**Confirmed on the unit**, by the device session with 46665a4c, twin 117eb07f, A01 Part 1, T1 FX2, the drum loop playing, MIX 127, TONE at its default, MAIN over the UR44, in one 120 s trial. Nothing was kept, and Part 1 was reloaded afterwards with the inventory empty. These are half-second RMS readings in dBFS:
+- **PTCH 0 (no spiral):** FDBK 127 at about 2.5 s. The level read -26.8, -27.7, -28.4, -29.0 … -34.6 over 8 s, held through STOP. The sound held, losing about 1.4 dB a second to TONE and the crossfades.
+- **PTCH -12:** FDBK 127 at about 2.5 s. The level read -43.1, -59.0, -69.5, -79.2, then -93.6 (the floor) within 2 s while the pattern played. FDBK 0 after STOP gave a -43.6 dBFS burst.
+
+So unison held and the spiral died, as the model's DC explanation predicts. Takes (scratchpad `pb11u/`): p0.npy, m12.npy, a.png (PTCH 0, MIX 127), c.png (PTCH -12).
+
+**The fix.** At 127 the ring holds itself. Each write is now H x what that frame already holds, plus (1/2 - F) x the input, plus FDBK's feedback x (1 - H), with H = 2F (at most ONE) and the sum rounded (`macr`). At F = 1/2 the ring keeps its 7680 frames (174 ms) exactly. The 46 ms over which F rises crossfades the loop's seam. The voices go on playing the loop at their pitch, so PTCH, INTV, TONE, WIDE and MIX still shape it, but nothing spirals while frozen. The ring's writes are now rounded instead of truncated at every setting, so every render's digest changes, and verify holds the engine to the model bit for bit. Leaving 127 crossfades the input and the feedback back over 46 ms. The held loop then plays out within about a window, with no burst.
+
+The cost went down. The frame's two held words are read in parallel with the input's multiply, and the input is read again from x:(r0) beside a compare. Each head reads its right pair's first word beside the left's mac, which saves a word a head. The new state word is $33 (H), inside the 114. The FZ blend's per-call work is gone.
+
+**Freeze-hold figures**, from the model on the unit's case: a gapped drum loop (a kick on 1 and 3, noise on 2 and 4, hats on the eighths, exact zeros between), the unit's 8-frame calls, MIX 127, TONE 100, FDBK 127 from 0.5 s to 4.5 s, the pattern stopping at 2.5 s, then FDBK 0. Each cell is the sound's RMS in dBFS (the mean taken out) over half a second, starting at 0.7, 1.5, 2.5, 3.5 and 4.0 s:
+
+| PTCH | 46665a4c's model | now |
+|---|---|---|
+| -12 | -45.9, -97.2, -96.6, -97.4, -97.8 (DC -50 dBFS left) | -32.9, -31.0, -31.8, -33.6, -31.8 (DC under -76) |
+| 0 | -33.9, -37.3, -39.4, -40.9, -41.5 (about 2.7 dB a second down) | -32.9, -32.1, -32.1, -33.7, -32.1 |
+| +3 | -43.5, -96.4, -104.7, -104.2, -104.3 | -33.9, -33.2, -33.2, -33.6, -34.0 |
+| +12 | -75.7, -98.0, -98.1, -98.0, -99.2 | -33.2, -32.3, -32.3, -33.8, -32.4 |
+
+Now the half-second figures ripple with the loop. Over four-loop windows they hold within the test's bounds: no rise of 0.3 dB, and no loss near 1 dB a second. After FDBK 0, the peak is -10.9 to -12.4 dBFS against -9.8 to -11.1 while held, so there is no burst. No step is larger than the held sound's own, and the output is exact silence within 0.3 s, since nothing comes in. In an earlier probe with a louder kick, the old model's -12 freeze held -15 dBFS of DC.
+
+**Tests restated, because the fix makes them wrong:**
+- `Freeze.test_the_freeze_sustains_with_no_input` froze from the first call, which now holds the empty ring. It also measured 0.1 s windows, shorter than the held loop. It now freezes while the tone plays and compares whole loops (N frames), allowing 0.3 dB over 1.1 s instead of 1.5 dB over 1.2 s.
+- `Freeze.test_quiet_input_does_not_cut_a_held_freeze` checked that the feedback stayed at 0.99 or more and that the quiet flag was clear. The feedback is now 0 by design while held, and the quiet flag can be set in a held loop's silent stretches, where it touches nothing. The test now checks that H is full and that the last loop is as loud as the one before.
+
+**Added:** `test_freeze.py`, `FreezeHolds.test_a_drum_loop_freezes_and_lets_go`, the unit's case above at PTCH -12, 0, +3 and +12. Over four-loop windows it checks the level, that nothing grows, at most 1 dB lost a second and that it is sound rather than DC (the mean under a tenth of the RMS). After FDBK 0 it checks that there is no peak or step above the held sound's and that the output is exact silence within 0.3 s. Run against 46665a4c's reference.py, it fails. It is a file of its own: it renders 20 s sample by sample (about 37 s), and test_reference.py with it took about 111 s, against the 120 s module:doctor gives a host test file. The model's primitives (s24, w56, lim, hi, ld, mac, mpy) are now single expressions, the same results (verify's 73 gates bit for bit) about a third faster.
+
+**Results** (11 December 2026, macOS, Octabam's `dsp_asm` and `dsp_host`, `dsp_gate.py` 4c33a6ac):
+- `python3 -B verify.py`: 73 gates pass, including the freeze in and out with a MODE change while frozen, the 8-frame call shapes, and the tails ending in exact silence after a freeze. Cycle meter at the dearest setting: SMTH 333.1, TIGHT 333.3, GRIT 333.7.
+- `python3 -B test_reference.py`: 45/45 in 76 s (2 restated as above); `python3 -B test_freeze.py`: 1/1 in 37 s (added).
+- `python3 -B perf.py`: static 328 (was 330). Worst 338.7 (windows TIGHT, split 5; was 340.6), 1.08x SPRING REV. Stress: exit 0, 0 clobbers, 0 stray writes, per-core peaks 1,348.0 and 1,341.2.
+- `npm run perf:audit -- check sdk/drafts/pitchbox/evidence/performance.json --stamp`: record, cycles (4 x 328 = 1312 of 3120, 42 %; measured 338.7) and stress pass. The stock benchmark is 1.08x SPRING REV, justified in the record.
+
+Package, not on a unit: `pitchbox.mwrm`, SHA-256 `45a8be460ed23d8be6527833a97cc407e74dd319cd8626a84dc17e7f3153dc8f`. Built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`: 1706 DSP words, 3 relocations (scratchpad `pb11/`).
+
+**Not yet on a unit:** the drum loop frozen at PTCH -12, 0, +3 and +12 and held through STOP. Also untested: FDBK coming down with and without the pattern, PTCH and INTV turned while frozen, a sustained pad, a MODE change while frozen, and steps 1-11 of the test procedure on this package.

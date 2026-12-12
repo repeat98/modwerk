@@ -27,8 +27,8 @@
 ; Voice 2 is scaled by VOC2; WIDE turns voice 1 left and voice 2 right. The
 ; wet passes TONE's one-pole low-pass, is fed back into the ring at FDBK (at
 ; most 0.85) and crossfaded with the dry by MIX (D = m (2 - m), the dry's
-; gain less one -m^2). FDBK 127 freezes: the input fades out of the ring and
-; the feedback rises to 0.999 (1 - v + v^2 / 2). A MODE change fades the wet
+; gain less one -m^2). FDBK 127 freezes: the ring's writes crossfade to what
+; it holds (H = 2F), so it keeps 174 ms as a loop the voices play. A MODE change fades the wet
 ; out and swaps once nearly silent. A call after a silent one whose wet stayed
 ; faint clears the feedback and TONE's states. The first 61
 ; calls clear the ring, 256 words each, the frames passing dry. A call
@@ -43,7 +43,7 @@
 ; except what the engine keeps in its own form: $3f 1/2 - C, $14 VOC2 x
 ; WIDE's gain (a call), $v+d each voice's step x Lr (rounded), $4a/$62 voice
 ; 1's base + head A's and B's offsets, $5a voice 2's base + the write frame.
-; Every product is the signed mpy/mac x0,y1 form; labels are pb and two
+; Every product is the signed mpy/mac(r) x0,y1 form; labels are pb and two
 ; characters.
 ; CYCLES_FORWARD_BRANCHES
 init:
@@ -411,8 +411,8 @@ pbz2:
         move    #>$400000,a
         sub     b,a
         move    a1,x:(r7+$24)
-; FDBK x 0.75 x (1 - VOC2 / 2), blended by 2F to the freeze's FZ (1 - v + v^2 / 2); none when quiet or a MODE
-; change is pending; TONE's k = k0 + kd t^2; WIDE's gains
+; FDBK x 0.75 x (1 - VOC2 / 2), less by the freeze's hold H = 2F (the ring's own frames come in by H); none when
+; quiet or a MODE change is pending; TONE's k = k0 + kd t^2; WIDE's gains
         move    x:(r6+$3),a
         and     #>$7fffff,a
         move    a1,x1
@@ -431,26 +431,15 @@ pbz2:
         mpy     x0,y1,a
         move    a,x:(r7+$1b)
         move    x:(r7+$12),b
+        asl     b
+        move    b,x:(r7+$33)
         tst     b
         beq     pbz3
-        move    x1,x0
-        move    x1,y1
-        mpy     x0,y1,a
-        asr     a
-        add     #>$7fffff,a
-        sub     x1,a
-        move    a,x0
-        move    #>$7fdf3b,y1
-        mpy     x0,y1,a
-        move    a,x0
-        move    x:(r7+$1b),b
-        move    x0,a
+        move    x:(r7+$1b),x0
+        move    x:(r7+$33),y1
+        mpy     x0,y1,b
+        move    x:(r7+$1b),a
         sub     b,a
-        move    a,x0
-        move    x:(r7+$12),y1
-        mpy     x0,y1,a
-        asl     a
-        add     b,a
 pbz3:
         move    x:(r7+$26),b
         move    x:(r7+$21),x0
@@ -663,14 +652,13 @@ pblp:
         move    y:(r5)-,b
         sub     a,b
         move    b,x0
-        mac     x0,y1,a
+        mac     x0,y1,a         y:(r5)+n5,b
         move    a,y0
-        move    y:(r5)+n5,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
+        move    y:(r5),a
+        sub     b,a
         move    a,x0
+        mac     x0,y1,b
+        move    b,x0
         move    y1,b
         move    x:(r7+$2e),y1
         mpy     x0,y1,a
@@ -697,18 +685,17 @@ pblp:
         move    y:(r5)-,b
         sub     a,b
         move    b,x0
-        mac     x0,y1,a
+        mac     x0,y1,a         y:(r5)+n5,b
         move    a,y0
-        move    y:(r5)+n5,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
-        move    #>$7fffff,b
-        move    x:(r7+$2e),x0
-        sub     x0,b
-        move    b,y1
+        move    y:(r5),a
+        sub     b,a
         move    a,x0
+        mac     x0,y1,b
+        move    #>$7fffff,a
+        move    x:(r7+$2e),x0
+        sub     x0,a
+        move    a,y1
+        move    b,x0
         move    x:(r7+$31),a
         mac     x0,y1,a
         move    y0,x0
@@ -770,14 +757,13 @@ pblp:
         move    y:(r5)-,b
         sub     a,b
         move    b,x0
-        mac     x0,y1,a
+        mac     x0,y1,a         y:(r5)+n5,b
         move    a,y0
-        move    y:(r5)+n5,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
+        move    y:(r5),a
+        sub     b,a
         move    a,x0
+        mac     x0,y1,b
+        move    b,x0
         move    y1,b
         move    x:(r7+$2e),y1
         mpy     x0,y1,a
@@ -804,18 +790,17 @@ pblp:
         move    y:(r5)-,b
         sub     a,b
         move    b,x0
-        mac     x0,y1,a
+        mac     x0,y1,a         y:(r5)+n5,b
         move    a,y0
-        move    y:(r5)+n5,a
-        move    y:(r5),b
-        sub     a,b
-        move    b,x0
-        mac     x0,y1,a
-        move    #>$7fffff,b
-        move    x:(r7+$2e),x0
-        sub     x0,b
-        move    b,y1
+        move    y:(r5),a
+        sub     b,a
         move    a,x0
+        mac     x0,y1,b
+        move    #>$7fffff,a
+        move    x:(r7+$2e),x0
+        sub     x0,a
+        move    a,y1
+        move    b,x0
         move    x:(r7+$31),a
         mac     x0,y1,a
         move    y0,x0
@@ -859,8 +844,9 @@ pblp:
         cmp     a,b
         tlt     a,b
         move    b,x:(r7+$19)
-; the ring: the input x its gain (1/2, less as it freezes) + the wet x the feedback at the write frame; frames
-; 0-31 also into the guard
+; the ring: the input x its gain (1/2, less as it freezes) + what the frame holds x H (the freeze's hold) + the
+; wet x the feedback, rounded, at the write frame; frames 0-31 also into the guard. The input is read again from
+; x:(r0) (not yet advanced), the frame's held words from y:(r5) in parallel
         move    x:(r7+$02),a
         asl     a
         move    x:(r7+$00),x0
@@ -868,22 +854,24 @@ pblp:
         move    a1,r5
         add     #>15360,a
         move    x:(r7+$37),b
-        cmp     a,b
+        cmp     a,b             x:(r0),x0
         tgt     a,b
         move    b1,r4
-        move    x:(r7+$28),x0
         move    x:(r7+$24),y1
-        mpy     x0,y1,a
+        mpy     x0,y1,a         y:(r5),x0
+        move    x:(r7+$33),y1
+        mac     x0,y1,a
         move    x:(r7+$0d),x0
         move    x:(r7+$15),y1
-        mac     x0,y1,a
+        macr    x0,y1,a
         move    a,y:(r5)+
         move    a,y:(r4)+
         move    x:(r7+$0e),x0
-        mpy     x0,y1,a
-        move    x:(r7+$29),x0
+        mpy     x0,y1,a         y:(r5),x0
+        move    x:(r7+$33),y1
+        mac     x0,y1,a         x:(r0+n0),x0
         move    x:(r7+$24),y1
-        mac     x0,y1,a
+        macr    x0,y1,a
         move    a,y:(r5)
         move    a,y:(r4)
         move    x:(r7+$02),a

@@ -504,16 +504,19 @@ class Freeze(unittest.TestCase):
     """FDBK 127 holds a frozen spiral."""
 
     def test_the_freeze_sustains_with_no_input(self):
+        # frozen while the tone plays (the ring holds what it heard: frozen from the start it would hold silence), then
+        # nothing comes in; measured over whole loops (N frames), since the held loop is what plays
         n = int(R.FS)
-        x = tone(220, 0.5, int(0.3 * n)) + [0] * int(1.5 * n)
+        x = tone(220, 0.5, int(0.4 * n)) + [0] * int(1.4 * n)
         for ptch in (12, 0):                                    # unison and an octave down
-            y = out(x, knobs(fdbk=127, mix=127, tone=127, ptch=ptch))
+            rows = {0: knobs(fdbk=100, mix=127, tone=127, ptch=ptch), int(0.2 * n) // 16: knobs(fdbk=127, mix=127, tone=127, ptch=ptch)}
+            y = R.render(x, x, rows)[0]
 
             def db(t):
-                seg = y[int(t * n):int(t * n) + 4410]
+                seg = y[int(t * n):int(t * n) + R.N]
                 return 10 * math.log10(max(sum(v * v for v in seg) / len(seg), 1) / R.Q ** 2)
-            self.assertLess(db(0.5) - db(1.7), 1.5, ptch)       # under 1.5 dB lost in 1.2 s with nothing coming in
-            self.assertGreater(db(1.7), -30, ptch)
+            self.assertLess(db(0.5) - db(1.6), 0.3, ptch)       # under 0.3 dB lost in 1.1 s with nothing coming in
+            self.assertGreater(db(1.6), -30, ptch)
 
     def test_the_input_fades_out_of_the_ring_and_back(self):
         m = ready()
@@ -539,11 +542,14 @@ class Freeze(unittest.TestCase):
             self.assertLess(max(steps(y[1600:])) / R.Q, 0.02, mix)
 
     def test_quiet_input_does_not_cut_a_held_freeze(self):
+        # the held loop is the ring itself (H = 1, no feedback): silent input, and calls whose wet is faint (a held
+        # loop's gaps) leave it alone
         m = ready()
-        x = tone(220, 0.5, 16 * 200) + [0] * (16 * 300)
-        play(m, x, {0: knobs(fdbk=127, mix=127, ptch=12)})
-        self.assertEqual(m.x[0x26], 0)                          # not quiet: the wet is still loud
-        self.assertGreater(R.s24(m.x[0x15]), R.q23(0.99))       # the freeze's feedback holds
+        x = tone(220, 0.5, 16 * 300) + [0] * (16 * 700)
+        y = play(m, x, {0: knobs(fdbk=110, mix=127, ptch=12), 100: knobs(fdbk=127, mix=127, ptch=12)})
+        self.assertEqual(m.x[0x33], R.ONE)                      # the hold is full
+        e = lambda a: sum(v * v for v in y[a:a + R.N])          # noqa: E731
+        self.assertGreater(e(16 * 1000 - R.N), 0.95 * e(16 * 1000 - 2 * R.N))   # the last loop as loud as the one before
 
     def test_no_deadlock_when_other_knobs_move_while_frozen(self):
         m = ready()

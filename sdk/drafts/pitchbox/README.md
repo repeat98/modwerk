@@ -1,6 +1,6 @@
 # Pitchbox
 
-Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". Package 5c193596 (ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card; they saved it in a Part, reloaded and power-cycled: "everything survived" (TESTING.md). The source here adds windows that follow the pitch, GLID's trig dive, MIX as a crossfade and the FDBK 127 freeze: checked in dsp_host and the model only, not yet on a unit.
+Version 0.1.0-experimental · by @jrs1717 · the test procedure passed on the author's MKII (package 00d3425a); the author kept it, played it and power-cycled: "everything survived". Package 5c193596 (ARP removed, the ring cleared a chunk a call) passed the test procedure's steps 1-11 on the author's MKII and is kept on their card; they saved it in a Part, reloaded and power-cycled: "everything survived" (TESTING.md). The source here adds windows that follow the pitch, GLID's trig dive, MIX as a crossfade and the FDBK 127 freeze; package 46665a4c ran them on the author's MKII, where the freeze let a drum loop die at PTCH -12 and +3 (TESTING.md). The freeze now holds the ring instead: checked in dsp_host and the model only, not yet on a unit.
 
 ## Overview
 
@@ -9,7 +9,7 @@ Pitchbox is a pitch shifter and harmonizer for an audio track's FX2 slot. It wor
 - **Voice 1 (PTCH)** moves the track up to an octave either way.
 - **Voice 2 (INTV)**, brought in by VOC2, adds a second interval for harmonies: PTCH +4 with INTV +7 turns a note into a major triad.
 - **FINE** tunes both voices, **DTUN** detunes them apart with a slow drift (a doubler that breathes), and **GLID** turns pitch changes into slides on its lower half, from 10 ms to 4 s; on its upper half every trig of the track swoops the voices down onto their pitch from an octave or two above, over 40 ms to 3 s.
-- **FDBK** feeds the shifted sound back so it climbs (pitch up) or falls (pitch down) in spirals; at 127 it freezes the spiral into a drone. **DLY2** delays voice 2 for a slapback or echoed harmony.
+- **FDBK** feeds the shifted sound back so it climbs (pitch up) or falls (pitch down) in spirals; at 127 it freezes: the last 174 ms the effect heard keep playing as a drone, at the voices' pitch, while the track plays on or stops. **DLY2** delays voice 2 for a slapback or echoed harmony.
 - **TONE** darkens the shifted voices, **WIDE** spreads them left and right, and **MIX** crossfades them with the dry track.
 
 MODE picks how it works. Within the mode each voice's window follows its own pitch: small shifts (under 1.5 semitones either way, the FINE and DTUN range) and big drops (-7 and down) get the long window, which splices least and keeps long and low notes smoothest; big upward shifts (+7 and up) get a shorter one, which flutters less and answers sooner; the shifts between use the mode's own.
@@ -29,7 +29,7 @@ While one of a voice's two read heads is silent, it searches for the spot where 
 | Main | B | FINE | 0-127 | 64 | Fine tuning of both voices, -50 to +50 cents; 64 is in tune. |
 | Main | C | INTV | -12 to +12 | +7 | Voice 2's pitch in semitones from the track. VOC2 brings it in. |
 | Main | D | VOC2 | 0-127 | 0 | Voice 2's level: 0 is a plain shifter, 127 as loud as voice 1. |
-| Main | E | FDBK | 0-127 | 0 | Feeds the shifted sound back: spirals that climb with the pitch up and fall with it down. 0 is off, 126 the most that still dies away. 127 freezes: the track stops going in and the spiral keeps turning as a drone until FDBK comes down (fading in and out over about 46 ms each way). |
+| Main | E | FDBK | 0-127 | 0 | Feeds the shifted sound back: spirals that climb with the pitch up and fall with it down. 0 is off, 126 the most that still dies away. 127 freezes: the track stops going in and the last 174 ms it heard loop as a drone, at the pitch PTCH and INTV set, until FDBK comes down (crossfading in and out over about 46 ms each way). |
 | Main | F | MIX | 0-127 | 64 | A crossfade from the dry track to the shifted voices: 0 is the dry track exactly, 64 both at about 2.5 dB down, 127 the shifted voices alone. |
 | Setup | A | MODE | SMTH, TIGHT, GRIT | SMTH | How it works and the windows it uses (above). A change fades the shifted sound out and back in. |
 | Setup | B | TONE | 0-127 | 100 | A low-pass on the shifted sound, 1 kHz at 0 to 18 kHz at 127. |
@@ -50,7 +50,7 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 4. On the setup page, turn MODE to TIGHT on a drum loop, or GRIT for a rougher, lo-fi shift. Turn GLID to about 32 and change PTCH for slides between pitches; toward 63 a slide takes seconds.
 5. Back on the main page, raise FDBK to about 80 with PTCH at +12 for rising spirals, then turn MIX back to 64.
 6. For drops on a drum or synth track with trigs: on the setup page turn GLID to 64 and play the pattern: each trig falls an octave onto its pitch in about 40 ms. Turn GLID up for deeper, longer swoops: two octaves from 96, about a third of a second there and 3 seconds at 127.
-7. For a drone: set PTCH to 0 or -12, FDBK to 127 while a chord plays, then stop the input: the frozen spiral keeps sounding. Turn FDBK down to let it go.
+7. For a drone: set PTCH to 0 or -12, FDBK to 127 while a chord plays, then stop the input: the frozen chord keeps sounding. Turn PTCH while it holds to move the drone. Turn FDBK down to let it go.
 
 ## Compatibility and limitations
 
@@ -58,10 +58,10 @@ Select an audio track, hold FUNC and press FX2, turn LEVEL to PITCHBOX at the en
 - Silence in gives exact silence out, and a tail ends in exact silence once the input is silent and the shifted sound has faded (with FDBK and DLY2 at full, a spiral can last about 8 seconds).
 - A shifter that reads a delay line has a latency of about half its window plus up to the splice's reach, and the window now follows the pitch: in SMTH about 29 ms at most shifts and 17 ms from +7 up; in TIGHT about 26 ms for small shifts and big drops, 15 ms between and 9 ms from +7 up; in GRIT 15 ms for small shifts and big drops, 9 ms otherwise. Long notes keep a slight grain; the waveform-matched splice keeps the pitch steady, and the lowest notes shifted up in the shorter windows stay rougher.
 - The dive multiplies each voice's ratio, and stops at 5 times the track's pitch (about 28 semitones up): from PTCH +12, a dive past an octave above is capped there. A trig on a light call is taken by the frame's last call, which is where the Octatrack splits the frame at the trig, so the drop starts on the trig's sample.
-- The freeze keeps the loop's gain at 0.999 at most, so it never grows; each pass through the splice's crossfades, the interpolation and TONE takes a little. A unison or downward freeze holds within about 0.3 dB over 2 seconds (in the model); an upward spiral keeps climbing into the top of the range and settles there as a bright drone; TONE stays in the frozen loop, so a low TONE makes the drone fade darker. A MODE change while frozen lets the frozen sound go: the fade-out records the track again, and the new mode freezes what comes in. Silence detection never cuts a freeze that still sounds.
+- The freeze holds the ring itself: at 127 each frame the ring writes is the one it already holds (crossfaded over 46 ms as it closes, so the 174 ms loop has no seam), and the voices go on playing it at their pitch. So it never grows or fades, at any PTCH or INTV, and nothing of the spiral turns in it: the shifted sound is not fed back while frozen. A drum loop freezes into a 174 ms loop of whatever was playing (a stutter more than a pad); a held chord into a steady drone. TONE, WIDE, MIX, PTCH and INTV shape the frozen sound as it plays, without wearing it down. A MODE change while frozen lets the frozen sound go: the fade-out records the track again, and the new mode freezes what comes in. Before 11 December 2026 the freeze fed the shifted sound back at 0.999, a spiral with no steady state: it sank into DC below unison and died at the top above it (TESTING.md).
 - ARP, which stepped voice 1 through a figure at the tempo in the drafts, is left out of this first release: it kept its own clock. It can come back once the base gives DSP effects a step clock. Before installing this build over a draft with ARP, turn MODE off ARP in any saved Part or lock: a stored value past the knob's three settings is outside its count, which the panel can trip over (docs/module-guides/effects.md). The DSP itself plays SMTH for it.
 - Knob changes apply on the next full call (one a 16-frame block, the frame's last call under a trig split); each voice's pitch is worked out every other full call, so PTCH, INTV, FINE and DTUN reach their voice within about 0.7 ms. MIX glides over a call and holds during a split frame's first call.
-- Cost: at most 340.7 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
+- Cost: at most 338.7 executed DSP instructions a sample in dsp_host, 1.08x stock SPRING REV, under the base's admission line.
 - When it is picked (or a Part switch starts it) it passes the track dry for its first 61 calls, about 22 ms, while it clears its buffer a piece a call; then the shift starts. Clearing it all at once would make one long call when several start in the same frame.
 - It prefers effect id 10, as Fuzzbox, Glitchbox, Loopbox, Grainbox, Cassettebox and Drivebox do. Over USB the base gives each its own id; in a card set only one of them fits.
 
@@ -83,7 +83,7 @@ Captured from the author's MKII over USB, package 00d3425a in a RAM trial on the
 
 ## Develop
 
-- Host test, no tools: `python3 -B test_reference.py`.
+- Host tests, no tools: `python3 -B test_reference.py` and `python3 -B test_freeze.py` (the FDBK 127 freeze on a drum loop).
 - Render gate (needs Octabam's DSP tools): `python3 -B verify.py`. It holds `engine.asm` to `reference.py` bit for bit. `engine.asm` is written by `python3 -B gen_engine.py`: edit that, not the assembly.
 - Cost: `python3 -B perf.py`, then `npm run perf:audit -- check sdk/drafts/pitchbox/evidence/performance.json --stamp`.
 - Hear it: `npm run module:dev -- pitchbox --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`.

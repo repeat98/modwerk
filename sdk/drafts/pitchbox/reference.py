@@ -11,8 +11,9 @@ long notes warble less. A second voice at its own interval, optionally delayed, 
 window follows its pitch within the mode, changing while one head plays alone so the playing head keeps its place.
 GLID's upper half multiplies the ratio at each trig of the track and lets it fall back at a constant rate in octaves
 (a swoop from above); MIX is a
-crossfade; FDBK 127 fades the input out of the ring and holds the feedback just under unity (a frozen spiral). No
-product's code, tables or names.
+crossfade; FDBK 127 crossfades the ring's writes from the input and the feedback to what the ring already holds, so
+the ring keeps its last N frames as a loop the voices go on playing at their pitch (a frozen sound). No product's
+code, tables or names.
 """
 import math
 
@@ -100,44 +101,60 @@ GL_C0, GL_C1, GL_M = 0x772aee, 0x299635, 5
 # 340 ms at 96, 0.9 s at 112 and 3 s at 127.
 QMAX = 0x7f0000
 DV_C0, DV_C1, DV_M = 0x39d37f, 0x2b9f70, 2
-# FDBK 127 freezes: the input fades out of the ring and the feedback rises to FZ x (1 - v + v^2 / 2) (v = VOC2), whose
-# loop gain stays at most FZ with both voices in phase (it never grows; the crossfades, the interpolation and TONE take a
-# little each pass); F (0..1/2) moves 1/256 a call (about 46 ms either way). In the model, FZ 0.999 holds a unison or an
-# octave-down freeze within 0.3 dB over 2 s (0.996 lost 1.5 dB); an upward spiral climbs into the top and settles there.
-FZ = q23(0.999)
+# FDBK 127 freezes: F (0..1/2) moves 1/256 a full call (about 46 ms either way) and each ring write becomes
+# H x what that frame already holds + (1/2 - F) x the input + FDBK's feedback x (1 - H), H = 2F (at most ONE), rounded
+# (macr), so at F = 1/2 the ring holds its 7680 frames (174 ms) exactly, a loop crossfaded over the 46 ms it took to
+# close, which the voices keep playing at their pitch. The loop is held at unison: 11 December 2026's freeze fed the
+# shifted wet back at 0.999 instead, and a spiral that moves the pitch every pass has no steady state: downward it
+# sank into DC (in the model, a drum loop at PTCH -12 became -15 dBFS of DC and -92 dBFS of sound within 1 s), upward
+# it died at the top and left DC; on the unit (46665a4c) the wet went to the noise floor at -12 and +3 and released a
+# burst when FDBK came down, while unison held. The model's "0.3 dB over 2 s" had measured that DC.
 FSTEP = 0x008000
 
 
 # ---- the fixed-point model -------------------------------------------------
 
+# Written as single expressions (sign by xor and subtract, not branches or min/max): the tests render seconds of
+# audio sample by sample, and these run millions of times.
+_M56, _S56 = (1 << 56) - 1, 1 << 55
+
+
 def s24(v):
-    v &= 0xffffff
-    return v - (1 << 24) if v & 0x800000 else v
+    return ((v & 0xffffff) ^ 0x800000) - 0x800000
 
 
 def w56(a):
-    a &= (1 << 56) - 1
-    return a - (1 << 56) if a >> 55 else a
+    return ((a + _S56) & _M56) - _S56
 
 
 def lim(a):
-    return max(-0x800000, min(0x7fffff, a >> 24))
+    a >>= 24
+    return 0x7fffff if a > 0x7fffff else (-0x800000 if a < -0x800000 else a)
 
 
 def hi(a):
-    return s24(a >> 24)
+    return (((a >> 24) & 0xffffff) ^ 0x800000) - 0x800000
 
 
 def ld(x):
-    return s24(x) << 24
+    return (((x & 0xffffff) ^ 0x800000) - 0x800000) << 24
 
 
 def mac(a, x, y):
-    return w56(a + 2 * s24(x) * s24(y))
+    return ((a + 2 * (((x & 0xffffff) ^ 0x800000) - 0x800000) * (((y & 0xffffff) ^ 0x800000) - 0x800000) + _S56) & _M56) - _S56
 
 
 def mpy(x, y):
-    return mac(0, x, y)
+    return ((2 * (((x & 0xffffff) ^ 0x800000) - 0x800000) * (((y & 0xffffff) ^ 0x800000) - 0x800000) + _S56) & _M56) - _S56
+
+
+def rnd(a):
+    """The accumulator rounded to a1 as macr does: convergent (a tie, a0 = $800000, rounds to an even a1)."""
+    low = a & 0xffffff
+    a += 0x800000
+    if low == 0x800000:
+        a &= ~(1 << 24)
+    return w56(a & ~0xffffff)
 
 
 def run_add(v, step):
@@ -183,7 +200,7 @@ def crossfade(phi, m, c):
 # dive's q/4 (QUARTER: no dive); $0b M (the crossfade's slope), $3f C (its offset); $0c TONE's k, $0d/$0e its states;
 # $11 the wet's level (a MODE change's fade, a call); $12 the freeze F (0..1/2); $13 VOC2, $14 VOC2 x WIDE's gain; $15
 # the feedback, $16 voice 1's right gain, $17 voice 2's left gain, $18 the call's input OR'd (nonzero: something came
-# in), $19 its loudest wet; $1a-$1f scratch. Once a full call: $20 the mode in use (index << 16), $21 a change pending,
+# in), $19 its loudest wet; $1a-$1f scratch; $33 H, the freeze's hold (2F, at most ONE). Once a full call: $20 the mode in use (index << 16), $21 a change pending,
 # $22 seeded, $24 the input's gain into the ring (1/2 - F), $25 GLID's step, $26 quiet, $27 the mode asked for; $34 a
 # full call, $35 the last call was light; $28-$32 scratch; $36/$37 the
 # guard's address and the dummy frame's; $38 K, $39 the search's step; $3d the drift's phase; $3e voice 2's base target
@@ -315,18 +332,19 @@ class Model:
         x[0x18] = x[0x19] = 0
         if x[0x26]:
             x[0x0d] = x[0x0e] = 0
-        # FDBK: x 0.75 x (1 - VOC2 / 2); at 127 the freeze takes over by F: the input fades out of the ring and the
-        # feedback rises to FZ x (1 - v + v^2 / 2); none when quiet or while a MODE change is pending (whose fade lets
-        # the frozen sound go: F falls meanwhile, so the new mode records again before it freezes)
+        # FDBK: x 0.75 x (1 - VOC2 / 2); at 127 the freeze takes over by F: the input fades out of the ring, the
+        # feedback by 1 - H, and the ring's own frames come in by H = 2F; no feedback when quiet or while a MODE change
+        # is pending (whose fade lets the frozen sound go: F falls meanwhile, so the new mode records again)
         if k[4] >= 0x7f0000 and not x[0x21]:
             x[0x12] = min(x[0x12] + FSTEP, HALF)
         else:
             x[0x12] = max(x[0x12] - FSTEP, 0)
         x[0x24] = HALF - x[0x12]
+        x[0x33] = min(x[0x12] << 1, ONE)
         v2h = lim(ld(ONE) - (ld(k[3]) >> 1))
-        fbn = lim(mpy(lim(mpy(k[4], FB_MAX)), v2h))
-        fz = lim(mpy(lim(ld(ONE) - ld(k[3]) + (mpy(k[3], k[3]) >> 1)), FZ))
-        fb = lim(ld(fbn) + w56(mpy(lim(ld(fz) - ld(fbn)), x[0x12]) << 1))
+        fb = lim(mpy(lim(mpy(k[4], FB_MAX)), v2h))
+        if x[0x12]:
+            fb = lim(ld(fb) - mpy(fb, x[0x33]))
         x[0x15] = 0 if (x[0x26] or x[0x21]) else fb
         x[0x0c] = lim(mpy(lim(mpy(tone, tone)), TONE_KD) + ld(TONE_K0))
         x[0x16] = x[0x17] = lim(ld(ONE) - ld(wide))
@@ -509,8 +527,9 @@ class Model:
         tl, tr = x[0x0d], x[0x0e]
         x[0x19] = max(x[0x19], lim(abs(ld(tl))), lim(abs(ld(tr))))
         w = x[0x02]
-        fl = lim(mac(mpy(left, x[0x24]), tl, x[0x15]))       # the input's share (1/2, or less as it freezes)
-        fr = lim(mac(mpy(tr, x[0x15]), right, x[0x24]))
+        hl, hr = y[2 * w], y[2 * w + 1]                         # what the frame holds: kept by H as it freezes
+        fl = lim(rnd(mac(mac(mpy(left, x[0x24]), hl, x[0x33]), tl, x[0x15])))
+        fr = lim(rnd(mac(mac(mpy(tr, x[0x15]), hr, x[0x33]), right, x[0x24])))
         y[2 * w], y[2 * w + 1] = fl, fr
         g = GUARD + 2 * w if w < GUARDN else DUMMY              # frames 0-31 again after the ring, else the dummy
         y[g], y[g + 1] = fl, fr

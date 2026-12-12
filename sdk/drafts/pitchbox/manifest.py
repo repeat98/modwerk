@@ -4,7 +4,7 @@ The track goes, at half scale, into a stereo ring in the FX2 slot's buffer. Two 
 crossfading heads whose delay sweeps at (1 - ratio) a sample (a delay-line pitch shifter): PTCH sets voice 1 from
 -12 to +12 semitones and INTV voice 2, which VOC2 brings in for harmonies. FINE tunes both, DTUN detunes them apart,
 GLID glides pitch changes on its lower half and drops the voices from above onto their pitch at each trig on its upper
-half, FDBK feeds the shifted sound back for rising or falling spirals (127 freezes them into a drone), TONE darkens it,
+half, FDBK feeds the shifted sound back for rising or falling spirals (127 freezes the sound into a held drone), TONE darkens it,
 WIDE spreads the voices left and right, DLY2 delays voice 2 and MIX crossfades it with the dry track. MODE picks the
 windows: SMTH (46 ms, for pads, vocals and bass), TIGHT (23 ms, for drums) or GRIT (12 ms, hard-switched, lo-fi), each
 voice's window following its pitch within the mode (longer for small shifts and big drops, shorter for big upward
@@ -55,7 +55,7 @@ MODULE = Module(
         Param(b"VOC2", D["VOC2"], 128, active=True, formatter=P,
               doc="voice 2's level: 0 a plain shifter, 127 as loud as voice 1"),
         Param(b"FDBK", D["FDBK"], 128, active=True, formatter=P,
-              doc="feeds the shifted sound back in: rising (pitch up) or falling (down) spirals; 0 off; 127 freezes the spiral"),
+              doc="feeds the shifted sound back in: rising (pitch up) or falling (down) spirals; 0 off; 127 freezes the sound"),
         Param(b"MIX", D["MIX"], 128, active=True, formatter=P,
               doc="a crossfade: 0 the dry track exactly, 64 both about 2.5 dB down, 127 the shifted voices alone"),
         Param(b"MODE", D["MODE"], 3, active=True, formatter=S, labels=_ref.MODE_NAMES,
