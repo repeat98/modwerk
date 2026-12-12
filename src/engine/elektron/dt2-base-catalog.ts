@@ -10,4 +10,10 @@ if (DT2_INSTALL.cores.length !== 1 || DT2_INSTALL.mods.length || DT2_PIN.device 
   || DT2_PIN.sha256 !== binding.identity || DT2_PIN.source.repo !== 'repeat98/modwerk'
   || !('path' in DT2_PIN.source) || DT2_PIN.source.path !== 'sdk/imports/packages/modwerk-base-digitakt-ii/' + DT2_PIN.file)
   throw new Error('Digitakt II installer and base binding disagree')
+/** The worker also writes a build log and map. Validate and send the same, unambiguous OS file. */
+export function dt2InstallImage(files: readonly { name: string; data: ArrayBuffer }[] | undefined) {
+  const images = files?.filter(file => /\.syx$/i.test(file.name))
+  return images?.length === 1 ? images[0].data : undefined
+}
+
 export const DT2_INSTALL_PATH = 'digitakt-ii-base/' + binding.identity + '/'

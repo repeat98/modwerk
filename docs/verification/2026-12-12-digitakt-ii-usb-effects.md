@@ -302,7 +302,54 @@ reproduced the exact image and all 18 packages. The published base still matched
   back. Both returned to the same panel and original empty set at generation 104.
   Neither test involved physically disconnecting USB.
 
+## Local base installation rehearsal
+
+Run `node scripts/digitakt-ii-install-preview.mjs /private/builds.json` in place of
+Vite after staging the [effects preview](../../sdk/effects/README.md#commands).
+Use a local API at the configured origin. Keep the two development packages and
+the JSON outside Git. Each of `first` and `update` in the JSON holds the relative
+package `file`, package `sha256`, source `commit`, four-character `version`, linked
+SYX SHA-256 `image`, and `target` with integer run `crc` and `bytes`.
+
+1. With backups and the stock recovery route ready, connect the instrument on OS 1.17
+   at `http://127.0.0.1:5173/#digitakt-ii/setup`. Choose the original file if prompted.
+2. After the first install, sync a set, Keep it and assign effects in a scratch project.
+   Save the project. Leave the effects assigned.
+3. In the same browser, open `/?dt2-update#digitakt-ii/setup`. After the update, verify
+   the kept set and on/off states, play the project and check the assigned controls.
+   The owner confirms each install on the instrument.
+
+| Step | Base source | Image SHA-256 | Controller CRC32 and bytes | OS messages |
+| --- | --- | --- | --- | ---: |
+| FX19 | `e38d68927` | `2bd42db2bed65de9b4f86c80cc82eb8e026be74d5495c789c2e36caaacefb574` | `3002b8c3`, 118644 | 1129 |
+| FX21 | `57b01908b` | `0a8a2ee5dd29bb7433ba6a5c9c49e7e74b1713a4384ada7a5596b47a1a8ef582` | `14bb5c3c`, 149760 | 1142 |
+
+Fetched each package over loopback, built from OS 1.17, ran the independent preflight
+and matched the two linked files byte for byte. In a separate DOM rehearsal, simulated
+MIDI received every expected message. The guide waited on reconnect, on pending effects
+and on a changed inventory. Setup offered the update only on its predecessor.
+The first rehearsal missed two failures. Selection rejected the loopback pin and
+the send check counted the build records as OS images. Repeated both steps with
+the actual selection and worker outputs, including both JSON files before the
+single SYX file. After the fixes the owner reported that the flow worked well.
+Individual install stages and post-update parameter recall were not confirmed separately.
+
+In the paired emulator, FX21 accepted the Midiverb package and returned to an
+empty set on Undo. Asking for an OS transfer after Undo timed out at the first
+message on FX20 and FX21. A separate attempt to exercise the progress screen
+left three calls queued. Neither run showed the upgrade prompt. On the unit the
+earlier base accepted the FX21 upload for a RAM boot. This tests staging only.
+
+FX21 opens with the original 128 × 64 Spiral artwork. In a cold emulated boot, all 116
+framebuffers matched the GIF sampled at 30 Hz, including the final hold. The normal UI
+started after the animation. The paired controller and sound simulation reported no
+missing audio blocks at startup. The owner saw Spiral in a physical FX21 RAM restart and
+reported that the LEDs did not flash. FX21 changes only the display. The exact
+timing on the unit was not measured.
+
 ## Hardware work remaining
+
+See the [playback and headroom measurements](2026-12-12-digitakt-ii-endurance.md) for the split run on FX20 and FX21.
 
 Follow [the release checks](../../sdk/machines/digitakt-ii/RELEASE_TESTS.md) in a scratch project.
 The host needs the matching [USB identity](../../sdk/machines/digitakt-ii/LINK.md#development-fx-packages).

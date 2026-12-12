@@ -4,6 +4,7 @@ import { assetUrl } from '../hosting'
 import { DT2_FX_SCREENS, type Dt2Screen } from './dt2-fx-screens'
 import { dt2Matches, type Dt2Link } from '../engine/elektron/dt2-unit-link'
 import { siteUpdated } from '../hooks/useBaseInstallPrompt'
+import { dt2InstallImage } from '../engine/elektron/dt2-base-catalog'
 import { localInstall } from '../engine/elektron/dt2-local-install'
 import { sha } from '../engine/elektron/bytes'
 import { DT2_BASE_VERSION, dt2BaseHasFx } from '../engine/elektron/dt2-base'
@@ -105,6 +106,7 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const expected = 'digitakt-ii@' + DT2_BASE_VERSION
   const { state: buildState, check, build } = useDigiBuild('digitakt-ii', ready ? firmware.file : undefined, release, NO_MODULES, undefined, true)
   const result = buildState.phase === 'built' ? buildState.result : undefined
+  const image = dt2InstallImage(result?.files)
   const buildError = ready && (buildState.phase === 'blocked' || buildState.phase === 'failed') ? buildState.error : undefined, failed = buildError !== undefined
   const seen = useRef(new Set<Dt2BaseGuideStep>())
   const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
@@ -114,14 +116,15 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   // the unit's tick counter. A reconnect to the still-running base is not confirmation.
   const [previousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
   const checkedMidi = request && (async () => {
-    if (localInstall && (!result || result.files.length !== 1 || sha(new Uint8Array(result.files[0].data)) !== localInstall.image))
+    if (!image) throw new Error('Expected exactly one OS image from the builder. Nothing was sent.')
+    if (localInstall && sha(new Uint8Array(image)) !== localInstall.image)
       throw new Error('This OS image differs from the verified local build. Nothing was sent.')
     const access = await request()
     if (await siteUpdated()) throw new Error('Modwerk has changed. Reload this page before installing the base.')
     await link.checkInstall?.(access, update)
     return access
   })
-  const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: result?.files[0].data ?? NO_FILE }, checkedMidi, sent => step(sent ? 'sent' : 'send-failed'))
+  const send = useElektronSend(usbUpgradePort('digitakt-ii')!, { data: image ?? NO_FILE }, checkedMidi, sent => step(sent ? 'sent' : 'send-failed'))
   // The line is the send's until the guide confirms: the link reads again from Confirm on.
   const holding = view !== 'done' && stage !== 'confirm'
   useEffect(() => {

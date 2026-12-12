@@ -15,6 +15,7 @@ import {
 } from '../elektron/builder.ts'
 import { VERSION as BUILDER_VERSION } from '../elektron/builder-version.ts'
 import { sha } from '../elektron/bytes.ts'
+import { localInstall } from '../elektron/dt2-local-install.ts'
 import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
 import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
@@ -82,7 +83,10 @@ export function selectionCatalog(machine: ElekloaderMachine, moduleIds: readonly
   const base = MODWERK_BASES[machine]
   if (!base) return catalog
   if (base.beta && !betaUi) return withoutBetaBases(catalog)
-  const identities = [base.variants[base.variant(moduleIds)]].flat()
+  // The loopback installer has its own pin. Only that exact, base-only catalog
+  // can select it. Published builds and all module selections keep their bindings.
+  const rehearsal = machine === 'digitakt-ii' && !moduleIds.length && catalog === localInstall?.catalog
+  const identities = rehearsal ? [catalog.cores[0].sha256] : [base.variants[base.variant(moduleIds)]].flat()
   return { ...catalog, cores: catalog.cores.filter(core => core.device !== MACHINE_DEVICE[machine] || identities.includes(core.sha256)) }
 }
 
