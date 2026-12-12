@@ -186,15 +186,19 @@ btzz5w8w5d-star's work. Stock firmware stays private.
 
 ## Development FX packages
 
-Only the development build with the matching sound-chip receiver supports these packages. The first
-twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
+The private 0.3.0 candidate and matching development builds support these packages.
+The released 0.2.1 does not. Match the controller CRC, length and release flag for sync.
+Only the exact installer target confirms an OS update. The first twenty identity words stay unchanged. Word 21 carries 0xe in the high nibble, a 14-bit failure mask and
 a 14-bit pending mask. A Keep needs both masks clear. Word 22 records the last packet sent, with
 the one-based slot in the high byte and bytes sent in the low 24 bits. Zero bytes marks a reset
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
 HELLO keeps a trial alive. An identity poll alone cannot do that.
 
-In the development base, MODWERK SYNC shows progress for the current package until the
-engine starts. It leaves keys alone and clears on abort. BASE UPDATE tracks USB OS packets
+Identity word 23 bit 0 enables one MODWERK SYNC display for the whole set.
+Before each package send 0x36 with two 7-bit bytes, position (one-based) and
+count. After verifying the final save send zero and count. On abort send two
+zeros. The display has no control over writes, playback or keys. It expires
+after ten seconds without progress. Standalone trials keep the single-package view. BASE UPDATE tracks USB OS packets
 and yields to stock for confirmation, writing and restart. A first installation on stock
 has only the website and Elektron's own screens. In FX Setup, Default restores the track's
 bit reduction, overdrive and sample rate reduction.
@@ -208,7 +212,7 @@ For an update, send the new package under the same runtime ID without a removal 
 Wait for the sound-chip acknowledgement, then Keep. A Keep reply can precede the +Drive
 write. Before sending the next package, read identity until saved, then check the hash
 prefixes and on/off flags with SET. If contact drops, re-read the installed list before
-retrying. Do not infer the result from a missing reply.
+retrying. Keep progress across saves and show success only with the refreshed inventory.
 
 Keep stores a single set of packages on the +Drive across projects. Saving a project records the kits
 and module data. A kit's FXI1 record identifies effects by tag and holds six setup values per insert
