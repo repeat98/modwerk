@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "sy-sub",
+  "moduleVersion": "0.1.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-11T14:00:00Z",
+  "imageSha256": "22bddeb8dc43d4b67549468b6f0846a1b025bb9e63ebbe62a4fe5a5d88f4b08b",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk development base's voices variant d90eb8a9 + this folder's SY SUB 0.1.0-experimental (slot 35), materialised against stock OS 1.74, --version SB10",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held the development base SK03",
+    "owner": "chevyone"
+  },
+  "conditions": "The author's unit, kit 1 open, track BT set to SY SUB by the author, then the link's key steps below (the last two PUSH_E steps put GRIT's type back to TUBE). Frames are the unit's own 128x64 screen read over the link (rytm_link.py screen) at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/machine-list.png",
+      "frame": "machine-list.png",
+      "plan": "rytm_link.py ramboot sy-sub-SB10.syx --label SB10; track BT already set to SY SUB by the author; rytm_link.py steps \"SRC w600 png:synth.png FUNC+SRC w800 png:machine-list.png NO w600 PUSH_E w600 png:synth-type.png PUSH_E*2 w600 png:back.png\"",
+      "sha256": "2005925ea4578560e3845ad19f3bd67c82ac0f6d9d2d21ead645f666a9640733"
+    },
+    {
+      "path": "media/synth-tube.png",
+      "frame": "synth.png",
+      "plan": "(the same steps) after SRC opens the SYNTH page",
+      "sha256": "0b824669a23525383acf0aa355a7da3bea9bf4632c4ff85766cb2cdb53dcdd9b"
+    },
+    {
+      "path": "media/synth-fuzz.png",
+      "frame": "synth-type.png",
+      "plan": "(the same steps) after one PUSH_E: GRIT's type steps to FUZZ",
+      "sha256": "be9f4a0f6507c3848d37ed04292f7e6e75de2c3dbe3ddd84581f5d8b9d810dc6"
+    }
+  ]
+}
