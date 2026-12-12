@@ -4,7 +4,8 @@ import { requireBuildAccount } from '../community/member-access'
 import { captureSiteDiagnosticContext, emitSiteDiagnosticEvent, isExpectedDiagnosticCancellation } from '../community/site-diagnostic-events'
 import { elekloaderBuildKind } from '../community/octatrack-diagnostics-contract'
 import { trackUsage } from '../community/usage'
-import { buildStep, buildWithLock, builtLock, createMachineBuilder, prepareBuild, type Builder } from '../engine/elekloader/machine-build'
+import { createBuilder, type Builder } from '../engine/elektron/builder-client'
+import * as installSteps from '../engine/elektron/builder-steps'
 import { DT2_INSTALL as publishedInstall, DT2_INSTALL_PATH as publishedPath } from '../engine/elektron/dt2-base-catalog'
 import { localInstall } from '../engine/elektron/dt2-local-install'
 import { loadCatalogFile, PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
@@ -44,11 +45,23 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
     if (!engaged || !file || !release) return
     const request = ++operation.current, controller = operation, context = captureSiteDiagnosticContext()
     let started = false
-    void requireBuildAccount().then(() => {
-      if(operation.current!==request)return
+    void requireBuildAccount().then(async () => {
+      if (operation.current !== request) return
       started = true
-      client.current ??= createMachineBuilder(installing ? installPath : undefined)
-      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi }, installing ? installCatalog : undefined)
+      if (installing) {
+        // This installer uses one pinned core. Sound packages arrive after installation.
+        if (installCatalog.cores.length !== 1 || installCatalog.mods.length)
+          throw new Error('Expected only the Digitakt II base in the installer.')
+        client.current ??= createBuilder({
+          base: new URL(installPath, document.baseURI).href,
+          worker: () => new Worker(new URL('../engine/elektron/builder-worker.ts', import.meta.url), { type: 'module' }),
+        })
+        return installSteps.prepare(client.current, { catalog: installCatalog, device: 'digitakt-mk2', os: release, stock: file, ids: [], exactPackages: true })
+      }
+      const { createMachineBuilder, prepareBuild } = await import('../engine/elekloader/machine-build')
+      if (operation.current !== request) return
+      client.current ??= createMachineBuilder()
+      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi })
     }).then(prepared => {
       if (operation.current !== request || !prepared) return
       setLoaded(true)
@@ -75,7 +88,9 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
     let started = false
     try {
       await requireBuildAccount()
-      if(operation.current!==request)return
+      if (operation.current !== request) return
+      const { buildStep, buildWithLock, builtLock } = installing ? installSteps : await import('../engine/elekloader/machine-build')
+      if (operation.current !== request) return
       started = true
       const named = await builder.version(version, enabled)
       if (operation.current !== request) return

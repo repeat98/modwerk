@@ -154,15 +154,7 @@ export async function prepareLocalBuild(builder: Builder, input: { machine: Elek
   return check.ok ? { ok: true, enabled, check, device: stock.dev } : { ok: false, error: check.headline ?? 'These mods cannot be built together.', check, device: stock.dev }
 }
 
-/** builder.build with a configuration's mod-storage lockfile (null for a new layout). The kit's client has no store
- * argument, so this sends the bridge's build call itself; a core that keeps mod storage returns the new lockfile as `store`. */
-export function buildWithLock(builder: Builder, enabled: readonly string[], version: string, name: string, store: Lock | null, log?: (line: string) => void) {
-  return builder.call<BuilderResult>('build', { enabled, version, name, store }, undefined, log)
-}
-/** The lockfile a successful build returned, or null (a core without mod storage). */
-export function builtLock(result: BuilderResult): Lock | null {
-  return result.ok && result.store && typeof result.store === 'object' ? result.store as Lock : null
-}
+export { buildWithLock, builtLock } from '../elektron/builder-steps.ts'
 /** A lockfile from a backup, checked as the kit checks it for this machine. Throws with the kit's reason. */
 export function checkStorageLock(machine: ElekloaderMachine, value: unknown): Lock {
   checkLock(value, MACHINE_DEVICE[machine])
