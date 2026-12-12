@@ -98,7 +98,7 @@ export const CHECKS = [
   { id: 'modules:generate', class: 'pr', covers: [...METADATA, ...SITE], scaling: { library: 'N', changed: 'N' }, memoryMb: 400 },
   { id: 'changelog:modules', class: 'pr', covers: METADATA, scaling: { library: 'N', changed: 'N' } },
   { id: 'changelog:app', class: 'pr', covers: ['**'], scaling: { library: '1', changed: '1' } },
-  { id: 'docs', class: 'pr', covers: [...PROSE, 'docs/**', ...MODULE_AREA, ...TOOLING_AREA], scaling: { library: '1', changed: '1' } },
+  { id: 'docs', class: 'pr', covers: [...PROSE, 'docs/**', '.github/ISSUE_TEMPLATE/**', ...MODULE_AREA, ...TOOLING_AREA], scaling: { library: '1', changed: '1' } },
   { id: 'module-scope', class: 'pr', covers: [...MODULE_FOLDERS], scaling: { library: '1', changed: '1' } },
   // The branch's claims on the agent board: a claim someone else holds is the developer's to settle before the PR is ready.
   { id: 'board', class: 'owed', covers: ['**'], scaling: { library: '1', changed: '1' }, memoryMb: 200 },

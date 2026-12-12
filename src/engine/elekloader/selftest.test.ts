@@ -66,6 +66,24 @@ describe('the base self-test as the update stress test', () => {
     expect(await runSelftest(unit([record(1), record(3, 512)]), { pollMs: 0 })).toMatch(/frame came late/)
     expect(await runSelftest(unit([record(1), record(3, 1024)]), { pollMs: 0 })).toMatch(/code on the DSP/)
   })
+  it('does not confirm an earlier save while a later Keep of the same size is pending', async () => {
+    const u = { ...unit([record(0)]), cardWrite: async () => ({ saving: true, failed: false }) }
+    expect(await waitUntilSaved(u, { before: 7, pollMs: 1, timeoutMs: 8 })).toBe('pending')
+  })
+  it('waits through a failed write and a stale TOO_BIG until the new set is saved', async () => {
+    const u = { ...unit([record(0, 0, 0, 0, 9), record(0, 0, 0, 0, 8), record(0)]),
+      cardWrite: async () => ({ saving: u.calls.length < 3, failed: u.calls.length === 2 }) }
+    expect(await waitUntilSaved(u, { before: 9, pollMs: 0 })).toBe(true)
+    expect(u.calls).toHaveLength(3)
+  })
+  it('distinguishes a new TOO_BIG from an unverified write or an unreadable status', async () => {
+    const u = { ...unit([record(0, 0, 0, 0, 9)]), cardWrite: async () => undefined }
+    expect(await waitUntilSaved(u, { before: 7, timeoutMs: 10 })).toBe('too-big')
+    for (const reading of [record(0), undefined]) {
+      const missing = { ...unit([reading]), cardWrite: async () => undefined }
+      expect(await waitUntilSaved(missing, { before: 7, pollMs: 1, timeoutMs: 10 })).toBe('unknown')
+    }
+  })
   it('after Keep, waits for the set saved on the card and read back', async () => {
     expect(await waitUntilSaved(unit([record(0, 0, 0, 0, 7, 1), record(0, 0, 0, 0, 7, 2)]), { pollMs: 0 })).toBe(true) /* both modules */
     expect(await waitUntilSaved(unit([record(0, 0, 0, 0, 8, 0)]), { pollMs: 0 })).toBe(false)  /* the save failed */

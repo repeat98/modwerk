@@ -1,0 +1,1 @@
+Docs: the module guides say how to build and try an Octatrack draft of C alone, which `module:dev` does not build; how to build the toolchain image in WSL with Docker Desktop; to keep the test procedure's record outside `/tmp`, which WSL clears on restart; and how to time a key-press module in `ot_emu`.
