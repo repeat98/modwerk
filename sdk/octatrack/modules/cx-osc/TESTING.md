@@ -43,10 +43,19 @@ It did not remeasure the unit.
 
 ### Current package qualification
 
-Not tested on a unit: the 4 December procedure stopped before device actions,
-and the latest source/package changes have not been run through the release
-procedure. Run `npm run test:procedure -- cx-osc` on the exact package before
-first-release review. Then test FM Synth coexistence, listening, MIDI
-chromatic input, loader replacement/removal and USB recovery, DSP admission,
-Part/project save, Keep and power-cycle persistence. Keep `conflicts: ["synth"]`
-until the combined unit run passes.
+### Exact package run, 2026-12-12
+
+Revision `ad51afb49`; package SHA-256
+`24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce`.
+Octatrack 1.40C, RAM development twin `2b3834113bafed5a17ee9bd94fdfb4064079eadbc80d464ac4b85706b27ddb3c`,
+bank A, Part 1, stopped, working copy matched saved copy. Command:
+`npm run test:procedure -- cx-osc --published --share /tmp/modwerk-pr2293-share.sock`.
+
+- Software checks, compatibility, package naming and cost model passed. Emulator rehearsal was not run: no adapted emulator session was configured.
+- Scripted unit pass passed. Self-test passed; CX OSC ran on T1-T3 and was refused on T4-T8 under load; 12 Part switches completed; no crash, stall, freeze or skipped track was logged.
+- MIDI soak passed: 2,400 operations over 122 s, 19.7/s, health median 12 ms and p95 13 ms. Part 1 was restored and matched its saved copy.
+- Price step stopped before measuring CX OSC. The unsaved medium pattern on A01 read 69.2% with stock alone, below the required 75%; the current project has no prepared medium test pattern. No new cost measurement was recorded.
+- Existing `evidence/frame-cost.json` records this exact package SHA from 4 December on the `3dfbce8a` RAM twin: first instance 101.5% of a frame, with the owner’s exact-version release-cost waiver. This run did not replace that evidence.
+- The developer MCP reviewed and trialled this exact package, then Undo completed with no Keep. The trial used base `2b3834…`; inventory was empty before and after on that temporary twin. The unit was returned to base `ddb56b72…` from RAM; MCP then read the Shatter package restored and marked outdated. No power cycle.
+
+The procedure stopped after the price step, so the agent’s manual UI/audio edge cases were not run. FM Synth coexistence, listening, MIDI chromatic input, loader expiry and disconnect recovery, DSP admission, Part/project save, Keep and power-cycle persistence remain open. Keep `conflicts: ["synth"]` until coexistence passes on-unit. The submitter must complete listening, Keep and persistence on this package before first-release review.
