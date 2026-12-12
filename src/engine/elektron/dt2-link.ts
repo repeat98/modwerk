@@ -24,7 +24,7 @@ const REFUSALS = ['none', 'malformed', 'memory', 'conflict', 'full', 'busy', 'cy
 // ident's numbers in order (link.c, CMD_IDENT): a release base sends zeros from `armed` to `diagAt`; a base before
 // the USB ring guard ends after `refusal`, one before the set identity after `replyDrops`.
 const FIELDS = ['linkVersion', 'received', 'dropped', 'ticks', 'armed', 'personAtUnit', 'personPresses', 'posted', 'refused',
-  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet', 'baseVersion', 'fxState', 'fxProgress'] as const
+  'bootStatus', 'bootImageCrc', 'diagAt', 'live', 'testValue', 'refusal', 'replyDrops', 'setCrc', 'setBytes', 'storedSet', 'baseVersion', 'fxState', 'fxProgress', 'features'] as const
 // The stored set's results (setstore.h, enum mw_set_result).
 const STORED = ['waiting', 'empty', 'restored', 'partly restored', 'skipped (SETTINGS held)', 'damaged', 'saved', 'not saved',
   'foreign /MODWERK', 'full (64 MB reserve)', 'lost', 'I/O error', 'stop playback first', 'refused', 'busy']
@@ -46,6 +46,8 @@ export type Dt2Identity = {
   stored: { result: string; modules: number; generation: number } | null
   /** The base's version for people (base/version.c, "0.2.0"); null from a base before it (the released 0.1). */
   baseVersion: string | null
+  /** The controller can keep one progress display open between package saves. */
+  syncDisplay?: boolean
   fx?: { pending: number; failed: number; lastPacket?: { slot: number; bytes: number } }
 }
 
@@ -74,6 +76,7 @@ export function parseDt2Ident(payload: Uint8Array): Dt2Identity {
     loader: { live: v.live, refusal: REFUSALS[v.refusal] ?? 'refusal ' + v.refusal },
     set: n >= 18 && v.setBytes ? { crc: v.setCrc, bytes: v.setBytes } : null,
     stored: n >= 19 ? { result: STORED[v.storedSet & 0xff] ?? 'result ' + (v.storedSet & 0xff), modules: v.storedSet >> 8 & 0xff, generation: v.storedSet >>> 16 } : null,
+    ...(v.features & 1 ? { syncDisplay: true } : {}),
     ...(v.fxState >>> 28 === 0xe ? { fx: {
       pending: v.fxState & 0x3fff, failed: v.fxState >>> 14 & 0x3fff,
       ...(v.fxProgress >>> 24 ? { lastPacket: { slot: v.fxProgress >>> 24, bytes: v.fxProgress & 0xffffff } } : {}),
@@ -102,6 +105,14 @@ export async function withDt2<T>(access: MidiAccessLike, timeoutMs: number, work
 
 const optional = async <T>(read: () => Promise<T | null>) => {
   try { return await read() } catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error }
+}
+
+// UI-only. Two seven-bit counts, not a change to the upload transaction.
+// Position zero ends the display after a verified save, two zeros abort it.
+export async function dt2SyncDisplay(call: McCall, position: number, total: number) {
+  if (!Number.isInteger(total) || !Number.isInteger(position) || position < 0 || position > total || total > 127)
+    throw new Error('Invalid Digitakt II sync position.')
+  if (!await call(0x36, [position, total])) throw new Error('The Digitakt II stopped answering.')
 }
 
 /** The live and stored modules with their kept packages' hashes, three a reply; null without a reply. */

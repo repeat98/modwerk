@@ -22,6 +22,8 @@ import { useDownloadFollows } from '../community/useDownloadFollows'
 import { installedOnDigitaktII, installedOnOctatrack } from '../community/installed-follow-up'
 import { StateChip } from './ModuleGrid'
 import { ModulePreview } from './ModulePreview'
+import { DIGI_MODS } from '../devices/digi-mods'
+import { DigiModPreview } from '../devices/DigiModPreview'
 import { Icon } from './Icon'
 import { ProgressBar } from './BaseDialogFrame'
 import { SupportActions, type TrailLink } from './SupportActions'
@@ -29,6 +31,11 @@ import type { PrepareUpdate } from './OctatrackUpdate'
 import './link-hero.css'
 import './octatrack-link.css'
 
+
+function DigitaktArtwork({ id }: { id?: string }) {
+  const mod = DIGI_MODS.find(item => item.device === 'digitakt-ii' && item.id === id)
+  return mod ? <DigiModPreview mod={mod} compact /> : <span className="compact-preview sync-placeholder" aria-hidden="true"><Icon name="download" size={18} /></span>
+}
 
 /**
  * The one way to sync a module set to the Octatrack: review what changes, then sync (the base stops playback itself)
@@ -61,6 +68,16 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const installing = useRef<string[]>([])
   const { followDownloads, followNotice } = useDownloadFollows()
   const step = loadStep(status, started, preparing)
+  const transferring = !ot && (step === 'loading' || step === 'trial')
+  // A tab can keep its existing USB connection while the preview UI updates.
+  // Earlier links report only the current module id, or the set name on the final save.
+  const [order, setOrder] = useState<string[]>([])
+  const index = state.module && !state.syncItem ? order.indexOf(state.module) : -1
+  const position = index < 0 ? order.length : index + 1
+  const item = state.syncItem ?? (transferring && !preparing && position
+    ? { id: order[position - 1], position, total: order.length } : undefined)
+  const batchProgress = item && !state.syncItem
+    ? (item.position - (status === 'sending' ? 1 : 0.5)) / item.total : progress
   const connected = !!state.identity?.canSubmit && status === 'ready'
   const review = inventory && machine.review(set, inventory, state.identity)
   const reviewKey = JSON.stringify([set, inventory, state.identity?.base, state.identity?.capabilities])
@@ -92,7 +109,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
     return () => { element?.close(); if (previousFocus instanceof HTMLElement) previousFocus.focus() }
   }, [])
   // The heading takes focus on open and at each step, since the button that moved the step on is gone.
-  useEffect(() => { title.current?.focus() }, [step])
+  const focusStep = transferring ? 'sync' : step
+  useEffect(() => { title.current?.focus() }, [focusStep])
   useEffect(() => {
     if (step !== 'done' || !started || logged.current) return
     const failure = error || (notice?.tone === 'error' ? notice.text : '')
@@ -127,6 +145,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       return
     }
     if (stale()) return
+    if (!ot) setOrder(prepared.changes.map(change => change.module))
     setPreparing(false); setStarted(true)
     try {
       await link.update(prepared.name, prepared.changes)
@@ -166,6 +185,9 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   return <dialog ref={dialog} className="base-install-dialog load-dialog" aria-labelledby="load-title" onCancel={event => { event.preventDefault(); if (closable) onClose() }}>
     {closable && <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>}
     <header className="base-install-header"><div><span className="guide-eyebrow">Sync to {name}</span><h2 id="load-title" ref={title} tabIndex={-1}>{set.name}</h2></div></header>
+    {transferring || (!ot && step === 'done' && !failed && notice?.tone === 'success')
+      ? <ProgressBar value={transferring ? batchProgress : 1} label={transferring ? 'Syncing modules' : 'Sync complete'} busy={transferring} percent />
+      : null}
     {step === 'review' ? <>
       {!connected ? <p className="base-install-intro">Connect your {name} with the Modwerk base first.</p>
         : !changes ? !problem && <p className="base-install-intro">Reading what’s on it…</p>
@@ -197,7 +219,7 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           <ul className="load-changes">{([['load', 'Base', audio !== undefined && !audioOn ? [USB_AUDIO_MODULE] : []], ['load', 'Adds', changes.add], ['load', 'Updates', updates], ['leaving', 'Removes', changes.remove]] as const).flatMap(([state, label, ids]) => ids.map(id => {
             const module = moduleName(id)
             return <li key={id} className={'load-change is-' + state}>
-              {module && ot ? <ModulePreview id={id} compact /> : <span className="compact-preview" />}
+              {!ot ? <DigitaktArtwork id={id} /> : module ? <ModulePreview id={id} compact /> : <span className="compact-preview" />}
               <span className="load-change-name"><strong>{module ?? names[id] ?? id}</strong>{!module && label === 'Removes' && <small>Not on the site: kept from a computer.</small>}{label === 'Base' && audio && <small>{layoutName(audio)}: installed with the base, over USB.</small>}{(label === 'Adds' || label === 'Updates') && usbLagNote(id) && <small>{usbLagNote(id)}</small>}</span>
               <StateChip state={state}>{label}</StateChip>
             </li>
@@ -205,7 +227,18 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
           {!!stays.length && <details className="load-unchanged"><summary>Already on your {name} · {stays.length}</summary><ul>{stays.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul></details>}
           {!!off.length && <details className="load-unchanged"><summary>Switched off on your {name} · {off.length}</summary><p>These stay off. Switch one on in <code className="menu-path">{machine.menu}</code> on the {name}.</p><ul>{off.map(id => <li key={id}>{moduleName(id) ?? names[id] ?? id}</li>)}</ul></details>}
         </>}
-    </> : step === 'done' ? <><p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}{!failed && notice?.tone === 'success' && <SupportLine />}</>
+    </> : transferring ? <div className="load-transfer">
+      <div className="load-change" role="status" aria-atomic="true">
+        <DigitaktArtwork key={item?.id} id={item?.id} />
+        <span className="load-change-name">
+          <strong>{item ? moduleName(item.id) ?? names[item.id] ?? item.id : set.name}</strong>
+          <small>{item ? 'Syncing module' : 'Preparing modules…'}</small>
+        </span>
+        {item && <span className="load-position">{item.position} of {item.total}</span>}
+      </div>
+      {notice?.tone === 'error' && <p className="file-error" role="alert">{notice.text}</p>}
+    </div> : step === 'done' ? <>
+      <p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}{!failed && notice?.tone === 'success' && <SupportLine />}</>
     : <>
       {(step === 'loading' || step === 'trial') && <ProgressBar value={step === 'loading' && !preparing && progress < 1 ? progress : undefined} label="Syncing" percent />}
       <p className="base-install-intro" role="status">{state.reconnecting ? 'Your Octatrack is reconnecting on USB with its new audio setup…' : step === 'loading' ? (preparing ? 'Preparing your modules…' : progress < 1 ? 'Sending your modules to the ' + name + '…' : 'Starting them on the ' + name + '…')
@@ -214,13 +247,15 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
       {step === 'trial' && notice?.tone === 'error' && <p className="file-error" role="alert">{notice.text}</p>}
     </>}
     <footer className="base-install-footer">
-      {step === 'review' && connected && review?.needsSync && !problem && !paused.length && !tooMany
+      {transferring ? <p className="link-hint">Keep your Digitakt II connected.</p>
+        : step === 'review' && connected && review?.needsSync && !problem && !paused.length && !tooMany
         ? <p className="link-hint">{machine.syncNote}</p> : <span />}
       <div className="base-install-actions">
         {step === 'review' && <><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button>
           {needsBase ? <button type="button" className="button button-primary" onClick={() => onInstallBase(problem instanceof BaseLayoutRequired ? problem.layout : undefined)}><Icon name="download" size={16} />{problem instanceof BaseLayoutRequired ? 'Install base with this layout' : 'Install latest base'}</button>
             : <button type="button" className="button button-primary" disabled={!connected || !review?.needsSync || !!problem || paused.length > 0 || !!tooMany || !prepareUpdate} onClick={() => void load()}><Icon name="download" size={16} />{installedOnly ? 'Update modules' : 'Sync to ' + name}</button>}</>}
-        {step === 'loading' && !preparing && progress < 1 && <button type="button" className="button button-quiet" onClick={() => link.cancel()}>Cancel</button>}
+        {(transferring || (step === 'loading' && !preparing && progress < 1)) &&
+          <button type="button" className="button button-quiet" disabled={transferring && (preparing || status !== 'sending')} onClick={() => link.cancel()}>Cancel</button>}
         {status === 'trial' && notice?.tone === 'error' && <button type="button" className="button button-primary" onClick={() => void keep()}>Try again</button>}
         {failed && onReport && <button type="button" className="button button-quiet" aria-haspopup="dialog" onClick={onReport}><Icon name="message" size={16} />Report a problem</button>}
         {failed && connected && <button type="button" className="button button-quiet" onClick={reviewAgain}>Try again</button>}

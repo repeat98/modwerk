@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
+import { dt2BaseHasFx } from '../engine/elektron/dt2-base.ts'
 import octatrackReleaseDays from '../../sdk/machines/octatrack/base-releases.json' with { type: 'json' }
 
 /** The base firmware releases the Base firmware page's changelog and the News page show, newest first per machine. */
@@ -210,6 +211,15 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
     },
   ],
 }
+
+if (dt2BaseHasFx()) BASE_HISTORY['digitakt-ii'].unshift({
+  version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
+  changes: [
+    { area: 'Sync', detail: 'Follow the whole set on one progress bar on your Digitakt II.' },
+    { area: 'Effects', detail: 'Sync any of 14 optional effects. Double-tap FX on a track or use FUNC + FX for a send.' },
+    { area: 'Updates', detail: 'Update an assigned effect over USB. Your kit keeps its settings.' },
+  ],
+})
 
 // Setup can show the builds under test. News and forum threads describe released bases only.
 export const BASE_RELEASES: Omit<typeof BASE_HISTORY, 'digitakt-ii'> & Partial<Pick<typeof BASE_HISTORY, 'digitakt-ii'>> = {

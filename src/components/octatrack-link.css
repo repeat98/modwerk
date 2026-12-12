@@ -465,6 +465,11 @@ button.octatrack-status { width: 100%; border: 0; border-top: 1px solid var(--li
 .load-change strong { display: block; font-size: 14px; font-weight: 500; }
 .load-change small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .load-change.is-on { background: none; }
+.load-dialog .sync-placeholder { display: grid; place-items: center; color: var(--muted); }
+.load-transfer { margin-top: 16px; }
+.load-transfer .load-change-name strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.load-transfer .load-position { flex: none; color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.load-dialog .progress-bar[aria-valuenow='0'] > span { min-width: 0; }
 .load-blocked { margin: 12px 0 16px; padding: 12px 16px; border: 1px solid var(--warn-line); border-radius: var(--radius-md); background: var(--warn-soft); color: var(--text); font-size: 13px; line-height: 1.5; }
 .load-dialog .module-caution { margin: 12px 0 16px; padding: 12px 16px; font-size: 13px; line-height: 1.5; }
 .load-in-use strong, .load-local strong { display: block; }

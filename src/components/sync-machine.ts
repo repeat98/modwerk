@@ -9,7 +9,7 @@ import type { VendorIdentity } from '../engine/elekloader/upload-usb'
 import { baseOutdated, moduleSetReview, moduleUpdates, USB_MODULE_IDS, type ModuleSetError } from '../engine/elekloader/module-set'
 import { DT2_PACKAGES, dt2ModuleUpdates, dt2Review } from '../engine/elektron/dt2-module-set'
 import { dt2Preview } from '../engine/elektron/dt2-preview'
-import { dt2BaseOutdated } from '../engine/elektron/dt2-base'
+import { dt2BaseOutdated, dt2CanSyncFx } from '../engine/elektron/dt2-base'
 
 export type SyncReview = { changes?: InventoryChanges; updates?: string[]; needsSync: boolean; problem?: ModuleSetError | Error }
 export type SyncMachine = {
@@ -49,10 +49,10 @@ export const DT2_SYNC: SyncMachine = {
     ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
     : identity?.dt2Restore === 'incomplete'
     ? { needsSync: false, problem: new Error('The Digitakt II couldn’t confirm its saved modules. Check the +Drive and restart without holding SETTINGS before syncing.') }
-    : identity?.dt2Build !== 'preview' && dt2Preview?.packages.some(row => set.moduleIds.includes(row.id))
-    ? { needsSync: false, problem: new Error('These effects need the matching development base and hardware checks.') }
+    : !dt2CanSyncFx(identity?.dt2Build) && dt2Preview?.packages.some(row => set.moduleIds.includes(row.id))
+    ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
     : dt2Review(set, inventory),
-  needsBase: identity => identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base),
+  needsBase: identity => identity?.dt2Build !== 'compatible' && (identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base)),
   hasPackage: id => DT2_PACKAGES.some(row => row.id === id),
   moduleName: id => DIGI_MODS.find(mod => mod.device === 'digitakt-ii' && mod.id === id)?.title,
   syncNote: 'Stop playback on the Digitakt II before you sync.',

@@ -300,10 +300,10 @@ export function mcRemovalPackage(name: string): Uint8Array {
 
 /** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
  * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(call: McCall, data: Uint8Array): Promise<UploadStatus | null> {
+export async function mcTry(call: McCall, data: Uint8Array, progress?: (received: number, length: number) => void): Promise<UploadStatus | null> {
   const session = await mcUploadSession(call)
   if (!session) return null
-  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK })
+  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress })
   await session.activate()
   return session.startTrial()
 }

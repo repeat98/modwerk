@@ -228,6 +228,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
     : current && changed && restore === 'incomplete' ? 'The new base is running, but the unit did not restore every module. Restart without holding SETTINGS, then check again.'
     : otherBase && localInstall ? <>The Digitakt II returned on a different build. Check the unit before trying {localInstall.version} again.</>
+    : otherBase && running === expected ? 'Your Digitakt II restarted on a different build of the same version. Check Setup before trying again.'
     : otherBase ? <>Your Digitakt II runs Modwerk base {version(running!)}, not the {DT2_BASE_VERSION} this page sent. Reload the page and install again. If it still says this, report a problem.</>
     : stillPrevious && running === 'stock' ? <>Your Digitakt II still runs Elektron’s OS. If you pressed NO, or the install didn’t start, go back and send the base again.</>
     : stillPrevious && localInstall ? <>The unit still runs the first test build. Check the unit before sending {localInstall.version} again.</>
@@ -244,7 +245,9 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the Modwerk base' : 'Install the Modwerk base'} <span className="module-beta-badge">{localInstall ? 'Local ' + localInstall.version : 'Beta'}</span></h2></header>
     {stage === 'prepare' && <>
       <p id="base-install-intro" className="base-install-intro">{update && previous && previous !== 'stock'
-        ? <>{localInstall ? <>Update to local build {localInstall.version}.</> : previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
+        ? <>{localInstall ? <>Update to local build {localInstall.version}.</> : previous === expected && previousBuild === 'compatible'
+          ? <>Update base {DT2_BASE_VERSION} for a single progress bar across the whole set.</>
+          : previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
         : <>Base {DT2_BASE_VERSION} lets you sync modules over USB. Your projects and samples stay on your Digitakt II.</>}</p>
       {update && !localInstall && releaseNotes && <details className="base-install-recovery"><summary>What’s new in {DT2_BASE_VERSION}</summary>
         {releaseNotes.changes.map(change => <p key={change.area + change.detail}><strong>{change.area}</strong> {change.detail}</p>)}
