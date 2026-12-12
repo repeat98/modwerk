@@ -15,8 +15,9 @@ per track (page * 16 + key); a trig placed in GRID RECORDING gets STRT =
 slice * 2 in the blob and its copy once every trig key is up, with the bank
 and project edited marks and one call of stock's after-edit routine; a step
 that already had a trig, or a STRT lock, is left alone; MIDI mode, a popup,
-another track or pattern, or no remembered slice change nothing; steps 32-63
-use the mask's other word.
+another track, pattern or bank, or no remembered slice change nothing; trig
+presses that pick a bank or a pattern neither play a slice nor place a trig;
+steps 32-63 use the mask's other word.
 """
 import ctypes
 import pathlib
@@ -41,6 +42,7 @@ static struct region regions[] = {
     { 0x460d1600u, 0x600u, 0 },     /* trig mode, SLICES page, GRID REC, held trigs, popup */
     { 0x46c82450u, 0x10u, 0 },      /* bank blob pointer */
     { 0x80000000u, 0x20u, 0 },      /* MIDI mode */
+    { 0x800065b0u, 0x20u, 0 },      /* current and queued bank and pattern */
     { 0x20000000u, 0x9c000u, 0 },   /* the bank blob */
 };
 #define NREG (sizeof regions / sizeof regions[0])
@@ -98,6 +100,8 @@ void h_lock(unsigned p, unsigned t, unsigned s, uint8_t v) { *sm_mem(trk(p, t) +
 UI_TRACK, UI_PATTERN = 0x100b14cc, 0x100b14d0
 TRIG_MODE, SLICE_PAGE, GRID_REC, HELD, MODAL = 0x460d16f0, 0x460d16f4, 0x460d1736, 0x460d174a, 0x460d1aec
 MIDI_MODE, PROJECT_EDITED, BANK_EDITED = 0x80000012, 0x100f8598, 0x20000000 + 0x9b332
+CUR_BANK = 0x800065bd
+KEY_PATTERN, KEY_BANK, KEY_NO = 0x2e, 0x2f, 0x32
 SLICES = 3
 
 
@@ -257,6 +261,69 @@ with tempfile.TemporaryDirectory() as tmp:
     m.h_set16(HELD, 0)
     tick()
     check('GRID RECORDING left before release: nothing written', m.h_strt(0, 0, 1) == 0xff)
+
+    fresh()
+    m.h_set8(CUR_BANK, 7)
+    play_slice(2)
+    grid_place([1], release=False)
+    m.h_set8(CUR_BANK, 6)                        # another bank, its same pattern number, loaded
+    m.h_place(0, 0, 9)                           # with trigs of its own
+    m.h_set16(HELD, 0)
+    tick()
+    check('another bank before release: nothing written in it',
+          m.h_strt(0, 0, 1) == 0xff and m.h_strt(0, 0, 9) == 0xff and m.h_edits() == 0)
+
+    # ---- 3b. bank and pattern picks are not slices or placements ------------
+    def press(code):
+        key(code)
+        key(code, 0)
+
+    fresh()
+    play_slice(2)
+    key(KEY_BANK)
+    m.h_set32(GRID_REC, 0)
+    press(6)                                     # bank G
+    press(0)                                     # pattern 1
+    key(KEY_BANK, 0)
+    check('BANK held: its trig presses do not change the remembered slice', m.sm_last_slice(0) == 2)
+    m.h_set32(GRID_REC, 1)
+    key(KEY_BANK)
+    press(6)
+    m.h_place(0, 0, 6)                           # stand-in for the trigs a new bank brings
+    press(0)
+    key(KEY_BANK, 0)
+    tick()
+    check('BANK held in GRID RECORDING: no snapshot, nothing written',
+          m.h_strt(0, 0, 6) == 0xff and m.h_edits() == 0)
+    m.h_set32(GRID_REC, 0)
+    press(KEY_BANK)
+    press(6)
+    press(0)
+    check('BANK, then a bank and a pattern trig: neither is a slice', m.sm_last_slice(0) == 2)
+    press(9)
+    check('the trig after the pick plays a slice again', m.sm_last_slice(0) == 9)
+    press(KEY_BANK)
+    press(KEY_NO)
+    press(4)
+    check('NO closes the bank window: the next trig plays a slice', m.sm_last_slice(0) == 4)
+    press(KEY_BANK)
+    for _ in range(240):
+        tick()
+    press(5)
+    check('the bank window ends after four seconds (240 ticks)', m.sm_last_slice(0) == 5)
+    key(KEY_PATTERN)
+    press(11)
+    key(KEY_PATTERN, 0)
+    check('PATTERN held: its trig presses do not change the remembered slice', m.sm_last_slice(0) == 5)
+    press(12)
+    check('after PATTERN is released the next trig plays a slice', m.sm_last_slice(0) == 12)
+    m.sm_setting_apply(0)
+    press(KEY_BANK)
+    m.sm_setting_apply(1)
+    press(6)
+    press(0)
+    press(3)
+    check('a bank pick begun while OFF is still a pick once ON', m.sm_last_slice(0) == 3)
 
     # ---- 4. the far steps and the far slices ------------------------------
     fresh(pattern=9)
