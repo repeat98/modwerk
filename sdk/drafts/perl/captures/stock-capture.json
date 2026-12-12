@@ -1,0 +1,93 @@
+{
+  "firmware": "1.40C",
+  "imageSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "emulatorSha256": "a1410ad471be5fbf0fee5e0865dbce9ec1ffcba1d4697aaa6e607943b5614a87",
+  "setup": "Headless ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 6.",
+  "palette": {
+    "on": [
+      240,
+      240,
+      240
+    ],
+    "off": [
+      24,
+      24,
+      24
+    ]
+  },
+  "keyMs": 150,
+  "plan": [
+    {
+      "wait": 3000
+    },
+    {
+      "press": [
+        "YES"
+      ]
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "press": [
+        "NO"
+      ]
+    },
+    {
+      "press": [
+        "AMP"
+      ]
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "capture": "stock-main.png"
+    },
+    {
+      "hold": [
+        "SCENE A"
+      ]
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "capture": "stock-scene.png"
+    },
+    {
+      "release": [
+        "SCENE A"
+      ]
+    },
+    {
+      "press": [
+        "PUSH F"
+      ]
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "capture": "stock-release.png"
+    },
+    {
+      "press": [
+        "FUNC",
+        "AMP"
+      ]
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "capture": "stock-setup.png"
+    }
+  ],
+  "screenshots": {
+    "stock-main.png": "8e2b04066923c8e57dcdbe82432c88a959d89c3aa28b9cec250ee27509abcf74",
+    "stock-scene.png": "13cb7441525fa6081c325b95f6d6eacc3d4ff7edbac90cb5fc2f0988e3c74580",
+    "stock-release.png": "8e2b04066923c8e57dcdbe82432c88a959d89c3aa28b9cec250ee27509abcf74",
+    "stock-setup.png": "abbb0c265068602fd1d830e46cd09881de265a9ba8e3d787b370e7ecc0b040b6"
+  }
+}

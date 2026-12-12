@@ -1,0 +1,250 @@
+{
+  "stock-main": {
+    "frames": 35316,
+    "onset": 97,
+    "same_index_differences_vs_stock": 0,
+    "common": 35316,
+    "peak": 16111,
+    "native": {
+      "ready": {
+        "sample": 1019488,
+        "head": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "playing": {
+        "sample": 1054800,
+        "head": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "base-main": {
+    "frames": 35312,
+    "onset": 96,
+    "same_index_differences_vs_stock": 35216,
+    "common": 35312,
+    "peak": 16111,
+    "native": {
+      "ready": {
+        "sample": 1049072,
+        "head": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "playing": {
+        "sample": 1084384,
+        "head": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "control-live": {
+    "frames": 35321,
+    "onset": 87,
+    "same_index_differences_vs_stock": 35229,
+    "common": 35316,
+    "peak": 16111
+  },
+  "owner-live": {
+    "frames": 35321,
+    "onset": 87,
+    "same_index_differences_vs_stock": 35229,
+    "common": 35316,
+    "peak": 16111
+  },
+  "bound-live": {
+    "frames": 35314,
+    "onset": 96,
+    "same_index_differences_vs_stock": 35218,
+    "common": 35314,
+    "peak": 16111
+  },
+  "vol-control": {
+    "frames": 35312,
+    "onset": 94,
+    "same_index_differences_vs_stock": 35218,
+    "common": 35312,
+    "peak": 16111
+  },
+  "prompt-control": {
+    "frames": 35318,
+    "onset": 100,
+    "same_index_differences_vs_stock": 35219,
+    "common": 35316,
+    "peak": 16111
+  },
+  "inactive-vol-final": {
+    "frames": 35313,
+    "onset": 95,
+    "same_index_differences_vs_stock": 35218,
+    "common": 35313,
+    "peak": 16111,
+    "native": {
+      "ready": {
+        "sample": 1048848,
+        "head": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "playing": {
+        "sample": 1084160,
+        "head": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ],
+        "fx": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

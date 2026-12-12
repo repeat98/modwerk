@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "id": "perl",
+  "key": "PERL",
+  "name": "PERL",
+  "version": "0.2.0-experimental",
+  "category": "playback",
+  "author": {
+    "github": "btzz5w8w5d-star",
+    "name": "Endrew",
+    "credits": [
+      "Original PERL design and kernels. Tool provenance in PERL_PROVENANCE.md."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "PERL",
+    "family": "Performance envelope",
+    "summary": "Per-track amplitude and spectral transitions.",
+    "overview": "Live per-track volume fades, dry/filtered transitions and combined volume/filter fades.",
+    "highlights": [
+      "Eight independent envelopes; exact 1–120 second durations."
+    ],
+    "usage": [
+      "On AMP MAIN turn F from zero to start OUT or IN. Click F to open PERL SETUP."
+    ]
+  },
+  "controls": [
+    {
+      "name": "FADE",
+      "default": 120,
+      "count": 241,
+      "doc": "Wire index 0–240 represents -120..+120 seconds, centered at 120.",
+      "labels": null
+    },
+    {
+      "name": "IN",
+      "default": 9,
+      "count": 120,
+      "doc": "Positive recall duration, 1–120 seconds.",
+      "labels": null
+    },
+    {
+      "name": "OUT",
+      "default": 9,
+      "count": 120,
+      "doc": "Negative recall duration, 1–120 seconds.",
+      "labels": null
+    },
+    {
+      "name": "MODE",
+      "default": 0,
+      "count": 5,
+      "doc": "Select transition.",
+      "labels": [
+        "VOL",
+        "LP",
+        "HP",
+        "VOL+LP",
+        "VOL+HP"
+      ]
+    },
+    {
+      "name": "CUT",
+      "default": 63,
+      "count": 128,
+      "doc": "Terminal cutoff, 128 approximately logarithmic values from 20 Hz to 20 kHz. A departure from dry latches the filter.",
+      "labels": null
+    },
+    {
+      "name": "RES",
+      "default": 0,
+      "count": 6,
+      "doc": "Damping settings with nominal Q 0.5, 0.6, 0.75, 1, 1.25, 1.5.",
+      "labels": null
+    },
+    {
+      "name": "CURVE",
+      "default": 0,
+      "count": 3,
+      "doc": "Linear, exponential or smoothstep progression.",
+      "labels": [
+        "LIN",
+        "EXP",
+        "S"
+      ]
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "location": "Audio tracks",
+    "conflicts": [],
+    "uiClaims": [
+      "key:F@AMP",
+      "key:PUSHF@AMP",
+      "key:PUSHF+F@AMP"
+    ],
+    "limitations": [
+      "No USB package yet: needs a writable per-track insert before FX1 on both DSP cores, which the base does not offer (#2644).",
+      "Private static composition with a matching resident pre-FX owner on both cores.",
+      "Scene-held XVOL takes priority. Contexts with enabled native SETUP F require qualification.",
+      "No physical qualification or release image."
+    ],
+    "effectId": null
+  },
+  "resources": {
+    "recorded": "DSP instructions are bench measurements; device cycles and allocation pending.",
+    "storage": {
+      "label": "Storage",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Physical worst case and final placement unavailable. See isolated kernel results in TESTING.md.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Physical worst case and final placement unavailable. See isolated kernel results in TESTING.md.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Sprint 10 private development build. Hardware listening and rollback evidence from boot 94 apply to 40c10d68e only.",
+    "hardwareStatus": "untested",
+    "gates": [
+      "Worst-case cycles under parameter modulation and maximum load",
+      "Exact memory region and maximum-instance totals",
+      "Owner-reviewed real-hardware evidence with actual coverage and limitations"
+    ],
+    "evidenceRevision": "40c10d68e5d12e2f472ae626833e3a68dabf7573"
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original PERL source by Endrew. See PERL_PROVENANCE.md for external tooling and screenshot scope."
+  },
+  "media": [],
+  "access": {
+    "location": "AMP MAIN / AMP SETUP on a normal audio track.",
+    "steps": [
+      "Turn F from zero. The first burst sets signed seconds. Neutral returns an outgoing fade to dry using the IN recall.",
+      "Click F on AMP MAIN or AMP SETUP. Hold F and turn from zero on AMP MAIN to recall IN or OUT."
+    ],
+    "screenshots": []
+  }
+}

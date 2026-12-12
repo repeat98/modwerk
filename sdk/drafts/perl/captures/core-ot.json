@@ -1,0 +1,107 @@
+{
+  "method": "ot_emu MKII UART TX decoded with Octabam PanelLink",
+  "plan": [
+    {
+      "wait": 3000
+    },
+    {
+      "press": [
+        "YES"
+      ]
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "press": [
+        "NO"
+      ]
+    },
+    {
+      "press": [
+        "AMP"
+      ]
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "encoder": {
+        "name": "F",
+        "delta": -1
+      }
+    },
+    {
+      "wait": 350
+    },
+    {
+      "capture": "perl-main.png"
+    },
+    {
+      "press": [
+        "PUSH F"
+      ]
+    },
+    {
+      "hold": [
+        "SCENE A"
+      ]
+    },
+    {
+      "wait": 500
+    },
+    {
+      "capture": "native-scene.png"
+    },
+    {
+      "release": [
+        "SCENE A"
+      ]
+    },
+    {
+      "press": [
+        "FUNC",
+        "AMP"
+      ]
+    },
+    {
+      "wait": 500
+    },
+    {
+      "press": [
+        "PUSH F"
+      ]
+    },
+    {
+      "encoder": {
+        "name": "C",
+        "delta": 3
+      }
+    },
+    {
+      "wait": 500
+    },
+    {
+      "capture": "perl-setup.png"
+    },
+    {
+      "press": [
+        "NO"
+      ]
+    },
+    {
+      "wait": 500
+    },
+    {
+      "capture": "after-no.png"
+    }
+  ],
+  "imageSha256": "fc6d78f513a5a5d855e0b6d07db412cbee358caefc9d6c0b4033e3e3660182a3",
+  "emulatorSha256": "a1410ad471be5fbf0fee5e0865dbce9ec1ffcba1d4697aaa6e607943b5614a87",
+  "screenshots": {
+    "after-no.png": "4f7ad9dc24cef541a6c3832fba60ab3c248203306ea48249e1551ff640824379",
+    "perl-setup.png": "a567af4ebf01780d0d77691ef36d3a9f30a6fd429f5bbfe757a15adfb5c46c57",
+    "perl-main.png": "bb6fd9320e8516dba25a4ec018d3afe556c09e1082067959278266e50aacb55c",
+    "native-scene.png": "44fae2a6212cfee9c495324e68da52fbf810577f7b7b29f9d27bfe0bbabc2aae"
+  }
+}

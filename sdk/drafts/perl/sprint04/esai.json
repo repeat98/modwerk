@@ -1,0 +1,18 @@
+{
+  "frames": 56,
+  "frame_range": [
+    750913,
+    816417
+  ],
+  "word_index": 0,
+  "frame_mod16": [
+    1
+  ],
+  "stock_transmits_zero": 42,
+  "late_transmits_zero": 14,
+  "bank_offsets": {
+    "0": 29,
+    "128": 27
+  },
+  "all_pairs_zero_vs_same_nonzero_ram": true
+}

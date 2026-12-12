@@ -1,0 +1,142 @@
+{
+  "T3 close": {
+    "frames": [
+      97153,
+      97153
+    ],
+    "origin": 1117552,
+    "release": 1117568,
+    "sequence": 1,
+    "length_samples": 44100,
+    "command_to_ramp_samples": [
+      50576
+    ],
+    "first_stem_frame": 50629,
+    "command_to_stem_samples": 50613,
+    "word_differences_by_track": [
+      0,
+      0,
+      92710,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "receipt": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ],
+    "errors": 0,
+    "endpoint_gain_q23": 0,
+    "final_target_peak": 0,
+    "final_control_peak": 1270,
+    "final_target_control_differences": 1022,
+    "main_different_words": 92717,
+    "cue_different_words": 92654,
+    "command_to_MAIN_samples": 50617,
+    "command_to_CUE_samples": 50614
+  },
+  "T5 close": {
+    "frames": [
+      97156,
+      97156
+    ],
+    "origin": 1247824,
+    "release": 1247824,
+    "sequence": 1,
+    "length_samples": 44100,
+    "command_to_ramp_samples": [
+      52000
+    ],
+    "first_stem_frame": 52041,
+    "command_to_stem_samples": 52041,
+    "word_differences_by_track": [
+      0,
+      0,
+      193860,
+      0,
+      89188,
+      0,
+      0,
+      0
+    ],
+    "receipt": [
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ],
+    "errors": 0,
+    "endpoint_gain_q23": 0,
+    "final_target_peak": 0,
+    "final_control_peak": 4921,
+    "final_target_control_differences": 1013,
+    "main_different_words": 193855,
+    "cue_different_words": 193851
+  },
+  "T5 open": {
+    "frames": [
+      97154,
+      97154
+    ],
+    "origin": 1371472,
+    "release": 1371472,
+    "sequence": 2,
+    "length_samples": 44100,
+    "command_to_ramp_samples": [
+      448
+    ],
+    "first_stem_frame": 484,
+    "command_to_stem_samples": 484,
+    "word_differences_by_track": [
+      0,
+      0,
+      193858,
+      0,
+      88125,
+      0,
+      0,
+      0
+    ],
+    "receipt": [
+      [
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ]
+    ],
+    "errors": 0,
+    "endpoint_gain_q23": 8388608,
+    "final_target_peak": 4921,
+    "final_control_peak": 4921,
+    "final_target_control_differences": 0,
+    "main_different_words": 193846,
+    "cue_different_words": 193842
+  }
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "version": "0.2.0-experimental",
+    "date": "2026-12-04",
+    "changes": [
+      "Fade a track with volume, low-pass, high-pass or either filter together with volume.",
+      "Choose 128 cutoff positions, six resonance settings and three fade curves.",
+      "AMP MAIN keeps the parameter name visible and shows direction in the signed value."
+    ]
+  }
+]

@@ -1,0 +1,303 @@
+{
+  "legacy": {
+    "stock": {
+      "sha256": "f61f01c40c57eb31b0254a52e3f5074fcf5f28cff79830155ed8e8442605346b",
+      "words_changed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "bypass100": {
+      "sha256": "204b42faa74fcfd6c571d29374184ed5b9c6a3a08b363da1e7b0ece3506b2cbd",
+      "words_changed": [
+        56,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "negative": {
+      "sha256": "fe95c530dbeaa926a7422a30613c346791dfbf1b2f1cf9eb73c99175e82192aa",
+      "words_changed": [
+        25701,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "negative_flagged": 29,
+  "live": {
+    "stock": {
+      "frames": 35316,
+      "peak": [
+        15952,
+        16111
+      ],
+      "onset": 97,
+      "sha256": "2120e4b1d4c057b64587c32af1d9c1c9937d4561af12b0675f2470a67184c9d9",
+      "markers": {
+        "ready": {
+          "sample": 1019488,
+          "head": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "playing": {
+          "sample": 1054800,
+          "head": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "base": {
+      "frames": 35312,
+      "peak": [
+        15952,
+        16111
+      ],
+      "onset": 96,
+      "sha256": "60f98d39e17e35d917d48f6136e41a8c724eccb97add57b3a9e72dd5897fbc3a",
+      "markers": {
+        "ready": {
+          "sample": 1049072,
+          "head": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "playing": {
+          "sample": 1084384,
+          "head": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "guard": {
+      "frames": 35311,
+      "peak": [
+        15952,
+        16111
+      ],
+      "onset": 94,
+      "sha256": "a1f97218aa0d1e1ac137da1016be9c5e8e5a454c2c3ce9542a3ca0ffac91f68b",
+      "markers": {
+        "ready": {
+          "sample": 1048848,
+          "head": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "playing": {
+          "sample": 1084160,
+          "head": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "fx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "same_index": {
+    "stock-base": {
+      "common_frames": 35312,
+      "first_changed_frame": 96,
+      "words_changed": [
+        35214,
+        35133
+      ],
+      "extra_frames": [
+        4,
+        0
+      ]
+    },
+    "base-guard": {
+      "common_frames": 35311,
+      "first_changed_frame": 94,
+      "words_changed": [
+        35216,
+        35216
+      ],
+      "extra_frames": [
+        1,
+        0
+      ]
+    },
+    "stock-guard": {
+      "common_frames": 35311,
+      "first_changed_frame": 94,
+      "words_changed": [
+        35217,
+        35141
+      ],
+      "extra_frames": [
+        5,
+        0
+      ]
+    }
+  }
+}
