@@ -2,7 +2,8 @@
 
 **Development only.** Fourteen effects build separately. The first thirteen passed individual
 USB trials and Undo on the revised receiver. Scat Johnson passed a separate trial on the
-14-slot receiver. See the full-set interruption below before further hardware work.
+14-slot receiver. All 14 restored twice on the unit. Assigned updates passed after
+the inventory fix. The released base still lacks this receiver.
 
 ## Build
 
@@ -271,6 +272,35 @@ A paired emulator loaded and undid Scat and Midiverb separately.
   Returned track 16 to stock and track 5 to its original send page, removed all test packages
   and checked generation 94, zero live or saved, identical panel below the header. Scratch
   project 023 remained active. No new flash or project save in this test.
+
+## The transfer screens and Default
+
+Development base `25911b99`, linked SHA-256
+`ec7018521f87ca3402d0b3bfc44b200aa8ef020436761e511998cddd70ce2483`.
+Running set `c6667539` over 120,872 bytes, boot CRC `98fee628`. The isolated build
+reproduced the exact image and all 18 packages. The published base still matched `af1dd2ab`.
+
+- Software procedure passed its automated steps (1,127 SDK cases executed, 84 skips).
+  The separate host transfer test used OS messages with a short last packet and covered
+  timeout, the stock prompt, the starting animation and return to idle. The paired simulator
+  loaded and undid Midiverb. It timed out waiting for an OS upgrade reply. The OS transfer
+  result below is from the unit.
+- On the owner's Digitakt II in scratch project 023, booted this controller in RAM over
+  `a048189e`. The Midiverb trial showed MODWERK SYNC, RECEIVING MODULE at 48%, then
+  STARTING MODULE. The box cleared on acknowledgement. Undo left generation 94 empty.
+- Double-tap FX showed Default. The site's USB code added the first five inserts.
+  The [guide capture](../../public/base/dt2-insert-fx.png) shows Default loaded and the
+  cursor on FLANGER. The Mac test helper blocked in CoreMIDI closing its port after all
+  five saves. A fresh session verified the hashes at generation 99. Removed the five
+  through the site code, returning to the same send page at generation 104.
+- Sent the same image again for a RAM boot. BASE UPDATE showed RECEIVING OS at 49%.
+  The overlay cleared for the unit's own UPGRADE OS NOW? confirmation. RAM boot returned
+  the expected CRC, zero live or stored modules and the original panel below the header.
+  This did not test a flash or a website upgrade.
+- Paused after one Midiverb chunk for 12 seconds. The box cleared and the partial transfer
+  disappeared. A subsequent Scat Johnson trial with no host activity for 12 seconds rolled
+  back. Both returned to the same panel and original empty set at generation 104.
+  Neither test involved physically disconnecting USB.
 
 ## Hardware work remaining
 

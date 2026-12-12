@@ -87,6 +87,42 @@ async function toConfirm(link: ReturnType<typeof fakeLink>, steps: string[], ste
 }
 
 describe('the Digitakt II’s first base install guide', () => {
+  it('keeps USB progress separate from installation and waits for the restart on a reinstall', async () => {
+    let ticks = 950
+    const link = Object.assign(fakeLink(ready(expected)), { reading: () => ({ identity: { counts: { ticks } } }) })
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true,
+      onClose: () => {}, request: async () => unit(3) })))
+    expect(text()).toContain('What’s new in ' + DT2_BASE_VERSION)
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    for (const action of ['Continue', 'Continue', 'Send to your Digitakt II']) await click(button(action))
+    await until(() => /press YES to install it/.test(text()))
+    expect(container.querySelector('[aria-label="USB transfer"]')?.getAttribute('aria-valuenow')).toBe('100')
+    expect(container.querySelector('[aria-current="step"]')?.textContent).toContain('Send')
+    expect(text()).not.toContain('The Modwerk base is installed')
+    await click(button('Pressed YES'))
+    ticks += 60
+    await link.set(ready(expected))
+    expect(container.querySelector('[aria-current="step"]')?.textContent).toContain('Confirm')
+    expect(container.querySelector('[aria-label="Checking the base"]')?.hasAttribute('aria-valuenow')).toBe(false)
+    expect(text()).not.toContain('The Modwerk base is installed')
+    ticks = 50
+    await link.set(ready(expected))
+    expect(text()).toContain('The Modwerk base is installed')
+    expect(container.querySelectorAll('.base-update-plan .is-complete')).toHaveLength(3)
+  })
+  it('marks a failed send and offers a retry without reporting a completed transfer', async () => {
+    const link = fakeLink(ready('digitakt-ii@0.2.0'))
+    await act(() => root.render(createElement(Dt2BaseDialog, { link: link as unknown as Dt2Link, update: true,
+      onClose: () => {}, request: async () => { throw new Error('MIDI unavailable') } })))
+    expect(text()).toContain('Base 0.2.0 → ' + DT2_BASE_VERSION)
+    await click(container.querySelector<HTMLInputElement>('.risk-accept input')!)
+    for (const action of ['Continue', 'Continue', 'Send to your Digitakt II']) await click(button(action))
+    await until(() => text().includes('MIDI unavailable'))
+    expect(container.querySelector('.base-update-plan .is-failed')?.textContent).toContain('Send')
+    expect(button('Try again')).toBeTruthy()
+    expect(button('Pressed YES')).toBeUndefined()
+    expect(text()).not.toContain('Transfer complete')
+  })
   it('checks the saved digests and switches after updating an existing base', async () => {
     const installed = { id: 'abc12345', sha: 'aa'.repeat(16), on: false, live: false }
     let modules = [installed]

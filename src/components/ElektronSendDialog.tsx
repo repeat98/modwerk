@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Sending a build from the page to an Elektron unit over USB, in the shared base dialog frame (BaseDialogFrame): the
 // stock OS upgrade, then the unit's own UPGRADE OS NOW?, which only a person at the unit answers. The engine is
-// usb-upgrade.ts; `request` is a seam for tests. The send itself (useElektronSend, ElektronSendStage) is also a stage
+// usb-upgrade.ts; `request` is a seam for tests. The send itself (useElektronSend) is also a stage
 // of the Digitakt II's install guide (Dt2BaseDialog), which frames it with its own steps.
 import { useRef, useState } from 'react'
 import { browserMidi, sendOverUsb } from '../engine/elektron/usb-upgrade'

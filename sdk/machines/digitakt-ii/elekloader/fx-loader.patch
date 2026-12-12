@@ -1,26 +1,27 @@
 diff --git a/base/link.c b/base/link.c
-index abd456b1a..fed7e50a3 100644
 --- a/base/link.c
 +++ b/base/link.c
-@@ -81,6 +81,7 @@ extern const uint32_t mw_base_version_word;   // version.c
- #define ST_HUMAN 5
+@@ -82,4 +82,6 @@
  #define ST_NO_PROMPT 7                  // ramboot: no UPGRADE OS NOW? waits for this staged upload; the panel is left alone
  #define ST_FLASH 6                      // an OS upload waits at UPGRADE OS NOW?: only a person confirms it
 +#include "fx-packages.h"
++#include "transfer.h"
  #define CMD_IDENT 0x01
  #define CMD_DISARM 0x02
- #define CMD_KEY 0x10
-@@ -570,6 +571,8 @@ static void COLD act(const uint8_t *m, int len)
-         p = put32(p, run_bytes);
+@@ -137,4 +139,5 @@
+     uint32_t h;
+     uint32_t i;
++    if (source == USB || source == AUTO_USB) dt2_transfer_rx(msg, len);
+     if (len < HEADER + 1 || msg[0] != 0xF0 || msg[1] != 0x7D || msg[2] != 'M' || msg[3] != 'W' || msg[4] != 'L')
+         return;
+@@ -571,4 +574,6 @@
          p = put32(p, mw_set_state());              // the stored set: result | modules << 8 | generation << 16 (setstore.h)
          p = put32(p, mw_base_version_word);        // the base's version: major << 16 | minor << 8 | patch (version.c)
 +        p = put32(p, dt2_fx_status());
 +        p = put32(p, dt2_fx_progress());
          send(p);
          return;
-     case CMD_DIAG:
-@@ -620,7 +623,8 @@ static void COLD act(const uint8_t *m, int len)
-     case CMD_MODS: {                    // from the n-th live module: free, largest run, refusal, count, entries
+@@ -621,5 +626,6 @@
          uint32_t largest, free = modwerk_runtime_free(&largest);
          uint32_t w[4] = {free, largest, (uint32_t)modwerk_runtime_refusal(), modwerk_runtime_active()};
 -        uint8_t out[16 + 24 * MODS_MOST];
@@ -28,9 +29,7 @@ index abd456b1a..fed7e50a3 100644
 +        uint8_t out[16 + 4 + 24 * MODS_MOST];
          uint32_t first = n >= 5 ? get32(m + HEADER) : 0;
          int i;
-         for (i = 0; i < 16; i++)
-@@ -824,6 +828,11 @@ static void COLD upload(const uint8_t *m, int len)
-         status = ST_BUSY;               // the stored set's restore reads its packages into the same staging
+@@ -825,4 +831,9 @@
      else {
          int frame = unpack(m + HEADER, len - HEADER - 1, upload_frame, sizeof upload_frame);
 +        /* A delayed or failed engine must never become part of the kept set. Undo stays available. */
@@ -40,7 +39,29 @@ index abd456b1a..fed7e50a3 100644
 +        }
          const enum mu_phase was = controller.phase;
          n = frame < 0 ? 0 : (int)mu_request(&controller, upload_frame, (uint32_t)frame, upload_out, sizeof upload_out);
-         // A Keep (PENDING to READY, accepted; upload.c's OUTCOME_ACCEPT is 2): the stored set follows. An Undo never
+@@ -854,5 +865,5 @@
+ }
+
+-void mw_link_tick(void)
++void mw_link_tick(uint8_t *ctrl)
+ {
+     int done;
+@@ -894,4 +905,5 @@
+     upload_tick();
+     mw_set_tick();                      // the stored set: its restore after a start, a Keep's save (setstore.c)
++    dt2_transfer_tick(ctrl, &controller, UPLOAD_STATE == 3);
+ }
+
+diff --git a/base/insert-fx-setup.c b/base/insert-fx-setup.c
+--- a/base/insert-fx-setup.c
++++ b/base/insert-fx-setup.c
+@@ -135,5 +135,5 @@
+  * font (letters 3 columns, a space 2, a column between), and a row's text has 39 (x 2-40: inside the outline at x 0
+  * and LIST_RIGHT, a blank column each side), so the entry reads BR OD SRR (33 pixels), OD for stock's OVER. */
+-#define TRACK_OWN_NAME "BR OD SRR"
++#define TRACK_OWN_NAME "Default"
+ static const char *effect_name(unsigned int i)
+ {
 diff --git a/base/runtime.c b/base/runtime.c
 index 7fcee5ad8..69fd8b43a 100644
 --- a/base/runtime.c

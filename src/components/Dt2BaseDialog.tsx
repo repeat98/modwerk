@@ -11,13 +11,14 @@ import type { Dt2BaseGuideStep } from '../community/octatrack-diagnostics-contra
 import { useDigiBuild } from '../hooks/useDigiBuild'
 import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { useOctatrackLink } from '../hooks/useOctatrackLink'
-import { BaseDialogFrame, BaseIntro, StageProgress, type BasePromise } from './BaseDialogFrame'
+import { BaseDialogFrame, BaseIntro, ProgressBar, StagePlan, type BasePromise } from './BaseDialogFrame'
 import { RiskCheckbox, RiskNotice } from './ConfigurationLayout'
 import { Icon } from './Icon'
 import { LinkHero } from './LinkHero'
 import { DeviceText } from './DeviceText'
 import { DigiFirmwarePanel } from './DigiFirmwarePanel'
-import { ElektronSendStage, useElektronSend } from './ElektronSendDialog'
+import { useElektronSend } from './ElektronSendDialog'
+import { BASE_HISTORY } from './base-releases'
 import './dt2-fx-guide.css'
 
 const NO_MODULES: readonly string[] = []
@@ -32,7 +33,12 @@ const DT2_NEW: BasePromise[] = [
 ]
 const STAGES = ['prepare', 'build', 'send', 'confirm'] as const
 type Stage = typeof STAGES[number]
-const STAGE_LABELS = ['Before you start', 'Build', 'Send', 'Confirm']
+const USB_STAGES = [
+  ['Build', 'Check the OS and build the base in this browser.'],
+  ['Send', 'Send the base over USB and press YES on the unit to install it.'],
+  ['Confirm', 'Wait for the restart and check the base and your installed modules.'],
+] as const
+const releaseNotes = BASE_HISTORY['digitakt-ii'].find(entry => entry.version === DT2_BASE_VERSION)
 /** After the send, how long the unit may take to install and restart before the guide says it still runs what it ran. */
 export const RESTART_MS = 90_000
 /** Elektron's own way back, said where the guide warns. */
@@ -102,6 +108,9 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   const step = (reached: Dt2BaseGuideStep) => { if (!seen.current.has(reached)) { seen.current.add(reached); onStep?.(reached) } }
   const [previousModules] = useState(() => update ? link.kept?.()?.filter(module => module.sha) : undefined)
   const [previousBuild] = useState(() => link.getState().identity?.dt2Build)
+  // Reinstalling the same version cannot change the image identity. A fresh boot resets
+  // the unit's tick counter. A reconnect to the still-running base is not confirmation.
+  const [previousTicks] = useState(() => link.reading?.()?.identity.counts.ticks)
   const checkedMidi = request && (async () => {
     const access = await request()
     if (await siteUpdated()) throw new Error('Modwerk has changed. Reload this page before installing the base.')
@@ -140,7 +149,9 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   }, [confirming])
   const running = state.status === 'ready' ? state.identity?.base : state.status === 'stock' ? 'stock' : undefined
   const current = running === expected && (!state.identity?.dt2Build || state.identity.dt2Build === 'current')
-  const changed = running !== previous || previousBuild !== state.identity?.dt2Build
+  const ticks = link.reading?.()?.identity.counts.ticks
+  const restarted = previousTicks !== undefined && ticks !== undefined && ticks < previousTicks
+  const changed = running !== previous || previousBuild !== state.identity?.dt2Build || restarted
   const restore = state.identity?.dt2Restore
   const awaitingModules = current && changed && restore === 'waiting'
   const differentSet = current && changed && !restore && previousModules && !dt2Matches(link.kept?.(), previousModules)
@@ -169,7 +180,8 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
   if (view === 'done') return <BaseDialogFrame canClose busy={false} focus="done" finishedRef={finished} onClose={onClose}
     footer={<button type="button" className="button button-primary" onClick={close}>Done<Icon name="arrow" size={16} /></button>}>
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>The Modwerk base is installed</h2></header>
-    <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. Sync a module set from Your Digitakt II; the modules you keep come back after a power cycle.</span></p>
+    <StagePlan compact stages={USB_STAGES} progressLabel="Update stages" run={{ at: 2, done: true }} />
+    <p id="base-install-intro" className="base-install-intro base-install-done"><Icon name="check" size={16} /><span>Your Digitakt II runs Modwerk base {DT2_BASE_VERSION}. {!update && 'Sync a set from Your Digitakt II. The modules you keep come back after a power cycle.'}</span></p>
     {previousModules && previousModules.length > 0 && <p className="base-install-note" role="status">
       Your installed modules and their on/off settings are back.
     </p>}
@@ -191,11 +203,21 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
     : state.status === 'busy' ? state.notice?.text ?? 'Your Digitakt II isn’t answering yet.'
     : 'Waiting for your Digitakt II to restart on the new base…'
   const connected = state.status === 'ready' || state.status === 'stock' || state.status === 'busy'
+  const confirmError = !!(otherBase || stillPrevious || differentSet || (current && changed && restore === 'incomplete'))
+  const waiting = confirming && !confirmError && !late && state.status !== 'unsupported'
+  const stageFailed = stage === 'build' ? failed : stage === 'send' ? !!send.run?.error : confirmError
 
   return <BaseDialogFrame canClose={!busy} busy={busy} focus={stage + (send.run?.done ? 'sent' : '')} finishedRef={finished} onClose={onClose} footer={footer()}>
     <header className="base-install-header"><h2 id="base-install-title" tabIndex={-1}>{update ? 'Update the Modwerk base' : 'Install the Modwerk base'} <span className="module-beta-badge">Beta</span></h2></header>
-    {stage === 'prepare' && <p id="base-install-intro" className="base-install-intro">Modwerk base {DT2_BASE_VERSION} for your Digitakt II: it adds the USB link, so this page can sync module sets, and keeps them on the +Drive. {update ? 'The modules it keeps stay.' : 'Your projects and samples stay.'}</p>}
-    <StageProgress labels={STAGE_LABELS} at={at} />
+    {stage === 'prepare' && <>
+      <p id="base-install-intro" className="base-install-intro">{update && previous && previous !== 'stock'
+        ? <>{previous === expected ? <>Reinstall base {DT2_BASE_VERSION}.</> : <>Base {version(previous)} → {DT2_BASE_VERSION}.</>} Leave your effects assigned. After restart, Modwerk checks your installed modules and their on/off settings.</>
+        : <>Base {DT2_BASE_VERSION} lets you sync modules over USB. Your projects and samples stay on your Digitakt II.</>}</p>
+      {update && releaseNotes && <details className="base-install-recovery"><summary>What’s new in {DT2_BASE_VERSION}</summary>
+        {releaseNotes.changes.map(change => <p key={change.area + change.detail}><strong>{change.area}</strong> {change.detail}</p>)}
+      </details>}
+    </>}
+    <StagePlan compact stages={USB_STAGES} progressLabel="Update stages" run={at ? { at: at - 1, failed: stageFailed } : undefined} />
     <section className="base-install-stage" aria-labelledby="base-stage-title">
       {stage === 'prepare' && <>
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Before you start</h3>
@@ -218,7 +240,18 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
       </>}
       {stage === 'send' && <>
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{send.run?.done ? 'Press YES on the unit' : 'Send it over USB'}</h3>
-        <ElektronSendStage name={name} run={send.run} request={request} />
+        {!request && <p className="file-error" role="alert">This browser can’t use MIDI. Open this page in Chrome or Edge on a computer.</p>}
+        {!send.run && request && <p>Allow MIDI when the browser asks. The base goes to your Digitakt II over USB. You decide whether to install it on the unit.</p>}
+        {send.sending && <div className="base-update-hands-off" role="alert"><Icon name="warn" size={22} />
+          <div><strong>Keep your Digitakt II connected</strong><p>Leave this page open and keep the power on until the update finishes.</p></div></div>}
+        {send.run && !send.run.error && <div className="base-update-overall">
+          <ProgressBar value={send.run.done ? 1 : send.run.fraction} label="USB transfer" busy={send.sending} percent />
+        </div>}
+        {send.sending && <p className="base-update-step" role="status"><span className="status-dot is-updating" />
+          {send.run?.at ? 'Sending the base over USB…' : 'Connecting to your Digitakt II…'}</p>}
+        {send.run?.done && <p className="base-update-step is-done" role="status"><Icon name="check" size={16} />
+          <span>Transfer complete. At the “UPGRADE OS NOW?” prompt, press YES to install it. NO keeps your current OS. Keep the power on until the unit restarts.</span></p>}
+        {send.run?.error && <div className="file-error base-update-error" role="alert"><strong>Sending stopped.</strong><p>{send.run.error}</p></div>}
       </>}
       {stage === 'confirm' && <>
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>Confirm the base</h3>
@@ -226,7 +259,10 @@ export function Dt2BaseDialog({ link, update, diagnosticsStep, onStep, onClose, 
           <li>Wait until your Digitakt II has restarted and shows its normal screen.</li>
           <li>Keep it connected over USB. This page reads which base it runs.</li>
         </ol>
-        <p className={'base-install-note' + (otherBase || stillPrevious ? ' file-error' : '')} role="status">{confirmLine}</p>
+        {waiting && <div className="base-update-overall"><ProgressBar label={awaitingModules ? 'Restoring modules' : 'Checking the base'} busy /></div>}
+        <p className={confirmError ? 'base-install-note file-error' : 'base-update-step'} role="status">
+          {waiting && <span className="status-dot is-updating" />}<span>{confirmLine}</span>
+        </p>
         <details className="base-install-recovery"><summary>If it doesn’t start</summary><p>If your Digitakt II doesn’t start after the install, {DT2_RECOVERY_STEPS} <a href="#faq/digi-recovery" target="_blank" rel="noreferrer">Recovery in the FAQ</a></p></details>
       </>}
     </section>

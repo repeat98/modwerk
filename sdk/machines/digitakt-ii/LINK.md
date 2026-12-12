@@ -193,6 +193,12 @@ the one-based slot in the high byte and bytes sent in the low 24 bits. Zero byte
 or start. A timeout preserves this value. Only word 21 confirms receipt. The upload controller's
 HELLO keeps a trial alive. An identity poll alone cannot do that.
 
+In the development base, MODWERK SYNC shows progress for the current package until the
+engine starts. It leaves keys alone and clears on abort. BASE UPDATE tracks USB OS packets
+and yields to stock for confirmation, writing and restart. A first installation on stock
+has only the website and Elektron's own screens. In FX Setup, Default restores the track's
+bit reduction, overdrive and sample rate reduction.
+
 For inventory, ask MODS with first = 255 for the pool counters only. Use SET for the module
 IDs, hashes and on/off flags. Through 0.2.1 the MODS buffer omits the loader's four-byte
 header from its capacity, so asking for three names can stop replies. The development base

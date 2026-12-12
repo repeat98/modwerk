@@ -508,6 +508,7 @@
       "../base/insert-fx-routing.s",
       "../base/link-dev.s",
       "../base/fx-packages.c",
+      "../base/transfer.c",
       "../base/fx-fixture.c"
     ],
     "effects": [
@@ -611,6 +612,11 @@
         "event": "ev_draw",
         "fn": "core_fx_setup_draw",
         "order": 200
+      },
+      {
+        "event": "ev_draw",
+        "fn": "dt2_transfer_draw",
+        "order": 250
       }
     ],
     "contribute": [
