@@ -51,6 +51,7 @@ describe.skipIf(process.platform === 'win32')('build-modules-isolated.sh', () =>
     expect(built.stderr).toBe('')
     expect(built.status).toBe(0)
     expect(readFileSync(join(fix.root, 'docker-run'), 'utf8')).toContain(image + ' python3 -B scripts/build-module-packages.py')
+    expect(readFileSync(join(fix.root, 'docker-run'), 'utf8')).toContain('--env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0=/source')
   })
 
   it('refuses an image built before sdk/build/Dockerfile last changed, and takes one built after', () => {

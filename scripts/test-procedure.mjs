@@ -59,7 +59,7 @@ const SOAK_OPTIONS = [['programs', 'programs', 'soak-programs'], ['pcChannel', '
 const soakOptions = ctx => SOAK_OPTIONS.flatMap(([key, flag]) => ctx.soak?.[key] ? ['--' + flag, String(ctx.soak[key])] : [])
 const soakFlags = ctx => SOAK_OPTIONS.flatMap(([key, , flag]) => ctx.soak?.[key] ? ['--' + flag, String(ctx.soak[key])] : [])
 const SOAK_TOOL = 'scripts/octatrack-soak.mjs', SCAN_TOOL = 'scripts/cycle-scan.mjs', PREFLIGHT_TOOL = 'scripts/octatrack-preflight.py'
-const SOAK_MIDI = '127.0.0.1:50124' // the MIDI bridge the soak sends through (its default --midi)
+const SOAK_MIDI = process.env.MODWERK_SOAK_MIDI ?? '127.0.0.1:50124' // the MIDI bridge the soak sends through (its default --midi)
 const NOT_READY = 'stopped: the preflight found the unit not ready (step 6)'
 // The Part the run starts on: step 6 reads it (and SAVEs a clean one once, so RELOAD works after a RAM boot), the soak's end
 // and step 10 put the bank, pattern and Part back and RELOAD a Part that was clean at the start (docs/TEST_PROCEDURE.md).

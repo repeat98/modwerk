@@ -259,11 +259,14 @@ export const currentBranch = root => { try { const name = git(root, 'rev-parse',
 
 /** A module's board line for module:doctor and module:new. A new module (its folder is not on main) needs your claim; anyone's
  * module that someone else holds is being worked on. claims and login come from one listClaims/whoami call per run. */
-export function moduleClaimLine({ root, machine, id, folder, claims, login, unavailable }) {
+// pullRequest: the pull request being checked, or a function that finds it (branchPullRequest), asked only for a claim
+// someone else holds: a maintainer finishing a contributor's pull request works under that contributor's claim on it.
+export function moduleClaimLine({ root, machine, id, folder, claims, login, unavailable, pullRequest }) {
   const key = machine + '/' + id, name = 'board claim', fix = 'npm run board -- claim module ' + key
   if (unavailable) return { state: 'info', name, detail: 'not checked: ' + unavailable }
   const held = claims.find(item => item.kind === 'module' && item.key === key)
   if (held && login && held.holder === login.toLowerCase()) return { state: 'ok', name, detail: 'module ' + key + ' is yours' + (held.expiresAt ? ' until ' + held.expiresAt.slice(0, 10) : '') }
+  if (held && forPull(held, typeof pullRequest === 'function' ? pullRequest() : pullRequest)) return { state: 'ok', name, detail: 'module ' + key + ' is claimed by ' + describeClaim(held) + ', for this pull request' }
   if (held && !login) return { state: 'fail', name, detail: 'module ' + key + ' is claimed by ' + describeClaim(held), fix: 'if that is you, npm run board -- login; if not, ask them yourself before you go on: npm run board -- ask module ' + key + ' "…" (docs/AGENT_BOARD.md)' }
   if (held) return { state: 'fail', name, detail: 'module ' + key + ' is claimed by ' + describeClaim(held), fix: 'ask them yourself before you go on, or pick another module: npm run board -- ask module ' + key + ' "…" (docs/AGENT_BOARD.md)' }
   // A main from before the Octatrack's folders moved (12 November 2026) holds the module under sdk/octabam/modules/.

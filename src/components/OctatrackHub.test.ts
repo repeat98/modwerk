@@ -119,6 +119,21 @@ describe('the Octatrack page', () => {
     expect(open().querySelector('button')).toBeNull()
   })
 
+  it('refreshes a pending card write before showing Saved and checked', async () => {
+    const link = unit()
+    link.health.mockResolvedValueOnce({ ...reading, card: 'pending' }).mockResolvedValueOnce({ ...reading, card: 'saved' })
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      await act(() => root.render(createElement(OctatrackHub, { ...callbacks(), view: 'status', link, sets: [], selectedId: '', header: null, grid: null, card: null })))
+      expect(open().textContent).toContain('Waiting to save')
+      expect(open().textContent).not.toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(open().textContent).toContain('Saved and checked')
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(link.health).toHaveBeenCalledTimes(2)
+    } finally { vi.useRealTimers() }
+  })
+
   it('shows the unit’s status from its own records and this browser’s syncs', async () => {
     const set = newConfiguration('Live', ['miniverb', 'synth']), link = unit(), props = callbacks()
     // The app records the load on every page; Status shows what it recorded.

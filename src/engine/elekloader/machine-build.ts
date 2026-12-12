@@ -19,6 +19,7 @@ import { checkLock, type Lock } from '../elektron/store.ts'
 import type { BuilderResult } from './protocol'
 import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
 import { carryDevices } from './carried-devices.ts'
+import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
 
 export { buildStep } from '../elektron/builder.ts'
 export type { Builder }
@@ -100,8 +101,13 @@ export type PreparedBuild = Prepared
 export async function prepareBuild(builder: Builder, input: { machine: ElekloaderMachine; release: string; stock: File; moduleIds: readonly string[]; betaUi?: boolean }, catalog: Catalog = BUILDER_CATALOG): Promise<PreparedBuild> {
   const device = MACHINE_DEVICE[input.machine], forOs = (core: Catalog['cores'][number]) => core.device === device && core.os === input.release
   let cut = selectionCatalog(input.machine, input.moduleIds, catalog, input.betaUi), first: PreparedBuild | undefined
+  if (input.machine === 'digitakt-ii') {
+    const plan = kitPlanBuild(cut, device, input.release, input.moduleIds)
+    const problem = dt2KitProblem(dt2KitBudget(plan.mods))
+    if (problem) return { ok: false, error: problem }
+  }
   for (;;) {
-    const prepared = await prepare(builder, { catalog: cut, device, os: input.release, stock: input.stock, ids: input.moduleIds })
+    const prepared = await prepare(builder, { catalog: cut, device, os: input.release, stock: input.stock, ids: input.moduleIds, exactPackages: input.machine === 'digitakt-ii' })
     if (prepared.ok || !prepared.check) return prepared.ok ? prepared : first ?? prepared
     first ??= prepared
     const tried = kitPlanBuild(cut, device, input.release, input.moduleIds).core

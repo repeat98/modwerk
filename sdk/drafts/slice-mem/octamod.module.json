@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "id": "slice-mem",
+  "key": "SLICE MEM",
+  "name": "Slice Mem",
+  "version": "0.1.0-experimental",
+  "category": "system",
+  "author": {
+    "github": "obbiie",
+    "name": "Mikemo",
+    "credits": [
+      "Mikemo (@obbiie): the module, its design and code, first released as the elekloader mod SLICEMEM1."
+    ]
+  },
+  "nativeManifest": "manifest.py",
+  "presentation": {
+    "label": "SLICE MEM",
+    "family": "Workflow",
+    "summary": "Play a slice in SLICES trig mode, then place trigs in GRID RECORDING: each new trig starts on that slice.",
+    "overview": "Building a pattern from a sliced loop normally means placing a trig, holding it and turning STRT to the slice you want, for every trig. With Slice Mem the Octatrack remembers the last slice you played in SLICES trig mode on each track. Trigs you then place in GRID RECORDING get that slice as their STRT lock, so you audition a slice, switch to the grid and drop it where you want it. A STRT you turn while holding a trig is kept, and steps that already had a trig are left alone.",
+    "highlights": [
+      "Remembers the last slice played in SLICES trig mode, one per track",
+      "New trigs in GRID RECORDING get that slice as their STRT lock",
+      "A STRT you turn while holding the trig always wins",
+      "OFF / ON in PROJ > MODWERK > SETTINGS, kept through a power cycle; never takes a key"
+    ],
+    "usage": [
+      "Turn it on: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. It starts OFF when installed, and the unit remembers the choice.",
+      "Load a sliced sample on a Flex or Static track and turn on slices in its SRC SETUP.",
+      "Choose SLICES trig mode (FUNC + DOWN) and play the slice you want on the trig keys.",
+      "Press REC for GRID RECORDING and place trigs: each new trig plays the slice you played last."
+    ]
+  },
+  "controls": [
+    {
+      "name": "SLICE MEM",
+      "default": 0,
+      "count": 2,
+      "labels": [
+        "OFF",
+        "ON"
+      ],
+      "doc": "PROJ > MODWERK > SETTINGS. OFF (as installed) leaves every key to stock. ON: trigs placed in GRID RECORDING take the last slice played in SLICES trig mode as their STRT lock. The unit keeps the choice through a power cycle."
+    }
+  ],
+  "compatibility": {
+    "firmware": "1.40C",
+    "effectId": null,
+    "location": "Project sequencer",
+    "conflicts": [],
+    "uiClaims": [],
+    "limitations": [
+      "OS 1.40C. GRID RECORDING only: trigs recorded live keep stock's behaviour.",
+      "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+      "The remembered slices are kept in memory only: after a power cycle or a reinstall, play a slice again before placing trigs. The OFF / ON choice is kept.",
+      "It writes the STRT lock only. A track whose STRT does not select slices (slices off in SRC SETUP) plays the lock as an ordinary start point.",
+      "Audio tracks only; MIDI tracks are left alone."
+    ]
+  },
+  "resources": {
+    "recorded": "2026-12-08",
+    "storage": {
+      "label": "ColdFire code",
+      "display": "712 bytes",
+      "value": null,
+      "unit": "see display",
+      "method": "static",
+      "conditions": "sdk/runtime/loader/build.py on package.c with --subscribe ot_settings:sm_setting:50 (GCC 14.2 test build, not the pinned toolchain): 712 bytes of code and data, 16 bytes of bss, ABI 8, hooks module_key, module_tick and an ot_settings record, 24 relocations, no stock-code sites, no DSP code.",
+      "source": "TESTING.md"
+    },
+    "processing": {
+      "label": "CPU / DSP load",
+      "display": "Not measured",
+      "value": null,
+      "unit": "unknown",
+      "method": "unmeasured",
+      "conditions": "Not measured. It runs in the UI task only (a trig key press and each UI tick), never in the frame interrupt, MIDI or on the DSP.",
+      "source": "TESTING.md"
+    }
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Host gate (verify.py, 27 checks). Emulator (ot_emu --mkii, 2026-12-08): see TESTING.md. On an MKII, OS 1.40C: test procedure stage 1 (2026-12-09) passed on development twin a726d533 of base 0.8.6 with the setting OFF (device:test, 120 s soak, device:price at rest: 0 added); the owner's stage 2 (2026-12-09) on the flashed published base ddb56b72, package 5c2fe7bc: OFF places no slice lock, ON places the played slice, the choice survives a power cycle, locks survive a project save and reload. Not covered: CPU price with ON, MIDI and scenes while placing trigs.",
+    "hardwareStatus": "untested",
+    "evidenceRevision": "f725926510bdf7e14fedfc538af369103b13f2d1",
+    "gates": [
+      "modules/slice-mem/verify.py"
+    ]
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "Original authored source by Mikemo (@obbiie). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+  },
+  "media": [],
+  "access": {
+    "location": "PROJ > MODWERK > SETTINGS to turn it on; then the pattern screen: SLICES trig mode to choose a slice, GRID RECORDING to place trigs.",
+    "steps": [
+      "PROJ > MODWERK > SETTINGS > SLICE MEM: choose ON with YES.",
+      "Choose SLICES trig mode with FUNC + DOWN and play a slice on the trig keys.",
+      "Press REC for GRID RECORDING.",
+      "Press a trig key to place a trig: it gets the slice you played as its STRT lock."
+    ],
+    "screenshots": []
+  }
+}
