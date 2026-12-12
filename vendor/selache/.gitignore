@@ -1,0 +1,10 @@
+*.swp
+
+platform.info
+xtest/fuzz.log
+
+.claude
+.codex
+build
+target
+__pycache__
