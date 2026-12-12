@@ -6,6 +6,7 @@
 #define MODWERK_HOST
 #define MODWERK_FX_PACKAGES
 #include "../machines/digitakt-ii/elekloader/core-dt2/store.c"
+#include "../machines/digitakt-ii/elekloader/base/fx-kit-edit.h"
 enum { TRACKS = 16, SOUND_STRIDE = 0x450, ROW_WORDS = 15, ROW_SLOT = 1, MAIN_VALUES = 6 };
 static const unsigned MAIN_CODE[] = { 1, 2, 3, 4, 5, 6 };
 #include "../machines/digitakt-ii/elekloader/base/fx-startup.h"

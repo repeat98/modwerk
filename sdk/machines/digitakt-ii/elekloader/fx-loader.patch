@@ -62,3 +62,15 @@ index 38a25dc88..b39d13365 100644
          return;
      }
      const uintptr_t pattern = STOCK_WORD(CURRENT_PATTERN);
+diff --git a/core-dt2/store.c b/core-dt2/store.c
+--- a/core-dt2/store.c
++++ b/core-dt2/store.c
+@@ -280,6 +280,8 @@
+     else
+         zero(area, AREA);
+ }
++
++#include "../base/fx-kit-edit.h"
+
+ void core_kitdata_load(uint8_t *kit, const uint8_t *record)
+ {
