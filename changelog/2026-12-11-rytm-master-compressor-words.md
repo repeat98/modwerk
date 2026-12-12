@@ -1,0 +1,1 @@
+SDK: the Analog Rytm MKII guide gains a page on the master compressor's control words. It covers each word's offset and what the wet, dry, ratio and attack words do on a unit, including how attack code 0 parks the analog detector so a mod can drive the VCA itself.
