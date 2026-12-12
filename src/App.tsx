@@ -445,7 +445,8 @@ export default function App() {
   const [resultsSlot, setResultsSlot] = useState<HTMLDivElement | null>(null)
   function newConfiguration(device = currentDevice.id) { setCreateDevice(device); setConfigDialog('create') }
   const mainRef = useRef<HTMLElement>(null)
-  const resultsKey = onLibrary && !phoneLayout ? JSON.stringify([route, query, family, sort]) : null
+  // Back from a module returns to the same place in the results. Phones scroll the document, larger screens the content pane.
+  const resultsKey = onLibrary ? JSON.stringify([route, query, family, sort, phoneLayout]) : null
   const resultsPosition = useRef({ key: '', top: 0 })
   const toolbarRef = useRef<HTMLElement>(null)
   const toolbarHidden = usePhoneToolbar(phoneLayout, toolbarRef, route)
@@ -459,16 +460,18 @@ export default function App() {
   useLayoutEffect(() => {
     const main = mainRef.current
     if (!main) return
-    main.scrollTo({ top: resultsPosition.current.key === resultsKey ? resultsPosition.current.top : 0 })
-    window.scrollTo({ top: 0 })
+    const top = resultsPosition.current.key === resultsKey ? resultsPosition.current.top : 0
+    main.scrollTo({ top: phoneLayout ? 0 : top })
+    window.scrollTo({ top: phoneLayout ? top : 0 })
     if (faqEntry) document.getElementById('faq-' + faqEntry)?.scrollIntoView({ block: 'start' })
     // The devices looking for a maintainer, or the maintainers themselves once every device has one.
     if (supportSection) (document.getElementById('support-open') ?? document.getElementById('support-maintainers'))?.scrollIntoView({ block: 'start' })
     if (!resultsKey) return
-    const rememberPosition = () => { resultsPosition.current = { key: resultsKey, top: main.scrollTop } }
-    main.addEventListener('scroll', rememberPosition, { passive: true })
-    return () => main.removeEventListener('scroll', rememberPosition)
-  }, [route, faqEntry, supportSection, guidelineTarget, resultsKey])
+    const scroller = phoneLayout ? window : main
+    const rememberPosition = () => { resultsPosition.current = { key: resultsKey, top: phoneLayout ? window.scrollY : main.scrollTop } }
+    scroller.addEventListener('scroll', rememberPosition, { passive: true })
+    return () => scroller.removeEventListener('scroll', rememberPosition)
+  }, [route, faqEntry, supportSection, guidelineTarget, resultsKey, phoneLayout])
   useEffect(() => {
     // Never the fragment: it can hold a share link's secret (#stability-view/…), and these URLs go into the page's
     // canonical and share tags. The built page's <base> has none; this keeps it so without one.
