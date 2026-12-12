@@ -6,7 +6,7 @@
       "CX OSC: Buchla-style complex oscillator on FLEX (signature CX,1). PLAYBACK PTCH RATO INDX FINE FOLD MIX; SRC SETUP CAR/MOD morph, DEC, SYMM, FDBK, PWM.",
       "Registers on ot_machines with native START, sy_render, SETUP_ALL for SRC SETUP encoder E (FDBK), and cx_ui_tick instead of stock fm_tick.",
       "Port of octabam modules/cxosc @ 256bcf4b. Submitter reports successful on-unit coexistence with FM Synth; no configurator conflict is declared.",
-      "Host gate test_cx_osc_port.py; USB trials on the author's MKII recorded in TESTING.md."
+      "Host gate test_cx_osc_port.py; submitter reports successful on-unit listening, FM Synth coexistence, MIDI input, Keep and power-cycle persistence."
     ]
   }
 ]

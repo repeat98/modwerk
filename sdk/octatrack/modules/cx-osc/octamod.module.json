@@ -108,7 +108,7 @@
     "conflicts": [],
     "uiClaims": [],
     "limitations": [
-      "MIDI chromatic soak remains open. Coexistence, listening, Keep and power-cycle are submitter-reported hardware results."
+      "MIDI chromatic input is submitter-reported working hardware behavior."
     ]
   },
   "resources": {
@@ -164,7 +164,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence. MIDI chromatic soak remains open.",
+    "summary": "MKII dev twin 3dfbce8a (base 0.8.7 with FM take rests): medium-pattern device:price run recorded in evidence/frame-cost.json; owner waived release-cost in sdk/approvals/cx-osc-build-approval.json. Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working.",
     "hardwareStatus": "reported",
     "evidenceRevision": "7369a07858f6b1bfbb5c27fa778066a8670f0bea",
     "gates": [

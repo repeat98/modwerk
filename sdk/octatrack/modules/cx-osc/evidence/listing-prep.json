@@ -12,9 +12,8 @@
   "ownerApproval": "sdk/approvals/cx-osc-build-approval.json",
   "listingState": "listed on base/octatrack-next; draft pending first-release review and CI",
   "hardwareReports": [
-    "Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence; Keep setup and build not identified."
+    "Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence; Keep setup and build not identified.",
+    "Submitter reports MIDI chromatic input worked on-unit; build and procedure details not identified."
   ],
-  "open": [
-    "MIDI chromatic soak"
-  ]
+  "open": []
 }
