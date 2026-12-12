@@ -1,1 +1,1 @@
-Development: the isolated package build refuses a Docker image built before `sdk/build/Dockerfile` last changed, and says how to rebuild it, instead of building packages CI will not reproduce.
+Development: the isolated package build refuses a Docker image built from another `sdk/build/Dockerfile`, or one that does not say which, and prints the command to rebuild it, instead of building packages CI will not reproduce.
