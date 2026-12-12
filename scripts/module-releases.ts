@@ -1,7 +1,6 @@
 import type { Plugin } from 'vite'
 import { COMMUNITY_MODULES } from '../src/community/modules'
-import { isModulePaused, isBetaModule } from '../src/catalog/availability'
-import { isBetaRelease } from '../src/community/module-release-audience'
+import { isModulePaused, isBetaModule, isBetaRelease } from '../src/catalog/availability'
 import { moduleChangelogs } from '../src/community/module-changelogs'
 import type { ModuleReleaseManifest } from '../src/community/module-release-contract'
 import { readFirmwareBuildManifest } from './firmware-build-manifest.mjs'
