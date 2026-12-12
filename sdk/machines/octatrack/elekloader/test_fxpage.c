@@ -37,13 +37,15 @@ static unsigned recipe(void) /* 1 integer, 1 string, slot 2 inherited, one forma
     put32(image + 4, ADDR(donor));
     mu_sha256(donor, PAGE, image + 8);
     image[40] = 0, image[41] = 1 << 2;          /* inherited: slot 2 */
-    image[42] = 1, image[43] = 1, image[44] = 1;
+    image[42] = 2, image[43] = 1, image[44] = 1, image[45] = 0;
     uint8_t *e = image + 52;
     e[0] = 0, e[1] = 0x5e, e[2] = 1, put32(e + 4, 77); e += 8;        /* default of knob 0 */
+    e[0] = 1, e[1] = 6, e[2] = 4, put32(e + 4, ADDR(image + 144)); e += 8; /* widget for parameter D */
     e[0] = 0, e[1] = 22, e[2] = 6, e[3] = 4; memcpy(e + 4, "SIZE", 4); e += 8;
     uint8_t *code = image + 128;
     e[0] = 8, e[1] = 1, e[2] = 1; put32(e + 4, ADDR(code)); e[8] = 0, e[9] = 16; e[12] = 0, e[13] = 8;
     put32(code + 8, 0x16);                      /* the knob names, descriptor-relative */
+    image[144] = 0x4e; image[145] = 0x75;        /* callback entry, RTS in this host fixture */
     return 160;
 }
 /* Words that point into [low, low + bytes): big-endian at every even address of the modelled memory outside that
@@ -70,7 +72,8 @@ int main(void)
     uint8_t *d = pages[27];
     CHECK(d[3] == 27 && d[0x5e] == 77 && !memcmp(d + 22, "SIZE\0\0", 6) && d[100] == (uint8_t)(100 * 7));
     CHECK((be32(d + 0x18e) & 0xf00u) == 0x600u);                              /* inherited from the donor */
-    CHECK(be32(d + 0xca + 32) == ADDR(image + 128) && be32(d + 0xfa + 32) == 0);
+    CHECK(be32(d + 0xca + 32) == ADDR(image + 128) && be32(d + 0xfa + 32) == 0 &&
+          be32(d + 0xfa + 12) == ADDR(image + 144));
     CHECK(be32(image + 128 + 8) == ADDR(d) + 0x16 && be32(image + 48) == ADDR(d) && invalidations == 1);
 #ifdef MODWERK_CACHED_MODULES
     CHECK(pushes == 1 && pushed_at == ADDR(image + 128) && pushed_bytes == 16 && pushed_before == 0);
@@ -103,28 +106,34 @@ int main(void)
     formats = 0; modwerk_fxpage_names(ADDR(pages[26]), 2, 1, 0); CHECK(!formats);   /* a dropped page: nothing */
     /* Refused: another donor's bytes, a fixup past its code, the image cut short, a stock effect's id. */
     bytes = recipe(); image[8] ^= 1; CHECK(!modwerk_fxpage_build(26, image, bytes, 2));
-    bytes = recipe(); image[52 + 16 + 13] = 14; CHECK(!modwerk_fxpage_build(26, image, bytes, 2));
+    bytes = recipe(); image[52 + 24 + 13] = 14; CHECK(!modwerk_fxpage_build(26, image, bytes, 2));
     bytes = recipe(); CHECK(!modwerk_fxpage_build(26, image, 140, 2));
     CHECK(!modwerk_fxpage_build(21, image, bytes, 2));
     /* A formatter with more than five labels: the shared wide dial lists it with its maximum while listed. */
-    bytes = recipe(); image[52 + 16 + 3] = 64; CHECK(modwerk_fxpage_build(26, image, bytes, 2));
+    bytes = recipe(); image[52 + 24 + 3] = 64; CHECK(modwerk_fxpage_build(26, image, bytes, 2));
     CHECK(modwerk_wide_table[0] == ADDR(image + 128) && modwerk_wide_table[1] == 64 && !modwerk_wide_table[2]);
     modwerk_fxpage_drop(26); CHECK(!modwerk_wide_table[0]);
-    bytes = recipe(); image[52 + 16 + 3] = 4; CHECK(!modwerk_fxpage_build(26, image, bytes, 2)); /* 5 labels or fewer: no */
+    bytes = recipe(); image[52 + 24 + 3] = 4; CHECK(!modwerk_fxpage_build(26, image, bytes, 2)); /* 5 labels or fewer: no */
     /* Refused before any write, page and image alike: formatter code over a record or the head, a repeated or
      * overlapping fixup, a second formatter's code inside the first's. A fixup there would move what is read next. */
     uint8_t page_before[PAGE], image_before[256];
     memcpy(page_before, pages[26], PAGE);
 #define REFUSED(edit) do { bytes = recipe(); edit; memcpy(image_before, image, 256); \
         CHECK(!modwerk_fxpage_build(26, image, bytes, 2) && !memcmp(pages[26], page_before, PAGE) && !memcmp(image, image_before, 256)); } while (0)
-    REFUSED(put32(image + 52 + 16 + 4, ADDR(image + 64)));
-    REFUSED(put32(image + 52 + 16 + 4, ADDR(image + 40)));
-    REFUSED((image[52 + 16 + 1] = 2, image[52 + 16 + 15] = 8));
-    REFUSED((image[52 + 16 + 1] = 2, image[52 + 16 + 15] = 10));
-    REFUSED((image[44] = 2, memcpy(image + 84, image + 68, 16), put32(image + 84 + 4, ADDR(image + 136))));
-    bytes = recipe(); image[52 + 16 + 1] = 2, image[52 + 16 + 15] = 12; CHECK(modwerk_fxpage_build(26, image, bytes, 2));
+    REFUSED(put32(image + 52 + 24 + 4, ADDR(image + 64)));
+    REFUSED(put32(image + 52 + 24 + 4, ADDR(image + 40)));
+    REFUSED((image[52 + 24 + 1] = 2, image[52 + 24 + 15] = 8));
+    REFUSED((image[52 + 24 + 1] = 2, image[52 + 24 + 15] = 10));
+    REFUSED((image[44] = 2, memcpy(image + 92, image + 76, 16), put32(image + 92 + 4, ADDR(image + 136))));
+    REFUSED((image[76] = 12)); /* invalid parameter slot */
+    REFUSED((image[45] = 1)); /* reserved recipe byte */
+    REFUSED((put32(image + 64, ADDR(image + 64)))); /* callback cannot point into the recipe */
+    REFUSED((put32(image + 64, ADDR(image + 160)))); /* callback must start inside the package */
+    REFUSED((image[52] = 1, image[53] = 6, image[54] = 4)); /* duplicate widget slot */
+    bytes = recipe(); image[52 + 24 + 1] = 2, image[52 + 24 + 15] = 12; CHECK(modwerk_fxpage_build(26, image, bytes, 2));
     modwerk_fxpage_drop(26);
-    bytes = recipe(); image[44] = 2, memcpy(image + 84, image + 68, 16), image[84] = 9, put32(image + 84 + 4, ADDR(image + 144));
+    bytes = recipe(); image[44] = 2, memcpy(image + 92, image + 76, 16), image[92] = 9,
+        put32(image + 92 + 4, ADDR(image + 144)), put32(image + 64, ADDR(image + 176)), image[176] = 0x4e, image[177] = 0x75, bytes = 192;
     CHECK(modwerk_fxpage_build(26, image, bytes, 2) && be32(pages[26] + 0xca + 36) == ADDR(image + 144) &&
           be32(image + 144 + 8) == ADDR(pages[26]));
     modwerk_fxpage_drop(26);
@@ -142,10 +151,13 @@ int main(void)
     /* Removal leaves nothing behind (#2616): 26 built from a second image while 27 keeps the first, a wide formatter
      * included. Its page held formatter addresses into its image; after the drop no word does, and the page stock may
      * still hold draws MISSING. The other image keeps its words: the sweep sees them. */
-    bytes = recipe(); image[52 + 16 + 3] = 64;
+    bytes = recipe(); image[52 + 24 + 3] = 64;
     uint8_t *other = modwerk_test_memory + 0x3000;
-    memcpy(other, image, bytes); put32(other + 52 + 16 + 4, ADDR(other + 128));
-    CHECK(modwerk_fxpage_build(26, other, bytes, 3) && modwerk_fxpage_build(27, image, recipe(), 2));
+    memcpy(other, image, bytes);
+    put32(other + 52 + 24 + 4, ADDR(other + 128));
+    put32(other + 64, ADDR(other + 144));
+    CHECK(modwerk_fxpage_build(26, other, bytes, 3));
+    CHECK(modwerk_fxpage_build(27, image, recipe(), 2));
     CHECK(into(ADDR(other), bytes) > 0 && into(ADDR(image), bytes) > 0);
     modwerk_fxpage_drop(26);
     CHECK(into(ADDR(other), bytes) == 0 && !memcmp(pages[26], MISSING_PAGE, PAGE) && into(ADDR(image), bytes) > 0);

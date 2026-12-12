@@ -3,8 +3,10 @@
 import importlib.util
 import os
 from pathlib import Path
+import struct
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -121,6 +123,7 @@ class ProvenanceTests(unittest.TestCase):
                 else:
                     self.assertEqual(message, 'Cannot establish or inspect the Windows private-output DACL.')
 
+
     def test_windows_acl_requires_owner_only_protected_inheritable_full_control(self):
         sid = 'S-1-5-21-1-2-3-1001'
         rule = dict(sid=sid, kind='Allow', rights=prep.private_paths.FULL_CONTROL, inheritance=3, propagation=0)
@@ -170,6 +173,63 @@ $acl.AddAccessRule($rule)
         with self.assertRaisesRegex(ValueError, 'junction'):
             prep.private_directory(junction)
 
+
+class RuntimeSpanBuilderTests(unittest.TestCase):
+    def test_compile_image_handles_widget_recipe_and_linked_symbols(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'src/catalog').mkdir(parents=True)
+            (root / 'src/engine/assets').mkdir(parents=True)
+            (root / 'src/catalog/module-documents.json').write_text(
+                '{"modules":[{"id":"tapeecho","name":"Tape Echo"}]}')
+            (root / 'src/engine/assets/dsp-packages.json').write_text(
+                '{"packages":[{"id":"tapeecho"}]}')
+            class Symbols(dict):
+                pass
+
+            symbols = Symbols(widget=0x10020)
+            symbols.function_entries = frozenset({0x10020})
+
+            class Builder:
+                SHIFT = 0x10000
+
+                @staticmethod
+                def link_units(objects, prefix, origin, temporary, anywhere=False):
+                    (temporary / ('%x.elf' % (origin + Builder.SHIFT))).write_bytes(b'elf')
+                    return b'unit', symbols, 0, []
+
+                @staticmethod
+                def page_section(module):
+                    return bytes(8), [], [(4, 'widget')]
+
+                @staticmethod
+                def octabam_units(module, origin, cross, upstream, dsp=False):
+                    Builder.link_units([], cross, origin, Path(temporary), False)
+                    return b'unit', 0, [], [], [], symbols
+
+                @staticmethod
+                def widget_callback(linked_symbols, name):
+                    address = linked_symbols.get(name)
+                    if address not in linked_symbols.function_entries:
+                        raise ValueError('not an exported ColdFire function')
+                    return address
+
+                @staticmethod
+                def dsp_section(*args):
+                    return {'words': [0], 'relocations': []}
+
+            def objcopy(command, check, capture_output):
+                Path(command[-1]).write_bytes(b'high image')
+                return subprocess.CompletedProcess(command, 0)
+
+            resources = SimpleNamespace(slots=1, cycles=1, cycles_kind='modeled', state=1,
+                                       buffer=0, layout=1)
+            with mock.patch.object(prep.subprocess, 'run', side_effect=objcopy):
+                result = prep.compile_image(Builder, root, root, 'tapeecho', 'm68k-elf-', resources, root)
+
+        self.assertEqual(struct.unpack_from('>I', result['image'], 4)[0], 0x10020)
+        self.assertEqual(result['offsets'], [4])
+        self.assertEqual(result['origin'], 16)
 
 class StrictScannerTests(unittest.TestCase):
     def test_unused_hook_words_are_filler_but_stock_bytes_beside_them_count(self):
