@@ -8,7 +8,7 @@ const folder = resolve('sdk/machines')
 const profiles = readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => JSON.parse(readFileSync(resolve(folder, entry.name, 'machine.json'), 'utf8')))
 const octatrack = () => structuredClone(profiles.find(profile => profile.id === 'octatrack'))
 // An open machine with no finished steps, kept independent of any profile's live progress.
-const syntakt = () => ({ ...structuredClone(profiles.find(profile => profile.id === 'syntakt')), status: 'open', steps: { format: 'open', rebuild: 'open', boot: 'open', core: 'open', mods: 'open' }, firmware: undefined, research: undefined })
+const syntakt = () => ({ ...structuredClone(profiles.find(profile => profile.id === 'syntakt')), status: 'open', steps: { format: 'open', rebuild: 'open', boot: 'open', core: 'open', mods: 'open' }, firmware: undefined, research: undefined, stack: undefined })
 
 describe('machine profiles', () => {
   it('validates every machine and matches the generated registry', () => {
