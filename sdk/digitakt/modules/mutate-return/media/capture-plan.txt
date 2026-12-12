@@ -1,0 +1,103 @@
+wait 1000
+tap GLOBAL
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+tap DOWN
+snap settings-row
+tap YES
+wait 500
+tap YES
+wait 500
+turn A -1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn A 1 40
+turn C 1 40
+turn C 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+turn H 1 40
+wait 500
+snap chaos-page
+tap DOWN
+wait 300
+turn B -1 40
+turn B 1 40
+turn B 1 40
+turn C 1 40
+turn D 1 40
+wait 500
+snap shape-page
+tap NO
+wait 300
+tap NO
+wait 300
+tap TRIG
+wait 300
+press TRK
+wait 100
+tap PTN
+release TRK
+wait 500
+snap view-page
+tap SRC
+wait 500
+snap view-four
+tap LFO
+wait 500
+snap view-pairs
+tap AMP
+wait 300
+tap AMP
+wait 500
+snap view-objects

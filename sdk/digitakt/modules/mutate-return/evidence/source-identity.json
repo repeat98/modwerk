@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256 of canonical sorted JSON {sources,build}; UTF-8, compact separators",
+  "sha256": "3bd6855c179afc528fdd9d9098deef367b41689c51937164d173d4d47b096f1a",
+  "sources": {
+    "src/row.s": "951b5e5022dec96c550613e43d1afe295cba5acd8571ee8ce0626a410dd5a22b",
+    "src/mutate.c": "c9849c907177161b993e49d23cba0f4fe2bef76bfca8e973603ea46c58ec5cfb",
+    "src/engine.c": "d5e9d177d5efcf72bf5b509c5fb33c438147153a58abb50d7e3593164b4561f1"
+  },
+  "build": {
+    "schemaVersion": 1,
+    "sources": [
+      "src/row.s",
+      "src/mutate.c",
+      "src/engine.c"
+    ],
+    "defsym": {},
+    "cflags": [
+      "-std=c99",
+      "-Os",
+      "-fno-common",
+      "-Wextra",
+      "-Werror"
+    ],
+    "weak": [],
+    "subscribe": [
+      {
+        "event": "ev_settings",
+        "fn": "mr_settings_row",
+        "order": 50
+      },
+      {
+        "event": "ev_key",
+        "fn": "mr_key",
+        "order": 50
+      },
+      {
+        "event": "ev_enc",
+        "fn": "mr_enc",
+        "order": 50
+      },
+      {
+        "event": "ev_tick",
+        "fn": "mr_tick",
+        "order": 50
+      },
+      {
+        "event": "ev_draw",
+        "fn": "mr_draw",
+        "order": 90
+      }
+    ],
+    "contribute": [],
+    "collections": {},
+    "copied": [],
+    "regions": [],
+    "claims": [
+      "settings:MUTATE"
+    ],
+    "requires": [],
+    "derive": null,
+    "releases": {
+      "1.54": {
+        "defsym": {},
+        "cflags": [],
+        "sites": []
+      }
+    }
+  }
+}

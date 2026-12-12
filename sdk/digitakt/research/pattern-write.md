@@ -62,7 +62,15 @@ Trig flags (H): `0x400261c2(trk, step, on)` turns a note trig on or off. Turning
 
 The TRIG page reaches the same setters through `TrigParameterSet::set` `0x4000f79c(set, id, value << 8, step)`: id 18 NOTE, 19 VEL, 20 LEN, 21 micro, 22 condition, 26–28 NOTE 2–4 (H).
 
-P-locks live elsewhere: `pattern + 0x38F0 + t * 0x1B35`, 108 bytes per step (M for the address arithmetic). The saved pattern holds at most 80 locked (track, parameter) rows (H for the loader).
+P-locks live elsewhere: `pattern + 0x38F0 + t * 0x1B35`, right after the sixteen tracks (H, seen in digiemu on tracks 1 and 2). The saved pattern holds at most 80 locked (track, parameter) rows (H for the loader).
+
+| Offset in a track's locks | Type | Field | Conf. |
+| --- | --- | --- | --- |
+| `step * 0x6C + slot * 2` | s16[53] per step | the locked value of parameter slot 0–52, big-endian; -1 (`ff ff`) = not locked | H |
+| `step * 0x6C + 0x6A` | u16 | how many slots of that step are locked; 0 = no lock | M |
+| `0x1B00 + slot` | u8[53] | 1 when any step of the track locks that slot | M |
+
+A lock turned in on the FLTR page with knob C wrote slot 31 (track 1) and slot 32 (track 2) and set the step's count and the summary byte (Mutate Return's TESTING.md, item 23). Which parameter each slot is was not mapped. Mutate Return reads the count to mark locked steps; the Euclidean module copies whole steps and rebuilds the summary.
 
 ## Making playback and the screen see an edit
 
