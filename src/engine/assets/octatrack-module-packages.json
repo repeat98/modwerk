@@ -1486,8 +1486,8 @@
       "fills": 0,
       "name": "slice-mem",
       "module": "8729fd82",
-      "bytes": 1124,
-      "sha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a"
+      "bytes": 1384,
+      "sha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038"
     }
   ],
   "usbAudio": {

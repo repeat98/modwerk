@@ -27233,10 +27233,10 @@
         ]
       },
       "resources": {
-        "recorded": "2026-12-11",
+        "recorded": "2026-12-12",
         "storage": {
           "label": "ColdFire code",
-          "display": "724 bytes",
+          "display": "928 bytes",
           "value": null,
           "unit": "see display",
           "method": "static",
@@ -27245,7 +27245,7 @@
         },
         "processing": {
           "label": "ColdFire worst event",
-          "display": "122815 cycles/event",
+          "display": "122809 cycles/event",
           "value": null,
           "unit": "see display",
           "method": "emulator",
@@ -27278,16 +27278,16 @@
           "unit": "percent-of-frame",
           "measure": "frame-interrupt",
           "tool": "npm run device:price -- --write",
-          "date": "2026-12-11",
-          "conditions": "H01, Part 1, stopped (the developer's test bank); base development twin a726d533 of base 0.8.6 (5d18c3521, the beta flags without the controller rows and the stream channel, --dev), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 38.3 % before, 38.2 % installed and used nowhere; CPU meter 54.9 % before, 54.9 % at rest.",
+          "date": "2026-12-12",
+          "conditions": "H02, Part 1, stopped (the developer's test bank); base development twin a726d533 of base 0.8.6 (5d18c3521, the beta flags without the controller rows and the stream channel, --dev), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.6 % before, 32.6 % installed and used nowhere; CPU meter 46.7 % before, 46.7 % at rest.",
           "source": "evidence/cpu-price.json"
         }
       },
       "tests": {
         "report": "TESTING.md",
-        "summary": "On an MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package 5c2fe7bc (2026-12-11): npm run test:procedure steps 6-10 passed (device:test, 120 s soak, device:price 0 at rest, put back); by hand, SLICE MEM ON wrote the played slice as the STRT lock of a trig placed in GRID RECORDING, over 42 presses while playing with a STOP and a Part change, no fault. ot_emu: the dearest key and tick spans (evidence/performance.json). Earlier, on 2026-12-09: the OFF / ON checks, a power cycle and a project save and reload (TESTING.md). Not run: the Keep and removal run (device:qualify), a Part reload on its own, slices past 16 on the unit, MIDI and scenes while placing trigs.",
+        "summary": "On an MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package ea66a44e (2026-12-12): npm run test:procedure passed (device:test, 120 s soak, device:price 0 at rest, put back); by hand, SLICE MEM ON wrote the played slice as the STRT lock of a trig placed in GRID RECORDING, a bank or pattern pick wrote nothing, steps 33-64 got the lock, and 42 presses while playing with a STOP and a Part change ran without a fault; the developer's two 360 s trials reported as expected; device:qualify --keeps-ok Kept and removed it with 12 Part switches and a bank change, no fault. ot_emu: the dearest key and tick spans (evidence/performance.json). Earlier, on 2026-12-09: the OFF / ON checks, a power cycle and a project save and reload (TESTING.md). Not run on this build: a power cycle with it kept, MIDI and scenes while placing trigs.",
         "hardwareStatus": "reported",
-        "evidenceRevision": "5d18c35218fe808ceceb2b4f2055ab973c115db5",
+        "evidenceRevision": "d2f7e892e49993acbf63e3332ffa612d588b4430",
         "gates": [
           "modules/slice-mem/verify.py"
         ],
@@ -27309,8 +27309,8 @@
             "screenshotStyle": "black-and-white"
           },
           "moduleVersion": "0.1.0-experimental",
-          "sourceSha256": "764d99d1bfe0edf449cc6d3c77093c4d8f8cf98ef7431385b0d5e6b53bad6d27",
-          "imageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
+          "sourceSha256": "d4fb0180dee5fce97f06f1721d7c8c935577121eea9f7a79964130451bbc506d",
+          "imageSha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038",
           "cycles": [
             {
               "processor": "coldfire",
@@ -27360,18 +27360,17 @@
             "kind": "functional",
             "status": "reported",
             "model": "MKII",
-            "testedOn": "2026-12-11",
+            "testedOn": "2026-12-12",
             "tester": "obbiie",
-            "sourceRevision": "5d18c35218fe808ceceb2b4f2055ab973c115db5",
-            "imageSha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a",
-            "summary": "On the developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of base 0.8.6, 2026-12-11: npm run test:procedure on package 5c2fe7bc (built from 5d18c352) passed the software checks, the DSP cost model, reading the unit, the scripted trial (device:test), a 120 s soak, the cost at rest (0 added to the frame interrupt with the setting OFF) and the put-back. By hand, in 120 s RAM trials: SLICE MEM turned ON in PROJ > MODWERK > SETTINGS; slice 6 played in SLICES trig mode, then trig 15 placed in GRID RECORDING while playing showed STRT locked to SL6; 42 presses with a STOP and a Part change between ran with no stall, crash or skipped frame.",
+            "sourceRevision": "d2f7e892e49993acbf63e3332ffa612d588b4430",
+            "imageSha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C, RAM-booted development twin a726d533 of base 0.8.6), 2026-12-12, npm run test:procedure passed on package ea66a44e built from d2f7e892: software checks, beside every other module, the DSP cost model, reading the unit, the scripted unit pass, a 120 s soak, the cost on the unit (adds 0 at rest) and the put-back. In 120 s trials with SLICE MEM ON: a bank or a pattern change while a trig is held writes nothing; a bank pick in GRID RECORDING writes nothing; the next trig after a pick still gets the remembered slice; steps 33 and 64 get the lock; 42 presses while playing with a STOP and a Part change between ran without a stall or error. Slices past 16 and a Part reload passed on the earlier build, whose code for both is unchanged. The developer's own stage, two 360 s trials on the same unit, reported as expected: OFF placed trigs on SL1, ON placed the last played slice, a bank pick and a pattern change while a trig was held changed nothing, and no hiccups or late sounds while placing trigs during playback.",
             "limitations": [
-              "Not run: device:qualify, the Keep and removal run on the unit (its command was not approved in this session).",
-              "Not run: emulator rehearsal (step 5); the key and tick cost was measured in ot_emu separately (evidence/performance.json).",
-              "Not run on the unit: a Part reload on its own, slices past 16, steps 33-64, two tracks at once, MIDI and scenes while placing trigs.",
-              "Not measured: the frame-interrupt price with the setting ON (device:price read it at rest with OFF); it never runs in the frame interrupt.",
-              "Not recorded: MAIN and CUE over USB; Slice Mem makes no sound of its own, it only writes STRT locks.",
-              "From 2026-12-09 (TESTING.md, the earlier stage 2 on the flashed published base ddb56b72): OFF places no lock, ON places the played slice, the choice survives a power cycle, locks survive a project save and reload. Not repeated on this build's run."
+              "Not run: the emulator rehearsal (test:procedure ran with --no-emulator); the key-press cost was measured in ot_emu separately (evidence/performance.json).",
+              "Not run on this build: a power cycle with it kept (the unit ran a RAM-booted development twin, which a power cycle drops). The Keep and removal run (device:qualify --keeps-ok) passed on 2026-12-12, and the earlier build 5c2fe7bc was kept through a power cycle on 2026-12-09.",
+              "No audio recorded: the module writes STRT locks only and makes no sound of its own.",
+              "Two instances, FX slots and DSP cores do not apply: it is a ColdFire key and tick module with one setting.",
+              "Not tested in the developer's stage: MIDI, scenes and recording while placing trigs, and Slice Mem beside the other modules kept on their unit (the RAM-booted twin ignores the card set)."
             ],
             "report": "TESTING.md"
           }

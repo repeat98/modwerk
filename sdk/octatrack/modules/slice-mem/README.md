@@ -53,6 +53,10 @@ when you hold the trig.
   kept.
 - It writes the STRT lock only. On a track whose STRT does not select slices
   (slices off in SRC SETUP), the lock plays as an ordinary start point.
+- Trig keys pressed to choose a bank or a pattern (BANK or PATTERN held, or
+  the bank and pattern you pick after pressing BANK) are left alone: they
+  neither change the remembered slice nor get a lock. A bank or pattern change
+  between pressing and releasing a trig writes nothing.
 - It patches no stock code and claims no keys: `modules:compat` finds no clash
   with any active module or the base.
 
@@ -67,9 +71,11 @@ else (`runtime.json`). While SLICE MEM is OFF both entry points return at once.
 
 - `module_key` sees a trig key going down before stock acts on it. In SLICES
   trig mode it remembers the slice played on the panel's track (page × 16 +
-  key). In GRID RECORDING it snapshots the track's trigs.
-- `module_tick`: once every trig key is up again, each trig that is new since
-  the snapshot and has no STRT lock gets the remembered slice's STRT (stock's
+  key). In GRID RECORDING it snapshots the track's trigs, with the bank and
+  pattern they belong to. Trig presses that pick a bank or a pattern are
+  neither: it follows BANK and PATTERN to tell them apart.
+- `module_tick`: once every trig key is up again, on the same bank, pattern and
+  track, each trig that is new since the snapshot and has no STRT lock gets the remembered slice's STRT (stock's
   own encoding, slice × 2). It writes the lock as stock's lock writer does: the
   bank, its battery-backed copy, the bank and project edited marks, then
   stock's after-edit routine.
