@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "machine": "digitakt",
+  "moduleId": "shift-loop",
+  "moduleVersion": "0.1.0-experimental",
+  "capturedAt": "2026-12-06",
+  "firmware": "1.54",
+  "imageSha256": "be654ea49b3f6c26f9ffec2d52468f45e1df0a0f4c7191e1380f74ebce448a8f",
+  "stockSha256": "f78ba80fa7b1da5fb0e1ff61ad61e9e71aafe79f4364fc49679f3651353e3cf6",
+  "source": {
+    "repository": "https://github.com/repeat98/modwerk",
+    "revision": "uncommitted working tree, branch module/shift-loop",
+    "path": "sdk/digitakt/modules/shift-loop"
+  },
+  "build": {
+    "modules": [
+      {
+        "id": "core",
+        "version": "4.4"
+      },
+      {
+        "id": "shift-loop",
+        "version": "0.1.0-experimental"
+      }
+    ],
+    "linker": "Modwerk's scripts/link-image.mjs with vendor/elekloader/catalog/core-4.4-os1.54.elemod",
+    "outputVersion": "SL03",
+    "verified": true
+  },
+  "emulator": {
+    "repository": "https://github.com/irpina/digiemu",
+    "revision": "c1b5735835923e328f8b4950d6ba927875e5b669",
+    "unicorn": {
+      "version": "2.1.4",
+      "patches": {
+        "unicorn-2.1.4-m68k-digikit-accel.patch": "7048704a068cb074b93b751df4b1a73fd8972c1c0cc27e30774c4c2771ec2b5c",
+        "unicorn-2.1.4-m68k-digikit-speed.patch": "9560613223502656e82adc1ecc36d5d8486995bed13ea8ddad168f8c4558a799",
+        "unicorn-2.1.4-m68k-emac-mac-load.patch": "ac128dd6836997de55e0d2ad70d7a2978639168090f552c5634da50fddc70bfe",
+        "unicorn-2.1.4-m68k-emac-modes.patch": "5fc44429ea913c5256c34a6e9c93ab90f727f120b4f12922a8f35a952fd1dace",
+        "unicorn-2.1.4-m68k-fast-mem.patch": "7f79332f318352cbd8055386dbf5149efc801d0663ae2450e33f9f39fed53374",
+        "unicorn-2.1.4-m68k-hook-ccr-sync.patch": "56de71acf2adbd5ca2f448095478e65e49fd79d378aeb5b5e4217d2c90f52f4e"
+      },
+      "librarySha256": "16a46d878c641e7645c53292f15718ffd44b9836b22d9d323badad89a791e9f6"
+    },
+    "python": "3.12.16",
+    "platform": "Darwin x86_64",
+    "hle": false,
+    "audioRecording": false,
+    "cycleTiming": false,
+    "framebuffer": "firmware front LCD buffer at panel_diff flush",
+    "scale": 6,
+    "frameSelection": "Most populated actual LCD frame within the final 250 ms after the latest panel action; 6x integer scaling."
+  },
+  "setup": {
+    "project": "Disposable first-boot A01 (the emulator's default project), track 1. Core 4.4 and Shift Loop only.",
+    "fixture": "No sample fixture required.",
+    "sandbox": "Private temporary output only."
+  },
+  "inputs": [
+    [
+      1500.0,
+      "press 23"
+    ],
+    [
+      1560.0,
+      "release 23"
+    ],
+    [
+      1647.574,
+      "press 23"
+    ],
+    [
+      1714.243,
+      "release 23"
+    ],
+    [
+      2314.261,
+      "turn 8 +4"
+    ],
+    [
+      2464.265,
+      "turn 2 -80"
+    ],
+    [
+      2614.269,
+      "turn 5 +127"
+    ],
+    [
+      2614.269,
+      "turn 5 +33"
+    ],
+    [
+      3164.285,
+      "press 10"
+    ],
+    [
+      3264.288,
+      "release 10"
+    ],
+    [
+      7314.406,
+      "press 11"
+    ],
+    [
+      7414.409,
+      "release 11"
+    ],
+    [
+      7714.418,
+      "press 13"
+    ],
+    [
+      7814.421,
+      "release 13"
+    ]
+  ],
+  "captures": [
+    {
+      "path": "media/page-open.png",
+      "sha256": "b0a61a3c40f247e7fc0bb354ffd28a5e304dadc334c5d48220ef16f60763ae95",
+      "atMs": 2099.9997863247863,
+      "requestedAtMs": 2314.2608974358973,
+      "plan": "wait 1500\ntap LFO 60 80\ntap LFO 60 600\nsnap page-open\nturn H 1\nturn B -20\nturn E 40\nwait 400\nsnap page-on\ntap PLAY 100 50\nwait 4000\nsnap page-playing\ntap STOP 100 300\ntap NO 100 600\nsnap page-closed\n"
+    },
+    {
+      "path": "media/page-on.png",
+      "sha256": "d4fc1354f3c435e22b13ab2cf097393b6c11f8ffd345d8dd221d362a019e7813",
+      "atMs": 2920.0002136752137,
+      "requestedAtMs": 3164.2852564102564,
+      "plan": "wait 1500\ntap LFO 60 80\ntap LFO 60 600\nsnap page-open\nturn H 1\nturn B -20\nturn E 40\nwait 400\nsnap page-on\ntap PLAY 100 50\nwait 4000\nsnap page-playing\ntap STOP 100 300\ntap NO 100 600\nsnap page-closed\n"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "shift-loop-2026-12-10",
+  "about": "Modwerk source-only shift-loop package for Digitakt I OS 1.54, compiled from sdk/digitakt/modules/shift-loop.",
+  "cores": [],
+  "mods": [
+    {
+      "file": "shift-loop-0.1.0-experimental-os1.54.elemod",
+      "sha256": "633539033373236771fff55fd53653ef08e018833f19f08baabc3dd3afef0670",
+      "id": "shift-loop",
+      "version": "0.1.0-experimental",
+      "device": "digitakt-mk1",
+      "os": "1.54",
+      "license": "GPL-3.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "d265d91ebbbe8b95da9cafb02ba92b77d37bc11c",
+        "path": "sdk/imports/packages/shift-loop/shift-loop-0.1.0-experimental-os1.54.elemod"
+      },
+      "title": "Shift Loop",
+      "requires": [
+        "core"
+      ],
+      "conflicts": [],
+      "summary": "A looping shift register writes each step's note, and if you like its trig and velocity, one step behind the playhead, so a melody repeats, drifts or changes completely as it comes round.",
+      "description": "A looping shift register writes each step's note, and if you like its trig and velocity, one step behind the playhead, so a melody repeats, drifts or changes completely as it comes round.",
+      "category": "Sequencer",
+      "author": "ivanfrency",
+      "needs_core": "4.4",
+      "on_unit": "Tested by the author on a Digitakt I, OS 1.54, with core 4.4 and Shift Loop alone (SL04 and SL05, 2026-12-10): notes follow the register and repeat at MUT 0, MUT drifts, GATE sets the rhythm, save/power-cycle/reload, track speeds, length 7, swing and pattern changes work; LFO twice opens the page from SL05."
+    }
+  ]
+}

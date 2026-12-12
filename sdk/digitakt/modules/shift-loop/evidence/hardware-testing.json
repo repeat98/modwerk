@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "reportedOn": "2026-12-10",
+  "source": "The author's answers at the unit while the agent read out each step (Claude Code session); the agent could not drive or read the unit, which has no USB link yet",
+  "reporter": "ivanfrency",
+  "status": "hardware-tested-author-reported",
+  "model": "Digitakt 1",
+  "release": "1.54",
+  "durationMinutes": 30,
+  "builds": [
+    {
+      "version": "SL04",
+      "syxSha256": "15cb132f764988d7958f1dbe242552abfbcb5448271cdf62d379de29f54936b0",
+      "modules": [
+        {
+          "id": "core",
+          "version": "4.4",
+          "sha256": "dc65ffd32869036e961953707db304a5e9926e1b235b1bfbd28b772aae0b45ae"
+        },
+        {
+          "id": "shift-loop",
+          "version": "0.1.0-experimental",
+          "note": "before the double-press fix"
+        }
+      ]
+    },
+    {
+      "version": "SL05",
+      "syxSha256": "894696657c4bc71da255e10865629e91e549d9eb0a7921e623db63bb9edf2707",
+      "modules": [
+        {
+          "id": "core",
+          "version": "4.4",
+          "sha256": "dc65ffd32869036e961953707db304a5e9926e1b235b1bfbd28b772aae0b45ae"
+        },
+        {
+          "id": "shift-loop",
+          "version": "0.1.0-experimental",
+          "sourceSha256": "99fe992e7aabfb1861a15e5484b6fc55ede95aa5d04d92ea9a4d9e8dffe3c0c9"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "build": "SL04",
+      "step": "Four trigs on track 1 (placed in grid record), page opened from SETTINGS > SHIFT LOOP, ON, MUT 0, PLAY",
+      "reported": "ja funkt: the trigs take different pitches from the second pass and the melody repeats"
+    },
+    {
+      "build": "SL04",
+      "step": "Double press on LFO",
+      "reported": "did not open the page; only SETTINGS > SHIFT LOOP did (fixed in SL05)"
+    },
+    {
+      "build": "SL04",
+      "step": "E (GATE) above OFF, then back to OFF",
+      "reported": "E changes the rhythm; at OFF the rhythm stays as it is"
+    },
+    {
+      "build": "SL04",
+      "step": "MUT 20, then MUT 0; save the project, power-cycle, reload, PLAY",
+      "reported": "Beides wie erwartet"
+    },
+    {
+      "build": "SL05",
+      "step": "LFO twice opens, LFO twice closes, one LFO press stays the stock LFO page, FUNC + LFO opens the compressor",
+      "reported": "Alles wie erwartet"
+    },
+    {
+      "build": "SL05",
+      "step": "Track speed 2x and 1/2x, track length 7, swing 60 %",
+      "reported": "Alles sauber"
+    },
+    {
+      "build": "SL05",
+      "step": "Queued pattern A02 while A01 plays, back to A01, a MIDI track if a synth is connected; any lag",
+      "reported": "Alles wie erwartet"
+    }
+  ]
+}
