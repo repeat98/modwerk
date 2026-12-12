@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    "src/machine.c",
+    "src/sk_dsp.c",
+    "src/sk_gate.c",
+    "src/amp_follow.s"
+  ],
+  "defsym": {},
+  "cflags": [],
+  "weak": [],
+  "subscribe": [
+    {
+      "event": "ev_amp_record",
+      "fn": "sk_amp_follow",
+      "order": 80
+    }
+  ],
+  "contribute": [
+    {
+      "to": "core_machines",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sy_keys_machine",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "mw_voices",
+      "order": 50,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sy_keys_voice",
+          0
+        ]
+      ]
+    },
+    {
+      "to": "mw_machine_sections",
+      "order": 50,
+      "data": "250b0000",
+      "relocs": []
+    },
+    {
+      "to": "core_params",
+      "order": 9,
+      "data": "00000000",
+      "relocs": [
+        [
+          0,
+          "abs32",
+          "sym:sy_keys_params",
+          0
+        ]
+      ]
+    }
+  ],
+  "collections": {},
+  "copied": [],
+  "regions": [],
+  "claims": [
+    "machine:37",
+    "ui:SYNTH page of the SY KEYS machine",
+    "param:the value text of slot 37's MODE and OCT records"
+  ],
+  "requires": [],
+  "derive": null,
+  "releases": {
+    "1.74": {
+      "defsym": {},
+      "cflags": [
+        "-DPARAM_RECORDS_AT=0x401bfbc8"
+      ],
+      "sites": []
+    }
+  }
+}

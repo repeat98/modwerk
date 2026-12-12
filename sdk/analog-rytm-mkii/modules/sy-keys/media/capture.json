@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "machine": "analog-rytm-mkii",
+  "moduleId": "sy-keys",
+  "moduleVersion": "0.2.0-experimental",
+  "firmware": "1.74",
+  "capturedAt": "2026-12-08T22:30:00Z",
+  "imageSha256": "8bbe8682c8af73d52c87ea1e188bcc81950a87fd58d0eeb04d030643db2ff98f",
+  "build": "Modwerk's linker (scripts/link-image.mjs): the Modwerk development base's voices variant d90eb8a9 (main 144f2e178) + this folder's SY KEYS 0.2.0-experimental, materialised against stock OS 1.74, --version SK06",
+  "unit": {
+    "model": "Analog Rytm MKII",
+    "boot": "RAM boot over the development link (rytm_link.py ramboot); the flash held SK03, a development image of this module",
+    "owner": "chevyone"
+  },
+  "conditions": "The author's unit, the project already open, track 1 (BD) already set to SY KEYS from its machine list, then the link's key steps below. Frames are the unit's own 128x64 screen read over the link (rytm_link.py screen) at 3x, unmodified.",
+  "captures": [
+    {
+      "path": "media/machine-list.png",
+      "frame": "machine-list.png",
+      "plan": "rytm_link.py ramboot sy-keys-SK06.syx --label SK06; rytm_link.py steps \"TRK+BD w600 SRC w600 FUNC+SRC w600 png:machine-list.png NO w600 w3000 nudgeA-31 w1500 png:synth-poly.png PUSH_G w600 png:synth-sync.png PUSH_G w600 png:back.png\"",
+      "sha256": "94c64a683b2b881702db7c669a6a5291408203c7fdd910e5afc001d1895e5452"
+    },
+    {
+      "path": "media/synth-poly.png",
+      "frame": "synth-poly.png",
+      "plan": "(the same steps) after NO closes the list and A is turned fully down: MODE POLY, 32', LFO SYNC",
+      "sha256": "8b98bb2d383dcaa81364786aca3fb30a0e370496b1446f945c2b6062e141f193"
+    },
+    {
+      "path": "media/synth-free.png",
+      "frame": "synth-sync.png",
+      "plan": "(the same steps) after one PUSH_G: the LFO steps to FREE",
+      "sha256": "dac91d62af70fdffddf768597f4570a8a3f50bc6a7abe8011d795b882b270936"
+    }
+  ]
+}
