@@ -1,8 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later OR Elastic-2.0
 // Copyright (c) 2026 Jannik Aßfalg (repeat98)
 import { useEffect, useState } from 'react'
-import { api } from './api'
-import { BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
+import { api, post } from './api'
+import { BETA_TESTER_LIMIT, betaInvitationRoute, betaRisksAccepted } from '../config/beta-invitation'
+
+// The extra invitation has no limit.
+export type BetaInvitation = { status: 'pending' | 'active' | 'full'; testers: number; limit: number | null; risksVersion: string }
+
+/** If the reply was lost, check what the Worker committed. Never submit the acceptance a second time. */
+export async function acceptBetaInvitation(campaign: string, risksVersion: string) {
+  const path = '/auth/beta-invitations/' + campaign
+  try {
+    return await post<BetaInvitation>(path, { acceptRisks: true, risksVersion })
+  } catch (failure) {
+    const current = await api<BetaInvitation>(path).catch(() => null)
+    if (current && (current.status === 'active' || current.status === 'full' ||
+        (current.status === 'pending' && !betaRisksAccepted(current.risksVersion)))) return current
+    throw failure
+  }
+}
 
 /** GET /api/auth/beta-join: the public round's open places (0 while it is closed or the pool is full) and the pool's size. */
 export type BetaPlaces = { placesLeft: number; limit: number }

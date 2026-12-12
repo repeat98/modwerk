@@ -3,17 +3,15 @@ import { BASE_RECOVERY_NOTICE, BETA_NEEDS, BETA_REPORTING_NOTICE, DT2_RECOVERY_N
 import { BETA_TESTER_LIMIT, betaInvitationRoute, betaRisksAccepted } from '../config/beta-invitation'
 import { DEVELOPMENT_DISCORD_URL } from '../config/development-discord'
 import { api, post } from './api'
+import { acceptBetaInvitation, type BetaInvitation as Invitation } from './beta-join'
 import { useCommunity } from './context'
 import { accountHref } from './member-access'
 
-// The extra link has no limit, so it reports null and the page drops the pool sentence.
-type Invitation = { status: 'pending' | 'active' | 'full'; testers: number; limit: number | null; risksVersion: string }
 export function BetaInvitationPage({ campaign }: { campaign: string }) {
   const { session, loading, refresh } = useCommunity()
   const [invitation, setInvitation] = useState<Invitation | null>(null), [error, setError] = useState(''), [accepted, setAccepted] = useState(false), [busy, setBusy] = useState(false)
   const verified = !!(session.user?.verified && session.user.username)
   const valid = /^(public|[a-f0-9]{32})$/.test(campaign)
-  const load = () => api<Invitation>('/auth/beta-invitations/' + campaign).then(setInvitation)
   useEffect(() => {
     if (!valid || !verified) return
     const controller = new AbortController()
@@ -24,12 +22,11 @@ export function BetaInvitationPage({ campaign }: { campaign: string }) {
     if (!accepted || busy || !invitation || invitation.status !== 'pending') return
     setBusy(true); setError('')
     try {
-      const result = await post<Invitation>('/auth/beta-invitations/' + campaign, { acceptRisks: true, risksVersion: invitation.risksVersion })
+      const result = await acceptBetaInvitation(campaign, invitation.risksVersion)
       setInvitation(result)
-      await refresh()
+      if (result.status === 'active') await refresh()
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Beta access could not be granted. Please try again.')
-      await load().catch(() => {})
     } finally { setBusy(false) }
   }
   const discordInvitation = <div className="beta-invitation-discord"><h2>Join the beta testers on Discord</h2><p>Join our development Discord to ask questions, share feedback and help us find bugs.</p><a className="button button-primary" href={DEVELOPMENT_DISCORD_URL} target="_blank" rel="noreferrer" onClick={() => { if (invitation?.status === 'active') void post('/auth/beta-discord-invite', {}).catch(() => {}) }}>Join Discord<span className="sr-only"> (opens in a new tab)</span></a></div>
