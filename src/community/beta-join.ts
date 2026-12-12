@@ -26,12 +26,13 @@ export function useBetaPlaces(enabled: boolean): BetaPlaces | null {
   return enabled ? places : null
 }
 
-/** The library button on a beta-only machine page for a visitor without beta access: Join Beta with the open places
- * (open/total), or Beta full, disabled, while no place is open (the round is closed or the pool is full). Its label starts
+/** The library button on a beta-only machine page for a visitor without beta access: Join beta with the places taken
+ * (taken/total), or Beta full, disabled, while no place is open (the round is closed or the pool is full). Its label starts
  * with the visible words, so speech input finds it. */
 export function betaJoinButton(places: BetaPlaces | null, machine: string): { href: string | null; text: string; label: string } {
   const href = '#' + betaInvitationRoute('public'), purpose = 'to load modules onto your ' + machine
-  if (!places) return { href, text: 'Join Beta', label: 'Join Beta ' + purpose }
-  if (places.placesLeft > 0) return { href, text: `Join Beta ${places.placesLeft}/${places.limit}`, label: `Join Beta, ${places.placesLeft} of ${places.limit} places open, ${purpose}` }
+  if (!places) return { href, text: 'Join beta', label: 'Join beta ' + purpose }
+  const taken = Math.max(0, places.limit - places.placesLeft)
+  if (places.placesLeft > 0) return { href, text: `Join beta ${taken}/${places.limit}`, label: `Join beta, ${taken} of ${places.limit} places taken, ${purpose}` }
   return { href: null, text: 'Beta full', label: `Beta full: no beta places are open right now. The ${machine} page is for beta testers; places open again when testers leave or a new round starts.` }
 }

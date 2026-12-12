@@ -46,7 +46,8 @@
 .link-promises li { display: flex; align-items: flex-start; gap: 10px; }
 .link-promises strong { color: var(--text); font-weight: 600; }
 .link-feature-icon { display: inline-flex; flex: none; margin-top: 1px; color: var(--accent); }
-.more-mods .link-promises { grid-template-columns: 1fr; }
+/* The Digitakt II page under its beta gate (Dt2BetaGate.tsx): visible, dimmed, out of reach. */
+.beta-gate-page { filter: blur(2px); opacity: .45; pointer-events: none; user-select: none; }
 .link-needs { color: var(--faint); font-size: 12px; line-height: 1.6; }
 .link-needs.is-missing { color: #e4b0b4; }
 @keyframes link-flow { to { stroke-dashoffset: -16; } }

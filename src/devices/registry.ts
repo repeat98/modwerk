@@ -168,8 +168,10 @@ export function parseDeviceRoute(route: string): DeviceRoute | undefined {
 export const MC_UNIT_ROUTE = 'model-cycles/unit'
 /** The Analog Rytm MKII's own page (ModelCyclesUnit.tsx's RytmUnit), beside its machine page. */
 export const RYTM_UNIT_ROUTE = 'analog-rytm-mkii/unit'
-/** The Digitakt II's own page (ModelCyclesUnit.tsx's Dt2Unit), beside its machine page. */
+/** The Digitakt II's own page (Dt2Hub.tsx), beside its machine page: Status here, its set at DT2_SET_ROUTE. Without
+ * beta access both show the page under the beta gate (Dt2BetaGate.tsx). */
 export const DT2_UNIT_ROUTE = 'digitakt-ii/unit'
+export const DT2_SET_ROUTE = 'digitakt-ii/set'
 
 /** Routes the build gives a static page at `<route>/` (scripts/site-pages.ts, scripts/forum-pages.ts), so search engines can index them; src/routing.ts moves a bare hash link to one to its path. */
 export const PATH_PAGES: readonly string[] = ['submit', 'support', 'news', 'library', 'faq', 'forum', ...DEVICES.filter(device => hasDeviceModulePages(device.id)).map(device => device.id)]

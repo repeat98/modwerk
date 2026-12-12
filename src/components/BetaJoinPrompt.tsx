@@ -4,14 +4,14 @@ import { LinkHero } from './LinkHero'
 import { api, post } from '../community/api'
 import { useCommunity } from '../community/context'
 import { accountHref } from '../community/member-access'
-import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute, betaRisksAccepted } from '../config/beta-invitation'
+import { BETA_RISKS_VERSION, BETA_TESTER_LIMIT, betaInvitationRoute } from '../config/beta-invitation'
 import { BETA_NEEDS, FLASHING_RISKS, INDEPENDENCE_NOTICE } from '../firmware-notices'
 
 // shortcut: one key per public round, so "Not now" lasts for this round only; a later round needs a new key.
 const KEY = 'modwerk.beta-join:2026-10-24'
 const ROUTE = betaInvitationRoute('public')
 // What a tester signs up for now that loading over USB is for everyone (OCTATRACK_BASE_RELEASED): new modules first and
-// the beta-only pages. Discord is then asked for by the beta note (OwnerNote.tsx); diagnostics are offered, never required.
+// the beta-only pages. Diagnostics are then offered once (LapsedDiagnostics.tsx), never required.
 const ASKS: [IconName, string, string][] = [
   ['wave', 'Try new modules first', 'Beta modules and the Digitakt II page go to testers before everyone else, over USB like any other module.'],
   ['message', 'Report bugs on Discord', 'In #beta-testers, under the same name as here.'],
@@ -25,26 +25,25 @@ function betaJoinDismissed() {
 
 /** Members and visitors without beta access, on a computer (App.tsx), while an administrator keeps the public round open
  * and places are left. It waits until the tab is visible and no other dialog is open. Once someone joins, the session
- * gives them beta access, App drops this prompt and the beta note takes over. */
-export function BetaJoinPrompt() {
+ * gives them beta access and App drops this prompt. Its drawing shows the machine of the page it opens on (`machine`):
+ * the Digitakt II there, the Octatrack everywhere else. */
+export function BetaJoinPrompt({ machine = 'octatrack' }: { machine?: 'octatrack' | 'digitakt-ii' }) {
   const { session, refresh } = useCommunity()
   const dialog = useRef<HTMLDialogElement>(null)
-  // The pool's size and the risk text's version as the Worker gives them (a Worker from before a deploy may name the previous one).
-  const [pool, setPool] = useState({ limit: BETA_TESTER_LIMIT, risksVersion: BETA_RISKS_VERSION })
+  // The pool's size as the Worker gives it. The risks shown here are always the current text, so that is the version sent.
+  const [limit, setLimit] = useState(BETA_TESTER_LIMIT)
   const [places, setPlaces] = useState(0), [open, setOpen] = useState(false), [accepted, setAccepted] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const user = session.user, verified = !!(user?.verified && user.username), usb = typeof navigator !== 'undefined' && 'usb' in navigator
   useEffect(() => {
     if (betaJoinDismissed()) return
     const controller = new AbortController()
     void api<{ placesLeft: number; limit?: number }>('/auth/beta-join', { signal: controller.signal }).then(async ({ placesLeft, limit = BETA_TESTER_LIMIT }) => {
-      let risksVersion = BETA_RISKS_VERSION
       if (placesLeft && verified) {
         const invitation = await api<{ status: string; risksVersion?: string }>('/auth/beta-invitations/public', { signal: controller.signal })
         // A member whose earlier invitation was used or revoked can't join this way, so they aren't asked.
         if (invitation.status !== 'pending') placesLeft = 0
-        if (betaRisksAccepted(invitation.risksVersion)) risksVersion = invitation.risksVersion!
       }
-      if (!controller.signal.aborted) { setPlaces(placesLeft); setPool({ limit, risksVersion }) }
+      if (!controller.signal.aborted) { setPlaces(placesLeft); setLimit(limit) }
     }).catch(() => {})
     return () => controller.abort()
   }, [verified, user?.id])
@@ -67,7 +66,7 @@ export function BetaJoinPrompt() {
     if (!accepted || busy) return
     setBusy(true); setError('')
     try {
-      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: pool.risksVersion })
+      await post('/auth/beta-invitations/public', { acceptRisks: true, risksVersion: BETA_RISKS_VERSION })
       await refresh()
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Couldn’t join the beta. Please try again.') }
     finally { setBusy(false) }
@@ -75,7 +74,7 @@ export function BetaJoinPrompt() {
   if (!open) return null
   return <dialog ref={dialog} className="base-install-dialog beta-join is-intro" aria-labelledby="beta-join-title" aria-describedby="beta-join-intro" onCancel={event => { event.preventDefault(); later() }}>
     <button type="button" className="icon-button base-install-close" aria-label="Close" onClick={later}><Icon name="close" size={18} /></button>
-    <LinkHero />
+    <LinkHero machine={machine} />
     <h2 id="beta-join-title" className="link-title" tabIndex={-1}>The beta is open for new testers</h2>
     <p id="beta-join-intro" className="base-install-intro">Beta testers try new modules before everyone else and tell us what breaks. It’s open to new testers for a short time, while places last.</p>
     {/* Without WebUSB this is all that matters here: said before the cards, not under them. */}
@@ -91,7 +90,7 @@ export function BetaJoinPrompt() {
       </>}
     {error && <p className="file-error" role="alert">{error}</p>}
     <footer className="base-install-footer">
-      <p className="link-hint">{places} of {pool.limit} places left</p>
+      <p className="link-hint">{places} of {limit} places left</p>
       <div className="base-install-actions">
         <button type="button" className="button button-quiet" onClick={later}>Not now</button>
         {usb && (!user ? <>

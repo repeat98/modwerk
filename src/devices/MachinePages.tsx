@@ -150,11 +150,14 @@ type MachineLibraryProps = AllMachinesLibraryProps & {
   // For a visitor without beta access (App.tsx): the open beta places, null while they load. A beta-only machine's
   // Build firmware button then invites into the beta. Undefined for testers and while the session loads: Build firmware.
   betaPlaces?: BetaPlaces | null
+  // The machine the header's build button opens without a `device` (All mods, Bookmarked: the active set's), so a
+  // beta-only machine's set invites into the beta there too.
+  buildDevice?: DeviceProfile
   // The Bookmarked page: only these modules (ids as in bookmarks.ts), across all machines.
   bookmarked?: readonly string[]
 }
 
-export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, betaPlaces, bookmarked }: MachineLibraryProps) {
+export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, betaPlaces, buildDevice, bookmarked }: MachineLibraryProps) {
   const w = useSetWords()
   const { session } = useCommunity()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -164,7 +167,7 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
   const canOpenBuild = (id: string) => betaUi || !isCoreBuildPreview(id)
   const betaJoin = (target: DeviceProfile) => betaPlaces !== undefined && !betaUi && BETA_JOIN_MACHINES.includes(target.id) ? betaJoinButton(betaPlaces, target.name) : undefined
   const hasMods = !device || device.status === 'available' || device.status === 'preview'
-  const deviceJoin = device && hasMods ? betaJoin(device) : undefined
+  const joinTarget = device ?? buildDevice, deviceJoin = joinTarget && hasMods ? betaJoin(joinTarget) : undefined
   const families = Array.from(new Set([
     ...(!device || device.id === 'octatrack' ? octatrackCatalogue.map(module => module.type) : []),
     ...DIGI_MODS.filter(mod => !device || mod.device === device.id).map(mod => mod.category),
