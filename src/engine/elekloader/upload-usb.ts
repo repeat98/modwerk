@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // EP0 vendor transport for the upload session: browser peer of sdk/runtime/upload/vendor.c.
 // The interface has no endpoints, so EP3 OUT stays free for USB Audio In.
-import { UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
+import { UploadCommand, UPLOAD_HEADER, UPLOAD_MAX_FRAME, UPLOAD_RESPONSE, UPLOAD_VERSION } from './upload-wire.ts'
 import type { UploadTransport } from './upload-session.ts'
 import { LOAD_BYTES, parseLoadReading, type LoadReading, SAVED_SET_METADATA_BYTES, SAVED_SET_CHUNK_BYTES,
   SAVED_SET_CHUNK_DATA, parseSavedSetMetadata, parseSavedSetChunk, ZERO_DIGEST, type SavedSetMetadata, type SavedSetSnapshot } from './upload-wire.ts'
@@ -609,9 +609,14 @@ export class UsbVendorTransport implements UploadTransport {
       // Unconfirmed submission: the device's result says whether it was accepted.
       const state = await this.result(signal)
       if (state.sequence === sequence && (state.status === 'pending' || state.status === 'ready')) return sequence
-      const refused = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
-      if (!refused) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
-      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true)
+      // A short OUT can surface as NetworkError on Windows (#2936). mv_data refuses a short frame before
+      // queueing it. Only a matching REFUSED proves we can resend that piece without starting the set over.
+      const command = new DataView(frame.buffer, frame.byteOffset).getUint16(6)
+      const refusedPiece = transferError instanceof DOMException && transferError.name === 'NetworkError' &&
+        state.sequence === sequence && state.status === 'refused' && (command === UploadCommand.begin || command === UploadCommand.chunk)
+      const stalled = sent?.status === 'stall' && (state.sequence !== sequence || state.status === 'refused')
+      if (!stalled && !refusedPiece) throw new VendorTransportError('The submission failed without a device refusal.', false, transferError)
+      if (attempt >= retries) throw new VendorTransportError('The device kept refusing the submission.', true, transferError)
       await wait(2 ** Math.min(attempt, 5), signal)
     }
   }
