@@ -244,7 +244,9 @@ export class Dt2Link {
         const load = await optional(async () => { const p = await call(LOAD); return p && parseMcLoad(p) })
         const key = setKey(identity), last = this.last, now = Date.now()
         if (!result && last && this.setRead?.key === key && now - this.setRead.at < SET_MS) return { identity, set: last.set, modules: last.modules, load, notice: undefined }
-        const set = atLeast(versionOf(identity), FIRST_SYNCING) ? await dt2Set(call) : null
+        const supportsSet = atLeast(versionOf(identity), FIRST_SYNCING)
+        const set = supportsSet ? await dt2Set(call) : null
+        if (supportsSet && !set) throw new Error('Lost contact while reading the Digitakt II module list. Reconnect and check which modules were saved.')
         const modules = await optional(() => dt2Modules(call, set))
         let notice = result?.notice
         if (notice?.tone === 'success' && (!set || dt2RestoreState(identity) ||

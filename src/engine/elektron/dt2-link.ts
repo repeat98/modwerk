@@ -118,19 +118,30 @@ export async function dt2SyncDisplay(call: McCall, position: number, total: numb
 /** The live and stored modules with their kept packages' hashes, three a reply; null without a reply. */
 export async function dt2Set(call: McCall): Promise<Dt2SetModule[] | null> {
   const out: Dt2SetModule[] = []
+  let snapshot: { total: number; state: number } | undefined
   for (let first = 0; ; ) {
     const p = await call(SET, put32(first))
     if (!p) return null
     const bytes = unpack7(p), view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    const total = view.getUint32(0), count = Math.min(3, Math.max(0, total - first))
-    if (bytes.length < 8 + 24 * count) throw new Error('The unit sent a malformed module set.')
+    if (bytes.length < 8) throw new Error('The unit sent a short module list.')
+    // Each SET page includes the +Drive generation, saved count and restore result.
+    // A replacement can change the generation without changing the number of modules.
+    const total = view.getUint32(0), state = view.getUint32(4)
+    if (snapshot && (snapshot.total !== total || snapshot.state !== state))
+      throw new Error('The Digitakt II module list changed while reading it. Check the list again.')
+    snapshot ??= { total, state }
+    const count = Math.min(3, total - first)
+    if (total > 255 || bytes.length < 8 + 24 * count) throw new Error('The unit sent a malformed module set.')
     for (let i = 0; i < count; i++) {
       const e = bytes.subarray(8 + 24 * i, 32 + 24 * i), sha = e.subarray(8, 24)
-      out.push({ id: view.getUint32(8 + 24 * i).toString(16).padStart(8, '0'), on: e[4] === 1, live: e[5] === 1,
+      const id = view.getUint32(8 + 24 * i).toString(16).padStart(8, '0')
+      if (e[4] > 1 || e[5] > 1 || out.some(module => module.id === id))
+        throw new Error('The Digitakt II sent an inconsistent module list. Check the list again.')
+      out.push({ id, on: e[4] === 1, live: e[5] === 1,
         sha: sha.every(b => b === 0) ? '' : Array.from(sha, b => b.toString(16).padStart(2, '0')).join('') })
     }
     first += count
-    if (count < 3) return out
+    if (first === total) return out
   }
 }
 
