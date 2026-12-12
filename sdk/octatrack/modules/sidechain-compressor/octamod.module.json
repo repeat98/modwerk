@@ -3,11 +3,11 @@
   "id": "sidechain-compressor",
   "key": "SIDECHAIN_COMPRESSOR",
   "name": "Sidechain Compressor",
-  "version": "0.2.2-experimental",
+  "version": "0.2.3-experimental",
   "category": "effects",
   "source": {
     "repository": "https://github.com/Zac-Kyoti/octatrack-kyoti-fw",
-    "revision": "ad7ecd2e85fc9622007601b56a7d18b6c031d7c2",
+    "revision": "324399ec35f3bea5a6bed42da5631f35fe8f87cf",
     "path": "modwerk-modules/sidechain-compressor"
   },
   "author": {
@@ -347,7 +347,7 @@
             "scope": "shared"
           },
           {
-            "name": "ColdFire authored code (sc_cf 698 B, sc_ui 616 B; in the DRAM runtime instead when the set carries one)",
+            "name": "ColdFire authored code (sc_cf 730 B, sc_ui 616 B; in the DRAM runtime instead when the set carries one)",
             "space": "cpu-flash",
             "words": 1314,
             "wordBits": 8,
