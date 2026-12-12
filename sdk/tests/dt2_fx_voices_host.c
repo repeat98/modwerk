@@ -129,6 +129,106 @@ static void check_update(unsigned slot, unsigned id, unsigned seed)
     read_kit(0, all);
     assert(assignment(slot) == id && !assignment(other) && !memcmp(want, values_of(slot), n));
 }
+static void pick_slot(unsigned slot, unsigned id)
+{
+    if (slot < TRACKS) choose(slot, id);
+    else (void)choose_send(slot - TRACKS, id);
+}
+
+/* Both selection orders, including two sends. The lower slot plays first on
+ * recall. The other waits for a new measurement, even after a live update. */
+static void check_reverb_pair(unsigned a, unsigned b, unsigned seed)
+{
+    const unsigned id = DT2_FX_MVRB;
+    const uint32_t all = (1u << (effect_count() - 1u)) - 1u, missing = all & ~(1u << (id - 1u));
+    const uint32_t held = 1u << (a > b ? a : b), limit = LINE - dt2_fx_midiverb.first;
+    uint8_t want[TRACKS + SENDS][2 * SETUP_VALUES];
+    unsigned other = 0;
+    while (other == a || other == b) ++other;
+    memset(kit_blocks[0], 0, KIT_BYTES);
+    memset(kit_blocks[1], 0, KIT_BYTES);
+    stopped = 0;
+    read_kit(0, all);
+    windows(10, 300000);
+    pick_slot(a, id);
+    assert(assignment(a) == id);
+    stopped = 1;
+    windows(10, 300000);
+    pick_slot(b, id);
+    assert(!assignment(b));
+    stopped = 0;
+    windows(8, 300000);
+    pick_slot(b, id);
+    assert(!assignment(b));
+    ++mw_load_windows; /* One lost reading breaks the sequence. */
+    windows(1, 300000);
+    assert(!played_windows);
+    windows(8, 300000);
+    pick_slot(b, id);
+    assert(!assignment(b));
+    windows(1, limit + 1u);
+    pick_slot(b, id);
+    assert(!assignment(b));
+    windows(8, limit);
+    pick_slot(b, id);
+    assert(assignment(b) == id && assignment(a) == id);
+    windows(10, 300000);
+    assert(!braked_now());
+    for (unsigned s = 0; s < TRACKS + SENDS; ++s) {
+        if (s == a || s == b) {
+            for (unsigned j = 0; j < records_of(s) * SETUP_VALUES; ++j) {
+                const int wet = s >= TRACKS && j < SETUP_VALUES && is_mix(main_value(id, j));
+                want[s][j] = values_of(s)[j] = wet ? 127u : (seed + s * 37u + j * 9u) & 127u;
+            }
+        } else if (!seed) {
+            pick_slot(s, id);
+            assert(!assignment(s) && refusal == 4);
+        }
+    }
+    save();
+    read_kit(1, all);
+    assert(!assignment(a) && !assignment(b));
+    read_kit(0, missing);
+    assert(!assignment(a) && !assignment(b) && core_fx_absent[a] == id && core_fx_absent[b] == id);
+    windows(10, 300000);
+    choose(other, 2);
+    assert(assignment(other) == 2);
+    core_fx_setup[other][0] = seed;
+    save();
+    read_kit(1, 0);
+    read_kit(0, 0);
+    assert(core_fx_absent[a] == id && core_fx_absent[b] == id && core_fx_absent[other] == 2);
+    save();
+    read_kit(0, all);
+    assert(assignment(a) == id && assignment(b) == id && assignment(other) == 2);
+    assert(core_fx_setup[other][0] == seed && held_voice == held && braked_now() == held);
+    assert(!memcmp(want[a], values_of(a), records_of(a) * SETUP_VALUES));
+    assert(!memcmp(want[b], values_of(b), records_of(b) * SETUP_VALUES));
+    choose(other, 0);
+    assert(!assignment(other) && held_voice == held);
+    windows(8, 300000);
+    assert(braked_now() == held);
+    windows(1, limit + 1u);
+    assert(braked_now() == held);
+    windows(8, limit);
+    assert(!held_voice && !braked_now());
+    windows(1, BLOCK);
+    assert(!braked_now());
+    windows(1, BLOCK);
+    assert(braked_now() == held);
+    stopped = 1;
+    windows(1, 300000);
+    assert(held_voice == held && braked_now() == held);
+    stopped = 0;
+    windows(9, 300000);
+    assert(!braked_now());
+    read_kit(0, missing);
+    pick_slot(a, 0);
+    read_kit(0, all);
+    assert(!assignment(a) && !core_fx_absent[a] && assignment(b) == id && !braked_now());
+    assert(!memcmp(want[b], values_of(b), records_of(b) * SETUP_VALUES));
+}
+
 int main(void)
 {
     available = 1u << (DT2_FX_MVRB - 1u);
@@ -191,6 +291,10 @@ int main(void)
             if (core_fx[id - 1u]->flags & (s < TRACKS ? DT2_FX_SEND_ONLY : DT2_FX_TRACK_ONLY)) continue;
             for (unsigned seed = 0; seed < 128; ++seed) check_update(s, id, seed);
         }
+    for (unsigned a = 0; a < TRACKS + SENDS; ++a)
+        for (unsigned b = 0; b < TRACKS + SENDS; ++b)
+            if (a != b)
+                for (unsigned seed = 0; seed < 128; ++seed) check_reverb_pair(a, b, seed);
     puts("ok");
     return 0;
 }

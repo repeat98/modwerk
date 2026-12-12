@@ -84,6 +84,12 @@ A clean recording after the guard bypassed an effect cannot establish its headro
 
 **The ladder.** Several images, each the image under test plus a load routine on the sound chip that spends a fixed number of cycles every block, K: a counted loop of single-cycle instructions with nothing else in it. K steps through 120,000, 160,000, 200,000, 240,000, 280,000 and 320,000. The routine is development-only and never part of a release. It is not in the repository yet: it comes with the combined build, as a development base's test effect with a fixed count.
 
+Calibrate the loop at its actual memory location before using any step.
+Start with a small increment and compare measured cycles with a matched control
+that uses the same loop structure. Verify the cycle cost per iteration before
+setting K. The [simulated loop comparison](../../../docs/verification/2026-12-12-digitakt-ii-endurance.md#simulating-the-load-ladder)
+shows how the same instruction count gave very different timings in L1 and L2.
+
 1. Flash the image with no load routine. Play A03 for one minute, recorded over USB. That is the reference.
 2. Flash the middle of the ladder (200,000), and play and record A03 the same way.
 3. If it plays clean, go up the ladder; if it breaks up (clicks, dropouts, a stuck sound, the screen freezing), go down. Two or three flashes find the last clean step. At the first sign of breakup, stop playing and flash the next image; if the unit doesn't respond, power cycle it, and use recovery if needed.

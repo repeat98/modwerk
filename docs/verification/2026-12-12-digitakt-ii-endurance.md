@@ -422,6 +422,44 @@ playback, USB recording or power-on recall.
 | Midiverb | [Instance test](../../sdk/digitakt-ii/midiverb/tests/instances.c) with `INSTANCE_BLOCKS=5400000` and `FX_MIDIVERB_TEST_KILL_SLOT=14`. Two independent renders, then the same two interleaved, with bank switches, level changes and a tail kill. | Both interleaved output hashes matched their isolated runs. The two tracks differed. No sanitizer errors. |
 | Scat Johnson | Local driver using the [track ring layout](../../sdk/digitakt-ii/scat-johnson/tests/track_rings.c). Eight interleaved instances, alternating active and silent. Tempo changed every 30 seconds among 120, 300, 30 and 138 BPM. Track speed switched between 1× and 2×, with moving controls. | Every ring lookup matched its assigned address. Only the four driven tracks changed their audio. All output stayed within ±1. No sanitizer errors. |
 
+## Two Midiverbs on the host
+
+The [controller test](../../sdk/tests/dt2_fx_voices_host.c) tried all 342 ordered
+pairs of distinct inserts and sends with 128 sets of control values each.
+Across 43,776 cases, both assignments and independent settings returned after
+the package disappeared, another effect changed and the kit was saved.
+Clearing one absent instance left the other intact. With the first control
+set, all 5,814 attempts to add a third instance were refused.
+
+The test supplies synthetic half-second peaks. After recall the higher slot
+stayed bypassed until the first had enough consecutive playback measurements.
+A gap restarted the count. At the second selection a recent peak of 458,271
+cycles blocked the extra voice, while 458,270 allowed it once the higher
+reading expired. Two consecutive full-block peaks triggered a bypass.
+These are checks of the guard and saved kit data. They do not measure DSP cost,
+audio continuity or reboot persistence.
+
+## Simulating the load ladder
+
+A local test placed the same loop in simulated L1 and L2, before the insert
+dispatcher with a NOP in place of displaced stock code. At each placement
+a control used the same loop with two iterations. Each step added 120,000 to
+320,000 NOPs in increments of 40,000. Five track masks covered no inserts,
+either end track alone, alternating tracks and all sixteen. All 60 comparisons
+preserved the saved loop counter, visible arithmetic and address registers,
+MODE1, the dispatcher data page and 1,024 audio words against the control.
+The test effect halved just the selected tracks.
+
+The instruction deltas matched at both placements. Selache counted one extra
+cycle per NOP at L1 and 5.375 at L2 with its uncached fetch model. The same
+200,000 extra instructions therefore cost 200,000 or 1,075,000 simulated
+cycles. No placement or cache behavior was verified on the instrument.
+No load image was built or run on it.
+
+After correcting the assembler's universal register encodings for LCNTR,
+USTAT1 and USTAT2 at `bddcb186e`, the rebuilt [0.3.0 base and OS image](2026-12-12-digitakt-ii-isolated-usb.md)
+and all 14 effect packages still matched the recorded hashes.
+
 ## Package SHA-256
 
 | Module | Digest |
