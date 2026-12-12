@@ -14,6 +14,7 @@ import { StockWriteError, checkStockWrites, type DeclaredSite, type StockMap } f
 import { TRAILER } from '../elektron/store.ts'
 import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
+import { replaceDt2Image, type Dt2BuildSummary } from './dt2-build-report.ts'
 import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
 /** Machines whose builds pass the preflight before the page offers them. */
 export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
@@ -34,6 +35,8 @@ export type PreflightFacts = {
   changed: { from: number; to: number; owner: string }[]
   /** Bytes appended after the stock main OS, and the most the mods may append. */
   appended: number; appendLimit: number
+  /** Only when the page added a sound-chip section after the worker finished. */
+  composed?: Dt2BuildSummary
 }
 
 const HEADER = 0x1c, VERSION_FIELD = [0x14, 0x18]
@@ -114,8 +117,8 @@ export async function preflightBuiltFile(machine: ElemodMachine, stock: Blob, en
       throw new PreflightError([error instanceof Error ? error.message : String(error)])
     }
     if (composed) {
-      built.data = composed.output.slice().buffer
-      return composed.facts
+      const summary = replaceDt2Image(built, files.find(file => file.name === built.name + '.json'), composed)
+      return { ...composed.facts, composed: summary }
     }
   }
   return preflightBuild(machine, original, output, mods)

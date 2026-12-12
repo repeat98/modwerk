@@ -8,6 +8,7 @@ import { createBuilder, type Builder } from '../engine/elektron/builder-client'
 import * as installSteps from '../engine/elektron/builder-steps'
 import { DT2_INSTALL as publishedInstall, DT2_INSTALL_PATH as publishedPath } from '../engine/elektron/dt2-base-catalog'
 import { localInstall } from '../engine/elektron/dt2-local-install'
+import { finishDt2Report } from '../engine/elekloader/dt2-build-report'
 import { loadCatalogFile, PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
 import type { StorageLock } from '../config/workspace'
 import type { BuilderCheck, BuilderDevice, BuilderMachine, BuilderResult } from '../engine/elekloader/protocol'
@@ -109,6 +110,7 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
           const load = installing ? (name: string) => loadCatalogFile(name, installCatalog, new URL(installPath, document.baseURI).href) : undefined
           preflight = load ? await preflightBuiltFile(machine, file, enabled, result.files, load)
             : await preflightBuiltFile(machine, file, enabled, result.files)
+          if (preflight.composed) finishDt2Report(result, preflight.composed)
         } catch (error) {
           if (operation.current !== request) return
           emitSiteDiagnosticEvent({ event: 'build_failed', phase: 'verifying', buildKind: elekloaderBuildKind(machine), error: 'build' }, context)

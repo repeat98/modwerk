@@ -38,9 +38,9 @@ export async function buildDt2RenderFirmware(
   // authenticates the stock seal before writing and verifies the new seal after writing.
   stock.stored.set(SHARC_SECTION, packMain(render))
   const output = write(stock, kitBuild.stored.get(mainSection)!, DIGITAKT_MK2, kitBuild.version)
-  verify(output, stock, mainImage, DIGITAKT_MK2, kitBuild.version)
+  const verified = verify(output, stock, mainImage, DIGITAKT_MK2, kitBuild.version)
   const facts = await preflightBuild(MACHINE, stockBytes, output, mods, ELE3_DEVICES[MACHINE], plan)
-  return { output, facts }
+  return { output, facts, verified }
 }
 
 /** The sound-chip part a machine module carries in its package (`build.dt2_sharc`, version 2): its code and data at
