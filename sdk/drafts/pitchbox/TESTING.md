@@ -459,7 +459,7 @@ Package, not on a unit: `pitchbox.mwrm`, SHA-256 `45a8be460ed23d8be6527833a97cc4
 
 **Not yet on a unit:** the drum loop frozen at PTCH -12, 0, +3 and +12 and held through STOP. Also untested: FDBK coming down with and without the pattern, PTCH and INTV turned while frozen, a sustained pad, a MODE change while frozen, and steps 1-11 of the test procedure on this package.
 
-## The freeze through silence (12 December 2026): the quiet rule waits for the freeze to let go; not yet on a unit
+## The freeze through silence (12 December 2026): the quiet rule waits for the freeze to let go
 
 **Reported on the unit**, by the coordinator's device session. Package 45a8be46 passed steps 1-10 of the test procedure on twin 117eb07f: 680 s, 6 placed, medium longest frame 94.9 % (87.7 % on 46665a4c). In that session's takes (T1 FX2, the drum loop, MIX 127, FDBK 127 seen on screen) the freeze failed. At PTCH -12, frozen while playing, the level read -16.7 … -18.2, then -29.7, -65.3 and -83.9 about 2.5 s after the freeze. After STOP it read -99. At PTCH +12 it held about -17 for 4 s while playing, then after STOP read -79.9, -91.2, -96.4 and -98.9. FDBK back to 0 was silent. Takes: scratchpad `pb11-fz*.npy`, `pb11-release.npy`.
 
@@ -488,3 +488,15 @@ So on this trial the freeze held through exact silence at both pitches. While th
 Package, not on a unit: `pitchbox.mwrm`, SHA-256 `0326bb5a0fb118d5f88cc1f37a04d28478423674859253cb481ca81a43918780`, 1710 DSP words. Built with `--cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (scratchpad `pb12/`).
 
 **Still to do on a unit:** repeat the coordinator's takes with T2-T8 muted and the exact steps written down, to find what makes a freeze hold near-silence. Then the freeze at -12, 0, +3 and +12, held through STOP for 4 s or more.
+
+### On the unit: package 0326bb5a (12 December 2026, twin 117eb07f, by the device session)
+
+One 120 s trial on T1 FX2 of A01 Part 1, after a reload. Steps: `pick … fader255`, `encA-127` (PTCH -12), `encF+127` (MIX 127), then PLAY, FDBK 127 at about 2 s (`encE+127`; h.png shows FDBK 127), STOP at about 7 s, recorded for 13 s. Then the same at `encA+127` (PTCH +12). Nothing kept; Part 1 reloaded afterwards.
+- **PTCH -12:** -17 dBFS while playing. After STOP it held at -21 dBFS for the 5 s recorded, with no decay.
+- **PTCH +12:** -17 dBFS while playing. After STOP it held at -21 dBFS for 5 s, repeating every 7680 samples with correlation 1.00: the ring held exactly.
+- **What else plays:** the freeze was set while the transport was stopped, so the ring held silence, then PLAY was pressed. MAIN read -19 dBFS while playing, with a spectral centroid of 229 Hz, against 2677 Hz for T1's dry drum loop. So other tracks of the Part are audible in this state (T2-T8 were not muted). That explains why the output repeated only partly (correlation about 0.2) while the pattern played, both here and in the coordinator's +12 take.
+- **Mutes:** no png of the mutes. The base's screen capture does not show them, so the audio check above stands in for it.
+
+Takes: scratchpad `pb11u/q-n12.npy`, `q-p12.npy`, `q-others.npy`; screens g.png, h.png. **Result:** the freeze holds through STOP at -12 and +12 on the unit. Not run on this package: 0 and +3, the test procedure, and the release burst check (45a8be46's FDBK 0 fell to -64 dBFS with no burst).
+
+Not explained: in the coordinator's 45a8be46 takes the held ring was near-silent (-70 to -80 dBFS). They raised FDBK 2 s after PLAY, as this session did, and this session's takes of that package and of 0326bb5a held about -20 dBFS.
