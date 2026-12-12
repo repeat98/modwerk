@@ -1,0 +1,1 @@
+Fix: `module:doctor` accepts a module claim tied to the pull request being checked, as `pr:ready` and the board check already did, so a maintainer finishing a contributor's pull request no longer sees a red board line for the contributor's own claim.
