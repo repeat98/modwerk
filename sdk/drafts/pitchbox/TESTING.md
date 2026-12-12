@@ -340,7 +340,7 @@ To check on the unit: at MIX 127 and PTCH +12 the MAIN is an octave up; MIX, PTC
 
 Twin 117eb07f, T1 FX2, crossfader on scene B's side, two 120 s trials, rolled back and Part 1 reloaded after each. Reported: "mix worked". GLID's glide and dive not yet commented on.
 
-## GLID glides further and swoops at a steady rate (11 December 2026): not yet on a unit
+## GLID glides further and swoops at a steady rate (11 December 2026)
 
 The author heard GLID on e7ffc63b and found it "isn't doing much": almost all of the lower half was instant (the step a call was (1 - 2t)^3, 1/8 at GLID 32, a 3 ms time constant), and the dive fell exponentially, so most of it went at once and the rest crawled. The approved spec, as built:
 
@@ -385,3 +385,9 @@ Results (11 December 2026, macOS, Python 3.12, same tools, dsp_gate.py 4c33a6ac)
 Package (not on a unit): `pitchbox.mwrm` SHA-256 `46665a4c854effd04220bea618d9742b38d7292f49071958b78d4e0193c5ab80`, built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (1721 DSP words, 3 relocations).
 
 To check on the unit (not tested): GLID 1, 16, 32, 48 and 63 with PTCH turned between 0 and +12 (the slide grows from a blip to seconds); GLID 64, 96 and 127 on a track with trigs (each trig swoops down an octave in about 40 ms, two octaves in a third of a second, two octaves over 3 seconds, landing in tune); test:procedure steps 1-11 on this package.
+
+### On the unit: package 46665a4c (11 December 2026, twin 117eb07f, A01 Part 1)
+
+- **Test procedure:** steps 1-4 and 6-10 passed (587 s). Step 5 was not run, and steps 11 and 12 are still to do. All at once: six Pitchbox placed (CPU 732, core 1 631 / peak 647, core 0 772 / peak 803). Admission: empty admitted, longest frame 36.8 %; medium admitted, longest frame 87.7 %; 0 dropped, 0 stalls.
+- **MAIN over the UR44, by the device session:** the default knobs (PTCH +12, MIX 64) were recorded against FX2 NONE with T1 unmuted and the crossfader on B. The spectral centroid was 3902 Hz against 3756 Hz, and the peaks moved: the effect is heard. A first recording matched the dry signal because T1 was muted on the unit.
+- **The author's listen,** one 120 s trial on T1 FX2: "Sounds pretty cool with the new glide."
