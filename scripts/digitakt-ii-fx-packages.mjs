@@ -1,24 +1,47 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Build one engine at a time. The base gets only the fixed dispatch contract.
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fxSlot, FX_CAPTURE, FX_TAGS } from '../src/engine/elektron/dt2-fx-slots.ts'
 import { assembleSharc } from '../src/engine/elektron/sharc-asm.ts'
-import { buildEffects, readEffects, fxRecordsSource, fxContributions } from './dt2-effects.mjs'
+import { buildEffects, readEffect, readEffects, fxRecordsSource, fxContributions } from './dt2-effects.mjs'
 
 const digest = data => createHash('sha256').update(data).digest('hex')
+// The receiver checks the hash of the folder name as well as the four-character tag.
+// Keep this identity stable when building with only one effect folder present.
+const ids = ['fuzzbox', 'mackity', 'phaser', 'flanger', 'transient', 'vca160', 'fet76', 'resonator',
+  'tuned-comb', 'vibrato', 'lofi2', 'airwindows-chorus', 'midiverb', 'scat-johnson']
+
+function requireSlot({ folder, doc }, index) {
+  const slot = fxSlot(index)
+  if (folder !== ids[index] || doc.tag !== slot.tag || !doc.sound ||
+      doc.sendOnly !== slot.sendOnly || !!doc.trackOnly !== (slot.tag === 'SCAT'))
+    throw new Error(folder + ': the core_fx identity or placement changed. Assign a new FX ABI before building.')
+  return slot
+}
+
+export function runtimeEffect(id, base = fileURLToPath(new URL('../', import.meta.url))) {
+  const index = ids.indexOf(id)
+  if (index < 0) throw new Error('Unknown Digitakt II effect: ' + id)
+  const paths = ['sdk/effects', 'sdk/digitakt-ii'].map(dir => join(base, dir, id))
+    .filter(path => existsSync(join(path, 'effect.json')))
+  if (paths.length !== 1) throw new Error('Expected exactly one Digitakt II source folder for ' + id)
+  const effect = readEffect(paths[0])
+  requireSlot(effect, index)
+  return effect
+}
+
 export function runtimeEffects(base) {
   const effects = readEffects(base, ['sdk/digitakt-ii'])
-  if (effects.length !== FX_TAGS.length || effects.some(({ doc }, i) => doc.tag !== FX_TAGS[i] || !doc.sound ||
-      !!doc.sendOnly !== fxSlot(i).sendOnly || !!doc.trackOnly !== (doc.tag === 'SCAT'))) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
+  if (effects.length !== FX_TAGS.length) throw new Error('The core_fx order or placement changed. Assign a new FX ABI before building.')
+  effects.forEach(requireSlot)
   return effects
 }
 
 export async function fxPackage(effect, index, base) {
-  const slot = fxSlot(index)
-  if (effect.doc.tag !== slot.tag) throw new Error('Effect in the wrong slot')
+  const slot = requireSlot(effect, index)
   const start = slot.address, end = start + slot.bytes
   const memory = { code: start + 16, data: start + (slot.tag === 'MVRB' ? 0x5000 : slot.tag === 'SCAT' ? 0x3800 : 0x2400), l2State: end, end: end + 0x10000 }
   const ring = slot.tag === 'SCAT' ? FX_CAPTURE : undefined
@@ -61,12 +84,12 @@ export async function fxPackage(effect, index, base) {
   return Buffer.concat([header, image.subarray(0, bytes)])
 }
 
-export async function buildPackages(out, base) {
+export async function buildPackages(out, base, only) {
   const rows = []
-  for (const [index, effect] of runtimeEffects(base).entries()) {
-    const data = await fxPackage(effect, index, base)
+  const effects = only === undefined ? runtimeEffects(base) : [runtimeEffect(only, base)]
+  for (const effect of effects) {
+    const data = await fxPackage(effect, ids.indexOf(effect.folder), base)
     const id = effect.folder, version = effect.doc.version ?? '0.1.0-experimental'
-    if (!/^\d+\.\d+\.\d+(-experimental)?$/.test(version)) throw new Error('Invalid FX version')
     const path = 'digitakt-ii-modules/' + id + '/' + version + '.mwrm'
     mkdirSync(join(out, 'digitakt-ii-modules', id), { recursive: true })
     writeFileSync(join(out, path), data)
@@ -76,7 +99,8 @@ export async function buildPackages(out, base) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [command, out] = process.argv.slice(2)
+  const [command, ...args] = process.argv.slice(2)
+  const out = args.length === 1 ? args[0] : undefined
   if (command === 'base' && out) {
     runtimeEffects()
     writeFileSync(out, JSON.stringify({ version: 3, sends: true, slots: FX_TAGS }))
@@ -86,5 +110,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(JSON.stringify(fxContributions(effects)))
   } else if (command === 'packages' && out) {
     console.log(JSON.stringify(await buildPackages(out)))
-  } else throw new Error('Expected base FILE or packages DIRECTORY')
+  } else if (command === 'package' && args.length === 2 && args.every(Boolean)) {
+    const [id, dir] = args
+    console.log(JSON.stringify(await buildPackages(dir, undefined, id)))
+  } else throw new Error('Expected base FILE, records FILE, packages DIRECTORY or package ID DIRECTORY')
 }

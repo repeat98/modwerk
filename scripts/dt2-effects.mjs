@@ -12,9 +12,10 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { selachePin, selacheTools } from './selache.mjs'
+import { compareModuleVersions } from '../src/catalog/versions.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASE_JSON = 'sdk/machines/digitakt-ii/elekloader/base.json'
@@ -50,52 +51,59 @@ function checkValue(folder, where, value) {
   }
 }
 
+// Validate an individual engine without opening the other engines or the controller build.
+export function readEffect(path) {
+  const folder = basename(path)
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(folder)) fail(folder, 'the folder name is lower case words joined by hyphens')
+  const doc = JSON.parse(readFileSync(join(path, 'effect.json'), 'utf8'))
+  const known = ['tag', 'name', 'version', 'order', 'main', 'setup', 'sendOnly', 'trackOnly', 'price', 'sound', 'license', 'credits', 'reference']
+  const unknown = Object.keys(doc).filter(key => !known.includes(key))
+  if (unknown.length) fail(folder, 'unknown keys ' + unknown.join(', '))
+  if (typeof doc.tag !== 'string' || !/^[\x21-\x7e]{4}$/.test(doc.tag)) fail(folder, 'tag is four characters')
+  if (typeof doc.name !== 'string' || !/^[A-Z0-9][A-Z0-9 .\-+]{0,9}$/.test(doc.name)) fail(folder, 'name is at most ten capitals')
+  if (doc.version !== undefined) {
+    if (typeof doc.version !== 'string' || !/^\d+\.\d+\.\d+(-experimental)?$/.test(doc.version)) fail(folder, 'invalid FX version')
+    compareModuleVersions(doc.version, doc.version)
+  }
+  if (!Number.isInteger(doc.order)) fail(folder, 'order is a whole number (the place in core_fx)')
+  for (const group of ['main', 'setup']) {
+    if (!Array.isArray(doc[group]) || doc[group].length !== 6) fail(folder, group + ' holds six values (null for an unused knob)')
+    doc[group].forEach((value, i) => checkValue(folder, group + '[' + i + ']', value))
+  }
+  if (typeof doc.sendOnly !== 'boolean') fail(folder, 'sendOnly is true or false')
+  if (doc.trackOnly !== undefined && (typeof doc.trackOnly !== 'boolean' || (doc.trackOnly && doc.sendOnly)))
+    fail(folder, 'trackOnly is a boolean and excludes sendOnly')
+  const { first, each, provisional, note } = doc.price ?? {}
+  if (![first, each].every(n => Number.isInteger(n) && n > 0 && n < 666667) || typeof provisional !== 'boolean' || typeof note !== 'string') {
+    fail(folder, 'price is { first, each (cycles a block), provisional, note }')
+  }
+  if (doc.sound !== null) {
+    const { sources, api, stateBytes, entry: c, init, tempo, ...rest } = doc.sound ?? {}
+    if (Object.keys(rest).length) fail(folder, 'sound has unknown keys ' + Object.keys(rest).join(', '))
+    if (!Array.isArray(sources) || !sources.length || sources.some(file => typeof file !== 'string' || !file.startsWith('src/') || !file.endsWith('.c') || !existsSync(join(path, file)))) {
+      fail(folder, 'sound.sources lists its C files under src/')
+    }
+    if (api !== 'set' && api !== 'params') fail(folder, 'sound.api is set or params')
+    if (api === 'set' && (c !== undefined || init !== undefined)) fail(folder, 'an effect with api set takes the glue\'s entries')
+    if ([c, init].some(name => name !== undefined && (typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))) fail(folder, 'sound.entry and sound.init are C names')
+    if (tempo !== undefined && (typeof tempo !== 'boolean' || api !== 'set')) {
+      fail(folder, 'sound.tempo is true or false, for an effect with api set (the glue calls fx_<name>_tempo; with api params read fx_time.h)')
+    }
+    if (!Number.isInteger(stateBytes) || stateBytes <= 0) fail(folder, 'sound.stateBytes is sizeof its state struct on the sound chip')
+    if (typeof doc.license !== 'string' || typeof doc.credits !== 'string' || !existsSync(join(path, 'LICENSE'))) {
+      fail(folder, 'an effect with code names its licence and credits and carries its LICENSE')
+    }
+  }
+  return { folder, symbol: folder.replace(/-/g, '_'), path, doc }
+}
+
 /** Every effect under the roots base.json lists, in core_fx order: { folder, symbol, path, doc }. Throws on a malformed
  * or inconsistent effect.json. */
 export function readEffects(base = root, extraRoots = []) {
   const config = JSON.parse(readFileSync(join(base, BASE_JSON), 'utf8'))
   const effects = [...effectsSection(config).section.effects, ...extraRoots].flatMap(from => readdirSync(join(base, from), { withFileTypes: true })
     .filter(entry => entry.isDirectory() && existsSync(join(base, from, entry.name, 'effect.json')))
-    .map(entry => {
-      const folder = entry.name, path = join(base, from, folder)
-      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(folder)) fail(folder, 'the folder name is lower case words joined by hyphens')
-      const doc = JSON.parse(readFileSync(join(path, 'effect.json'), 'utf8'))
-      const known = ['tag', 'name', 'order', 'main', 'setup', 'sendOnly', 'trackOnly', 'price', 'sound', 'license', 'credits', 'reference']
-      const unknown = Object.keys(doc).filter(key => !known.includes(key))
-      if (unknown.length) fail(folder, 'unknown keys ' + unknown.join(', '))
-      if (typeof doc.tag !== 'string' || !/^[\x21-\x7e]{4}$/.test(doc.tag)) fail(folder, 'tag is four characters')
-      if (typeof doc.name !== 'string' || !/^[A-Z0-9][A-Z0-9 .\-+]{0,9}$/.test(doc.name)) fail(folder, 'name is at most ten capitals')
-      if (!Number.isInteger(doc.order)) fail(folder, 'order is a whole number (the place in core_fx)')
-      for (const group of ['main', 'setup']) {
-        if (!Array.isArray(doc[group]) || doc[group].length !== 6) fail(folder, group + ' holds six values (null for an unused knob)')
-        doc[group].forEach((value, i) => checkValue(folder, group + '[' + i + ']', value))
-      }
-      if (typeof doc.sendOnly !== 'boolean') fail(folder, 'sendOnly is true or false')
-      if (doc.trackOnly !== undefined && (typeof doc.trackOnly !== 'boolean' || (doc.trackOnly && doc.sendOnly)))
-        fail(folder, 'trackOnly is a boolean and excludes sendOnly')
-      const { first, each, provisional, note } = doc.price ?? {}
-      if (![first, each].every(n => Number.isInteger(n) && n > 0 && n < 666667) || typeof provisional !== 'boolean' || typeof note !== 'string') {
-        fail(folder, 'price is { first, each (cycles a block), provisional, note }')
-      }
-      if (doc.sound !== null) {
-        const { sources, api, stateBytes, entry: c, init, tempo, ...rest } = doc.sound ?? {}
-        if (Object.keys(rest).length) fail(folder, 'sound has unknown keys ' + Object.keys(rest).join(', '))
-        if (!Array.isArray(sources) || !sources.length || sources.some(file => typeof file !== 'string' || !file.startsWith('src/') || !file.endsWith('.c') || !existsSync(join(path, file)))) {
-          fail(folder, 'sound.sources lists its C files under src/')
-        }
-        if (api !== 'set' && api !== 'params') fail(folder, 'sound.api is set or params')
-        if (api === 'set' && (c !== undefined || init !== undefined)) fail(folder, 'an effect with api set takes the glue\'s entries')
-        if ([c, init].some(name => name !== undefined && (typeof name !== 'string' || !/^[A-Za-z_]\w*$/.test(name)))) fail(folder, 'sound.entry and sound.init are C names')
-        if (tempo !== undefined && (typeof tempo !== 'boolean' || api !== 'set')) {
-          fail(folder, 'sound.tempo is true or false, for an effect with api set (the glue calls fx_<name>_tempo; with api params read fx_time.h)')
-        }
-        if (!Number.isInteger(stateBytes) || stateBytes <= 0) fail(folder, 'sound.stateBytes is sizeof its state struct on the sound chip')
-        if (typeof doc.license !== 'string' || typeof doc.credits !== 'string' || !existsSync(join(path, 'LICENSE'))) {
-          fail(folder, 'an effect with code names its licence and credits and carries its LICENSE')
-        }
-      }
-      return { folder, symbol: folder.replace(/-/g, '_'), path, doc }
-    }))
+    .map(entry => readEffect(join(base, from, entry.name))))
   effects.sort((a, b) => a.doc.order - b.doc.order)
   if (effects.length > FX_COUNT) throw new Error('core_fx holds at most ' + FX_COUNT + ' effects, found ' + effects.length)
   for (const key of ['tag', 'order']) {
@@ -245,7 +253,7 @@ PROCESSOR p0
 
 /** Compile and link every effect with code; returns the base package's build.dt2_inserts (dt2-effects.ts). */
 export async function buildEffects(base = root, log = message => process.stderr.write(message + '\n'), single) {
-  const { DT2_INSERT_SHARC: S, placeDt2EffectState } = await import('../src/engine/elekloader/dt2-effects.ts')
+  const legacy = single ? undefined : await import('../src/engine/elekloader/dt2-effects.ts')
   const effects = single ? [single.effect] : readEffects(base)
   const tools = selacheTools(base, log)
   const work = mkdtempSync(join(tmpdir(), 'dt2-effects-'))
@@ -288,7 +296,7 @@ export async function buildEffects(base = root, log = message => process.stderr.
     }
     if (!objects.length) throw new Error('No effect in sdk/effects has code')
     const first = entries.find(Boolean)
-    writeFileSync(join(work, 'effects.ldf'), ldf(first.entry + '.', single?.memory ?? S))
+    writeFileSync(join(work, 'effects.ldf'), ldf(first.entry + '.', single ? single.memory : legacy.DT2_INSERT_SHARC))
     const elfPath = join(work, 'effects.dxe')
     try {
       execFileSync(tools.seld, ['-proc', 'ADSP-21569', '-T', join(work, 'effects.ldf'), '-o', elfPath, ...objects], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -305,7 +313,7 @@ export async function buildEffects(base = root, log = message => process.stderr.
     const blocks = allocations.map(({ address, bytes, code }) => ({ address, code, data: Buffer.from(bytes).toString('base64') }))
     // A package uses the dispatcher's checked state map, never the older monolithic layout.
     if (single) return { allocations: blocks, c: symbolPc(first.entry), init: symbolPc(first.init), block: first.bytes }
-    const states = placeDt2EffectState(entries.map(e => e && { bytes: e.bytes, sendOnly: e.doc.sendOnly }))
+    const states = legacy.placeDt2EffectState(entries.map(e => e && { bytes: e.bytes, sendOnly: e.doc.sendOnly }))
     const part = {
       version: DT2_INSERT_PART_VERSION,
       sends: true,

@@ -19,6 +19,7 @@ npm run selache:build                          # build the pinned selcc/seld/sel
 node scripts/dt2-effects.mjs records           # rewrite fx-fixture.c from the effect.json files
 node scripts/dt2-effects.mjs records --check   # fail if fx-fixture.c is stale (the tests run this)
 node scripts/dt2-effects.mjs build --out part.json   # compile and link only; prints each effect's state placement
+node scripts/digitakt-ii-fx-packages.mjs package mackity <directory>  # just Mackity, no bank or OS needed
 node scripts/digitakt-ii-fx-packages.mjs packages <directory>  # the fourteen USB packages, with SHA-256 on stdout
 node scripts/digitakt-ii-fx-preview.mjs                # stage the local catalogue in node_modules/.cache
 npx vite --mode dt2-preview --host 127.0.0.1  # local development preview with the beta interface
@@ -28,6 +29,12 @@ python3 -B -m unittest discover -s sdk/tests -p test_effects.py -v   # host agai
 
 For the [local install and update rehearsal](../../docs/verification/2026-12-12-digitakt-ii-usb-effects.md#local-base-installation-rehearsal),
 use the loopback launcher in place of the Vite command above. It keeps both steps on one origin so the browser retains the set.
+
+For a sound update, use `package <id> <directory>` with the original folder name and a private
+output directory. The command keeps the runtime ID and slot, builds only that engine and prints
+a single package row in a JSON array. Only Midiverb needs the program bank. The site checks
+the installed digest, so a version change alone does not resend identical sound code.
+Keep the usual [module release checks](../../docs/ADD_A_MODULE.md) for publication.
 
 Building the packages recompiles the engines. The tools are cached under
 `node_modules/.cache/selache/<pin>` (or `$MODWERK_SELACHE_CACHE`), keyed by the vendored Selache commit.
@@ -49,6 +56,7 @@ Building the packages recompiles the engines. The tools are cached under
 
 | Key | What it is |
 |---|---|
+| `version` | Optional USB package version, e.g. `0.1.1-experimental` or `1.0.0`. Defaults to `0.1.0-experimental`. |
 | `tag` | Four characters, unique (`FUZZ`) |
 | `name` | The list name, at most ten capitals (`FUZZBOX`) |
 | `order` | Position in the list, unique; choice number k runs the k-th effect in this order |
