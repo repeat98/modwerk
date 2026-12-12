@@ -6,7 +6,7 @@
 
 On a stock Octatrack each bank has four Parts, and a pattern can only play one of its own bank's four. Kits keeps a library of 255 Kits per project instead. A Kit is a saved Part with a name: machines, sample slots, effects, track and MIDI settings, LFOs and the LFO designer shapes, and the 16 scenes. Each pattern plays the Kit assigned to it, whatever its bank.
 
-The stock Part engine still does the playing. Before a pattern plays, Kits copies its Kit into one of the bank's four Part slots that nothing is using and points the pattern at that slot. When all four hold unsaved edits, the edits of one are put aside in a pool and come back when its Kit plays again.
+The stock Part engine still does the playing. Before a pattern plays, Kits copies its Kit into one of the bank's four Part slots that nothing is using and points the pattern at that slot. When all four hold unsaved edits, the edits of one are put aside in a pool and come back when its Kit plays again. The pool is kept with the project, as stock keeps unsaved Parts.
 
 A Kit holds what a Part holds, and no more. Samples are referred to by slot number, so Kits belong to one project. The pattern keeps its trigs, locks, lengths and scale, and the project keeps its tempo, arrangements and recorders.
 
@@ -19,7 +19,7 @@ A Kit holds what a Part holds, and no more. Samples are referred to by slot numb
 | Reload the pattern's Kit as saved (KIT RELOADED) | FUNC+CUE | FUNC+CUE |
 | After a pattern paste: the pasted pattern plays a copy of its Kit in the next empty Kit | PART while STOP is still held | FUNC+MIDI while STOP is still held |
 | Save the Kit, copy it and the pattern to the next empty ones and play the copy | PTN+FUNC+RIGHT | PTN+FUNC+RIGHT |
-| Copy, paste or clear another pattern of the current bank (paste or clear again: undo) | hold PTN, FUNC and its TRIG; REC, STOP or PLAY | the same |
+| Copy, paste or clear another pattern of the current bank (the same paste or clear again, with no other copy, paste or clear between: undo) | hold PTN, FUNC and its TRIG; REC, STOP or PLAY | the same |
 
 In the LOAD KIT and SAVE KIT lists:
 
@@ -36,11 +36,14 @@ In the LOAD KIT and SAVE KIT lists:
 - Part Save and SAVE ALL also update the Kits in the slots they save. Copying and pasting a pattern carries its Kit.
 - A project without Kits is migrated the first time Kits reads it: each of the 64 Parts becomes a Kit (bank × 4 + Part) and its patterns keep playing it. A project with Em's Octakit files (kits3a.work, kits3b.work) and no kits.work is imported from them; her files stay on the card.
 - Kits are saved in kits.work in the project folder (written beside the bank files whenever a Kit or an assignment changed) and in kits.strd with SAVE PROJECT. RELOAD PROJECT brings back kits.strd. Which Kit each slot and each pattern holds also survives a power cycle.
+- Unsaved edits put aside in the pool are saved in kitsedit.work beside kits.work (406 KB) and in kitsedit.strd with SAVE PROJECT, so they come back after a project load or a power cycle, and RELOAD PROJECT brings back the saved ones. A project saved before Kits 0.1.2 has no kitsedit.strd: RELOAD PROJECT then empties the pool.
+- Kits writes kits.work and kitsedit.work itself after a SAVE KIT, a rename, a LOAD KIT or a pool change: once the transport is stopped and no key or knob has moved for 5 seconds, it runs stock's SYNC TO CARD (see below).
 
 ### What changes in a stock flow
 
 - PART opens LOAD KIT instead of stock's Part window. FUNC+PART (MKII) opens the base's Part Edit window with KITS in PART's place: SAVE KIT, RELOAD KIT (the pattern's Kit as saved, as FUNC+CUE) and RENAME KIT (the pattern's Kit's name, and the Part's while its slot holds that Kit). Stock's RENAME, RELOAD, SAVE and SAVE ALL act on the slot a Kit plays from, so they are left out while Kits is on. With another module's row there too, the window has two columns, KITS first under where PART was; with Kits' row alone it is drawn as stock's popup.
 - FUNC+CUE reloads the pattern's Kit from the library even when stock would see no change.
+- **SYNC TO CARD by itself.** Stock writes the project's .work files only for a project job (CHANGE, SAVE, SYNC TO CARD), so a SAVE KIT, a rename or the edits Kits set aside would be lost at a power-off. When Kits' files are behind, the transport is stopped, no message box or Kits list is open and no key or knob has moved for 5 seconds, Kits runs stock's SYNC TO CARD: SYNCING PROJECT shows for about a second, and Kits closes the NOW SAFE TO EJECT! that follows. While playing it waits for STOP. Considered instead: writing from the key press (no card access there) and leaving it to the musician (what lost Kit names after a power-off). It runs only while Kits is installed and active. Checked beside it: playing and stopping, pattern changes while stopped, SAVE KIT, RENAME KIT, SAVE and RELOAD PROJECT, a project load and a power cycle (TESTING.md).
 - A pattern's Part byte is rewritten when its Kit is put into another slot. Removing Kits leaves each pattern playing the slot Kits last gave it.
 - While the base lends Kits no sample memory, nothing of this happens: every key and screen is stock's.
 
@@ -61,7 +64,7 @@ In the LOAD KIT and SAVE KIT lists:
 - No quick save: octabam's FUNC+YES in SAVE KIT is not here, because Temp Save owns that key's handler and the base has no shared hook for it yet. Save with YES and the name editor. FUNC+YES in either list does what stock or Temp Save does elsewhere.
 - A Kit carries no MIDI scene locks. MIDI Scenes keeps its locks with the Part slot, so they stay with the slot when a Kit is copied into it. A kits.work written by an octabam image with MIDI SCENES (version 2) is not read.
 - A damaged kits.work, or one of another version, is never overwritten: that project then plays its Parts as stock and keeps no Kits. Rename or delete the file on the card to start over (octabam's prompt for this is not here).
-- Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work is not saved or reloaded with the project. If you edit Parts without Kits and install it again, it reads the older kits.work.
+- Keep Kits installed while you save, reload or copy a project that uses it: without it, kits.work and kitsedit.work are not saved or reloaded with the project. If you edit Parts without Kits and install it again, it reads the older kits.work.
 - The first time Kits reads a project without kits.work, it writes one (1.6 MB), also when you install it into a running project.
 - The arranger and pattern changes made from the sequencer's tick play the Kit already in the slot. PTN+FUNC+TRIG works on the current bank only, and its clear clears the audio tracks' trigs and locks, not the MIDI tracks'.
 - Close the Kits lists and the name editor before you remove Kits.
