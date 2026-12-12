@@ -41,6 +41,11 @@ export const OCTATRACK_SYNC: SyncMachine = {
   updates: moduleUpdates,
 }
 
+const dt2Effects = new Set([
+  ...DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.fxPackage).map(mod => mod.id),
+  ...dt2Preview?.packages.map(row => row.id) ?? [],
+])
+
 export const DT2_SYNC: SyncMachine = {
   id: 'digitakt-ii', name: 'Digitakt II', menu: 'SETTINGS › MODWERK › MODULES',
   review: (set, inventory, identity) => identity?.dt2Build === 'newer'
@@ -49,7 +54,7 @@ export const DT2_SYNC: SyncMachine = {
     ? { needsSync: false, problem: new Error('Waiting for the Digitakt II to load the installed modules…') }
     : identity?.dt2Restore === 'incomplete'
     ? { needsSync: false, problem: new Error('The Digitakt II couldn’t confirm its saved modules. Check the +Drive and restart without holding SETTINGS before syncing.') }
-    : !dt2CanSyncFx(identity?.dt2Build) && dt2Preview?.packages.some(row => set.moduleIds.includes(row.id))
+    : !dt2CanSyncFx(identity?.dt2Build) && set.moduleIds.some(id => dt2Effects.has(id))
     ? { needsSync: false, problem: new Error('Check Setup for a Digitakt II base that supports these effects.') }
     : dt2Review(set, inventory),
   needsBase: identity => identity?.dt2Build !== 'compatible' && (identity?.dt2Build === 'replace' || dt2BaseOutdated(identity?.base)),

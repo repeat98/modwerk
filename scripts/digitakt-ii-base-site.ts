@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
+import catalog from '../src/catalog/machine-modules.json' with { type: 'json' }
 import { DT2_INSTALL, DT2_INSTALL_PATH, DT2_PIN } from '../src/engine/elektron/dt2-base-catalog.ts'
 import { DIGITAKT_MK2 } from '../src/engine/elektron/devices.ts'
 import { oddJumpsInFiles } from '../src/engine/elektron/odd-jumps.ts'
@@ -19,21 +20,23 @@ export function dt2InstallerAssets(root: string) {
     [DT2_INSTALL_PATH + DT2_PIN.file, bytes]])
 }
 
-// Local effects have no public source URL yet. Expose just their settings and
-// licence under the same module paths in the dev server and static preview.
+// Serve only the effect settings and licences linked by module pages. An
+// effect can be in the registered catalogue or in a private rehearsal.
 export function dt2BaseSite(root: string, preview?: string): Plugin {
   const assets = dt2InstallerAssets(root)
+  const ids = new Set(catalog.modules.filter(mod => mod.machine === 'digitakt-ii' && mod.platform.build === 'effect.json').map(mod => mod.id))
   if (preview) {
     const { packages } = JSON.parse(preview) as { packages: { id: string }[] }
-    for (const { id } of packages) {
-      if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid preview effect id')
-      const dir = ['sdk/effects', 'sdk/digitakt-ii'].map(from => resolve(root, from, id))
-        .find(path => existsSync(resolve(path, 'effect.json')))
-      if (!dir) throw new Error('Missing effect settings for ' + id)
-      const folder = 'sdk/digitakt-ii/modules/' + id + '/'
-      assets.set(folder + 'effect.json', readFileSync(resolve(dir, 'effect.json')))
-      assets.set(folder + 'LICENSE.txt', readFileSync(resolve(dir, 'LICENSE')))
-    }
+    for (const { id } of packages) ids.add(id)
+  }
+  for (const id of ids) {
+    if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('Invalid Digitakt II effect id')
+    const dir = ['sdk/effects', 'sdk/digitakt-ii'].map(from => resolve(root, from, id))
+      .find(path => existsSync(resolve(path, 'effect.json')))
+    if (!dir) throw new Error('Missing effect settings for ' + id)
+    const folder = 'sdk/digitakt-ii/modules/' + id + '/'
+    assets.set(folder + 'effect.json', readFileSync(resolve(dir, 'effect.json')))
+    assets.set(folder + 'LICENSE.txt', readFileSync(resolve(dir, 'LICENSE')))
   }
   return {
     name: 'modwerk-dt2-base',
