@@ -18,7 +18,7 @@ function stateLabel(machine: OverviewMachine) {
 }
 
 // The landing page: every machine as one tile, and where the machines without mods begin, an invitation to build the first one.
-export function OverviewPage({ overview, betaAccess = false, betaPlaces = null }: { overview: Overview; betaAccess?: boolean; betaPlaces?: BetaPlaces | null }) {
+export function OverviewPage({ overview, betaAccess = false, betaPlaces }: { overview: Overview; betaAccess?: boolean; betaPlaces?: BetaPlaces | null }) {
   const [filter, setFilter] = useState<OverviewKind | 'all'>('all')
   const count = (id: OverviewKind | 'all') => id === 'all' ? overview.machines.length : overview.machines.filter(machine => machine.kind === id).length
   const shown = overview.machines.filter(machine => filter === 'all' || machine.kind === filter)
@@ -120,10 +120,13 @@ function MachineTile({ machine, betaAccess, betaPlaces }: { machine: OverviewMac
     </div>
   </a>
   if (!BETA_JOIN_MACHINES.includes(device.id)) return tile
+  // The app sends null until it knows availability. A standalone overview without
+  // an availability reader leaves the final check to the invitation page.
   const join = betaJoinButton(betaPlaces ?? null, device.name)
   return <div className="overview-beta-tile">
     {tile}
     {betaAccess ? <span className="overview-beta-sticker is-member"><Icon name="check" size={15} /> Beta</span>
+      : betaPlaces === null ? <span className="overview-beta-sticker is-pending">Beta</span>
       : join.href ? <a className="overview-beta-sticker" href={join.href} aria-label={'Join Beta for ' + device.name} title={join.label}>Join Beta</a>
       : <span className="overview-beta-sticker is-full" title={join.label}>Beta full</span>}
   </div>

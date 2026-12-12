@@ -64,6 +64,15 @@ describe('overview page', () => {
     for (const page of [full, member]) expect(page).not.toContain('#beta/join/public')
   })
 
+  it('shows a neutral sticker while checking places and only links a confirmed opening', () => {
+    const pending = renderToStaticMarkup(createElement(OverviewPage, { overview, betaPlaces: null }))
+    expect(pending).toContain('overview-beta-sticker is-pending')
+    expect(pending).not.toContain('#beta/join/public')
+    expect(pending).not.toContain('Beta full')
+    const open = renderToStaticMarkup(createElement(OverviewPage, { overview, betaPlaces: { placesLeft: 1, limit: 140 } }))
+    expect(open).toContain('href="#beta/join/public"')
+  })
+
   it('links every machine and invites development', () => {
     for (const machine of overview.machines) {
       expect(html).toContain('href="' + machine.href + '"')
