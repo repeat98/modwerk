@@ -447,7 +447,7 @@
     "name": "Syntakt",
     "family": "elektron",
     "status": "research",
-    "summary": "OS 1.40, 1.40A and 1.42 documented; 1.40A and 1.42 rebuilt byte-identical. Core started: the boot probe runs on a unit (1.42) and DIN recovery works; no SDRAM for mods yet.",
+    "summary": "Stock OS 1.40A and 1.42 rebuild byte-identically. The 1.42 development base reserves 64 KiB of MAIN RAM, tested on a unit with all 64 stock sample slots full.",
     "steps": {
       "format": "done",
       "rebuild": "done",
@@ -456,13 +456,13 @@
       "mods": "open"
     },
     "stack": {
-      "base": "open",
-      "link": "open",
+      "base": "started",
+      "link": "started",
       "flash": "open",
       "loader": "open",
-      "status": "open",
-      "diagnostics": "open",
-      "tools": "open"
+      "status": "started",
+      "diagnostics": "started",
+      "tools": "started"
     },
     "art": {
       "body": "wide",
@@ -504,6 +504,11 @@
       "recovery": "Hold FUNC while powering on to open the STARTUP menu, choose TRIG 4 (OS UPGRADE), then send the owner's stock .syx from Transfer's SysEx Transfer / OS Upgrade via device startup menu over MIDI DIN; USB does not work there. Documented by Synthack-OS; tested on a unit with OS 1.42 and a generic USB-to-MIDI cable (4 November 2026)."
     },
     "research": [
+      {
+        "label": "Synfact base (GSM1980)",
+        "url": "https://github.com/GSM1980/synfact-dev/tree/48e870a19a8bcc857b3a72ee6d5a263dc7c09bcc/mods/core-st",
+        "note": "Synfact runs optional banks on OS 1.42. Modwerk’s developer tools can read its loader status over USB MIDI. Hardware verification of this reader is pending."
+      },
       {
         "label": "elektron-firmware-tool",
         "url": "https://github.com/mischa85/elektron-firmware-tool",

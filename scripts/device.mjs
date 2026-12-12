@@ -84,8 +84,9 @@ for (let i = 0; i < rawArgs.length; i++) {
   }
   cliArgs.push(rawArgs[i])
 }
-const { values, positionals } = parseArgs({ args: cliArgs, allowPositionals: true, options: {
+const { values, positionals, tokens } = parseArgs({ args: cliArgs, allowPositionals: true, tokens: true, options: {
   help: { type: 'boolean', short: 'h' },
+  machine: { type: 'string' },
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
   seconds: { type: 'string', default: '5' },
   accept: { type: 'boolean', default: false },
@@ -104,7 +105,8 @@ const file = command === 'set' && setSpec !== undefined ? setSpec : parsedFile
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
-  status | stats | usb | state | missing | inuse | ui | loader | report
+  status [--machine syntakt] | stats | usb | state | missing | inuse | ui | loader | report
+  identify --machine syntakt
   screen [--png FILE] [--scale 1-4]
   try MODULE.mwrm [--pick T1-8:FX1|FX2:NAME] | set FILE,-FILE,… | remove [MODULE.mwrm]  [--seconds 1-3600] [--accept]
   recover | lifecycle
@@ -116,6 +118,18 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 if (values.help) {
   console.log(usage)
   process.exit(0)
+}
+if (values.machine !== undefined && values.machine !== 'octatrack') {
+  if (values.machine !== 'syntakt' || !['status', 'identify'].includes(command) || file || tokens.some(t => t.kind === 'option' && t.name !== 'machine')) {
+    console.error('Usage: npm run device -- status|identify --machine syntakt')
+    process.exit(2)
+  }
+  try {
+    const { readSyntaktUsbStatus } = await import('./syntakt-usb-status.ts')
+    console.log(JSON.stringify(await readSyntaktUsbStatus(command === 'identify' ? 'modwerk' : 'synfact'), null, 2))
+  }
+  catch (error) { console.error(error.message); process.exitCode = 1 }
+  process.exit(process.exitCode ?? 0)
 }
 if (values.share !== undefined && command !== 'serve') {
   console.error(`--share is only for \`serve\` (to expose a shared bridge); pass \`--socket ${values.share}\` to connect through it.`)
