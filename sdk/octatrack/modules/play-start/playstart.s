@@ -15,7 +15,8 @@
 |
 | In pattern mode stock polls SEQ via pea -1 / jsr 0x4009b290 and compares
 | at 0x4006187c. SEQ 1 (playing) goes to the LIVE REC test at 0x40061882:
-| while live recording, [PLAY] only ends the recording and plays on;
+| while live recording, [PLAY] ends the recording and starts again from
+| step 1 (seen on the author's MKII, the same ON or OFF);
 | otherwise it pauses with jsr 0x4009f5bc at 0x4006188a. Any other SEQ
 | starts with pea 0 / jsr 0x4009b964 at 0x40061892.
 | With ON: playing keeps the stock LIVE REC test and its pause becomes a

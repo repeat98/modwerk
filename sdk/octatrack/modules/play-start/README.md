@@ -52,7 +52,7 @@ To restore stock play/pause, set PLAY START back to OFF, or leave the module out
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). On an MKII, OS 1.40C: the test procedure passed on the unit; at rest it costs 0 % of a frame, and a [PLAY] press takes at most 12 ms. The author reported OFF and ON, [STOP], [REC] + [PLAY], save and reload, Mute Modes beside it, and ON kept through a power cycle, a USB sync and an Undo.
+See [TESTING.md](TESTING.md). On an MKII, OS 1.40C: the test procedure passed on the unit; at rest it costs 0 % of a frame, and a [PLAY] press takes at most 15 ms. The author reported OFF and ON, [STOP], [REC] + [PLAY], save and reload, Mute Modes beside it, and ON kept through a power cycle, a USB sync and an Undo.
 
 ## Authorship and licences
 

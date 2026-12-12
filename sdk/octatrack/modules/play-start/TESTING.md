@@ -151,7 +151,7 @@ Intended checks (do not mark pass until reported):
 5. Power cycle with ON: the SETTINGS row should still read ON and [PLAY] still restart (the base keeps and reapplies the choice). Same after a USB sync and an Undo.
 6. With Mute Modes installed too: both work (no shared tables any more).
 
-Earlier evidence, for the PERSONALIZE build only: the 0.1.9 card started from step 1 with ON on a unit where `0x460d1aec` is 0. The four [PLAY] detours here are the same; the settings record is new and untested.
+History, for the PERSONALIZE build only: the 0.1.9 card started from step 1 with ON on a unit where `0x460d1aec` is 0. That build had four [PLAY] detours and no settings record; the runs above replace it.
 
 ## Stock flows
 
@@ -195,4 +195,4 @@ USB RAM trials 1 and 2 (8 December 2026, above): checks 1 to 6 reported working 
 
 ## OT UI capture evidence
 
-Pending: PROJ > MODWERK > SETTINGS with PLAY START open, OFF and ON. Never commit firmware, dumps or cards.
+Done: PROJ > MODWERK > SETTINGS with the PLAY START row, and its OFF and ON options, captured from the author's unit (`media/ot-settings-list.png`, `media/ot-play-start-options.png`; details in `media/capture.json`). Never commit firmware, dumps or cards.

@@ -17,9 +17,10 @@ Nothing it touches is shared with Mute Modes, so the conflict is dropped.
 mode, and that branch is left to stock (ON and OFF behave alike there). In
 pattern mode stock polls SEQ, compares at 0x4006187c, runs the LIVE REC
 test at 0x40061882 and pauses with jsr 0x4009f5bc at 0x4006188a. With ON,
-paused restarts at 0x4006187c; playing keeps the LIVE REC test (live
-recording ends and play goes on, as stock) and the pause at 0x4006188a
-becomes a restart: stop the sequencer (0x400a10c8), clear TRANSPORT and
+paused restarts at 0x4006187c; playing keeps the LIVE REC test (while live
+recording, [PLAY] ended the recording and started again from step 1 on the
+author's unit, the same ON or OFF) and the pause at 0x4006188a becomes a
+restart: stop the sequencer (0x400a10c8), clear TRANSPORT and
 continue at 0x40061892, the stock stopped-PLAY start.
 
 No DSP code, no effect slot, no project bytes: a project saved with the
@@ -42,8 +43,8 @@ MODULE = Module(
     category=Category.MACHINES,
     author="jonathanwardle1992-beep",
     author_url="https://github.com/jonathanwardle1992-beep",
-    proof=Proof.UNTESTED,
-    proof_note="0.2.0 build a2b33aed2 (package 372f41b8) ran on the author's MKII, OS 1.40C: flashed base 0.8.5 (Keep, power cycle, USB sync, Undo) and development twin ad5835d6 (test:procedure). This revision drops the two arranger-mode detours and keeps the LIVE REC test with ON; it needs a new package and unit run.",
+    proof=Proof.HARDWARE,
+    proof_note="0.2.0 build a2b33aed2 (package 372f41b8) ran on the author's MKII, OS 1.40C: flashed base 0.8.5 (Keep, power cycle, USB sync, Undo) and development twin ad5835d6 (test:procedure). Package fc5edb16, without the two arranger-mode detours and with the LIVE REC test kept with ON, ran on the same MKII on 9 December 2026: test:procedure, the [PLAY] timing and the ON/OFF comparison in arranger mode and while live recording on twin ad5835d6; Keep and power cycle on flashed base 0.8.6. USB sync and Undo were not rerun on it.",
     doc="PROJ > MODWERK > SETTINGS -> PLAY START: OFF keeps stock play/pause; ON makes [PLAY] always start from the beginning.",
     linked=(
         Linked("playstart", os.path.join(_HERE, "playstart.s")),
