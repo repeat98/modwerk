@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host test: runs SLICE MEM's gate (verify.py) and fails if any of its checks fail.
 
-    python3 -B sdk/drafts/slice-mem/test_slice_mem.py
+    python3 -B sdk/octatrack/modules/slice-mem/test_slice_mem.py
 """
 import pathlib
 import shutil

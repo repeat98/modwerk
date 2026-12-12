@@ -155,6 +155,66 @@ the unit, MIDI and scenes while placing trigs, and the CPU price with ON while
 placing trigs (`device:price` measured it at rest with OFF only). The results
 are the owner's report; no log or photos were kept.
 
+### Test procedure: slice-mem 0.1.0-experimental, 2026-12-11 (the release run)
+
+Build: revision `5d18c35218fe` (upstream main, the draft unchanged since
+#2892), package `slice-mem.mwrm` SHA-256
+`5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a`, built with
+`sdk/runtime/loader/build.py package.c --subscribe ot_settings:sm_setting:50`
+(m68k-elf GCC 16.2.0, binutils 2.47): the same bytes as the 2026-12-09 run
+and as the published `public/octatrack-modules/slice-mem/0.1.0-experimental.mwrm`.
+The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin
+`a726d533` of base 0.8.6 (`build_core.py --dev` with the beta flags but the
+controller rows and the stream channel); bank H laid out as the test bank,
+H01, Part 1 equal to its saved copy, transport stopped. Run by a Claude Code
+agent (WSL2, USB bridge on Windows): `npm run test:procedure -- slice-mem
+--package PKG --no-emulator --price-base TEXT`, 310 s.
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Software checks (`module:doctor --draft`) | passed |
+| 2 | Beside every other module | covered by step 1's compatibility line |
+| 3 | Name the build | passed (the package above) |
+| 4 | DSP cost model | passed |
+| 5 | Emulator rehearsal | not run (`--no-emulator`) |
+| 6 | Read the unit | passed: Part 1 on H01, working = saved |
+| 7 | `device:test` | passed: trial in RAM, rolled back |
+| 8 | Soak, 120 s | passed; Part 1 on H01 reloaded, working = saved |
+| 9 | Cost on the unit (`device:price`) | passed: -0.1 points of the frame interrupt at rest (setting OFF), written as 0 % into `resources.cpuPrice` and `evidence/cpu-price.json` |
+| 10 | Put back | passed: nothing to put back |
+| 11 | Agent by hand | below |
+| 12 | Developer's stage | not run in this session |
+
+#### Step 11, by hand (same package, 120 s RAM trials, each rolled back)
+
+- PROJ > MODWERK > SETTINGS lists SLICE MEM; its window offers OFF and ON
+  (`media/slice-mem-settings.png`, `media/slice-mem-choice.png`).
+- SLICE MEM ON, track 1 (a sliced Static sample), SLICES trig mode, slice 6
+  played, GRID RECORDING, PLAY; trig 15 pressed 21 times while playing,
+  STOP, Part 2, PLAY, 21 more presses, STOP, Part 1. Holding trig 15 after an
+  odd count showed STRT locked to SL6 (`media/slice-mem-lock.png`). The base's
+  health before and after: no stall, crash or error, frames running; guard:
+  frame at most 73.6 %, nothing skipped. The trial's verdict: no crash,
+  stall, freeze or skipped track.
+- An earlier trial pressed trig 3 once on H01 in GRID RECORDING without a
+  readable result; H01's track 1 mask afterwards read `1551`, which may mean
+  a trig left on steps 3 and 15. The developer was asked to check the
+  pattern.
+
+#### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Many trigs placed one after another, steps 49-64, slice 64 | the 64-step scan and the highest STRT (126) | ot_emu, twin a726d533, an empty project the firmware made, trig mode and slice page poked | each new trig got STRT 0x7e, read back from the bank; emulator, not hardware |
+| 42 presses while playing, a STOP and a Part change between | the tick writes into the playing pattern | on the unit, above | no fault; locks written (SL6) |
+| SLICE MEM OFF on the same presses | OFF must write nothing | ot_emu | no lock written (steps 33-48 placed with OFF; key span 32,305 against 32,304 with ON) |
+| Part reload on its own | the remembered slices live in RAM, the locks in the pattern | not run | not run |
+| Slices past 16 on the unit | slice = page x 16 + key | not run on the unit (host gate and ot_emu only) | not run on the unit |
+| Steps 33-64 on the unit | the scan's upper half | not run on the unit (host gate and ot_emu only) | not run on the unit |
+| Keep, removal and a power cycle with the release package | install lifecycle | not run in this session (`device:qualify --keeps-ok` was not approved); the 2026-12-09 stage 2 kept this same package through a power cycle | not run on this run |
+
+Tested on a unit: package 5c2fe7bc57c8, MKII OS 1.40C, test:procedure steps 6, 7, 8, 9, 10 and step 11 by hand; the developer's stage not yet.
+
 ## Stock flows
 
 Not tested on a unit. By construction no key is taken and no stock code is
@@ -164,7 +224,11 @@ after a slice was played.
 ## Performance
 
 On the unit with the setting OFF (stage 1 above): 0 added to frame, CPU and
-both DSPs at rest. With ON, not measured; nothing was heard or seen to change
+both DSPs at rest. With ON, `evidence/performance.json` (perf:audit, key-press
+record, 2026-12-11): in ot_emu the dearest key-site span was 32,304
+instructions a press (32,305 with OFF) and the dearest tick-site span 122,815,
+the base's own periodic tick (122,811 with OFF); 42 presses while playing on
+the unit, no hang. Before that, with ON, not measured; nothing was heard or seen to change
 in the owner's stage 2. It runs in the UI task only: a few loads on a trig key press, and
 a check of the held trig keys each UI tick (a 64-step scan only after trigs
 were placed).

@@ -1468,6 +1468,26 @@
       "module": "a5dbfbb6",
       "bytes": 5464,
       "sha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3"
+    },
+    {
+      "id": "slice-mem",
+      "sources": [
+        "sdk/octabam/modules/slice-mem/package.c"
+      ],
+      "subscribe": [
+        "ot_settings:sm_setting:50"
+      ],
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/slice-mem/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "slice-mem",
+      "module": "8729fd82",
+      "bytes": 1124,
+      "sha256": "5c2fe7bc57c8f49f6a697c91d098c4ee23c22712e6793099738f7cc9ef60bf5a"
     }
   ],
   "usbAudio": {
