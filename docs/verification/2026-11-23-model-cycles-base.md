@@ -372,6 +372,55 @@ On the submitter's Model:Cycles, as reported (all steps as expected):
   browsed; a third sample still opens without the message, and a stock preset opened with the table full shows none.
 - Not run on a unit: the package `b97f3fa4…` itself.
 
+## The PRESET browser for sample machines (base b8a0e534, 8 December 2026)
+
+The base takes the browser's two reads of a file (0x400a6602 to open it, 0x400a6426 to preview it under the cursor,
+`elekloader/base/sample.s`). On a track whose machine sets `MW_MACHINE_SAMPLES`, a sample file gives the track's own
+sound naming that file in k 27; anything else goes on to stock's reader unchanged. The marked sound is scanned with the
+others, in the part with the tracks' live sounds. A file opened or previewed, and the marked sound changing (the
+cursor moving on, the browser closing), make the next tick look at every sound, so the preview loads at once and the old
+one goes two audio blocks after its last note instead of a pass or two later. `test_sample.c` covers the browser's cases
+(machine, preset size, no id, not a sample file, no track, no drive, the drive busy) and the marked sound, including the
+look at every sound after the mark and the old sample going within four ticks. Host tests pass.
+
+A preview takes no number. The marked sound holds `PREVIEW` (1024, past the 1,023 numbers), which stands for the file
+the cursor last rested on, so browsing through files never fills the table; only opening a file takes its number. The
+tick compares the marked sound's id, not its number, with the last tick's. With every number given, a file opened
+gives the track's own sound back unchanged and the screen shows "Too many samples!". `test_sample.c` adds it: the
+preview's number is `PREVIEW` and follows the cursor, a pad's note plays it, the next file's sample loads and the old
+one goes, opening the file takes a real number, and with the table full an opened file leaves the track's sound as it
+was while a preview still works. Making the preview take a number, or writing the number on a full table, makes the
+test fail. A preview note already reported, which starts only after the cursor moved on, would play the next file.
+
+First built as `f370f92e` (7 December) on the pool's earlier tick, which looked at every sound every tick; rebuilt as
+`062b278a` on the pool in passes, as `b8a0e534` with the preview's own number and the full-table message, and as
+`2560ecee` on the pool's check of a loaded record's id (section above). The first unit results below ran on `f370f92e`,
+the next on `b8a0e534`; `2560ecee` ran as SM06 and SM6V (section above); `062b278a` has not run on a unit.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `f5b8e588…` (`--version SM04`, the base
+with the same test machine as SM03). SM04 was built as package `7cea9304…`, before a change to `sample.c` that does
+not change its code: the two packages differ only in that file's source hash, so the unit ran the same bytes as
+`f370f92e`.
+- A fresh track on the test machine is silent. In the PRESET browser on that track, with the cursor on a sample file,
+  its pad plays that sample, and on another sample file the other one. Opening a file closes the browser, and the
+  track's trig plays that sample.
+- On the test machine's track a sound preset opens as on stock: the track takes the preset's sound and machine.
+- On a KICK track a sample file opened in the browser leaves the track's sound as it was, with the warning "Error
+  loading preset". The base hands that file to stock's reader unchanged; the same OS 1.13 without the base was not
+  run for comparison.
+- Not run on a unit: holding a pad while the sequencer runs, a stereo file, the cursor on a file that is missing.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `a3f059ea…` (`--version SM05`, `b8a0e534`
+with the same test machine):
+- In the PRESET browser on the test machine's track, the pad plays the file under the cursor, and after the cursor
+  moves on, the next one. Opening that file closes the browser, and the track's trig plays it.
+- With the browser open again, another file played with the pad and the browser left with NO, the trig still plays the
+  file opened before: the opened file holds a real number, not `PREVIEW`.
+- With the test build `SM5V` (three numbers, section above): with the table full, the pad still plays the file under the
+  cursor, and a file opened leaves the track's sound as it was, with the message.
+- Reported in passing: the active track changed while the browser was open, a file opened went into the track the
+  browser was opened on. Stock's browser does the same with a preset.
+
 ## Stock's mark where stock leaves +96 unset (base 2e62c60f, 10 December 2026)
 
 The review asked whether a stock preset read after one that names a sample could still carry that sample's id at +96,
@@ -396,6 +445,30 @@ On the submitter's Model:Cycles, as reported (all steps as expected), image `edd
 - The saved preset opened on another test-machine track plays its sample.
 - Not run on a unit: the package `2e62c60f…` itself. Whether any preset opened was of version 0 or 1, or shorter than
   a record, was not checked, so neither hook is shown to have run there; the host test covers both.
+
+## The preview's number and copies (base ea108c48, 10 December 2026)
+
+The review asked whether stock can copy the marked sound, the one holding `PREVIEW`, into a track or a kit without the
+open read. In OS 1.13 the browser's preview copies its result into a buffer of two 100-byte sounds at 0x40a78c90, whose
+address only 0x40058504 hands out; both of its callers (the browser's preview and one other) copy into it and mark it
+(0x40081bd6). The marked pointer (0x40fb5a04) is read in one place only, when a pad plays (0x40081860), and goes only
+into the event for the voice (0x4005894a); the second event built there (0x40080bf6) does not carry it. No other code
+names the buffer or the pointer by address. So, as far as the code shows, a pad recorded while the browser is open
+records a trig, not the marked sound. Accesses through a base register were not searched.
+
+Rebuilt as `ea108c48` on the pool's end mark (section above); `sample.c`'s browser part is unchanged.
+
+On the submitter's Model:Cycles, as reported (all steps as expected), image `edd01c84…` (`--version SM07`, `ea108c48`
+with the test machine), on an empty pattern with a track on the test machine playing sample X:
+- With the browser open on that track and its cursor on sample A, the pads play A; with live recording on and the
+  sequencer playing, pads of that track recorded play A.
+- The cursor moved to sample B and the browser left with NO: the track plays X, and the recorded trigs play X, never A
+  or B.
+- With the browser open on a test-machine track and its cursor on another sample, the track's sound copied (TRACK +
+  REC), the browser left with NO and the copy pasted onto a KICK track: the pasted track plays the copied track's own
+  sample, never the previewed one.
+- The copy pasted into a second test-machine track while its browser rested on another sample: pad and trigs play what
+  was pasted, and after NO the track never plays the previewed sample.
 
 ## Back to the official OS over USB (base ea108c48, 10 December 2026)
 

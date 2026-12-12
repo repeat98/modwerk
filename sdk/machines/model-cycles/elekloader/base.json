@@ -87,6 +87,7 @@
       "../base/fallback.s",
       "../base/voice.c",
       "../base/sample.c",
+      "../base/sample.s",
       "../base/runtime_events.s"
     ],
     "defsym": {
@@ -1078,6 +1079,20 @@
         "stockSha256": "b0383f75776ce3ba0fbb6f70d027e6d78b8f57714fed666bfa037d7c6eb563e1",
         "op": "jmp",
         "target": "mw_fallback_load"
+      },
+      {
+        "addr": "0x400a6602",
+        "len": 6,
+        "stockSha256": "d045d8407e0655dd5dba19ee8f18c932deff909cbb55f8c0b232d0b21722dc5d",
+        "op": "jsr",
+        "target": "mw_sample_open"
+      },
+      {
+        "addr": "0x400a6426",
+        "len": 6,
+        "stockSha256": "d045d8407e0655dd5dba19ee8f18c932deff909cbb55f8c0b232d0b21722dc5d",
+        "op": "jsr",
+        "target": "mw_sample_preview"
       }
     ],
     "collections": {

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "elekloader-catalog",
+  "revision": "modwerk-base-model-cycles-2026-12-08-sample-browser",
+  "about": "Modwerk's Model:Cycles base for OS 1.13 (ea108c48): 2e62c60f with the PRESET browser choosing samples for sample machines: on a track whose machine plays samples a sample file opens as the track's sound naming it, and the cursor's preview marks it for the pads and the TRIG keys and loads it without taking one of the 1,023 numbers; built by npm run machine:base -- model-cycles.",
+  "cores": [
+    {
+      "file": "modwerk-base-model-cycles-ea108c48.elemod",
+      "sha256": "ea108c48b7f6b405910b40d107e9b738fcf3fd20a19f2b8cc6d62c9d0c95a535",
+      "id": "core",
+      "version": "0.3",
+      "device": "model-cycles",
+      "os": "1.13",
+      "license": "GPL-2.0-or-later",
+      "source": {
+        "repo": "repeat98/modwerk",
+        "commit": "e7e693d48b0f39344b330ceee55f6191b156173a",
+        "path": "sdk/imports/packages/modwerk-base-model-cycles/modwerk-base-model-cycles-ea108c48.elemod"
+      }
+    }
+  ],
+  "mods": []
+}
