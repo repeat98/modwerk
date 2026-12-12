@@ -501,6 +501,17 @@
    "event": "ev_playback_page_resolve",
    "kind": "take",
    "room": 8
+  },
+  {
+   "index": 91,
+   "event": "ev_knob_turned",
+   "kind": "call"
+  },
+  {
+   "index": 92,
+   "event": "ev_lfo_setup_store",
+   "kind": "take",
+   "room": 8
   }
  ]
 }

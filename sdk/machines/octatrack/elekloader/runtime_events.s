@@ -753,6 +753,43 @@ modwerk_stock_40036946_12:
         .space  12 | the site's own stock bytes
         jmp 0x40036952
 
+| ---- 0x4003932c: ev_lfo_setup_store
+        .globl  modwerk_site_4003932c
+modwerk_site_4003932c:
+        lea     -28(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_lfo_setup_store (take, jsr entry): the first record that claims the call
+        movea.l modwerk_runtime_event_row+352,%a2
+.L4003932c_take:
+        move.l  (%a2)+,%d0
+        beq     .L4003932c_tail
+        movea.l %d0,%a0
+        move.l  (%a0),%d0
+        beq     .L4003932c_entry
+        move.l  %d4,-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        addq.l  #4,%sp
+        tst.l   %d0
+        beq     .L4003932c_take
+.L4003932c_entry:
+        movea.l -4(%a2),%a0
+        move.l  4(%a0),%d0
+        beq     .L4003932c_tail
+        move.l  %d0,20(%sp)
+        lea     0x40039332,%a0
+        move.l  %a0,24(%sp)
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        rts
+.L4003932c_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     28(%sp),%sp
+        .globl  modwerk_stock_4003932c_6
+modwerk_stock_4003932c_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x40039332
+
 | ---- 0x4003ae40: ev_fm_amp_edit
         .globl  modwerk_site_4003ae40
 modwerk_site_4003ae40:
@@ -1347,6 +1384,32 @@ modwerk_site_40055170:
 modwerk_stock_40055170_6:
         .space  6 | the site's own stock bytes
         jmp 0x40055176
+
+| ---- 0x40055176: ev_knob_turned
+        .globl  modwerk_site_40055176
+modwerk_site_40055176:
+        lea     -20(%sp),%sp
+        movem.l %d0-%d1/%a0-%a2,(%sp)
+| ev_knob_turned: void f(unsigned track, unsigned slot, unsigned value)
+        movea.l modwerk_runtime_event_row+348,%a2
+.L40055176_ev_knob_turned:
+        move.l  (%a2)+,%d0
+        beq     .L40055176_ev_knob_turned_end
+        move.l  %d2,-(%sp)
+        move.l  %d4,-(%sp)
+        move.l  %a6,-(%sp)
+        movea.l %d0,%a0
+        jsr     (%a0)
+        lea     12(%sp),%sp
+        bra     .L40055176_ev_knob_turned
+.L40055176_ev_knob_turned_end:
+.L40055176_tail:
+        movem.l (%sp),%d0-%d1/%a0-%a2
+        lea     20(%sp),%sp
+        .globl  modwerk_stock_40055176_6
+modwerk_stock_40055176_6:
+        .space  6 | the site's own stock bytes
+        jmp 0x4005517c
 
 | ---- 0x40059d56: ev_fm_amp_setup_stage
         .globl  modwerk_site_40059d56
