@@ -395,3 +395,25 @@ To check on the unit (not tested): GLID 1, 16, 32, 48 and 63 with PTCH turned be
 ### The author's stage on 46665a4c (11 December 2026, flashed base ddb56b72)
 
 Kept on the card with the other five new builds of the author's modules: one `device set … --accept`, 60 s, no crash, stall or skipped track, active set 8c9c7a7b. The author saved a Part, power-cycled and reported: "Everything survived power cycle".
+
+## Step 11, by the device session (11 December 2026, twin 117eb07f)
+
+Package 46665a4c, one 120 s trial on T1 FX2 of A01 Part 1, crossfader at B (`fader255`), T2-T8 muted, MAIN recorded over the UR44. Nothing kept; Part 1 reloaded afterwards. **Result: fault found, testing stopped.**
+
+- **The fault: FDBK 127 does not freeze; the wet dies within about a second.** Defaults otherwise, MIX 127, PTCH -12 (knob at its bottom), pattern playing: FDBK turned to 127 at about 4.0 s. Half-second RMS went -20.0, then -28.7, -49.9, -64.2, -69.1 and -85.1 dBFS, and reached the floor (-95 dBFS) by about 7 s, before STOP at about 6.2 s. Bringing FDBK back to 0 with the transport stopped gave a -41.4 dBFS burst that decayed to the floor over about 3 s. Repeated at PTCH +3, still playing: FDBK 127 at about 2.5 s, then -21.9, -33.6, -70.7, -86.0 and -95.4 dBFS within 1.5 s, and silence held through STOP. The README (FDBK: "127 freezes ... the spiral keeps turning as a drone until FDBK comes down"; tutorial step 7) and the design note ("neither grows nor (at unison or downward) dies quickly") say otherwise. Material: the test loop, a drum loop at about -20 dBFS RMS. Not tried: a sustained note or pad.
+- **Controls and screens:** the main page (PTCH, FINE, INTV, VOC2, FDBK, MIX) and the setup page (MODE shown as its value, TONE, WIDE, GLID, DTUN, DLY2) match the README. MODE steps SMTH, TIGHT, GRIT with a turn of 4; FDBK read 127, and PTCH read +3 after a turn of +48 from -12. The other knobs were not each turned before the fault stopped the run.
+- **Audio:** the shift is heard. Spectral centroid: dry 2677 Hz; PTCH -12 at MIX 127, 1236 Hz; the defaults (PTCH +12, MIX 64), 3406 Hz. No runs of exact zeros and no repeated blocks in the takes.
+
+| Case | Why this change makes it a risk | How run | Result |
+|---|---|---|---|
+| Every control and screen against the README | pages, select knob | both pages, png; MODE, PTCH, FDBK, MIX turned | partly: names and layout pass; TONE, WIDE, GLID, DTUN, DLY2, FINE, INTV, VOC2 not turned (stopped at the fault) |
+| MODE switched while playing | the mode fade, windows per pitch | SMTH, TIGHT, GRIT, SMTH every 3 s at the defaults, recorded | pass: no 2nd-difference spike above the dry take's own (worst 120x here against 110x dry), level steady (-21.6 to -18.9 dBFS) |
+| FDBK 127 freeze, held through STOP | the new freeze | PTCH -12 and +3, MIX 127, FDBK 127 while playing, then STOP, then FDBK 0 | fail: see the fault |
+| GLID glides and the trig dive | trig sync | | not run: stopped at the fault |
+| Extreme knobs (FDBK 126, DLY2 127, PTCH +12 with VOC2 127) | the ring, the limits | | not run: stopped at the fault |
+| Part reload with the effect picked | persistence | | not run: stopped at the fault |
+| Two instances (T1 and T3 FX2) | an effect slot, the 15,426-word buffer | | not run: stopped at the fault |
+| The trial ends | the loader | 120 s trial left to expire | pass: rolled back; no crash, stall, freeze or skipped track |
+| Put back | the rollback | reload, then part-state read and inventory | pass: working = saved (ad9e3afe), inventory empty |
+
+Screenshots and takes (scratchpad `s11/`): pb-main.png, pb-setup.png, pb-tight.png, pb-grit.png, pb-smth.png, pb-down.png, pb-fdbk127.png, pb-fdbk0.png, pb-p0.png; pb-mode.npy, pb-freeze.npy, pb-freeze2.npy, in /private/tmp/claude-501/-Users-jasonstephenson-modwerk/76602ace-c0e6-49b9-a40d-dacf7dcceed5/scratchpad/s11.
