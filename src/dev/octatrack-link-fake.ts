@@ -7,6 +7,7 @@ import { sha } from '../engine/elektron/bytes.ts'
 import { depackSection } from '../engine/elektron/codec/depack.ts'
 import { ELEKTRON_VENDOR_ID, OCTATRACK_PRODUCT_ID, OctatrackLink, type LinkDevice, type LinkSession, type LinkUsb } from '../engine/elekloader/octatrack-link.ts'
 import { UPLOAD_TIMEOUT_MAX_MS, UploadDeviceError, UploadUnconfirmedError } from '../engine/elekloader/upload-session.ts'
+import { MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST } from '../engine/elekloader/card-write.ts'
 import { SELFTEST_BYTES, VENDOR_CLASS, VENDOR_PROTOCOL, VENDOR_SUBCLASS, VendorTransportError } from '../engine/elekloader/upload-usb.ts'
 import { UPLOAD_CHUNK, type UploadPhaseName, type UploadResultName, type UploadStatus } from '../engine/elekloader/upload-wire.ts'
 import { publishedBinding as baseBinding } from '../engine/elekloader/octatrack-publication.ts'
@@ -182,6 +183,12 @@ export function fakeUnit(kind: 'base' | 'stock' | 'none' = 'base'): FakeUnit {
             reply.setUint16(14, held.slots ?? 0); (held.parts ?? []).forEach((byte, i) => reply.setUint8(16 + i, byte))
           }
           return { status: 'ok', data: reply }
+        }
+        if (setup.request === MWVS_STATUS_REQUEST && unit.status) { // the preview saves immediately unless the card write failed
+          const status = new DataView(new ArrayBuffer(MWVS_STATUS_BYTES))
+          status.setUint32(0, 0x4d575653); status.setUint8(4, 1)
+          if (unit.saveFailed) status.setUint8(7, 16 | 32) // still pending after the failed write
+          return { status: 'ok', data: status }
         }
         if (setup.request === 30 && unit.status) { // MWLD v1: CPU, tracks 5-8 and its peak, tracks 1-4 and its peak, per mille
           const load = new DataView(new ArrayBuffer(48)), ticks = Math.floor(Date.now() / 20) >>> 0, wave = (phase: number) => Math.round(80 * Math.sin(Date.now() / 9000 + phase))
