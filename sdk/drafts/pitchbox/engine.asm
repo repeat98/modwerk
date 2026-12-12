@@ -367,7 +367,7 @@ pbdw:
         add     #>$200000,a
         move    a,x:(r7+$5b)
 pbdv:
-; quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared
+; quiet: the last call's input silent and its wet faint, and no freeze (F 0): no feedback, TONE's states cleared
         clr     b
         move    x:(r7+$18),a
         tst     a
@@ -375,6 +375,9 @@ pbdv:
         move    x:(r7+$19),a
         cmp     #>$000040,a
         bge     pbq1
+        move    x:(r7+$12),a
+        tst     a
+        bne     pbq1
         move    #>$1,b
 pbq1:
         move    b1,x:(r7+$26)

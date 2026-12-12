@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "pitchbox",
   "version": "0.1.0-experimental",
-  "sourceSha256": "055176d480f5306fa02711207e3935b2303335949e463776f6bd21ab85296fd0",
+  "sourceSha256": "4c42284fc0129e697f3e4c8dc88a865ea29b6adab121eb8b03629b67fce36c54",
   "kind": "dsp",
   "cycles": {
     "unit": "instructions/sample",

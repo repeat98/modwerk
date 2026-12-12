@@ -458,3 +458,33 @@ Now the half-second figures ripple with the loop. Over four-loop windows they ho
 Package, not on a unit: `pitchbox.mwrm`, SHA-256 `45a8be460ed23d8be6527833a97cc407e74dd319cd8626a84dc17e7f3153dc8f`. Built with `npm run module:dev -- pitchbox --build-only --out <dir>/pitchbox.mwrm --cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2`: 1706 DSP words, 3 relocations (scratchpad `pb11/`).
 
 **Not yet on a unit:** the drum loop frozen at PTCH -12, 0, +3 and +12 and held through STOP. Also untested: FDBK coming down with and without the pattern, PTCH and INTV turned while frozen, a sustained pad, a MODE change while frozen, and steps 1-11 of the test procedure on this package.
+
+## The freeze through silence (12 December 2026): the quiet rule waits for the freeze to let go; not yet on a unit
+
+**Reported on the unit**, by the coordinator's device session. Package 45a8be46 passed steps 1-10 of the test procedure on twin 117eb07f: 680 s, 6 placed, medium longest frame 94.9 % (87.7 % on 46665a4c). In that session's takes (T1 FX2, the drum loop, MIX 127, FDBK 127 seen on screen) the freeze failed. At PTCH -12, frozen while playing, the level read -16.7 … -18.2, then -29.7, -65.3 and -83.9 about 2.5 s after the freeze. After STOP it read -99. At PTCH +12 it held about -17 for 4 s while playing, then after STOP read -79.9, -91.2, -96.4 and -98.9. FDBK back to 0 was silent. Takes: scratchpad `pb11-fz*.npy`, `pb11-release.npy`.
+
+**What those takes show.** Correlation at a lag of 7680 samples (the ring's length) tells a held loop from live sound. A held loop repeats exactly; live sound does not.
+- The -12 take after its fall: 0.75 to 0.92, so a held loop, but at about -70 dBFS.
+- The +12 take while "frozen": -0.07 to 0.07, so live sound, not a held loop.
+- The +12 take after STOP: 0.79, again a held loop near silence.
+So in those takes the ring was held while it was nearly silent. The playing sound was not captured, whatever the input did afterwards. The cause has not been found. The engine matches the model bit for bit in dsp_host with the unit's 8-frame calls, unsplit and split at 3 and 5, a drum loop and then exact zeros. It holds the loop exactly, and its output repeats perfectly (correlation 1.00) both while the pattern plays and after.
+
+**Unit trial by this session** (45a8be46, twin 117eb07f, one 120 s trial). Picked with `fader255`, then PTCH -12 (`encA-127`, screenshot d.png) and MIX 127. PLAY, FDBK 127 at about 2 s (`encE+127`, e.png), STOP at about 7 s, recorded 13 s. Then PTCH +12 the same way. Nothing kept; Part 1 reloaded. Takes: scratchpad `pb11u/n12.npy`, `pb11u/p12.npy`.
+- **PTCH -12:** -16 to -18 dBFS while playing. After STOP it held at -20 to -21 for the 5 s recorded, with no decay.
+- **PTCH +12:** -16 to -17 while playing. After STOP it held at -20 to -21 for the 5 s recorded, repeating at 7680 samples with correlation 1.00: the held ring, exactly. FDBK 0 at the end fell to -64 with no burst.
+
+So on this trial the freeze held through exact silence at both pitches. While the pattern played, the output repeated only partly (correlation 0.2 to 0.3) and was about 3 dB louder than the held loop alone. The held loop does not change, so something else was in MAIN during the play. The likeliest source is the other tracks, if T2-T8 were not muted for this trial (not checked). Not explained: why the coordinator's takes held near-silence at -12 and never held at +12 while playing.
+
+**The change anyway, as asked:** the quiet rule now fires only while F is 0. It needs the call's input silent, its wet under $40 and no freeze. So silence coming in never clears TONE's states or the feedback while FDBK is at 127, or while the freeze is still letting go. In 45a8be46 the rule could fire in a held loop's silent stretches. It only cleared TONE's states (near zero there) and the feedback (already 0 while held), and it never touched the ring. It is now closed off anyway. This costs 3 words in the full call only: the sample loop's figures are unchanged.
+
+**Added:** `test_freeze_silence.py`, `FreezeThroughSilence.test_the_freeze_holds_through_exact_silence_at_every_pitch`. The model runs the unit's 8-frame calls, frozen on the snare while the loop plays, then 4 s of exact zeros, at PTCH -12, -7, 0, +3, +7 and +12. Over four-loop windows it checks: the level above -40 dBFS, no rise past 0.3 dB, no loss of a dB a second, sound rather than DC, the quiet flag never set while frozen, and F at 1/2 at the end. It has its own file because, with test_freeze.py, one file took 95 s against the doctor's 120 s.
+
+**Results** (12 December 2026):
+- `verify.py`: 73 gates pass. Meter SMTH 333.1, TIGHT 333.3, GRIT 333.7.
+- `test_reference.py`: 45/45 (76 s). `test_freeze.py`: 1/1 (37 s). `test_freeze_silence.py`: 1/1 (56 s).
+- `perf.py`: static 328, worst 338.7 (windows TIGHT, split 5). Stress: exit 0, peaks 1,348.0 and 1,341.2, no clobbers. All unchanged.
+- `perf:audit --stamp`: passes.
+
+Package, not on a unit: `pitchbox.mwrm`, SHA-256 `0326bb5a0fb118d5f88cc1f37a04d28478423674859253cb481ca81a43918780`, 1710 DSP words. Built with `--cycles 341 --cycles-kind executed --state 114 --buffer 15426 --slots fx2` (scratchpad `pb12/`).
+
+**Still to do on a unit:** repeat the coordinator's takes with T2-T8 muted and the exact steps written down, to find what makes a freeze hold near-silence. Then the freeze at -12, 0, +3 and +12, held through STOP for 4 s or more.

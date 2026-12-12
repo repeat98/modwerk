@@ -35,7 +35,7 @@ DUMMY = GUARD + 2 * GUARDN  # the frame every other write's second copy goes to
 R = DUMMY + 2       # the buffer words the effect claims
 DMIN = 4            # the shortest delay a head reads at, in samples
 CLEAR = 256         # ring words a call clears until it is clear (init clears none: a Part switch starts several at once)
-QUIET = 0x40        # a call whose input was silent and whose wet stayed under this: the feedback and TONE clear
+QUIET = 0x40        # a call whose input was silent and whose wet stayed under this, unfrozen: the feedback and TONE clear
 
 
 def q23(v):
@@ -327,8 +327,9 @@ class Model:
                 x[v + 11] = lim(w56(mpy(d, x[0x08]) << 2) + ld(QUARTER)) & 0xffffff
             else:
                 x[v + 11] = x[v + 0x21]
-        # quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared
-        x[0x26] = 1 if (x[0x18] == 0 and x[0x19] < QUIET) else 0
+        # quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared; never while the
+        # freeze holds anything (F above 0): silence in is what a drone is held through
+        x[0x26] = 1 if (x[0x18] == 0 and x[0x19] < QUIET and x[0x12] == 0) else 0
         x[0x18] = x[0x19] = 0
         if x[0x26]:
             x[0x0d] = x[0x0e] = 0

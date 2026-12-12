@@ -236,8 +236,9 @@ def pitch():
 
 
 def quiet_and_targets():
-    s = "; quiet: the last call's input silent and its wet faint: no feedback, TONE's states cleared\n"
-    s += L("clr     b", f"move    {X(0x18)},a", "tst     a", "bne     pbq1", f"move    {X(0x19)},a", f"cmp     #>{h(R.QUIET)},a", "bge     pbq1", "move    #>$1,b")
+    s = "; quiet: the last call's input silent and its wet faint, and no freeze (F 0): no feedback, TONE's states cleared\n"
+    s += L("clr     b", f"move    {X(0x18)},a", "tst     a", "bne     pbq1", f"move    {X(0x19)},a", f"cmp     #>{h(R.QUIET)},a", "bge     pbq1",
+           f"move    {X(0x12)},a", "tst     a", "bne     pbq1", "move    #>$1,b")
     s += "pbq1:\n" + L(f"move    b1,{X(0x26)}", "clr     a", f"move    a,{X(0x18)}", f"move    a,{X(0x19)}", "tst     b",
                       "beq     pbq2", f"move    a,{X(0x0d)}", f"move    a,{X(0x0e)}")
     s += "pbq2:\n"
