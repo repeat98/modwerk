@@ -104,7 +104,7 @@ Redraw the icons with `tools/menu_icons.py`. The released title icon uses `publi
   and a page inside one uses 4. With equal tags, NO jumps two levels. Bitmaps and icons count rows upward from the
   bottom. Rows on a plain page start their label 12 px in, after an icon slot. A switch row belongs on a
   settings page (`0x4011ac88`, columns 0x40 and 0x80, as SYNC) with its box at the row's x + 11.
-- **CPU:** packages are admitted by memory only; the load meter is not yet a budget.
+- **Package admission** checks memory. The [0.3.0 candidate](#development-fx-packages) also checks sound-chip load when selecting effects.
 - **Universal SysEx:** stock answers `F0 7E 7F 06 01 F7` with `F0 7E 00 7C 00 F7` (its RPC's wait), not an identity
   reply; `F0 7E` branches off at 0x4011fffc, before the link's site.
 - **`screen` runs one frame behind** a key press: read it twice. Over the link, press one key and look before the
@@ -221,6 +221,12 @@ distinct tags and eight records. A send takes two records. A missing send return
 runs dry so its saved values cannot turn into stock distortion. A and E still control the two
 sends. Double-tap FX to pick a replacement or reinstall the engine to recover its settings. Test with two projects, different kits,
 an update and Undo, a missing effect, save and reload, a normal restart and SETTINGS held at startup.
+
+A package can be installed even if the current kit has no room to run another instance.
+The [DSP guard](RELEASE_TESTS.md#3-headroom-measured-on-the-unit) checks new FX choices during playback.
+A second Midiverb needs nine consecutive half-second readings while the first plays,
+with enough room for both. When a kit with two is recalled, the second assignment stays
+saved while the controller waits for measurements. Check the sound after playback starts.
 
 For stepped choices, the stock heading and the icon below can disagree. A widget may paint its
 own symbols regardless of the formatter. Check the word on the FX page after the heading times

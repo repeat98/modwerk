@@ -73,7 +73,14 @@ Use `--grid` with the pattern's step length on a pattern of short drums, so the 
 
 ## 3. Headroom, measured on the unit
 
-The sound chip's budget for modules (`DT2_SHARC_BUDGET`, 60,000 instructions a block for now) rests on an assumption that hasn't been measured. It assumes a real cycle costs 1.13 to 1.41 emulator instructions, so that stock at its busiest uses 58-72 % of a block ([the effect slot's record](../../../docs/verification/2026-11-25-digitakt-ii-fx-slot.md#cost-and-memory)). This test measures the real figure, and the budget is set again from it.
+The 0.3.0 candidate uses the [controller’s live DSP guard](elekloader/base/insert-fx-setup.c).
+It estimates the cost of a new selection from the busiest block in the last four seconds,
+recent changes and provisional per-effect costs. It uses a stock floor of about 68%.
+An increase of up to 2% of a block can pass even above the normal 95% selection limit.
+Two consecutive half-second windows above 99% can temporarily bypass an effect.
+These are playback safeguards. The release still needs **100,000 free cycles** under
+the worst workload. Record which effects were actually processing throughout the test.
+A clean recording after the guard bypassed an effect cannot establish its headroom.
 
 **The ladder.** Several images, each the image under test plus a load routine on the sound chip that spends a fixed number of cycles every block, K: a counted loop of single-cycle instructions with nothing else in it. K steps through 120,000, 160,000, 200,000, 240,000, 280,000 and 320,000. The routine is development-only and never part of a release. It is not in the repository yet: it comes with the combined build, as a development base's test effect with a fixed count.
 
