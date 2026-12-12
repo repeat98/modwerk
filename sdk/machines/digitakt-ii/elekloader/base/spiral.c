@@ -4,6 +4,11 @@
 #include <stdint.h>
 #include "spiral-data.h"
 
+#ifdef INTRO_LED_AT
+#define SPIRAL_SET ((void (*)(unsigned, unsigned))INTRO_LED_AT)
+#include "spiral-lights.h"
+#endif
+
 enum { TICKS = sizeof frame_at / sizeof frame_at[0], SIZE = 128 * 64 / 8 };
 
 static void frame(unsigned tick, uint8_t *pixels)
@@ -30,8 +35,13 @@ struct canvas {
 
 static void draw(unsigned index, unsigned count, struct canvas *screen)
 {
-    if (screen && screen->width == 128 && screen->height == 64 && screen->stride == 2 && count == TICKS)
+    if (screen && screen->width == 128 && screen->height == 64 && screen->stride == 2 && count == TICKS &&
+        screen->pixels && index < TICKS) {
         frame(index, screen->pixels);
+#ifdef INTRO_LED_AT
+        spiral_lights(index);
+#endif
+    }
 }
 
 /* The zero entry ends the list. The OS owns timing, panel flush and handoff. */

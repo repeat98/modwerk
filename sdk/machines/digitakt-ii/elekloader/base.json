@@ -572,6 +572,7 @@
       "-DENC_LAST=9",
       "-DKEY_YES=0x0a",
       "-DKEY_FUNC=0x11",
+      "-DINTRO_LED_AT=0x40134040",
       "-DUPLOAD_AT=0x403a0ed0",
       "-DRAMBOOT_COPY_AT=0x47000000",
       "-DCONTAINER_MAX=0x300000",

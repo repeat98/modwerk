@@ -36,7 +36,8 @@ npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --ou
 ```
 
 The beta build (`--dev`) uses [Spiral](../art/spiral.gif) for its intro. The OS schedules the scenes and hands
-the display back to the project. Its key LED updates start after the intro in the emulator. To change the artwork,
+the display back to the project. The regular key LED handler starts after the intro in emulation.
+[Spiral's lights](base/spiral-lights.h) use the panel setter on each change and go dark before the handoff. To change the artwork,
 run `python3 -B sdk/machines/digitakt-ii/tools/spiral.py` with Pillow, check the frame sequence against the new
 original and test the boot on the unit. The build itself uses the [packed frames](base/spiral-data.h).
 

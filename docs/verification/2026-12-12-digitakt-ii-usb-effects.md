@@ -347,6 +347,15 @@ missing audio blocks at startup. The owner saw Spiral in a physical FX21 RAM res
 reported that the LEDs did not flash. FX21 changes only the display. The exact
 timing on the unit was not measured.
 
+## Spiral panel lights
+
+FX31 development image SHA-256 `54d14c7164612dcea3c0d4846076476996e583c8f0f3f3bd8d4b48aed64f1bb7`.
+The emulated cold boot matched all 116 OLED frames from FX21 and all 49 panel
+positions on each tick of the light study. The last light went dark at tick 102.
+The paired simulation reached the main screen with no missing blocks or halted
+processor. The sound-chip image matched FX21 byte for byte. The lights have
+not run on the unit. This build is separate from the two installer targets.
+
 ## Hardware work remaining
 
 See the [playback and headroom measurements](2026-12-12-digitakt-ii-endurance.md) for the split run on FX20 and FX21.
