@@ -1,3 +1,4 @@
+import { UPLOAD_CHUNK } from './upload-wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sha } from '../elektron/bytes.ts'
 import { FAKE_BASE, fakeBaseOf, fakeSession, fakeUnit } from '../../dev/octatrack-link-fake'
@@ -581,6 +582,22 @@ describe('sending a module', () => {
       const again = new OctatrackLink(unit.usb, fakeSession(unit), 300)
       await again.connect(); await again.update('PREVIEW VOL', one)
       expect(unit.stagings.map(item => item.chunk)).toEqual([1024, 1024, 1024])
+    })
+    it('still tries smaller pieces after the unit repeatedly refused a short transfer with NetworkError', async () => {
+      const unit = fakeUnit(), base = fakeSession(unit)
+      const connect: typeof base = async (...args) => {
+        const session = await base(...args)
+        return Object.create(session, { stage: { value: (...stage: Parameters<typeof session.stage>) => {
+          if (stage[1]?.chunk === UPLOAD_CHUNK) throw new UploadUnconfirmedError('short transfer', session.status,
+            new VendorTransportError('refused', true, new DOMException('fixture', 'NetworkError')), { command: 'chunk', chunkOffset: 1024 })
+          return session.stage(...stage)
+        } } })
+      }
+      const link = new OctatrackLink(unit.usb, connect, 300)
+      await link.connect(); await link.update('PREVIEW VOL', one)
+      expect(link.getState().status).toBe('trial')
+      expect(unit.stagings.map(item => item.chunk)).toEqual([1024])
+      await link.undo()
     })
     it('fails as before when the smallest pieces stall too, and offers the card file the second time', async () => {
       const unit = fakeUnit(), base = fakeSession(unit), connect = vi.fn(base)
