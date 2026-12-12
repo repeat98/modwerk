@@ -52,6 +52,18 @@ describe('machine overview', () => {
 describe('overview page', () => {
   const html = renderToStaticMarkup(createElement(OverviewPage, { overview }))
 
+  it('offers a separate Digitakt II beta link over the artwork and respects the round and membership', () => {
+    const device = overview.machines.find(machine => machine.device.id === 'digitakt-ii')!
+    expect(html.match(/class="overview-beta-sticker"/g)).toHaveLength(1)
+    expect(html).toMatch(/href="#beta\/join\/public" aria-label="Join Beta for Digitakt II"[^>]*>Join Beta<\/a>/)
+    expect(html).toContain('href="' + device.href + '"')
+    const full = renderToStaticMarkup(createElement(OverviewPage, { overview, betaPlaces: { placesLeft: 0, limit: 140 } }))
+    expect(full).toContain('>Beta full</span>')
+    const member = renderToStaticMarkup(createElement(OverviewPage, { overview, betaAccess: true }))
+    expect(member).toContain('overview-beta-sticker is-member')
+    for (const page of [full, member]) expect(page).not.toContain('#beta/join/public')
+  })
+
   it('links every machine and invites development', () => {
     for (const machine of overview.machines) {
       expect(html).toContain('href="' + machine.href + '"')
