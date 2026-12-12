@@ -23,6 +23,22 @@ All 13 transfers and their individual Undo operations passed on the revised rece
   Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
 - The published base remains 0.2.1 `af1dd2ab`. A separate release build matched its pinned hash. Its loader lacks the package feature.
 
+## Building without an external SDK
+
+A temporary source tree omitted the entire legacy vendor catalogue and used an empty home.
+An isolated Python process refused imports under the old SDK name and reads of the old checkout.
+A deliberately invalid legacy compiler setting had no effect. Modwerk's builder reproduced
+`af1dd2ab` byte for byte after moving the development kit edit into the existing overlay.
+That move changed the development package's source metadata to `f7e39be8`. Linking with
+the local TypeScript builder still reproduced the exact `3fe36c4e` test image above (FX17).
+The four published USB modules and all thirteen initial effect packages matched their hashes.
+
+The base-only installer fetched just its own catalogue and bound package over local HTTP.
+The worker service, independent preflight and direct SDK link agreed on the MW01 release image
+`e95f5154dcdafef042793fc66abce27c9d9c5bea41397698921b56becef83521`.
+Shared catalogue tooling for other builds, historical source records, credits and compatible
+file formats remain in the repository. The Octatrack package rebuild check passed unchanged.
+
 ## What ran
 
 | Check | Observation |

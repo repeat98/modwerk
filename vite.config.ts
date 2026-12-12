@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { modulePages } from './scripts/module-pages.ts'
 import { forumPages } from './scripts/forum-pages.ts'
 import { sitePages } from './scripts/site-pages.ts'
+import { dt2BaseSite } from './scripts/dt2-base-site.ts'
 import { elekloaderSite } from './scripts/elekloader-vendor.ts'
 import { moduleReleases } from './scripts/module-releases'
 import { octatrackPublishedDownloads } from './scripts/octatrack-published-downloads.ts'
@@ -17,7 +18,7 @@ export default defineConfig(({ command, mode }) => {
  return {
   // Local dt2-preview mode only. Neither images nor unqualified modules enter a public build.
   define: { __DT2_PREVIEW__: mode === 'dt2-preview' ? readFileSync('node_modules/.cache/dt2-fx-preview.json', 'utf8') : 'null' },
-  plugins: [react(), modulePages(), forumPages(api), sitePages(), seo(), octatrackPublishedDownloads(), moduleReleases(), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
+  plugins: [react(), modulePages(), forumPages(api), sitePages(), seo(), octatrackPublishedDownloads(), moduleReleases(), dt2BaseSite(process.cwd()), elekloaderSite(process.cwd()), { name:'static-security-policy', transformIndexHtml() {
    // GitHub Pages does not apply Cloudflare's _headers file. Vite HMR needs a separate dev policy.
    return command === 'build' ? [
     { tag:'meta', attrs:{ 'http-equiv':'Content-Security-Policy', content:csp }, injectTo:'head-prepend' },

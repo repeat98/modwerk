@@ -5,7 +5,8 @@ import { captureSiteDiagnosticContext, emitSiteDiagnosticEvent, isExpectedDiagno
 import { elekloaderBuildKind } from '../community/octatrack-diagnostics-contract'
 import { trackUsage } from '../community/usage'
 import { buildStep, buildWithLock, builtLock, createMachineBuilder, prepareBuild, type Builder } from '../engine/elekloader/machine-build'
-import { PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
+import { DT2_INSTALL, DT2_INSTALL_PATH } from '../engine/elektron/dt2-base-catalog'
+import { loadCatalogFile, PREFLIGHT_MACHINES, PreflightError, preflightBuiltFile, type PreflightFacts } from '../engine/elekloader/digi-preflight'
 import type { StorageLock } from '../config/workspace'
 import type { BuilderCheck, BuilderDevice, BuilderMachine, BuilderResult } from '../engine/elekloader/protocol'
 import type { BuildProgress } from '../engine/protocol'
@@ -29,12 +30,13 @@ export type BuildStorage = { lock?: StorageLock; save: (lock: StorageLock) => vo
  * stored data where projects on the unit expect it. It is not part of the inputs: saving a lockfile keeps the result. */
 export function useDigiBuild(machine: BuilderMachine, file: File | undefined, release: string | undefined, moduleIds: readonly string[], storage?: BuildStorage, betaUi = false) {
   const [engaged, setEngaged] = useState(false), [attempt, setAttempt] = useState(0), [loaded, setLoaded] = useState(false)
+  const installing = machine === 'digitakt-ii' && moduleIds.length === 0
   const inputs = JSON.stringify([machine, release ?? '', file ? [file.name, file.size, file.lastModified] : null, [...moduleIds].sort(), betaUi])
   const key = inputs + '#' + attempt
   const [view, setView] = useState<DigiBuildState>({ phase: 'idle', key: '' })
   const client = useRef<Builder | null>(null), operation = useRef(0), storageRef = useRef(storage)
   useEffect(() => { storageRef.current = storage })
-  useEffect(() => () => { client.current?.dispose(); client.current = null }, [])
+  useEffect(() => () => { client.current?.dispose(); client.current = null }, [installing])
   useEffect(() => {
     if (!engaged || !file || !release) return
     const request = ++operation.current, controller = operation, context = captureSiteDiagnosticContext()
@@ -42,8 +44,8 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
     void requireBuildAccount().then(() => {
       if(operation.current!==request)return
       started = true
-      client.current ??= createMachineBuilder()
-      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi })
+      client.current ??= createMachineBuilder(installing ? DT2_INSTALL_PATH : undefined)
+      return prepareBuild(client.current, { machine, release, stock: file, moduleIds, betaUi }, installing ? DT2_INSTALL : undefined)
     }).then(prepared => {
       if (operation.current !== request || !prepared) return
       setLoaded(true)
@@ -85,7 +87,11 @@ export function useDigiBuild(machine: BuilderMachine, file: File | undefined, re
       let preflight: PreflightFacts | undefined
       if (result.ok && file && (PREFLIGHT_MACHINES as readonly string[]).includes(machine)) {
         setView({ phase: 'building', key, enabled, device, log: 'Checking the build against the stock file…', step: 'verifying' })
-        try { preflight = await preflightBuiltFile(machine, file, enabled, result.files) } catch (error) {
+        try {
+          const load = installing ? (name: string) => loadCatalogFile(name, DT2_INSTALL, new URL(DT2_INSTALL_PATH, document.baseURI).href) : undefined
+          preflight = load ? await preflightBuiltFile(machine, file, enabled, result.files, load)
+            : await preflightBuiltFile(machine, file, enabled, result.files)
+        } catch (error) {
           if (operation.current !== request) return
           emitSiteDiagnosticEvent({ event: 'build_failed', phase: 'verifying', buildKind: elekloaderBuildKind(machine), error: 'build' }, context)
           setView({ phase: 'failed', key, enabled, device, error: 'The build did not pass the preflight check, so it is not offered.', problems: error instanceof PreflightError ? error.problems : [message(error, 'The preflight could not run.')] })

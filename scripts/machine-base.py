@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build a machine's Modwerk base from its source with Elekloader's SDK and check it against its binding.
+"""Build a machine's Modwerk base from its source with the in-tree firmware builder and check it against its binding.
 
     npm run machine:base -- analog-rytm-mkii --stock /private/Analog-Rytm_MKII_OS1.74.syx
     npm run machine:base -- analog-rytm-mkii --stock ... --out /private/NEW-DIR   # keep each .elemod
@@ -8,12 +8,12 @@
     npm run machine:base -- analog-rytm-mkii --stock ... --dev --out /private/DIR # development bases, never released
 
 sdk/machines/<id>/elekloader/base.json names the core folder beside it (mod.json and its sources), the SDK
-headers, the OS and the reviewed toolchain (sdk/build/Dockerfile's GCC and binutils for m68k-elf). The SDK is the
-kit-pinned Elekloader checkout (npm run upstream:tools), run with Modwerk's codec (firmware_codec.use_elekloader), so
-this build and the browser's kit cannot drift apart.
+headers, the OS and the reviewed toolchain (sdk/build/Dockerfile's GCC and binutils for m68k-elf).
+The compiler driver, device profiles and codec live in sdk/firmware_builder and sdk/firmware_codec.
+No external SDK checkout or Python import alias is needed.
 Modwerk's own sources, sites and tables are base.json's add, merged into the staged mod.json, so the imported files
 stay exact; a site names its stock bytes by length and SHA-256, filled from the user's OS. The base is built in a
-temporary tree outside Git and checked against the upstream release it started from: it must keep every item of
+temporary tree outside Git and checked against the compatibility reference in the repository: it must keep every item of
 the fields base.json lists under reference.keeps. It is identified by the SHA-256 of its package, recorded
 in sdk/machines/<id>/base-binding.json; without --write a different identity fails. The stock OS is read where it
 lies and never copied into the repository.
@@ -35,14 +35,13 @@ with this machine's own folders beside it. recipe then replaces the imported rec
 over the staged ones; each names the file it was made from and that file's SHA-256, and the build refuses once the
 original has changed, so a copy is redone rather than silently left behind. A machine's own base uses copies too,
 where the imported core must differ, so the imported files stay exact (the Digitakt II's kit-data room).
-A recipe's device the pinned kit lacks is carried by Modwerk's builder (owner, 19 November 2026): a machine's
-elekloader/device.json holds its facts, and the build registers it with the kit's SDK before it starts.
+For a device without a built-in profile, the machine's
+elekloader/device.json holds its facts, and the build registers it with the builder before it starts.
 """
 import argparse
 import fnmatch
 import hashlib
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -51,12 +50,12 @@ import sys
 import tempfile
 
 APP = Path(__file__).resolve().parents[1]
-sys.path.append(str(APP / 'sdk'))
-import firmware_codec  # noqa: E402
+sys.path.insert(0, str(APP / 'sdk'))
+import firmware_builder  # noqa: E402
+from firmware_builder import devices, formats  # noqa: E402
+from firmware_builder.sdk import build as sdk  # noqa: E402
 sys.path.append(str(APP / 'sdk/runtime'))
 import m68k_codegen  # noqa: E402
-
-DEFAULT_UPSTREAM = Path.home() / '.cache/modwerk-upstream/elekloader'
 
 
 def sha(data):
@@ -81,13 +80,6 @@ def stock_sha(machine, os_version):
         if release['version'] == os_version and release['files']:
             return release['files'][0]['sha256']
     raise ValueError('machine.json lists no stock file for OS %s.' % os_version)
-
-
-def builder_version():
-    """The version of Modwerk's firmware builder (sdk/firmware_builder) a base is built with."""
-    sys.path.insert(0, str(APP / 'sdk'))
-    import firmware_builder
-    return firmware_builder.__version__
 
 
 def carried_devices():
@@ -160,7 +152,6 @@ def merge(mod, add, sites):
 def stock_sites(sites, stock):
     """Modwerk's sites name the stock bytes they replace by length and SHA-256, as Modwerk's modules do, so the
     repository holds none; the user's OS supplies them, checked against the hash."""
-    from elekloader import formats
     parsed, dev, _ = formats.load(str(stock))
     image = formats.main_image(parsed, dev)
     resolved = []
@@ -385,26 +376,22 @@ def with_effects(data, roots):
     return (json.dumps(package, indent=1) + '\n').encode()
 
 
-def build(machine, stock, upstream, out, dev=False):
+def build(machine, stock, out, dev=False):
     config = json.loads((APP / 'sdk/machines' / machine / 'elekloader/base.json').read_text())
     if dev and 'dev' not in config:
         raise ValueError('base.json of %s has no dev: this machine has no development base yet.' % machine)
     if sha(stock.read_bytes()) != stock_sha(machine, config['os']):
         raise ValueError('%s is not the original OS %s file machine.json names.' % (stock, config['os']))
-    builder = builder_version()
+    builder = firmware_builder.__version__
     check_toolchain(config['toolchain'])
     reference = config['reference']
     reference_bytes = (APP / reference['file']).read_bytes()
     if sha(reference_bytes) != reference['sha256']:
         raise ValueError('%s does not match base.json.' % reference['file'])
-    firmware_codec.use_elekloader(upstream)
-    from elekloader.sdk import build as sdk
-    from elekloader import devices
     device = config.get('recipe', {}).get('device')
     if device and not any(d.key == device for d in devices.devices()):
         if not carry_device(devices, device):
             raise ValueError('The builder has no %s device yet, so this base cannot be built with it.' % device)
-    os.environ['ELEKLOADER_CROSS'] = config['toolchain']['cross']
     built = []
     if out:
         out.mkdir(parents=True)
@@ -415,7 +402,7 @@ def build(machine, stock, upstream, out, dev=False):
                          stock_sites(config['recipe']['sites'], stock) if 'sites' in config.get('recipe', {}) else None,
                          dev, leave)
             try:
-                sdk.build(str(core), str(stock), str(root / 'out'))
+                sdk.build(str(core), str(stock), str(root / 'out'), cross=config['toolchain']['cross'])
             except sdk.BuildError as error:
                 raise ValueError('The SDK did not build the base (%s): %s' % (name, error))
             objects = sorted((root / 'out').rglob('*.c.o'))
@@ -458,7 +445,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('machine', help='the machine id, as in sdk/machines/')
     parser.add_argument('--stock', type=Path, required=True, help='your original stock OS file')
-    parser.add_argument('--upstream', type=Path, default=DEFAULT_UPSTREAM, help='the kit-pinned Elekloader checkout')
     parser.add_argument('--out', type=Path, help='a new folder outside Git to keep each built .elemod in')
     parser.add_argument('--write', action='store_true', help='record the built identity in base-binding.json')
     parser.add_argument('--dev', action='store_true', help="build development bases (base.json's dev on top): never "
@@ -470,8 +456,8 @@ def main():
     if args.out and (args.out.exists() or inside_git(args.out)):
         parser.error('--out must be a new folder outside every Git work tree: %s' % args.out)
     try:
-        binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(), args.upstream.expanduser().resolve(),
-                                   args.out.expanduser().resolve() if args.out else None, args.dev)
+        binding, reference, layouts = build(args.machine, args.stock.expanduser().resolve(),
+                                           args.out.expanduser().resolve() if args.out else None, args.dev)
     except (ValueError, OSError, KeyError) as error:
         parser.error(str(error))
     for name, identity, sections, sites in layouts:

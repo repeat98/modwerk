@@ -29,9 +29,9 @@ carryDevices()
 export const BUILDER_CATALOG: Catalog = parseCatalog(CATALOG_JSON)
 export const BUILDER_SOURCE = { repository: 'https://github.com/repeat98/modwerk/tree/main/src/engine/elektron', version: BUILDER_VERSION, protocol: PROTOCOL, catalogRevision: BUILDER_CATALOG.revision }
 
-export function createMachineBuilder(): Builder {
+export function createMachineBuilder(folder = 'elekloader/'): Builder {
   return createBuilder({
-    base: new URL('elekloader/', document.baseURI).href,
+    base: new URL(folder, document.baseURI).href,
     worker: () => new Worker(new URL('./kit-worker.ts', import.meta.url), { type: 'module' }),
   })
 }

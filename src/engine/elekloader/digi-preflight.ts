@@ -14,7 +14,6 @@ import { StockWriteError, checkStockWrites, type DeclaredSite, type StockMap } f
 import { TRAILER } from '../elektron/store.ts'
 import { sha } from '../elektron/bytes.ts'
 import type { Catalog } from '../elektron/builder-catalog.ts'
-import { BUILDER_CATALOG } from './machine-build.ts'
 import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
 /** Machines whose builds pass the preflight before the page offers them. */
 export const PREFLIGHT_MACHINES: readonly ElemodMachine[] = ['digitakt-ii']
@@ -81,7 +80,9 @@ export function appendLimit(mods: readonly ParsedMod[], builtMain: Uint8Array, s
 }
 
 /** A catalogue file as the builder loaded it: from this site's elekloader/ folder, and only if it is the pinned file. */
-export async function loadCatalogFile(file: string, catalog: Catalog = BUILDER_CATALOG, base = new URL('elekloader/', document.baseURI).href): Promise<Uint8Array> {
+export async function loadCatalogFile(file: string, catalog?: Catalog, base = new URL('elekloader/', document.baseURI).href): Promise<Uint8Array> {
+  // Linking explicit files needs only their bytes. Resolve the site's catalogue for a catalogue fetch only.
+  catalog ??= (await import('./machine-build.ts')).BUILDER_CATALOG
   const pin = [...catalog.cores, ...catalog.mods].find(entry => entry.file === file)
   if (!pin) throw new Error(file + ' is not in the builder catalogue')
   const response = await fetch(new URL(file, base))

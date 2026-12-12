@@ -27,9 +27,9 @@ The entries are proposed in [core-profile/interface.json](../../../digitakt-ii/c
 
 [base.json](base.json) stages the core and adds Modwerk's [sequencer and project hooks](modwerk/README.md).
 The recipe checks that the candidate keeps the id, version, target, sites, exports, imports, tables and contributions of
-the base `d7ec4d3c`, which also holds every item of the released `core-1.0.elemod`.
+Modwerk 0.2.1 (`af1dd2ab`). This reference also covers the interfaces checked against `d7ec4d3c`.
 It pins the same compiler and assembler as `sdk/build/Dockerfile`. To reproduce the local candidate, build with
-that toolchain, the kit-pinned Elekloader SDK and your local copy of the exact stock OS:
+that toolchain and your own stock OS file. The build uses [Modwerk's SDK](../../../firmware_builder/sdk/) and [codec](../../../firmware_codec/) from this repository:
 
 ```sh
 npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx --out /private/dt2-base

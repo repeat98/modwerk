@@ -77,10 +77,19 @@ A machine module's sound-chip player is a `.sharc` source named by `build.sharc`
 
 ## Build and recovery
 
-Use the exact owner-supplied `Digitakt_II_OS1.17.syx`; the builder recognizes firmware by hash and keeps the bootstrap and updater sections unchanged. The source toolchain is m68k-elf GCC/binutils. From an elekloader checkout, build packages with `ELEKLOADER_CROSS=m68k-elf- python3 -m elekloader.sdk.build <module-folder> --stock <stock.syx>` and link them with `python3 -m elekloader.patch`.
+Use your own Digitakt II OS 1.17 file and the m68k-elf GCC and binutils versions in [the base recipe](elekloader/base.json). The [base builder](../../../scripts/machine-base.py) imports the repository's [firmware builder](../../firmware_builder/) directly. The browser has its own [TypeScript linker](../../../src/engine/elektron/elemod.ts). Existing folder names and file formats preserve compatibility. No separate loader, SDK or checkout is needed.
+
+```sh
+npm run machine:base -- digitakt-ii --stock /private/Digitakt_II_OS1.17.syx
+python3 -B sdk/machines/digitakt-ii/tools/build_package.py sdk/digitakt-ii/modules/track-names -o /private/track-names.mwrm
+```
+
+The USB installer loads only the bound base from [the local release record](../../../src/engine/elektron/dt2-base-catalog.ts). Update that import alongside the binding at promotion. The USB packages have their own manifests. The `elekloader/` source directory and the import record names are historical. The local builder and installer do not run an external kit.
+
+The builder verifies the stock file by hash and keeps the bootstrap and updater sections unchanged. See [the effects build](../../effects/README.md) for the independent sound packages.
 
 A normal OS update uses Elektron Transfer. For recovery, hold FUNC while powering on, choose TRIG 4 (OS UPGRADE), then send the owner's stock `.syx` over MIDI DIN; this recovery mode does not use USB. Before the page offers a build, it checks it again with Modwerk's own reader (`src/engine/elekloader/digi-preflight.ts`): every section but the main OS is byte for byte the owner's stock, the container fits the flash, every changed byte of the main OS lies inside a site that one of the linked mod files declares and guards, nothing more is appended than the core's boot code, the run area and the storage lockfile, and no mod file refers to the raw block write to the +Drive. A refusal is a failed build; the build's details list what passed and both SHA-256 identities. Local parsing and emulator checks do not guarantee hardware safety. Do not flash an unqualified build.
 
 ## Status
 
-The upstream core and author packages have been parsed, linted, and built against OS 1.17. Library modules live in [`sdk/digitakt-ii/modules/`](../../digitakt-ii/modules/); [Track Names](../../digitakt-ii/modules/track-names/) is the first.
+The Modwerk core and author packages have been built against OS 1.17. Library modules live in [`sdk/digitakt-ii/modules/`](../../digitakt-ii/modules/); [Track Names](../../digitakt-ii/modules/track-names/) is the first.
