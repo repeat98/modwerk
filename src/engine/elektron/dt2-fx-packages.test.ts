@@ -46,7 +46,7 @@ describe('Digitakt II runtime engines', () => {
       fx: parseDt2Ident(Uint8Array.from([...reply(0xe4000000), ...u32(0x0d00e840)])).fx }
     expect(read.fx).toEqual({ pending: 0, failed: 4096, lastPacket: { slot: 13, bytes: 59456 } })
     expect(dt2Build(read)).toBe('replace')
-    expect(dt2Build({ ...read, set: { crc: 0x92ea33af, bytes: 116996 } })).toBe(dt2Preview ? 'preview' : 'replace')
+    expect(dt2Build({ ...read, set: { crc: 0x29b05376, bytes: 117644 } })).toBe(dt2Preview ? 'preview' : 'replace')
   })
   it('requires an exact slot contract and no embedded engine in the base', () => {
     const read = (slots: readonly string[], extra = {}) => readDt2InsertPart('base', { build: { dt2_inserts: { version: 3, sends: true, slots, ...extra } } })

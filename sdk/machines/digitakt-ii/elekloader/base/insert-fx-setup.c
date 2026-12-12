@@ -276,9 +276,10 @@ static void put7(uint8_t *b, unsigned int k, unsigned int v)
 static uint8_t *values_of(unsigned int s) { return s < TRACKS ? core_fx_setup[s] : core_fx_send_values[s - TRACKS]; }
 static unsigned int records_of(unsigned int s) { return s < TRACKS ? 1u : 2u; }
 
-/* The installed effect with this tag, 0 for none. */
-/* A missing package plays stock. Keep its saved record until that slot is explicitly replaced. */
-static uint8_t absent[TRACKS + SENDS];
+/* Keep a missing package's record until the musician explicitly replaces
+ * it. A send falls back to stock. The frame keeps an insert's stored values
+ * away from stock until the effect returns or the musician picks Default. */
+uint8_t core_fx_absent[TRACKS + SENDS];
 static unsigned int with_tag(const uint8_t *tag)
 {
     for (unsigned int e = 1; e < effect_count(); ++e)
@@ -304,11 +305,11 @@ static void unpack(int kit)
         for (unsigned int i = 0; i < records * SETUP_VALUES; ++i)
             values[i] = (uint8_t)(!choice ? 0u : marked ? get7(b, record * SETUP_VALUES + i)
                                                          : b[OLD_VALUES + record * SETUP_VALUES + i] & 127u);
-        absent[s] = choice && !effect(choice) ? (uint8_t)choice : 0;
+        core_fx_absent[s] = choice && !effect(choice) ? (uint8_t)choice : 0;
 #ifdef MODWERK_FX_PACKAGES
-        if (choice == DT2_FX_MVRB && ++voices > 2u) absent[s] = (uint8_t)choice;
+        if (choice == DT2_FX_MVRB && ++voices > 2u) core_fx_absent[s] = (uint8_t)choice;
 #endif
-        if (absent[s]) choice = 0;
+        if (core_fx_absent[s]) choice = 0;
         if (s < TRACKS) {
             core_fx_choice[s] = (uint8_t)choice;
             core_fx_insert[s] = (uint8_t)choice;
@@ -330,7 +331,7 @@ static int pack(int kit, const uint8_t *choice, const uint8_t *send, int dry)
     unsigned int tags = 0, records = 0;
     for (unsigned int s = 0; s < TRACKS + SENDS; ++s) {
         unsigned selected = s < TRACKS ? choice[s] : send[s - TRACKS];
-        const struct dt2_fx *e = !selected && absent[s] ? core_fx[absent[s] - 1u] : effect(selected);
+        const struct dt2_fx *e = !selected && core_fx_absent[s] ? core_fx[core_fx_absent[s] - 1u] : effect(selected);
         if (!e) continue;
         unsigned int n = 0;
         for (unsigned int k = 0; k < tags && !n; ++k) if (same_tag((const char *)b + KIT_TAGS + 4u * k, e->tag)) n = k + 1;
@@ -956,9 +957,9 @@ static void refuse(uint8_t why)
 /* YES: the effect under the cursor becomes the track's, with its initial setup values. */
 static void choose(unsigned int track, unsigned int next)
 {
-    if (!next && absent[track]) {
-        absent[track] = 0;
+    if (!next && core_fx_absent[track]) {
         core_fx_load_main(track, 0);
+        core_fx_absent[track] = 0;
         save_edit(track);
         dirty = 1;
         return;
@@ -1000,10 +1001,12 @@ static void choose(unsigned int track, unsigned int next)
         const struct dt2_fx_value *v = setup_value(next, i);
         core_fx_setup[track][i] = v ? (uint8_t)(v->initial & 127u) : 0u;
     }
-    absent[track] = 0;
     core_fx_choice[track] = (uint8_t)next;
-    core_fx_insert[track] = (uint8_t)next;
+    /* Keep the frame clearing this track until the stock values are safe. */
+    if (next) core_fx_insert[track] = (uint8_t)next;
     core_fx_load_main(track, next);
+    if (!next) core_fx_insert[track] = 0;
+    core_fx_absent[track] = 0;
     save_edit(track);
     turned_ticks = 0;
     reset_encoders();
@@ -1014,7 +1017,7 @@ static void choose(unsigned int track, unsigned int next)
 static int choose_send(unsigned int page, unsigned int next)
 {
     if (next >= effect_count() || (next && !effect(next))) return 0;
-    if (!next && absent[TRACKS + page]) { absent[TRACKS + page] = 0; save(); return 1; }
+    if (!next && core_fx_absent[TRACKS + page]) { core_fx_absent[TRACKS + page] = 0; save(); return 1; }
     if (next == core_fx_send[page]) return 1;
     if (next && effect(next)->flags & DT2_FX_SEND_ONLY)
         for (unsigned int k = 0; k < SENDS; ++k)
@@ -1054,7 +1057,7 @@ static int choose_send(unsigned int page, unsigned int next)
         core_fx_send_values[page][i] = is_mix(main_value(next, i)) ? 127u : initial_of(main_value(next, i));
         core_fx_send_values[page][SETUP_VALUES + i] = initial_of(setup_value(next, i));
     }
-    absent[TRACKS + page] = 0;
+    core_fx_absent[TRACKS + page] = 0;
     core_fx_send[page] = (uint8_t)next;
     save();
     turned_ticks = 0;
@@ -1256,6 +1259,13 @@ int core_fx_setup_enc(const uint8_t *brain, int32_t *event)
     if (!open) {
         const unsigned int page = send_page(brain);
         const unsigned int s = page - 1u;
+#ifdef MODWERK_FX_PACKAGES
+        /* The six insert positions still hold the missing engine's settings.
+         * Leave the two normal send controls and every other page available. */
+        if (!page && on_fx && encoder >= 1 && encoder <= 8 && SETUP_OF[encoder] >= 0 &&
+            core_fx_absent[active_track()] && main_view_on_top(brain))
+            return 1;
+#endif
         if (!page || !effect(core_fx_send[s]) || encoder < 1 || encoder > 8 || !(TAKEN[s] >> (encoder - 1) & 1u))
             return 0;
         const int i = main_at(s, (unsigned int)encoder - 1u);
@@ -1604,9 +1614,16 @@ void core_fx_setup_draw(void *bmp, const uint8_t *ctrl)
         const unsigned int page = send_page(brain);
         if (page) {
             draw_send_page(bmp, page - 1u);
-        } else if (on_fx && core_fx_insert[track] && main_view_on_top(brain)) {
+        } else if (on_fx && (core_fx_insert[track] || core_fx_absent[track]) && main_view_on_top(brain)) {
 #ifdef MODWERK_FX_PACKAGES
-            draw_insert_steps(bmp, track);
+            if (core_fx_absent[track]) {
+                const char *tag = core_fx[core_fx_absent[track] - 1u]->tag;
+                char short_name[5] = {tag[0], tag[1], tag[2], tag[3], 0};
+                fw_fillrect(bmp, DIVIDER_X, 0, 127, 52, CLEAR);
+                fw_textf(bmp, fw_font, 86, 35, TEXT_CENTER, "%s MISSING", short_name);
+                fw_textf(bmp, fw_font, 86, 17, TEXT_CENTER, "DOUBLE TAP FX");
+                fw_textf(bmp, fw_font, 86, 6, TEXT_CENTER, "TO REPLACE");
+            } else draw_insert_steps(bmp, track);
 #endif
             /* the FX page of an insert track: a dotted rule between the two sends and the insert's knobs */
             for (int y = 5; y <= 45; y += 4) dot(bmp, DIVIDER_X, y); /* light, clear of the header and labels */

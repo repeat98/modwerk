@@ -15,8 +15,9 @@ All 13 transfers and their individual Undo operations passed on the revised rece
 - Controller `f2422041`, linked image SHA-256 `acf501e78b5ec49bfd36eb086d9f0a86f93a8d30aeb7d27c8e1f34f40312f6a0`.
   Running set `6ff90044` over 116,224 bytes, RAM boot CRC `98e2d2e3`.
 - Recall fix `1f2c0a86`, linked image SHA-256 `e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5`.
-  Running set `92ea33af` over 116,996 bytes, RAM boot CRC `b8b4e99d`. The private preview requires that
-  identity and the development flag. Both sound-chip images match `addaa6b2` byte for byte.
+  Running set `92ea33af` over 116,996 bytes, RAM boot CRC `b8b4e99d`. Both sound-chip images match `addaa6b2` byte for byte.
+- Missing-insert fix `3fe36c4e`, linked image SHA-256 `554e8e204d1cec079081d3432327a1391f119b1767ffb1153dfa9bbf751abbf2`.
+  Running set `29b05376` over 117,644 bytes, RAM boot CRC `2f4117c2`. This preview checked both the identity and the development flag.
 - The [effects build](../../sdk/effects/README.md) emits 13 USB packages totalling 151,424 bytes.
   [Midiverb](../../sdk/digitakt-ii/midiverb/TESTING.md) carries the engine and 225 programs in 59,552 bytes.
   Its [licence](../../sdk/digitakt-ii/midiverb/LICENSE) distinguishes program data from the engine.
@@ -164,8 +165,55 @@ Each restart used the same RAM image. The scratch project stayed open throughout
 | Missing package | Removed Midiverb with Keep. Delay went back to stock. Put Mackity on Reverb, changed In Trim to 17, then reinstalled Midiverb. Both sends were present. After switching Reverb back to stock the Midiverb page matched its prior capture. |
 | Put back | Restored the stock Delay and Reverb pages, removed the two test packages and confirmed the original empty set at generation 52. |
 
-These observations cover the working kit. Explicit saves to different projects, cold startup,
-parameter locks and missing inserts need separate checks.
+## Default settings during playback
+
+On `1f2c0a86` the same scratch A04 played at 120 BPM with the slot empty and with one effect on
+track 16. Airwindows Chorus took the Delay slot instead. The single-channel pass sent MIDI note 60
+to channel 16 at velocity 48 every 250 ms. The second sent note 60 on channels 1–16 at velocity 20
+every 125 ms with a 55 ms gate. The channel count says what was sent, not how many voices played.
+Each condition used eight full half-second windows (750 blocks each) after dropping the first window.
+
+The figures are percentages of a 666,667-cycle block for the whole DSP. Each peak is the highest
+block reported across the windows. The mean is the average of their means.
+
+| Effect | Single stock peak | FX mean | FX peak | 16-channel stock peak | FX mean | FX peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| airwindows-chorus | 48.37 | 44.53 | 46.47 | 56.05 | 52.11 | 55.02 |
+| fet76 | 48.42 | 45.60 | 50.11 | 55.44 | 53.23 | 57.27 |
+| flanger | 48.31 | 45.99 | 50.10 | 56.95 | 53.74 | 59.04 |
+| fuzzbox | 48.39 | 45.84 | 50.02 | 56.62 | 53.48 | 58.55 |
+| lofi2 | 48.41 | 45.71 | 49.82 | 57.04 | 53.40 | 58.05 |
+| mackity | 48.35 | 45.29 | 49.48 | 56.79 | 53.01 | 58.16 |
+| midiverb | 48.35 | 50.99 | 55.14 | 56.84 | 58.63 | 63.62 |
+| phaser | 48.42 | 45.43 | 49.59 | 56.27 | 53.15 | 58.33 |
+| resonator | 48.62 | 45.13 | 49.20 | 56.67 | 53.20 | 57.14 |
+| transient | 48.39 | 45.47 | 49.68 | 57.03 | 53.10 | 58.28 |
+| tuned-comb | 48.37 | 45.88 | 50.07 | 57.00 | 53.60 | 59.01 |
+| vca160 | 48.30 | 45.31 | 49.61 | 55.52 | 52.98 | 57.77 |
+| vibrato | 48.39 | 45.73 | 49.89 | 56.93 | 53.42 | 57.92 |
+
+After each trial the panel returned to stock and Undo left the empty set at generation 52.
+The 48 kHz stereo USB captures reported no stream warnings. These short measurements cannot
+establish listening quality, absence of dropouts or a worst-case price.
+
+## Two saved projects and an absent insert
+
+The `3fe36c4e` software procedure ran 1,123 SDK cases with 84 skipped in 173 jobs.
+The paired simulator reached 8,017 frames without a missed block. A host test checked the
+six words reaching the audio frame while a saved engine was absent.
+
+On the unit, with the controller in RAM and an empty set at generation 52, the owner authorised
+two new scratch copies. The comparisons exclude the transient header.
+
+1. Saved the stock A04 in slot 023. Kept Midiverb at generation 53 and saved A04 with track 16
+   on MV2 program 3 in slot 024. Loading 023 restored stock. Reloading 024 restored the exact FX panel.
+2. Removed Midiverb with Keep. The panel read MVRB MISSING. Turning B and F by 24 detents each
+   and reinstalling restored the original bank and program with the same panel pixels.
+3. Removed Midiverb again. Explicitly choosing the default restored the stock page. Loaded 023
+   with A04 on track 5, confirmed the stock send page and the original empty set at generation 56.
+
+The flash still holds `addaa6b2`. A physical power cycle reverts to it. No cold boot or listening
+result follows from the RAM restarts.
 
 ## Hardware work remaining
 
@@ -176,9 +224,9 @@ The host needs the matching [USB identity](../../sdk/machines/digitakt-ii/LINK.m
 2. Price each effect against the same pattern with its slot empty. Measure both the worst block and
    the average under modulation. Repeat the two-instance test on independent tracks and sends, including
    bank changes, loud tails, busy patterns and the refusal of a third.
-3. Save different settings in two projects. Reopen each, switch kits, remove a package, change a
-   different effect, save and reinstall. Confirm the original tag, settings, locks and send levels.
+3. Save a project with an absent effect after changing a different effect. Reinstall and check
+   the original tag, settings, locks and send levels.
    Check normal restart and SETTINGS held at startup. Restore the initial inventory.
-4. Verify USB modes, Overbridge, long playback, stock recovery, and the website's upgrade from
+4. Verify USB modes, Overbridge, the full hour of playback, stock recovery, and the website's upgrade from
    0.2.1 on the eventual release candidate. Keep the public catalogue and registration unchanged
    until the owner reviews the hardware results.

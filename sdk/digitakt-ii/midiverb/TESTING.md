@@ -42,10 +42,12 @@ A one-second 1 kHz burst at −18 dBFS peak, LEVL 64, left a residual in five FE
 
 All 13 effects including Midiverb survived a +Drive restore on a warm restart with controller `f2422041`. Removing Midiverb and using Undo restored its engine in that set. The test ended with an empty inventory again. Two stock controls on the scratch track had to be restored after a warm restart. See [the full result](../../../docs/verification/2026-12-12-digitakt-ii-usb-effects.md#whole-set-on-the-unit).
 
+On controller `3fe36c4e` in RAM, loading a second scratch project restored A04 track 16 to MV2 program 3. Removing the package left the missing-insert message. Turning B and F and reinstalling brought back the same panel. Loading the first project restored stock. See [the unit record](../../../docs/verification/2026-12-12-digitakt-ii-usb-effects.md#two-saved-projects-and-an-absent-insert).
+
 ## Still to check on a unit
 
 - Try a track and a send in a disposable project. Check dry passthrough, wet return, modulation, changes between all three banks and the transition between tracks with different settings.
 - Measure worst block load when cycling programs, including MV2 chorus and flange. Where the load guard admits a second instance, combine two different programs and check both tails. Check a third pick is refused safely.
-- Check stored values across pattern and project changes, Undo and Keep, then a restart. Confirm the base handles uninstalled effects without losing other assignments.
+- Save again with an absent effect and another assignment edited. Confirm locks and send levels after reinstall and cold startup.
 
 The automated engine tests do not establish listening quality, persistent storage or recovery.

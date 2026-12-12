@@ -196,8 +196,9 @@ HELLO keeps a trial alive. An identity poll alone cannot do that.
 Keep stores a single set of packages on the +Drive across projects. Saving a project records the kits
 and module data. A kit's FXI1 record identifies effects by tag and holds six setup values per insert
 and twelve values per send. Main insert controls are the track's FX values. A kit has room for four
-distinct tags and eight records. A send takes two records. When an engine is absent its slot plays
-stock and the saved record stays until explicitly replaced. Test with two projects, different kits,
+distinct tags and eight records. A send takes two records. A missing send returns to stock. A missing insert
+runs dry so its saved values cannot turn into stock distortion. A and E still control the two
+sends. Double-tap FX to pick a replacement or reinstall the engine to recover its settings. Test with two projects, different kits,
 an update and Undo, a missing effect, save and reload, a normal restart and SETTINGS held at startup.
 
 For stepped choices, the stock heading and the icon below can disagree. A widget may paint its

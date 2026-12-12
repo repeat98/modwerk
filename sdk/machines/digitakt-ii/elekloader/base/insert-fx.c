@@ -95,6 +95,14 @@ static const struct dt2_fx *effect_of(unsigned int number)
 
 /* Each track's choice: 0 Default, else its insert (insert-fx-setup.c sets it from the kit on's saved block). */
 uint8_t core_fx_insert[TRACKS];
+static int owns_main(unsigned track)
+{
+#ifdef MODWERK_FX_PACKAGES
+    extern uint8_t core_fx_absent[];
+    if (core_fx_absent[track]) return 1;
+#endif
+    return core_fx_insert[track] != 0;
+}
 extern uint16_t core_fx_braked;                 /* insert-fx-setup.c: the guard's braked tracks */
 
 static uint32_t page[PAGE_WORDS];
@@ -162,9 +170,9 @@ static void show(const struct dt2_fx *insert)
         }
         if (v) {
             row[ROW_MAX] = (steps ? steps - 1u : 127u) << 8;
-            row[ROW_NAME] = (uint32_t)v->name;
-            row[ROW_SHORT] = (uint32_t)v->label;
-            row[ROW_FORMATTER] = steps ? (uint32_t)WORD_FORMATTERS[i] : PARAMS[donor * ROW_WORDS + ROW_FORMATTER];
+            row[ROW_NAME] = (uint32_t)(uintptr_t)v->name;
+            row[ROW_SHORT] = (uint32_t)(uintptr_t)v->label;
+            row[ROW_FORMATTER] = steps ? (uint32_t)(uintptr_t)WORD_FORMATTERS[i] : PARAMS[donor * ROW_WORDS + ROW_FORMATTER];
         } else {
             row[ROW_MAX] = stock[i].max;
             row[ROW_NAME] = stock[i].name;
@@ -234,7 +242,7 @@ const char *core_fx_step_label(unsigned int track, unsigned int i)
     if (!count) return 0;
     const uint32_t slot = PARAMS[MAIN_CODE[i] * ROW_WORDS + ROW_SLOT];
     if (slot >= TARGET_COUNT) return 0;
-    const volatile uint16_t *sound = (const volatile uint16_t *)(sounds + 0x34u + SOUND_STRIDE * track + 0x14u);
+    const volatile uint16_t *sound = (const volatile uint16_t *)(uintptr_t)(sounds + 0x34u + SOUND_STRIDE * track + 0x14u);
     const uint32_t k = sound[slot] >> 8;
     return v->words[k < count ? k : count - 1u];
 }
@@ -246,7 +254,7 @@ void core_fx_load_main(unsigned int track, unsigned int number)
 {
     const struct dt2_fx *fx = effect_of(number);
     if (track >= TRACKS || !TRACK_SOUNDS) return;
-    volatile uint16_t *const sound = (volatile uint16_t *)(TRACK_SOUNDS + 0x34u + SOUND_STRIDE * track + 0x14u);
+    volatile uint16_t *const sound = (volatile uint16_t *)(uintptr_t)(TRACK_SOUNDS + 0x34u + SOUND_STRIDE * track + 0x14u);
     for (uint32_t i = 0; i < MAIN_VALUES; ++i) {
         const uint32_t *row = &PARAMS[MAIN_CODE[i] * ROW_WORDS];
         const uint32_t slot = row[ROW_SLOT];
@@ -389,7 +397,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
         echo_seen = confirmed = 0;
         for (unsigned int t = 0; t < TRACKS; ++t) {
             sent_choice[t] = 0;
-            if (!core_fx_insert[t]) continue;
+            if (!owns_main(t)) continue;
             uint16_t *block = (uint16_t *)((uint8_t *)data + FRAME_TRACKS + FRAME_TRACK_BYTES * t);
             for (unsigned int i = 0; i < MAIN_VALUES; ++i) block[MAIN_HALF[i]] = 0;
         }
@@ -412,7 +420,7 @@ void core_fx_insert_frame(unsigned int data_bytes, void *data, unsigned int fram
             setup_went[track] = 0;
         }
         if (!choice) {
-            if ((core_fx_braked & bit) || core_fx_insert[track]) { /* braked or unavailable: Default on the sound chip, its knobs still kept from stock */
+            if ((core_fx_braked & bit) || owns_main(track)) { /* braked or unavailable: Default on the sound chip, its knobs still kept from stock */
                 cleared |= (uint16_t)bit;
             }
             continue;

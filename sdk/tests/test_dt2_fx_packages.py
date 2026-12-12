@@ -20,11 +20,15 @@ class PackageTests(unittest.TestCase):
         flags = []
         if name == 'dt2_fx_packages_host':
             flags = ['-DRUNTIME_POOL_BYTES=0xa0000', 'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c']
-        if name == 'dt2_fx_voices_host':
+        if name in ('dt2_fx_voices_host', 'dt2_fx_missing_host'):
             flags = ['-ffunction-sections', '-fdata-sections', '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections']
         subprocess.run(['cc', *flags, '-std=c11', '-O1', '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader',
                         '-Isdk/runtime/upload', '-I' + str(folder), 'sdk/tests/' + name + '.c', '-o', program], cwd=APP, check=True)
         return subprocess.check_output([program, *args])
+
+    def test_unavailable_inserts_do_not_drive_stock_effects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.driver(tmp, 'dt2_fx_missing_host'), b'ok\n')
 
     def test_working_copy_receives_only_the_edited_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
