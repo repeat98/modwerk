@@ -387,6 +387,19 @@ from source revision `ac7582581`. Two independent builds produced the following 
 | Site | The local worker built the same file from OS 1.17. First install and upgrade from 0.2.1 passed with simulated MIDI and a local manifest using the private download. Changing a single enabled effect hash selected just that package for each of the 14 effects. |
 | Hardware | This exact candidate has not been installed. The earlier playback and recovery results belong to the development builds. |
 
+### Local setup and the API
+
+Use a separate local Worker for a second preview port. Its `APP_URL` must
+match the preview origin and that preview's `/api` proxy must point to it.
+The two previews used 5173 → 8788 and 5174 → 8794 on 127.0.0.1. Sharing the
+first Worker produced a 403 on the second port even when the OS file and
+catalogue checked out. Both origins then passed their own build request,
+and the servers rejected each other's origins. A guest DOM test of the
+candidate's build hook passed both real access requests, fetched the
+catalogue and package, ran the builder service and preflight, and matched
+the private image byte for byte. The local usage counter was unconfigured.
+No firmware was sent.
+
 ## Hardware work remaining
 
 See the [playback and headroom measurements](2026-12-12-digitakt-ii-endurance.md) for the split run on FX20 and FX21.

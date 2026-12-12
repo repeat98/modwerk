@@ -30,6 +30,11 @@ def compare(take, patterns):
         # first transient would move a missing first step out of sight.
         offsets = []
         for pos in changes:
+            # A02 can keep looping with perfectly continuous USB audio. An entry
+            # is only meaningful after the quiet end of A01 in this fixture.
+            before = read(pos - 4 * STEP, 4 * STEP)
+            if np.sqrt(np.mean(before ** 2)) >= 0.05:
+                raise ValueError(f'No quiet A01 before {pos / RATE:.3f} s. Check that the chain is still advancing.')
             hits = np.flatnonzero(np.max(np.abs(read(pos, STEP // 2)), axis=1) > 2400 / 32768)
             if hits.size:
                 offsets.append(int(hits[0]))

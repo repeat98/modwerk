@@ -21,6 +21,7 @@ const FIRST_SYNCING = [0, 2, 0]
 const POLL_MS = 2000, PING_MS = 3000, TIMEOUT_MS = 2000
 /** The set and the live modules are read again at least this often; between, only when the identity says they changed. */
 const SET_MS = 30000
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 
 /** What changes in the identity when the set does: a module tried, kept, undone or switched on or off on the unit
  * changes the loader's live count or refusal, the running set's identity, or the kept set's state and generation. */
@@ -133,8 +134,8 @@ export class Dt2Link {
   /** Connects without asking when MIDI is already allowed: on a page's first use, when an install hands the line back,
    * and once the browser allows it. Nothing happens otherwise; Connect asks. */
   private autoConnect() {
-    if (!this.request || this.access || this.state.status === 'connecting') return
-    void this.granted().then(ok => { if (ok && !this.access && this.users > 0 && this.state.status !== 'connecting') void this.connect() })
+    if (hidden() || !this.request || this.access || this.state.status === 'connecting') return
+    void this.granted().then(ok => { if (ok && !hidden() && !this.access && this.users > 0 && this.state.status !== 'connecting') void this.connect() })
   }
 
   readonly subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener) } }
@@ -145,11 +146,26 @@ export class Dt2Link {
     return this.serial(() => this.access ? withDt2(this.access, TIMEOUT_MS, work) : Promise.resolve(null))
   }
 
-  /** Reads the unit every two seconds while any view uses the link and MIDI is allowed. */
+  // A second tab can otherwise poll the same MIDI port during a transfer. Pause only
+  // background reads. Sync, the trial heartbeat and explicit checks have their own lifetimes.
+  private readonly visibilityChanged = () => {
+    clearTimeout(this.timer)
+    if (hidden() || !this.users) return
+    this.setRead = undefined
+    if (this.access) void this.read()
+    else this.autoConnect()
+  }
   start() {
-    this.users++
-    if (this.users === 1) { if (this.access) this.poll(); else this.autoConnect() }
-    return () => { if (--this.users === 0) clearTimeout(this.timer) }
+    if (++this.users === 1) {
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.visibilityChanged)
+      if (this.access) this.poll()
+      else this.autoConnect()
+    }
+    return () => {
+      if (--this.users) return
+      clearTimeout(this.timer)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.visibilityChanged)
+    }
   }
   async connect() {
     if (!this.request) return
@@ -158,7 +174,7 @@ export class Dt2Link {
     catch (error) { this.set({ status: 'idle', notice: { tone: 'error', text: 'MIDI wasn’t allowed: ' + (error as Error).message } }); return }
     // The unit's ports come back after a restart (an OS update, a power cycle): read at once rather than at the next poll.
     const access = this.access as MidiAccessLike & { addEventListener?: (type: 'statechange', listener: () => void) => void }
-    access.addEventListener?.('statechange', () => { if (this.users > 0 && !this.held) { clearTimeout(this.timer); void this.read() } })
+    access.addEventListener?.('statechange', () => { if (this.users > 0 && !this.held && !hidden()) { clearTimeout(this.timer); void this.read() } })
     clearTimeout(this.timer)
     this.setRead = undefined
     await this.read()
@@ -188,7 +204,7 @@ export class Dt2Link {
    * (Dt2Hub): null without a unit or an answer, while an OS update holds the line or a sync runs, and from a base
    * without the log. */
   async readLog() {
-    if (!this.access || this.held || ['sending', 'trial', 'finishing'].includes(this.state.status)) return null
+    if (hidden() || !this.access || this.held || ['sending', 'trial', 'finishing'].includes(this.state.status)) return null
     try { return await this.call(call => readDt2LinkLog(call)) }
     catch (error) { if (error instanceof McRefused && error.status === BAD_REQUEST) return null; throw error }
   }
@@ -197,7 +213,7 @@ export class Dt2Link {
 
   private poll() {
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => void this.read().finally(() => { if (this.users > 0) this.poll() }), POLL_MS)
+    if (!hidden()) this.timer = setTimeout(() => { if (!hidden()) void this.read() }, POLL_MS)
   }
   /** Identity and load every poll, between syncs only (a sync's own requests keep the unit's trial alive meanwhile).
    * The set and the live modules only when the identity changed or SET_MS has passed: Status reads lightly, two short

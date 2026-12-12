@@ -273,7 +273,9 @@ Run `python3 scripts/digitakt-ii-transitions.py take.wav` for the pair or add
 with the same step one pattern later. It flags changes over 6 dB down. It
 found 1 of 12 on FX19 and 16 of 56 on FX21. The offset is measured once from
 the first strong transient across entries. A missing or unstable timing
-reference stops the comparison.
+reference stops the comparison. The last half-second of A01 before each
+expected change must stay below 0.05 stereo RMS. This catches a loop that
+stays on A02 even while the USB recorder continues normally.
 
 ## Short comparison on FX32
 
@@ -316,6 +318,52 @@ frames before STOP. The 47 s and 63 s overlaps were bit-identical. In the
 95 s overlap exactly 5,983 frames differed, all between 4.000 s and 4.125 s,
 the hit absent on FX19. The flags after A02 returns to A01 appear in both
 builds. This does not establish that the recordings sound clean against stock.
+
+## USB comparison on FX33 and FX19
+
+On FX33 (`561b94c0`), generation 116, the first recording stopped at
+7.595 s during an A01 twice, A02 twice chain. The first entry was 0.034 dB
+below its repeat. The controller peak reached 100.3%. The link reported two
+dropped replies, then recovered on the same connection. While the test was
+idle the Mac received duplicate status replies with the same sequence and
+command. The unit counted eight additional requests in five seconds.
+
+In the next take the recorder made no meter requests during playback.
+Other status replies were present at first. The four complete changes at
+4, 12, 20 and 28 s had the same first-step RMS as the repeat. A01's quiet
+section did not return after 32 s. From 28.290 s to the end of the 156.416 s
+recording, the waveform matched itself exactly every quarter second. No
+stream warning. Remote STOP was unconfirmed. The owner reported STOP
+worked on the panel. macOS logged USB transaction errors on 0x81 at
+20:15:23 CET, after recording ended. Their timing cannot explain when
+or why the pattern stopped changing.
+
+After the owner restarted the unit, installed FX19 (`3002b8c3`) restored
+generation 116, including the same four package hash prefixes and flags.
+One status reader was still active. The panel was on A01 track 16. The
+following runs read the pattern number at 2 s and 6 s of every 16 s, plus
+the controller and DSP peaks since boot. The recorder used 48 kHz stereo.
+No changes to saved kits, packages or projects.
+
+After the two FX19 runs, FX33 booted from RAM with the same four packages
+and the same A01 track 16 screen. Each run lasted 96 seconds and played
+A01 twice, A02 twice. Peaks are cumulative since each boot.
+
+| Controller | Mac recording | Controller peak | DSP peak cycles / 666,667 | Pattern checks | Dropped replies |
+| --- | --- | ---: | ---: | ---: | ---: |
+| FX19 | Closed | 98.9% | 451,391 | 12 / 12 | 0 |
+| FX19 | Stereo | 102.5% | 451,785 | 12 / 12 | 0 |
+| FX33 | Closed | 93.3% | 451,520 | 12 / 12 | 0 |
+| FX33 | Stereo | 98.9% | 451,520 | 12 / 12 | 0 |
+
+All four runs returned to A01 with the original inventory, hash prefixes,
+flags and generation. Each counted 73 additional requests. The recordings
+lasted 96.341 and 96.427 seconds with no reported stream errors. On both,
+all 12 first hits matched the RMS of their repeats. The first 95 seconds
+aligned to the same grid matched sample for sample in both channels.
+The untrimmed click scans flagged 2,162 and 2,172 events and no dropouts.
+This pair did not reproduce either the missing hit or the USB failure.
+The short runs do not establish endurance or a stock comparison.
 
 ## Midiverb program sweep
 
