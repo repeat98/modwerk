@@ -412,98 +412,98 @@
    ".run",
    12476
   ],
-  "mr_rand": [
-   ".run",
-   12348
-  ],
-  "mr_every_loops": [
-   ".run",
-   14972
-  ],
-  "mr_scale_move": [
-   ".run",
-   12624
-  ],
-  "mr_enc": [
-   ".run",
-   10880
-  ],
-  "mr_rowdraw": [
-   ".run",
-   12172
-  ],
-  "mr_settings_row": [
-   ".run",
-   0
-  ],
-  "mr_defaults_init": [
-   ".run",
-   12326
-  ],
-  "mr_seed": [
-   ".run",
-   12602
-  ],
-  "mr_scale_name": [
-   ".run",
-   14978
-  ],
-  "mr_key": [
-   ".run",
-   9476
-  ],
-  "mr_select": [
-   ".run",
-   12102
-  ],
-  "mr_change": [
-   ".run",
-   12152
-  ],
-  "mr_mutate": [
-   ".run",
-   12904
-  ],
-  "mr_open": [
-   ".bss",
-   0
-  ],
-  "mr_tick": [
+  "mutret_tick": [
    ".run",
    5268
   ],
-  "mr_draw": [
+  "mutret_seed": [
+   ".run",
+   12602
+  ],
+  "mutret_rand": [
+   ".run",
+   12348
+  ],
+  "mutret_every_loops": [
+   ".run",
+   14972
+  ],
+  "mutret_draw": [
    ".run",
    6056
   ],
-  "mr_same": [
+  "mutret_select": [
+   ".run",
+   12102
+  ],
+  "mutret_scale_mask": [
+   ".run",
+   15018
+  ],
+  "mutret_scale_name": [
+   ".run",
+   14978
+  ],
+  "mutret_settings_row": [
+   ".run",
+   0
+  ],
+  "mutret_key": [
+   ".run",
+   9476
+  ],
+  "mutret_mutate": [
+   ".run",
+   12904
+  ],
+  "mutret_change": [
+   ".run",
+   12152
+  ],
+  "mutret_enc": [
+   ".run",
+   10880
+  ],
+  "mutret_rowdraw": [
+   ".run",
+   12172
+  ],
+  "mutret_open": [
+   ".bss",
+   0
+  ],
+  "mutret_same": [
    ".run",
    12814
   ],
-  "mr_scale_mask": [
+  "mutret_scale_move": [
    ".run",
-   15018
+   12624
+  ],
+  "mutret_defaults_init": [
+   ".run",
+   12326
   ]
  },
  "exports": [
-  "mr_change",
-  "mr_defaults_init",
-  "mr_draw",
-  "mr_enc",
-  "mr_every_loops",
-  "mr_key",
-  "mr_mutate",
-  "mr_open",
-  "mr_rand",
-  "mr_rowdraw",
-  "mr_same",
-  "mr_scale_mask",
-  "mr_scale_move",
-  "mr_scale_name",
-  "mr_seed",
-  "mr_select",
-  "mr_settings_row",
-  "mr_tick"
+  "mutret_change",
+  "mutret_defaults_init",
+  "mutret_draw",
+  "mutret_enc",
+  "mutret_every_loops",
+  "mutret_key",
+  "mutret_mutate",
+  "mutret_open",
+  "mutret_rand",
+  "mutret_rowdraw",
+  "mutret_same",
+  "mutret_scale_mask",
+  "mutret_scale_move",
+  "mutret_scale_name",
+  "mutret_seed",
+  "mutret_select",
+  "mutret_settings_row",
+  "mutret_tick"
  ],
  "imports": [
   "core_additem"
@@ -3154,7 +3154,7 @@
     [
      0,
      "abs32",
-     "sym:mr_settings_row",
+     "sym:mutret_settings_row",
      0
     ]
    ],
@@ -3168,7 +3168,7 @@
     [
      0,
      "abs32",
-     "sym:mr_key",
+     "sym:mutret_key",
      0
     ]
    ],
@@ -3182,7 +3182,7 @@
     [
      0,
      "abs32",
-     "sym:mr_enc",
+     "sym:mutret_enc",
      0
     ]
    ],
@@ -3196,7 +3196,7 @@
     [
      0,
      "abs32",
-     "sym:mr_tick",
+     "sym:mutret_tick",
      0
     ]
    ],
@@ -3210,7 +3210,7 @@
     [
      0,
      "abs32",
-     "sym:mr_draw",
+     "sym:mutret_draw",
      0
     ]
    ],
