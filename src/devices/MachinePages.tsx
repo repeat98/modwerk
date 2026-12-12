@@ -18,12 +18,12 @@ import { LIBRARY_CATEGORY_LABELS, STANDALONE_NOTE, type FirmwareModule, type Mod
 import type { CatalogBrowse } from '../catalog/catalog-browse'
 import { AVAILABLE_MODULES } from '../catalog/availability'
 import type { AddBlock } from '../catalog/add-blocks'
-import { moduleStability, STABILITY_NOTE } from '../catalog/module-stability'
+import { moduleStability } from '../catalog/module-stability'
 import { AddButton, CardFacts, CardProof, CardStats, ModuleCard } from '../components/ModuleCard'
 import { LIMIT_REACHED } from '../catalog/set-limit'
 import { LibraryTools } from '../components/LibraryTools'
 import { LibraryResultsBar } from '../components/LibraryResultsBar'
-import { compareModules, downloadCoverage, downloadPeriod, periodCoverage, type ModuleStatistics } from '../community/module-statistics'
+import { compareModules, downloadPeriod, type ModuleStatistics } from '../community/module-statistics'
 import { DownloadPeriodContext } from '../community/download-period'
 import { DeviceImage, PhotoCredit } from './DeviceImage'
 import { ALL_MACHINES, DEVICES, DEVICES_BY_ID, MC_UNIT_ROUTE, RYTM_UNIT_ROUTE, STATUS_LABELS, deviceHref, deviceSteps, deviceTitle, readyForMods, stepsDone, type DeviceProfile } from './registry'
@@ -39,6 +39,9 @@ import { MemberGate } from '../community/MemberGate'
 import { useDigiFirmware } from '../hooks/useDigiFirmware'
 import { DigiFirmwarePanel } from '../components/DigiFirmwarePanel'
 import { DigiBuildPanel } from '../components/DigiBuildPanel'
+import { DigiCompatibilityPanel } from '../components/DigiCompatibilityPanel'
+import { planBuild } from '../engine/elekloader/machine-build'
+import { dt2KitBudget, dt2KitProblem } from '../engine/elekloader/dt2-kit-budget'
 import { ConfigurationHeader } from '../components/ConfigurationLayout'
 import { digiMatchesQuery, octatrackMatchesQuery } from '../catalog/module-search'
 import { useModuleAudioPreviews } from '../components/audio-preview-context'
@@ -84,7 +87,7 @@ const FAMILY_PAGE: Record<DeviceProfile['family'], { invite: string; unlock: str
 
 function kib(bytes: number) { return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KiB' }
 
-function DigiModCard({ mod, selected, statistics, compared, canCompare, onToggle, onCompare, onBrowse }: { mod: DigiMod; selected: boolean; statistics?: ModuleStatistics; compared: boolean; canCompare: boolean; onToggle: () => void; onCompare: () => void; onBrowse?: () => void }) {
+export function DigiModCard({ mod, selected, statistics, compared, canCompare, onToggle, onCompare, onBrowse }: { mod: DigiMod; selected: boolean; statistics?: ModuleStatistics; compared: boolean; canCompare: boolean; onToggle: () => void; onCompare: () => void; onBrowse?: () => void }) {
   const href = deviceHref(mod.device, 'module/' + mod.id)
   const id = mod.device + '-' + mod.id
   const { clips } = useModuleAudioPreviews(id)
@@ -148,7 +151,6 @@ type MachineLibraryProps = AllMachinesLibraryProps & {
 }
 
 export function MachineLibrary({ device, query, category, octatrackModules, octatrackSelected, onToggleOctatrack, digiSelected, onToggleDigi, zoomSelected = {}, onToggleZoom, family, onFamilyChange, liveOnly: liveChosen = false, onLiveOnlyChange, sort, onSortChange, statistics, octatrackBlocks, onSwapOctatrack, comparison, onCompare, onOpenComparison, viewedModuleVersions, moduleBaseline, machinePicker, categoryNav, children, onClearSearch, onClearQuery, onBrowse, phone = false, resultsSlot, octatrackCatalogue = AVAILABLE_MODULES, buildHref, buildLabel, buildText, betaUi = false, bookmarked }: MachineLibraryProps) {
-  const w = useSetWords()
   const { session } = useCommunity()
   const heading = useRef<HTMLHeadingElement>(null)
   const kept = (id: string) => !bookmarked || bookmarked.includes(id)
@@ -230,10 +232,9 @@ export function MachineLibrary({ device, query, category, octatrackModules, octa
       <div className="module-grid">{group.cards}</div>
     </section>)}
     {hasMods ? <>
-      <p className="popularity-note">{statistics ? days ? periodCoverage(days, statistics[0]?.dailyStarted) : downloadCoverage(statistics[0]?.downloadsStarted) : 'Popularity counts are currently unavailable.'}{' ' + STABILITY_NOTE}{device && sort === 'recent' && device.id !== 'octatrack' && ' Addition dates are not available yet; this sort uses name order.'}</p>
+      {device && sort === 'recent' && device.id !== 'octatrack' && <p className="popularity-note">Addition dates are not available yet; this sort uses name order.</p>}
       {!total && <div className="no-results"><Icon name={filtered ? 'search' : category === 'standalone' ? 'lock' : 'grid'} size={30} /><h2>{filtered ? 'No modules found' : 'No ' + (category ? LIBRARY_CATEGORY_LABELS[category].toLowerCase() : 'modules') + ' here yet'}</h2><p>{filtered ? liveOnly ? 'No Stable module matches. Switch off Stable, or try another name or type.' : 'Try another name, type or author.' : 'Be the first to publish one: every machine follows the same SDK.'}</p>{onClearSearch && (filtered) ? <button className="button button-quiet" onClick={() => clearFilter(onClearSearch)}>{libraryFamily !== 'all' || liveOnly ? 'Clear filters' : 'Clear search'}</button> : <a className="button button-quiet" href={filtered ? deviceHref(device?.id ?? ALL_MACHINES) : issueRepository() + '/blob/main/docs/SDK.md'}>Browse modules</a>}</div>}
       {children}
-      {device && <div className="library-note"><span className="status-dot" /><p>{device.id === 'octatrack' ? 'This catalog follows an experimental build. Review each module before preparing a ' + w.set + '.' : 'Built from each author’s pinned public release, with credit and licence.'}</p></div>}
       {device && device.id !== 'octatrack' && <StackLadder device={device} />}
       {!device && !bookmarked && <section className="machine-section"><div className="library-subheading"><span>No mods yet</span><span className="subtle">Help open the next machine</span></div><div className="machine-chips">{DEVICES.filter(machine => machine.status === 'research' || machine.status === 'open').map(machine => <a key={machine.id} href={deviceHref(machine.id)} className={'machine-chip is-' + machine.status}>{machine.name}{machine.variants && <small> {machine.variants.join(' · ')}</small>}</a>)}</div></section>}
     </> : device && <EmptyMachine device={device} embedded />}
@@ -249,8 +250,16 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
   const ids = configuration?.moduleIds ?? []
   const selection = DIGI_MODS.filter(mod => mod.device === device.id && ids.includes(mod.id))
   const estimate = estimateCombination(device.id, ids, firmware.firmware?.release)
+  const releases = device.firmware?.releases
+  const kitRelease = firmware.firmware?.release ?? (releases?.length === 1 ? releases[0] : undefined)
+  const kit = device.id === 'digitakt-ii' && kitRelease ? dt2KitBudget(planBuild(device.id, kitRelease, ids).mods) : undefined
+  const kitProblem = kit && dt2KitProblem(kit)
   const percent = Math.min(100, estimate.usedBytes / estimate.areaBytes * 100)
   const exportKey = JSON.stringify(configuration)
+  const buildPanel = <DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} kitProblem={kitProblem}
+    storage={configuration && { lock: configuration.storageLock, save: lock => onStorageLock(configuration.id, lock) }}
+    onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }}
+    exported={exported === exportKey} canExport={!!configuration} results={buildResults} />
   async function importBackup(file?: File) {
     if (!file) return
     setImportError(''); setImportNotes([])
@@ -284,8 +293,10 @@ export function DigiConfiguration({ device, configuration, configurations, onSel
           <div ref={setBuildResults} className="build-results" />
         </div>
         <div className="configuration-checkout">
-          <section className={'compatibility-panel compatibility-' + (estimate.fits && !estimate.clashes.length ? 'clear' : 'conflict')} aria-live="polite" aria-labelledby="digi-compatibility-title"><div className="compatibility-heading"><span className="compatibility-icon"><Icon name={estimate.fits && !estimate.clashes.length ? 'shield' : 'sliders'} size={20}/></span><div><h2 id="digi-compatibility-title">{!estimate.fits || estimate.clashes.length ? 'Your selection needs a change' : selection.length ? 'No declared conflicts' : 'Choose your modules'}</h2><p>{!estimate.fits || estimate.clashes.length ? 'Review the resources below and choose a compatible set.' : selection.length ? mobile ? 'Module claims were checked. Placement checks happen on a computer with your base firmware.' : 'Choose your base firmware for placement checks.' : 'Add a module from the library, or build the core alone. Compatibility updates as you make changes.'}</p></div></div></section>
-          <div className="checkout-card">{mobile ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} /> : <MemberGate action="build firmware" next={device.id+'/configuration'}><DigiBuildPanel key={configuration?.id} device={device} firmware={firmware} moduleIds={ids} storage={configuration && { lock: configuration.storageLock, save: lock => onStorageLock(configuration.id, lock) }} onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported===exportKey} canExport={!!configuration} results={buildResults}/></MemberGate>}</div>
+          <DigiCompatibilityPanel incompatible={!estimate.fits || !!estimate.clashes.length} hasSelection={!!selection.length} mobile={mobile} kit={kit} />
+          <div className="checkout-card">{mobile
+            ? <ConfigurationHandoff onExport={() => { if (configuration) { downloadDigiSelection(configuration, device.id); setExported(exportKey) } }} exported={exported === exportKey} canExport={!!configuration} />
+            : kitProblem ? buildPanel : <MemberGate action="build firmware" next={device.id + '/configuration'}>{buildPanel}</MemberGate>}</div>
         </div>
       </div>
     </div>

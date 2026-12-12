@@ -2,7 +2,7 @@
 // install or remove one effect file the way the project's editor proved safe on the MS-70CDR 2.10, and flash a base
 // in update mode the way zoomms' updater does.
 // The commands are in zoom-protocol.ts.
-import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, crc32, programChange, liveSlots, ZOOM_DEVICE_IDS, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
+import { CURRENT_PATCH, PATCH_COMMANDS, PATCH_PROGRAMS, canEditPatches, canReadPatches, patchEditRequirement, patchReadNeedsEditMode, crc32, programChange, liveSlots, ZOOM_FILE_WRITE_REQUIREMENT, editCurrentPatch, isCurrentPatchReply, parseCurrentPatch, EFFECT_LIST, EFFECT_LIST_SIZE, FILE, LOCAL_IDS, canFlashBase, canWriteFiles, FLASH_BAD_CRC, FLASH_OK, IDENTITY_REQUEST, MST, flashSteps, isMstReply, mstSysex, parseHello, parseLoad, isFlashReply, isUpdateMode, WRITE_BLOCK, effectInfo, installRefusal, isAddedEffect, isFileReply, isLocalId, localIdFor, withEffectId, listRecords, listWith, listWithout, parseBlock, parseIdentity, parseListEntry, parseUsage, zoomSysex, ZOOM_DEVICE_IDS, type ZoomIdentity, type ZoomCurrentPatch, type ZoomPatchChange } from './zoom-protocol'
 import { zoomEffectControls, type ZoomEffectControls } from './zoom-effect-controls'
 import { storedZip } from './zip'
 
@@ -270,7 +270,7 @@ export class ZoomLink {
     this.cacheKey = EFFECT_CACHE + deviceId
     try {
       const stored = JSON.parse(this.storage?.getItem(this.cacheKey) ?? 'null') as StoredEffects | null
-      if (stored?.version !== 2) return
+      if (stored?.version !== 3) return
       this.keptList = stored.list
       for (const [name, head] of stored.heads) this.keptHeads.set(name, head)
       for (const [name, read] of stored.controls) this.controls.set(name, read)
@@ -279,7 +279,7 @@ export class ZoomLink {
   private saveEffectCache() {
     if (!this.cacheDirty || !this.cacheKey || this.keptList === undefined) return
     this.cacheDirty = false
-    const stored: StoredEffects = { version: 2, list: this.keptList, heads: [...this.keptHeads], controls: [...this.controls] }
+    const stored: StoredEffects = { version: 3, list: this.keptList, heads: [...this.keptHeads], controls: [...this.controls] }
     try { this.storage?.setItem(this.cacheKey, JSON.stringify(stored)) } catch { /* storage full or off: read again next time */ }
   }
   // The effect list just read: a kept copy made for another list is dropped.
@@ -358,7 +358,7 @@ export class ZoomLink {
   private async head(file: ZoomFile, kept = false) {
     const key = file.name.toUpperCase(), known = this.heads.get(key) ?? (kept && this.keptChecked ? this.keptHeads.get(key) : undefined)
     if (known && known.size === file.size) return known.effect
-    const effect = effectInfo(await this.read(file.name, 1))
+    const effect = effectInfo(await this.read(file.name, 1), { wideId: this.state.identity?.deviceId === ZOOM_DEVICE_IDS['zoom-ms-50g'] })
     this.heads.set(key, { size: file.size, effect })
     // Kept only once this connection's effect list was compared with the kept copy (keepFor): a header read
     // before that could belong to another pedal and be saved under the list the copy was made for.
@@ -431,7 +431,7 @@ export class ZoomLink {
   private async dropNew(file: string) { try { await this.drain(); await this.remove(file) } catch { /* the next install of it names it in the list */ } }
   private refusePatchWrites() {
     const identity = this.state.identity
-    if (!canEditPatches(identity)) throw new Error('Patch changes require the MS-70CDR with Zoom 2.10, MIDISTOMP 2.0.1 or 2.0.4 and later, or development build D004.' + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
+    if (!canEditPatches(identity)) throw new Error(patchEditRequirement(identity) + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
   }
   private refuseWrites() {
     const identity = this.state.identity
@@ -529,17 +529,21 @@ export class ZoomLink {
     return { previousList: list, removed: head! }
   }, 'writing')
 
-  /** Read only the current edit buffer, without enabling editor mode or sending a patch change. */
+  /** Read only the current edit buffer, without a patch change; editor mode only where the pedal needs it to answer. */
   readonly currentPatch = () => this.exclusive('Reading the active patch', async () => (await this.readPatch()).patch)
 
   private refusePatchReads() {
     const identity = this.state.identity
-    if (identity?.deviceId !== ZOOM_DEVICE_IDS['zoom-ms-70cdr'] || isUpdateMode(identity)) {
-      throw new Error('Connect the original MS-70CDR in normal mode to read its patch.')
+    if (!canReadPatches(identity)) {
+      throw new Error('Reading the patch needs the MS-70CDR in normal mode, or the MS-50G with Zoom 3.10.' + (identity ? ' Connected firmware is ' + (identity.firmware || 'unknown') + ' on ' + identity.model + '.' : ''))
     }
   }
   private async readPatch() {
     this.refusePatchReads()
+    if (patchReadNeedsEditMode(this.state.identity) && now() - this.editModeAt > 1000) {
+      this.editMode()
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
     const reply = await this.ask([CURRENT_PATCH.request])
     if (this.operationConnection !== this.state.connection) throw new Error('The pedal connection changed.')
     const patch = reply && parseCurrentPatch(reply)
@@ -554,8 +558,15 @@ export class ZoomLink {
     if (!wanted.size) return effects
     const list = await this.effectList(), records = listRecords(list), byName = new Map(files.map(file => [file.name.toUpperCase(), file]))
     this.keepFor(list)
+    // Progress counts the headers that may have to be read: at most every file in the patch's groups. On a list that
+    // isn't in ID order (the MS-50G's is alphabetical) every one of them is read the first time, about 0.75 s each, so
+    // each header is kept in the browser as it comes, not only when the patch is done: a tab closed midway loses none.
+    const groups = new Set([...wanted.values()].map(slot => slot.gid))
+    const total = records.filter(r => groups.has(r.gid) && /\.zdl$/i.test(r.name)).length, seen = new Set<string>()
     const match = async (file: ZoomFile | undefined, key: string) => {
+      if (file && !seen.has(file.name)) { seen.add(file.name); this.progress('Finding the patch’s effects', seen.size, total) }
       const effect = file && await this.head(file, true)
+      this.saveEffectCache()
       if (!effect || patchEffectKey(effect) !== key) return effect
       const same = matches.get(key) ?? []
       if (!same.some(f => f.name === file.name)) matches.set(key, [...same, { ...file, inEffectList: true, effect }])
@@ -634,7 +645,7 @@ export class ZoomLink {
     return reply && parseCurrentPatch(reply) ? reply : null
   }
   private checkProgram(program: number) {
-    if (!Number.isInteger(program) || program < 0 || program >= PATCH_PROGRAMS) throw new Error('The MS-70CDR has patches 1 to ' + PATCH_PROGRAMS + '.')
+    if (!Number.isInteger(program) || program < 0 || program >= PATCH_PROGRAMS) throw new Error('The ' + (this.state.identity?.model ?? 'pedal') + ' has patches 1 to ' + PATCH_PROGRAMS + '.')
   }
   /** The page learned the pedal is on another patch than `program` says (one chosen on the pedal sends nothing over USB). */
   readonly forgetProgram = () => { if (this.state.program !== undefined) this.set({ ...this.state, program: undefined }) }
@@ -816,7 +827,8 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 /** Where the effect files' headers and knobs are kept (localStorage in a browser, a stand-in in tests). */
 export type EffectCacheStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const EFFECT_CACHE = 'modwerk-zoom-effects-v1:'
-type StoredEffects = { version: 2; list: number; heads: [string, { size: number; effect?: ZoomFile['effect'] }][]; controls: [string, { size: number; controls?: ZoomEffectControls }][] }
+// `version` goes up whenever a header or knob table reads differently, so reads kept by an older page are taken again.
+type StoredEffects = { version: 3; list: number; heads: [string, { size: number; effect?: ZoomFile['effect'] }][]; controls: [string, { size: number; controls?: ZoomEffectControls }][] }
 // Only in a page: Node has a localStorage of its own, which would carry one test's or one command's effects into the next.
 function browserStorage(): EffectCacheStorage | null {
   try { return typeof window === 'undefined' ? null : globalThis.localStorage ?? null } catch { return null }

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Exercise the real runtime loader with the private draft and user MAIN; no ColdFire execution or USB."""
 import argparse
+import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -32,6 +34,13 @@ def main():
     source = fixture_source(args.main)
     if args.shared_bank_events:
         source = '#define MODWERK_RUNTIME_EVENTS\n' + source + '\nconst uint8_t modwerk_events_code[1]={0},modwerk_events_code_end[1]={0};\nconst unsigned char modwerk_raise_ev_mute_keep[]={0},modwerk_raise_ev_trig_muted[]={0};\n'
+        # Newer base registries retain uncallable hook-reservation symbols in
+        # raise_entry. Supply only their inert host-link placeholders, as for
+        # the existing no-site entries above; loader checks stay unchanged.
+        registry = json.loads((ROOT/'sdk/machines/octatrack/events.json').read_text())
+        for event in registry['events']:
+            if re.fullmatch(r'ev_hook_reserved_[0-9]+', event['event']) and event.get('site') is None:
+                source += 'const unsigned char modwerk_raise_' + event['event'] + '[]={0};\n'
     source += r'''
 int main(int argc, char **argv) {
     CHECK(argc == 3);

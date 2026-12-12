@@ -27,3 +27,26 @@ The procedure stopped at preflight step 6: the connected-unit session reported `
 Edge cases: not run because the unit was away. Remaining on-unit work: coexistence with FM Synth on hooks 69–90, listening, MIDI/chromatic input, loader rollback and expiry, DSP admission, USB disconnect/reconnect, Part/project save, Keep and power-cycle persistence.
 
 Guides: `docs/TEST_PROCEDURE.md` correctly stopped before touching the unit when the shared bench reported it away. No guide change needed.
+
+### Performance record check, 2026-12-12
+
+Command: `npm run perf:audit -- check sdk/octatrack/modules/cx-osc/evidence/performance.json --stamp`.
+The audit rechecked the recorded evidence and stamped it to native source
+`429a21d066044c06c63afa558c32ca02dbf8b97198315a5d10a4bd33f4d464a5`.
+It did not remeasure the unit.
+
+| Check | Recorded result |
+| --- | --- |
+| Worst event | 1,860 of 9,577 cycles (static bound: 2,200) |
+| Stock comparison | Longest frame grew 12.3 µs (3.4% of 362.8 µs); idle fell 3.4 points, within the 6% price |
+| Stress | 1,000 messages/s, 240 BPM, 10 s; 0 stuck notes, hangs or drops. This is a wire-equivalent gate; CX OSC is a track machine, not a MIDI flood target. |
+
+### Current package qualification
+
+Not tested on a unit: the 4 December procedure stopped before device actions,
+and the latest source/package changes have not been run through the release
+procedure. Run `npm run test:procedure -- cx-osc` on the exact package before
+first-release review. Then test FM Synth coexistence, listening, MIDI
+chromatic input, loader replacement/removal and USB recovery, DSP admission,
+Part/project save, Keep and power-cycle persistence. Keep `conflicts: ["synth"]`
+until the combined unit run passes.

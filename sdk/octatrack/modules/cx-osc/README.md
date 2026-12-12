@@ -42,17 +42,24 @@ Double-tap the track key for PLAYBACK; the stock LFO page lists CAR/MOD/SYMM/FDB
 
 ## Tests and measurements
 
-**Build (26 Nov 2026):** `npm run module:dev -- cx-osc --build-only` produces a
-~29 KiB `.mwrm` package from the octabam manifest (detours) plus
-`standalone/poly.s` and `standalone/machine.s` (HOOKS macros baked with
-`scripts/bake_standalone.py`).
+CX OSC's USB package contributes `cx_machine` and `cx_machine_start` at order
+45. It subscribes to the Octatrack base's FM take hooks 69–90; `machine-ports.json`
+owns those replacements, while the standalone manifest retains its card-build
+detours. The base also rests unused FM take hooks, so the recorded at-rest cost
+depends on base 0.8.6 or newer.
 
-USB package (26 Nov 2026): `runtime.json` contributes `cx_machine` and
-`cx_machine_start` (order 45); machine-list detours drop at package build.
-`npm run module:dev -- cx-osc --build-only` → ~30 KiB `.mwrm`, 4 hooks.
+The 4 December 2026 frame-cost run measured package
+`24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce` on an MKII
+running OS 1.40C and a RAM twin of base 0.8.7. It read +0 frame at rest and
+101.5% for the first instance on a medium pattern. The owner waived the
+release-cost gate for this exact version; see `evidence/frame-cost.json` and
+`sdk/approvals/cx-osc-build-approval.json`.
 
-Open before catalogue release: stock-flow matrix, `perf:audit`, USB package commit,
-frame-cost on unit, and migrating shared FM engine hooks to base take events.
+Earlier USB trial, stress run and LCD captures are recorded in `TESTING.md` and
+`evidence/`. They do not qualify the current package. FM Synth coexistence,
+listening, MIDI chromatic input, loader recovery, and Keep/power-cycle
+persistence remain untested on the current package. Keep the declared `synth`
+conflict until coexistence is qualified on-unit.
 
 ## Authorship and licences
 
@@ -69,4 +76,5 @@ MKII panel captures (base 0.8.2 dev twin, 27 Nov 2026):
 
 ![PLAYBACK knobs](media/ot-playback.png)
 
-Listening pass and MIDI chromatic soak remain open; see `TESTING.md`.
+The current package still needs listening and MIDI chromatic tests; see
+`TESTING.md`.

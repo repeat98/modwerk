@@ -1,0 +1,1 @@
+Site: from 150% of the month's running costs the celebration spreads past the sidebar chip: every primary button and the overview's calls to action wear the same moving rainbow (still with reduced motion).

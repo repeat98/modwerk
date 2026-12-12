@@ -104,6 +104,8 @@ h1, h2, p { margin: 0; }
 /* The display font is for big type only: page titles and the brand. Smaller headings stay in the system font. */
 h1, .brand-name, .catalog-machine-trigger strong { font-family: var(--display); }
 h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.03em; font-weight: 800; }
+/* The Octatrack page's title stands where the library shows the machine name, so it has the same weight (a strong in a button: 700). */
+.octatrack-categories .page-heading h1 { font-weight: 700; }
 h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .seo-content { max-width: 960px; margin: 0 auto; padding: 32px 20px; line-height: 1.6; }
 .app-js .seo-content { display: none; }
@@ -122,6 +124,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar > * { flex-shrink: 0; }
 .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 24px; }
 .app-brand > span { font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
+/* The mod tile of the logo takes the colour of the category being browsed (BrandMark); brand red elsewhere. */
+.brand-mark { flex: none; }
+.brand-mark-tile { fill: var(--mark-tile, var(--brand)); transition: fill .3s ease; }
 .sidebar-section-label { font-size: var(--text-sm); font-weight: 500; color: var(--faint); padding: 0 12px 7px; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 4px 10px; color: var(--muted); font-size: var(--text-base); border-radius: var(--radius-sm); min-height: var(--control-h); flex-shrink: 0; transition: background .15s; }
@@ -130,8 +135,9 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .sidebar-nav a.active { color: var(--text); background: var(--accent-soft); }
 .sidebar-nav a.active svg { color: var(--accent); }
 .sidebar-nav small { margin-left: auto; color: var(--faint); font-size: 12px; }
-/* An apricot dot on News while the page has a post or comment this browser has not seen (src/news/news-unread.ts). */
-.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #f4b26b; }
+/* An apricot (--brand) dot on News and Picks while the page has something this browser has not seen
+   (src/news/news-unread.ts, src/community/picks-unread.ts). */
+.sidebar-nav .sidebar-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
 .sidebar-nav .sidebar-feature-new { margin-left: auto; flex: 0 0 auto; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); line-height: 1.4; font-weight: 600; }
 /* Support Modwerk's chip in the sidebar and phone menu: this month's tips as a share of the running costs, coloured by
  * pace (goalState in SupportDialog.tsx): red behind the month, ochre on pace, green covered, from 150% a moving rainbow and a diamond. */
@@ -143,10 +149,13 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .support-goal-chip[data-state="covered"] .support-goal-track { background: color-mix(in srgb, var(--goal-ink) 25%, transparent); }
 .support-goal-chip[data-state="covered"] .support-goal-track span { background: var(--goal-ink); }
 .support-goal-chip[data-state="rainbow"] { --goal-ink: #1b1320; background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; box-shadow: 0 0 10px color-mix(in srgb, #f3d27a 45%, transparent); }
+/* From 150% (GoalCelebration in SupportDialog.tsx) the primary calls to action wear the chip's rainbow too. */
+:root[data-goal="rainbow"] :is(.button-primary:not(:disabled), .overview-cta > span) { color: #1b1320; border-color: transparent; background: linear-gradient(90deg, #f6a3a3, #f3d27a, #a8e0a0, #9fd3f2, #c9a8f2, #f6a3a3) 0 0 / 200% 100%; animation: support-goal-rainbow 4s linear infinite; }
+:root[data-goal="rainbow"] .button-primary:hover:not(:disabled) { box-shadow: 0 0 12px color-mix(in srgb, #f3d27a 50%, transparent); filter: brightness(1.06); }
 .support-goal-diamond { flex: none; animation: support-goal-twinkle 2.4s ease-in-out infinite; }
 @keyframes support-goal-rainbow { from { background-position: 0 0; } to { background-position: 200% 0; } }
 @keyframes support-goal-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) { .support-goal-chip, .support-goal-diamond { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .support-goal-chip, .support-goal-diamond, :root[data-goal="rainbow"] :is(.button-primary, .overview-cta > span) { animation: none; } }
 .sidebar-nav small.count-selected { color: var(--accent-hover); }
 .sidebar-build { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 14px 3px 4px; }
 .sidebar-build-copy { flex: 1; min-width: 0; }
@@ -439,7 +448,6 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .reel-spoke { fill: var(--signal); opacity: .4; stroke: none; }
 .reel-head { fill: #2d2a26; stroke: var(--signal); stroke-width: 1; }
 .preview-controls { display: flex; justify-content: space-between; color: var(--signal); opacity: .42; font: 7px var(--mono); letter-spacing: .7px; padding: 0 16px 11px; height: 22px; flex-shrink: 0; }
-.library-note { display: flex; gap: 7px; align-items: baseline; color: var(--faint); font-size: 12px; line-height: 1.7; margin-top: 24px; padding-bottom: 3px; }
 .status-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #838383; flex-shrink: 0; }
 .status-dot.verified { background: var(--grade-in-use); }
 .status-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); color: var(--faint); padding: 0 var(--gutter); font-size: var(--text-sm); background: var(--surface); }
@@ -764,7 +772,7 @@ h2 { font-size: var(--text-md); letter-spacing: -.15px; font-weight: 600; }
 .risk-check input { margin-top: 2px; }
 
 .page-heading h1 { overflow-wrap: anywhere; }
-.app-brand img { width: 42px; height: 42px; }
+.app-brand .brand-mark { width: 42px; height: 42px; }
 .app-brand > span { font-size: 22px; letter-spacing: -.7px; }
 .preview-label { font-size: 10px; height: 30px; padding: 15px 18px 0; }
 .preview-controls { font-size: 9px; height: 25px; padding: 0 18px 12px; opacity: .85; }
@@ -876,7 +884,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 820px) {
   .sidebar-nav a { font-size: 12px; gap: 8px; padding-left: 8px; padding-right: 8px; }
   .app-brand > span { font-size: 16px; }
-  .app-brand img { width: 29px; height: 29px; }
+  .app-brand .brand-mark { width: 29px; height: 29px; }
   .workspace-content { padding: 24px 20px; }
   .app-toolbar { padding: 0 var(--gutter); gap: 10px; }
   .preview-badge { display: none; }
@@ -968,7 +976,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Compact surfaces retain a readable type scale. */
 h1 { font-size: 29px; }
 .app-brand { margin-bottom: 20px; }
-.app-brand img { width: 35px; height: 35px; }
+.app-brand .brand-mark { width: 35px; height: 35px; }
 .app-brand > span { font-size: 20px; }
 .workspace-content { padding: 24px 26px; }
 .page-heading { margin-bottom: 23px; }
@@ -1671,6 +1679,7 @@ h1 { font-size: var(--text-xl); }
   .mobile-menu-group > a[aria-current="page"] { background: var(--accent-soft); color: var(--text); }
   .mobile-menu-group > a[aria-current="page"] svg { color: var(--accent); }
   .mobile-menu-group .menu-feature-new { margin-left: auto; padding: 2px 6px; border-radius: 4px; background: var(--brand); color: var(--brand-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; }
+  .mobile-menu-group .menu-unread-dot { margin-left: auto; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
   .mobile-menu-panel small { margin-left: auto; padding: 2px 6px; border: 1px solid var(--control-border); border-radius: var(--radius-xs); font-size: 12px; color: var(--accent-hover); }
 }
 /* iOS Safari zooms the page when a field with text under 16px takes focus. */
@@ -2541,6 +2550,9 @@ h1 { font-size: var(--text-xl); }
   .discovery-tools .catalog-commands { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; max-width: 100%; }
   .discovery-tools .catalog-machine-trigger { display: inline-flex; align-items: center; gap: .375rem; width: max-content; min-height: 2rem; margin: 0 0 0 -.375rem; padding: .125rem .375rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: start; white-space: nowrap; }
   .catalog-machine-trigger strong { font-size: var(--text-xl); line-height: 1.1; letter-spacing: -.035em; }
+  /* The categories page title sits exactly where the library's machine name does (its button's padding and letter-spacing), so opening a category does not nudge it. The subtitle's margin takes back the padding. */
+  .library-page.octatrack-categories .page-heading h1 { padding-block: .125rem; letter-spacing: -.035em; }
+  .library-page.octatrack-categories .page-heading p { margin-top: 0; }
   .catalog-machine-trigger svg { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
   .discovery-tools .catalog-machine-trigger:hover, .discovery-tools .catalog-machine-trigger[aria-expanded="true"] { background: var(--surface); }
   .catalog-machine-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }

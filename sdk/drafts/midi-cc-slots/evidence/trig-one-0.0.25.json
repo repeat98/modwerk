@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-30",
+  "version": "0.0.25-experimental",
+  "packageSha256": "73528bf0612d140973c71f14aef81353200458a57a121882745ac6a689cc35e1",
+  "packageBytes": 37368,
+  "imageBytes": 32388,
+  "requiredBase": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "hardware": "not tested",
+  "cause": "An unarmed finish_key sentinel of zero compared equal to valid TRIG1 key code zero and consumed every TRIG1 edge. Require a nonzero pending YES/NO release before matching.",
+  "host": {
+    "levelTests": 8,
+    "newRegression": "Fails against 0.0.24, passes with the guard. Tests all unrelated keys in inactive/main/SRC SETUP contexts, before and after selector confirmation, pending YES release, each trig closing the selector, and PATTERN+TRIG1.",
+    "localSiteTests": 12,
+    "typecheck": "passed",
+    "focusedLint": "passed",
+    "loader": "prepare/publish/Undo/reinstall/removal/full memory reclamation passed",
+    "stockGuardsOwnershipAnd16ByteStockFreeScan": "passed"
+  },
+  "nativeEmulator": {
+    "scope": "ColdFire/UI/UART with DSP/frame interrupts disabled",
+    "entry": "standard base 0.8.3, normal MWST restoration, disposable native TEST/TRIAL card",
+    "checks": [
+      "PATTERN+TRIG2 selects A02, then PATTERN+TRIG1 selects A01; native current-pattern and sequencer state read back",
+      "MIDI grid REC: TRIG1 toggles exactly bit zero at pattern offset 0x48d7; second press restores the original mask",
+      "LEVEL response, UART CC values, selector, range limits, audio-style drawing and stock confirmation bypass"
+    ],
+    "verificationScriptSha256": "5e50dbedbfea1c8a42567c527d49cf519a9f557ed9032e4a84dddbfe71b357d6"
+  },
+  "limitations": [
+    "Hardware confirmation of pattern selection and audio/MIDI grid entry remains pending.",
+    "An attempted audio-grid mask/LED observation did not demonstrate a toggle in this no-DSP fixture; no native audio-grid success is claimed.",
+    "No new physical performance, Keep/restart, INIT or Save to New qualification. Storage and LEVEL behavior are unchanged."
+  ]
+}

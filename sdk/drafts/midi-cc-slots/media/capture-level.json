@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "captured": "2026-11-29",
+  "moduleId": "midi-cc-slots",
+  "moduleVersion": "0.0.22-experimental",
+  "packageSha256": "987efdcab600914dc6aec21644fbf2b076185b53b6d11bc06e3343d73dad3fff",
+  "emulatorSha256": "64b68b9af46df3434b3c77ba431fdf1bcd9cf27364001f87c00afe72ebcaeecc",
+  "stockMainSha256": "164f31224bf61181e3f50e7dec40df9afcae5b16dbf6e4c0d0cc5e986af0a84e",
+  "baseIdentity": "5af431bd3e42d93ce766747f4ed77505df88ce3b49e26ff7ce4dc32af7795829",
+  "images": {
+    "24-level-cc-selector.png": {
+      "sha256": "27a5d11ca7a25704dbfac59cdb1763aff6c5faa4b3c00e9e5eb4627e76226a19",
+      "planeSha256": "715bc7b6b40b62d6d1c75145f73745d179d618f9576961cbe9b6f961c42aa9d8"
+    }
+  },
+  "rendering": "Actual final composed framebuffer from native draw hook; unchanged pixels, white/black palette, integer scale 6.",
+  "limitations": [
+    "Native ColdFire/UI and UART only; DSP and frame interrupts disabled. No hardware, audio or physical timing claim.",
+    "Emulator has a read-only UART TX inspection command; current native main with that command only, standard stock-verified RTOS adapter."
+  ],
+  "sourceRevision": "86b96c47416b81de93eb6bced83ae34ac6c0b769"
+}

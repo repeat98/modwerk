@@ -45,7 +45,7 @@ import { choosePartRow, panelInput, panelKeys } from './device-panel.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync, crc32 } from 'node:zlib'
 import { basename, join, resolve } from 'node:path'
-import { createConnection, createServer } from 'node:net'
+import { createConnection } from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
 import { homedir, tmpdir } from 'node:os'
 import { rmSync } from 'node:fs'
@@ -65,13 +65,26 @@ import { describeRefusal } from './loader-refusals.mjs'
 import { chooserIndex } from './chooser-name.mjs'
 import { crashNames, keepSymbols, namesFor, withName } from '../src/dev/address-names.ts'
 import { trialVerdict } from '../src/dev/trial-verdict.ts'
-import { Bench, benchEndpoint, device, enumerate, shareBench } from './usb-bench.mjs'
+import { Bench, benchEndpoint, device, enumerate, requestServer, shareBench } from './usb-bench.mjs'
 import { sequenceDrives, takeUnitTurn } from './unit-queue.mjs'
 import { bootOverPendingUpdate, stageRefusal } from './octatrack-step-base.mjs'
+import { cardWriteNote, cardWriteVerdict, MWVS_STATUS_BYTES, MWVS_STATUS_REQUEST, mwvsPending } from './octatrack-card-write.mjs'
 import { describeDsp, describeStream, describeStreamRead, parseStreamReadReply, parseStreamReply, STREAM_DSP_BITS, STREAM_OPS, STREAM_READ_OPS,
   STREAM_READ_REPLY_BYTES, STREAM_READ_REQUEST, STREAM_REPLY_BYTES, STREAM_REQUEST } from './stream-probe.mjs'
 
-const { values, positionals: [command, file] } = parseArgs({ allowPositionals: true, options: {
+const rawArgs = process.argv.slice(2)
+let setSpec
+const cliArgs = []
+for (let i = 0; i < rawArgs.length; i++) {
+  if (rawArgs[i] === '--') { cliArgs.push(...rawArgs.slice(i)); break }
+  if (rawArgs[i] === 'set' && setSpec === undefined && i + 1 < rawArgs.length && /^-(?!-|h$)/.test(rawArgs[i + 1])) {
+    cliArgs.push(rawArgs[i])
+    setSpec = rawArgs[++i]
+    continue
+  }
+  cliArgs.push(rawArgs[i])
+}
+const { values, positionals } = parseArgs({ args: cliArgs, allowPositionals: true, options: {
   help: { type: 'boolean', short: 'h' },
   socket: { type: 'string', default: '/tmp/modwerk-ot.sock' },
   seconds: { type: 'string', default: '5' },
@@ -86,6 +99,8 @@ const { values, positionals: [command, file] } = parseArgs({ allowPositionals: t
   chunk: { type: 'string' }, // boot: bytes a frame (4096 for the flashed usbtest9 on macOS; docs/OCTATRACK_HARDWARE_TRAPS.md)
   'spend-tries': { type: 'boolean', default: false }, // boot: even over a base update not yet confirmed (bootOverPendingUpdate)
 } })
+const [command, parsedFile] = positionals
+const file = command === 'set' && setSpec !== undefined ? setSpec : parsedFile
 const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 
   serve [--share PATH]
@@ -101,6 +116,10 @@ const usage = `Usage: npm run device -- COMMAND [--socket PATH] [--emulator]
 if (values.help) {
   console.log(usage)
   process.exit(0)
+}
+if (values.share !== undefined && command !== 'serve') {
+  console.error(`--share is only for \`serve\` (to expose a shared bridge); pass \`--socket ${values.share}\` to connect through it.`)
+  process.exit(2)
 }
 let seconds = Number(values.seconds)
 if (!['serve', 'status', 'stats', 'usb', 'try', 'set', 'recover', 'remove', 'lifecycle', 'boot', 'flash', 'key', 'screen', 'state', 'enc', 'fader', 'loader', 'report', 'probe', 'meter', 'missing', 'inuse', 'ui', 'do', 'mem'].includes(command) || (['try', 'set', 'boot', 'flash', 'key', 'enc', 'fader', 'probe', 'meter', 'do', 'mem'].includes(command) && !file) ||
@@ -696,6 +715,23 @@ async function trial(session, pkg, rows = 1) {
     throw error
   }
 }
+/** A Keep is live at once and on the card only once the unit's card gate opens (octatrack-card-write.mjs): watch the
+ * self-test record and the MWVS pending bit for up to 20 s, as long as the site waits after its Keep, and say what it saw. */
+async function keptOnCard(before) {
+  const mwvs = async () => {
+    const reply = await unit.controlTransferIn({ requestType: 'vendor', recipient: 'interface', request: MWVS_STATUS_REQUEST, value: 0, index }, MWVS_STATUS_BYTES)
+    return reply.status === 'ok' && reply.data ? mwvsPending(new Uint8Array(reply.data.buffer, reply.data.byteOffset, reply.data.byteLength)) : undefined
+  }
+  let verdict = 'unknown'
+  // Keep watching through a read error or a failed write: the base retries a failed write within ten seconds.
+  for (const start = Date.now(); Date.now() - start < 20_000 && !interrupt.signal.aborted; await wait(500)) {
+    const record = await transport.selftest(false).catch(() => undefined)
+    if (!record) continue
+    verdict = cardWriteVerdict(record, await mwvs().catch(() => undefined), before)
+    if (verdict === 'saved' || verdict === 'too-big' || verdict === 'unknown') break
+  }
+  console.log(cardWriteNote(interrupt.signal.aborted ? 'unknown' : verdict))
+}
 async function trialOn(session, pkg, rows = 1) {
   const logged = () => readLog().catch(() => undefined), before = await logged()
   const original = session.status
@@ -719,7 +755,10 @@ async function trialOn(session, pkg, rows = 1) {
   console.log('verdict: ' + verdict.lines.join('\n  '))
   if (verdict.failed && command !== 'serve') process.exitCode = 1
   if (missed) { console.log(missed); process.exitCode = 1 }
-  if (values.accept && !interrupt.signal.aborted && !verdict.failed) { await session.accept(); console.log('accepted') }
+  if (values.accept && !interrupt.signal.aborted && !verdict.failed) {
+    const before = (await transport.selftest(false).catch(() => undefined))?.saved
+    await session.accept(); console.log('accepted'); await keptOnCard(before)
+  }
   else {
     const mayReconnect = await transport.hasUsbFunctionChanges().catch(() => false)
     try { await stopping(() => session.rollback(), Math.max(20000, setBudget(rows))) }
@@ -830,21 +869,16 @@ if (command === 'serve') {
     return out.join('\n') + '\n'
   }
   rmSync(path, { force: true })
-  createServer(c => {
-    let line = ''
-    c.setEncoding('utf8').on('data', d => {
-      line += d
-      if (!line.includes('\n')) return
-      const request = line.slice(0, line.indexOf('\n')), waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
-      // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
-      const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 40000 : 0)
-      serial(() => {
-        const work = capture(request, Date.now() + limit)
-        Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply => c.end(reply))
-        // The next request waits until this sequence has stopped: two sequences pressing keys at once retired
-        // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
-        return Promise.race([work, wait(limit + 30000)])
-      })
+  requestServer((request, reply) => {
+    const waits = [...request.matchAll(/\bw(\d+)\b/g)].reduce((sum, m) => sum + Number(m[1]), 0)
+    // 20 s beyond the waits the sequence asks for: a hung request answers at once. A try or remove also waits for its USB function (usbSettled).
+    const limit = 20000 + waits + (/^(?:try|remove)\b/.test(request) ? 60000 : 0) // 20 s of it watch the card write
+    serial(() => {
+      const work = capture(request, Date.now() + limit)
+      Promise.race([work, wait(limit).then(() => `error: no answer from the unit within ${Math.round(limit / 1000)} s\n`)]).then(reply)
+      // The next request waits until this sequence has stopped: two sequences pressing keys at once retired
+      // and reloaded an effect under a knob sweep (11 October 2026). A step stuck 30 s more is a dead link.
+      return Promise.race([work, wait(limit + 30000)])
     })
   }).listen(path, () => console.log('serving on ' + path))
   // --share PATH: the bench for one more client, such as the frontend MCP (--device-socket PATH), its transfers between
@@ -963,6 +997,8 @@ if (command === 'serve') {
         // 38 catalogue packages outgrew the module pool on 23 November 2026 (MKII, 0.8.1 twin): halves of 17 and 16 ran
         const split = values.split && packages.length > 1 && /RUNTIME_MEMORY/.test(error.message)
         console.log((split ? `too large for one trial (RUNTIME_MEMORY), in halves: ` : 'refused: ') + error.message)
+        if (/RUNTIME_CONFLICT/.test(error.message) && file.split(',').some(n => n.startsWith('-')) && file.split(',').some(n => !n.startsWith('-')))
+          console.log('note: replacing a module with a different module ID on overlapping sites needs `remove` then `try` separately.')
         await session.cancel().catch(() => {}); await session.leaveUploadMode().catch(() => {}); console.log(state(session.status))
         if (split) for (const half of [packages.slice(0, Math.ceil(packages.length / 2)), packages.slice(Math.ceil(packages.length / 2))]) await offer(half)
       }

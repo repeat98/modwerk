@@ -2,7 +2,7 @@
   "schema": 1,
   "module": "cx-osc",
   "version": "0.1.0-experimental",
-  "sourceSha256": "08e37cba26970f51f0f35a3e3a95e4d204aa156f7232be3df453a73bdc2733d5",
+  "sourceSha256": "429a21d066044c06c63afa558c32ca02dbf8b97198315a5d10a4bd33f4d464a5",
   "kind": "coldfire",
   "cycles": {
     "unit": "cycles/event",
