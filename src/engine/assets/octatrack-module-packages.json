@@ -1468,6 +1468,21 @@
       "module": "a5dbfbb6",
       "bytes": 5464,
       "sha256": "d7ce0cb727a6ccdefd935762aad442280e45de9492d0cd995aa84176ef671ce3"
+    },
+    {
+      "id": "cx-osc",
+      "machine": true,
+      "version": "0.1.0-experimental",
+      "path": "octatrack-modules/cx-osc/0.1.0-experimental.mwrm",
+      "abi": 8,
+      "features": 128,
+      "sites": 0,
+      "copies": 0,
+      "fills": 0,
+      "name": "Cx Osc",
+      "module": "117bbb1a",
+      "bytes": 31180,
+      "sha256": "24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce"
     }
   ],
   "usbAudio": {
