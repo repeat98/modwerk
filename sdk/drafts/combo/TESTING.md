@@ -12,6 +12,8 @@ What was run, on which build, and what it showed. "Not tested" means exactly tha
 - **This build:** the developer asked for the voices named in Ableton's generic style and for the mic split in two, as Ableton's Cabinet does (near on axis, near off axis, far). BRIT is now BOOST and HGAIN ROCK (the same sound), and a fifth voice, BASS, is new; MIC is now AXIS (slot 9), DIST (slot 10) is new and MIX moves to slot 11. DIST reads four early reflections (6 to 18 ms, two a side, opposite signs) from a 1,024-word modulo ring at the slot's allocator base + $400, so COMBO now reads the allocator (`Claims(stock_instance_buffer=True, buffer_words=2048)`); the reflections stay silent until the ring has been written once. 392.6 instructions a sample, about 1.25 times SPRING REV. Two bugs the gates caught on the way: the table offsets of CAB and COMP were not moved for the fifth voice (a new gate checks them against tables.py), and verify.py's allocator table sat one word off (X:$256 instead of dsp_host's X:$255), so every instance read the next one's base until it was fixed. Commit cdb8e1cbf.
 - **This build (optimised):** the same arithmetic in fewer instructions, so reference.py did not change and every render is the same bit for bit. The 40 constants the sample loop reads (the pre filters', the half-band's, the curves', the tone splits', the cabinet's, KDC) now sit in a Y block at the slot's base + $100, in the order they are read, so each product reads its state from X and its coefficient from Y in one instruction; the state is walked with r3, the glides are pipelined two at a time. 392.6 to 309.7 instructions a sample, counted per section: the eight all-passes with their scratch moves 88 to 65, the four biquads 80 to 52, the glides 38 to 28, the two curves 48 to 40, the tone stack 36 to 29, the high-pass 19 to 14, the DC blocker 13 to 8.
 - **This build (coefficients in private memory):** on the unit the optimised build failed device:test: with seven COMBOs at once core 0 (T5-T8) peaked at 995 per mille, over the 900 limit, while the build before page 2 peaked at 764 on the same Part. One FX2 instance on core 0 gets its buffer in the shared window, where the 40 coefficient reads a sample cost about twice as much. The block moved into the instance's own X state ($4e..$75, 118 state words of the base's 132); each coefficient is now read by its own X move, 28 of them one instruction more. 309.7 to 337.7 instructions a sample, the same sound bit for bit; only DIST's ring stays in the buffer (five accesses a sample). On the unit it passed (below).
+- **This build (ROCK re-voiced):** the release review asked about the aliasing `fx:audit` finds at high drive, most in ROCK. Measured on the float model first: at GAIN 100 ROCK drove the curve about 90 times, close to a square wave, whose harmonics run past what 2x can hold. 4x took about 18 dB off the 1.1 kHz tone, antiderivative antialiasing about 14 dB, but both cost a division or a second oversampler, about 80 instructions a sample, more than seven at once leave room for; neither reached −60 dBc on every tone. Three tries on the developer's unit (2 December 2026): drive halved to 0.85 ("le falta más drive"), then 1.3 with the pre low-pass at 2.4 kHz ("aún le falta"), then drive 2.0 with the pre low-pass at 2.4 kHz, Q 0.75, so the pre filter's peak cannot reach full scale before the curve. The developer kept the last: "por sí mismo no tiene tanta distorsión pero suena excelente con un pedal de drive adelante". Only tables.py changed: verify.py passes bit for bit against the model, 337.7 instructions a sample.
+- **This build (page 1 re-ordered):** at the developer's request BASS, MID and TREB take knobs A to C and GAIN moves to D, beside CAB and LEV. GAIN is now read from slot 3 and the bands from slots 0 to 2; verify.py's LFO fraction test moves with GAIN to slot 3. The sound is unchanged: verify.py passes bit for bit, 337.7 instructions a sample.
 
 ## Render gate (dsp_host, 26 November 2026, this build)
 
@@ -84,7 +86,18 @@ Per voice (this build), each at the GAIN it is rendered at for listening, CAB 1X
 
 DC stays below −130 dBFS and the output is digital silence after the input stops in every voice; page 2 turned up changes the aliasing by a few dB at most.
 
-This build, CAB 1X12:
+ROCK, GAIN 100, CAB 1X12 (`render.py --raw`, 27 November and 2 December 2026), each version tried:
+
+| Setting | 1.1 kHz −12 | 1.1 kHz −1 | 2.7 kHz −12 | 2.7 kHz −1 | 5.3 kHz −12 | 9.1 kHz −12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| ROCK (then HGAIN), drive 1.7 | −44.2 | −32.1 | −29.5 | −27.4 | −21.5 | −26.8 |
+| ROCK, drive 0.85, pre low-pass 3.2 kHz | −57.3 | −34.8 | −34.0 | −28.1 | −35.4 | −46.6 |
+| ROCK, drive 1.3, pre low-pass 2.4 kHz | −57.3 | −32.6 | −32.4 | −27.8 | −46.7 | −47.6 |
+| ROCK, drive 2.0, pre low-pass 2.4 kHz, Q 0.75 (this build) | −41.3 | −32.0 | −31.8 | −27.8 | −31.0 | −33.7 |
+
+This build drives harder than the first and still aliases less on every tone at −12 dBFS, because less treble reaches the curve; it fails the audit's −60 dBc at GAIN 100, most on loud and bright tones. No sample reaches the rails. Reaching it would take 4x or more around the curve, which seven COMBOs at once have no room for; the limit is the audit's default, a judgement, and the figures stay here for the reviewer. Lower GAIN or TREB reduces it.
+
+Earlier build, CAB 1X12:
 
 | Setting | 1.1 kHz −12 | 1.1 kHz −1 | 2.7 kHz −12 | 2.7 kHz −1 | 5.3 kHz −12 | 9.1 kHz −12 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -120,6 +133,20 @@ The package (393 executed cycles declared, 100 state words, 1,018 DSP words, rea
 ## In the emulator (ot_emu, 26 November 2026, the optimised build)
 
 The package (310 executed cycles declared, 100 state words) was accepted, with no crash, stall, freeze or skipped track (~/.cache/modwerk-emu/ui-10). Not known until a unit runs it: the instruction count is a floor on the chip's cycles, and an FX2 slot in the shared window (Y:$30000 up) may cost more per Y access than core-private memory; the CPU price on a unit will say.
+
+## On the unit (2 December 2026, page 1 re-ordered, this build)
+
+The developer's Octatrack, RAM-booted into development twin `5d2fe44d`, on the developer's saved Part; nothing kept.
+
+- **Agent stage, device:test** on package SHA-256 `0442adff8ed16fd02644a1aabaecffdbcdfc2f9bdb4866dde08c5beedc0a4851` (commit 0dc73d121): passed. COMBO alone on FX2: T1 peak 483 and T5 peak 553 per mille. Seven at once: CPU 532, T1-4 peak 827, T5-8 peak 770 per mille, the eighth refused for CPU. 12 of 12 Part switches; the inventory unchanged.
+- **Developer's stage (as reported):** a trial of the new layout (BASS, MID, TREB on A to C; GAIN, CAB, LEV on D to F): "Suena bien".
+
+## On the unit (2 December 2026, ROCK re-voiced)
+
+The developer's Octatrack, RAM-booted into development twin `5d2fe44d`, on the developer's saved Part; nothing kept.
+
+- **Agent stage, device:test** on package SHA-256 `c2b931709239567e995ae0557b3282af2b0cde3796d6f6c15e8d8e739cc0863a` (commit 0d966b992): passed. COMBO alone on FX2: T1 peak 484 and T5 peak 553 per mille. Seven at once: CPU 529, T1-4 peak 833, T5-8 peak 770 per mille, the eighth refused for CPU. 12 of 12 Part switches; the inventory unchanged. The drive-0.85 build (a0f1dcec) had passed the same run at 828 / 769.
+- **Developer's stage (as reported):** three 30-minute trials of ROCK at drive 0.85, 1.3 and 2.0. Kept 2.0: "por sí mismo no tiene tanta distorsión pero suena excelente con un pedal de drive adelante de él". Locks, LFOs, scenes and recording: not run.
 
 ## On the unit (26 November 2026, 0.1.0-experimental with page 2)
 

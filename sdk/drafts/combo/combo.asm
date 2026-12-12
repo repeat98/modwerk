@@ -18,8 +18,8 @@
 ; from the P table (tables.py).
 ;
 ; Knobs (value<<16 with an LFO's fraction bits in 8-15):
-;   GAIN x:(r6+0): G = ((k+16)/16)^2, stored as G/256 = ((k+16)/256)^2
-;   BASS x:(r6+1), MID x:(r6+2), TREB x:(r6+3): band gain k/64 x the voice's
+;   GAIN x:(r6+3), slot 3 (knob D): G = ((k+16)/16)^2, stored as G/256 = ((k+16)/256)^2
+;   BASS x:(r6+0), MID x:(r6+1), TREB x:(r6+2), slots 0-2 (knobs A-C): band gain k/64 x the voice's
 ;        weight, stored k/128 x w/2
 ;   CAB  x:(r6+4): 0 OFF, 1 1X10, 2 1X12, 3 2X12, 4 4X12 (above 4 is 4X12)
 ;   LEV  x:(r6+5): (k/64)^2, 64 is 0 dB. OUT is stored as COMP/2 x (k/128)^2 x VC
@@ -235,7 +235,7 @@ cmb_curve:
         add     b,a
         move    a1,x:(r7+$3a)
 ; GAIN: u = kn/2 + 1/16 = (k+16)/256; u^2 = G/256 (the voice's drive is in its pre low-pass).
-        move    x:(r6+$0),a
+        move    x:(r6+$3),a
         and     #>$7fffff,a
         asr     #1,a,a
         move    #>$080000,x0
@@ -246,7 +246,7 @@ cmb_curve:
         move    a,x:(r7+$30)
 ; OUT: COMP/2 (table word 205 + GAIN's whole step) x (k/128)^2 x the voice's VC.
         move    r2,r3
-        move    x:(r6+$0),a
+        move    x:(r6+$3),a
         and     #>$7f0000,a
         asr     #16,a,a
         move    #>205,x0
@@ -266,19 +266,19 @@ cmb_curve:
         mpy     x0,y1,a
         move    a,x:(r7+$38)
 ; BASS, MID, TREB: k/128 times the voice's weights WB, WM, WT (w/2).
-        move    x:(r6+$1),a
+        move    x:(r6+$0),a
         and     #>$7fffff,a
         move    a1,x0
         move    p:(r1)+,y1
         mpy     x0,y1,a
         move    a,x:(r7+$32)
-        move    x:(r6+$2),a
+        move    x:(r6+$1),a
         and     #>$7fffff,a
         move    a1,x0
         move    p:(r1)+,y1
         mpy     x0,y1,a
         move    a,x:(r7+$34)
-        move    x:(r6+$3),a
+        move    x:(r6+$2),a
         and     #>$7fffff,a
         move    a1,x0
         move    p:(r1)+,y1
