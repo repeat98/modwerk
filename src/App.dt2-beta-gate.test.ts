@@ -55,6 +55,21 @@ const link = (scope: ParentNode | null, text: string) => [...scope?.querySelecto
 const sidebar = () => container.querySelector('.sidebar')!
 
 describe('the Digitakt II page', () => {
+  it.each([false, true])('keeps Base firmware on Digitakt II after Setup, with installation behind the beta gate (phone %s)', async phone => {
+    media.phone = phone
+    await open('#digitakt-ii/setup', tester)
+    await open('#base', tester)
+    expect(container.querySelector('.base-picker [aria-pressed="true"]')?.textContent).toBe('Digitakt II')
+    await open('#digitakt-ii', visitor)
+    await open('#base', visitor)
+    expect(gate()).toBeNull()
+    const setup = container.querySelector<HTMLAnchorElement>('.base-device a.button-primary')
+    expect(setup?.getAttribute('href')).toBe('#digitakt-ii/setup')
+    await open(setup!.getAttribute('href')!, visitor)
+    await vi.waitFor(() => expect(gate()).not.toBeNull())
+    expect(requestMIDIAccess).not.toHaveBeenCalled()
+  })
+
   it('opens under the beta gate for visitors and members without beta access, and asks for no MIDI', async () => {
     for (const session of [visitor, member]) for (const route of ['digitakt-ii/unit', 'digitakt-ii/set', 'digitakt-ii/setup']) {
       await open('#' + route, session)

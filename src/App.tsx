@@ -368,7 +368,11 @@ export default function App() {
     : device.status === 'available' || device.status === 'preview'
   const machineCanConfigure = !allMachines && takesSets(currentDevice)
   // The overview shows All machines too, so the forum and other machine-less pages after it don't fall back to an older machine.
-  useEffect(() => { if (bookmarksRoute) return; if (allRoute || overviewRoute) rememberDevice(ALL_MACHINES); else if (machineView || octatrackRoute) rememberDevice(currentDevice.id) }, [bookmarksRoute, allRoute, overviewRoute, machineView, octatrackRoute, currentDevice.id])
+  useEffect(() => {
+    if (bookmarksRoute) return
+    if (allRoute || overviewRoute) rememberDevice(ALL_MACHINES)
+    else if (machineView || octatrackRoute || dt2View) rememberDevice(currentDevice.id)
+  }, [bookmarksRoute, allRoute, overviewRoute, machineView, octatrackRoute, dt2View, currentDevice.id])
   // #devices, the old machine overview, opens the overview page.
   useEffect(() => { if (machineRoute?.view === 'configuration' && isZoomSetDevice(machineRoute.device.id)) window.location.replace(zoomHubHref(machineRoute.device.id, 'set')) }, [machineRoute?.view, machineRoute?.device.id])
   // A beta-only core build preview's configuration route opens the machine's page for everyone else, once the session

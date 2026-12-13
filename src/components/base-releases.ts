@@ -223,8 +223,7 @@ if (DT2_BASE_VERSION === '0.3.0') BASE_HISTORY['digitakt-ii'].unshift({
   ],
 })
 
-// Setup can show the builds under test. News and forum threads describe released bases only.
+// Setup and Base firmware show beta builds too. News and forum threads describe general releases only.
 export const BASE_RELEASES: Omit<typeof BASE_HISTORY, 'digitakt-ii'> & Partial<Pick<typeof BASE_HISTORY, 'digitakt-ii'>> = {
   octatrack: BASE_HISTORY.octatrack, rytm: BASE_HISTORY.rytm, zoom: BASE_HISTORY.zoom,
-  // Digitakt II stays in beta Setup until its first general release.
 }
