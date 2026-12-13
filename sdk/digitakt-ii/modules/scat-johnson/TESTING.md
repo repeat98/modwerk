@@ -19,3 +19,28 @@ Engine input digest `6b320c8534cc28e81b9ab27391cc673a90024d21fef7b89b174012f2790
 - `src/fx_scat_johnson.c` · `787082b897f9131d6ae1dd84e45ab45d3de87d3133d7d9c04221d63493126627`
 - `src/fx_scat_johnson.h` · `7e8d47464d52f4213504f504702b8b61b1c008f70b1982946de91115136be192`
 - `src/fx_scat_tables.h` · `5a249d6aba23eb4a7d4f5c307ec1c91dc7f735cca6f22936f8ea14a4cd90c349`
+
+## Release procedure
+
+USB download SHA-256 `e9a05f0b120a277ddfe5b8cf2b14f0409f15d48d72eaa4d9925d23fba87dfa8e`.
+
+### Test procedure: scat-johnson 0.1.0-experimental, 2026-12-13
+
+Ran `npm run test:procedure -- digitakt-ii:scat-johnson --no-unit --no-emulator --package public/digitakt-ii-modules/scat-johnson/0.1.0-experimental.mwrm` at revision `630086efaacd` on the package named above.
+
+| Step | Result |
+| --- | --- |
+| 1. Software checks | Passed the module doctor, including the USB download identity. |
+| 2. Compatibility | The procedure has no Digitakt II pair runner. See the separate simulated combination checks. |
+| 3. Package | Verified the complete package digest above. |
+| 4–5. DSP model and emulator | Not run by this procedure. |
+| 6–12. Device and listening steps | Not repeated for this release. The earlier hardware results and limitations are above. |
+
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Independent update | Changing one effect could send the wrong code | Compared the release build with the earlier USB package by SHA-256 | Pass |
+| Busy kit recall | Assignments compete for memory and DSP time | Restore the saved set during a pattern chain on 0.3.0 | Not run for this release |
+
+Not tested on a unit: the release procedure ran without USB. See the named development builds above.

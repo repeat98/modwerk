@@ -17,3 +17,28 @@ Engine input digest `a403e88bc177ee805383bc271f9698ae27ece88deb8180703d91053c021
 - `effect.json` · `b98bcc5040a23bade4530999978b97cbf5a1dbec50b55e879ab9609af67cd752`
 - `src/fx_mackity.c` · `f1701ef3f56b19abbfcfa9337712403e729d63551df02b09534edaf287cca69f`
 - `src/fx_mackity.h` · `a2af3b00ee6c4868efcc6c89907a806e0911f4ff5ce66dcaccda3b1c7984d2d3`
+
+## Release procedure
+
+USB download SHA-256 `e2f998851e0e4822eec09230e63ef0b215e6ff7fad28d09d718119158bbec29e`.
+
+### Test procedure: mackity 0.1.0-experimental, 2026-12-13
+
+Ran `npm run test:procedure -- digitakt-ii:mackity --no-unit --no-emulator --package public/digitakt-ii-modules/mackity/0.1.0-experimental.mwrm` at revision `630086efaacd` on the package named above.
+
+| Step | Result |
+| --- | --- |
+| 1. Software checks | Passed the module doctor, including the USB download identity. |
+| 2. Compatibility | The procedure has no Digitakt II pair runner. See the separate simulated combination checks. |
+| 3. Package | Verified the complete package digest above. |
+| 4–5. DSP model and emulator | Not run by this procedure. |
+| 6–12. Device and listening steps | Not repeated for this release. The earlier hardware results and limitations are above. |
+
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Independent update | Changing one effect could send the wrong code | Compared the release build with the earlier USB package by SHA-256 | Pass |
+| Busy kit recall | Assignments compete for memory and DSP time | Restore the saved set during a pattern chain on 0.3.0 | Not run for this release |
+
+Not tested on a unit: the release procedure ran without USB. See the named development builds above.

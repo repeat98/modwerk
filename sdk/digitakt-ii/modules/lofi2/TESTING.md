@@ -18,3 +18,28 @@ Engine input digest `ee506014612616e7474af3c1604f874f37e5ca44f09e7fc0883480270c1
 - `src/fx_lofi2.c` · `a9edd6eb830538b97192d471b089f5c2ea0abfe7a6b2d1e318a1588da0a8ae00`
 - `src/fx_lofi2.h` · `41c7fb330b4838ab9af79e25ef6aaf61d737c67607224f037e3d09b9b0a5090d`
 - `src/fx_lofi2_tables.h` · `5edeec87d006ee6ea59f6873dff45a3a318efe120de56b53dcd20d72c8a22e32`
+
+## Release procedure
+
+USB download SHA-256 `349d5b4d6e5a041739d4789a1c4c0b41b8d73d1048e2aef42a4af004e21fde27`.
+
+### Test procedure: lofi2 0.1.0-experimental, 2026-12-13
+
+Ran `npm run test:procedure -- digitakt-ii:lofi2 --no-unit --no-emulator --package public/digitakt-ii-modules/lofi2/0.1.0-experimental.mwrm` at revision `630086efaacd` on the package named above.
+
+| Step | Result |
+| --- | --- |
+| 1. Software checks | Passed the module doctor, including the USB download identity. |
+| 2. Compatibility | The procedure has no Digitakt II pair runner. See the separate simulated combination checks. |
+| 3. Package | Verified the complete package digest above. |
+| 4–5. DSP model and emulator | Not run by this procedure. |
+| 6–12. Device and listening steps | Not repeated for this release. The earlier hardware results and limitations are above. |
+
+### Edge cases
+
+| Case | Why this change makes it a risk | How run | Result |
+| --- | --- | --- | --- |
+| Independent update | Changing one effect could send the wrong code | Compared the release build with the earlier USB package by SHA-256 | Pass |
+| Busy kit recall | Assignments compete for memory and DSP time | Restore the saved set during a pattern chain on 0.3.0 | Not run for this release |
+
+Not tested on a unit: the release procedure ran without USB. See the named development builds above.
