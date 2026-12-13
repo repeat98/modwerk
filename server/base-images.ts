@@ -2,7 +2,6 @@
 // the owner (scripts/base-publish.mjs) into the private BASES bucket, with the stock OS files they build from. The
 // manifest is public; a file needs a member.
 import type { Env, User } from './platform'
-import { MIDIVERB_USB, midiverbEngine } from '../src/engine/elektron/dt2-midiverb'
 import { needMember } from './auth'
 import { HttpError, response } from './security'
 
@@ -24,12 +23,15 @@ export async function baseImageRoutes(request: Request, env: Env, user: User | n
   const path = new URL(request.url).pathname
   if (request.method !== 'GET') return null
   // Only serve the complete release. The bank is never a separate download.
-  if (path === '/api/digitakt-ii/midiverb/' + MIDIVERB_USB.sha256) {
+  const midiverb = /^\/api\/digitakt-ii\/midiverb\/([0-9a-f]{64})$/.exec(path)
+  if (midiverb) {
     needMember(user)
-    const object = await env.BASES?.get('digitakt-ii/modules/midiverb/' + MIDIVERB_USB.sha256)
+    const object = await env.BASES?.get('digitakt-ii/modules/midiverb/' + midiverb[1])
     if (!object) throw new HttpError(404, 'The Midiverb package is unavailable.')
     const bytes = new Uint8Array(await new Response(object.body).arrayBuffer())
-    midiverbEngine(bytes)
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    if (Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') !== midiverb[1])
+      throw new HttpError(502, 'The hosted Midiverb package did not verify.')
     return new Response(bytes, { headers: {
       'Content-Type': 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, max-age=31536000, immutable',
