@@ -57,8 +57,7 @@ release-cost gate for this exact version; see `evidence/frame-cost.json` and
 
 Earlier USB trial, stress run and LCD captures are recorded in `TESTING.md` and
 `evidence/`. The submitter reports FM Synth coexistence, clean listening, and
-successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working; loader
-recovery remains open. The 13 December run used package `24712ac8…` on released base 0.8.6 `e05aee5b…`; MCP confirmed both modules after Keep and a physical power cycle.
+successful Keep and power-cycle persistence. MIDI chromatic input is submitter-reported working; loader recovery, DSP admission, and Part/project save/reload are also submitter-reported passed. The 13 December run used package `24712ac8…` on released base 0.8.6 `e05aee5b…`; MCP confirmed both modules after Keep and a physical power cycle.
 
 ## Authorship and licences
 
@@ -75,4 +74,4 @@ MKII panel captures (base 0.8.2 dev twin, 27 Nov 2026):
 
 ![PLAYBACK knobs](media/ot-playback.png)
 
-MIDI chromatic input worked per submitter report; loader recovery remains open. See `TESTING.md`.
+MIDI, loader recovery, DSP admission, and Part/project save/reload passed per submitter report; see `TESTING.md`.

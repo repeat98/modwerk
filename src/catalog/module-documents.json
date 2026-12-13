@@ -27410,6 +27410,530 @@
           }
         }
       ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "play-start",
+      "key": "PLAY START",
+      "name": "Play Start",
+      "version": "0.2.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "PROJECT > MODWERK > SETTINGS > PLAY START",
+        "steps": [
+          "Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.",
+          "Choose ON with UP/DOWN and press YES. Press NO to go back.",
+          "Press [STOP], then [PLAY]: the sequencer starts. Press [PLAY] again while it runs: it starts from the beginning instead of pausing. [STOP] still stops."
+        ],
+        "screenshots": [
+          "media/ot-settings-list.png",
+          "media/ot-play-start-options.png"
+        ]
+      },
+      "author": {
+        "github": "jonathanwardle1992-beep",
+        "credits": [
+          "jonathanwardle1992-beep: PLAY START settings record, the [PLAY] start-from-beginning gate, documentation and thumbnail."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "PLAY starts from the beginning",
+        "family": "Transport",
+        "summary": "Instrument setting: when ON, [PLAY] always starts the sequencer from the beginning and never pauses.",
+        "overview": "A global sequencer setting: [PLAY] always starts from the beginning and never pauses. Turn it on or off in PROJ > MODWERK > SETTINGS. Default OFF is stock play/pause, so installing the module changes nothing until you enable it.",
+        "highlights": [
+          "Default OFF: stock [PLAY] pause and continue.",
+          "ON: in pattern mode, [PLAY] starts from the beginning even if the sequencer is already running or paused. [STOP] still stops; arranger mode and live recording stay stock.",
+          "Instrument-wide setting on the base's SETTINGS page: not a Part or project field. It survives a power cycle and a module update."
+        ],
+        "usage": [
+          "Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.",
+          "Choose ON with UP/DOWN and press YES. Press NO to go back.",
+          "Press [STOP], then [PLAY]: the sequencer starts. Press [PLAY] again while it runs: it starts from the beginning instead of pausing. [STOP] still stops."
+        ]
+      },
+      "controls": [
+        {
+          "name": "PLAY START",
+          "default": 0,
+          "count": 2,
+          "doc": "OFF is stock play/pause. ON makes panel [PLAY] always start from the beginning. Kept by the base under PROJ > MODWERK > SETTINGS, not in the project.",
+          "labels": [
+            "OFF",
+            "ON"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Project sequencer",
+        "conflicts": [],
+        "uiClaims": [
+          "key:PLAY"
+        ],
+        "limitations": [
+          "OS 1.40C, tested on an MKII; an MKI is not tested. Removing it from a kept set is not tested.",
+          "Needs a base with the ot_settings table (PROJ > MODWERK > SETTINGS).",
+          "MIDI START / CONTINUE / STOP do not follow this setting.",
+          "Arranger mode is left to stock: there [PLAY] pauses and continues as usual, ON or OFF.",
+          "While live recording, [PLAY] ends the recording and starts again from step 1, the same ON or OFF."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-09",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "160 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "The USB package fc5edb16: 160 bytes of ColdFire code and data, no bss. The PLAY START choice is kept by the base's settings record, not by the module.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "3990000 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "hardware",
+          "conditions": "Timed on the author's MKII: [PLAY] while playing with PLAY START ON took at most 15 ms more than a NO press over eight pairs through the USB session, counted as 15 ms x 266 MHz; an upper bound with USB jitter, not an instruction count. Deadline 26,600,000 cycles.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "Key-press handler; default OFF adds a test and a branch.",
+          "cpu": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "A handful of ColdFire instructions on a [PLAY] press; no per-frame work.",
+            "source": "TESTING.md"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "No DSP code: the module runs only on the ColdFire.",
+            "source": "manifest.py"
+          },
+          "memory": {
+            "level": "minimal",
+            "basis": "source-estimate",
+            "rationale": "Small ROM unit and one RAM word; the base keeps the choice.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-09",
+          "conditions": "author's unit, the current pattern, Part 1 reloaded, transport stopped, development twin ad5835d6 of beta base 0.8.5; base development twin ad5835d6 of beta base 0.8.5; 3 readings of 8 s a state. Frame interrupt 43.8 % before, 43.8 % installed and used nowhere; CPU meter 58.9 % before, 58.7 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On the author's MKII (OS 1.40C, development twin ad5835d6 of base 0.8.5), npm run test:procedure passed every unit step on package fc5edb16 (scripted pass, soak, cost, put back); at rest 0 % of a frame; [PLAY] press at most 15 ms; 20 presses while playing without a hang. The author compared ON and OFF in arranger mode and while live recording (the same with both). The earlier build a2b33aed2 was kept through a power cycle, a USB sync and an Undo.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "a7fc1ac447cec54d7e6e56e18b5d901e061d4852",
+        "gates": [
+          "modules/play-start/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial: start from the beginning every time",
+              "steps": [
+                "Press [PROJ], open MODWERK, then SETTINGS, and select PLAY START.",
+                "Choose ON with UP or DOWN and press YES. Press NO to go back.",
+                "Press [PLAY] to start, and [PLAY] again while it runs: it starts from step 1 instead of pausing. [STOP] still stops; set OFF to get stock [PLAY] back."
+              ]
+            },
+            "screenshots": [
+              "media/ot-settings-list.png",
+              "media/ot-play-start-options.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.2.0-experimental",
+          "sourceSha256": "fbbf0417cb425a0573922f9564b5eabb2aab881a771880d197406adac9444fc8",
+          "imageSha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 3990000,
+              "maxConfiguration": 3990000,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "hardware",
+              "conditions": {
+                "parameterExtremes": "PLAY START ON, the dearest case: [PLAY] while playing, which the module turns into a restart from step 1. OFF passes [PLAY] to stock after one test.",
+                "parameterModulation": "None: the module has no parameters that move or modulate; its one setting changes on the SETTINGS page.",
+                "modeSwitching": "OFF and ON switched on PROJ > MODWERK > SETTINGS, stopped; the author switched both ways on 8 December 2026 (TESTING.md).",
+                "maxLoad": "The project's current pattern playing on the twin, PLAY START ON; the trial verdict logged no crash, stall, freeze or skipped track.",
+                "inputConditions": "Panel [PLAY] only; MIDI transport is not handled by the module. Eight timed pairs of NO and PLAY through the USB session, 342 to 373 ms each, the largest difference 15 ms."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 160,
+                "wordBits": 8,
+                "bytes": 160,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 160,
+            "maxInstances": 1,
+            "totalBytes": 160,
+            "conditions": "From the header of the USB package fc5edb16 (ABI 8): 160 bytes of ColdFire code and data, shared, one instance. No DSP memory, no stack beyond the stock [PLAY] handler's, no battery word: the base stores the PLAY START choice in its settings record.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-09",
+            "tester": "jonathanwardle1992-beep",
+            "sourceRevision": "a7fc1ac447cec54d7e6e56e18b5d901e061d4852",
+            "imageSha256": "fc5edb165d60fc004ac68e57d49d3d14f572617a8576a35da0a48e34c147c7d3",
+            "summary": "On the author's Octatrack MKII, OS 1.40C, 9 December 2026, development twin ad5835d6 of base 0.8.5: npm run test:procedure on package fc5edb16 built from a7fc1ac4 passed the software checks, the compatibility check, the build, the DSP cost model, reading the unit, the scripted unit pass, the soak, the cost (0 % of a frame at rest) and putting the unit back. By hand, PLAY START ON: 8 timed [PLAY] presses while playing (at most 15 ms) and 20 presses with STOP and a Part change between kept the transport playing. The author compared ON and OFF in two trials: in arranger mode and while live recording [PLAY] behaved the same with both. The earlier build a2b33aed2 (four detours) passed a Keep, a power cycle, a USB sync and an Undo on the flashed base 0.8.5 (8 December 2026); the settings record is unchanged since.",
+            "limitations": [
+              "Not run: the emulator rehearsal.",
+              "Not run: MAIN and CUE recorded over USB; the module has no audio path.",
+              "Not run on package fc5edb16: the Keep, a power cycle, a USB sync and Undo, removing it from a kept set, and USB unplugged mid-transfer. The Keep, power cycle, sync and Undo ran on the earlier build a2b33aed2.",
+              "Not run: MIDI transport and scenes with it; MIDI transport is outside what the module changes.",
+              "Arranger mode on the author's project: FUNC+ARR stopped the pattern and [PLAY] did nothing until the arranger was off, the same with ON and OFF; what the arrangement held was not recorded.",
+              "Two USB RAM trials of the earlier build on a heavy project (8 December 2026) logged skipped renders; an A/B on one pattern then counted 1 without Play Start and 4 with it, too few to separate it from chance (TESTING.md)."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original module by jonathanwardle1992-beep, MIT. No firmware, extracted stock code or built images are included."
+      },
+      "media": [
+        {
+          "path": "media/ot-settings-list.png",
+          "captureType": "hardware",
+          "caption": "Open PROJ > MODWERK > SETTINGS.",
+          "alt": "SETTINGS page listing PLAY START, with YES OPEN and NO at the bottom.",
+          "credit": "Modwerk contributors; Elektron Octatrack UI",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJ > MODWERK > SETTINGS",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "ad5835d6a1f06e4f747cf0793f06586293423d616a039f61679649d074c7884e",
+            "setup": "The author's Octatrack, OS 1.40C, RAM-booted development twin ad5835d6 of Octatrack base 0.8.5, package 372f41b8 installed as a timed trial; bank A, Part 1, transport stopped. The LCD's own framebuffer read over USB (png:), 2x, unedited, 9 December 2026."
+          }
+        },
+        {
+          "path": "media/ot-play-start-options.png",
+          "captureType": "hardware",
+          "caption": "Turn PLAY START to ON.",
+          "alt": "PLAY START options page with OFF and ON, ON selected, YES SELECT and NO at the bottom.",
+          "credit": "Modwerk contributors; Elektron Octatrack UI",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PLAY START options",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.2.0-experimental",
+            "imageSha256": "ad5835d6a1f06e4f747cf0793f06586293423d616a039f61679649d074c7884e",
+            "setup": "The author's Octatrack, OS 1.40C, RAM-booted development twin ad5835d6 of Octatrack base 0.8.5, package 372f41b8 installed as a timed trial; bank A, Part 1, transport stopped. The LCD's own framebuffer read over USB (png:), 2x, unedited, 9 December 2026."
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "id": "slice-mem",
+      "key": "SLICE MEM",
+      "name": "Slice Mem",
+      "version": "0.1.0-experimental",
+      "category": "system",
+      "access": {
+        "location": "PROJ > MODWERK > SETTINGS to turn it on; then the pattern screen: SLICES trig mode to choose a slice, GRID RECORDING to place trigs.",
+        "steps": [
+          "PROJ > MODWERK > SETTINGS > SLICE MEM: choose ON with YES.",
+          "Choose SLICES trig mode with FUNC + DOWN and play a slice on the trig keys.",
+          "Press REC for GRID RECORDING.",
+          "Press a trig key to place a trig: it gets the slice you played as its STRT lock."
+        ],
+        "screenshots": [
+          "media/slice-mem-settings.png",
+          "media/slice-mem-choice.png",
+          "media/slice-mem-lock.png"
+        ]
+      },
+      "author": {
+        "github": "obbiie",
+        "name": "Mikemo",
+        "credits": [
+          "Mikemo (@obbiie): the module, its design and code, first released as the elekloader mod SLICEMEM1."
+        ]
+      },
+      "nativeManifest": "manifest.py",
+      "presentation": {
+        "label": "SLICE MEM",
+        "family": "Workflow",
+        "summary": "Play a slice in SLICES trig mode, then place trigs in GRID RECORDING: each new trig starts on that slice.",
+        "overview": "Building a pattern from a sliced loop normally means placing a trig, holding it and turning STRT to the slice you want, for every trig. With Slice Mem the Octatrack remembers the last slice you played in SLICES trig mode on each track. Trigs you then place in GRID RECORDING get that slice as their STRT lock, so you audition a slice, switch to the grid and drop it where you want it. A STRT you turn while holding a trig is kept, and steps that already had a trig are left alone.",
+        "highlights": [
+          "Remembers the last slice played in SLICES trig mode, one per track",
+          "New trigs in GRID RECORDING get that slice as their STRT lock",
+          "A STRT you turn while holding the trig always wins",
+          "OFF / ON in PROJ > MODWERK > SETTINGS, kept through a power cycle; never takes a key"
+        ],
+        "usage": [
+          "Turn it on: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. It starts OFF when installed, and the unit remembers the choice.",
+          "Load a sliced sample on a Flex or Static track and turn on slices in its SRC SETUP.",
+          "Choose SLICES trig mode (FUNC + DOWN) and play the slice you want on the trig keys.",
+          "Press REC for GRID RECORDING and place trigs: each new trig plays the slice you played last."
+        ]
+      },
+      "controls": [
+        {
+          "name": "SLICE MEM",
+          "default": 0,
+          "count": 2,
+          "doc": "PROJ > MODWERK > SETTINGS. OFF (as installed) leaves every key to stock. ON: trigs placed in GRID RECORDING take the last slice played in SLICES trig mode as their STRT lock. The unit keeps the choice through a power cycle.",
+          "labels": [
+            "OFF",
+            "ON"
+          ]
+        }
+      ],
+      "compatibility": {
+        "firmware": "1.40C",
+        "effectId": null,
+        "location": "Project sequencer",
+        "conflicts": [],
+        "uiClaims": [],
+        "limitations": [
+          "OS 1.40C. GRID RECORDING only: trigs recorded live keep stock's behaviour.",
+          "Starts OFF when installed: turn it on in PROJ > MODWERK > SETTINGS.",
+          "The remembered slices are kept in memory only: after a power cycle or a reinstall, play a slice again before placing trigs. The OFF / ON choice is kept.",
+          "It writes the STRT lock only. A track whose STRT does not select slices (slices off in SRC SETUP) plays the lock as an ordinary start point.",
+          "Audio tracks only; MIDI tracks are left alone."
+        ]
+      },
+      "resources": {
+        "recorded": "2026-12-12",
+        "storage": {
+          "label": "ColdFire code",
+          "display": "928 bytes",
+          "value": null,
+          "unit": "see display",
+          "method": "static",
+          "conditions": "sdk/runtime/loader/build.py on package.c with --subscribe ot_settings:sm_setting:50 (GCC 14.2 test build, not the pinned toolchain): 712 bytes of code and data, 16 bytes of bss, ABI 8, hooks module_key, module_tick and an ot_settings record, 24 relocations, no stock-code sites, no DSP code.",
+          "source": "TESTING.md"
+        },
+        "processing": {
+          "label": "ColdFire worst event",
+          "display": "122809 cycles/event",
+          "value": null,
+          "unit": "see display",
+          "method": "emulator",
+          "conditions": "perf:audit key-press record (evidence/performance.json): the dearest span seen at the base's key and tick sites with SLICE MEM ON in ot_emu, 122,815 instructions, which is the base's own periodic tick (122,811 with OFF); Slice Mem's key handler added nothing measurable (32,304 against 32,305 a press). Instructions, not cycles. It runs in the UI task only, never in the frame interrupt, MIDI or on the DSP.",
+          "source": "evidence/performance.json"
+        },
+        "impact": {
+          "conditions": "One instance, SLICE MEM ON, placing trigs in GRID RECORDING (emulator, and 42 presses while playing on an MKII); the frame-interrupt price on the unit was read installed with the setting OFF, H01, Part 1 (the developer's test bank).",
+          "cpu": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "On the unit the frame interrupt read -0.1 points with it installed (setting OFF), within noise; it never runs in the frame interrupt. With ON, 42 presses while playing ran with the frame at most 73.6 % and nothing skipped; in ot_emu its key handler added nothing measurable.",
+            "source": "evidence/cpu-price.json"
+          },
+          "dsp": {
+            "level": "minimal",
+            "basis": "measured-comparison",
+            "rationale": "No DSP code: the package carries no DSP words.",
+            "source": "evidence/performance.json"
+          },
+          "memory": {
+            "level": "low",
+            "basis": "source-estimate",
+            "rationale": "724 bytes of ColdFire RAM for the one instance: 708 of code and data and 16 of bss (the eight remembered slices and the trig snapshot), from the package header.",
+            "source": "TESTING.md"
+          }
+        },
+        "cpuPrice": {
+          "value": 0,
+          "unit": "percent-of-frame",
+          "measure": "frame-interrupt",
+          "tool": "npm run device:price -- --write",
+          "date": "2026-12-12",
+          "conditions": "H02, Part 1, stopped (the developer's test bank); base development twin a726d533 of base 0.8.6 (5d18c3521, the beta flags without the controller rows and the stream channel, --dev), OS 1.40C; 3 readings of 8 s a state. Frame interrupt 32.6 % before, 32.6 % installed and used nowhere; CPU meter 46.7 % before, 46.7 % at rest.",
+          "source": "evidence/cpu-price.json"
+        }
+      },
+      "tests": {
+        "report": "TESTING.md",
+        "summary": "On an MKII, OS 1.40C, development twin a726d533 of base 0.8.6, package ea66a44e (2026-12-12): npm run test:procedure passed (device:test, 120 s soak, device:price 0 at rest, put back); by hand, SLICE MEM ON wrote the played slice as the STRT lock of a trig placed in GRID RECORDING, a bank or pattern pick wrote nothing, steps 33-64 got the lock, and 42 presses while playing with a STOP and a Part change ran without a fault; the developer's two 360 s trials reported as expected; device:qualify --keeps-ok Kept and removed it with 12 Part switches and a bank change, no fault. ot_emu: the dearest key and tick spans (evidence/performance.json). Earlier, on 2026-12-09: the OFF / ON checks, a power cycle and a project save and reload (TESTING.md). Not run on this build: a power cycle with it kept, MIDI and scenes while placing trigs.",
+        "hardwareStatus": "reported",
+        "evidenceRevision": "d2f7e892e49993acbf63e3332ffa612d588b4430",
+        "gates": [
+          "modules/slice-mem/verify.py"
+        ],
+        "qualification": {
+          "documentation": {
+            "tutorial": {
+              "title": "Quick tutorial",
+              "steps": [
+                "Set it up: PROJ > MODWERK > SETTINGS > SLICE MEM > ON. Then, on a track with a sliced sample, choose SLICES trig mode and play slice 5 (the fifth trig key on the first page).",
+                "Press REC for GRID RECORDING and place a trig on step 1. Hold the trig: STRT shows slice 5. Press PLAY and hear slice 5 on step 1.",
+                "Get back to where you started: hold the trig and turn STRT to any other value (yours is kept), or remove the trig. To stop Slice Mem altogether, set SLICE MEM to OFF. Trigs placed before you played a slice, and in LIVE RECORDING, keep stock's behaviour."
+              ]
+            },
+            "screenshots": [
+              "media/slice-mem-settings.png",
+              "media/slice-mem-choice.png",
+              "media/slice-mem-lock.png"
+            ],
+            "screenshotStyle": "black-and-white"
+          },
+          "moduleVersion": "0.1.0-experimental",
+          "sourceSha256": "d4fb0180dee5fce97f06f1721d7c8c935577121eea9f7a79964130451bbc506d",
+          "imageSha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038",
+          "cycles": [
+            {
+              "processor": "coldfire",
+              "worstCase": 122815,
+              "maxConfiguration": 122815,
+              "maxInstances": 1,
+              "budget": 26600000,
+              "unit": "cycles/event",
+              "method": "emulator",
+              "conditions": {
+                "parameterExtremes": "Slice Mem's one control at both values: ON (it remembers and writes) and OFF (it returns at once), and the dearest slice, 64 (STRT 126), on steps 49-64 of a 64-step pattern, the end of the 64-step scan. Executed instructions at the base's key site 0x40061dc8-0x40061dce and tick site 0x40061e94-0x40061e9a in the adapted ot_emu (--mkii --dsp --dsp-rt) on twin a726d533 with package 5c2fe7bc and an empty project the firmware made: at most 32,304 a press (32,305 with OFF) and 122,815 a tick, the base's periodic tick (122,811 with OFF); each placed trig got STRT 0x7e.",
+                "parameterModulation": "None: Slice Mem has no parameter that a knob, LFO or lock moves. The STRT lock it writes is stock's own, written once per placed trig.",
+                "modeSwitching": "SLICE MEM switched ON and OFF in PROJ > MODWERK > SETTINGS between runs (ot_emu), and on the unit with SLICES trig mode on, GRID RECORDING on and off, PLAY, STOP and a Part change between 42 presses.",
+                "maxLoad": "Sixteen trigs placed one after another on the last page of a 64-step pattern (ot_emu), and 42 presses on a playing pattern with STOP and a Part change between (unit): the 64-step scan and one lock write per trig, on the UI task.",
+                "inputConditions": "No audio or MIDI input path: it reads the panel's trig keys, the trig mode, GRID RECORDING and the pattern's trigs, and writes STRT locks. Measured with the transport stopped (ot_emu, where the frames stand still with a card) and playing (unit)."
+              },
+              "report": "evidence/performance.json"
+            }
+          ],
+          "memory": {
+            "regions": [
+              {
+                "name": "ColdFire code and data of the USB package",
+                "space": "cpu-ram",
+                "words": 708,
+                "wordBits": 8,
+                "bytes": 708,
+                "scope": "shared"
+              },
+              {
+                "name": "ColdFire bss of the USB package",
+                "space": "cpu-ram",
+                "words": 16,
+                "wordBits": 8,
+                "bytes": 16,
+                "scope": "shared"
+              }
+            ],
+            "perInstanceBytes": 0,
+            "sharedBytes": 724,
+            "maxInstances": 1,
+            "totalBytes": 724,
+            "conditions": "From the header of the USB package 5c2fe7bc (ABI 8): 708 bytes of code and data, 16 of bss. It reuses no stock block, keeps no table of its own past these, uses no Y memory or DSP scratch, and runs on the base's UI task stack within its handler calls; the STRT locks it writes are stock's own pattern bytes.",
+            "report": "TESTING.md"
+          },
+          "hardware": {
+            "kind": "functional",
+            "status": "reported",
+            "model": "MKII",
+            "testedOn": "2026-12-12",
+            "tester": "obbiie",
+            "sourceRevision": "d2f7e892e49993acbf63e3332ffa612d588b4430",
+            "imageSha256": "ea66a44ef0d5b2b7285c5ebc204c7742fd9b0f94c801ed8369f19cc07d03e038",
+            "summary": "On the developer's Octatrack MKII (OS 1.40C, RAM-booted development twin a726d533 of base 0.8.6), 2026-12-12, npm run test:procedure passed on package ea66a44e built from d2f7e892: software checks, beside every other module, the DSP cost model, reading the unit, the scripted unit pass, a 120 s soak, the cost on the unit (adds 0 at rest) and the put-back. In 120 s trials with SLICE MEM ON: a bank or a pattern change while a trig is held writes nothing; a bank pick in GRID RECORDING writes nothing; the next trig after a pick still gets the remembered slice; steps 33 and 64 get the lock; 42 presses while playing with a STOP and a Part change between ran without a stall or error. Slices past 16 and a Part reload passed on the earlier build, whose code for both is unchanged. The developer's own stage, two 360 s trials on the same unit, reported as expected: OFF placed trigs on SL1, ON placed the last played slice, a bank pick and a pattern change while a trig was held changed nothing, and no hiccups or late sounds while placing trigs during playback.",
+            "limitations": [
+              "Not run: the emulator rehearsal (test:procedure ran with --no-emulator); the key-press cost was measured in ot_emu separately (evidence/performance.json).",
+              "Not run on this build: a power cycle with it kept (the unit ran a RAM-booted development twin, which a power cycle drops). The Keep and removal run (device:qualify --keeps-ok) passed on 2026-12-12, and the earlier build 5c2fe7bc was kept through a power cycle on 2026-12-09.",
+              "No audio recorded: the module writes STRT locks only and makes no sound of its own.",
+              "Two instances, FX slots and DSP cores do not apply: it is a ColdFire key and tick module with one setting.",
+              "Not tested in the developer's stage: MIDI, scenes and recording while placing trigs, and Slice Mem beside the other modules kept on their unit (the RAM-booted twin ignores the card set)."
+            ],
+            "report": "TESTING.md"
+          }
+        }
+      },
+      "license": {
+        "spdx": "MIT",
+        "file": "LICENSE",
+        "declaration": "Original authored source by Mikemo (@obbiie). Stock code is referenced by address only. No firmware, extracted stock routine or table, image, card or memory dump is included."
+      },
+      "media": [
+        {
+          "path": "media/slice-mem-settings.png",
+          "captureType": "hardware",
+          "caption": "PROJ > MODWERK > SETTINGS lists SLICE MEM once the module is installed.",
+          "alt": "The SETTINGS page with one row, SLICE MEM, under the cursor.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "PROJ > MODWERK > SETTINGS",
+            "shows": "location",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/slice-mem-choice.png",
+          "captureType": "hardware",
+          "caption": "YES on SLICE MEM opens its choice: OFF (as installed) or ON; YES on ON turns it on.",
+          "alt": "The SLICE MEM window with OFF and ON, the cursor and the mark on ON.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "SLICE MEM setting",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        },
+        {
+          "path": "media/slice-mem-lock.png",
+          "captureType": "hardware",
+          "caption": "Slice 6 played, then trig 15 placed in GRID RECORDING while playing; holding it shows STRT locked to SL6.",
+          "alt": "The track 1 page in SLICES trig mode, playing, with STRT shown inverted as SL6.",
+          "credit": "Modwerk documentation capture (obbiie's MKII); underlying Octatrack UI by Elektron",
+          "license": "LicenseRef-OT-UI-Documentation",
+          "source": "original",
+          "otUi": {
+            "page": "Pattern screen, GRID RECORDING, SLICES trig mode",
+            "shows": "controls",
+            "firmware": "1.40C",
+            "moduleVersion": "0.1.0-experimental",
+            "imageSha256": "027eea632ad4fc9b1e693ac4f52c5da5ef5276a040968e2be6a1bffe0fb283c8",
+            "setup": "The developer's Octatrack MKII, OS 1.40C, RAM-booted on development twin a726d533 of Modwerk base 0.8.6 (imageSha256 is that twin's MAIN image; nothing flashed). Slice Mem ran alone as 120-second RAM trials of package 5c2fe7bc, the one the test procedure ran, built from 5d18c3521; each trial rolled back. Track 1 (a sliced Static sample), bank H. Each picture is the unit's own LCD, read over USB by the session's png step: 128x64 at integer scale 2 (256x128), two grey levels in an 8-bit greyscale PNG, not edited. Hardware captures, not emulator ones."
+          }
+        }
+      ]
     }
   ]
 }

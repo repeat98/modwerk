@@ -51,6 +51,20 @@ const core_projdata_t *const core_projdata[] = {0};
 
 static uint8_t record[RECORD], file[0x200];
 
+/* The loader's core_kitdata row (index 8), ended by 0; every other row is empty. */
+static uintptr_t runtime_row[5];
+const uintptr_t volatile *mw_runtime_row(unsigned index)
+{
+    return index == 8u ? (const uintptr_t volatile *)runtime_row : (const uintptr_t volatile *)runtime_row + 4;
+}
+static uint8_t run[CORE_KITS * 20];
+static int run_kit = -2, run_found = -2;
+static void run_changed(int kit, int found) { run_kit = kit; run_found = found; }
+static const core_kitdata_t k_run = {{'R', 'U', 'N', '1'}, 20, run, run_changed};
+static uint8_t saved[CORE_KITS][RECORD];
+static const uint8_t *saved_record(int kit) { return kit == 3 ? saved[3] : 0; }
+static void runtime(uint32_t linked, uint16_t id);
+
 static void fill(uint8_t *p, uint32_t n, uint8_t seed)
 {
     for (uint32_t i = 0; i < n; ++i)
@@ -177,6 +191,54 @@ static void table1(void)
     file[0x30] = 1;
     core_projdata_save(file);
     assert(file[0x1c] == 0 && file[0x30] == 1);
+    runtime(64, 0xa2bd);
+}
+
+/* A runtime package's RUN1 (20 bytes) beside whatever is linked: it follows the linked blocks, tagged, and the linked
+ * layout, its id and its blocks stay exactly as without it. `linked`: the bytes the linked blocks take. */
+static void runtime(uint32_t linked, uint16_t id)
+{
+    fill(run + 5 * 20, 20, 61);
+    runtime_row[0] = (uintptr_t)&k_run;
+    stock_record();
+    core_kitdata_save(record, kits + 5 * KIT);
+    const uint32_t at = PAD + 3 + linked;
+    assert(record[PAD] == 0x4b && record[PAD + 1] == (id >> 8) && record[PAD + 2] == (id & 0xff));
+    assert(!memcmp(record + at, "RUN1", 4) && record[at + 4] == 20 && !memcmp(record + at + 5, run + 5 * 20, 20));
+    assert(blank(record + at + 25, AREA - 3 - linked - 25) && archive_intact());
+
+    /* Loaded into kit 9 with the package live: found by its tag. */
+    run_found = -2;
+    core_kitdata_load(kits + 9 * KIT, record);
+    assert(!memcmp(run + 9 * 20, run + 5 * 20, 20) && run_kit == 9 && run_found == 1);
+
+    /* The same record without the package: what is linked loads as before. */
+    runtime_row[0] = 0;
+    calls = 0;
+    core_kitdata_load(kits + 9 * KIT, record);
+    assert(calls == (linked ? 1 : 0) && (!linked || last_found == 1));
+
+    /* A record saved without it: the package's block is zeros, not found. */
+    if (linked) {
+        core_kitdata_save(record, kits + 5 * KIT);
+        assert(blank(record + at, AREA - 3 - linked));
+    }
+    runtime_row[0] = (uintptr_t)&k_run;
+    fill(run + 9 * 20, 20, 9);
+    core_kitdata_load(kits + 9 * KIT, record);
+    assert(linked ? blank(run + 9 * 20, 20) && run_found == 0 : run_found == 1);
+
+    /* It arrives: kit 3 from its saved record, every other kit zeros, each told. */
+    fill(run + 3 * 20, 20, 70);
+    uint8_t want[20];
+    memcpy(want, run + 3 * 20, 20);
+    stock_record();
+    core_kitdata_save(record, kits + 3 * KIT);
+    memcpy(saved[3], record, RECORD);
+    fill(run, sizeof run, 1);
+    core_kitdata_arrived(&k_run, saved_record);
+    assert(!memcmp(run + 3 * 20, want, 20) && blank(run + 4 * 20, 20) && run_kit == CORE_KITS - 1 && run_found == 0);
+    runtime_row[0] = 0;
 }
 
 static void table2(void)
@@ -239,6 +301,7 @@ static void table0(void)
     core_kitdata_load(kits, record);
     core_kit_copied(kits + KIT, kits);
     assert(record[PAD + 4] == 0x5a && core_store_conflicts == 0);
+    runtime(0, 0xffff);         /* no linked block: the layout of an empty list */
 }
 
 int main(void)

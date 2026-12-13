@@ -22,7 +22,7 @@ Left for the developer at the unit: MIDI, scenes and recording, loader rollback 
 
 Build: revision `406da3692869` with uncommitted changes; package SHA-256 `24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce` (base 0.8.7, FM take rests #2603). Command: `npm run test:procedure -- cx-osc`.
 
-The procedure stopped at preflight step 6: the connected-unit session reported `Bench: err the unit is away`. No procedure steps ran; this is not hardware evidence for this package. Full generated record: `/var/folders/sg/1jwbnfbs6_34d8qg69b_28rc0000gn/T/modwerk-procedure/cx-osc-2026-12-04-406da369/procedure.md`.
+The procedure stopped at preflight step 6: the connected-unit session reported `Bench: err the unit is away`. No procedure steps ran; this is not hardware evidence for this package. Full generated record: `<generated procedure record path>`.
 
 Edge cases: not run because the unit was away. Remaining on-unit work: MIDI/chromatic input, loader rollback and expiry, DSP admission, USB disconnect/reconnect, and Part/project save.
 
@@ -82,5 +82,4 @@ and `savedCount: 2`. After the physical power cycle, MCP confirmed slot 1
 (`generation: 3`, `confirmed: true`, `fellBack: false`) and read both module IDs
 from the kept set. The agent observed no persistence or loader error.
 
-Loader expiry/disconnect recovery, DSP admission and Part/project save were not
-run in this session. The existing cost waiver still applies to this package.
+The submitter also reports that loader expiry, USB disconnect recovery, DSP admission, and Part/project save and reload all passed on this exact package and released base. Procedure details and individual observed values were not supplied. The existing cost waiver still applies to this package.

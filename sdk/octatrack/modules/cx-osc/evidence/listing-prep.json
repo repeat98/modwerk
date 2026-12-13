@@ -14,7 +14,7 @@
   "hardwareReports": [
     "Submitter reports FM Synth coexistence, clean listening, successful Keep and power-cycle persistence; Keep setup and build not identified.",
     "Submitter reports MIDI chromatic input worked on-unit; build and procedure details not identified.",
-    "2026-12-13: MKII OS 1.40C; released base 0.8.6 e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac; CX OSC package 24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce and FM Synth package 232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c. Submitter reports knobs, MIDI and both modules worked without glitches. MCP Keep succeeded and post-power-cycle inventory contained both on confirmed flash slot 1."
+    "2026-12-13: MKII OS 1.40C; released base 0.8.6 e05aee5b4101d345fbf63116e8c4dc097e03fe0c9cdc8c1625294855d4294bac; CX OSC package 24712ac8509ece68048eff8ea503ea90e15b7643649d880e01a227c5ce701fce and FM Synth package 232db5f40386485eca918f98b06c9e4e4c3f1d0ef997644d58c5d8e6fabd295c. Submitter reports knobs, MIDI, coexistence without glitches, loader expiry, disconnect recovery, DSP admission, and Part/project save/reload passed. MCP Keep succeeded; post-power-cycle inventory contained both modules on confirmed flash slot 1."
   ],
   "open": []
 }

@@ -156,13 +156,12 @@ files in `sdk/imports/packages/modwerk-base-analog-rytm-mkii/` and `vendor/elekl
 
 It needs m68k-elf GCC 16.2.0 and binutils 2.47, as in `sdk/build/Dockerfile`. Homebrew's `m68k-elf-gcc` and the
 toolchain image give the same bytes. Build the image once, as the
-[Octatrack base guide](../../octatrack/elekloader/README.md#the-base-in-the-browser) says. Then mount the stock file's
-folder and the upstream checkouts at paths of their own:
+[Octatrack base guide](../../octatrack/elekloader/README.md#the-base-in-the-browser) says. Then mount the folder with the stock file.
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" \
-  -v ~/.cache/modwerk-upstream:/upstream:ro -v /private/rytm-os:/stock:ro modwerk-toolchain:local \
-  python3 -B scripts/machine-base.py analog-rytm-mkii --stock /stock/Analog-Rytm_MKII_OS1.74.syx --upstream /upstream/elekloader
+  -v /private/rytm-os:/stock:ro modwerk-toolchain:local \
+  python3 -B scripts/machine-base.py analog-rytm-mkii --stock /stock/Analog-Rytm_MKII_OS1.74.syx
 ```
 
 ## What the build shows

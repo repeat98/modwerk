@@ -1,0 +1,98 @@
+--- a/base/menu.c
++++ b/base/menu.c
+@@ -1,7 +1,7 @@
+ /* SPDX-License-Identifier: GPL-2.0-or-later */
+ /* SETTINGS > MODWERK, as on the Octatrack: one stock-looking entry (its 9x9 icon, YES opens it) at the end of the
+  * SETTINGS list, with three pages:
+- *   STATUS    load, peak, pool memory, modules live, the base's version: a readout with no rows (nothing to
++ *   STATUS    load, peak, pool memory, modules live, the base's version: a readout with one inert row (nothing to
+  *             select), drawn over the stock page and redrawn twice a second while it is open
+  *   MODULES   every live or stored module as a stock switch row (SYNC's page and box): YES toggles, RIGHT turns it on,
+  *             LEFT off (mw_set_switch)
+@@ -43,7 +43,8 @@
+ extern int fw_textbox(void *bitmap, const void *font, int x, int y, int align, int deco, const void *pattern,
+                       const char *format, ...);
+ extern const char fw_font_menu[];
+-extern void mw_runtime_settings(void *menu);
++extern unsigned mw_runtime_settings(void *menu);
++extern void fw_fillrect(void *bmp, int x0, int y0, int x1, int y1, int colour);
+ extern void mw_link_settings(void *menu);
+ extern uint32_t mw_load_avg, mw_load_peak;
+ extern const char mw_base_version[];                    /* version.c */
+@@ -146,10 +147,20 @@
+ static void row_draw(void *storage, void *item, void *bitmap, int x, int y)
+ {
+     (void)item;
+-    mw_menu_checkbox(bitmap, x + 11, y, ROW(storage)->on);   /* where SYNC's switch rows put it */
+-}
+-
+-/* STATUS: stock's page (title, mark) with no rows, then our lines where its rows would be. Its draw is stock's
++    if (ROW(storage)->kind == MODULE)
++        mw_menu_checkbox(bitmap, x + 11, y, ROW(storage)->on);   /* where SYNC's switch rows put it */
++}
++
++/* OS 1.17 dispatches to the current item even for NO. A page with zero items
++ * can trap. An inert row has a label but no switch, action or parameter. */
++static void add_row(void *menu, struct row *r);
++static struct row status_row = { .label = "" };
++static struct row no_modules = { .label = "NO MODULES" };
++#ifndef MODWERK_DEV
++static struct row no_settings = { .label = "NO SETTINGS" };
++#endif
++
++/* STATUS: stock's page (title, mark) with one invisible row, then our lines where its rows would be. Its draw is stock's
+  * VerticalMenuView vtable with the draw slot ours: the primary's at +0x7c and the view's (+0x38) thunk in slot 4. */
+ #define VT_FROM 0x4021dcf4u                             /* offset-to-top, typeinfo, then the primary vtable */
+ #define VT_WORDS 60                                     /* through the view's vtable at 0x4021dd98 */
+@@ -163,6 +174,7 @@
+ {
+     static const char *const labels[] = { "LOAD", "PEAK", "MEMORY FREE", "MODULES ON", "BASE" };
+     MW_PAGE_DRAW(menu, bitmap);
++    fw_fillrect(bitmap, 38, 50, 127, 63, 0);            /* hide the inert selection bar */
+     for (unsigned i = 0; i < sizeof labels / sizeof *labels; ++i) {
+         char text[16], *p = text;
+         if (i < 2) {
+@@ -186,6 +198,7 @@
+
+ static void readout(void *page)
+ {
++    add_row(page, &status_row);
+     const uint32_t *const stock = (const uint32_t *)VT_FROM;
+     for (unsigned i = 0; i < VT_WORDS; ++i)
+         status_vt[i] = stock[i];
+@@ -234,6 +247,7 @@
+ {
+     struct mw_set_module m[RUNTIME_MODULES];
+     const unsigned n = mw_set_modules(m, RUNTIME_MODULES);
++    if (!n) add_row(menu, &no_modules);
+     for (unsigned i = 0; i < n; ++i) {
+         struct row *const r = &module_rows[i];
+         r->kind = MODULE, r->on = m[i].on, r->id = m[i].id, r->label = r->name;
+@@ -258,8 +272,10 @@
+ {
+ #ifdef MODWERK_DEV
+     mw_link_settings(menu);
++    mw_runtime_settings(menu);
++#else
++    if (!mw_runtime_settings(menu)) add_row(menu, &no_settings);
+ #endif
+-    mw_runtime_settings(menu);
+ }
+
+ static void open_page(void *storage)
+--- a/base/runtime-rows.c
++++ b/base/runtime-rows.c
+@@ -107,11 +107,12 @@
+ static unsigned proxies_used;
+ extern const void *const mw_proxy_rows[PROXIES][4];
+
+-void mw_runtime_settings(void *menu)
++unsigned mw_runtime_settings(void *menu)
+ {
+     proxies_used = 0;
+     for (const uintptr_t volatile *row = mw_runtime_row(MW_ROW_SETTINGS); *row; ++row)
+         ((void (*)(void *))*row)(menu);
++    return proxies_used;
+ }
+
+ void mw_runtime_additem(void *menu, const void *const row[4])
