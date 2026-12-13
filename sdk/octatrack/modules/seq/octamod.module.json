@@ -207,23 +207,6 @@
   },
   "media": [
     {
-      "path": "media/seq-clear-menu-emulator.png",
-      "captureType": "emulator",
-      "caption": "SEQ clear menu offers CLEAR DEST, CLEAR ALL DEST or CLEAR ALL+TRIGS.",
-      "alt": "SEQ clear menu on the Octatrack emulator.",
-      "credit": "Ilia Murzinov",
-      "license": "MIT",
-      "source": "original",
-      "otUi": {
-        "page": "SEQ clear",
-        "shows": "controls",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "Original emulator capture; unchanged SEQ clear menu."
-      }
-    },
-    {
       "path": "media/seq-rhythm-open.png",
       "captureType": "hardware",
       "caption": "Hold a TRACK key and press PAGE: PULS sets how many hits, ROT turns them, and YES writes them.",
@@ -340,6 +323,23 @@
         "moduleVersion": "0.1.1-experimental",
         "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
         "setup": "MKII over USB, 1 Dec 2026: twin 0c8b6906b80812ae RAM-booted, SEQ 0.1.1-experimental ffb0ab4d + Resonator trial; Resonator on T2 FX1 via FX1 id2pos row 11; TRACK+PAGE; enc D to RESO/PTCH. LCD integer scale 2, greyscale, not edited."
+      }
+    },
+    {
+      "path": "media/seq-clear-menu-emulator.png",
+      "captureType": "emulator",
+      "caption": "Hold FUNC and press BANK to clear SEQ's locks, or its locks and trigs together.",
+      "alt": "SEQ clear menu.",
+      "credit": "ilia-murzinov (ot_emu panel capture)",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ clear",
+        "shows": "location",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
+        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128×64 LCD at integer scale 2, greyscale."
       }
     }
   ],
