@@ -161,6 +161,9 @@ struct as_state {
     uint8_t mode_pref;       /* arranger mode as the musician left it: off only after their own FUNC + PATTERN */
     uint8_t func_down, mode_key, mode_key_ticks, mode_seen;
     uint8_t check1;          /* after a start: slots taken for book 1 are compared with its names once */
+    uint32_t fp_work[8];     /* each slot's fingerprint as its file of book fp_book holds it (fp_wmask: which are known) */
+    uint32_t fp_bak[8];      /* the same for book 1's backup files (fp_bmask) */
+    uint8_t fp_wmask, fp_bmask, fp_book, fp_own;
     uint8_t pattern_held;    /* FUNC + PATTERN refused while a setlist plays: its release is ours too */
     uint8_t quiet;           /* frames since the last job, switch or mode change, after a load */
     uint16_t since_hook;     /* frames since stock's last project event: a load is several jobs */
@@ -323,7 +326,7 @@ static void set_cursor(int row) { host_set_cursor(row); }
 void host_count_reset(void);
 static void count_reset(void) { host_count_reset(); }
 static int stock_writer(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) { return host_stock_writer(a1, a2, a3, a4); }
-static int arr_write(struct as_state *s, unsigned slot) { return host_arr_write(s->path, slot) >= 0; }
+static int arr_write_io(struct as_state *s, unsigned slot) { return host_arr_write(s->path, slot) >= 0; }
 static int open_read(struct as_state *s) { return host_open_read(s->path); }
 static int file_exists(struct as_state *s) { return host_exists(s->path); }
 static int read_slot(struct as_state *s, unsigned slot) { return host_read_slot(s->path, slot) > 0; }
@@ -370,7 +373,7 @@ static int get_data(struct as_state *s, void *p, unsigned n)
 }
 
 /* One slot to s->path, by stock's own writer. 1 when written and closed. */
-static int arr_write(struct as_state *s, unsigned slot)
+static int arr_write_io(struct as_state *s, unsigned slot)
 {
     if (f_open(s, "w") < 0) return 0;
     int ok = ((int (*)(void *, unsigned))ARR_WRITE)(s->fo, slot) >= 0;
@@ -488,15 +491,44 @@ static uint32_t lend_mask(uint32_t a2) { return lent() ? a2 & ~0xc0u : a2; }
 char as_own_names[2][17];
 uint8_t as_own_ok;
 
-/* The 8 slots to a book's 8 files (book 0: book 1's backup, arr01.bak .. arr08.bak). 1 when all were written. */
+/* One slot's file as written now: its working and saved blocks and the 8 flags every file carries. */
+static uint32_t slot_fp(unsigned n)
+{
+    uint32_t h = 2166136261u;
+    for (uint32_t a = WORKING + n * BLOCK; a < WORKING + (n + 1u) * BLOCK; ++a) h = (h ^ rd8(a)) * 16777619u;
+    for (uint32_t a = WORKING + (SLOTS + n) * BLOCK; a < WORKING + (SLOTS + n + 1u) * BLOCK; ++a) h = (h ^ rd8(a)) * 16777619u;
+    for (uint32_t a = WORKING + 2u * SLOTS * BLOCK; a < WORKING + SUM_LEN; ++a) h = (h ^ rd8(a)) * 16777619u;
+    return h;
+}
+static void fp_forget(struct as_state *s) { s->fp_wmask = 0; s->fp_bmask = 0; }
+/* Any write but write_book's own (a setlist's songs, only the edited ones) may change a book's files: what the module
+ * knew of them is forgotten, and the next switch writes all 8 again. */
+static int arr_write(struct as_state *s, unsigned slot)
+{
+    if (!s->fp_own) fp_forget(s);
+    return arr_write_io(s, slot);
+}
+
+/* The 8 slots to a book's 8 files (book 0: book 1's backup, arr01.bak .. arr08.bak). 1 when all were written.
+ * A slot whose file already holds it, as the module read or wrote that file, is not written again: a book only looked
+ * at costs no writes (the developer, 13 December 2026: about a second a switch). */
 static int write_book(struct as_state *s, unsigned book)
 {
     int ok = 1;
+    uint32_t *fp = book ? s->fp_work : s->fp_bak;
+    uint8_t *known = book ? &s->fp_wmask : &s->fp_bmask;
+    if (book && s->fp_book != book) s->fp_wmask = 0;
+    s->fp_own = 1;
     for (unsigned n = 0; n < SLOTS; ++n) {
         if (n >= 6u && lent()) continue;                 /* setlist copies: never a book's arrangements 7 and 8 */
+        uint32_t h = slot_fp(n);
+        if ((*known >> n & 1u) && fp[n] == h) continue;
         arr_path(s->path, arr_number(book, n), book ? "work" : "bak");
-        ok &= arr_write(s, n);
+        if (arr_write(s, n)) { fp[n] = h; *known |= (uint8_t)(1u << n); }
+        else { ok = 0; *known &= (uint8_t)~(1u << n); }
     }
+    s->fp_own = 0;
+    if (book) s->fp_book = (uint8_t)book;
     return ok;
 }
 
@@ -519,11 +551,14 @@ static int arr_read(struct as_state *s, unsigned slot)
 static int read_book(struct as_state *s, unsigned book, const char *ext)
 {
     int ok = 1;
+    s->fp_wmask = 0;
+    s->fp_book = (uint8_t)book;
     for (unsigned n = 0; n < SLOTS; ++n) {
         arr_path(s->path, arr_number(book, n), ext);
         int r = arr_read(s, n);
         if (r <= 0) clear_arr(n);
         if (r < 0) ok = 0;
+        if (r > 0) { s->fp_work[n] = slot_fp(n); s->fp_wmask |= (uint8_t)(1u << n); }
     }
     return ok;
 }
@@ -538,7 +573,8 @@ static unsigned restore_book1(struct as_state *s, int *ok)
     *ok = 1;
     for (unsigned n = 0; n < SLOTS; ++n) {
         arr_path(s->path, arr_number(0, n), "bak");
-        if (arr_read(s, n) > 0) { mark |= 1u << n; continue; }
+        if (arr_read(s, n) > 0) { mark |= 1u << n; s->fp_bak[n] = slot_fp(n); s->fp_bmask |= (uint8_t)(1u << n); continue; }
+        s->fp_bmask &= (uint8_t)~(1u << n);
         arr_path(s->path, arr_number(0, n), "work");
         int r = arr_read(s, n);
         if (r <= 0) clear_arr(n);
@@ -1412,6 +1448,7 @@ void as_project_load(void)
      * new-project step (ev_project_new), puts arr01-08 in the slots (0x4008fd28). Until then the slots still hold the
      * book in use, so the module keeps it: a write in between must not save them as arr01-08. */
     s->loading = 1;
+    fp_forget(s);
     s->reloaded_slots = 0;
     s->dir[0] = 0;                                        /* another directory now is the load's, not SAVE TO NEW's */
     s->new_check = 0;
@@ -1472,6 +1509,7 @@ void as_project_new(void)
      * lost so). The book stays until stock's job is done; then new_resolve decides by whether the slots changed. */
     s->new_sum = slots_sum();
     s->new_check = 1;
+    fp_forget(s);
     s->new_posted = 0;
     s->reloaded_slots = 0;
     s->restore = -1;
@@ -1541,6 +1579,7 @@ unsigned as_project_reloaded(void)
     ev(3);
     sl_drop(s);                                           /* stock reloads the slots next */
     s->reloading = 1;
+    fp_forget(s);
     s->load_read = 0;
     s->since_hook = 0;
     for (unsigned n = SLOTS + 1; n <= BOOKS * SLOTS; ++n) {
@@ -1555,6 +1594,7 @@ unsigned as_project_reloaded(void)
     lists_path(s->path2, "work");
     int lists_saved = copy_file(s);
     s->loading = 1;                                       /* the slots change only at the new-project step */
+    fp_forget(s);
     s->reloaded_slots = 0;
     /* Where it was saved: RELOAD's own hook, after the copy. On the developer's MKI a RELOAD was followed by stock's
      * new-project step (which keeps this) and sometimes by no ev_banks_load at all. */

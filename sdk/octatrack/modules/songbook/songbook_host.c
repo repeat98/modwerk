@@ -305,7 +305,10 @@ int main(void)
     check("a write on book 2 writes all 8 of arr09-arr16, not arr01-08", stock_writes == 1 && writes == w + 8 && find("/SET/PROJ/arr09.work") && find("/SET/PROJ/arr16.work") && cs1[CHG] == 0);
     w = writes;
     job();
-    check("the SYNC job asks for all 8: all 8 written again, as stock does", writes == w + 8);
+    check("the SYNC job again, nothing edited: none rewritten (their files hold them)", writes == w);
+    cs1[W(2) + 300] ^= 1; w = writes;
+    job();
+    check("one slot edited unmarked (as FUNC + PLAY's clear): only its file written", writes == w + 1);
     w = writes;
     as_writer(0x100b14f0u, 0, 0, 0);
     check("a job asking for none, with nothing changed: nothing written", writes == w);
@@ -401,6 +404,7 @@ int main(void)
     /* a backup write that fails half way when leaving book 1 is never read back */
     mark(0x10); cs1[CHG] = 0xff; job();          /* book 1 as it should be, written to arr01-08 */
     fail_bak_writes_after = 3;
+    for (int n = 0; n < 8; ++n) cs1[W(n) + 200] ^= 1;  /* every slot edited: all 8 backups written */
     tap(RIGHT); job(); as_tick(0);
     fail_bak_writes_after = -1;
     mark(0x20);
