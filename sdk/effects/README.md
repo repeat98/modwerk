@@ -1,5 +1,16 @@
 # Digitakt II insert and send effects
 
+## Registering an effect on Digitakt II
+
+Keep the sound engine and its controls in the effect's source folder. The registration in
+`sdk/digitakt-ii/modules/<id>` exports its control record for the controller toolchain.
+Its `effect.json` is the export recipe. The sound compiler reads the engine descriptor from
+the source folder. Run `node scripts/digitakt-ii-fx-packages.mjs controls <id>` into
+`src/controls.c` inside the registration. This binds the record to the descriptor and source
+files. The package builder rejects a stale record. Run `npm run digitakt-ii:module-packages`
+to compile the independent USB files. A controller export alone cannot install a sound.
+
+
 Each folder here is one effect for the Digitakt II's sound chip (ADSP-21569, 32-bit float, 48 kHz, 32-sample
 blocks). On a development base the records generated from each effect.json supply the tag, controls,
 and provisional prices. The sound code is installed independently in one USB module per effect.

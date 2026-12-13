@@ -18,8 +18,9 @@ and RAM boot, checks the slot contract, and writes the package, image and
 digests. After installation, compare the controller reported over USB with
 `run.crc32` and `run.bytes` in `candidate.json`. The package section length omits the linked
 tables. The sound code stays in the [individual packages](LINK.md#development-fx-packages).
-Keep the existing installer pins until the candidate is qualified. A RAM
-trial of a development controller does not test the installed release.
+The normal release recipe and this private build share the same controller. Publish the
+prebuilt image with the [hosted base publisher](../../../docs/HOSTED_BASES.md#publish).
+A RAM trial of a development controller does not test the installed release.
 
 ## Before you start
 

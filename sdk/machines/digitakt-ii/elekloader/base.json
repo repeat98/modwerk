@@ -820,5 +820,114 @@
     "collections": {
       "core_fx": 4
     }
+  },
+  "release": {
+    "sources": [
+      "../base/insert-fx.c",
+      "../base/insert-fx-time.c",
+      "../base/insert-fx-setup.c",
+      "../base/insert-fx-routing.s",
+      "../base/fx-packages.c",
+      "../base/transfer.c",
+      "../base/spiral-entry.s",
+      "../base/spiral.c",
+      "../base/fx-fixture.c"
+    ],
+    "effects": [
+      "sdk/effects"
+    ],
+    "sites": [
+      {
+        "addr": "0x400d183a",
+        "len": 6,
+        "stockSha256": "03ecf6de6621b1244703968590878d561fdc9fb5be9a05774791bb104128566c",
+        "op": "jsr",
+        "target": "mw_spiral"
+      },
+      {
+        "addr": "0x4009311e",
+        "len": 6,
+        "stockSha256": "da5bcecee22c61c08cf500c0d1bfe6b38aaec7e8f937ce9ee1f9036df5af2104",
+        "op": "jsr",
+        "target": "mw_fx_routing_dl"
+      },
+      {
+        "addr": "0x40093130",
+        "len": 6,
+        "stockSha256": "5d9e6e6866a41f685e313c0ff7326431b0951e20e0fef18d9a462b874552ecdd",
+        "op": "jsr",
+        "target": "mw_fx_routing_rv"
+      },
+      {
+        "addr": "0x4009313e",
+        "len": 6,
+        "stockSha256": "adcfdfcace36d13607ad088db41ba2a5c9849b8f9a714a41ae5391da43d33316",
+        "op": "jsr",
+        "target": "mw_fx_routing_ch"
+      }
+    ],
+    "cflags": [
+      "-DMODWERK_FX_PACKAGES",
+      "-Dcore_mixer_descriptor=core_mixer_pages_descriptor",
+      "-Dcore_voice_event=core_voice_event_linked",
+      "-DINTRO_LED_AT=0x40134040",
+      "-DINTRO_LED_OFF=0x00",
+      "-DINTRO_WAVE_COLOR=0x6a",
+      "-DINTRO_WAVE_TICKS=2",
+      "-DINTRO_WAVE_KEYS=41",
+      "-DUPLOAD_AT=0x403a0ed0",
+      "-DPARAM_PAGES_AT=0x44f370f0",
+      "-DTRACK_VIEW_VT=0x401f9ec8"
+    ],
+    "subscribe": [
+      {
+        "event": "ev_audio_frame",
+        "fn": "core_fx_insert_frame",
+        "order": 60
+      },
+      {
+        "event": "ev_key",
+        "fn": "core_fx_setup_key",
+        "order": 5
+      },
+      {
+        "event": "ev_enc",
+        "fn": "core_fx_setup_enc",
+        "order": 5
+      },
+      {
+        "event": "ev_tick",
+        "fn": "core_fx_setup_tick",
+        "order": 150
+      },
+      {
+        "event": "ev_draw",
+        "fn": "core_fx_setup_draw",
+        "order": 200
+      },
+      {
+        "event": "ev_draw",
+        "fn": "dt2_transfer_draw",
+        "order": 250
+      }
+    ],
+    "contribute": [
+      {
+        "to": "core_kitdata",
+        "order": 20,
+        "data": "00000000",
+        "relocs": [
+          [
+            0,
+            "abs32",
+            "sym:core_fx_kitdata",
+            0
+          ]
+        ]
+      }
+    ],
+    "collections": {
+      "core_fx": 4
+    }
   }
 }

@@ -17,6 +17,8 @@ regions or reaches other collections is refused: it needs the flashed base for n
 (defsyms are addresses), and its id is the module's folder name's (build.py).
 """
 import argparse
+import hashlib
+import subprocess
 import importlib.util
 import json
 import re
@@ -117,7 +119,65 @@ def base_symbols():
     return {**core.get('defsym', {}), **base['add'].get('defsym', {})}
 
 
+def effect_package(folder, release):
+    """Compile exactly one fixed-slot sound package from its canonical SDK source."""
+    manifest = folder / 'modwerk.module.json'
+    if not manifest.is_file():
+        return None
+    doc = json.loads(manifest.read_text())
+    platform = doc.get('platform', {})
+    if platform.get('build') != 'effect.json':
+        return None
+    if (folder / 'build.json').exists():
+        raise ValueError('Choose an effect or a controller module, not both.')
+    spec = json.loads((folder / 'effect.json').read_text())
+    expected = dict(schemaVersion=1, sources=['src/controls.c'], cflags=['-Wextra', '-Werror'],
+                    defsym={}, weak=[], subscribe=[], contribute=[], collections={}, copied=[],
+                    regions=[], claims=[], requires=[], derive=None,
+                    releases={'1.17': dict(defsym={}, cflags=[], sites=[])})
+    if spec != expected:
+        raise ValueError('Effects export only their base control record and install no controller hooks.')
+    name = folder.name
+    if (folder.resolve() != ROOT / 'sdk/digitakt-ii/modules' / name or
+            not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name) or
+            doc.get('machine') != 'digitakt-ii' or doc.get('id') != name):
+        raise ValueError('Wrong Digitakt II effect folder or identity.')
+    compat = doc.get('compatibility', {})
+    if (release != '1.17' or compat.get('releases') != [release] or compat.get('requires') != [] or
+            platform != {'kind': 'elemod', 'core': '1.1', 'build': 'effect.json', 'events': [], 'claims': []}):
+        raise ValueError('Expected an independent sound package for OS 1.17 with no controller hooks.')
+    version = doc.get('version')
+    if not isinstance(version, str) or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-experimental)?', version):
+        raise ValueError('Expected a Digitakt II effect version.')
+    program = ROOT / 'scripts/digitakt-ii-fx-packages.mjs'
+    controls = subprocess.check_output(['node', str(program), 'controls', name], cwd=ROOT)
+    if (folder / 'src/controls.c').read_bytes() != controls:
+        raise ValueError('Stale effect source or controls. Regenerate src/controls.c for ' + name)
+    with tempfile.TemporaryDirectory() as output:
+        run = subprocess.run(['node', str(program), 'package', name, output],
+                             cwd=ROOT, capture_output=True, text=True)
+        if run.returncode:
+            raise ValueError('Cannot build %s from its own effect source. %s' % (name, run.stderr.strip()))
+        rows = json.loads(run.stdout)
+        path = 'digitakt-ii-modules/%s/%s.mwrm' % (name, version)
+        if len(rows) != 1 or rows[0]['id'] != name or rows[0]['version'] != version or rows[0]['path'] != path:
+            raise ValueError('The effect and module IDs and versions must match.')
+        data = (Path(output) / path).read_bytes()
+    if (data[:8] != b'MWRM\0\x09\0\0' or int.from_bytes(data[76:78], 'big') != 0x8000 or
+            data[78:84] != b'\0\0DFX1' or not 1 <= int.from_bytes(data[88:92], 'big') <= 14 or
+            len(data) < 128 or len(data) % 32 or
+            data[28:32] != hashlib.sha256(name.encode()).digest()[:4] or
+            int.from_bytes(data[8:12], 'big') != len(data) - 80 or
+            int.from_bytes(data[92:96], 'big') != len(data) - 96 or
+            len(data) != rows[0]['bytes'] or hashlib.sha256(data).hexdigest() != rows[0]['sha256']):
+        raise ValueError('Built effect identity, length or signature mismatch.')
+    return data
+
+
 def build_package(folder, release, cross='m68k-elf-'):
+    effect = effect_package(folder, release)
+    if effect is not None:
+        return effect
     sources, defines, symbols, subscribe = recipe(folder, release)
     tables = [s for s in subscribe if s['event'] not in ADAPTERS]
     core = [s for s in subscribe if s['event'] in ADAPTERS]

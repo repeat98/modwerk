@@ -7,9 +7,8 @@ import { localInstall, sameController } from './dt2-local-install.ts'
 export { DT2_BASE_VERSION }
 
 /** The first base that ships the insert effects' FX Setup (base/insert-fx.c, insert-fx-setup.c) and the send slots on
- * stock's send pages; the install guide's Done view explains them only from it on (Dt2FxGuide). Null while only the
- * development variant builds them (base.json "dev"): set it in the pull request of the base that releases both. */
-export const DT2_FX_BASE: string | null = null
+ * stock's send pages; the install guide's Done view explains them only from it on (Dt2FxGuide). Older releases can still sync the original controller modules. */
+export const DT2_FX_BASE: string | null = '0.3.0'
 
 /** Whether base `version` (dotted, as DT2_BASE_VERSION) has the insert and send effects (DT2_FX_BASE). */
 export function dt2BaseHasFx(version = DT2_BASE_VERSION) {
@@ -29,7 +28,7 @@ export function dt2BaseOutdated(base?: string) {
 
 /** CRC32 and byte count of the linked .run block, including its tables. Pin these
  * with the release, since a development build can report the same version. */
-export const DT2_RUN = { crc: 0x5dfb122d, bytes: 75324 }
+export const DT2_RUN = { crc: 0xe7c906c9, bytes: 145548 }
 export type Dt2Build = 'current' | 'replace' | 'newer' | 'preview' | 'compatible'
 
 /** A compatible controller can sync effects without satisfying a specific installer target. */
@@ -40,7 +39,9 @@ export function dt2CanSyncFx(build?: Dt2Build) {
 type Reading = { release: boolean; baseVersion: string | null; set: typeof DT2_RUN | null; fx?: { pending: number; failed: number } }
 export function dt2Build(read: Reading): Dt2Build {
   const version = read.baseVersion?.split('.').map(Number) ?? []
-  const wanted = DT2_BASE_VERSION.split('.').map(Number)
+  // The two local development images predate 0.3.0 and both identify as 0.2.1.
+  const offered = localInstall ? '0.2.1' : DT2_BASE_VERSION
+  const wanted = offered.split('.').map(Number)
   const k = wanted.findIndex((n, i) => version[i] !== n)
   if (k >= 0 && version[k] > wanted[k]) return 'newer'
   // FX37 and FX38 have the same package interface as the effects release.
@@ -48,7 +49,8 @@ export function dt2Build(read: Reading): Dt2Build {
   if (import.meta.env?.MODE === 'dt2-preview' && read.baseVersion === '0.2.1' &&
       (sameController(read, { crc: 0x7bd0720d, bytes: 150608 }) ||
        sameController(read, { crc: 0x1d59a69d, bytes: 150756 }))) return 'compatible'
-  if (read.baseVersion !== DT2_BASE_VERSION || !read.set) return 'replace'
+  const previousPreview = import.meta.env?.MODE === 'dt2-preview' && !localInstall && !read.release && read.baseVersion === '0.2.1'
+  if (!read.set || (read.baseVersion !== offered && !previousPreview)) return 'replace'
   if (localInstall) return sameController(read, localInstall.target) ? 'preview' : 'replace'
   if (read.release && read.set.crc === DT2_RUN.crc && read.set.bytes === DT2_RUN.bytes) return 'current'
   // Earlier private 0.3.0 with per-package dialogs. It can still sync, and Setup

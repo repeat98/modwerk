@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Build one engine at a time. The base gets only the fixed dispatch contract.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fxSlot, FX_CAPTURE, FX_TAGS } from '../src/engine/elektron/dt2-fx-slots.ts'
@@ -84,6 +84,15 @@ export async function fxPackage(effect, index, base) {
   return Buffer.concat([header, image.subarray(0, bytes)])
 }
 
+// The source export compiles the control record for each effect. Its digest
+// binds that record to the sound source, which the USB builder compiles separately.
+export function effectControls(effect) {
+  const sources = ['effect.json', ...readdirSync(join(effect.path, 'src'), { recursive: true })
+    .filter(file => /\.(?:[chsS]|asm|inc)$/.test(file)).map(file => 'src/' + file.replaceAll('\\', '/'))]
+    .sort().map(file => [file, digest(readFileSync(join(effect.path, file)))])
+  return '/* SHARC source SHA-256 ' + digest(JSON.stringify(sources)) + ' */\n' + fxRecordsSource([effect])
+}
+
 export async function buildPackages(out, base, only) {
   const rows = []
   const effects = only === undefined ? runtimeEffects(base) : [runtimeEffect(only, base)]
@@ -110,8 +119,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(JSON.stringify(fxContributions(effects)))
   } else if (command === 'packages' && out) {
     console.log(JSON.stringify(await buildPackages(out)))
+  } else if (command === 'controls' && args.length === 1) {
+    process.stdout.write(effectControls(runtimeEffect(args[0])))
   } else if (command === 'package' && args.length === 2 && args.every(Boolean)) {
     const [id, dir] = args
     console.log(JSON.stringify(await buildPackages(dir, undefined, id)))
-  } else throw new Error('Expected base FILE, records FILE, packages DIRECTORY or package ID DIRECTORY')
+  } else throw new Error('Expected base FILE, records FILE, controls ID, packages DIRECTORY or package ID DIRECTORY')
 }

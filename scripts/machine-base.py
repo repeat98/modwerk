@@ -215,7 +215,10 @@ def parts(config, add=True, dev=False, leave=()):
     `leave` matches), then dev for a development base. Lists are joined; a name two of them define is refused."""
     out = {}
     taken = [leave_out(config.get('add', {}), leave) if leave else config.get('add', {})] if add else []
-    for part in [config.get('common', {})] + taken + ([config['dev']] if dev else []):
+    # Digitakt II keeps its production controller separate from development-only
+    # hooks. A release must never inherit new remote commands from the dev build.
+    variant = [config['dev']] if dev else [config['release']] if add and 'release' in config else []
+    for part in [config.get('common', {})] + taken + variant:
         for key, value in part.items():
             if key == 'about':
                 continue
@@ -289,9 +292,9 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
             raise ValueError('%s has changed since its copy %s was made from it: redo the copy, then record the new '
                              'SHA-256 in base.json.' % (source.relative_to(APP) / copy['from'], copy['path']))
         shutil.copyfile(own / 'copies' / copy['path'], mods / copy['path'])
-    # A development overlay can change shared translation units without changing the
-    # published source hashes. Fold it into the sources when promoting the base.
-    if dev and machine == 'digitakt-ii':
+    # Both controllers use the same USB protocol, icons and independent slot records.
+    dt2_effects = machine == 'digitakt-ii' and (dev or (add and 'release' in config))
+    if dt2_effects:
         for overlay in ('fx-loader.patch', 'menu-empty.patch'):
             subprocess.run(['git', 'apply', '--whitespace=error', str(own / overlay)], cwd=mods, check=True)
         subprocess.run([sys.executable, '-B', str(own.parent / 'tools/menu_icons.py'),
@@ -300,8 +303,8 @@ def stage(machine, config, root, sites=None, add=True, recipe_sites=None, dev=Fa
     for item in (APP / config['include']).iterdir():
         shutil.copytree(item, core / item.name)
     add = parts(config, add, dev, leave)
-    if dev and machine == 'digitakt-ii':
-        # The development contract includes package-only ports too. No engine in the base.
+    if dt2_effects:
+        # Only the slot metadata goes in the base. Engines are installed over USB.
         records = subprocess.check_output(['node', str(APP / 'scripts/digitakt-ii-fx-packages.mjs'), 'records',
                                            str(mods / 'base/fx-fixture.c')], cwd=APP)
         add['contribute'] = [row for row in add['contribute'] if row['to'] != 'core_fx'] + json.loads(records)

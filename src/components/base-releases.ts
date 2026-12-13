@@ -213,7 +213,7 @@ export const BASE_HISTORY: Record<BaseMachineId, [BaseRelease, ...BaseRelease[]]
 
 // The installer and Setup read the same version pin. Keep the Worker independent
 // of the browser installer, including its local development builds.
-export const DT2_BASE_VERSION: string = '0.2.1'
+export const DT2_BASE_VERSION: string = '0.3.0'
 if (DT2_BASE_VERSION === '0.3.0') BASE_HISTORY['digitakt-ii'].unshift({
   version: '0.3.0', title: 'Choose your insert and send effects', note: '2026-12-12-digitakt-ii-beta-candidate',
   changes: [
@@ -226,5 +226,5 @@ if (DT2_BASE_VERSION === '0.3.0') BASE_HISTORY['digitakt-ii'].unshift({
 // Setup can show the builds under test. News and forum threads describe released bases only.
 export const BASE_RELEASES: Omit<typeof BASE_HISTORY, 'digitakt-ii'> & Partial<Pick<typeof BASE_HISTORY, 'digitakt-ii'>> = {
   octatrack: BASE_HISTORY.octatrack, rytm: BASE_HISTORY.rytm, zoom: BASE_HISTORY.zoom,
-  // Include Digitakt II here when the owner promotes its first FX base.
+  'digitakt-ii': BASE_HISTORY['digitakt-ii'],
 }
