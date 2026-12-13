@@ -28,7 +28,7 @@ card samples; the stock peak frame read 86.1 % while playing.
 An earlier run at `/private/tmp/seq013-procedure` passed its soak but stopped
 when that soak left four tracks muted. The agent cleared them and verified the
 mute bits as `00000000`. On the second run, the agent cleared the soak mutes
-before the Part restore check, which passed. No test or gate code was changed.
+before the Part restore check, which passed. No test or gate code was changed. Rhythm and Harmony UI screenshots were recaptured directly on the same 0.1.3 trial package; the screens match their earlier appearance (`media/seq-rhythm-open.png`, `media/seq-harmony-ptch.png`).
 
 
 ## Issue 2606: PTCH locks per machine (4 Dec 2026)
