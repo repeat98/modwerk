@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-enum { BEAT, FLOW, GRAIN };
+enum { BEAT, FLOW, GRAIN, CYCLIC };
 enum { BLOCK = 32, BIN = 48, GUARD = 960, SEARCH = 240 };
 enum { SUSTAIN = 1024, OVERLAP = 256, LEAD_IN = 144 };
 
@@ -163,15 +163,24 @@ static double align(Reader r, double tail, double target, double pitch, int guar
     return best;
 }
 
+// Match the GRN curve in Amiga by duration. Round the 44.1 kHz cycle
+// to the nearest output frame at 48 kHz, independent of tune and tempo.
+static int cycle_frames(int grn)
+{
+    int frames = 96 + grn * grn / 4;
+    return (frames * 48000 + 22050) / 44100;
+}
+
 // Source and destination are disjoint interleaved stereo buffers. Reverse is
 // handled by presenting the selected region in the desired order. No timer
 // advances between calls. At a trig the first frame starts at the source edge.
 int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
-                   double pitch, int mode, float sensitivity, int sinc)
+                   double pitch, int mode, float sensitivity, int sinc, int grn)
 {
     if (!s || !out || n < 1 || n > 100000000 || frames < 1 || frames > 100000000 ||
         !(period >= 1 && (period <= 1e12 || period == INFINITY)) || !(pitch >= .03125 && pitch <= 32) ||
-        mode < BEAT || mode > GRAIN || !(sensitivity >= 0 && sensitivity <= 1)) return -1;
+        mode < BEAT || mode > CYCLIC || grn < 0 || grn > 127 ||
+        !(sensitivity >= 0 && sensitivity <= 1)) return -1;
 
     // Infinite traversal time is freeze. The read heads still run at pitch.
     const double speed = n / period;
@@ -192,7 +201,10 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
         prepare(table, pitch);
     }
     Reader reader = {s, table, n, -1, n};
-    const int hop = mode == FLOW ? 1024 : mode == BEAT ? 512 : 256;
+    const int hop = mode == CYCLIC ? cycle_frames(grn) :
+                    mode == FLOW ? 1024 : mode == BEAT ? 512 : 256;
+    const int fade = mode == CYCLIC ? hop / 2 : hop;
+    int last_restart = 0;
     int age = 0, index = 0, guard = 0, end = n, lead = 0;
     double tail = 0, head = 0, previous = -1, next = INFINITY;
     for (int block = 0; block < frames; block += BLOCK) {
@@ -224,12 +236,27 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
                 } else head = tail = phase;
             } else if (age >= hop && (!markers || (head >= guard && phase >= guard))) {
                 tail = head;
-                head = mode == GRAIN ? phase : align(reader, tail, phase, pitch, guard);
+                if (mode == CYCLIC) {
+                    // Defer small corrections, even across a loop wrap.
+                    // Freeze always repeats exactly one cycle.
+                    double drift = (i - last_restart) * (pitch - speed);
+                    if (speed == 0 || fabs(drift) > 16.0 * 48000 / 44100) {
+                        head = phase;
+                        last_restart = i;
+                    }
+                } else {
+                    head = mode == GRAIN ? phase : align(reader, tail, phase, pitch, guard);
+                }
                 age = 0;
             }
-            float t = (float)age / hop;
-            t = t < 1 ? smooth(t) : 1;
-            Frame value = mix(sample(&reader, tail, guard), sample(&reader, head, guard), t);
+            Frame value;
+            if (mode == CYCLIC && age >= fade) {
+                value = playback(&reader, head);
+            } else {
+                float t = (float)age / fade;
+                if (mode != CYCLIC) t = t < 1 ? smooth(t) : 1;
+                value = mix(sample(&reader, tail, guard), sample(&reader, head, guard), t);
+            }
             if (lead && next - i <= lead) {
                 double left = fmax(1, next - i);
                 double pos = fmin(end - 1, end - left * pitch);

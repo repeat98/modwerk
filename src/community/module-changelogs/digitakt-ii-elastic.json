@@ -5,7 +5,8 @@
     "changes": [
       "Elastic is an experimental sample machine for changing the speed of a loop independently of its pitch.",
       "The desktop BEAT preview smooths clicks between drum hits while keeping their attacks in time.",
-      "Try --sinc in the desktop renderer to keep more treble when pitching down."
+      "Try --sinc in the desktop renderer to keep more treble when pitching down.",
+      "Try CYCLIC on desktop and turn GRN from a fast buzz to a slow stutter."
     ]
   }
 ]

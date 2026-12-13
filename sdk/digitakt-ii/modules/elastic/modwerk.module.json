@@ -101,7 +101,7 @@
     "limitations": [
       "Local linked build only. The released USB installer cannot register this machine.",
       "Use a trimmed forward sample at full length for the native prototype. Reverse, region edits, loop endpoints and track changes need further work.",
-      "BEAT, FLOW, GRAIN and freeze are available in the desktop reference only."
+      "BEAT, FLOW, GRAIN, CYCLIC and freeze are available in the desktop reference only."
     ]
   },
   "platform": {

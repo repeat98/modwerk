@@ -126,6 +126,63 @@ class Elastic(unittest.TestCase):
             self.assertLess(max(abs(v - .25) for v in short[::2]), 1e-6)
             self.assertLess(max(abs(v + .5) for v in short[1::2]), 1e-6)
 
+    def test_cyclic_restarts_and_half_cycle_fades(self):
+        # A ramp makes the read position measurable in both channels.
+        n = 16384
+        src = array('f', (x for i in range(n) for x in (i / n, -i / n)))
+        for grn, cycle in ((0, 104), (64, 1219), (127, 4493)):
+            for tune, step in ((0, 1), (12, 2)):
+                with self.subTest(grn=grn, tune=tune):
+                    out, hits = render(self.engine, src, 3 * cycle, 2 * n, tune, 'cyclic', grn=grn)
+                    self.assertEqual(hits, 0)
+                    self.assertEqual(out[::2], array('f', (-v for v in out[1::2])))
+                    for i in range(3 * cycle):
+                        start, age = i - i % cycle, i % cycle
+                        # At each restart the old read continues at TUNE.
+                        # The new one starts at the half-speed target.
+                        old = max(0, start - cycle)
+                        tail = old / 2 + (i - old) * step
+                        head = start / 2 + age * step
+                        blend = min(1, age / (cycle // 2))
+                        expected = (tail + (head - tail) * blend) / n
+                        self.assertAlmostEqual(out[2 * i], expected, delta=1e-7)
+
+    def test_cyclic_small_drift_and_wrapped_targets(self):
+        n, cycle = 8192, 1219
+        src = array('f', (i // 2 / n for i in range(2 * n)))
+        # A ~12 frame error at the first restart is left alone. At the
+        # next cycle it has doubled and the reader must catch up.
+        out, _ = render(self.engine, src, 25 * cycle, n / .99, mode='cyclic')
+        self.assertEqual(out[:4 * cycle], src[:4 * cycle])
+        for k in range(2, 25, 2):
+            i = k * cycle + cycle // 2
+            target = (k * cycle * .99 + cycle // 2) % n
+            self.assertAlmostEqual(out[2 * i], target / n, delta=1e-7)
+
+    def test_cyclic_freeze_and_grn_limits(self):
+        root = Path(self.work.name)
+        src, dest = root / 'ramp.wav', root / 'freeze.wav'
+        audio = array('f', (x for i in range(4096) for x in (i / 8192, -i / 8192)))
+        write(src, audio)
+        cmd = [sys.executable, '-B', str(Path(__file__).parent / 'reference/render.py'),
+               str(src), str(dest), '--start', '.25', '--length', '.5', '--bpm', '120',
+               '--bars', '.125', '--mode', 'cyclic', '--rate', '0', '--grn']
+        for grn in (-1, 128, 2 ** 32):
+            with self.assertRaises(ValueError):
+                render(self.engine, audio, 100, 200, mode='cyclic', grn=grn)
+            rejected = subprocess.run(cmd + [str(grn)], capture_output=True)
+            self.assertIn(b'--grn needs', rejected.stderr)
+            self.assertFalse(dest.exists())
+        subprocess.run(cmd + ['0'], check=True, capture_output=True)
+        frozen = read(dest)
+        self.assertEqual(len(frozen), 24000)
+        self.assertEqual(frozen[:208], audio[2048:2048 + 208])
+        self.assertEqual(frozen[208:-208], frozen[416:])
+        # At minimum pitch a short cycle moves less than the usual
+        # drift tolerance. Freeze still restarts on every cycle.
+        low, _ = render(self.engine, audio, 1040, math.inf, -60, 'cyclic', grn=0)
+        self.assertEqual(low[208:-208], low[416:])
+
     def test_freeze_holds_the_initial_region(self):
         src = array('f', [.5, -.5]) * 4096 + array('f', [0., 0.]) * 4096
         out, _ = render(self.engine, src, 24000, math.inf, mode='flow')
