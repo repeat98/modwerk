@@ -139,7 +139,8 @@
       "Needs the development base with the fifteenth USB effect slot. Base 0.3.0 cannot load it.",
       "MIX is fixed at 127 on sends. Use the send level to balance the return.",
       "Changing TYPE resets the other knobs to that sound’s starting values.",
-      "Use one instance at a time on VR02. The unit refused a second with DSP FULL."
+      "Use one instance at a time on VR02. The unit refused a second with DSP FULL.",
+      "On VR02, continuous panel use can end the temporary trial. Choose Default to clear VRBN MISSING."
     ]
   },
   "platform": {
@@ -173,7 +174,7 @@
       "durationMinutes": null,
       "summary": "On OS 1.17 VR02, track 16 and all three sends accepted Verberation individually. USB audio showed different PLATE and 80S tails. Undo restored the previous five modules.",
       "limitations": [
-        "Development controller 8891122f only. A second instance was refused. No save, restart with the module, listening review or full stress test."
+        "Development controller 8891122f only. A second instance was refused. Panel activity interrupted both longer trials. No save, restart with the module or full stress test."
       ]
     },
     "verifiedBy": null

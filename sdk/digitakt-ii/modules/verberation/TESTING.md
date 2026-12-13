@@ -40,15 +40,21 @@ Short playback windows of about half a second on A01. DSP budget of 666,667 cycl
 
 Controller peak was 59.5% stock and 60.9% with the insert. SPRING REV is the Octatrack cost target. The two processors have no directly comparable cycle count.
 
+## Listening pass on the same VR02 image
+
+On NEW PROJECT, A01, the owner tried the insert on track 1 and reported liking the sound. PLATE was selected at the start. No comparison across all types was reported.
+
+A 90-second attempt on the earlier kit stalled in CoreMIDI while closing a port. A fresh connection restored Default. Keeping a single MIDI pair open avoided that stall on track 1. Two later trials ran for about four and a half and two minutes respectively. Neither gave five uninterrupted minutes. During panel use the development controller refused trial polls. The unit rolled back, the owner reported that the effect had disappeared from the list, and the screen showed VRBN MISSING. After each attempt the original five modules were active. The last check confirmed track 1 on Default and the original saved inventory. The later development base change for this timeout has no hardware result.
+
 ## Still open
 
-Listening review for clicks and long tails, matched wet levels against stock reverb, extremes on the unit, locks and LFOs, pattern changes, sustained heavy playback, multiple instances and kit recall. Save and restart with the module need a separate approved test. No release-base qualification.
+Focused listening for clicks and long tails, matched wet levels against stock reverb, extremes on the unit, locks and LFOs, pattern changes, sustained heavy playback, multiple instances and kit recall. Save and restart with the module need a separate approved test. No release-base qualification.
 
 ## Test procedure for verberation 0.1.0-experimental on 13 December 2026
 
 Ran `npm run test:procedure -- digitakt-ii:verberation --no-unit --no-emulator --package verberation.mwrm` on the USB package identified above. The first run stopped at the missing procedure record.
 
-The second run at 82fb2fea21bf with the tested working changes passed software checks and verified the package SHA-256 in 16 seconds. The procedure has no Digitakt II pair runner, cycle model, emulator rehearsal or automatic unit steps. The simulator and USB checks above were run separately. The submitter's listening test remains open.
+The second run at 82fb2fea21bf with the tested working changes passed software checks and verified the package SHA-256 in 16 seconds. The procedure has no Digitakt II pair runner, cycle model, emulator rehearsal or automatic unit steps. The simulator and USB checks above were run separately. The submitter’s feedback is recorded above.
 
 ## Edge cases
 
@@ -60,4 +66,5 @@ The second run at 82fb2fea21bf with the tested working changes passed software c
 | Wet send | A return could double the dry hit | Viewed each send independently on the unit | Pass for controls. Wet-level listening still open |
 | Simultaneous insert and send | Two instances may exceed the budget | Added a Reverb return with HALL on track 16 at rest | Refused with DSP FULL +2%. Use one at a time |
 | End trial during use | A kit could point at an absent effect | Observed VRBN MISSING after timeout, chose Default and repeated Undo | Pass for recovery. Default must be selected manually |
+| Continuous knob turns | The panel can block the trial heartbeat | Two separate timed trials on track 1 | Failed on VR02. The unit reverted to the saved set |
 | Kit reload and restart | A kit could lose its controls | Outside the temporary trial | Not run. No project save or Keep authorized |
