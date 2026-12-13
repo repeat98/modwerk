@@ -18,6 +18,12 @@
     { "name": "Rate", "label": "RATE", "kind": "plain", "initial": 64 },
     { "name": "Input gain", "label": "GAIN", "kind": "plain", "initial": 51 }
   ],
+  "voicings": [
+    [70, 90, 0, 30, 105, 35, 0, 35, 0, 30, 64, 60],
+    [82, 100, 0, 20, 90, 35, 32, 127, 0, 64, 64, 51],
+    [108, 110, 0, 25, 60, 41, 64, 127, 0, 100, 40, 51],
+    [118, 110, 26, 40, 80, 64, 96, 90, 27, 64, 64, 80]
+  ],
   "sendOnly": false,
   "price": {
     "first": 175000, "each": 175000, "provisional": true,

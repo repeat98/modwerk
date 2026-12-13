@@ -34,17 +34,34 @@ To share a return, press FUNC + FX, choose a send and press YES. Choose VERBRATI
 
 1. On a snare track, double-tap FX, choose VERBRATION and press YES.
 2. Press NO and turn H (MIX) up from zero. Raise B (TIME) to stretch the plate tail.
-3. Double-tap FX and turn B (TYPE) to 80S. Try PRE 27, then press NO and set GATE to 26. The hit leads the wash by about 15 ms.
+3. Double-tap FX and turn B (TYPE) to 80S. Press NO and turn D (GATE) to shorten the burst. Set it to zero for an open tail.
+4. To return to stock, double-tap FX, choose Default and press YES, then NO. Do this before ending a USB trial.
+
+## Screens and audio
+
+![Track 16 with TIME, DIFF, GATE, HP, LP and MIX](media/controls.png)
+
+Turn H to blend the plate into the dry hit.
+
+![FX Setup showing TYPE set to 80S](media/eighties.png)
+
+Turn B to 80S for a tail that closes between hits.
+
+![VERBRATION on the Reverb send with VRBN in the second row](media/sendplate.png)
+
+Use the send level to balance the fully wet return.
 
 ## Compatibility and limitations
 
-Development only, OS 1.17 with a base that supports USB effect slot 15. The released 0.3.0 base cannot install this package. The effect shares the FX and send lists and claims no shortcut. The six main knobs use the track's FX positions. Setup belongs to the kit. On sends the return is fully wet.
+Use one insert or one send on the VR02 development build of OS 1.17. The released 0.3.0 base lacks effect slot 15. The effect shares the FX and send lists and claims no shortcut. The six main knobs use the track's FX positions. Setup belongs to the kit.
 
-The gate responds to audio. The delay lengths, hold and modulation run in audio time, independent of tempo. The Octatrack's triple-STOP hook is absent on Digitakt II.
+Changing TYPE loads that sound's starting values, including MIX on inserts. On sends the return stays fully wet. The gate responds to audio. Delay lengths, hold and modulation run in audio time, independent of tempo. The Octatrack's triple-STOP hook is absent on Digitakt II.
+
+The unit refused a second instance with DSP FULL. If the trial ends while the effect is selected, choose Default to clear VRBN MISSING.
 
 ## Tests and measurements
 
-[Testing record](TESTING.md). No hardware results yet.
+The [USB run](TESTING.md) covered all four types, track 16 and each send. PLATE on track 16 took the whole pattern to 50.05% mean DSP load and 53.35% peak.
 
 ## Authorship and licences
 
