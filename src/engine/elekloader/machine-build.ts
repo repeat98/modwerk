@@ -23,6 +23,8 @@ import type { BuilderResult } from './protocol'
 import { BETA_BASES, withoutBetaBases } from './beta-bases.ts'
 import { carryDevices } from './carried-devices.ts'
 import { dt2KitBudget, dt2KitProblem } from './dt2-kit-budget.ts'
+import { storageBudget, storageProblem } from './mod-storage-budget.ts'
+import { devices } from '../elektron/devices.ts'
 
 export { buildStep } from '../elektron/builder.ts'
 export type { Builder }
@@ -116,6 +118,11 @@ export async function prepareBuild(builder: Builder, input: { machine: Elekloade
   if (input.machine === 'digitakt-ii') {
     const plan = kitPlanBuild(cut, device, input.release, input.moduleIds)
     const problem = dt2KitProblem(dt2KitBudget(plan.mods))
+    if (problem) return { ok: false, error: problem }
+  }
+  {
+    // Mod storage that cannot fit on the newest core cannot fit on an older one either: say who takes what.
+    const problem = storageProblem(storageBudget(device, kitPlanBuild(cut, device, input.release, input.moduleIds)), devices().find(entry => entry.key === device)?.name ?? device)
     if (problem) return { ok: false, error: problem }
   }
   for (;;) {

@@ -2,6 +2,7 @@
 // The catalog the site serves its builder: the cores and packages it may fetch, each pinned by sha256 to a file the
 // site serves beside catalog.json, with where it comes from (an author's GitHub release, or a repository at a commit).
 import { cmpVersions, pickCore } from './module-package.ts'
+import { SCOPES, type Scope } from './store.ts'
 
 export const CATALOG_SCHEMA = 1
 // shortcut: the catalog kind and package names below are the ones today's served catalog carries; they change with
@@ -10,7 +11,20 @@ const KIND = 'elekloader-catalog'
 
 export type Source = { repo: string; tag: string } | { repo: string; commit: string; path: string }
 /** A file the builder may fetch: what it says about itself, its sha256 and its source; `file` is its unique name. */
-export type Pin = { file: string; sha256: string; id: string; version: string; device: string; os: string; license: string; source: Source }
+export type Pin = {
+  file: string; sha256: string; id: string; version: string; device: string; os: string; license: string; source: Source
+  /** The package's mod storage bits per scope (only scopes it uses), derived from the pinned file on a machine whose core
+   * keeps mod storage (store.ts). Null means unknown; absent on other machines. */
+  storageBits?: StorageBits | null
+}
+export type StorageBits = Partial<Record<Scope, number>>
+
+/** A package's storage fields ([symbol, scope, bits]) as bits per scope, only the scopes it uses. */
+export function storageBitsOf(fields: readonly (readonly [string, string, number])[]): StorageBits {
+  const bits: StorageBits = {}
+  for (const [, scope, n] of fields) bits[scope as Scope] = (bits[scope as Scope] ?? 0) + n
+  return bits
+}
 /** A package, with what a page shows: title, summary, requirements and what was checked on a unit. */
 export type CatalogMod = Pin & {
   title: string; requires: string[]; conflicts: string[]; summary?: string; description?: string; category?: string
@@ -47,6 +61,14 @@ function pin(v: unknown, at: string): Pin {
 }
 
 /** A catalog, checked: every pin whole, file names unique, the cores cores. Throws CatalogError. */
+function checkStorageBits(p: Pin, at: string) {
+  const bits = p.storageBits
+  if (bits === undefined || bits === null) return
+  const good = typeof bits === 'object' && !Array.isArray(bits)
+    && Object.entries(bits).every(([scope, n]) => (SCOPES as readonly string[]).includes(scope) && Number.isSafeInteger(n) && (n as number) > 0)
+  if (!good) throw new CatalogError(at + ': "storageBits" gives a positive count of bits per storage scope (' + SCOPES.join(', ') + '), or is null')
+}
+
 export function parseCatalog(value: unknown): Catalog {
   const c = value as Record<string, unknown>
   if (!c || typeof c !== 'object' || c.kind !== KIND) throw new CatalogError('not a builder catalog')
@@ -62,12 +84,14 @@ export function parseCatalog(value: unknown): Catalog {
   c.cores.forEach((v, i) => {
     const p = unique(pin(v, `cores[${i}]`))
     if (p.id !== 'core') throw new CatalogError(`cores[${i}] (${p.file}) is ${p.id}, not a core`)
+    checkStorageBits(p, `cores[${i}] (${p.file})`)
   })
   c.mods.forEach((v, i) => {
     const p = unique(pin(v, `mods[${i}]`)) as CatalogMod
     if (p.kitDataBytes !== undefined && p.kitDataBytes !== null &&
         (typeof p.kitDataBytes !== 'number' || !Number.isSafeInteger(p.kitDataBytes) || p.kitDataBytes < 0))
       throw new CatalogError('mods[' + i + '] (' + p.file + '): "kitDataBytes" is a non-negative integer or null')
+    checkStorageBits(p, `mods[${i}] (${p.file})`)
     if (!nonEmpty(p.title)) throw new CatalogError(`mods[${i}] (${p.file}): no "title"`)
     for (const k of ['requires', 'conflicts'] as const) if (!Array.isArray(p[k]) || !p[k].every(nonEmpty)) throw new CatalogError(`mods[${i}] (${p.file}): "${k}" is a list of mod ids`)
   })
