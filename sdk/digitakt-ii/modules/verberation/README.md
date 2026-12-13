@@ -57,7 +57,7 @@ Use one insert or one send on the VR02 development build of OS 1.17. The release
 
 Changing TYPE loads that sound's starting values, including MIX on inserts. On sends the return stays fully wet. The gate responds to audio. Delay lengths, hold and modulation run in audio time, independent of tempo. The Octatrack's triple-STOP hook is absent on Digitakt II.
 
-The unit refused a second instance with DSP FULL. If the trial ends while the effect is selected, choose Default to clear VRBN MISSING.
+On VR02, continuous panel edits can interrupt the USB trial. The unit refused a second instance with DSP FULL. If the trial ends while the effect is selected, choose Default to clear VRBN MISSING.
 
 ## Tests and measurements
 
