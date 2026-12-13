@@ -30,7 +30,7 @@ python3 -B test_elastic.py
 python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 ```
 
-Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together. Zero freezes the source near the region start while the grains keep playing. The CLI refuses to overwrite an existing output file.
+Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. BEAT crossfades the sustain when a grain runs long and blends back into the original audio just before each hit. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together. Zero freezes the source near the region start while the grains keep playing. The CLI refuses to overwrite an existing output file.
 
 ### Planned unit check
 

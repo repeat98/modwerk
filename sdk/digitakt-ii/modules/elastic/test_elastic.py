@@ -47,6 +47,28 @@ class Elastic(unittest.TestCase):
                 self.assertEqual(side, channel)
                 self.assertLess(abs(p - q), 32)
 
+    def test_beat_joins_do_not_click(self):
+        # A soft kick returns to zero before every onset. A jump back into
+        # its louder sustain or a hard reset shows up as an isolated step.
+        kick = array('f')
+        for i in range(6000):
+            env = (1 - math.exp(-i / 25)) * math.exp(-i / 1850)
+            env *= 1 - math.exp(-(6000 - i) / 60)
+            v = .72 * math.sin(math.tau * 63 * i / 48000) * env
+            kick.extend((v, -.7 * v))
+        for bpm, tune in ((95, 0), (95, -7), (75, 7), (170, 0)):
+            with self.subTest(bpm=bpm, tune=tune):
+                period = 48000 * 240 / bpm
+                out, hits = render(self.engine, kick * 16, round(2 * period), period, tune)
+                self.assertEqual(hits, 16)
+                for side in range(2):
+                    signal = out[side::2]
+                    src = kick[side::2]
+                    slope = max(abs(a - b) for a, b in zip(src, src[1:]))
+                    worst = max(abs(a - b) for a, b in zip(signal, signal[1:]))
+                    self.assertLess(worst, 1.5 * slope * 2 ** (tune / 12))
+                    self.assertGreater(max(map(abs, signal)), .95 * max(map(abs, src)))
+
     def test_timing_and_pitch_are_independent(self):
         src = array('f')
         for i in range(96000):

@@ -7,12 +7,18 @@
 
 enum { BEAT, FLOW, GRAIN };
 enum { BLOCK = 32, BIN = 48, GUARD = 960, SEARCH = 240 };
+enum { SUSTAIN = 1024, OVERLAP = 256, LEAD_IN = 144 };
 
 typedef struct { float left, right; } Frame;
 
 static Frame mix(Frame a, Frame b, float t)
 {
     return (Frame){a.left + t * (b.left - a.left), a.right + t * (b.right - a.right)};
+}
+
+static float smooth(float t)
+{
+    return t*t*(3 - 2*t);
 }
 
 static double wrap(double x, int length)
@@ -54,13 +60,22 @@ static int attacks(const Frame *s, int n, int *out, float threshold)
     return count;
 }
 
-// Within a protected segment, loop only the sustain. A fast grain cannot
-// reach the next kick early, and a slow one cannot repeat this kick.
+// Keep a grain that overruns its beat inside the quiet end of the segment.
+// Crossfade the last few milliseconds into a second read one cycle earlier.
+// At the wrap both reads meet at the same sample. Neither can reach the hit.
 static Frame sample(const Frame *s, int n, double pos, int guard, int end)
 {
-    if (guard && pos >= end) pos = guard + wrap(pos - guard, end - guard);
-    if (guard && pos >= end - 1) return s[end - 1];
-    return read_sample(s, n, pos);
+    if (!guard) return read_sample(s, n, pos);
+    int span = (end - guard) / 2;
+    if (span > SUSTAIN) span = SUSTAIN;
+    int fade = span < OVERLAP ? span : OVERLAP;
+    if (!span) return read_sample(s, n, fmin(pos, end - 1));
+    if (pos < end - fade) return read_sample(s, n, pos);
+    if (pos >= end) pos = end - span + wrap(pos - end, span);
+    Frame a = read_sample(s, n, fmin(pos, end - 1));
+    if (pos <= end - fade) return a;
+    Frame b = read_sample(s, n, pos - span);
+    return mix(a, b, smooth((float)(pos - (end - fade)) / fade));
 }
 
 // Coarse search followed by a fine search. Score both channels together
@@ -115,8 +130,8 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
         count = attacks(s, n, markers, 10 - 7 * sensitivity);
     }
     const int hop = mode == FLOW ? 1024 : mode == BEAT ? 512 : 256;
-    int age = 0, index = 0, guard = 0, end = n;
-    double tail = 0, head = 0, previous = -1;
+    int age = 0, index = 0, guard = 0, end = n, lead = 0;
+    double tail = 0, head = 0, previous = -1, next = INFINITY;
     for (int block = 0; block < frames; block += BLOCK) {
         for (int i = block; i < block + BLOCK && i < frames; ++i) {
             // Derive every destination from absolute time. Never feed an
@@ -137,6 +152,10 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
                     end = markers[index + 1];
                     guard = markers[index] + (end - markers[index] < 2 * GUARD ?
                                               (end - markers[index]) / 2 : GUARD);
+                    // Approach the next onset at playback pitch. Limit the
+                    // overlap to the sustain, even on a very short segment.
+                    lead = (int)fmin(LEAD_IN, (end - guard) / fmax(pitch, speed));
+                    if (speed > 0) next = i + ceil((end - phase) / speed);
                     head = tail = markers[index];
                 } else head = tail = phase;
             } else if (age >= hop && (!markers || (head >= guard && phase >= guard))) {
@@ -145,8 +164,15 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
                 age = 0;
             }
             float t = (float)age / hop;
-            t = t < 1 ? t*t*(3 - 2*t) : 1;
-            out[i] = mix(sample(s, n, tail, guard, end), sample(s, n, head, guard, end), t);
+            t = t < 1 ? smooth(t) : 1;
+            Frame value = mix(sample(s, n, tail, guard, end), sample(s, n, head, guard, end), t);
+            if (lead && next - i <= lead) {
+                double left = fmax(1, next - i);
+                double pos = fmin(end - 1, end - left * pitch);
+                float blend = smooth(1 - (float)(left - 1) / lead);
+                value = mix(value, read_sample(s, n, pos), blend);
+            }
+            out[i] = value;
             tail += pitch;
             head += pitch;
             ++age;
