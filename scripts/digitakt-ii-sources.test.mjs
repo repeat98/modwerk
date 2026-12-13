@@ -18,11 +18,17 @@ vi.mock('../src/catalog/machine-modules.json', async original => {
   const { previewDocument } = await import('./digitakt-ii-fx-preview.mjs')
   const { runtimeEffects } = await import('./digitakt-ii-fx-packages.mjs')
   const effects = runtimeEffects().map(effect => previewDocument(effect, { bytes: 1024, version: '0.1.0' }))
-  const other = catalog.modules.filter(mod => mod.machine !== 'digitakt-ii' || mod.platform.build !== 'effect.json')
+  // A local preview replaces the same instrument and id, including a registered build.json module.
+  const replaced = new Set(effects.map(effect => effect.id))
+  const other = catalog.modules.filter(mod => mod.machine !== 'digitakt-ii' || !replaced.has(mod.id))
   return { default: { ...catalog, modules: [...other, ...effects] } }
 })
 
 const effects = runtimeEffects()
+it('previews each effect exactly once on Digitakt II', () => {
+  const preview = DIGI_MODS.filter(mod => mod.device === 'digitakt-ii' && mod.fxPackage)
+  expect(preview.map(mod => mod.id).sort()).toEqual(effects.map(effect => effect.folder).sort())
+})
 const session = { session: emptySession, developer: null, catalog: [], refresh: async () => {}, refreshDeveloper: async () => {} }
 const device = { ...DEVICES_BY_ID['digitakt-ii'], id: 'digitakt-ii' }
 it.each(DIGI_MODS.filter(mod => mod.device === 'digitakt-ii'))('links $id to the same folder for source and history', mod => {
