@@ -168,7 +168,6 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ![SEQ on a THRU track with DEST IN A B (MKII).](media/seq-thru-inab.png)
 
-![SEQ on THRU after RIGHT: Harmony stays closed (MKII).](media/seq-thru-harmony-closed.png)
 
 ![SEQ clear menu (emulator).](media/seq-clear-menu-emulator.png)
 
