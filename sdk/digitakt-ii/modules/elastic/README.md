@@ -10,7 +10,7 @@ An experimental Digitakt II SRC machine for stereo loops. The desktop reference 
 | --- | --- |
 | A · TUNE | Pitch in semitones |
 | B · PLAY | Playback mode inherited from the sample machine |
-| C · RATE | Normal, half, double or quarter speed |
+| C · MODE | Choose BEAT, FLOW or GRAIN within a playback rate |
 | D · SAMP | Project sample |
 | E · STRT | Region start |
 | F · LEN | Region length |
@@ -20,6 +20,21 @@ An experimental Digitakt II SRC machine for stereo loops. The desktop reference 
 ## Usage
 
 Start with a trimmed loop of known length. On the prototype use forward playback, STRT at zero and the full LEN. The bar count refers to 4/4 bars. Two bars at half speed take four bars to play.
+
+### Choose the sound on the native prototype
+
+Use G for the bar count, as on the stock stretch machines. For example, an eight-second loop recorded at 120 BPM takes four bars. Elastic uses that length and the track tempo. It does not analyse a sample for its BPM.
+
+Turn C from the left and trigger the track again to hear the new mode. These settings play at normal speed.
+
+| C | Listen for |
+| --- | --- |
+| BEAT | Drum hits lined up to the track, with short crossfades |
+| FLOW | Longer, waveform-matched grains for held notes |
+| GRAIN | Regular 5.33 ms grains with a smooth full-cycle crossfade |
+| G24, G64, G112 | GRAIN with a linear half-cycle fade for a buzz, flutter or stutter |
+
+Keep turning C to repeat the same choices at half, double and quarter speed. At those rates the screen uses B, F, G, S, M and L in the same order, followed by the rate. For example, F1/2 is FLOW at half speed. Rate changes follow the track immediately. The mode changes on the next trig.
 
 ### Hear the reference
 
@@ -59,14 +74,14 @@ Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it
 ### Planned unit check
 
 1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.
-2. Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.
-3. Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP.
+2. Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.
+3. Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP.
 
 ## Native player
 
-Elastic takes the duration of a sixteenth from the shared machine wire. RATE advances the position within the number of bars set by G. TUNE controls the pitch of each short grain. At each join the player looks near the target for a similar waveform, uses one offset for both sides, then fades from the outgoing grain over 32 frames. Each new target comes from the track timing, so the offset cannot accumulate. The first waveform search is staggered across tracks.
+The SHARC player takes the sixteenth duration from the shared machine wire. TUNE sets the read speed inside each grain. At each join the player gets a fresh target from track time. BEAT checks for a rise on either side of the stereo sample and can restart just ahead of a hit. FLOW uses a longer interval. Both score offsets across the stereo pair. GRAIN skips waveform matching and follows the cycle length. Every voice has its own outgoing read and fade state.
 
-This is an early instrument implementation. PLAY retains the sample machine's modes. BEAT, FLOW, GRAIN and freeze are desktop options only. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback. Use the desktop reference for drum attack protection.
+This early build uses 32-frame blocks. The G24, G64 and G112 intervals are 256, 1,216 and 3,520 frames. The desktop reference offers finer control, offline attack analysis, freeze and optional sinc filtering. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback.
 
 ## Compatibility and limitations
 
@@ -74,7 +89,7 @@ OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys o
 
 ## Tests and measurements
 
-See [TESTING.md](TESTING.md). The reference uses a stereo waveform similarity search and protects detected drum attacks. It runs offline. Its results do not establish sound quality or processor cost on the instrument.
+See [TESTING.md](TESTING.md). The stock comparison uses the coupled panel and sound-chip emulator. Its instruction counts do not measure processor load on a real instrument.
 
 ## Authorship and licences
 
@@ -87,3 +102,5 @@ These panel emulator frames show the candidate base with the shared audio group.
 ![Elastic selected after GRID](media/menu.png)
 
 ![Elastic SRC page](media/src.png)
+
+![Turn C to GRAIN and trigger the track again](media/grain.png)

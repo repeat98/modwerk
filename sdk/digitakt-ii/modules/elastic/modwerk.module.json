@@ -19,15 +19,15 @@
     "label": "ELASTIC",
     "family": "Stereo sampler",
     "summary": "Fit a sampled loop to the track tempo while tuning it independently.",
-    "overview": "Elastic is an experimental sample player. Set the number of bars in your recording, choose a playback rate and use TUNE for the notes. Hardware testing is pending.",
+    "overview": "Use BEAT for drums, FLOW for sustained notes and GRAIN for regular repeats. Match a loop to the track tempo and tune it independently. Hardware testing is pending.",
     "highlights": [
       "Move the loop in time independently of pitch.",
       "Keep the stock sample chooser and filter."
     ],
     "usage": [
       "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
-      "Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.",
-      "Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP."
+      "Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.",
+      "Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
     ]
   },
   "access": {
@@ -39,7 +39,8 @@
     ],
     "screenshots": [
       "media/menu.png",
-      "media/src.png"
+      "media/src.png",
+      "media/grain.png"
     ]
   },
   "controls": [
@@ -56,9 +57,9 @@
       "labels": null
     },
     {
-      "name": "RATE",
+      "name": "MODE",
       "default": null,
-      "doc": "Select normal, half, double or quarter speed.",
+      "doc": "Choose BEAT, FLOW, GRAIN or one of its three half-cycle presets. The groups play at normal, half, double and quarter speed.",
       "labels": null
     },
     {
@@ -101,7 +102,7 @@
     "limitations": [
       "Local linked build only. The released USB installer cannot register this machine.",
       "Use a trimmed forward sample at full length for the native prototype. Reverse, region edits, loop endpoints and track changes need further work.",
-      "BEAT, FLOW, GRAIN and freeze are available in the desktop reference only."
+      "Select a mode before triggering. Freeze, continuous GRN selection and sinc filtering are desktop options only."
     ]
   },
   "platform": {
@@ -114,7 +115,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 5755,
+    "memoryBytes": 24374,
     "fastBytes": null,
     "load": {
       "display": "Not measured yet",
@@ -132,19 +133,20 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Desktop reference, panel emulator and coupled ColdFire and SHARC development tests. No hardware qualification.",
+    "summary": "Desktop reference, panel emulator and coupled ColdFire and SHARC tests against OS 1.17. No hardware qualification.",
     "documentation": {
       "tutorial": {
         "title": "Planned unit check",
         "steps": [
           "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
-          "Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.",
-          "Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP."
+          "Press SRC, choose a one-bar drum loop with D, set G to 1 and select BEAT with C.",
+          "Trigger the track, turn C to FLOW and trigger again. Repeat for GRAIN, compare the downbeats, then press STOP."
         ]
       },
       "screenshots": [
         "media/menu.png",
-        "media/src.png"
+        "media/src.png",
+        "media/grain.png"
       ],
       "captureRecord": "media/capture.json"
     }
@@ -176,15 +178,15 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9",
+        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
         "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
       }
     },
     {
       "path": "media/src.png",
       "kind": "screenshot",
-      "caption": "Press YES twice, then use RATE for speed and BARS for the length of the recording.",
-      "alt": "Elastic on track 1 with RATE and BARS on the SRC page.",
+      "caption": "Press YES twice, then tap SRC to find MODE on C and BARS on G.",
+      "alt": "Elastic on track 1 with MODE and BARS on the SRC page.",
       "credit": "repeat98 documentation capture, Elektron interface",
       "license": "LicenseRef-Digi-UI-Documentation",
       "source": "original",
@@ -192,8 +194,24 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9",
+        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
         "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
+      }
+    },
+    {
+      "path": "media/grain.png",
+      "kind": "screenshot",
+      "caption": "Turn C to GRAIN and trigger the track again to hear regular repeats.",
+      "alt": "The Mode and Rate popup shows GRAIN on track 1.",
+      "credit": "repeat98 documentation capture, Elektron interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "45c533a609dc582724c1e9c6e71e26f2ef0235764cac997fb84410ad8fae6642",
+        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice. Turn C past FLOW to GRAIN."
       }
     }
   ]

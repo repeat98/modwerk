@@ -24,6 +24,59 @@ class Elastic(unittest.TestCase):
     def tearDownClass(cls):
         cls.work.cleanup()
 
+    def test_native_mode_labels_in_each_rate_bank(self):
+        module = Path(__file__).resolve().parent
+        include = module.parents[2] / 'machines/digitakt-ii/include'
+        if not (include / 'mk2/machines.h').is_file():
+            self.skipTest('Needs the shared Digitakt II headers')
+        check = Path(self.work.name) / 'labels'
+        source = """
+#include <stdio.h>
+#include <mk2/machines.h>
+extern const struct dt2_machine elastic_machine;
+int main(void) {
+    const struct dt2_machine_knob *knob = &elastic_machine.knobs[1];
+    puts(knob->label);
+    for (int i = 0; i < 128; ++i) {
+        if (!knob->values[i]) return 1;
+        puts(knob->values[i]);
+    }
+    return knob->values[128] != NULL;
+}
+"""
+        subprocess.run(['cc', '-std=c11', '-I', str(include), str(module / 'src/main.c'),
+                        '-x', 'c', '-', '-o', str(check)], input=source, text=True, check=True)
+        labels = subprocess.check_output([str(check)], text=True).splitlines()
+        self.assertEqual(labels[0], 'MODE')
+        for c, label in enumerate(labels[1:]):
+            slot = (c % 32) // 4
+            if c < 32:
+                expected = ('BEAT', 'BEAT', 'FLOW', 'FLOW', 'GRAIN', 'G24', 'G64', 'G112')[slot]
+            else:
+                expected = 'BBFFGSML'[slot] + ('1/2', '2x', '1/4')[c//32 - 1]
+            self.assertEqual(label, expected)
+
+    def test_benchmark_known_pitch_and_timing(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('The optional benchmark needs NumPy')
+        from reference import benchmark
+        src = np.array(benchmark.probe()).reshape(-1, 2)
+        stats = benchmark.measure(src, 6000, np.full(3000, 1000))
+        self.assertEqual((stats['peak_hz'], stats['hits'], stats['mean_busy']), (1000, 8, 1000))
+        self.assertLess(stats['worst_ms'], 2)
+        self.assertGreater(stats['tone_percent'], 99)
+        src[:, 1] = np.sin(math.tau * np.arange(len(src)) * 850 / 48000)
+        src[24000:36000, 0] = 0
+        changed = benchmark.measure(src, 6000)
+        self.assertEqual((changed['peak_hz'], changed['hits']), (850, 7))
+        self.assertLess(changed['tone_percent'], 1)
+        with self.assertRaises(ValueError):
+            benchmark.measure(src, 6000, np.zeros(2))
+        with self.assertRaises(ValueError):
+            benchmark.measure(src[:4096], 6000)
+
     def test_exact_unity_and_partial_block(self):
         audio = array('f', (math.sin(i * .37) for i in range(1994)))
         for mode in MODES:
