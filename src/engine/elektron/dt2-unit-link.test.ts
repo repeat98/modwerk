@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MidiAccessLike, MidiIn, MidiOut } from './os-upgrade-midi'
 import { pack7 } from './link-wire'
-import { DT2_RUN } from './dt2-base'
+import { DT2_RUN, DT2_BASE_VERSION } from './dt2-base'
 
 const trials = vi.hoisted(() => ({ tried: [] as number[], finished: [] as boolean[] }))
 vi.mock('./mc-link', async original => ({ ...await original<typeof import('./mc-link')>(),
@@ -27,9 +27,11 @@ afterEach(() => { trials.tried.length = 0; trials.finished.length = 0 })
 
 describe('the Digitakt II link', () => {
   it('does not send another module when the first Keep leaves a stale package hash', async () => {
-    const current = [1, ...Array(11).fill(0), 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, 0x00010106, 0x201].flatMap(put32)
+    const version = DT2_BASE_VERSION.split('.').reduce((n, byte) => n * 256 + Number(byte), 0)
+    const current = [1, ...Array(11).fill(0), 1, 0, 0, 0, DT2_RUN.crc, DT2_RUN.bytes, 0x00010106, version].flatMap(put32)
     const link = new Dt2Link(async () => unit({ 0x01: current, 0x35: SET }))
     await link.connect()
+    expect(link.getState().identity?.dt2Build).toBe('current')
     const change = (id: number) => ({ module: 'm' + id, data: Uint8Array.from([77, 87, 82, 77, ...Array(24).fill(0), ...be(id)]) })
     await link.update('Update installed modules', [change(0x7d2f8b1f), change(0x12345678)])
     expect(trials).toEqual({ tried: [77], finished: [true] })

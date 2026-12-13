@@ -14,7 +14,8 @@ class ScatJohnson(unittest.TestCase):
     def run_host(self, *args):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'scat'
-            subprocess.run(['cc', '-std=c11', '-O2', '-ffp-contract=off', '-Isrc',
+            subprocess.run(['cc', '-include', Path(__file__).with_name('dt2_host_output.h'),
+                            '-std=c11', '-O2', '-ffp-contract=off', '-Isrc',
                             '-I' + str(ROOT / 'sdk/effects/include'), *args, '-o', out], cwd=SCAT, check=True)
             return subprocess.check_output([out])
 

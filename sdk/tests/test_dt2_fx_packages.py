@@ -22,7 +22,10 @@ class PackageTests(unittest.TestCase):
             flags = ['-DRUNTIME_POOL_BYTES=0xa0000', 'sdk/runtime/loader/loader.c', 'sdk/runtime/upload/sha256.c']
         if name in ('dt2_fx_voices_host', 'dt2_fx_missing_host'):
             flags = ['-ffunction-sections', '-fdata-sections', '-Wl,-dead_strip' if sys.platform == 'darwin' else '-Wl,--gc-sections']
-        subprocess.run(['cc', *flags, '-std=c11', '-O1', '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader',
+            if sys.platform == 'win32':
+                flags += ['-flto', '-fwhole-program']
+        subprocess.run(['cc', '-include', Path(__file__).with_name('dt2_host_output.h'),
+                            *flags, '-std=c11', '-O1', '-Isdk/machines/digitakt-ii/include', '-Isdk/runtime/loader',
                         '-Isdk/runtime/upload', '-I' + str(folder), 'sdk/tests/' + name + '.c', '-o', program], cwd=APP, check=True)
         return subprocess.check_output([program, *args])
 

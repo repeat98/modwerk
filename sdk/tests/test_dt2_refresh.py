@@ -19,7 +19,8 @@ class RefreshOrder(unittest.TestCase):
             self.skipTest('no host C compiler')
         with tempfile.TemporaryDirectory() as work:
             binary = Path(work) / 'refresh'
-            subprocess.run([cc, '-std=c11', '-O2', '-I', INCLUDE, TESTS / 'dt2_refresh_trace.c',
+            subprocess.run([cc, '-include', Path(__file__).with_name('dt2_host_output.h'),
+                            '-std=c11', '-O2', '-I', INCLUDE, TESTS / 'dt2_refresh_trace.c',
                             '-o', binary], check=True)
             data = subprocess.check_output([binary])
         self.assertEqual(len(data), 65536 * 16 * 4)
