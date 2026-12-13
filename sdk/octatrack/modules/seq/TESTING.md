@@ -11,6 +11,8 @@ On MKII OS 1.40C, development twin `2b3834113bafed5a`, empty project A01:
 audio and MIDI repeat fills passed without a prompt, manual audio TRIG2
 restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
 with Undo and no Keep; no loader refusals. The developer MCP read unit status.
+The developer also reports passing manual MIDI trig and bank-switch checks;
+these are developer-reported results, separate from the agent's observations.
 `npm run test:procedure -- seq` stopped at step 1 because versioned release
 evidence still names 0.1.2. No power cycle was requested for this trial.
 
