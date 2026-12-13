@@ -1,28 +1,44 @@
 # Push Pull
 
-Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, not tested yet.
+Version 0.1.0-experimental · by @Andrey-Sidorkin · a draft, rendered offline, not yet run on a unit.
 
 ## Overview
 
-What it does to the sound or the workflow, in two or three sentences.
+A passive program EQ for any track's FX1 or FX2. Each side boosts and cuts at once, the way the classic passive program equalizers do: LBA lifts a low shelf and digs a dip a few octaves above it together, so a kick or bass gets weight without mud on one knob. The high side adds a peak with a shelf cut above it, TUBE a soft colour on the lows and mids, and DELTA lets you hear only what changed.
 
 ## Controls
 
-Each control: its name, range and default, and what it does. Keep the controls in octamod.module.json the same.
+Page 1:
+
+- **CPS** (20, 30, 60, 100, 150 Hz; default 60): the low corner. The dip sits about three octaves above.
+- **LBA** (0–127, default 0): low boost and cut together. Flat at 0, up to a +14 dB shelf with a −7 dB dip at 127.
+- **KPS** (1, 1.5, 3, 5, 8, 10, 12, 16 kHz; default 10): the high peak. The shelf cut above it follows.
+- **HQ** (0–127, default 64): the high peak's width, sharp at 0, broad at 127.
+- **HBA** (0–127, default 0): high boost with a shelf cut above it at half the amount. Flat at 0, about +20 dB peak at 127.
+
+Page 2:
+
+- **TUBE** (0–127, default 0): a soft tube curve on the part below 3 kHz, after the EQ. Off at 0, well driven at 127 with the low end still whole. The highs pass beside it.
+- **OUT** (−64…+63, default 0): output level (OUT/64)², silence at −64, 0 dB at 0, +12 dB at +63.
+- **DELTA** (OFF, ON; default OFF): ON plays only what PUSH PULL adds or takes away (wet minus dry).
 
 ## Usage
 
-Where a musician finds it on the unit, key by key.
+Hold FUNC and press FX1 (or FX2) on an audio track, turn LEVEL to PUSH PULL and press YES. Press FX1 (or FX2) for its knobs; press it again for page 2.
 
 ## Quick tutorial
 
-1. Set it up.
-2. Change a control and hear what it does.
-3. Get back to where you started.
+1. Put PUSH PULL on a kick or bass track, leave CPS at 60 and turn LBA to about 60: the low end grows and tightens.
+2. Lower OUT until the level matches the dry track, then turn DELTA ON to hear just the boost and the dip.
+3. Turn DELTA OFF, set KPS to 10 and HBA to about 40 for air on top; turn TUBE up to taste. LBA, HBA and TUBE at 0 and OUT at 0 bring back the dry sound.
 
 ## Compatibility and limitations
 
-What it cannot run beside, and why. Not known yet.
+- Installs beside every other module and the base (`modules:compat`). Over USB the base gives it its effect id; there is no free id left for a card build.
+- CPS and KPS switch their frequency at once, so changing them while audio plays can click softly. The other knobs glide.
+- TUBE runs without oversampling, to keep the DSP cost near stock SPRING REV. It curves only the part below 3 kHz, so aliasing stays low; a loud tone near 9 kHz folds back at about −51 dBc at TUBE 127.
+- Big boosts at OUT 0 can reach full scale: lower OUT as you raise LBA or HBA.
+- No latency: DELTA and the dry path are aligned sample for sample.
 
 ## Tests and measurements
 
@@ -30,7 +46,7 @@ See [TESTING.md](TESTING.md).
 
 ## Authorship and licences
 
-Your own code under the licence in LICENSE. Name anyone whose work it builds on.
+Original Modwerk code by Andrey-Sidorkin, under the licence in LICENSE. The curves are fitted to frequency responses measured through software equalizers of this kind; only the fitted numbers are kept, and no plugin code, presets or graphics are used.
 
 ## Screens and audio
 
@@ -39,6 +55,4 @@ None yet.
 ## Develop
 
 - Hear it: `npm run module:dev -- push-pull` builds it and tries it on your unit over USB; `--watch` does that again on every save.
-- Check it: `npm run module:doctor -- --draft push-pull`. Its experimental lines must be green to share the draft; its release lines say what listing it needs.
-- Before you write any code: no heavy ColdFire design. Audio work goes on the DSP, and nothing runs every frame that could run less often (docs/module-guides/README.md, Keep the ColdFire cheap). Measure the first build that plays with npm run device:price.
-- Before you write DSP code: the traps in sdk/octabam/AGENTS.md, and docs/OCTATRACK_API.md for the hooks a module can use.
+- Check it: `python3 verify.py` (the DSP bit for bit against reference.py), then `npm run module:doctor -- --draft push-pull`.
