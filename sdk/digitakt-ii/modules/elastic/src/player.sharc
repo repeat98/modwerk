@@ -1,0 +1,468 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Elastic, type 9. OS 1.17 voice contract in the base's MACHINES.md.
+// L2 0x200e8000..0x200ef000. The render loop is serial. Each voice owns
+// its phase and position history. Only the outgoing block uses shared scratch.
+// TUNE stays in the stock interpolator. RATE and the track step on the
+// machine wire determine where the next grain starts, independently.
+.equ save, 0x200ea000 / 4
+.equ alt, 0x200c2000 / 4 + 6
+.equ steps, 0x200c2c24
+.equ controls, 0x200c2d34
+.equ state, 0x200ea100
+.equ tail, 0x200ea600
+.equ scratch, 0x200ea800
+.equ params, 0x250738
+.equ player, 0x1c4ecf
+.equ second, 0x1c5576
+
+.data 0x200ea000
+.space 0x880
+
+.code 0x200e8000
+elastic_play:
+  DM(save) = MODE1
+  BIT CLR MODE1 0xe00000
+  NOP
+  DM(save+1) = ASTATX
+  DM(save+2) = STKYX
+  DM(save+3) = R3
+  DM(save+4) = R4
+  DM(save+5) = R5
+  DM(save+6) = R6
+  DM(save+7) = R7
+  DM(save+8) = R8
+  DM(save+9) = R9
+  DM(save+10) = R10
+  DM(save+11) = R11
+  DM(save+12) = R12
+  DM(save+13) = R13
+  DM(save+14) = I0
+  DM(save+15) = I1
+  DM(save+16) = I2
+  DM(save+17) = M0
+  DM(save+18) = M1
+  DM(save+19) = L0
+  DM(save+20) = L1
+  DM(save+21) = L2
+  L0 = 0
+  L1 = 0
+  L2 = 0
+
+  R0 = 32
+  R7 = R0 - R14
+  R1 = 5
+  R0 = LSHIFT R7 BY R1
+  R1 = state
+  R0 = R0 + R1
+  I2 = R0
+  DM(save+22) = R0
+  I0 = R4
+  M0 = 0
+  R5 = DM(M0,I0)
+  R5 = PASS R5
+  IF EQ JUMP idle
+  M0 = 0x6e
+  R0 = DM(M0,I0)
+  R0 = PASS R0
+  IF EQ JUMP idle
+  M0 = 0x69
+  R6 = DM(M0,I0)            // sample length in packed words
+  R0 = 0x4000000
+  COMP(R6,R0)
+  IF GT JUMP idle
+  R0 = 512
+  COMP(R6,R0)
+  IF LT JUMP idle
+
+  R0 = -1
+  R8 = LSHIFT R7 BY R0      // track = voice / 2
+  M0 = R8
+  I1 = steps
+  R9 = DM(M0,I1)
+  R9 = PASS R9
+  IF LE JUMP idle
+  I1 = controls
+  R0 = DM(M0,I1)            // C in low half, value << 8
+  R1 = -13
+  R0 = LSHIFT R0 BY R1
+  R1 = 3
+  R0 = R0 AND R1
+  R10 = 128                 // Q2 frames advanced per 32 output frames
+  R1 = 1
+  R2 = 64
+  COMP(R0,R1)
+  IF EQ R10 = PASS R2
+  R1 = 2
+  R2 = 256
+  COMP(R0,R1)
+  IF EQ R10 = PASS R2
+  R1 = 3
+  R2 = 32
+  COMP(R0,R1)
+  IF EQ R10 = PASS R2
+
+  // Only the leading voice reliably receives G. Use it for both sides,
+  // even when a mono recording is assigned to the stereo track.
+  R0 = 0x1b8
+  R1 = R8 * R0 (SSI)
+  R0 = params
+  R0 = R0 + R1
+  I1 = R0
+  M0 = 0x27
+  R0 = DM(M0,I1)            // G normalized to the inherited 120 steps
+  R2 = 6                    // 16 sixteenths per bar, times four for Q2
+  R1 = 0x3e888889           // 32 / 120
+  COMP(F0,F1)
+  IF GE R2 = R2 + 1
+  R1 = 0x3f088889           // 64 / 120
+  COMP(F0,F1)
+  IF GE R2 = R2 + 1
+  R1 = 0x3f4ccccd           // 96 / 120
+  COMP(F0,F1)
+  IF GE R2 = R2 + 1
+  R0 = R2
+  R9 = LSHIFT R9 BY R0
+
+  // A new sample, a retrigger or a voice reset starts at the real onset.
+  M0 = 0
+  R0 = DM(M0,I2)
+  COMP(R0,R5)
+  IF NE JUMP onset
+  M0 = 0x6d
+  R0 = DM(M0,I0)
+  M0 = 1
+  R1 = DM(M0,I2)
+  COMP(R0,R1)
+  IF NE JUMP onset
+  M0 = 0x6c
+  R0 = DM(M0,I0)
+  M0 = 2
+  R1 = DM(M0,I2)
+  COMP(R0,R1)
+  IF NE JUMP onset
+  M0 = 3
+  R11 = DM(M0,I2)           // elapsed Q2 frames in this traversal
+  M0 = 4
+  R0 = DM(M0,I2)
+  COMP(R0,R9)
+  IF EQ JUMP same_period
+  F0 = FLOAT R0
+  CALL inverse
+  F1 = FLOAT R11
+  F1 = F1 * F0
+  F0 = FLOAT R9
+  F1 = F1 * F0
+  R11 = FIX F1              // preserve musical position through tempo changes
+same_period:
+  M0 = 5
+  R3 = DM(M0,I2)
+  R3 = R3 - 1
+  IF EQ JUMP seam
+  COMP(R11,R9)
+  IF GE JUMP seam
+  R0 = 0
+  JUMP advance
+
+onset:
+  M0 = 0
+  DM(M0,I2) = R5
+  R11 = 0
+  // Stagger searches when multiple tracks trigger together.
+  R3 = 16
+  R3 = R3 + R8
+  R0 = 0
+  M0 = 6
+  DM(M0,I2) = R0
+  JUMP advance
+
+seam:
+  // Keep the old play head and interpolation history for the outgoing
+  // 32 frames. Use the same stock renderer for both sides.
+  I0 = R4
+  I1 = tail
+  M0 = 1
+  LCNTR = 118, DO copied UNTIL LCE
+  R0 = DM(I0,M0)
+  NOP
+copied: DM(I1,M0) = R0
+  COMP(R11,R9)
+  IF LT JUMP seek
+  // At the musical end give the last word to PLAY. A one-shot ends
+  // through the stock renderer. A looping voice rejoins next block.
+  R11 = R11 - R9
+  R1 = R6 - 1
+  R3 = 1
+  JUMP move
+seek:
+  F0 = FLOAT R9
+  CALL inverse
+  F1 = FLOAT R11
+  F1 = F1 * F0
+  F0 = FLOAT R6
+  F1 = F1 * F0
+  R1 = FIX F1
+  // Leave the stock interpolator room for the entire next grain.
+  // Its increment is a whole word and a Q31 fraction per output frame.
+  I0 = R4
+  M0 = 0x6a
+  R0 = DM(M0,I0)
+  R2 = -22
+  R0 = LSHIFT R0 BY R2
+  M0 = 0x6b
+  R2 = DM(M0,I0)
+  R3 = 9
+  R2 = LSHIFT R2 BY R3
+  R2 = R2 + R0
+  R0 = 32
+  R2 = R2 + R0
+  R2 = R6 - R2
+  R0 = 0
+  R2 = MAX(R0,R2)
+  DM(save+26) = R2
+  R1 = MIN(R2,R1)
+  R1 = MAX(R0,R1)
+  CALL match
+  R2 = DM(save+26)
+  R1 = MIN(R2,R1)
+  R3 = 16
+move:
+  R0 = 0
+  I0 = R4
+  M0 = 0x6c
+  DM(M0,I0) = R0
+  M0 = 0x6d
+  DM(M0,I0) = R1
+  R0 = 1
+advance:
+  DM(save+23) = R0
+  R11 = R11 + R10
+  M0 = 3
+  DM(M0,I2) = R11
+  M0 = 4
+  DM(M0,I2) = R9
+  M0 = 5
+  DM(M0,I2) = R3
+
+  // Retain the base's choice of stock renderer for both channels.
+  R8 = DM(save+8)
+  R0 = DM(alt)
+  R0 = PASS R0
+  IF NE JUMP main_second
+  R2 = I6
+  CCALL player
+  JUMP rendered
+main_second:
+  R2 = I6
+  CCALL second
+rendered:
+  I2 = DM(save+22)
+  I0 = DM(save+4)
+  M0 = 0x6d
+  R0 = DM(M0,I0)
+  M0 = 1
+  DM(M0,I2) = R0
+  M0 = 0x6c
+  R0 = DM(M0,I0)
+  M0 = 2
+  DM(M0,I2) = R0
+  R0 = DM(save+23)
+  R0 = PASS R0
+  IF EQ JUMP done
+  R4 = tail
+  R13 = R4
+  R8 = scratch
+  R12 = 32
+  R0 = DM(alt)
+  R0 = PASS R0
+  IF NE JUMP tail_second
+  R2 = I6
+  CCALL player
+  JUMP blend
+tail_second:
+  R2 = I6
+  CCALL second
+blend:
+  I0 = DM(save+8)
+  I1 = scratch
+  I2 = DM(save+8)
+  M0 = 1
+  R0 = 0
+  R1 = 0x3d000000           // 1 / 32
+  LCNTR = 32, DO mixed UNTIL LCE
+  R2 = DM(I0,M0)
+  R3 = DM(I1,M0)
+  F0 = F0 + F1
+  F2 = F2 - F3
+  F2 = F2 * F0
+  F2 = F2 + F3
+mixed: DM(I2,M0) = R2
+  JUMP done
+
+idle:
+  M0 = 0
+  R0 = 0
+  DM(M0,I2) = R0
+  DM(save+23) = R0
+  JUMP advance_stock
+done:
+  R0 = 1
+  DM(save+23) = R0
+advance_stock:
+  R3 = DM(save+3)
+  R4 = DM(save+4)
+  R5 = DM(save+5)
+  R6 = DM(save+6)
+  R7 = DM(save+7)
+  R8 = DM(save+8)
+  R9 = DM(save+9)
+  R10 = DM(save+10)
+  R11 = DM(save+11)
+  R12 = DM(save+12)
+  R13 = DM(save+13)
+  I0 = DM(save+14)
+  I1 = DM(save+15)
+  I2 = DM(save+16)
+  M0 = DM(save+17)
+  M1 = DM(save+18)
+  L0 = DM(save+19)
+  L1 = DM(save+20)
+  L2 = DM(save+21)
+  R0 = DM(save+23)
+  R0 = PASS R0
+  IF EQ JUMP passthrough
+  ASTATX = DM(save+1)
+  STKYX = DM(save+2)
+  MODE1 = DM(save)
+  NOP
+  CRET
+passthrough:
+  R0 = DM(alt)
+  R0 = PASS R0
+  IF NE JUMP other
+  ASTATX = DM(save+1)
+  STKYX = DM(save+2)
+  MODE1 = DM(save)
+  NOP
+  JUMP player
+other:
+  ASTATX = DM(save+1)
+  STKYX = DM(save+2)
+  MODE1 = DM(save)
+  NOP
+  JUMP second
+
+// Two Newton iterations after the hardware reciprocal seed. Denominator > 0.
+inverse:
+  F1 = RECIPS F0
+  R2 = 0x40000000
+  F3 = F1 * F0
+  F3 = F2 - F3
+  F1 = F1 * F3
+  F3 = F1 * F0
+  F3 = F2 - F3
+  F0 = F1 * F3
+  RTS
+
+// Fit the incoming grain to the outgoing waveform. The first voice in
+// each stereo pair picks a common offset. It never changes musical time.
+// Read one signed halfword from each of eight packed stereo-side words.
+// Look only inside the sample, and keep attacks at the loop edge intact.
+match:
+  DM(save+24) = R1
+  R0 = 1
+  R0 = R7 AND R0
+  IF NE JUMP following
+  R0 = 0
+  M0 = 6
+  DM(M0,I2) = R0
+  R0 = DM(save+26)
+  R2 = 8
+  COMP(R0,R2)
+  IF LT JUMP skipped
+  R0 = 0x84000000
+  COMP(R5,R0)
+  IF LT JUMP skipped
+  R0 = 0x90000000
+  COMP(R5,R0)
+  IF GE JUMP skipped
+  R0 = 3
+  R0 = R5 AND R0
+  IF NE JUMP skipped
+  M0 = 0x6d
+  R0 = DM(M0,I0)
+  R2 = 24
+  R2 = R6 - R2
+  COMP(R0,R2)
+  IF GT JUMP skipped
+  R0 = PASS R0
+  IF LT JUMP skipped
+  R2 = 2
+  R0 = LSHIFT R0 BY R2
+  R0 = R0 + R5
+  DM(save+25) = R0
+  // Compare offsets -120..120 in steps of five packed words, then
+  // search the neighbours of the winner at single-word resolution.
+  R2 = 120
+  R7 = R1 - R2
+  R8 = R1 + R2
+  // Reserve four words on each edge for the fine pass.
+  R2 = 4
+  R7 = MAX(R7,R2)
+  R0 = DM(save+26)
+  R0 = R0 - R2
+  R8 = MIN(R8,R0)
+  R12 = 5
+  R13 = 0x7fffffff
+  M1 = 3
+  R3 = -16
+compare:
+  R2 = 2
+  R0 = LSHIFT R7 BY R2
+  R0 = R0 + R5
+  I1 = R0
+  I0 = DM(save+25)
+  R2 = DM(save+24)
+  R2 = R7 - R2
+  R2 = ABS R2
+  LCNTR = 8, DO scored UNTIL LCE
+  R0 = DM(I0,M1)
+  R6 = DM(I1,M1)
+  R0 = ASHIFT R0 BY R3
+  R6 = ASHIFT R6 BY R3
+  R0 = R0 - R6
+  R0 = ABS R0
+scored: R2 = R2 + R0
+  COMP(R2,R13)
+  IF LT R1 = PASS R7
+  R13 = MIN(R2,R13)
+  R7 = R7 + R12
+  COMP(R7,R8)
+  IF LE JUMP compare
+  R0 = 1
+  COMP(R12,R0)
+  IF EQ JUMP found
+  R12 = 1
+  R2 = 4
+  R7 = R1 - R2
+  R8 = R1 + R2
+  JUMP compare
+found:
+  R0 = DM(save+24)
+  R2 = R1 - R0
+  M0 = 6
+  DM(M0,I2) = R2
+  R12 = DM(save+12)
+  R13 = DM(save+13)
+  M1 = DM(save+18)
+  RTS
+skipped:
+  RTS
+following:
+  M0 = -2
+  R2 = DM(M0,I2)
+  R1 = R1 + R2
+  R0 = R6 - 1
+  R1 = MIN(R0,R1)
+  R0 = 0
+  R1 = MAX(R0,R1)
+  RTS

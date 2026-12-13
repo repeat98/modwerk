@@ -36,5 +36,14 @@
       "cflags": [],
       "sites": []
     }
+  },
+  "sharc": {
+    "source": "src/player.sharc",
+    "players": [
+      {
+        "type": 9,
+        "entry": "elastic_play"
+      }
+    ]
   }
 }

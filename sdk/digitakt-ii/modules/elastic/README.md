@@ -19,6 +19,8 @@ An experimental Digitakt II SRC machine for stereo loops. The desktop reference 
 
 ## Usage
 
+Start with a trimmed loop of known length. On the prototype use forward playback, STRT at zero and the full LEN. The bar count refers to 4/4 bars. Two bars at half speed take four bars to play.
+
 ### Hear the reference
 
 Run these commands from this folder with Python 3, a C compiler and a one-bar, 48 kHz PCM16 mono or stereo WAV. The example changes the loop to 95 BPM and takes it down seven semitones.
@@ -28,17 +30,23 @@ python3 -B test_elastic.py
 python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 ```
 
-Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together.
+Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together. Zero freezes the source near the region start while the grains keep playing. The CLI refuses to overwrite an existing output file.
 
 ### Planned unit check
 
-1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES.
+1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.
 2. Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.
 3. Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP.
 
+## Native player
+
+Elastic takes the duration of a sixteenth from the shared machine wire. RATE advances the position within the number of bars set by G. TUNE controls the pitch of each short grain. At each join the player looks near the target for a similar waveform, uses one offset for both sides, then fades from the outgoing grain over 32 frames. Each new target comes from the track timing, so the offset cannot accumulate. The first waveform search is staggered across tracks.
+
+This is an early instrument implementation. PLAY retains the sample machine's modes. BEAT, FLOW, GRAIN and freeze are desktop options only. Native timing uses the whole sample length and the base's integer step duration. Region edits, reverse and loop endpoints need more work. Short samples below 512 packed words use ordinary playback. Use the desktop reference for drum attack protection.
+
 ## Compatibility and limitations
 
-OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The current USB loader does not register machine players. Keep the existing set on your unit.
+OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The released USB loader does not register machine players. The separate base draft changes grouping for every added audio machine. Keep the existing set on your unit.
 
 ## Tests and measurements
 
@@ -50,4 +58,8 @@ Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller rev
 
 ## Screens and audio
 
-No hardware captures yet. The desktop comparison uses your own recording.
+These panel emulator frames show the candidate base with the shared audio group. The released base lists added types below MIDI. This is a local linked build.
+
+![Elastic selected after GRID](media/menu.png)
+
+![Elastic SRC page](media/src.png)

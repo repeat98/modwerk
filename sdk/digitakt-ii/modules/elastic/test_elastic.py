@@ -2,11 +2,15 @@
 """Host regressions. All inputs are generated here."""
 from array import array
 import math
+from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
-from reference.render import library, render, MODES
+from reference.check_tone import measure
+from reference.render import library, read, render, write, MODES
 
 
 @unittest.skipUnless(shutil.which('cc'), 'needs a C compiler')
@@ -58,6 +62,39 @@ class Elastic(unittest.TestCase):
                 f = 48000 * (len(edges)-1)/(edges[-1]-edges[0])
                 self.assertAlmostEqual(f, 220 * 2 ** (tune / 12), delta=1)
                 self.assertGreater(sum(x*x for x in mono)/len(mono), .13)
+
+    def test_tone_at_the_native_step_duration(self):
+        src = array('f', (math.sin(math.tau * (i // 2) / 48) for i in range(96000)))
+        out, _ = render(self.engine, src, 48000, 7058 * 16, mode='flow')
+        freq, residual = measure(out[-49600::2], 1000)
+        self.assertAlmostEqual(freq, 1000, delta=1)
+        self.assertLess(residual, .05)
+        # Regression sensitivity to the unaligned player's 987.5 Hz result.
+        wrong = [math.sin(math.tau * 987.5 * i / 48000) for i in range(24800)]
+        self.assertGreater(measure(wrong, 1000)[1], .95)
+        with self.assertRaises(ValueError):
+            measure([0.] * 128, 1000)
+
+    def test_freeze_holds_the_initial_region(self):
+        src = array('f', [.5, -.5]) * 4096 + array('f', [0., 0.]) * 4096
+        out, _ = render(self.engine, src, 24000, math.inf, mode='flow')
+        self.assertEqual(out, array('f', [.5, -.5]) * 24000)
+
+    def test_reverse_region_double_rate_and_output_safety(self):
+        root = Path(self.work.name)
+        src, dest = root / 'in.wav', root / 'out.wav'
+        audio = array('f', [0., 0.]) * 96000
+        audio[48000:48004] = array('f', [.5, -.25, -.5, .25])
+        write(src, audio)
+        cmd = [sys.executable, '-B', str(Path(__file__).parent / 'reference/render.py'),
+               str(src), str(dest), '--start', '.25', '--length', '.5', '--bpm', '120',
+               '--bars', '1', '--rate', '-2']
+        subprocess.run(cmd, check=True, capture_output=True)
+        expected = array('f', [0., 0.]) * 47998 + array('f', [-.5, .25, .5, -.25])
+        self.assertEqual(read(dest), expected * 2)
+        rejected = subprocess.run(cmd, capture_output=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn(b'unused output path', rejected.stderr)
 
     def test_short_regions_and_extremes(self):
         for mode in MODES:

@@ -17,7 +17,9 @@ static Frame mix(Frame a, Frame b, float t)
 
 static double wrap(double x, int length)
 {
-    return x - floor(x / length) * length;
+    double pos = x - floor(x / length) * length;
+    // A very small negative offset can round back up to length.
+    return pos >= 0 && pos < length ? pos : 0;
 }
 
 static Frame read_sample(const Frame *s, int length, double x)
@@ -97,9 +99,10 @@ int elastic_render(const Frame *s, int n, Frame *out, int frames, double period,
                    double pitch, int mode, float sensitivity)
 {
     if (!s || !out || n < 1 || n > 100000000 || frames < 1 || frames > 100000000 ||
-        !(period >= 1 && period <= 1e12) || !(pitch >= .03125 && pitch <= 32) ||
+        !(period >= 1 && (period <= 1e12 || period == INFINITY)) || !(pitch >= .03125 && pitch <= 32) ||
         mode < BEAT || mode > GRAIN || !(sensitivity >= 0 && sensitivity <= 1)) return -1;
 
+    // Infinite traversal time is freeze. The read heads still run at pitch.
     const double speed = n / period;
     if (speed == 1 && pitch == 1) {
         for (int i = 0; i < frames; ++i) out[i] = s[i % n];

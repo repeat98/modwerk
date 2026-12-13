@@ -19,23 +19,28 @@
     "label": "ELASTIC",
     "family": "Stereo sampler",
     "summary": "Fit a sampled loop to the track tempo while tuning it independently.",
-    "overview": "Elastic is an experimental sample player. Set the number of bars in your recording, choose a playback rate and use TUNE for the notes.",
+    "overview": "Elastic is an experimental sample player. Set the number of bars in your recording, choose a playback rate and use TUNE for the notes. Hardware testing is pending.",
     "highlights": [
       "Move the loop in time independently of pitch.",
       "Keep the stock sample chooser and filter."
     ],
     "usage": [
-      "Try a one-bar break at half speed with TUNE set to +7."
+      "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
+      "Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.",
+      "Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP."
     ]
   },
   "access": {
     "location": "SRC machine list",
     "steps": [
       "Select an audio track and press FUNC + SRC.",
-      "Choose SRC with LEFT or RIGHT, select Elastic and press YES.",
+      "Choose SRC and select Elastic with YES. Press YES again to leave the machine list.",
       "Press SRC to see the controls."
     ],
-    "screenshots": []
+    "screenshots": [
+      "media/menu.png",
+      "media/src.png"
+    ]
   },
   "controls": [
     {
@@ -94,8 +99,9 @@
     "requires": [],
     "conflicts": [],
     "limitations": [
-      "Development build only. USB installation of custom machines is pending.",
-      "The desktop reference and the native player are separate prototypes."
+      "Local linked build only. The released USB installer cannot register this machine.",
+      "Use a trimmed forward sample at full length for the native prototype. Reverse, region edits, loop endpoints and track changes need further work.",
+      "BEAT, FLOW, GRAIN and freeze are available in the desktop reference only."
     ]
   },
   "platform": {
@@ -108,7 +114,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": null,
+    "memoryBytes": 5775,
     "fastBytes": null,
     "load": {
       "display": "Not measured yet",
@@ -126,7 +132,22 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Desktop reference tests only. No hardware qualification."
+    "summary": "Desktop reference and linked panel emulator checks. No hardware qualification.",
+    "documentation": {
+      "tutorial": {
+        "title": "Planned unit check",
+        "steps": [
+          "On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.",
+          "Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.",
+          "Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP."
+        ]
+      },
+      "screenshots": [
+        "media/menu.png",
+        "media/src.png"
+      ],
+      "captureRecord": "media/capture.json"
+    }
   },
   "license": {
     "spdx": "GPL-3.0-or-later",
@@ -142,6 +163,38 @@
       "credit": "repeat98",
       "license": "GPL-3.0-or-later",
       "source": "Original diagram for Elastic."
+    },
+    {
+      "path": "media/menu.png",
+      "kind": "screenshot",
+      "caption": "Press FUNC + SRC and choose Elastic after GRID, above the MIDI divider.",
+      "alt": "SRC machine list with Elastic highlighted between Grid and MIDI.",
+      "credit": "repeat98 documentation capture, Elektron interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c",
+        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
+      }
+    },
+    {
+      "path": "media/src.png",
+      "kind": "screenshot",
+      "caption": "Press YES twice, then use RATE for speed and BARS for the length of the recording.",
+      "alt": "Elastic on track 1 with RATE and BARS on the SRC page.",
+      "credit": "repeat98 documentation capture, Elektron interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "emulator",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c",
+        "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
+      }
     }
   ]
 }

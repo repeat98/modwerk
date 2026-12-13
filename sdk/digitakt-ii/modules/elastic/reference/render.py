@@ -3,6 +3,7 @@
 import argparse
 from array import array
 import ctypes as ct
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -70,15 +71,18 @@ if __name__ == '__main__':
     if args.output.exists():
         cli.error('Choose an unused output path')
     if not (30 <= args.bpm <= 300 and 0 < args.bars <= 128 and -8 <= args.rate <= 8
-            and -60 <= args.tune <= 60 and 0 <= args.start < 1 and 0 < args.length <= 1):
+            and -60 <= args.tune <= 60 and 0 <= args.start < 1 and 0 < args.length <= 1
+            and 0 <= args.sensitivity <= 1):
         cli.error('Invalid tempo, bars, rate, tuning or region')
     source = read(args.source)
     n = len(source) // 2
     region = source[2 * round(n * args.start):2 * round(n * (args.start + args.length))]
+    if not region:
+        cli.error('Choose a region at least one frame long')
     if args.rate < 0:
         region = array('f', (region[i + k] for i in range(len(region) - 2, -1, -2) for k in (0, 1)))
     duration = RATE * 240 * args.bars / args.bpm
-    period = duration / abs(args.rate) if args.rate else 1e12
+    period = duration / abs(args.rate) if args.rate else math.inf
     with tempfile.TemporaryDirectory() as work:
         result, markers = render(library(work), region, round(duration), period,
                                  args.tune, args.mode if args.rate else 'flow', args.sensitivity)
