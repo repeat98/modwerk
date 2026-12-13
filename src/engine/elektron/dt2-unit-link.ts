@@ -430,6 +430,7 @@ export class Dt2Link {
       if (!pair) {
         if (result) throw new Error('Reconnect to check the modules on your Digitakt II.')
         this.last = undefined
+        this.clearLoadHistory()
         this.reviewed = undefined
         if (this.state.status !== 'idle') this.set({ status: 'idle', noDevice: true })
         return
@@ -479,11 +480,20 @@ export class Dt2Link {
       // A reinstall can return the exact same public state. Wake subscribers
       // on the reset, without repainting Status at every ordinary poll.
       const restarted = read && this.last && read.identity.counts.ticks < this.last.identity.counts.ticks
+      const resetLoad = restarted || !read || this.reviewed?.version !== version ||
+        previous?.crc !== read.identity.set?.crc || previous?.bytes !== read.identity.set?.bytes ||
+        this.last?.identity.baseVersion !== read.identity.baseVersion
+      if (resetLoad) this.clearLoadHistory()
+      // Polls and retries can read one completed audio window several times. Only a
+      // new window advances the graph, even if the controller still answers MIDI.
+      if (read && (resetLoad || read.load?.windows !== this.last?.load?.windows)) {
+        const at = Date.now()
+        this.history = [...this.history.filter(point => point.at < at), { at, load: read.load }].slice(-HISTORY)
+      }
       this.last = read ?? undefined
       // Stock has no IDENT reply, but the first-install guide still knows
       // which USB ports were present when it offered the installation.
       this.reviewed = { version, pair }
-      if (read) this.history = [...this.history, { at: Date.now(), load: read.load }].slice(-HISTORY)
       if (!read) { this.set({ status: 'stock' }); return }
       const canSubmit = !!read.set
       const notice = read.notice ?? (this.state.status === 'ready' ? this.state.notice : undefined)
@@ -512,6 +522,7 @@ export class Dt2Link {
   kept(): readonly Dt2SetModule[] | undefined { return this.last?.set ?? undefined }
   /** The last reading (identity, kept set, live modules, load), and the load history; undefined before one. */
   reading(): Dt2Reading | undefined { return this.last }
+  clearLoadHistory() { this.history = [] }
   loadHistory(): readonly { at: number; load: McLoad | null }[] { return this.history }
 
   /** Sends a sync: every change but the last tried and kept at once, the last left on trial until keep() or undo().

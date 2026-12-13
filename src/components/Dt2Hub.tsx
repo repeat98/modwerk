@@ -65,9 +65,11 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const state = useOctatrackLink(link), { status, identity } = state
   // shortcut: the readings refresh with the page every two seconds rather than through the link's subscription, which
   // tells only of state changes; move it there when another view needs the load.
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 2000); return () => clearInterval(timer) }, [])
-  const reading = link.reading(), history = link.loadHistory()
+  const [clock, setClock] = useState(() => new Date())
+  useEffect(() => { const timer = setInterval(() => setClock(new Date()), 2000); return () => clearInterval(timer) }, [])
+  const clear = () => { link.clearLoadHistory(); setClock(new Date()) }
+  const now = clock.getTime()
+  const reading = link.reading(), history = link.loadHistory().filter(point => now - point.at <= 300000)
   const connected = status === 'ready' && !!identity, canSync = connected && !!identity?.canSubmit
   // For a member who shares diagnostics, the base's own log at the first reading and every ten minutes, as the other
   // machines' pages send theirs (ModelCyclesUnit.tsx); nothing is read for it otherwise. A failed read waits its turn.
@@ -117,7 +119,8 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
   const led = connected ? 'on' : busy ? 'load' : 'off'
   const points = history.map(({ at, load }) => ({ at, reading: load && load.windowPercent !== null
     ? { audio: tenths(load.windowPercent)!, dsp: dspTenths(load.dsp?.windowCycles), dspBlock: dspTenths(load.dsp?.windowPeakCycles) } : null }))
-  const latest = connected ? points.at(-1)?.reading : null, load = reading?.load, dsp = connected ? load?.dsp : undefined
+  const last = points.at(-1), latest = connected && last && now - last.at <= 6000 ? last.reading : null
+  const load = reading?.load, dsp = latest ? load?.dsp : undefined
   const dspNote = (cycles: number | null | undefined, what: string) => !load ? undefined : !load.dsp ? 'Base ' + DT2_BASE_VERSION + ' measures the sound chip.'
     : cycles == null ? 'Waiting for the sound chip.' : kilocycles(cycles) + ' of ' + kilocycles(DT2_DSP_BLOCK_CYCLES) + ' cycles ' + what
   const offCell = <p className="hub-empty">{status === 'stock' ? 'It runs Elektron’s OS. Install the base to sync modules.' : 'Connect your Digitakt II to read it.'}</p>
@@ -133,7 +136,7 @@ export function Dt2Hub({ view, link: given, sets, selectedId, header, grid, onSe
         <Meter area="hub-cell-cpu" title="CPU · audio now" value={latest?.audio} note="Preparing each block for the sound chip, last half second" />
         <Meter area="hub-cell-dsp1" title="DSP · working now" value={latest?.dsp} note={dspNote(dsp?.windowCycles, 'a block on average')} />
         <Meter area="hub-cell-dsp2" title="DSP · busiest block" value={latest?.dspBlock} note={dsp && dsp.peakCycles ? 'Peak since power-on ' + (dspTenths(dsp.peakCycles)! / 10).toFixed(1) + ' %' : dspNote(dsp?.windowPeakCycles, 'at most')} />
-        <LoadChart points={points} now={now} series={SERIES} onClear={() => {}} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
+        <LoadChart points={points} now={now} series={SERIES} onClear={clear} off={!connected ? 'Connect your Digitakt II to see its load.' : !load ? 'This base doesn’t measure its load. A newer one does.' : undefined}
           note={latest ? 'Every two seconds while Modwerk is open. The DSP is the sound chip: the sixteen tracks’ voices, filters and FX, in blocks of 32 samples it must finish in time. The CPU prepares each block and runs the screen and the sequencer.' : 'Waiting for the next reading.'} />
         <section className="hub-cell hub-cell-health" aria-labelledby="dt2-base-cell">
           <h3 id="dt2-base-cell">Base</h3>
