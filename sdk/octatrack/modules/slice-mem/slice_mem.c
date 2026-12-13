@@ -13,9 +13,12 @@
  *
  *   module_key   a trig key going down, before stock acts on it: in SLICES
  *                mode the slice played is remembered; in GRID RECORDING the
- *                track's trigs are snapshotted. Never takes the key.
+ *                track's trigs are snapshotted. A trig key pressed to pick
+ *                a bank or a pattern (BANK or PATTERN held, or the two picks
+ *                after BANK) is neither. Never takes the key.
  *   module_tick  once every trig key is up again: each trig that is new
- *                since the snapshot, with no STRT lock, gets the remembered
+ *                since the snapshot, on the same bank, pattern and track,
+ *                with no STRT lock, gets the remembered
  *                slice's STRT. Written as stock's lock writer writes it: the
  *                bank blob, its battery-backed copy, the edited marks, then
  *                stock's after-edit routine.
@@ -58,6 +61,7 @@ void sm_edit_done(void);
 #define MODAL          M32(0x460d1aecu)   /* nonzero: a popup is open */
 #define HELD_TRIGS     M16(0x460d174au)   /* one bit per held trig key */
 #define UI_PATTERN     M8(0x100b14d0u)    /* the pattern the panel edits */
+#define CUR_BANK       M8(0x800065bdu)    /* the current bank, 0-15 (the queued one is 0x800065bf) */
 #define PROJECT_EDITED M32(0x100f8598u)   /* set by stock's lock writer */
 #define CS1_PATTERNS   0x1001614eu        /* battery-backed copy of the current bank's patterns */
 #define BANK_EDITED    0x9b332u           /* bank blob + this: 1 = edited */
@@ -69,6 +73,9 @@ void sm_edit_done(void);
 
 #define SLICES_MODE    3u
 #define TRIG_KEYS      16
+#define KEY_PATTERN    0x2e               /* panel codes, as the base passes them to module_key */
+#define KEY_BANK       0x2f
+#define PICK_TICKS     240                /* stock's bank window waits four seconds: 60 ticks a second */
 #define STRT_FROM_SLICE(s) ((uint8_t)((s) * 2))   /* stock's SLICES handler 0x4004f8dc: add.l d2,d2 */
 
 /* ==== 64-step masks as two words (no 64-bit arithmetic: no libgcc) ========= */
@@ -111,7 +118,7 @@ static void mark_edited(void)
 
 /* ==== SLICE MEMORY ========================================================== */
 static int8_t  last_slice[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
-static uint8_t snap_valid, snap_track, snap_pattern;
+static uint8_t snap_valid, snap_track, snap_pattern, snap_bank;
 static m64     snap_trigs;
 
 static void remember(int code)
@@ -127,6 +134,7 @@ static void remember(int code)
         snap_trigs = ld64(track_at(BANK_RAM, UI_PATTERN, track));
         snap_track = (uint8_t)track;
         snap_pattern = (uint8_t)(UI_PATTERN & 15u);
+        snap_bank = CUR_BANK;
         snap_valid = 1;
     }
 }
@@ -138,8 +146,8 @@ static void apply(void)
     snap_valid = 0;
     if (MIDI_MODE || !GRID_REC)
         return;
-    if ((UI_TRACK & 7u) != snap_track || (UI_PATTERN & 15u) != snap_pattern)
-        return;
+    if ((UI_TRACK & 7u) != snap_track || (UI_PATTERN & 15u) != snap_pattern || CUR_BANK != snap_bank)
+        return;                           /* another bank's same pattern holds other trigs: never compare them */
     int s = last_slice[snap_track];
     if (s < 0)
         return;
@@ -190,8 +198,46 @@ const struct sm_setting_record sm_setting = { 1u, "SLICE MEM", 2u, sm_choices, s
 /* ==== the base's entry points (package.c names them module_key / module_tick) */
 struct modwerk_runtime_api;
 
+/* A bank or pattern pick: BANK or PATTERN held, then trig keys; or BANK pressed and
+ * released, then a bank's trig and a pattern's trig within four seconds. Those trig
+ * presses pick, they neither play a slice nor place a trig. */
+static uint8_t pick_held;                 /* bit 0: PATTERN held, bit 1: BANK held */
+static uint8_t pick_left;                 /* trig presses of a bank pick still to come */
+static uint8_t pick_ticks;                /* ticks left in stock's bank window */
+
+static int picking(int code, int pressed)
+{
+    if (code == KEY_PATTERN || code == KEY_BANK) {
+        uint8_t bit = code == KEY_BANK ? 2u : 1u;
+        if (!pressed) {
+            pick_held &= (uint8_t)~bit;
+        } else {
+            pick_held |= bit;
+            if (code == KEY_BANK) {
+                pick_left = 2;
+                pick_ticks = PICK_TICKS;
+            }
+        }
+        return 1;
+    }
+    if (!pressed)
+        return 0;
+    if (code < 0 || code >= TRIG_KEYS) {  /* NO or any other key ends a bank window */
+        if (!(pick_held & 2u))
+            pick_left = 0;
+        return 0;
+    }
+    if (!pick_held && !pick_left)
+        return 0;
+    if (pick_left)
+        pick_left--;
+    return 1;
+}
+
 int sm_key(int code, int pressed)
 {
+    if (picking(code, pressed))
+        return 0;
     if (enabled && pressed && code >= 0 && code < TRIG_KEYS && !MIDI_MODE && !MODAL)
         remember(code);
     return 0;                             /* never takes the key */
@@ -200,6 +246,8 @@ int sm_key(int code, int pressed)
 void sm_tick(struct modwerk_runtime_api *api)
 {
     (void)api;
+    if (pick_ticks && !--pick_ticks)
+        pick_left = 0;
     if (enabled)
         apply();
 }

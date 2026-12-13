@@ -1,12 +1,12 @@
 [
   {
     "version": "0.1.0-experimental",
-    "date": "2026-12-08",
+    "date": "2026-12-11",
     "changes": [
       "First Modwerk release: play a slice in SLICES trig mode and the trigs you then place in GRID RECORDING start on that slice.",
       "Turn it on in PROJ > MODWERK > SETTINGS > SLICE MEM. It starts OFF, and the unit remembers your choice.",
-      "A STRT you turn while holding a trig is kept, and steps that already had a trig are left alone.",
-      "Ported from the elekloader mod SLICEMEM1 with its behaviour unchanged.",
+      "A STRT you turn while holding a trig is kept, steps that already had a trig are left alone, and choosing a bank or pattern never places a lock.",
+      "Ported from the elekloader mod SLICEMEM1; unlike it, trig presses that pick a bank or pattern are ignored.",
       "Known issue: the remembered slices are cleared at power-off; play a slice again before placing trigs."
     ]
   }
