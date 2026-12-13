@@ -43,3 +43,6 @@ ENV MODWERK_SELACHE_CACHE=/opt/selache
 WORKDIR /source
 # Runtime always overrides these mounts with clean source and an empty output.
 CMD ["python3","-B","scripts/build-module-packages.py","--vendor","/opt/toolchain/vendor","--output","/output/packages"]
+# Which Dockerfile this image is from; scripts/build-modules-isolated.sh compares it. Last, so a new hash rebuilds no layer above.
+ARG DOCKERFILE_HASH
+LABEL app.modwerk.dockerfile-hash=$DOCKERFILE_HASH

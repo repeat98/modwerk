@@ -57,7 +57,7 @@ around the check does not help then.
 ## Setup
 
 - Node 24 (see `.nvmrc`), then `npm ci`. This is all you need for documentation, metadata and the website.
-- Octatrack native work also needs Python 3.12+, Docker and your own Octatrack OS 1.40C update file, kept outside the repository. Build the pinned toolchain image once: `docker build --file sdk/build/Dockerfile --tag modwerk-source-tools .` In WSL, Docker Desktop's `credsStore` (rewritten on reconnect) fails it with "error getting credentials": set `DOCKER_CONFIG` to your own folder whose `config.json` is `{}`. After `usermod -aG docker`, restart running agent sessions.
+- Octatrack native work also needs Python 3.12+, Docker and your own Octatrack OS 1.40C update file, kept outside the repository. Build the pinned toolchain image once ([command](ELEMOD_SOURCE_BUILDS.md#build-isolation)). In WSL, Docker Desktop's `credsStore` (rewritten on reconnect) fails it with "error getting credentials": set `DOCKER_CONFIG` to your own folder whose `config.json` is `{}`. After `usermod -aG docker`, restart running agent sessions.
 
 ## The fast loop
 
