@@ -20,17 +20,17 @@ def library(work):
                     '-fPIC', str(Path(__file__).with_name('stretch.c')), '-o', str(path), '-lm'], check=True)
     fn = ct.CDLL(str(path)).elastic_render
     fn.argtypes = [ct.c_void_p, ct.c_int, ct.c_void_p, ct.c_int, ct.c_double,
-                   ct.c_double, ct.c_int, ct.c_float]
+                   ct.c_double, ct.c_int, ct.c_float, ct.c_int]
     fn.restype = ct.c_int
     return fn
 
 
-def render(fn, audio, frames, period, tune=0, mode='beat', sensitivity=.6):
+def render(fn, audio, frames, period, tune=0, mode='beat', sensitivity=.6, sinc=False):
     if audio.typecode != 'f' or len(audio) % 2 or not (1 <= frames <= 100000000):
         raise ValueError('Expected interleaved float stereo and a valid frame count')
     result = array('f', [0]) * (frames * 2)
     hits = fn(audio.buffer_info()[0], len(audio) // 2, result.buffer_info()[0], frames,
-              period, 2 ** (tune / 12), MODES.index(mode), sensitivity)
+              period, 2 ** (tune / 12), MODES.index(mode), sensitivity, int(sinc))
     if hits < 0:
         raise ValueError('Invalid stretch parameters or insufficient memory')
     return result, hits
@@ -64,6 +64,7 @@ if __name__ == '__main__':
     cli.add_argument('--bars', type=float, default=1, help='source length in 4/4 bars')
     cli.add_argument('--tune', type=float, default=0, help='semitones')
     cli.add_argument('--rate', type=float, default=1, help='negative reverses, zero freezes')
+    cli.add_argument('--sinc', action='store_true', help='use a 32-tap windowed sinc for playback')
     cli.add_argument('--sensitivity', type=float, default=.6)
     cli.add_argument('--start', type=float, default=0, help='fraction of full sample')
     cli.add_argument('--length', type=float, default=1, help='fraction of full sample')
@@ -85,6 +86,12 @@ if __name__ == '__main__':
     period = duration / abs(args.rate) if args.rate else math.inf
     with tempfile.TemporaryDirectory() as work:
         result, markers = render(library(work), region, round(duration), period,
-                                 args.tune, args.mode if args.rate else 'flow', args.sensitivity)
+                                 args.tune, args.mode if args.rate else 'flow', args.sensitivity, args.sinc)
+    if args.sinc:
+        peak = max(map(abs, result))
+        if peak > 32767 / 32768:
+            gain = (32767 / 32768) / peak
+            result = array('f', (x * gain for x in result))
+            print(f'Applied {20 * math.log10(gain):.2f} dB to both channels to avoid clipping')
     write(args.output, result)
     print(f'{len(result)//2} frames, {markers} protected segments')

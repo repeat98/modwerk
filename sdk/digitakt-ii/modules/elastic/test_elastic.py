@@ -97,6 +97,35 @@ class Elastic(unittest.TestCase):
         with self.assertRaises(ValueError):
             measure([0.] * 128, 1000)
 
+    def test_sinc_retains_brightness_and_rejects_aliases(self):
+        src = array('f')
+        for i in range(9600):
+            v = .6 * math.sin(math.tau * 18000 * i / 48000)
+            src.extend((v, -v))
+        # Match transport to pitch to measure the interpolation in isolation.
+        down, _ = render(self.engine, src, 19200, 19200, -12, 'grain', sinc=True)
+        error = [x - .6 * math.sin(math.tau * 9000 * i / 48000)
+                 for i, x in enumerate(down[::2])]
+        self.assertLess(max(map(abs, error)), .001)
+        self.assertEqual(down[::2], array('f', (-v for v in down[1::2])))
+        # At double rate a source above 12 kHz would fold back into the mix.
+        up, _ = render(self.engine, src, 4800, 4800, 12, 'grain', sinc=True)
+        self.assertLess(max(map(abs, up)), .001)
+
+    def test_sinc_keeps_the_next_hit_out_of_the_tail(self):
+        src = array('f', [0., 0.]) * 12000
+        src[2 * 6000] = 1
+        out, hits = render(self.engine, src, 16000, 16000, -7, sensitivity=.8, sinc=True)
+        self.assertEqual(hits, 2)
+        self.assertFalse(any(out[:2 * 8000]))
+        self.assertAlmostEqual(out[2 * 8000], 1)
+        self.assertFalse(any(out[1::2]))
+        for mode in MODES:
+            short, _ = render(self.engine, array('f', [.25, -.5]), 2049, 1.5, -7,
+                              mode, sinc=True)
+            self.assertLess(max(abs(v - .25) for v in short[::2]), 1e-6)
+            self.assertLess(max(abs(v + .5) for v in short[1::2]), 1e-6)
+
     def test_freeze_holds_the_initial_region(self):
         src = array('f', [.5, -.5]) * 4096 + array('f', [0., 0.]) * 4096
         out, _ = render(self.engine, src, 24000, math.inf, mode='flow')

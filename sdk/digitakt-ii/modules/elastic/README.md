@@ -32,6 +32,16 @@ python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
 
 Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. BEAT crossfades the sustain when a grain runs long and blends back into the original audio just before each hit. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together. Zero freezes the source near the region start while the grains keep playing. The CLI refuses to overwrite an existing output file.
 
+### Extra detail for quieter hits
+
+For a break with soft hats between louder drums, try the optional desktop settings together.
+
+```sh
+python3 -B reference/render.py break.wav detail.wav --bpm 95 --tune -7 --sensitivity .8 --sinc
+```
+
+Higher sensitivity helps BEAT catch quieter hits. Return to the default .6 if it splits a ringing sound too often. The optional 32-tap sinc filter keeps more treble when pitching down and reduces aliasing when pitching up. It costs more processing time. If the filtered peaks would clip, the command reduces both channels by the same amount and prints the gain. Leave out `--sinc` to keep linear interpolation.
+
 ### Planned unit check
 
 1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES twice.
