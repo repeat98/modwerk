@@ -3,7 +3,7 @@
   "id": "songbook",
   "key": "SONGBOOK",
   "name": "Songbook",
-  "version": "0.2.2-experimental",
+  "version": "0.2.3-experimental",
   "category": "system",
   "author": {
     "github": "Andrey-Sidorkin",
@@ -59,7 +59,8 @@
       "key:TRIG@SETLSTS",
       "screen:MAIN ARR NAME BAR",
       "screen:MAIN ARR POSITION",
-      "key:FUNC+PATTERN@MAIN"
+      "key:FUNC+PATTERN@MAIN",
+      "key:FUNC+ARR@MAIN"
     ],
     "limitations": [
       "OS 1.40C, tested on an MKI (the package tests.qualification names: the test procedure on the base 0.8.2 twin and the developer's own checks on the flashed base 0.8.2); not tested on an MKII.",
