@@ -1,0 +1,10 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-13",
+    "changes": [
+      "Choose ROOM, PLATE, HALL or gated 80S on a track or a shared send.",
+      "Set PRE to leave space for the attack, then turn GATE to trim the tail."
+    ]
+  }
+]

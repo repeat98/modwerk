@@ -1,0 +1,30 @@
+{
+  "tag": "VRBN",
+  "name": "VERBRATION",
+  "order": 24,
+  "main": [
+    { "name": "Decay", "label": "TIME", "kind": "plain", "initial": 82 },
+    { "name": "Diffusion", "label": "DIFF", "kind": "plain", "initial": 100 },
+    { "name": "Gate hold", "label": "GATE", "kind": "plain", "initial": 0 },
+    { "name": "High pass", "label": "HP", "kind": "plain", "initial": 20 },
+    { "name": "Damping", "label": "LP", "kind": "plain", "initial": 90 },
+    { "name": "Mix", "label": "MIX", "kind": "plain", "initial": 35 }
+  ],
+  "setup": [
+    { "name": "Type", "label": "TYPE", "kind": "stepped", "initial": 32, "words": ["ROOM", "PLATE", "HALL", "80S"] },
+    { "name": "Size", "label": "SIZE", "kind": "plain", "initial": 127 },
+    { "name": "Predelay", "label": "PRE", "kind": "plain", "initial": 0 },
+    { "name": "Depth", "label": "MOD", "kind": "plain", "initial": 64 },
+    { "name": "Rate", "label": "RATE", "kind": "plain", "initial": 64 },
+    { "name": "Input gain", "label": "GAIN", "kind": "plain", "initial": 51 }
+  ],
+  "sendOnly": false,
+  "price": {
+    "first": 175000, "each": 175000, "provisional": true,
+    "note": "Reserve the Midiverb budget per instance pending measurements with modulation and delay memory on hardware."
+  },
+  "sound": { "sources": ["src/fx_verberation.c"], "api": "params", "stateBytes": 75956 },
+  "license": "MIT",
+  "credits": "Sam Banks (sambanks), after Émilie Gillet’s Clouds reverb. Octatrack ring sizing by Zac Kyoti and tap work by Yves Rosius. Digitakt II port by Jannik Aßfalg (repeat98).",
+  "reference": "https://github.com/sambanks/octabam/blob/ad1523f2cb1f45d5d1ef6b21be62a562e9dfb8e2/tools/verify/verify_verberation.py"
+}
