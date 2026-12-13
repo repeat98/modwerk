@@ -192,9 +192,8 @@ export async function boardClaims(root, base, board) {
     if (error instanceof board.BoardUnavailable) return { problems, notes: ['Board: claims not checked. ' + error.message + ' ' + unclaimed(needed)] }
     throw error
   }
-  for (const item of compared.others) board.EXCLUSIVE.includes(item.kind)
-    ? problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. A number has one holder: take the next free one (docs/AGENT_BOARD.md).`)
-    : notes.push(`Board: ${item.kind} ${item.key} (${item.why}) is also claimed by ${board.describeClaim(item.claim)}. Tell them what you are doing and carry on (npm run board -- ask ${item.kind} ${item.key} "…").`)
+  for (const item of compared.others) if (board.EXCLUSIVE.includes(item.kind)) problems.push(`${item.kind} ${item.key} (${item.why}) is claimed by ${board.describeClaim(item.claim)} on the agent board. A number has one holder: take the next free one (docs/AGENT_BOARD.md).`)
+  else notes.push(`Board: ${item.kind} ${item.key} (${item.why}) is also claimed by ${board.describeClaim(item.claim)}. Tell them what you are doing and carry on (npm run board -- ask ${item.kind} ${item.key} "…").`)
   // A claim this pull request's holder keeps for it (a maintainer finishing their PR) stays theirs: claiming it would be refused.
   const forPull = compared.mine.filter(item => item.claim.holder !== login?.toLowerCase())
   for (const item of forPull) notes.push('Board: ' + item.kind + ' ' + item.key + ' is held for this pull request by ' + board.describeClaim(item.claim) + '; left with them.')
