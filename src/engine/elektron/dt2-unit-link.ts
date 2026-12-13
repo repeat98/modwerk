@@ -5,7 +5,7 @@
 // (setstore.c), so a kept set survives a power cycle and a base update. One change is one trial on this base: a sync of
 // several keeps all but the last at once and leaves the last on trial for keep() (or undo()).
 import type { LinkState, SetChange } from '../elekloader/octatrack-link'
-import { UploadDeviceError } from '../elekloader/upload-session'
+import { UploadDeviceError, UploadUnconfirmedError } from '../elekloader/upload-session'
 import type { UploadStatus } from '../elekloader/upload-wire'
 import { rememberInventory } from '../../config/inventory'
 import { dt2Inventory } from './dt2-module-set'
@@ -699,6 +699,13 @@ export class Dt2Link {
 }
 
 function explain(error: unknown) {
+  // A full USB ring can lose the reply after the unit processed the command.
+  // Retrying immediately can keep the abandoned upload alive with another HELLO.
+  if (error instanceof UploadUnconfirmedError) {
+    const command = error.upload?.command === 'leave' ? error.lastConfirmed?.command : error.upload?.command
+    const action = command === 'accept' ? 'the save' : command === 'rollback' ? 'Undo' : 'the transfer'
+    return 'Your Digitakt II didn’t confirm ' + action + '. Stop playback or finish recording, wait at least 10 seconds, then check the installed modules before retrying.'
+  }
   if (error instanceof UploadDeviceError && error.status.command === 'enter' && error.status.result === 'unsafe')
     return 'Stop playback or finish recording on your Digitakt II, then try again. You can leave your effects assigned.'
   if (error instanceof Dt2Refused) return STATUS_TEXT[error.status] ?? 'The Digitakt II refused this step: ' + error.message
