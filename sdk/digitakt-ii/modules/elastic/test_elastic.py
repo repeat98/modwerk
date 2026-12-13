@@ -77,6 +77,26 @@ int main(void) {
         with self.assertRaises(ValueError):
             benchmark.measure(src[:4096], 6000)
 
+    def test_compare_keeps_single_channel_changes_and_timing(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest('The optional benchmark needs NumPy')
+        from reference.benchmark import compare
+        src = np.zeros((64, 2), dtype='<f4')
+        src[32, 0] = 1
+        self.assertIsNone(compare(src, src)['first'])
+        changed = src.copy()
+        changed[-1, 1] = -.125
+        stats = compare(src, changed)
+        self.assertEqual((stats['first'], stats['changed'], stats['peak']), (63, 1, .125))
+        self.assertEqual(compare(src, np.roll(src, 1, axis=0))['changed'], 2)
+        with self.assertRaises(ValueError):
+            compare(src, src[:-1])
+        changed[0, 0] = np.nan
+        with self.assertRaises(ValueError):
+            compare(src, changed)
+
     def test_exact_unity_and_partial_block(self):
         audio = array('f', (math.sin(i * .37) for i in range(1994)))
         for mode in MODES:

@@ -4,8 +4,8 @@
     "date": "2026-12-13",
     "changes": [
       "Elastic is an experimental sample machine for changing the speed of a loop independently of its pitch.",
-      "The desktop BEAT preview smooths clicks between drum hits while keeping their attacks in time.",
-      "Try --sinc in the desktop renderer to keep more treble when pitching down.",
+      "On desktop, BEAT smooths clicks between hits and --sinc helps keep treble when pitching down.",
+      "GRAIN can save processing power when slowing down a loop at its original pitch.",
       "In desktop GRAIN, adjust GRN and choose a full or half-cycle crossfade.",
       "On the native prototype, choose BEAT, FLOW or GRAIN with C and set the bar count with G."
     ]

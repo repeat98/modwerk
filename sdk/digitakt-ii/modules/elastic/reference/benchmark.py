@@ -4,6 +4,10 @@
 Usage from the Elastic directory (Python 3 and NumPy)
     python3 -B reference/benchmark.py make probe.wav
     python3 -B reference/benchmark.py measure take.f32 --busy take.busy
+    python3 -B reference/benchmark.py compare before.f32 after.f32
+
+Compare expects the same timed panel input on both builds. It never shifts
+or normalizes the audio, so a change in attack timing also shows up.
 
 The raw files start just before a trig. The audio is the 48 kHz stereo mix
 (interleaved little-endian floats), the optional busy file one little-endian
@@ -81,10 +85,26 @@ def measure(audio, step, busy=None):
     return result
 
 
+def compare(before, after):
+    """Measure changes across the complete raw stereo takes, including tails."""
+    if before.shape != after.shape or before.ndim != 2 or before.shape[1] != 2:
+        raise ValueError('Compare two stereo captures of the same length')
+    if not before.size or not np.any(before) or not np.isfinite(before).all() or not np.isfinite(after).all():
+        raise ValueError('Need finite audio and a non-silent reference')
+    diff = after.astype(float) - before
+    changed = np.flatnonzero(np.any(diff != 0, axis=1))
+    return dict(frames=len(diff), changed=len(changed),
+                first=int(changed[0]) if len(changed) else None,
+                peak=float(np.abs(diff).max()), rms=float(np.sqrt(np.mean(diff**2))))
+
+
 if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     actions = cli.add_subparsers(dest='task', required=True)
     actions.add_parser('make').add_argument('output', type=Path)
+    pair = actions.add_parser('compare')
+    pair.add_argument('before', type=Path)
+    pair.add_argument('after', type=Path)
     capture = actions.add_parser('measure')
     capture.add_argument('audio', type=Path)
     capture.add_argument('--step', type=int, default=7058, help='frames per sixteenth')
@@ -94,6 +114,9 @@ if __name__ == '__main__':
         if args.output.exists():
             cli.error('Choose an unused output path')
         write(args.output, probe())
+    elif args.task == 'compare':
+        print(json.dumps(compare(np.fromfile(args.before, '<f4').reshape(-1, 2),
+                                 np.fromfile(args.after, '<f4').reshape(-1, 2))))
     else:
         data = np.fromfile(args.audio, '<f4').reshape(-1, 2)
         log = np.fromfile(args.busy, '<u4') if args.busy else None
