@@ -205,6 +205,8 @@ Pin the trial reply. Check its base, session, transaction, generation and active
 HELLO before Keep or Undo, including automatic saves and retries. If the trial changed, stop
 pinging and leave the new trial and its display alone. If ENTER returns unsafe during the
 same trial, ask the player to stop playback or finish recording. Verify the save before resuming.
+On Cancel, wait for the pending reply. Discard a staged upload before activation.
+After activation, undo only the matching trial. Read back the saved set before retrying.
 
 Identity word 23 bit 0 enables one MODWERK SYNC display for the whole set.
 Before each package send 0x36 with two 7-bit bytes, position (one-based) and

@@ -587,7 +587,7 @@ export class Dt2Link {
           const result = await mcTry(source, change.data, (received, length) => {
             const progress = (i + received / length / 2) / total
             if (progress - (this.state.progress ?? 0) >= 0.01) this.set({ ...this.state, progress })
-          })
+          }, undefined, abort.signal)
           this.trial = result ? { status: result } : undefined
           if (result && sound) await awaitDt2Fx(call, abort.signal)
           abort.signal.throwIfAborted()
@@ -623,7 +623,7 @@ export class Dt2Link {
       this.set({ status: 'busy', notice: { tone: 'error', text: error.message } })
       return
     }
-    const cancelled = error instanceof DOMException && error.name === 'AbortError'
+    const cancelled = (this.abort?.signal.aborted && error === this.abort.signal.reason) || (error instanceof DOMException && error.name === 'AbortError')
     const progress = saved ? ' ' + saved + (saved === 1 ? ' change was' : ' changes were') + ' saved. Review the remaining changes before trying again.' : ''
     // Another sync can now own the progress display too.
     await this.read({ skipDisplay: error instanceof McTrialChanged || error instanceof OtherTransfer, notice: { tone: 'error', text: (cancelled ? 'Cancelled.' : explain(error)) + progress } })

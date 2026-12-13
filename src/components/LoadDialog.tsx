@@ -70,6 +70,8 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
   const { followDownloads, followNotice } = useDownloadFollows()
   const step = loadStep(status, started, preparing)
   const transferring = !ot && (step === 'loading' || step === 'trial')
+  // During a retry the link still reports the previous attempt until the downloads finish.
+  const transferError = !preparing && notice?.tone === 'error' ? notice.text : undefined
   // A tab can keep its existing USB connection while the preview UI updates.
   // Earlier links report only the current module id, or the set name on the final save.
   const [order, setOrder] = useState<string[]>([])
@@ -251,11 +253,11 @@ export function LoadDialog({ link, machine = OCTATRACK_SYNC, set, installedOnly 
         <DigitaktArtwork key={item?.id} id={item?.id} />
         <span className="load-change-name">
           <strong>{item ? moduleName(item.id) ?? names[item.id] ?? item.id : set.name}</strong>
-          <small>{notice?.tone === 'error' ? 'Sync paused' : item ? 'Syncing module' : 'Preparing modules…'}</small>
+          <small>{transferError ? 'Sync paused' : item ? 'Syncing module' : 'Preparing modules…'}</small>
         </span>
         {item && <span className="load-position">{item.position} of {item.total}</span>}
       </div>
-      {notice?.tone === 'error' && <p className="file-error" role="alert">{notice.text}</p>}
+      {transferError && <p className="file-error" role="alert">{transferError}</p>}
     </div> : step === 'done' ? <>
       <p className={'base-install-intro ' + (failed ? 'file-error' : studioOnly.length ? '' : 'success-note')} role={error || notice?.tone === 'error' ? 'alert' : 'status'}>{error || notice?.text || (status === 'busy' ? LINK_BUSY + ' Nothing was sent.' : 'Done.')}</p>{ot && failed && !error && notice?.card && <p><CardSetButton set={set} onInstall={onInstallBase} /></p>}{failed && <SupportActions link={link as UnitLink & Partial<TrailLink>} what={'Sync to ' + name} error={error || notice?.text} />}{!failed && studioOnly.length > 0 && <div className="module-caution load-studio-only" role="note"><Icon name="warn" size={18} /><div><strong>Studio only, not for live</strong><ul>{studioOnly.map(id => <li key={id}>{moduleName(id) ?? id}</li>)}</ul><p>{studioOnly.length === 1 ? 'It puts' : 'They put'} a heavy load on the Octatrack and can drop out or crackle when a pattern gets busy. Before you play live, switch {studioOnly.length === 1 ? 'it' : 'them'} off on the Octatrack in <code className="menu-path">PROJECT › MODWERK › MODULES</code>, or sync a set without {studioOnly.length === 1 ? 'it' : 'them'}.</p></div></div>}{followNotice && <p className="link-hint" role="status">{followNotice}</p>}{!failed && notice?.tone === 'success' && <SupportLine />}</>
     : <>

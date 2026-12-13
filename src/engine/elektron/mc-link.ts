@@ -300,7 +300,7 @@ export function mcRemovalPackage(name: string): Uint8Array {
 
 /** Put a package on trial: staged, published and running, the previous set kept for an undo. The unit undoes it by
  * itself after ten seconds without a link request (mcUploadSession's hello is one). */
-export async function mcTry(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus): Promise<UploadStatus | null> {
+export async function mcTry(source: McCall | UploadSession, data: Uint8Array, progress?: (received: number, length: number) => void, reviewed?: UploadStatus, signal?: AbortSignal): Promise<UploadStatus | null> {
   // A Digitakt II can check the session before displaying the batch. Reuse that same HELLO.
   const session = typeof source === 'function' ? await mcUploadSession(source) : source
   if (!session) return null
@@ -308,7 +308,13 @@ export async function mcTry(source: McCall | UploadSession, data: Uint8Array, pr
   if (reviewed && (current.phase !== 'normal' || !mcSameTransaction(current, reviewed) ||
       current.generation !== reviewed.generation || current.active !== reviewed.active))
     throw new Error('The device changed after review. Nothing was sent.')
-  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress })
+  await session.stage({ base: session.status.base, data, sha256: sha(data) }, { chunk: MC_UPLOAD_CHUNK, progress, signal })
+  // stage checks between acknowledged chunks. A cancellation during VERIFY can
+  // still discard this candidate without publishing it or starting a trial.
+  if (signal?.aborted) {
+    await session.cancel()
+    signal.throwIfAborted()
+  }
   await session.activate()
   return session.startTrial()
 }
