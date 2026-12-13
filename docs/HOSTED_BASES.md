@@ -1,7 +1,8 @@
 # Hosted base images and OS files
 
 Modwerk serves what the site builds from, so a musician never needs their own OS file: prebuilt base images, and the
-stock OS file of each machine's newest supported release. The own-file route stays open on every machine. Other makers'
+stock OS file of each machine's newest supported release. Choosing a personal file cancels any pending OS download.
+A late reply cannot replace it or follow you to another machine. Other makers'
 devices (Zoom and the rest) build only from the musician's own file.
 
 | What | Where |

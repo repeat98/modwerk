@@ -69,8 +69,8 @@ export function hostedStockEntries(images: readonly HostedBase[], machine: strin
 }
 
 /** Downloads one hosted stock OS file and checks its bytes against the manifest before anything reads it. */
-export async function hostedStockFile(entry: HostedBase): Promise<File> {
-  const response = await apiFetch('/bases/' + entry.machine + '/' + entry.identity)
+export async function hostedStockFile(entry: HostedBase, signal?: AbortSignal): Promise<File> {
+  const response = await apiFetch('/bases/' + entry.machine + '/' + entry.identity, { signal })
   if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Sign in with a verified account to use Modwerk’s copy, or choose your own file.' : 'Modwerk’s copy did not download. Try again, or choose your own file.')
   const buffer = await response.arrayBuffer()
   const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), byte => byte.toString(16).padStart(2, '0')).join('')

@@ -231,9 +231,12 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
     {diagnosticsStep && <section className="base-install-stage">{diagnosticsStep}</section>}
   </BaseDialogFrame>
 
-  const buildMessage = !ready ? firmware.hostedLoading ? 'Getting Modwerk’s copy of the OS…' : firmware.hostedReleases.length && !firmware.hostedError ? 'Checking the OS file…'
-      : 'Add your Digitakt II OS file. The base is built from it in this browser; nothing is uploaded.'
+  const checking = firmware.state === 'reading' || firmware.state === 'restoring'
+  const buildMessage = !ready ? firmware.hostedLoading ? 'Getting Modwerk’s copy of the OS…' : checking ? 'Checking the OS file…'
+      : 'Choose your Digitakt II OS 1.17 file to build the base in this browser. Your file stays on this device.'
     : buildError ?? (buildState.phase === 'building' ? buildState.log : result ? 'The base is built.' : 'Building the base in this browser…')
+  const buildAction = source === 'host' ? 'Getting the base…' : ready ? 'Building the base…'
+    : firmware.hostedLoading ? 'Getting the OS…' : checking ? 'Checking…' : 'Continue'
   const confirmLine = state.status === 'unsupported' ? 'This browser can’t use MIDI, so it can’t check the unit. Open this page in Chrome or Edge on a computer.'
     : awaitingModules ? 'The base is installed. Waiting for your kept modules and effects to finish loading…'
     : differentSet ? 'The base is running, but the installed modules differ from the saved list. Check the modules on the unit before syncing.'
@@ -288,7 +291,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
         <button type="button" className="button button-quiet" onClick={() => setSource('build')}>Build from an OS 1.17 file</button>
       </>}
       {stage === 'build' && source === 'build' && <>
-        {downloadError && <p role="alert">{downloadError} You can still build from OS 1.17 below.</p>}
+        {downloadError && !ready && <p role="alert">{downloadError} You can still build from OS 1.17 below.</p>}
         {downloadError && hostedBase && !localInstall && firmware.state === 'empty' && !firmware.hostedLoading &&
           <button type="button" className="button button-quiet" onClick={() => { setDownloadError(''); setSource('host') }}>Retry download</button>}
         <h3 id="base-stage-title" data-stage-title tabIndex={-1}>{ready ? 'Build the base' : 'The OS it builds from'}</h3>
@@ -330,7 +333,7 @@ export function Dt2BaseDialog({ link, update, hostedBase, diagnosticsStep, onSte
       <button type="button" className="button button-quiet" disabled={busy} onClick={() => at ? setStage(STAGES[at - 1]) : close()}>{at ? 'Back' : 'Close'}</button>
       {stage === 'prepare' && <button type="button" className="button button-primary" disabled={!accepted} onClick={() => setStage('build')}>Continue<Icon name="arrow" size={16} /></button>}
       {stage === 'build' && (failed ? <button type="button" className="button button-primary" onClick={() => { started.current = ''; check() }}>Try again<Icon name="arrow" size={16} /></button>
-        : <button type="button" className="button button-primary" disabled={!image} onClick={() => setStage('send')}>{image ? <>Continue<Icon name="arrow" size={16} /></> : source === 'host' ? 'Getting the base…' : !ready ? 'Getting the OS…' : 'Building the base…'}</button>)}
+        : <button type="button" className="button button-primary" disabled={!image} onClick={() => setStage('send')}>{image ? <>Continue<Icon name="arrow" size={16} /></> : buildAction}</button>)}
       {stage === 'send' && send.run?.done && <button type="button" className="button button-quiet" onClick={() => void send.send()}>Send again</button>}
       {stage === 'send' && (send.run?.done ? <button type="button" className="button button-primary" onClick={() => { setLate(false); setStage('confirm') }}>Pressed YES<Icon name="arrow" size={16} /></button>
         : <button type="button" className="button button-primary" disabled={send.sending || !request || !accepted || !image} onClick={() => void send.send()}><Icon name="arrow" size={16} />{send.run?.error ? 'Try again' : send.sending ? 'Sending…' : 'Send to your ' + name}</button>)}
