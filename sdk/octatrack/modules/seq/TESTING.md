@@ -13,17 +13,22 @@ restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
 with Undo and no Keep; no loader refusals. The developer MCP read unit status.
 The developer also reports passing manual MIDI trig and bank-switch checks;
 these are developer-reported results, separate from the agent's observations.
-`npm run test:procedure -- seq --no-emulator --out /private/tmp/seq013-procedure`
-on the same package passed steps 1-4, 6-7 and a 120-second, 2,400-operation
-soak. It stopped at step 8 because the soak left T1, T2, T4 and T5 muted;
-the Part restore could not put them back. The agent cleared those mutes over
-MIDI CC 49 and read mute bits `00000000`. Steps 9-12 did not run there.
-`npm run device:price -- seq --seconds 3 --readings 3 --pick-pattern 2
---measure-pattern 3 --write` measured the current package separately on A03:
-at rest frame +0, CPU +0 points. A03 has a trig every four steps on T1, T2,
-T3, T5, T6 and T7; its eight audio masks were read back as `1111,1111,1111,
-0000,1111,1111,1111,0000`. Samples on T2 and T5 were not verified, so this
-is not yet the specified medium-pattern scene. No power cycle was requested.
+`npm run test:procedure -- seq --no-emulator --out
+/private/tmp/seq013-procedure-2 --pick-pattern 2 --measure-pattern 3` ran on
+the same package and MKII. Steps 1-4 and 6-10 passed: `device:test` installed
+and undid the package with unchanged inventory; the 120-second soak completed
+2,400 operations; A03 Part 1 restored cleanly; device:price measured at-rest
+frame cost at 0 %. Step 5 was omitted (`--no-emulator`). Steps 11-12 remain
+separate: the agent's repeat-fill checks above passed; the developer reports
+manual MIDI trig and bank-switch checks passed. No Keep or power cycle ran.
+The test bank has four trigs on T1, T2, T3, T5, T6 and T7, confirmed by its
+audio masks (`1111,1111,1111,0000,1111,1111,1111,0000`). T2 and T5 use
+card samples; the stock peak frame read 86.1 % while playing.
+
+An earlier run at `/private/tmp/seq013-procedure` passed its soak but stopped
+when that soak left four tracks muted. The agent cleared them and verified the
+mute bits as `00000000`. On the second run, the agent cleared the soak mutes
+before the Part restore check, which passed. No test or gate code was changed.
 
 
 ## Issue 2606: PTCH locks per machine (4 Dec 2026)

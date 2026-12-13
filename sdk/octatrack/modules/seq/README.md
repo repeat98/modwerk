@@ -160,6 +160,8 @@ SEQ is by [ilia-murzinov](https://github.com/ilia-murzinov), MIT
 
 ## Screens and audio
 
+![SEQ repeat fill on the MKII after its own trigs stayed unchanged.](media/seq-own-refill.png)
+
 ![SEQ rhythm page on track 1 (MKII hardware capture).](media/seq-rhythm-open.png)
 
 ![SEQ Harmony after RIGHT from SRC/PTCH on a STATIC track (MKII).](media/seq-harmony-ptch.png)
