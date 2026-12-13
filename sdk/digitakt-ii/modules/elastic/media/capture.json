@@ -4,7 +4,7 @@
   "moduleId": "elastic",
   "moduleVersion": "0.1.0-experimental",
   "firmware": "1.17",
-  "imageSha256": "76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c",
+  "imageSha256": "514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9",
   "captures": [
     {
       "path": "media/menu.png",

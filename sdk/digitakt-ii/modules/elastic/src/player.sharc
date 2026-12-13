@@ -226,10 +226,9 @@ seek:
   R1 = MIN(R2,R1)
   R3 = 16
 move:
-  R0 = 0
+  // The matcher moves by whole packed words. Leave the interpolator's
+  // fractional position intact or each join detunes pitched notes.
   I0 = R4
-  M0 = 0x6c
-  DM(M0,I0) = R0
   M0 = 0x6d
   DM(M0,I0) = R1
   R0 = 1

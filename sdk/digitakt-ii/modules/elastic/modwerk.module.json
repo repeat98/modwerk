@@ -114,7 +114,7 @@
     ]
   },
   "resources": {
-    "memoryBytes": 5775,
+    "memoryBytes": 5755,
     "fastBytes": null,
     "load": {
       "display": "Not measured yet",
@@ -132,7 +132,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "Desktop reference and linked panel emulator checks. No hardware qualification.",
+    "summary": "Desktop reference, panel emulator and coupled ColdFire and SHARC development tests. No hardware qualification.",
     "documentation": {
       "tutorial": {
         "title": "Planned unit check",
@@ -176,7 +176,7 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c",
+        "imageSha256": "514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9",
         "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once."
       }
     },
@@ -192,7 +192,7 @@
         "type": "emulator",
         "release": "1.17",
         "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c",
+        "imageSha256": "514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9",
         "setup": "Digikit panel emulator, OS 1.17, base 9e34f3de with Elastic. Cold boot, NO, hold FUNC and tap SRC, release FUNC, DOWN seven times, UP once. Press YES twice and tap SRC twice."
       }
     }

@@ -26,12 +26,12 @@ measurements and the two panel captures belong in this directory.
 
 | Base and set | Image SHA-256 |
 | --- | --- |
-| Published 17ba7bc2 and Elastic | `4c35f350992c90a0a1e8dc7b176af64abbf3af1b3295ac24ca301704df87faff` |
-| Audio grouping candidate 9e34f3de and Elastic | `76e4a881d0d254d411a0a8470f919e9e390f6c604407e1eb1b0538ed657d8d5c` |
-| Same candidate plus Mute Latch, Euclidean Scale and Track Names | `caafbad5a88036b54ef5b54df4556e1f23fe924dadf68dcd9b5a82d6965650ad` |
+| Published 17ba7bc2 and Elastic | `70165914e95c8d520aaadc2ec2f6be973d6fa0c56b15c4f81f97758032652ec2` |
+| Audio grouping candidate 9e34f3de and Elastic | `514b8eb7da053cf09c3b369a8d3d1aac505fdc9145447334491171481ee868f9` |
+| Same candidate plus Mute Latch, Euclidean Scale and Track Names | `97849516ddbca6c493adc4639a53ac201888256ab01e05afc2555a15002e3c48` |
 
-The compiled module sections total 5,775 bytes. The controller's .run section
-is 1,183 bytes before alignment. The SHARC allocations are 2,416 bytes of code
+The compiled module sections total 5,755 bytes. The controller's .run section
+is 1,183 bytes before alignment. The SHARC allocations are 2,396 bytes of code
 and 2,176 bytes of data including the state for all 32 voices and serial scratch.
 Shared base and sample storage are excluded. The module owns no stock sites.
 The full set above with Chord Arp added exceeded controller RAM in the earlier
@@ -58,7 +58,9 @@ The check reports interpolated rising crossings and residual power outside
 the expected sinusoid on each side. It fails above 1 Hz error or 5% residual.
 The first grain player measured 987.415 Hz. Matching the waveform at the joins
 corrected that error. A second run with G set to two bars exposed different
-timing between the voices. Both now read G from the leading voice.
+timing between the voices. Both now read G from the leading voice. A +18.28 semitone test also revealed
+that clearing the fractional sample position at grain joins lowered the pitch
+by 3.6 Hz. The player now changes only the whole-word part of that position.
 
 ## Test procedure and remaining work
 
