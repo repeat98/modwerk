@@ -10,7 +10,7 @@ import { communityModule } from '../community/modules'
 import { DigiIssueReport } from '../community/DigiIssueReport'
 import { issueRepository } from '../community/report-context'
 import { FLASHING_RISKS, FIRMWARE_SHARING_NOTICE } from '../firmware-notices'
-import { DIGI_CORES, DIGI_MODS, digiModuleDocument, estimateCombination, type DigiMod } from './digi-mods'
+import { DIGI_CORES, DIGI_MODS, digiModuleDocument, estimateCombination, moduleAreaBytes, type DigiMod } from './digi-mods'
 import { DigiModPreview } from './DigiModPreview'
 import { deviceHref, type DeviceProfile } from './registry'
 import { ModuleAuthors } from '../components/ModuleAuthors'
@@ -24,28 +24,35 @@ function documentUrl(mod: DigiMod, path: string) {
   return issueRepository() + '/blob/main/' + folder + path
 }
 
+function memoryDescription(mod: DigiMod) {
+  const size = kib(moduleAreaBytes(mod.device))
+  return mod.device === 'digitakt-ii'
+    ? `USB modules share ${size}. The base uses separate memory. DSP load depends on the effects in use.`
+    : `${size} shared by all mods. The core and alignment reserve ${kib(DIGI_CORES[mod.device].ramBytes)}.`
+}
+
 function DigiResourceIndicators({ mod }: { mod: DigiMod }) {
   const document = digiModuleDocument(mod)
-  const core = DIGI_CORES[mod.device], memory = document.resources.memoryBytes
+  const areaBytes = moduleAreaBytes(mod.device), memory = document.resources.memoryBytes === null && !mod.ramBytes ? null : mod.ramBytes
   const indicators: ResourceIndicator[] = [
     { id: 'cpu', label: 'CPU', value: '—', status: 'Not measured', score: null, fill: 0 },
     { id: 'dsp', label: 'DSP core', value: '—', status: 'Not measured', score: null, fill: 0 },
     { id: 'memory', label: 'Memory', value: memory === null ? '—' : kib(memory), status: memory === null ? 'Not measured' : 'Estimated',
-      score: memory, maximum: core.areaBytes, fill: memory === null ? 0 : Math.min(100, memory / core.areaBytes * 100),
-      valueText: memory === null ? undefined : kib(memory) + ' of ' + kib(core.areaBytes) + ' shared mod memory' },
+      score: memory, maximum: areaBytes, fill: memory === null ? 0 : Math.min(100, memory / areaBytes * 100),
+      valueText: memory === null ? undefined : kib(memory) + ' of ' + kib(areaBytes) + ' shared mod memory' },
   ]
   return <ModuleResourceSummary indicators={indicators} evidence={<>
     <h3>Resource estimates</h3>
     <p className="resource-evidence-date">v{document.version}</p>
     <p>CPU and DSP load have no separate measurements yet. {document.resources.load.display}. {document.resources.load.conditions}</p>
-    <p>{memory === null ? 'Memory has not been measured.' : <>Memory shows this module’s code and data as a share of the {kib(core.areaBytes)} mod area. {kib(core.ramBytes)} is reserved separately for the core and alignment.</>} The build’s own checks decide whether a configuration fits.</p>
+    <p>{memory === null ? 'Memory has not been measured.' : memoryDescription(mod)} The build’s own checks decide whether a configuration fits.</p>
     <a href={documentUrl(mod, document.tests.report)} target="_blank" rel="noreferrer">Read record ↗</a>
   </>} />
 }
 
 function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile }) {
   const w = useSetWords()
-  const document = digiModuleDocument(mod), core = DIGI_CORES[mod.device]
+  const document = digiModuleDocument(mod)
   const others = DIGI_MODS.filter(other => other.device === mod.device && other.id !== mod.id)
   const access = document.access, controls = document.controls
   const folder = communityModule(mod.device + '-' + mod.id)?.sourcePath
@@ -86,7 +93,7 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
       <summary><span>Technical details & safety<small>Resources, tests, flashing</small></span><Icon name="plus" size={16} /></summary>
       <div className="disclosure-content">
         <section className="detail-section resource-section"><div className="section-title"><h2>Storage & processing</h2><span className="subtle">v{document.version}</span></div>
-          <div className="resource-grid"><div className="resource-card"><span>Shared mod memory</span><strong>{document.resources.memoryBytes === null ? 'Not measured' : kib(mod.ramBytes)}</strong><p>{kib(core.areaBytes)} shared by all mods; {kib(core.ramBytes)} reserved for the core and alignment.</p></div><div className="resource-card"><span>Processing load</span><strong>{document.resources.load.display}</strong><p>{document.resources.load.conditions}</p></div></div>
+          <div className="resource-grid"><div className="resource-card"><span>Shared mod memory</span><strong>{document.resources.memoryBytes === null && !mod.ramBytes ? 'Not measured' : kib(mod.ramBytes)}</strong><p>{memoryDescription(mod)}</p></div><div className="resource-card"><span>Processing load</span><strong>{document.resources.load.display}</strong><p>{document.resources.load.conditions}</p></div></div>
           <p className="resource-note">Estimated from code and data sizes. The build’s own checks decide whether your complete {w.set} fits. <a href={documentUrl(mod, document.tests.report)} target="_blank" rel="noreferrer">Read the measurement record ↗</a></p>
           <dl className="device-facts"><dt>Claims</dt><dd>{mod.claims.join(', ') || 'No shared resources claimed.'}</dd></dl>
           {!!document.compatibility.limitations.length && <><h3>Compatibility notes</h3><ul>{document.compatibility.limitations.map(note => <li key={note}>{note}</li>)}</ul></>}

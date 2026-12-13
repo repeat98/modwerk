@@ -28,7 +28,9 @@ function selectionDetails(set: Configuration, betaAccess: boolean) {
     const kib = (bytes: number) => (bytes / 1024).toFixed(1)
     return {
       meter: { fill: estimate.usedBytes / estimate.areaBytes, text: `${Math.round(100 * estimate.usedBytes / estimate.areaBytes)}%` },
-      resources: `Estimated memory use is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB`,
+      resources: device === 'digitakt-ii'
+        ? `Estimated USB module memory is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB. The base uses separate memory.`
+        : `Estimated memory use is ${kib(estimate.usedBytes)} of ${kib(estimate.areaBytes)} KiB`,
       issues: [
         ...(!estimate.fits ? ['Over the shared memory limit. Remove a module.'] : []),
         ...estimate.clashes.map(clash => `${clash.mods.join(' and ')} cannot be used together (${clash.claim}).`),
