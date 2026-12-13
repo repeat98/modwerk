@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 3,
+  "id": "elastic",
+  "name": "Elastic",
+  "version": "0.1.0-experimental",
+  "machine": "digitakt-ii",
+  "category": "machines",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "repeat98"
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "ELASTIC",
+    "family": "Stereo sampler",
+    "summary": "Fit a sampled loop to the track tempo while tuning it independently.",
+    "overview": "Elastic is an experimental sample player. Set the number of bars in your recording, choose a playback rate and use TUNE for the notes.",
+    "highlights": [
+      "Move the loop in time independently of pitch.",
+      "Keep the stock sample chooser and filter."
+    ],
+    "usage": [
+      "Try a one-bar break at half speed with TUNE set to +7."
+    ]
+  },
+  "access": {
+    "location": "SRC machine list",
+    "steps": [
+      "Select an audio track and press FUNC + SRC.",
+      "Choose SRC with LEFT or RIGHT, select Elastic and press YES.",
+      "Press SRC to see the controls."
+    ],
+    "screenshots": []
+  },
+  "controls": [
+    {
+      "name": "TUNE",
+      "default": null,
+      "doc": "Change pitch in semitones.",
+      "labels": null
+    },
+    {
+      "name": "PLAY",
+      "default": null,
+      "doc": "Select the sample playback direction and looping.",
+      "labels": null
+    },
+    {
+      "name": "RATE",
+      "default": null,
+      "doc": "Select normal, half, double or quarter speed.",
+      "labels": null
+    },
+    {
+      "name": "SAMP",
+      "default": null,
+      "doc": "Choose a sample from the project.",
+      "labels": null
+    },
+    {
+      "name": "STRT",
+      "default": null,
+      "doc": "Set the start of the region.",
+      "labels": null
+    },
+    {
+      "name": "LEN",
+      "default": null,
+      "doc": "Set its length.",
+      "labels": null
+    },
+    {
+      "name": "BARS",
+      "default": null,
+      "doc": "Choose one, two, four or eight bars.",
+      "labels": null
+    },
+    {
+      "name": "LEV",
+      "default": null,
+      "doc": "Set the sample level.",
+      "labels": null
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "Development build only. USB installation of custom machines is pending.",
+      "The desktop reference and the native player are separate prototypes."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": [
+      "machine:9"
+    ]
+  },
+  "resources": {
+    "memoryBytes": null,
+    "fastBytes": null,
+    "load": {
+      "display": "Not measured yet",
+      "method": "unmeasured",
+      "conditions": "Measure with every track playing, parameters modulated and the mod at its heaviest setting."
+    }
+  },
+  "evidence": {
+    "tier": "none",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": null,
+    "reports": [],
+    "hardware": null,
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "Desktop reference tests only. No hardware qualification."
+  },
+  "license": {
+    "spdx": "GPL-3.0-or-later",
+    "file": "LICENSE",
+    "declaration": "Original Modwerk work by repeat98."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "Elastic thumbnail",
+      "alt": "Four drum attacks spread over a longer interval.",
+      "credit": "repeat98",
+      "license": "GPL-3.0-or-later",
+      "source": "Original diagram for Elastic."
+    }
+  ]
+}

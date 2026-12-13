@@ -1,0 +1,53 @@
+# Elastic
+
+## Overview
+
+An experimental Digitakt II SRC machine for stereo loops. The desktop reference lets you try the sound now with a recording of your own. The instrument build is still in development. Do not install it.
+
+## Controls
+
+| SRC | Function |
+| --- | --- |
+| A · TUNE | Pitch in semitones |
+| B · PLAY | Playback mode inherited from the sample machine |
+| C · RATE | Normal, half, double or quarter speed |
+| D · SAMP | Project sample |
+| E · STRT | Region start |
+| F · LEN | Region length |
+| G · BARS | One, two, four or eight bars |
+| H · LEV | Level |
+
+## Usage
+
+### Hear the reference
+
+Run these commands from this folder with Python 3, a C compiler and a one-bar, 48 kHz PCM16 mono or stereo WAV. The example changes the loop to 95 BPM and takes it down seven semitones.
+
+```sh
+python3 -B test_elastic.py
+python3 -B reference/render.py break.wav slow.wav --bpm 95 --bars 1 --tune -7
+```
+
+Try `--mode beat` for percussion, `--mode flow` for a held note or `--mode grain` for regular grain crossings. The reference treats the selected region as the stated number of bars at normal rate. It renders that many bars of output. At double rate the region repeats twice. Negative rates reverse both channels together.
+
+### Planned unit check
+
+1. On a spare audio track press FUNC + SRC, choose SRC, select Elastic and press YES.
+2. Press SRC, choose a one-bar drum loop with D and set G to 1. Set C to 1x.
+3. Play the track and move TUNE seven semitones. Check the downbeat against a second track, then press STOP.
+
+## Compatibility and limitations
+
+OS 1.17. The machine claims type 9 in the shared machine list. It owns no keys or stock sites. It requires the base's machine table and voice dispatcher. The current USB loader does not register machine players. Keep the existing set on your unit.
+
+## Tests and measurements
+
+See [TESTING.md](TESTING.md). The reference uses a stereo waveform similarity search and protects detected drum attacks. It runs offline. Its results do not establish sound quality or processor cost on the instrument.
+
+## Authorship and licences
+
+Original work by @repeat98 under GPL-3.0-or-later. The [Driedger and Müller review](https://www.mdpi.com/2076-3417/6/2/57) describes the general overlap-add technique. This folder contains no firmware or samples.
+
+## Screens and audio
+
+No hardware captures yet. The desktop comparison uses your own recording.
