@@ -1,0 +1,1 @@
+Improvement: the Analog Rytm MKII base lets a module keep its own parameter values (`mw_param_stores`), so a module's knob can open stock's LFO destination list. LFO RND moves onto it, and MOD ENV's DST knob uses it next.
