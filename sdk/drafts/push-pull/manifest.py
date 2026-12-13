@@ -54,7 +54,7 @@ MODULE = Module(
         Param(b"HBA", 0, 128, active=True, formatter=P,
               doc="High boost with a shelf cut above it at half the amount: flat at 0, about +20 dB peak at 127"),
         Param(b"TUBE", 0, 128, active=True, formatter=P,
-              doc="Tube colour after the EQ: off at 0, warm from 1, driven hard at 127"),
+              doc="Tube colour below 3 kHz after the EQ: off at 0, warm from 1, well driven at 127 with the low end still whole"),
         BLANK,
         Param(b"OUT", 64, 128, active=True, formatter=B,
               doc="Output level (OUT/64)^2: silence at -64, 0 dB at 0, +12 dB at +63"),

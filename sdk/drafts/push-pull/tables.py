@@ -228,8 +228,9 @@ def high_words(g, j, i):
 
 
 def tube_params(t):
-    """TUBE knob 0..128 -> (d, b): drive (t - 1)/126 over the five fitted drives, log d and b linear."""
-    drive = min(max((t - 1) / 126, 0.0), 1.0)
+    """TUBE knob 0..128 -> (d, b): drive (t - 1)/252 over the fitted drives, log d and b linear.
+    TUBE 127 is the fit's half-way drive: past it the low end drowned in the overdrive (developer, by ear)."""
+    drive = min(max((t - 1) / 252, 0.0), 0.5)
     pts = sorted((float(k), v) for k, v in TUBE_FIT.items())
     for (d0, (a0, b0)), (d1, (a1, b1)) in zip(pts, pts[1:]):
         if drive <= d1:
