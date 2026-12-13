@@ -1,6 +1,10 @@
 # SEQ
 
-Version 0.1.2-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+Version 0.1.3-experimental · by @ilia-murzinov · MKII and emulator results recorded.
+
+After SEQ writes TRIGs, changing PULS or ROT or using CUE can refill those
+unchanged trigs without another confirmation. Editing a trig by hand restores
+ARE YOU SURE?.
 
 ## Overview
 

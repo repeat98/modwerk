@@ -3,7 +3,7 @@
   "id": "seq",
   "key": "SEQ",
   "name": "SEQ",
-  "version": "0.1.2-experimental",
+  "version": "0.1.3-experimental",
   "category": "machines",
   "author": {
     "github": "ilia-murzinov",
@@ -116,7 +116,7 @@
   },
   "tests": {
     "report": "TESTING.md",
-    "summary": "0.1.2-experimental package 45a64db0 on MKII: host PitchLocks pass; device:price at-rest +0 frame; stage 1 THRU Harmony closed; stage 2 author pass on UNGEMACH, Flex, STATIC, FM Synth and Analog BD PTCH. No Keep or power cycle. device:test install clean then harness MEM #2519. 0.1.1 dest evidence on ffb0ab4d still stands for knob D FX paths.",
+    "summary": "0.1.3-experimental package 17ce1fa0 on MKII OS 1.40C: audio and MIDI repeat fills skipped confirmation; manual audio TRIG2 restored prompt; CUE on own trigs skipped it. Timed trial, no Keep; full release procedure and price pending. 0.1.2-experimental package 45a64db0 on MKII: host PitchLocks pass; device:price at-rest +0 frame; stage 1 THRU Harmony closed; stage 2 author pass on UNGEMACH, Flex, STATIC, FM Synth and Analog BD PTCH. No Keep or power cycle. device:test install clean then harness MEM #2519. 0.1.1 dest evidence on ffb0ab4d still stands for knob D FX paths.",
     "hardwareStatus": "reported",
     "evidenceRevision": "9721b9625a3713a1039ccebc22da8a890733e3e1",
     "gates": [
@@ -196,10 +196,10 @@
           "media/seq-harmony-ptch.png",
           "media/seq-thru-inab.png",
           "media/seq-thru-harmony-closed.png",
-          "media/seq-clear-menu-emulator.png",
           "media/seq-dest-everb-mix.png",
           "media/seq-dest-delay-time.png",
-          "media/seq-dest-reso-fx1.png"
+          "media/seq-dest-reso-fx1.png",
+          "media/seq-own-refill.png"
         ],
         "screenshotStyle": "black-and-white"
       }
@@ -280,23 +280,6 @@
       }
     },
     {
-      "path": "media/seq-clear-menu-emulator.png",
-      "captureType": "emulator",
-      "caption": "Hold FUNC and press BANK to clear SEQ's locks, or its locks and trigs together.",
-      "alt": "SEQ clear menu.",
-      "credit": "ilia-murzinov (ot_emu panel capture)",
-      "license": "LicenseRef-OT-UI-Documentation",
-      "source": "original",
-      "otUi": {
-        "page": "SEQ clear",
-        "shows": "location",
-        "firmware": "1.40C",
-        "moduleVersion": "0.1.0-experimental",
-        "imageSha256": "c8425f3eb5aced0a64ca29594049a64f03922e2ca5a4835a4001057d964c275b",
-        "setup": "remix test/seq on ot_emu; MKII panel; stopped transport; 128\u00d764 LCD at integer scale 2, greyscale."
-      }
-    },
-    {
       "path": "media/seq-dest-everb-mix.png",
       "captureType": "hardware",
       "caption": "Turn D past the AMP parameters to lock an effect, here E-Verb's MIX on FX2.",
@@ -346,6 +329,23 @@
         "imageSha256": "ffb0ab4d8546e80528aac967656df1c6682dce85b9658834e6c07c578a77bd98",
         "setup": "MKII over USB, 1 Dec 2026: twin 0c8b6906b80812ae RAM-booted, SEQ 0.1.1-experimental ffb0ab4d + Resonator trial; Resonator on T2 FX1 via FX1 id2pos row 11; TRACK+PAGE; enc D to RESO/PTCH. LCD integer scale 2, greyscale, not edited."
       }
+    },
+    {
+      "path": "media/seq-own-refill.png",
+      "captureType": "hardware",
+      "caption": "After SEQ writes trigs, changing PULS and pressing YES refills without another confirmation.",
+      "alt": "SEQ rhythm window showing TRIGS CREATED after a repeat fill.",
+      "credit": "SEQ by Ilia Murzinov; underlying Octatrack interface by Elektron Music Machines.",
+      "license": "LicenseRef-OT-UI-Documentation",
+      "source": "original",
+      "otUi": {
+        "page": "SEQ rhythm",
+        "shows": "location-and-controls",
+        "firmware": "1.40C",
+        "moduleVersion": "0.1.3-experimental",
+        "imageSha256": "17ce1fa0bffc39e0f9db1d8ddf8d23b4226f26a9857a315703325eb6bd2ee3a6",
+        "setup": "MKII over USB, 13 Dec 2026: development twin 2b3834113bafed5a RAM-booted; SEQ 0.1.3 trial on empty project A01/T1; PULS changed after own fill, YES refilled. LCD integer scale 2, greyscale, not edited."
+      }
     }
   ],
   "access": {
@@ -356,10 +356,7 @@
       "Press [YES] to write the rhythm and locks into the pattern, or [NO] to close SEQ."
     ],
     "screenshots": [
-      "media/seq-rhythm-open.png",
-      "media/seq-harmony-ptch.png",
-      "media/seq-thru-inab.png",
-      "media/seq-thru-harmony-closed.png"
+      "media/seq-own-refill.png"
     ]
   }
 }

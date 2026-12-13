@@ -1,6 +1,19 @@
 # SEQ testing
 
-Version **0.1.2-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+Version **0.1.3-experimental** (`sdk/octatrack/modules/seq`). Results are separated by where they ran.
+
+## Issue 1397: repeat fills (13 Dec 2026)
+
+SEQ records each audio or MIDI track's trig mask after a TRIG fill. Matching
+trigs skip ARE YOU SURE?; a manual trig edit restores it. PLCK does not claim
+trigs. Trial package SHA-256 `17ce1fa0bffc39e0f9db1d8ddf8d23b4226f26a9857a315703325eb6bd2ee3a6`.
+On MKII OS 1.40C, development twin `2b3834113bafed5a`, empty project A01:
+audio and MIDI repeat fills passed without a prompt, manual audio TRIG2
+restored the prompt, and CUE on SEQ-owned trigs skipped it. Timed trial ended
+with Undo and no Keep; no loader refusals. The developer MCP read unit status.
+`npm run test:procedure -- seq` stopped at step 1 because versioned release
+evidence still names 0.1.2. No power cycle was requested for this trial.
+
 
 ## Issue 2606: PTCH locks per machine (4 Dec 2026)
 
