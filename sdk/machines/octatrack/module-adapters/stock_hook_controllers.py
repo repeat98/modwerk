@@ -229,27 +229,9 @@ def write_wrapper(entry, feature, body, denied='', before='', capture='', after=
 '''
 
 
-# Sidechain's frame hook writes only where sc_norm's sn_fix would (0.2.3): a COMPRESSOR whose KEY is above 8, whose
-# KEY 8 / KGN 0 / KBAS OFF / KWID 0 is the set a stock-saved COMPRESSOR loads as, or whose MON (the byte before KEY)
-# is neither 2 nor 3 (#2789). The same checks, reading only, in the same two copies (the working store and the live
-# lane, each by its own FX id); mw_sn_chk reads one page-2 block by its KEY byte.
-_SC_NORM_PRECHECK = r'''        .macro  mw_sn_chk off, reg
-        mvz.b   (\off,\reg),%d0             | KEY
-        cmp.l   %d3,%d0
-        bhi     mw_sn_write                 | above 8
-        bne.s   1f                          | 0..7: the user's
-        tst.b   (\off+1,\reg)               | 8: stock's 127 pulled down, if KGN, KBAS, KWID are all 0
-        bne.s   1f
-        tst.b   (\off+2,\reg)
-        bne.s   1f
-        tst.b   (\off+3,\reg)
-        beq     mw_sn_write
-1:      mvz.b   (\off-1,\reg),%d0           | MON
-        subq.l  #2,%d0
-        cmpi.l  #1,%d0
-        bhi     mw_sn_write                 | not 2 or 3
-        .endm
-        lea     -32(%sp),%sp
+# Sidechain's frame hook writes only to reset a COMPRESSOR whose KEY is above 8 (sc_norm, sn_fix): the same
+# checks, reading only, in the same two copies (the working store and the live lane, each by its own FX id).
+_SC_NORM_PRECHECK = '''        lea     -32(%sp),%sp
         movem.l %d0/%d2-%d4/%a0-%a3,(%sp)
         move.w  %sr,%d4
         moveq   #0,%d0
@@ -267,28 +249,36 @@ mw_sn_scan:
         move.b  (0,%a0,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_s2
-        mw_sn_chk 0, %a1
+        mvz.b   (%a1),%d0
+        cmp.l   %d3,%d0
+        bhi.s   mw_sn_write
 mw_sn_s2:
         move.b  (8,%a0,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_l1
-        mw_sn_chk 6, %a1
+        mvz.b   (6,%a1),%d0
+        cmp.l   %d3,%d0
+        bhi.s   mw_sn_write
 mw_sn_l1:
         move.b  (0,%a2,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_l2
-        mw_sn_chk 0x34, %a3
+        mvz.b   (0x34,%a3),%d0
+        cmp.l   %d3,%d0
+        bhi.s   mw_sn_write
 mw_sn_l2:
         move.b  (8,%a2,%d2.l),%d0
         cmpi.b  #COMP_ID,%d0
         bne.s   mw_sn_next
-        mw_sn_chk 0x3a, %a3
+        mvz.b   (0x3a,%a3),%d0
+        cmp.l   %d3,%d0
+        bhi.s   mw_sn_write
 mw_sn_next:
         lea     (30,%a1),%a1
         lea     (72,%a3),%a3
         addq.l  #1,%d2
         cmp.l   %d3,%d2
-        bne     mw_sn_scan
+        bne.s   mw_sn_scan
         move.w  %d4,%ccr                    | nothing to reset: as a refused lease, without one
         movem.l (%sp),%d0/%d2-%d4/%a0-%a3
         lea     32(%sp),%sp
