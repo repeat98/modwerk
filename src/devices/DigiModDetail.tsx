@@ -1,8 +1,12 @@
 import type { CatalogBrowse } from '../catalog/catalog-browse'
+import { ModuleControls } from '../components/ModuleControls'
 import { ModuleDetailLayout } from '../components/ModuleDetailLayout'
 import { ModuleResourceSummary, type ResourceIndicator } from '../components/ModuleResourceSummary'
 import { Icon } from '../components/Icon'
 import { ModuleUsageInstructions } from '../components/ModuleUsageInstructions'
+import { assetUrl } from '../hosting'
+import { MemberPrompt } from '../community/MemberPrompt'
+import { communityModule } from '../community/modules'
 import { DigiIssueReport } from '../community/DigiIssueReport'
 import { issueRepository } from '../community/report-context'
 import { FLASHING_RISKS, FIRMWARE_SHARING_NOTICE } from '../firmware-notices'
@@ -14,7 +18,11 @@ import { ModuleAudioDetailPreview } from '../components/ModuleAudioPreview'
 import { useSetWords } from '../community/beta-ui'
 
 const kib = (bytes: number) => bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MiB' : (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KiB'
-const documentUrl = (mod: DigiMod, path: string) => issueRepository() + '/blob/main/sdk/' + mod.device + '/modules/' + mod.id + '/' + path
+function documentUrl(mod: DigiMod, path: string) {
+  const folder = 'sdk/' + mod.device + '/modules/' + mod.id + '/'
+  if (mod.fxPackage) return assetUrl(folder + (path === 'LICENSE' ? 'LICENSE.txt' : 'effect.json'))
+  return issueRepository() + '/blob/main/' + folder + path
+}
 
 function DigiResourceIndicators({ mod }: { mod: DigiMod }) {
   const document = digiModuleDocument(mod)
@@ -40,6 +48,8 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
   const document = digiModuleDocument(mod), core = DIGI_CORES[mod.device]
   const others = DIGI_MODS.filter(other => other.device === mod.device && other.id !== mod.id)
   const access = document.access, controls = document.controls
+  const folder = communityModule(mod.device + '-' + mod.id)?.sourcePath
+  const source = mod.device === 'digitakt-ii' ? folder && issueRepository() + '/tree/main/' + folder : mod.repository
   return <>
     <details className="module-disclosure">
       <summary><span>About & credits</span><Icon name="plus" size={16} /></summary>
@@ -53,23 +63,23 @@ function DigiModuleGuide({ mod, device }: { mod: DigiMod; device: DeviceProfile 
             <div><dt>Module version</dt><dd>{document.version}</dd></div>
             <div><dt>Licence</dt><dd><a href={documentUrl(mod, document.license.file)} target="_blank" rel="noreferrer">{mod.license}</a></dd></div>
             <div><dt>Catalog</dt><dd>Experimental</dd></div>
-          </dl><a className="source-link" href={mod.repository} target="_blank" rel="noreferrer">Module source <Icon name="arrow" size={14} /></a></aside>
+          </dl>{source && <a className="source-link" href={source} target="_blank" rel="noreferrer">Module source <Icon name="arrow" size={14} /></a>}</aside>
         </div>
         <section className="detail-section"><h2>Credits</h2><ul>{document.author.credits.map(credit => <li key={credit}>{credit}</li>)}</ul></section>
       </div>
     </details>
-    <details className="module-disclosure controls-section">
+    {mod.soundEffect ? <ModuleControls id={mod.id} supplied={controls} machine={device.name} /> : <details className="module-disclosure controls-section">
       <summary><span>Controls & defaults{controls.length > 0 && <small>{controls.length} controls</small>}</span><Icon name="plus" size={16} /></summary>
       <div className="disclosure-content">
         {controls.length ? <><p className="service-note">Starting values · adjust on your {device.name}.</p><dl className="control-docs">{controls.map(control => <div key={control.name}><dt>{control.name}<span>{control.default === null ? '—' : control.labels?.[control.default] ?? control.default}</span></dt><dd>{control.doc}{control.labels && control.labels.length <= 8 && <small>{control.labels.join(' · ')}</small>}</dd></div>)}</dl></> : <p>{'noUiReason' in access ? access.noUiReason : 'Use the controls described in “How to use it”. No additional defaults are declared for this module.'}</p>}
       </div>
-    </details>
+    </details>}
     <details className="module-disclosure">
       <summary><span>How to use it</span><Icon name="plus" size={16} /></summary>
       <div className="disclosure-content">
         <section className="detail-section module-access"><h2>Find it on your {device.name}</h2>{'location' in access ? <><p>{access.location}</p><ol>{access.steps.map(step => <li key={step}>{step}</li>)}</ol></> : <p>{access.noUiReason}</p>}</section>
         <ModuleUsageInstructions module={{ id: mod.device + '-' + mod.id, name: document.name, version: document.version }} title={document.tests.documentation?.tutorial.title} steps={document.presentation.usage}/>
-        <a href={documentUrl(mod, 'README.md')} target="_blank" rel="noreferrer">Read the complete guide ↗</a>
+        <a href={documentUrl(mod, 'README.md')} target="_blank" rel="noreferrer">{mod.fxPackage ? 'See effect settings' : 'Read the complete guide'} ↗</a>
       </div>
     </details>
     <details className="module-disclosure">
@@ -100,6 +110,8 @@ export function DigiModDetail({ device, mod, selected, onToggle, browse, onBackT
     backHref={deviceHref(mod.device)} backLabel={'All ' + device.name + ' modules'}
     preview={<ModuleAudioDetailPreview id={id} name={mod.title}><DigiModPreview mod={mod}/></ModuleAudioDetailPreview>} resources={<DigiResourceIndicators mod={mod} />}
     guide={<DigiModuleGuide mod={mod} device={device} />}
-    issueReport={openRequest => <DigiIssueReport id={id} openRequest={openRequest} />}
+    issueReport={openRequest => communityModule(id)
+      ? <DigiIssueReport id={id} openRequest={openRequest} />
+      : <div className="issue-report"><p role="status">Issue reports will open when this module is published.</p><MemberPrompt /></div>}
   />
 }

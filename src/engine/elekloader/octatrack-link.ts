@@ -166,7 +166,9 @@ export interface LinkState {
   /** HELLO's running set: the base's own digest while no module runs; null or absent when unknown. */
   readonly active?: string | null
   readonly module?: string
-  /** 0–1 while sending. */
+  /** Current package in a multi-module sync, including the save after its transfer. */
+  readonly syncItem?: { id: string; position: number; total: number }
+  /** 0–1 across the entire sync. */
   readonly progress?: number
   /** `card`: the sync dialog offers the set as the card file beside the text (a sync that keeps failing in transport). */
   readonly notice?: { tone: 'success' | 'error'; text: string; card?: boolean }

@@ -172,6 +172,11 @@ export const CREDIT_SECTIONS: readonly CreditSection[] = [
         links: [repo('NationalSecurityAgency/ghidra'), repo('roblg/ghidra')],
       },
       {
+        name: 'Selache', author: 'Jakob Kastelic',
+        description: 'The C compiler, assembler, linker and cycle-counting simulator for the SHARC+ sound chip of the Digitakt II, used to build and measure its insert effects. Vendored in the SDK at a pinned upstream commit.',
+        links: [repo('js216/selache')],
+      },
+      {
         name: 'GNU toolchain & CMake', author: 'GNU and CMake contributors',
         description: 'The assemblers, compiler, linker and build system used to build the SDK’s authored native code and development tools.',
         links: [{ label: 'GNU Binutils', href: 'https://www.gnu.org/software/binutils/' }, { label: 'GCC', href: 'https://gcc.gnu.org/' }, { label: 'CMake', href: 'https://cmake.org/' }],

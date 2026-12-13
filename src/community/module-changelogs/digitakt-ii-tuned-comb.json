@@ -1,0 +1,9 @@
+[
+  {
+    "version": "0.1.0-experimental",
+    "date": "2026-12-12",
+    "changes": [
+      "Tune a comb filter by note and fine pitch. Raise FB for a longer ring and lower LP to darken it."
+    ]
+  }
+]

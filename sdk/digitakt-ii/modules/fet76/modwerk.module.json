@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 3,
+  "id": "fet76",
+  "machine": "digitakt-ii",
+  "name": "FET76",
+  "version": "0.1.0-experimental",
+  "category": "effects",
+  "exclusive": false,
+  "author": {
+    "github": "repeat98",
+    "credits": [
+      "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence.",
+      "MaMarko (Marko Brajković, braikomarko-hub): FET76's idea, listening and unit tests; code written with Claude (Anthropic) in octabam.",
+      "Octabam framework: Sam Banks; upstream MIT licence preserved in full.",
+      "Modwerk (repeat98) · Digitakt II port"
+    ],
+    "contributors": [
+      {
+        "github": "braikomarko-hub"
+      }
+    ]
+  },
+  "maintainers": [
+    "repeat98"
+  ],
+  "presentation": {
+    "label": "FT76",
+    "family": "Dynamics",
+    "summary": "Drive a fast FET peak limiter and choose how quickly it releases.",
+    "overview": "Select a ratio and push INPT. Use OUTP to compare the compressed signal at the same level.",
+    "highlights": [
+      "Track insert or send",
+      "Assignments and settings follow the kit."
+    ],
+    "usage": [
+      "On a track with a drum loop, double-tap FX. Choose FET76 and press YES, then NO to return to the FX page.",
+      "Press PLAY. Set C (OUTP) to −12. Turn B (INPT) from −16 to 16. Listen for the loudest hits flattening out.",
+      "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+    ]
+  },
+  "access": {
+    "location": "FX Setup or FUNC + FX → YES",
+    "steps": [
+      "Double-tap FX, select FET76 with UP or DOWN and press YES. Adjust the setup controls here. Press NO to return to the FX page for the main controls.",
+      "Press FUNC + FX, select a send with UP or DOWN and press YES. Choose FET76 and press YES to return to the send page. Press YES again for the setup controls."
+    ],
+    "screenshots": [
+      "media/controls.png"
+    ]
+  },
+  "controls": [
+    {
+      "name": "Input (INPT)",
+      "doc": "FX knob B · send knob A",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Output (OUTP)",
+      "doc": "FX knob C · send knob B",
+      "default": 0,
+      "labels": null
+    },
+    {
+      "name": "Attack (ATK)",
+      "doc": "FX knob D · send knob C",
+      "default": 100,
+      "labels": null
+    },
+    {
+      "name": "Release (REL)",
+      "doc": "FX knob F · send knob E",
+      "default": 64,
+      "labels": null
+    },
+    {
+      "name": "Ratio (RATI)",
+      "doc": "FX knob G · send knob F",
+      "default": 3,
+      "labels": [
+        "4:1",
+        "8:1",
+        "12:1",
+        "20:1",
+        "ALL"
+      ]
+    },
+    {
+      "name": "Mix (MIX)",
+      "doc": "FX knob H · fixed fully wet on sends",
+      "default": 127,
+      "labels": null
+    },
+    {
+      "name": "Revision (REV)",
+      "doc": "Setup knob B",
+      "default": 0,
+      "labels": [
+        "LN",
+        "BLUE"
+      ]
+    }
+  ],
+  "compatibility": {
+    "releases": [
+      "1.17"
+    ],
+    "requires": [],
+    "conflicts": [],
+    "limitations": [
+      "A kit can save four distinct effects in eight slots. An insert takes one slot and a send takes two."
+    ]
+  },
+  "platform": {
+    "kind": "elemod",
+    "core": "1.1",
+    "build": "build.json",
+    "events": [],
+    "claims": []
+  },
+  "resources": {
+    "memoryBytes": 11520,
+    "fastBytes": null,
+    "load": {
+      "method": "hardware",
+      "display": "A03 with one instance, 62.38% mean DSP, 68.70% peak",
+      "conditions": "Whole pattern on OS 1.17, controller c6667539. Peak controller load 77.6%. Ten seconds on track 16. Other patterns can use more."
+    }
+  },
+  "evidence": {
+    "tier": "author-hardware",
+    "moduleVersion": "0.1.0-experimental",
+    "sourceSha256": "f7c155328dc8cc8234b719916cefc558c8c92842d03caae482b3374a2b4b5e57",
+    "reports": [
+      "TESTING.md"
+    ],
+    "hardware": {
+      "model": "Digitakt II",
+      "release": "1.17",
+      "testedOn": "2026-12-12",
+      "tester": "Modwerk USB session on repeat98’s Digitakt II",
+      "durationMinutes": null,
+      "summary": "USB package 9294c91cf205513f865097c5fa90a4221459663a75cf79f4beaf4fee8763a340 on the owner’s Digitakt II. The display showed the effect on track 16 with controller 92ea33af. A03 with one instance, 62.38% mean DSP, 68.70% peak. Whole pattern on OS 1.17, controller c6667539. Peak controller load 77.6%. Ten seconds on track 16. Other patterns can use more.",
+      "limitations": [
+        "These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open."
+      ]
+    },
+    "verifiedBy": null
+  },
+  "tests": {
+    "report": "TESTING.md",
+    "summary": "A03 with one instance, 62.38% mean DSP, 68.70% peak. These measurements used development controllers. The active pattern test on the 0.3.0 release controller remains open.",
+    "documentation": {
+      "tutorial": {
+        "title": "First listen",
+        "steps": [
+          "On a track with a drum loop, double-tap FX. Choose FET76 and press YES, then NO to return to the FX page.",
+          "Press PLAY. Set C (OUTP) to −12. Turn B (INPT) from −16 to 16. Listen for the loudest hits flattening out.",
+          "Press STOP. To replace the insert with the stock effects, double-tap FX, choose Default and press YES, then NO."
+        ]
+      },
+      "screenshots": [
+        "media/controls.png"
+      ],
+      "captureRecord": "capture.json"
+    }
+  },
+  "license": {
+    "spdx": "MIT",
+    "file": "LICENSE",
+    "declaration": "FET76 by MaMarko (Marko Brajković), contributed to octabam (Sam Banks' SDK), from the Octatrack module sdk/octatrack/modules/fet76; C port for SHARC devices by Modwerk under the same licence."
+  },
+  "media": [
+    {
+      "path": "media/thumbnail.svg",
+      "kind": "thumbnail",
+      "caption": "FET76",
+      "alt": "FET76 module cover",
+      "credit": "Modwerk",
+      "license": "LicenseRef-Modwerk-Artwork",
+      "source": "Modwerk library cover for FET76"
+    },
+    {
+      "path": "media/controls.png",
+      "kind": "screenshot",
+      "caption": "FET76 on track 16 during the OS 1.17 development run.",
+      "alt": "Digitakt II controls for FET76",
+      "credit": "Modwerk hardware capture, Elektron user interface",
+      "license": "LicenseRef-Digi-UI-Documentation",
+      "source": "original",
+      "capture": {
+        "type": "hardware",
+        "release": "1.17",
+        "moduleVersion": "0.1.0-experimental",
+        "imageSha256": "e2bfb85ac2520d0afc1549833714a63869594da30ea56317263bfaed092fd7e5",
+        "setup": "Choose track 16 on A04, open FX Setup, select FET76 and return to the FX page. Capture the active controls over USB on controller 92ea33af."
+      }
+    }
+  ]
+}
